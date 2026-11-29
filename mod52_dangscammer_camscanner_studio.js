@@ -1,0 +1,2690 @@
+/**
+ * ============================================================================
+ * 📸 MODULE 52: ĐĂNGSCAMMER — CAMSCANNER SIÊU VIP PRO (100% NỘI BỘ TRÊN MÁY)
+ * ============================================================================
+ * Chạy hoàn toàn trên phần cứng điện thoại / máy tính người dùng (Camera, Canvas,
+ * IndexedDB, pdf-lib, PDF.js, Tesseract, BarcodeDetector/jsQR).
+ * Bố cục 3 Tab chuẩn CamScanner (Trang chủ · Tập tin · Công cụ 5 cụm kiểu ĐăngLovePDF).
+ * ============================================================================
+ */
+(function initMod52DangScammerStudio(global) {
+  'use strict';
+
+  const NS = (global.NoirStudio = global.NoirStudio || {});
+
+  const escHtml = (s) =>
+    String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+  // --------------------------------------------------------------------------
+  // DANH MỤC 30 CÔNG CỤ CHIA ĐÚNG 5 CỤM NHƯ CAMSCANNER & ĐĂNGLOVEPDF
+  // --------------------------------------------------------------------------
+  const TOOL_GROUPS = [
+    {
+      id: 'scan',
+      title: '📸 1. Quét tài liệu & Camera thông minh',
+      subtitle: 'Quét giấy tờ 4 góc, Thẻ ID 2 mặt, Ảnh thẻ, Công thức, Dịch ảnh, Sách, Slide, Bảng trắng',
+      accent: 'emerald',
+      tools: [
+        { id: 'scan_doc', name: 'Quét Tài Liệu', icon: '📄', desc: 'Chụp/chọn ảnh → Bẻ phẳng 4 góc + 6 bộ lọc CamScanner → Lưu PDF' },
+        { id: 'id_card', name: 'Thẻ ID', icon: '🪪', desc: 'Quét CCCD / Bằng lái 2 mặt, tự ghép cân đối lên 1 trang A4' },
+        { id: 'ocr_text', name: 'Trích xuất văn bản', icon: '🔤', desc: 'Quét & bóc tách chữ từ ảnh/PDF (Code OCR + AI Siêu tốc / AI Thủ công)' },
+        { id: 'id_photo', name: 'Trình tạo ảnh ID', icon: '👤', desc: 'Tạo ảnh thẻ 3×4, 4×6, Visa, đổi nền Xanh/Trắng/Đỏ & xếp vỉ in 8 ảnh' },
+        { id: 'formula_scan', name: 'Công thức', icon: '√x', desc: 'Chụp công thức Toán/Lý/Hóa/Tài chính → Chuyển sang LaTeX sắc nét' },
+        { id: 'translate_img', name: 'Dịch ảnh', icon: '🌐', desc: 'Quét chữ trên ảnh & dịch tức thì kiểu Google Dịch (0-Token + AI)' },
+        { id: 'book_split', name: 'Sách', icon: '📖', desc: 'Chụp 1 lần 2 trang sách mở liền → Tự tách đôi thành 2 trang thẳng' },
+        { id: 'slide_scan', name: 'Trang chiếu', icon: '📽️', desc: 'Chụp màn hình máy chiếu góc xiên → Bẻ phẳng 16:9 & khử lóa' },
+        { id: 'whiteboard', name: 'Bảng trắng', icon: '🧑‍🏫', desc: 'Chụp bảng lớp/họp → Tẩy nền xám trắng tinh, làm đậm mực bút lông' },
+        { id: 'timestamp_cam', name: 'Nhãn thời gian', icon: '🕒', desc: 'Chụp ảnh hiện trường tự đóng dấu Ngày giờ + Tọa độ GPS + Ghi chú' },
+      ],
+    },
+    {
+      id: 'import',
+      title: '📥 2. Nhập ảnh & Tập tin vào Kho',
+      subtitle: 'Nạp ảnh từ thư viện hoặc nhập PDF/tài liệu sẵn có để quản lý tập trung',
+      accent: 'sky',
+      tools: [
+        { id: 'import_image', name: 'Nhập ảnh', icon: '🖼️', desc: 'Chọn 1 hoặc nhiều ảnh từ máy → Cắt 4 góc, lọc màu & đóng gói PDF' },
+        { id: 'import_file', name: 'Nhập tập tin', icon: '📂', desc: 'Nhập PDF / Ảnh có sẵn vào Kho Tập Tin ĐăngScammer để lưu & xử lý' },
+      ],
+    },
+    {
+      id: 'convert',
+      title: '🔄 3. Chuyển đổi định dạng',
+      subtitle: 'Xuất tài liệu đã quét hoặc PDF sang Word, Excel, PowerPoint, Ảnh lẻ & Ảnh dài cuộn',
+      accent: 'amber',
+      tools: [
+        { id: 'to_word', name: 'Thành Word', icon: '📘', desc: 'Chuyển tài liệu quét hoặc PDF sang tệp Word (.DOCX) chỉnh sửa được' },
+        { id: 'to_excel', name: 'Thành Excel', icon: '📗', desc: 'Bóc tách bảng dữ liệu sang Excel (.XLSX) bằng Code + AI riêng biệt' },
+        { id: 'to_ppt', name: 'Thành PPT', icon: '📙', desc: 'Đóng gói toàn bộ các trang đã quét / PDF thành Slide PowerPoint (.PPTX)' },
+        { id: 'pdf_to_img', name: 'PDF thành ảnh', icon: '🏞️', desc: 'Tách từng trang PDF sắc nét thành bộ ảnh PNG/JPG tải về máy' },
+        { id: 'pdf_to_long_img', name: 'PDF thành ảnh dài', icon: '📜', desc: 'Ghép dọc tất cả trang PDF / trang scan thành 1 ảnh dài liền mạch' },
+      ],
+    },
+    {
+      id: 'edit',
+      title: '✂️ 4. Sửa, Tẩy xóa, Khôi phục & Quản lý trang',
+      subtitle: 'Ký tên, đóng dấu mờ, xóa vết bẩn thông minh, xóa con dấu đỏ/xanh, khôi phục ảnh mờ & xử lý PDF',
+      accent: 'violet',
+      tools: [
+        { id: 'sign_doc', name: 'Ký tên', icon: '✒️', desc: 'Vẽ chữ ký tay trực tiếp trên màn hình & gắn vào đúng vị trí tài liệu' },
+        { id: 'watermark_doc', name: 'Thêm logo mờ', icon: '💧', desc: 'Đóng dấu chữ mờ chống sao chép lặp phủ toàn trang tài liệu' },
+        { id: 'smart_erase', name: 'Xóa thông minh', icon: '🧽', desc: 'Dùng tay tô xóa vết bẩn, chữ viết tay thừa tự hòa tiệp nền giấy' },
+        { id: 'remove_stamp', name: 'Xóa dấu', icon: '🚫', desc: 'Xóa sạch con dấu đỏ/xanh bằng thuật toán HSV mà vẫn giữ nguyên chữ đen' },
+        { id: 'photo_restore', name: 'Khôi phục ảnh', icon: '✨', desc: 'Làm nét ảnh mờ/cũ, cân bằng sáng & khử nhiễu (Unsharp Mask + Auto-Levels)' },
+        { id: 'merge_files', name: 'Hợp nhất tập tin', icon: '🔗', desc: 'Gộp nhiều tài liệu trong Kho hoặc nhiều PDF thành 1 tệp duy nhất' },
+        { id: 'extract_pdf', name: 'Trích xuất trang PDF', icon: '📑', desc: 'Tách lấy các trang cần dùng ra thành một tệp PDF mới gọn gàng' },
+        { id: 'reorder_pages', name: 'Sắp lại thứ tự trang', icon: '🔀', desc: 'Kéo đổi thứ tự, xoay 90°, nhân bản hoặc xóa trang không cần thiết' },
+        { id: 'lock_pdf', name: 'Khóa', icon: '🔒', desc: 'Đặt mật khẩu bảo vệ tệp PDF an toàn ngay trên thiết bị' },
+      ],
+    },
+    {
+      id: 'utilities',
+      title: '🛠️ 5. Tiện ích thông minh',
+      subtitle: 'Giải bài tập Solver AI, đếm vật thể CountCam, in nhanh Wi-Fi & quét mã QR/Barcode',
+      accent: 'teal',
+      tools: [
+        { id: 'solver_ai', name: 'Solver AI', icon: '🧠', desc: 'Chụp đề Toán/Lý/Hóa/Anh → Giải từng bước (AI Siêu tốc & AI Thủ công)' },
+        { id: 'count_cam', name: 'CountCam', icon: '🔢', desc: 'Tự đếm vật thể xếp hàng từ ảnh chụp (chạm ảnh để cộng/trừ thủ công)' },
+        { id: 'print_doc', name: 'In', icon: '🖨️', desc: 'Chuẩn hóa lề A4 sạch đẹp và gửi lệnh in ngay tới máy in Wi-Fi/AirPrint' },
+        { id: 'scan_qr', name: 'Quét mã', icon: '📱', desc: 'Quét trực tiếp mã QR & Mã vạch bằng Camera phần cứng hoặc từ ảnh sẵn có' },
+      ],
+    },
+  ];
+
+  const ALL_TOOLS = TOOL_GROUPS.flatMap((g) => g.tools.map((t) => ({ ...t, groupId: g.id })));
+
+  const HOME_SHORTCUT_IDS = ['scan_doc', 'merge_files', 'import_image', 'import_file', 'id_card', 'ocr_text', 'solver_ai', '__all_tools__'];
+
+  const FILTER_PRESETS = [
+    { id: 'original', label: 'Màu gốc' },
+    { id: 'magic_color', label: 'Magic Color' },
+    { id: 'lighten', label: 'Sáng rõ' },
+    { id: 'bw_sharp', label: 'Đen trắng B&W' },
+    { id: 'grayscale', label: 'Thang xám' },
+    { id: 'whiteboard', label: 'Bảng trắng' },
+  ];
+
+  class DangScammerStudioController {
+    constructor() {
+      this.activeTab = 'home'; // 'home' | 'files' | 'tools'
+      this.activeTool = null;
+      this.docs = [];
+      this.folders = [];
+      this.activeFolderId = 'all';
+      this.searchQuery = '';
+      this.filesViewMode = 'list'; // 'list' | 'grid'
+      this.filesSortMode = 'newest'; // 'newest' | 'az'
+      this.selectedDocIds = new Set();
+      this.collapsedGroups = new Set();
+      this.activeDoc = null; // Document đang sửa trong Scan Editor
+      this.scanPages = []; // [{ id, origDataUrl, processedDataUrl, thumbUrl, quad, filter, brightness, contrast, rotation }]
+      this.activePageIdx = 0;
+      this.activeStream = null;
+      this.objectUrls = [];
+      this._initialized = false;
+    }
+
+    get core() {
+      return global.NoirDangScammerCore || NS.dangScammerCore;
+    }
+
+    toast(msg, tone = 'info', ms = 3200) {
+      if (NS.utils?.showToast) NS.utils.showToast(msg, tone, ms);
+    }
+
+    trackUrl(blob) {
+      const u = URL.createObjectURL(blob);
+      this.objectUrls.push(u);
+      return u;
+    }
+
+    revokeUrls() {
+      while (this.objectUrls.length) {
+        try { URL.revokeObjectURL(this.objectUrls.pop()); } catch (_e) {}
+      }
+    }
+
+    downloadBlob(blob, fileName) {
+      const u = this.trackUrl(blob);
+      const a = document.createElement('a');
+      a.href = u;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    stopCameraStream() {
+      if (this.activeStream) {
+        try {
+          this.activeStream.getTracks().forEach((tr) => tr.stop());
+        } catch (_e) {}
+        this.activeStream = null;
+      }
+    }
+
+    async refreshVault() {
+      if (!this.core?.vault) return;
+      const [docs, folders] = await Promise.all([
+        this.core.vault.listDocuments(),
+        this.core.vault.listFolders(),
+      ]);
+      this.docs = docs || [];
+      this.folders = folders || [];
+    }
+
+    // ------------------------------------------------------------------------
+    // MỞ CỬA SỔ CHÍNH ĐĂNGSCAMMER STUDIO
+    // ------------------------------------------------------------------------
+    async openStudio(initialToolId = null) {
+      await this.refreshVault();
+      let modal = document.getElementById('modal-mod52-dangscammer-studio');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'modal-mod52-dangscammer-studio';
+        modal.className = 'fixed inset-0 z-[2147483592] bg-zinc-950/92 backdrop-blur-lg flex items-center justify-center p-1 sm:p-3 overflow-hidden text-zinc-100';
+        modal.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;align-items:center;justify-content:center;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('data-at-id', 'mod52-dangscammer-studio');
+        modal.innerHTML = `
+          <div class="w-full max-w-[1380px] h-[97dvh] sm:h-[94dvh] mx-auto rounded-2xl border border-emerald-500/45 bg-zinc-950 shadow-2xl flex flex-col overflow-hidden relative">
+            <!-- HEADER GHIM CỐ ĐỊNH + NÚT ĐÓNG LUÔN KHẢ KIẾN TRÊN MỌI MÀN HÌNH -->
+            <div class="relative z-20 w-full px-3 sm:px-5 py-2.5 border-b border-zinc-800 bg-gradient-to-r from-emerald-950/85 via-zinc-900 to-teal-950/80 flex items-center justify-between gap-2 shrink-0">
+              <div class="flex items-center gap-2 min-w-0 flex-1">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-lg shadow-md border border-emerald-300/60 shrink-0">📸</div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <h2 class="text-sm sm:text-base font-bold text-emerald-200 truncate">ĐăngScammer - Camscanner siêu vip pro</h2>
+                    <span class="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-[10px] font-bold whitespace-nowrap">📱 Hiệu quả nhất ở điện thoại</span>
+                  </div>
+                  <div class="text-[10.5px] text-zinc-400 truncate hidden sm:block">100% nội bộ trên phần cứng máy bạn · 30 công cụ quét, cắt 4 góc, lọc màu, xóa dấu, CountCam &amp; Kho Tập Tin</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="btn-mod52-back" class="hidden px-2.5 py-1.5 min-h-[36px] rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-bold cursor-pointer whitespace-nowrap">← Quay lại</button>
+                <button type="button" id="btn-mod52-quick-cam" data-at-id="mod52-quick-cam" class="px-2.5 py-1.5 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer whitespace-nowrap shadow">📷 Quét</button>
+                <button type="button" id="btn-mod52-close-studio" data-at-id="mod52-studio-close" data-at-expect="closes:#modal-mod52-dangscammer-studio" aria-label="Đóng ĐăngScammer" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
+              </div>
+            </div>
+
+            <!-- THÂN NỘI DUNG CUỘN MƯỢT -->
+            <div id="mod52-studio-body" class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 bg-zinc-950"></div>
+
+            <!-- THANH ĐIỀU HƯỚNG 3 TAB DƯỚI ĐÁY (GIỐNG CAMSCANNER) -->
+            <div id="mod52-bottom-nav" class="relative z-20 shrink-0 border-t border-zinc-800 bg-zinc-900/98 px-2 py-1.5 grid grid-cols-3 gap-1.5">
+              <button type="button" data-ds-tab="home" data-at-id="mod52-tab-home" class="ds-nav-btn flex flex-col sm:flex-row items-center justify-center gap-1 py-2 min-h-[42px] rounded-xl text-xs font-bold cursor-pointer transition">
+                <span>🏠</span><span>Trang chủ</span>
+              </button>
+              <button type="button" data-ds-tab="files" data-at-id="mod52-tab-files" class="ds-nav-btn flex flex-col sm:flex-row items-center justify-center gap-1 py-2 min-h-[42px] rounded-xl text-xs font-bold cursor-pointer transition">
+                <span>📁</span><span>Tập tin</span>
+              </button>
+              <button type="button" data-ds-tab="tools" data-at-id="mod52-tab-tools" class="ds-nav-btn flex flex-col sm:flex-row items-center justify-center gap-1 py-2 min-h-[42px] rounded-xl text-xs font-bold cursor-pointer transition">
+                <span>🧰</span><span>Công cụ</span>
+              </button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+
+        const closeStudio = () => {
+          this.stopCameraStream();
+          this.activeTool = null;
+          modal.classList.add('hidden');
+          modal.style.display = 'none';
+        };
+
+        modal.querySelector('#btn-mod52-close-studio')?.addEventListener('click', closeStudio);
+        modal.querySelector('#btn-mod52-back')?.addEventListener('click', () => {
+          this.stopCameraStream();
+          this.activeTool = null;
+          this.renderMainView();
+        });
+        modal.querySelector('#btn-mod52-quick-cam')?.addEventListener('click', () => {
+          this.launchTool('scan_doc', { openCameraImmediately: true });
+        });
+        modal.querySelectorAll('[data-ds-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            this.stopCameraStream();
+            this.activeTool = null;
+            this.activeTab = btn.getAttribute('data-ds-tab') || 'home';
+            this.renderMainView();
+          });
+        });
+        document.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Escape' && !modal.classList.contains('hidden') && modal.style.display !== 'none') {
+            closeStudio();
+          }
+        });
+      }
+
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+      if (initialToolId) {
+        this.launchTool(initialToolId);
+      } else {
+        this.activeTool = null;
+        this.renderMainView();
+      }
+    }
+
+    updateChrome() {
+      const modal = document.getElementById('modal-mod52-dangscammer-studio');
+      if (!modal) return;
+      const backBtn = modal.querySelector('#btn-mod52-back');
+      const bottomNav = modal.querySelector('#mod52-bottom-nav');
+      if (this.activeTool) {
+        backBtn?.classList.remove('hidden');
+        bottomNav?.classList.add('hidden');
+      } else {
+        backBtn?.classList.add('hidden');
+        bottomNav?.classList.remove('hidden');
+      }
+      modal.querySelectorAll('.ds-nav-btn').forEach((b) => {
+        const isAct = b.getAttribute('data-ds-tab') === this.activeTab;
+        b.className = `ds-nav-btn flex flex-col sm:flex-row items-center justify-center gap-1 py-2 min-h-[42px] rounded-xl text-xs font-bold cursor-pointer transition ${
+          isAct
+            ? 'bg-emerald-600/25 border border-emerald-400/60 text-emerald-200'
+            : 'bg-zinc-950/60 border border-transparent text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/70'
+        }`;
+      });
+    }
+
+    renderMainView() {
+      this.updateChrome();
+      const body = document.getElementById('mod52-studio-body');
+      if (!body) return;
+      if (this.activeTab === 'home') this.renderHomeTab(body);
+      else if (this.activeTab === 'files') this.renderFilesTab(body);
+      else this.renderToolsTab(body);
+      try { NS.i18n?.translateElement?.(body); } catch (_e) {}
+    }
+
+    // ------------------------------------------------------------------------
+    // TAB 1: TRANG CHỦ (8 LỐI TẮT + TÌM KIẾM + TỆP GẦN ĐÂY)
+    // ------------------------------------------------------------------------
+    renderHomeTab(body) {
+      const q = this.searchQuery.trim().toLowerCase();
+      const filteredDocs = this.docs.filter((d) => !q || String(d.name || '').toLowerCase().includes(q));
+
+      const shortcutCards = HOME_SHORTCUT_IDS.map((sid) => {
+        if (sid === '__all_tools__') {
+          return `<button type="button" data-ds-shortcut="__all_tools__" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl border border-zinc-800 bg-zinc-900/90 hover:border-emerald-400/60 hover:bg-zinc-800/90 transition cursor-pointer">
+            <span class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-xl">🧩</span>
+            <span class="text-[11px] font-bold text-zinc-200 text-center leading-tight">Tất cả</span>
+          </button>`;
+        }
+        const tool = ALL_TOOLS.find((t) => t.id === sid);
+        if (!tool) return '';
+        const label = sid === 'merge_files' ? 'Công cụ PDF' : tool.name;
+        return `<button type="button" data-ds-shortcut="${tool.id}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl border border-zinc-800 bg-zinc-900/90 hover:border-emerald-400/60 hover:bg-zinc-800/90 transition cursor-pointer">
+          <span class="w-11 h-11 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-xl">${tool.icon}</span>
+          <span class="text-[11px] font-bold text-zinc-200 text-center leading-tight">${escHtml(label)}</span>
+        </button>`;
+      }).join('');
+
+      body.innerHTML = `
+        <div class="max-w-5xl mx-auto space-y-4 pb-12">
+          <!-- Banner ưu tiên điện thoại + tìm kiếm -->
+          <div class="rounded-2xl border border-amber-400/45 bg-gradient-to-r from-amber-950/55 via-zinc-900 to-emerald-950/55 p-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-bold text-amber-200 leading-relaxed">
+              📱 <span>Hiệu quả nhất ở điện thoại</span> — Tận dụng trực tiếp Camera sau, đèn Flash, cảm ứng kéo 4 góc &amp; GPS của điện thoại. Trên máy tính vẫn nhập ảnh, quét PDF, lọc màu &amp; xử lý đầy đủ 30 công cụ!
+            </div>
+          </div>
+
+          <div class="relative">
+            <input id="ds-home-search" type="search" value="${escHtml(this.searchQuery)}" placeholder="🔍 Tìm kiếm tài liệu đã quét hoặc công cụ..." class="w-full px-4 py-2.5 rounded-2xl bg-zinc-900 border border-zinc-700 focus:border-emerald-400 text-xs sm:text-sm text-zinc-100 outline-none" />
+          </div>
+
+          <!-- 8 lối tắt chuẩn CamScanner -->
+          <div class="grid grid-cols-4 sm:grid-cols-8 gap-2">
+            ${shortcutCards}
+          </div>
+
+          <!-- Gần đây -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm sm:text-base font-bold text-zinc-100">🕒 Gần đây (${filteredDocs.length})</h3>
+              <button type="button" id="btn-ds-see-all-files" class="text-xs font-bold text-emerald-300 hover:text-emerald-200 cursor-pointer">Xem tất cả ›</button>
+            </div>
+            ${this.renderDocsListHtml(filteredDocs.slice(0, 12), true)}
+          </div>
+        </div>
+      `;
+
+      body.querySelector('#ds-home-search')?.addEventListener('input', (ev) => {
+        this.searchQuery = ev.target.value || '';
+        this.renderHomeTab(body);
+        const inp = body.querySelector('#ds-home-search');
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+      body.querySelector('#btn-ds-see-all-files')?.addEventListener('click', () => {
+        this.activeTab = 'files';
+        this.renderMainView();
+      });
+      body.querySelectorAll('[data-ds-shortcut]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const id = b.getAttribute('data-ds-shortcut');
+          if (id === '__all_tools__') {
+            this.activeTab = 'tools';
+            this.renderMainView();
+          } else if (id === 'merge_files') {
+            this.activeTab = 'tools';
+            this.renderMainView();
+          } else {
+            this.launchTool(id);
+          }
+        });
+      });
+      this.bindDocCardActions(body);
+    }
+
+    // ------------------------------------------------------------------------
+    // TAB 2: TẬP TIN (NHẬP TẬP TIN · NHẬP ẢNH · TẠO THƯ MỤC · KHO ĐÃ MỞ)
+    // ------------------------------------------------------------------------
+    renderFilesTab(body) {
+      const q = this.searchQuery.trim().toLowerCase();
+      let list = this.docs.filter((d) => {
+        const matchFolder = this.activeFolderId === 'all' || (d.folderId || 'root') === this.activeFolderId;
+        const matchQ = !q || String(d.name || '').toLowerCase().includes(q);
+        return matchFolder && matchQ;
+      });
+      if (this.filesSortMode === 'az') {
+        list = [...list].sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'vi'));
+      } else {
+        list = [...list].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      }
+
+      const folderChips = [
+        { id: 'all', name: `Tất cả (${this.docs.length})` },
+        ...this.folders.map((f) => ({
+          id: f.id,
+          name: `📁 ${f.name} (${this.docs.filter((d) => d.folderId === f.id).length})`,
+        })),
+      ];
+
+      body.innerHTML = `
+        <div class="max-w-5xl mx-auto space-y-4 pb-12">
+          <!-- 3 nút hành động lớn giống hệt ảnh CamScanner Tập tin -->
+          <div class="grid grid-cols-3 gap-2.5">
+            <button type="button" id="btn-ds-files-import-file" class="p-3 sm:p-4 rounded-2xl border border-sky-500/40 bg-sky-950/30 hover:bg-sky-900/45 flex flex-col items-center gap-1.5 cursor-pointer transition">
+              <span class="text-2xl">📂</span>
+              <span class="text-xs font-bold text-sky-200">Nhập tập tin</span>
+            </button>
+            <button type="button" id="btn-ds-files-import-img" class="p-3 sm:p-4 rounded-2xl border border-emerald-500/40 bg-emerald-950/30 hover:bg-emerald-900/45 flex flex-col items-center gap-1.5 cursor-pointer transition">
+              <span class="text-2xl">🖼️</span>
+              <span class="text-xs font-bold text-emerald-200">Nhập ảnh</span>
+            </button>
+            <button type="button" id="btn-ds-files-new-folder" class="p-3 sm:p-4 rounded-2xl border border-indigo-500/40 bg-indigo-950/30 hover:bg-indigo-900/45 flex flex-col items-center gap-1.5 cursor-pointer transition">
+              <span class="text-2xl">📁</span>
+              <span class="text-xs font-bold text-indigo-200">Tạo thư mục</span>
+            </button>
+          </div>
+
+          <!-- Tìm kiếm + Thư mục + Sắp xếp -->
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="ds-files-search" type="search" value="${escHtml(this.searchQuery)}" placeholder="🔍 Tìm tên tập tin..." class="flex-1 min-w-[180px] px-3.5 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-zinc-100" />
+            <button type="button" id="btn-ds-sort-toggle" class="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 hover:bg-zinc-800 text-xs font-bold text-zinc-200 cursor-pointer">
+              ${this.filesSortMode === 'newest' ? '↕️ Mới nhất' : '🔤 A → Z'}
+            </button>
+            <button type="button" id="btn-ds-view-toggle" class="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 hover:bg-zinc-800 text-xs font-bold text-zinc-200 cursor-pointer">
+              ${this.filesViewMode === 'list' ? '⊞ Lưới' : '☰ Danh sách'}
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${folderChips.map((fc) => `
+              <button type="button" data-ds-folder="${escHtml(fc.id)}" class="px-3 py-1 rounded-full text-xs font-bold cursor-pointer border transition ${
+                this.activeFolderId === fc.id
+                  ? 'bg-emerald-600 border-emerald-400 text-white'
+                  : 'bg-zinc-900 border-zinc-700 text-zinc-300 hover:bg-zinc-800'
+              }">${escHtml(fc.name)}</button>
+            `).join('')}
+          </div>
+
+          ${this.selectedDocIds.size > 0 ? `
+            <div class="p-2.5 rounded-xl border border-emerald-400/50 bg-emerald-950/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-emerald-200">✅ Đã chọn ${this.selectedDocIds.size} tập tin</span>
+              <div class="flex items-center gap-2">
+                <button type="button" id="btn-ds-batch-merge" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">🔗 Gộp thành 1 PDF</button>
+                <button type="button" id="btn-ds-batch-delete" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold cursor-pointer">🗑️ Xóa đã chọn</button>
+                <button type="button" id="btn-ds-batch-clear" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 text-zinc-200 font-bold cursor-pointer">Bỏ chọn</button>
+              </div>
+            </div>
+          ` : ''}
+
+          ${this.renderDocsListHtml(list, false)}
+        </div>
+      `;
+
+      body.querySelector('#btn-ds-files-import-file')?.addEventListener('click', () => this.launchTool('import_file'));
+      body.querySelector('#btn-ds-files-import-img')?.addEventListener('click', () => this.launchTool('import_image'));
+      body.querySelector('#btn-ds-files-new-folder')?.addEventListener('click', async () => {
+        const name = global.prompt('Nhập tên thư mục mới (VD: Bài tập, Hợp đồng, Giấy tờ tùy thân):');
+        if (!name || !name.trim()) return;
+        await this.core.vault.createFolder(name.trim());
+        await this.refreshVault();
+        this.toast(`✅ Đã tạo thư mục "${name.trim()}"!`, 'success', 2500);
+        this.renderMainView();
+      });
+      body.querySelector('#ds-files-search')?.addEventListener('input', (ev) => {
+        this.searchQuery = ev.target.value || '';
+        this.renderFilesTab(body);
+        const inp = body.querySelector('#ds-files-search');
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+      body.querySelector('#btn-ds-sort-toggle')?.addEventListener('click', () => {
+        this.filesSortMode = this.filesSortMode === 'newest' ? 'az' : 'newest';
+        this.renderMainView();
+      });
+      body.querySelector('#btn-ds-view-toggle')?.addEventListener('click', () => {
+        this.filesViewMode = this.filesViewMode === 'list' ? 'grid' : 'list';
+        this.renderMainView();
+      });
+      body.querySelectorAll('[data-ds-folder]').forEach((b) => {
+        b.addEventListener('click', () => {
+          this.activeFolderId = b.getAttribute('data-ds-folder') || 'all';
+          this.renderMainView();
+        });
+      });
+      body.querySelector('#btn-ds-batch-clear')?.addEventListener('click', () => {
+        this.selectedDocIds.clear();
+        this.renderMainView();
+      });
+      body.querySelector('#btn-ds-batch-delete')?.addEventListener('click', async () => {
+        for (const id of Array.from(this.selectedDocIds)) {
+          await this.core.vault.deleteDocument(id);
+        }
+        this.selectedDocIds.clear();
+        await this.refreshVault();
+        this.toast('🗑️ Đã xóa các tập tin đã chọn.', 'info', 2500);
+        this.renderMainView();
+      });
+      body.querySelector('#btn-ds-batch-merge')?.addEventListener('click', async () => {
+        const chosen = this.docs.filter((d) => this.selectedDocIds.has(d.id));
+        const allPages = chosen.flatMap((d) => (d.pages || []).map((p) => p.processedDataUrl || p.dataUrl || p.origDataUrl)).filter(Boolean);
+        if (!allPages.length) return this.toast('⚠️ Các tập tin đã chọn chưa có trang ảnh để gộp.', 'warning');
+        this.toast('⏳ Đang gộp thành 1 tệp PDF...', 'info', 2000);
+        const pdfBlob = await this.core.buildPdfBlobFromPageDataUrls(allPages);
+        const mergedPages = chosen.flatMap((d) => d.pages || []);
+        await this.core.vault.saveDocument({
+          name: `HopNhat_${chosen.length}_TapTin_${this.core.formatDateShort(Date.now()).replace(/[/: ]/g, '-')}`,
+          pages: mergedPages,
+          sourceType: 'merged',
+        });
+        this.downloadBlob(pdfBlob, `DangScammer_HopNhat_${Date.now()}.pdf`);
+        this.selectedDocIds.clear();
+        await this.refreshVault();
+        this.toast(`✅ Đã gộp ${allPages.length} trang thành 1 tệp PDF & lưu vào Kho!`, 'success', 3600);
+        this.renderMainView();
+      });
+      this.bindDocCardActions(body);
+    }
+
+    renderDocsListHtml(list, isHome) {
+      if (!list.length) {
+        return `
+          <div class="rounded-2xl border border-dashed border-zinc-700 bg-zinc-900/50 p-8 text-center space-y-3">
+            <div class="text-4xl">📸</div>
+            <div class="text-sm font-bold text-zinc-200">Chưa có tập tin nào trong Kho ĐăngScammer</div>
+            <p class="text-xs text-zinc-400 max-w-md mx-auto">Bấm nút <b>📷 Quét</b>, <b>🖼️ Nhập ảnh</b> hoặc <b>📂 Nhập tập tin</b> để bắt đầu. Mọi tài liệu bạn mở/quét sẽ được tự động lưu bền vững ngay trên máy!</p>
+            <div class="flex flex-wrap justify-center gap-2">
+              <button type="button" id="btn-ds-empty-scan" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">📷 Bắt đầu Quét ngay</button>
+              <button type="button" id="btn-ds-empty-import" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">📂 Nhập tập tin sẵn có</button>
+            </div>
+          </div>
+        `;
+      }
+      if (!isHome && this.filesViewMode === 'grid') {
+        return `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          ${list.map((d) => `
+            <div class="rounded-2xl border border-zinc-800 bg-zinc-900/90 p-2.5 flex flex-col gap-2">
+              <div class="relative aspect-[3/4] rounded-xl bg-zinc-950 overflow-hidden flex items-center justify-center border border-zinc-800">
+                ${d.thumbUrl ? `<img src="${d.thumbUrl}" alt="" class="w-full h-full object-cover" />` : '<span class="text-3xl">📄</span>'}
+                <input type="checkbox" data-ds-doc-check="${escHtml(d.id)}" ${this.selectedDocIds.has(d.id) ? 'checked' : ''} class="absolute top-2 right-2 w-4 h-4 accent-emerald-500 cursor-pointer" />
+                <span class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-bold text-emerald-300">${d.pageCount || 1} trang</span>
+              </div>
+              <div class="text-xs font-bold text-zinc-100 truncate" title="${escHtml(d.name)}">${escHtml(d.name)}</div>
+              <div class="text-[10.5px] text-zinc-400">${escHtml(this.core.formatDateShort(d.updatedAt))}</div>
+              <div class="grid grid-cols-2 gap-1 pt-1">
+                <button type="button" data-ds-doc-act="view" data-ds-doc-id="${escHtml(d.id)}" class="py-1.5 rounded-lg bg-zinc-800 hover:bg-emerald-600 text-[11px] font-bold text-zinc-100 cursor-pointer">👁️ Xem</button>
+                <button type="button" data-ds-doc-act="pdf" data-ds-doc-id="${escHtml(d.id)}" class="py-1.5 rounded-lg bg-zinc-800 hover:bg-sky-600 text-[11px] font-bold text-zinc-100 cursor-pointer">⬇️ PDF</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>`;
+      }
+
+      return `<div class="space-y-2.5">
+        ${list.map((d) => `
+          <div class="rounded-2xl border border-zinc-800 bg-zinc-900/85 hover:border-zinc-700 p-3 space-y-2.5 transition">
+            <div class="flex items-center gap-3">
+              <div data-ds-doc-act="view" data-ds-doc-id="${escHtml(d.id)}" class="w-14 h-16 rounded-xl bg-zinc-950 border border-zinc-800 overflow-hidden shrink-0 flex items-center justify-center cursor-pointer">
+                ${d.thumbUrl ? `<img src="${d.thumbUrl}" alt="" class="w-full h-full object-cover" />` : '<span class="text-2xl">📄</span>'}
+              </div>
+              <div class="min-w-0 flex-1 cursor-pointer" data-ds-doc-act="view" data-ds-doc-id="${escHtml(d.id)}">
+                <div class="text-xs sm:text-sm font-bold text-zinc-100 truncate">${escHtml(d.name)}</div>
+                <div class="text-[11px] text-zinc-400 mt-0.5 flex items-center gap-2 flex-wrap">
+                  <span>${escHtml(this.core.formatDateShort(d.updatedAt))}</span>
+                  <span>·</span>
+                  <span class="text-emerald-300 font-bold">📑 ${d.pageCount || 1} trang</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <input type="checkbox" data-ds-doc-check="${escHtml(d.id)}" ${this.selectedDocIds.has(d.id) ? 'checked' : ''} aria-label="Chọn tập tin" class="w-4 h-4 accent-emerald-500 cursor-pointer" />
+                <button type="button" data-ds-doc-act="rename" data-ds-doc-id="${escHtml(d.id)}" title="Đổi tên" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs cursor-pointer">✏️</button>
+                <button type="button" data-ds-doc-act="delete" data-ds-doc-id="${escHtml(d.id)}" title="Xóa" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-rose-600 text-xs cursor-pointer">🗑️</button>
+              </div>
+            </div>
+            <!-- 3 nút hành động nhanh giống hệt CamScanner (Chia sẻ / Thành Word / Xem) -->
+            <div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5 pt-1 border-t border-zinc-800/80">
+              <button type="button" data-ds-doc-act="pdf" data-ds-doc-id="${escHtml(d.id)}" class="py-1.5 px-2 rounded-xl bg-zinc-800 hover:bg-emerald-600 text-zinc-100 text-[11px] font-bold cursor-pointer">📤 Chia sẻ / PDF</button>
+              <button type="button" data-ds-doc-act="word" data-ds-doc-id="${escHtml(d.id)}" class="py-1.5 px-2 rounded-xl bg-zinc-800 hover:bg-sky-600 text-zinc-100 text-[11px] font-bold cursor-pointer">📘 Thành Word</button>
+              <button type="button" data-ds-doc-act="view" data-ds-doc-id="${escHtml(d.id)}" class="py-1.5 px-2 rounded-xl bg-zinc-800 hover:bg-amber-600 text-zinc-100 text-[11px] font-bold cursor-pointer">👁️ Xem &amp; Sửa</button>
+              <button type="button" data-ds-doc-act="long_img" data-ds-doc-id="${escHtml(d.id)}" class="hidden sm:block py-1.5 px-2 rounded-xl bg-zinc-800 hover:bg-violet-600 text-zinc-100 text-[11px] font-bold cursor-pointer">📜 Ảnh dài</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>`;
+    }
+
+    bindDocCardActions(body) {
+      body.querySelector('#btn-ds-empty-scan')?.addEventListener('click', () => this.launchTool('scan_doc'));
+      body.querySelector('#btn-ds-empty-import')?.addEventListener('click', () => this.launchTool('import_file'));
+
+      body.querySelectorAll('[data-ds-doc-check]').forEach((chk) => {
+        chk.addEventListener('change', () => {
+          const id = chk.getAttribute('data-ds-doc-check');
+          if (chk.checked) this.selectedDocIds.add(id);
+          else this.selectedDocIds.delete(id);
+          if (this.activeTab === 'files') this.renderMainView();
+        });
+      });
+
+      body.querySelectorAll('[data-ds-doc-act]').forEach((el) => {
+        el.addEventListener('click', async (ev) => {
+          ev.stopPropagation();
+          const act = el.getAttribute('data-ds-doc-act');
+          const id = el.getAttribute('data-ds-doc-id');
+          const doc = await this.core.vault.getDocument(id);
+          if (!doc) return;
+
+          if (act === 'delete') {
+            await this.core.vault.deleteDocument(id);
+            this.selectedDocIds.delete(id);
+            await this.refreshVault();
+            this.toast('🗑️ Đã xóa tập tin khỏi Kho.', 'info', 2200);
+            this.renderMainView();
+          } else if (act === 'rename') {
+            const nn = global.prompt('Nhập tên mới cho tập tin:', doc.name);
+            if (!nn || !nn.trim()) return;
+            await this.core.vault.renameDocument(id, nn.trim());
+            await this.refreshVault();
+            this.renderMainView();
+          } else if (act === 'view') {
+            this.activeDoc = doc;
+            this.scanPages = (doc.pages || []).map((p) => ({ ...p }));
+            this.activePageIdx = 0;
+            this.activeTool = ALL_TOOLS.find((t) => t.id === 'scan_doc');
+            this.updateChrome();
+            this.renderScanEditorWorkspace();
+          } else if (act === 'pdf') {
+            const urls = (doc.pages || []).map((p) => p.processedDataUrl || p.dataUrl || p.origDataUrl).filter(Boolean);
+            if (!urls.length) return;
+            const blob = await this.core.buildPdfBlobFromPageDataUrls(urls);
+            if (global.navigator?.share && global.navigator?.canShare) {
+              try {
+                const file = new File([blob], `${doc.name}.pdf`, { type: 'application/pdf' });
+                if (global.navigator.canShare({ files: [file] })) {
+                  await global.navigator.share({ files: [file], title: doc.name });
+                  return;
+                }
+              } catch (_eSh) {}
+            }
+            this.downloadBlob(blob, `${doc.name}.pdf`);
+            this.toast('✅ Đã xuất tệp PDF sắc nét!', 'success', 2600);
+          } else if (act === 'long_img') {
+            const urls = (doc.pages || []).map((p) => p.processedDataUrl || p.dataUrl || p.origDataUrl).filter(Boolean);
+            if (!urls.length) return;
+            const canvases = await Promise.all(urls.map(async (u) => this.core.imageToCanvas(await this.core.loadImageFromUrl(u), 1400)));
+            const longCv = this.core.stitchCanvasesToLongImage(canvases);
+            if (longCv) {
+              longCv.toBlob((bl) => {
+                if (bl) this.downloadBlob(bl, `${doc.name}_AnhDai.png`);
+                this.toast('✅ Đã ghép thành 1 ảnh dài liền mạch!', 'success', 2600);
+              }, 'image/png');
+            }
+          } else if (act === 'word') {
+            this.activeDoc = doc;
+            this.launchTool('to_word', { presetDoc: doc });
+          }
+        });
+      });
+    }
+
+    // ------------------------------------------------------------------------
+    // TAB 3: CÔNG CỤ (5 CỤM RÚT GỌN Y HỆT ĐĂNGLOVEPDF & CAMSCANNER)
+    // ------------------------------------------------------------------------
+    renderToolsTab(body) {
+      const q = this.searchQuery.trim().toLowerCase();
+      const accentBorder = {
+        emerald: 'border-emerald-500/45 bg-emerald-950/20',
+        sky: 'border-sky-500/45 bg-sky-950/20',
+        amber: 'border-amber-500/45 bg-amber-950/20',
+        violet: 'border-violet-500/45 bg-violet-950/20',
+        teal: 'border-teal-500/45 bg-teal-950/20',
+      };
+      const allCollapsed = TOOL_GROUPS.every((g) => this.collapsedGroups.has(g.id));
+
+      const clustersHtml = TOOL_GROUPS.map((grp) => {
+        const matched = grp.tools.filter((t) => !q || `${t.name} ${t.desc}`.toLowerCase().includes(q));
+        if (!matched.length) return '';
+        const isClosed = !q && this.collapsedGroups.has(grp.id);
+        return `
+          <div class="rounded-2xl border ${accentBorder[grp.accent] || 'border-zinc-800 bg-zinc-900/60'} overflow-hidden">
+            <button type="button" data-ds-toggle-grp="${grp.id}" class="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-white/5 transition cursor-pointer">
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-bold text-zinc-100">${escHtml(grp.title)} <span class="text-[11px] font-semibold text-zinc-400">(${matched.length} công cụ)</span></div>
+                <div class="text-[11px] text-zinc-400 truncate mt-0.5">${escHtml(grp.subtitle)}</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-zinc-900/90 border border-zinc-700 text-[11px] font-bold text-zinc-200 shrink-0">${isClosed ? '▼ Mở' : '▲ Thu gọn'}</span>
+            </button>
+            <div class="${isClosed ? 'hidden' : ''} p-3 pt-1 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+              ${matched.map((t) => `
+                <button type="button" data-ds-tool="${t.id}" data-at-id="mod52-tool-${t.id}" class="group text-left p-3 rounded-xl border border-zinc-800 bg-zinc-950/85 hover:border-emerald-400/70 hover:bg-zinc-900 transition flex flex-col gap-1.5 cursor-pointer">
+                  <div class="flex items-center gap-2">
+                    <span class="w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-700 group-hover:border-emerald-400/60 flex items-center justify-center text-lg shrink-0">${t.icon}</span>
+                    <span class="text-xs sm:text-[13px] font-bold text-zinc-100 group-hover:text-emerald-200 leading-snug">${escHtml(t.name)}</span>
+                  </div>
+                  <p class="text-[11px] text-zinc-400 leading-relaxed line-clamp-2">${escHtml(t.desc)}</p>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      body.innerHTML = `
+        <div class="max-w-6xl mx-auto space-y-3.5 pb-12">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <input id="ds-tools-search" type="search" value="${escHtml(this.searchQuery)}" placeholder="🔍 Tìm nhanh trong 30 công cụ ĐăngScammer (VD: Thẻ ID, Xóa dấu, CountCam, Ảnh dài...)" class="flex-1 min-w-[220px] px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-zinc-100" />
+            <button type="button" id="btn-ds-toggle-all-grps" class="px-3.5 py-2.5 rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-xs font-bold text-zinc-200 cursor-pointer">
+              ${allCollapsed ? '▼ Mở tất cả 5 cụm' : '▲ Thu gọn tất cả 5 cụm'}
+            </button>
+          </div>
+          ${clustersHtml || '<div class="text-center py-10 text-xs text-zinc-400">Không tìm thấy công cụ khớp từ khóa.</div>'}
+        </div>
+      `;
+
+      body.querySelector('#ds-tools-search')?.addEventListener('input', (ev) => {
+        this.searchQuery = ev.target.value || '';
+        this.renderToolsTab(body);
+        const inp = body.querySelector('#ds-tools-search');
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+      body.querySelector('#btn-ds-toggle-all-grps')?.addEventListener('click', () => {
+        if (allCollapsed) this.collapsedGroups.clear();
+        else TOOL_GROUPS.forEach((g) => this.collapsedGroups.add(g.id));
+        this.renderToolsTab(body);
+      });
+      body.querySelectorAll('[data-ds-toggle-grp]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const gid = b.getAttribute('data-ds-toggle-grp');
+          if (this.collapsedGroups.has(gid)) this.collapsedGroups.delete(gid);
+          else this.collapsedGroups.add(gid);
+          this.renderToolsTab(body);
+        });
+      });
+      body.querySelectorAll('[data-ds-tool]').forEach((b) => {
+        b.addEventListener('click', () => this.launchTool(b.getAttribute('data-ds-tool')));
+      });
+    }
+
+    // ------------------------------------------------------------------------
+    // BỘ ĐIỀU PHỐI MỞ 30 CÔNG CỤ
+    // ------------------------------------------------------------------------
+    launchTool(toolId, opts = {}) {
+      const tool = ALL_TOOLS.find((t) => t.id === toolId);
+      if (!tool) return;
+      this.stopCameraStream();
+      this.activeTool = tool;
+      this.updateChrome();
+
+      const body = document.getElementById('mod52-studio-body');
+      if (!body) return;
+
+      // Nhóm công cụ Scan 4 góc + Bộ lọc chuẩn (Quét tài liệu / Nhập ảnh / Slide 16:9 / Bảng trắng / Sách)
+      if (['scan_doc', 'import_image', 'slide_scan', 'whiteboard', 'book_split'].includes(toolId)) {
+        this.activeDoc = null;
+        this.scanPages = [];
+        this.activePageIdx = 0;
+        const defaultFilter = toolId === 'whiteboard' ? 'whiteboard' : 'magic_color';
+        const forcedAspect = toolId === 'slide_scan' ? 16 / 9 : null;
+        this.renderScanEditorWorkspace({ defaultFilter, forcedAspect, isBookSplit: toolId === 'book_split', openCameraImmediately: Boolean(opts.openCameraImmediately) });
+      } else if (toolId === 'import_file') {
+        this.renderImportFileWorkspace(body);
+      } else if (toolId === 'id_card') {
+        this.renderIdCardWorkspace(body);
+      } else if (toolId === 'id_photo') {
+        this.renderIdPhotoWorkspace(body);
+      } else if (toolId === 'timestamp_cam') {
+        this.renderTimestampWorkspace(body);
+      } else if (toolId === 'ocr_text' || toolId === 'formula_scan' || toolId === 'solver_ai') {
+        this.renderOcrFormulaSolverWorkspace(body, toolId);
+      } else if (toolId === 'translate_img') {
+        this.renderTranslateImageWorkspace(body);
+      } else if (toolId === 'remove_stamp' || toolId === 'photo_restore' || toolId === 'watermark_doc') {
+        this.renderImageFilterStudioWorkspace(body, toolId);
+      } else if (toolId === 'smart_erase') {
+        this.renderSmartEraseWorkspace(body);
+      } else if (toolId === 'sign_doc') {
+        this.renderSignDocumentWorkspace(body);
+      } else if (toolId === 'count_cam') {
+        this.renderCountCamWorkspace(body);
+      } else if (toolId === 'scan_qr') {
+        this.renderQrScannerWorkspace(body);
+      } else if (toolId === 'print_doc') {
+        this.renderPrintWorkspace(body);
+      } else if (['to_word', 'to_excel', 'to_ppt', 'pdf_to_img', 'pdf_to_long_img', 'merge_files', 'extract_pdf', 'reorder_pages', 'lock_pdf'].includes(toolId)) {
+        this.renderConvertAndPdfBridgeWorkspace(body, toolId, opts.presetDoc || null);
+      }
+      try { NS.i18n?.translateElement?.(body); } catch (_e) {}
+    }
+
+    // ------------------------------------------------------------------------
+    // CAMERA PHẦN CỨNG TRỰC TIẾP (CAMERA SAU + FLASH + ĐẢO CAM + FALLBACK FILE)
+    // ------------------------------------------------------------------------
+    openLiveCameraModal(onCapturedDataUrl, { facing = 'environment', title = '📷 Camera Quét Trực Tiếp' } = {}) {
+      document.getElementById('modal-mod52-live-cam')?.remove();
+      const camModal = document.createElement('div');
+      camModal.id = 'modal-mod52-live-cam';
+      camModal.className = 'fixed inset-0 z-[2147483640] bg-black/95 flex flex-col text-white';
+      camModal.setAttribute('role', 'dialog');
+      camModal.setAttribute('aria-modal', 'true');
+      camModal.innerHTML = `
+        <div class="px-3 py-2.5 bg-zinc-950/90 border-b border-zinc-800 flex items-center justify-between gap-2 shrink-0">
+          <span class="text-xs sm:text-sm font-bold text-emerald-300">${escHtml(title)}</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="btn-ds-cam-torch" class="hidden px-2.5 py-1.5 rounded-xl bg-zinc-800 text-xs font-bold cursor-pointer">🔦 Đèn</button>
+            <button type="button" id="btn-ds-cam-flip" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer">🔄 Đổi Cam</button>
+            <button type="button" id="btn-ds-cam-close" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold cursor-pointer">✕ Đóng</button>
+          </div>
+        </div>
+        <div class="relative flex-1 min-h-0 flex items-center justify-center bg-black overflow-hidden">
+          <video id="ds-cam-video" autoplay playsinline muted class="max-w-full max-h-full object-contain"></video>
+          <!-- Lưới căn trang A4 -->
+          <div class="pointer-events-none absolute inset-6 border-2 border-emerald-400/50 rounded-xl grid grid-cols-3 grid-rows-3">
+            <div class="border-r border-b border-white/15"></div><div class="border-r border-b border-white/15"></div><div class="border-b border-white/15"></div>
+            <div class="border-r border-b border-white/15"></div><div class="border-r border-b border-white/15"></div><div class="border-b border-white/15"></div>
+            <div class="border-r border-white/15"></div><div class="border-r border-white/15"></div><div></div>
+          </div>
+          <div id="ds-cam-err" class="hidden absolute inset-x-4 max-w-md mx-auto p-4 rounded-2xl bg-zinc-900/95 border border-amber-400/60 text-center space-y-2.5">
+            <div class="text-2xl">📷</div>
+            <div id="ds-cam-err-txt" class="text-xs font-bold text-amber-200 leading-relaxed"></div>
+            <label class="inline-block px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">
+              🖼️ Chọn ảnh từ máy / Camera hệ thống
+              <input id="ds-cam-fallback-file" type="file" accept="image/*" capture="environment" class="hidden" />
+            </label>
+          </div>
+        </div>
+        <div class="px-4 py-3 bg-zinc-950 border-t border-zinc-800 flex items-center justify-around gap-3 shrink-0">
+          <label class="px-3.5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer">
+            🖼️ Thư viện
+            <input id="ds-cam-pick-gallery" type="file" accept="image/*" multiple class="hidden" />
+          </label>
+          <button type="button" id="btn-ds-cam-shutter" class="w-16 h-16 rounded-full border-4 border-white bg-emerald-500 hover:bg-emerald-400 active:scale-95 shadow-xl cursor-pointer transition flex items-center justify-center text-2xl">📸</button>
+          <button type="button" id="btn-ds-cam-done" class="px-3.5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-xs font-bold cursor-pointer">✅ Xong</button>
+        </div>
+      `;
+      document.body.appendChild(camModal);
+
+      let curFacing = facing;
+      let torchOn = false;
+      const videoEl = camModal.querySelector('#ds-cam-video');
+      const errBox = camModal.querySelector('#ds-cam-err');
+      const errTxt = camModal.querySelector('#ds-cam-err-txt');
+      const torchBtn = camModal.querySelector('#btn-ds-cam-torch');
+
+      const closeCam = () => {
+        this.stopCameraStream();
+        camModal.remove();
+      };
+
+      const startStream = async () => {
+        this.stopCameraStream();
+        if (!global.navigator?.mediaDevices?.getUserMedia) {
+          if (errTxt) errTxt.textContent = 'Trình duyệt này không cấp quyền Camera trực tiếp (hoặc đang mở qua HTTP thường). Bạn hãy bấm nút bên dưới để chụp bằng Camera hệ thống hoặc chọn ảnh sẵn có!';
+          errBox?.classList.remove('hidden');
+          return;
+        }
+        try {
+          const stream = await global.navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: curFacing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+            audio: false,
+          });
+          this.activeStream = stream;
+          if (videoEl) {
+            videoEl.srcObject = stream;
+            await videoEl.play().catch(() => {});
+          }
+          errBox?.classList.add('hidden');
+          const track = stream.getVideoTracks()[0];
+          const caps = track?.getCapabilities?.();
+          if (caps?.torch && torchBtn) {
+            torchBtn.classList.remove('hidden');
+          }
+        } catch (err) {
+          if (errTxt) errTxt.textContent = `Không mở được Camera trực tiếp (${err?.message || 'Chưa cấp quyền / Không có webcam'}). Bấm nút bên dưới để chọn ảnh từ máy hoặc chụp bằng ứng dụng Camera!`;
+          errBox?.classList.remove('hidden');
+        }
+      };
+
+      camModal.querySelector('#btn-ds-cam-close')?.addEventListener('click', closeCam);
+      camModal.querySelector('#btn-ds-cam-done')?.addEventListener('click', closeCam);
+      camModal.querySelector('#btn-ds-cam-flip')?.addEventListener('click', () => {
+        curFacing = curFacing === 'environment' ? 'user' : 'environment';
+        startStream();
+      });
+      torchBtn?.addEventListener('click', async () => {
+        const track = this.activeStream?.getVideoTracks?.()[0];
+        if (!track?.applyConstraints) return;
+        torchOn = !torchOn;
+        try {
+          await track.applyConstraints({ advanced: [{ torch: torchOn }] });
+          torchBtn.textContent = torchOn ? '🔦 Tắt đèn' : '🔦 Đèn';
+        } catch (_eT) {}
+      });
+      camModal.querySelector('#btn-ds-cam-shutter')?.addEventListener('click', () => {
+        if (!videoEl || !videoEl.videoWidth) {
+          this.toast('⚠️ Camera chưa sẵn sàng — hãy dùng nút Thư viện để chọn ảnh.', 'warning');
+          return;
+        }
+        const cv = document.createElement('canvas');
+        cv.width = videoEl.videoWidth;
+        cv.height = videoEl.videoHeight;
+        cv.getContext('2d').drawImage(videoEl, 0, 0, cv.width, cv.height);
+        const url = cv.toDataURL('image/jpeg', 0.92);
+        this.toast('📸 Đã chụp 1 trang!', 'success', 1400);
+        if (typeof onCapturedDataUrl === 'function') onCapturedDataUrl(url, closeCam);
+      });
+      const handleFiles = async (fileList) => {
+        const arr = Array.from(fileList || []);
+        for (const f of arr) {
+          const url = await this.core.fileToDataUrl(f);
+          if (typeof onCapturedDataUrl === 'function') await onCapturedDataUrl(url, () => {});
+        }
+        closeCam();
+      };
+      camModal.querySelector('#ds-cam-pick-gallery')?.addEventListener('change', (ev) => handleFiles(ev.target.files));
+      camModal.querySelector('#ds-cam-fallback-file')?.addEventListener('change', (ev) => handleFiles(ev.target.files));
+
+      startStream();
+    }
+
+    // ------------------------------------------------------------------------
+    // PHÒNG QUÉT 4 GÓC + 6 BỘ LỌC CAMSCANNER + SÁCH 2 TRANG + SLIDE 16:9
+    // ------------------------------------------------------------------------
+    renderScanEditorWorkspace(cfg = {}) {
+      const body = document.getElementById('mod52-studio-body');
+      if (!body) return;
+      const defaultFilter = cfg.defaultFilter || 'magic_color';
+      const forcedAspect = cfg.forcedAspect || null;
+      const isBookSplit = Boolean(cfg.isBookSplit);
+      const docNameDefault = this.activeDoc?.name || `${this.activeTool?.name || 'Scan'} ${this.core.formatDateShort(Date.now())}`;
+
+      const addImagePage = async (dataUrl) => {
+        const img = await this.core.loadImageFromUrl(dataUrl);
+        const origCv = this.core.imageToCanvas(img, 1700);
+        const quad = this.core.detectDocumentQuad(origCv);
+        const warped = this.core.perspectiveWarpCanvas(origCv, quad, { forcedAspect });
+        if (isBookSplit) {
+          const [leftCv, rightCv] = this.core.splitBookSpreadCanvas(warped, 0.5);
+          for (const sideCv of [leftCv, rightCv]) {
+            const filt = this.core.applyScannerFilter(sideCv, defaultFilter);
+            const pUrl = filt.toDataURL('image/jpeg', 0.9);
+            this.scanPages.push({
+              id: `pg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              origDataUrl: sideCv.toDataURL('image/jpeg', 0.92),
+              processedDataUrl: pUrl,
+              thumbUrl: this.core.canvasToThumbDataUrl(filt),
+              quad: [{ x: 0.02, y: 0.02 }, { x: 0.98, y: 0.02 }, { x: 0.98, y: 0.98 }, { x: 0.02, y: 0.98 }],
+              filter: defaultFilter,
+              brightness: 0,
+              contrast: 0,
+              rotation: 0,
+            });
+          }
+          this.toast('📖 Đã tự động tách 2 trang sách mở thành 2 trang độc lập!', 'success', 2800);
+        } else {
+          const filt = this.core.applyScannerFilter(warped, defaultFilter);
+          const pUrl = filt.toDataURL('image/jpeg', 0.9);
+          this.scanPages.push({
+            id: `pg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            origDataUrl: origCv.toDataURL('image/jpeg', 0.92),
+            processedDataUrl: pUrl,
+            thumbUrl: this.core.canvasToThumbDataUrl(filt),
+            quad,
+            filter: defaultFilter,
+            brightness: 0,
+            contrast: 0,
+            rotation: 0,
+          });
+        }
+        this.activePageIdx = this.scanPages.length - 1;
+        drawEditor();
+      };
+
+      const reprocessActivePage = async () => {
+        const pg = this.scanPages[this.activePageIdx];
+        if (!pg) return;
+        const img = await this.core.loadImageFromUrl(pg.origDataUrl);
+        let cv = this.core.imageToCanvas(img, 1600);
+        if (pg.rotation) cv = this.core.rotateCanvas90(cv, pg.rotation);
+        const warped = this.core.perspectiveWarpCanvas(cv, pg.quad, { forcedAspect });
+        const filt = this.core.applyScannerFilter(warped, pg.filter || 'magic_color', {
+          brightness: pg.brightness || 0,
+          contrast: pg.contrast || 0,
+        });
+        pg.processedDataUrl = filt.toDataURL('image/jpeg', 0.9);
+        pg.thumbUrl = this.core.canvasToThumbDataUrl(filt);
+      };
+
+      let cropMode = false;
+
+      const drawEditor = () => {
+        const pg = this.scanPages[this.activePageIdx];
+        body.innerHTML = `
+          <div class="max-w-6xl mx-auto space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-800">
+              <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+                <span class="text-xl">${this.activeTool?.icon || '📄'}</span>
+                <input id="ds-doc-name-inp" type="text" value="${escHtml(docNameDefault)}" class="flex-1 px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs sm:text-sm font-bold text-zinc-100" />
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" id="btn-ds-add-cam" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">📷 Chụp thêm</button>
+                <label class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">
+                  🖼️ Chọn ảnh
+                  <input id="inp-ds-pick-imgs" type="file" accept="image/*" multiple class="hidden" />
+                </label>
+                ${this.scanPages.length ? `
+                  <button type="button" id="btn-ds-save-vault" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold cursor-pointer">💾 Lưu Kho</button>
+                  <button type="button" id="btn-ds-export-pdf" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">⬇️ Xuất PDF</button>
+                  <button type="button" id="btn-ds-export-long" class="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer">📜 Ảnh dài</button>
+                ` : ''}
+              </div>
+            </div>
+
+            ${!pg ? `
+              <div class="rounded-3xl border-2 border-dashed border-emerald-400/50 bg-zinc-900/60 p-8 sm:p-12 text-center space-y-4">
+                <div class="text-5xl">${this.activeTool?.icon || '📸'}</div>
+                <div class="text-sm sm:text-base font-bold text-zinc-100">${escHtml(this.activeTool?.name || 'Quét Tài Liệu')} — Chụp bằng Camera hoặc Chọn ảnh từ máy</div>
+                <p class="text-xs text-zinc-400 max-w-lg mx-auto">${escHtml(this.activeTool?.desc || '')}</p>
+                <div class="flex flex-wrap justify-center gap-2.5">
+                  <button type="button" id="btn-ds-start-cam" class="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold cursor-pointer shadow-lg">📷 Mở Camera Chụp Ngay</button>
+                  <label class="px-5 py-3 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold cursor-pointer shadow-lg">
+                    🖼️ Chọn 1 hoặc nhiều ảnh từ thiết bị
+                    <input id="inp-ds-pick-imgs-2" type="file" accept="image/*" multiple class="hidden" />
+                  </label>
+                </div>
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                <!-- Cột trái: Vùng hiển thị ảnh + Kéo 4 góc -->
+                <div class="lg:col-span-8 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span class="font-bold text-emerald-300">Trang ${this.activePageIdx + 1} / ${this.scanPages.length} ${cropMode ? '· ✂️ Đang kéo chỉnh 4 góc phối cảnh' : '· ✨ Xem trước đã bẻ phẳng & lọc màu'}</span>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <button type="button" id="btn-ds-toggle-crop" class="px-2.5 py-1 rounded-lg ${cropMode ? 'bg-emerald-600 text-white' : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700'} font-bold cursor-pointer">
+                        ${cropMode ? '✅ Áp dụng 4 góc' : '✂️ Chỉnh 4 góc'}
+                      </button>
+                      ${cropMode ? '<button type="button" id="btn-ds-reset-quad" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold cursor-pointer">⬜ Toàn khung</button>' : ''}
+                      <button type="button" id="btn-ds-rotate-90" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-amber-600 text-zinc-200 font-bold cursor-pointer">↻ Xoay 90°</button>
+                      <button type="button" id="btn-ds-del-page" class="px-2.5 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-600 text-rose-200 font-bold cursor-pointer">🗑️ Xóa trang</button>
+                    </div>
+                  </div>
+                  <div class="relative w-full min-h-[300px] max-h-[60dvh] rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center overflow-hidden p-2">
+                    ${cropMode
+                      ? '<canvas id="ds-quad-canvas" class="max-w-full max-h-[56dvh] touch-none cursor-crosshair rounded-lg"></canvas>'
+                      : `<img id="ds-processed-preview" src="${pg.processedDataUrl}" alt="Bản scan" class="max-w-full max-h-[56dvh] object-contain rounded-lg shadow-xl" />`}
+                  </div>
+                  <!-- Dải các trang trong tài liệu -->
+                  <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                    ${this.scanPages.map((sp, i) => `
+                      <button type="button" data-ds-pick-pg="${i}" class="relative shrink-0 w-16 h-20 rounded-xl overflow-hidden border-2 cursor-pointer ${i === this.activePageIdx ? 'border-emerald-400 shadow-lg' : 'border-zinc-700 opacity-75 hover:opacity-100'}">
+                        <img src="${sp.thumbUrl || sp.processedDataUrl}" alt="" class="w-full h-full object-cover" />
+                        <span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-black/80 text-[10px] font-bold text-white">${i + 1}</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <!-- Cột phải: 6 Bộ lọc CamScanner + Sáng/Tương phản -->
+                <div class="lg:col-span-4 rounded-2xl border border-zinc-800 bg-zinc-900/90 p-3.5 space-y-3.5 text-xs">
+                  <div class="font-bold text-amber-300 uppercase tracking-wide border-b border-zinc-800 pb-2">🎨 Bộ lọc CamScanner</div>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    ${FILTER_PRESETS.map((fp) => `
+                      <button type="button" data-ds-filter="${fp.id}" class="py-2 px-2.5 rounded-xl border font-bold cursor-pointer transition ${
+                        (pg.filter || 'magic_color') === fp.id
+                          ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200'
+                          : 'bg-zinc-950 border-zinc-700 text-zinc-300 hover:bg-zinc-800'
+                      }">${escHtml(fp.label)}</button>
+                    `).join('')}
+                  </div>
+                  <div class="space-y-2 pt-1">
+                    <label class="block space-y-1">
+                      <div class="flex justify-between"><span>☀️ Độ sáng</span><span class="font-bold text-emerald-300">${pg.brightness || 0}</span></div>
+                      <input id="ds-rng-bright" type="range" min="-40" max="40" value="${pg.brightness || 0}" class="w-full accent-emerald-400" />
+                    </label>
+                    <label class="block space-y-1">
+                      <div class="flex justify-between"><span>🌗 Tương phản</span><span class="font-bold text-emerald-300">${pg.contrast || 0}</span></div>
+                      <input id="ds-rng-contrast" type="range" min="-40" max="40" value="${pg.contrast || 0}" class="w-full accent-emerald-400" />
+                    </label>
+                  </div>
+                  <div class="pt-2 border-t border-zinc-800 space-y-1.5">
+                    <button type="button" id="btn-ds-dl-cur-png" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">🖼️ Tải riêng trang hiện tại (.JPG)</button>
+                    <button type="button" id="btn-ds-print-cur" class="w-full py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold cursor-pointer">🖨️ In tài liệu này ngay</button>
+                  </div>
+                </div>
+              </div>
+            `}
+          </div>
+        `;
+
+        const pickFiles = async (fl) => {
+          for (const f of Array.from(fl || [])) {
+            const url = await this.core.fileToDataUrl(f);
+            await addImagePage(url);
+          }
+        };
+        body.querySelector('#inp-ds-pick-imgs')?.addEventListener('change', (ev) => pickFiles(ev.target.files));
+        body.querySelector('#inp-ds-pick-imgs-2')?.addEventListener('change', (ev) => pickFiles(ev.target.files));
+        const openCam = () => this.openLiveCameraModal(async (url) => { await addImagePage(url); }, { title: `📷 ${this.activeTool?.name || 'Quét Tài Liệu'}` });
+        body.querySelector('#btn-ds-add-cam')?.addEventListener('click', openCam);
+        body.querySelector('#btn-ds-start-cam')?.addEventListener('click', openCam);
+
+        body.querySelectorAll('[data-ds-pick-pg]').forEach((b) => {
+          b.addEventListener('click', () => {
+            this.activePageIdx = Number(b.getAttribute('data-ds-pick-pg')) || 0;
+            cropMode = false;
+            drawEditor();
+          });
+        });
+
+        body.querySelectorAll('[data-ds-filter]').forEach((b) => {
+          b.addEventListener('click', async () => {
+            if (!pg) return;
+            pg.filter = b.getAttribute('data-ds-filter');
+            await reprocessActivePage();
+            drawEditor();
+          });
+        });
+
+        body.querySelector('#ds-rng-bright')?.addEventListener('change', async (ev) => {
+          if (!pg) return;
+          pg.brightness = Number(ev.target.value) || 0;
+          await reprocessActivePage();
+          drawEditor();
+        });
+        body.querySelector('#ds-rng-contrast')?.addEventListener('change', async (ev) => {
+          if (!pg) return;
+          pg.contrast = Number(ev.target.value) || 0;
+          await reprocessActivePage();
+          drawEditor();
+        });
+        body.querySelector('#btn-ds-rotate-90')?.addEventListener('click', async () => {
+          if (!pg) return;
+          pg.rotation = ((pg.rotation || 0) + 90) % 360;
+          await reprocessActivePage();
+          drawEditor();
+        });
+        body.querySelector('#btn-ds-del-page')?.addEventListener('click', () => {
+          if (!this.scanPages.length) return;
+          this.scanPages.splice(this.activePageIdx, 1);
+          this.activePageIdx = Math.max(0, this.activePageIdx - 1);
+          drawEditor();
+        });
+        body.querySelector('#btn-ds-toggle-crop')?.addEventListener('click', async () => {
+          if (cropMode) {
+            cropMode = false;
+            await reprocessActivePage();
+            drawEditor();
+          } else {
+            cropMode = true;
+            drawEditor();
+          }
+        });
+        body.querySelector('#btn-ds-reset-quad')?.addEventListener('click', () => {
+          if (!pg) return;
+          pg.quad = [{ x: 0.01, y: 0.01 }, { x: 0.99, y: 0.01 }, { x: 0.99, y: 0.99 }, { x: 0.01, y: 0.99 }];
+          drawEditor();
+        });
+
+        if (cropMode && pg) {
+          this.mountInteractiveQuadCropper(body.querySelector('#ds-quad-canvas'), pg);
+        }
+
+        const saveCurrentToVault = async () => {
+          const title = String(body.querySelector('#ds-doc-name-inp')?.value || docNameDefault).trim();
+          const saved = await this.core.vault.saveDocument({
+            id: this.activeDoc?.id,
+            name: title,
+            folderId: this.activeDoc?.folderId || 'root',
+            pages: this.scanPages,
+            sourceType: this.activeTool?.id || 'scan',
+          });
+          this.activeDoc = saved;
+          await this.refreshVault();
+          this.toast(`✅ Đã lưu "${saved.name}" (${saved.pageCount} trang) vào Kho ĐăngScammer!`, 'success', 3200);
+          return saved;
+        };
+
+        body.querySelector('#btn-ds-save-vault')?.addEventListener('click', saveCurrentToVault);
+        body.querySelector('#btn-ds-export-pdf')?.addEventListener('click', async () => {
+          const saved = await saveCurrentToVault();
+          const blob = await this.core.buildPdfBlobFromPageDataUrls(this.scanPages.map((p) => p.processedDataUrl));
+          this.downloadBlob(blob, `${saved.name}.pdf`);
+          this.toast('✅ Đã xuất tệp PDF & lưu vào Kho!', 'success', 3000);
+        });
+        body.querySelector('#btn-ds-export-long')?.addEventListener('click', async () => {
+          const saved = await saveCurrentToVault();
+          const cvs = await Promise.all(this.scanPages.map(async (p) => this.core.imageToCanvas(await this.core.loadImageFromUrl(p.processedDataUrl), 1400)));
+          const longCv = this.core.stitchCanvasesToLongImage(cvs);
+          if (longCv) {
+            longCv.toBlob((bl) => {
+              if (bl) this.downloadBlob(bl, `${saved.name}_AnhDai.png`);
+              this.toast('✅ Đã ghép thành 1 ảnh dài liền mạch!', 'success', 2800);
+            }, 'image/png');
+          }
+        });
+        body.querySelector('#btn-ds-dl-cur-png')?.addEventListener('click', () => {
+          if (!pg) return;
+          const a = document.createElement('a');
+          a.href = pg.processedDataUrl;
+          a.download = `DangScammer_Trang_${this.activePageIdx + 1}.jpg`;
+          a.click();
+        });
+        body.querySelector('#btn-ds-print-cur')?.addEventListener('click', () => {
+          this.printPageDataUrls(this.scanPages.map((p) => p.processedDataUrl));
+        });
+      };
+
+      drawEditor();
+      if (cfg.openCameraImmediately) {
+        setTimeout(() => {
+          this.openLiveCameraModal(async (url) => { await addImagePage(url); }, { title: '📷 Quét Tài Liệu Nhanh' });
+        }, 120);
+      }
+    }
+
+    async mountInteractiveQuadCropper(canvasEl, pageRec) {
+      if (!canvasEl || !pageRec?.origDataUrl) return;
+      const img = await this.core.loadImageFromUrl(pageRec.origDataUrl);
+      let baseCv = this.core.imageToCanvas(img, 960);
+      if (pageRec.rotation) baseCv = this.core.rotateCanvas90(baseCv, pageRec.rotation);
+      canvasEl.width = baseCv.width;
+      canvasEl.height = baseCv.height;
+      const ctx = canvasEl.getContext('2d');
+      let draggingIdx = -1;
+
+      const draw = () => {
+        ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+        ctx.drawImage(baseCv, 0, 0);
+        const pts = pageRec.quad.map((p) => ({ x: p.x * canvasEl.width, y: p.y * canvasEl.height }));
+        ctx.save();
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.18)';
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = Math.max(3, canvasEl.width * 0.005);
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        pts.slice(1).forEach((pt) => ctx.lineTo(pt.x, pt.y));
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        const rad = Math.max(14, canvasEl.width * 0.022);
+        pts.forEach((pt, idx) => {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, rad, 0, Math.PI * 2);
+          ctx.fillStyle = idx === draggingIdx ? '#fbbf24' : '#10b981';
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+        });
+        ctx.restore();
+      };
+
+      const getPos = (ev) => {
+        const rect = canvasEl.getBoundingClientRect();
+        const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+        const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+        return {
+          x: Math.max(0.01, Math.min(0.99, (clientX - rect.left) / Math.max(1, rect.width))),
+          y: Math.max(0.01, Math.min(0.99, (clientY - rect.top) / Math.max(1, rect.height))),
+        };
+      };
+
+      const onDown = (ev) => {
+        ev.preventDefault();
+        const pos = getPos(ev);
+        let best = -1, bestD = 0.14;
+        pageRec.quad.forEach((p, idx) => {
+          const d = Math.hypot(p.x - pos.x, p.y - pos.y);
+          if (d < bestD) { bestD = d; best = idx; }
+        });
+        draggingIdx = best;
+        draw();
+      };
+      const onMove = (ev) => {
+        if (draggingIdx < 0) return;
+        ev.preventDefault();
+        pageRec.quad[draggingIdx] = getPos(ev);
+        draw();
+      };
+      const onUp = () => {
+        draggingIdx = -1;
+        draw();
+      };
+
+      canvasEl.addEventListener('mousedown', onDown);
+      canvasEl.addEventListener('mousemove', onMove);
+      global.addEventListener('mouseup', onUp);
+      canvasEl.addEventListener('touchstart', onDown, { passive: false });
+      canvasEl.addEventListener('touchmove', onMove, { passive: false });
+      canvasEl.addEventListener('touchend', onUp);
+      draw();
+    }
+
+    // ------------------------------------------------------------------------
+    // NHẬP TẬP TIN (PDF / ẢNH SẴN CÓ -> LƯU VÀO KHO ĐĂNGSCAMMER)
+    // ------------------------------------------------------------------------
+    renderImportFileWorkspace(body) {
+      body.innerHTML = `
+        <div class="max-w-2xl mx-auto py-4 space-y-4">
+          <div class="text-center space-y-1">
+            <div class="text-4xl">📂</div>
+            <h3 class="text-base sm:text-lg font-bold text-zinc-100">Nhập tập tin (PDF / Ảnh) vào Kho ĐăngScammer</h3>
+            <p class="text-xs text-zinc-400">Hỗ trợ nhập thẳng tệp <b>.PDF</b> (tự dựng từng trang để xem, lọc màu, ký tên, ghép ảnh dài) hoặc loạt ảnh <b>JPG/PNG/WEBP</b>.</p>
+          </div>
+          <label class="block rounded-3xl border-2 border-dashed border-sky-400/60 hover:border-sky-300 bg-zinc-900/70 p-10 text-center space-y-3 cursor-pointer transition">
+            <div class="text-5xl">📥</div>
+            <div class="text-sm font-bold text-sky-200">Chạm để chọn tệp PDF hoặc Ảnh từ máy</div>
+            <input id="inp-ds-import-any" type="file" accept=".pdf,image/*" multiple class="hidden" />
+          </label>
+          <div id="ds-import-status" class="hidden p-3 rounded-xl border border-emerald-500/40 bg-emerald-950/35 text-xs font-bold text-emerald-200 text-center"></div>
+        </div>
+      `;
+      body.querySelector('#inp-ds-import-any')?.addEventListener('change', async (ev) => {
+        const files = Array.from(ev.target.files || []);
+        if (!files.length) return;
+        const st = body.querySelector('#ds-import-status');
+        if (st) { st.classList.remove('hidden'); st.textContent = `⏳ Đang nhập ${files.length} tập tin vào Kho...`; }
+        try {
+          for (const f of files) {
+            if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
+              const bytes = new Uint8Array(await f.arrayBuffer());
+              const cvs = await this.core.renderPdfBytesToPageCanvases(bytes, { scale: 1.5, maxPages: 25 });
+              const pages = cvs.map((cv, i) => {
+                const u = cv.toDataURL('image/jpeg', 0.88);
+                return {
+                  id: `imp_${Date.now()}_${i}`,
+                  origDataUrl: u,
+                  processedDataUrl: u,
+                  thumbUrl: this.core.canvasToThumbDataUrl(cv),
+                  quad: [{ x: 0.01, y: 0.01 }, { x: 0.99, y: 0.01 }, { x: 0.99, y: 0.99 }, { x: 0.01, y: 0.99 }],
+                  filter: 'original',
+                  rotation: 0,
+                };
+              });
+              await this.core.vault.saveDocument({
+                name: f.name.replace(/\.pdf$/i, ''),
+                pages,
+                sourceType: 'imported_pdf',
+              });
+            } else {
+              const durl = await this.core.fileToDataUrl(f);
+              const img = await this.core.loadImageFromUrl(durl);
+              const cv = this.core.imageToCanvas(img, 1600);
+              const u = cv.toDataURL('image/jpeg', 0.9);
+              await this.core.vault.saveDocument({
+                name: f.name.replace(/\.[^.]+$/, ''),
+                pages: [{ id: `imp_${Date.now()}`, origDataUrl: u, processedDataUrl: u, thumbUrl: this.core.canvasToThumbDataUrl(cv), quad: [{ x: 0.02, y: 0.02 }, { x: 0.98, y: 0.02 }, { x: 0.98, y: 0.98 }, { x: 0.02, y: 0.98 }], filter: 'original', rotation: 0 }],
+                sourceType: 'imported_image',
+              });
+            }
+          }
+          await this.refreshVault();
+          this.toast(`✅ Đã nhập xong ${files.length} tập tin vào Kho!`, 'success', 3200);
+          this.activeTool = null;
+          this.activeTab = 'files';
+          this.renderMainView();
+        } catch (err) {
+          if (st) st.textContent = `❌ Lỗi nhập tệp: ${err?.message || err}`;
+        }
+      });
+    }
+
+    // ------------------------------------------------------------------------
+    // THẺ ID 2 MẶT -> GHÉP CÂN ĐỐI LÊN 1 TRANG A4
+    // ------------------------------------------------------------------------
+    renderIdCardWorkspace(body) {
+      let frontCv = null;
+      let backCv = null;
+      let wmText = '';
+      let sheetCv = null;
+
+      const render = () => {
+        if (frontCv || backCv) {
+          sheetCv = this.core.composeIdCardA4Sheet(frontCv, backCv, { watermarkText: wmText });
+        }
+        body.innerHTML = `
+          <div class="max-w-4xl mx-auto space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="rounded-2xl border border-emerald-500/40 bg-zinc-900 p-3.5 space-y-2 text-center">
+                <div class="text-xs font-bold text-emerald-300">🪪 Bước 1: Mặt Trước Thẻ ID (CCCD / Bằng lái)</div>
+                <div class="h-36 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center overflow-hidden">
+                  ${frontCv ? `<img src="${frontCv.toDataURL('image/jpeg', 0.85)}" class="max-h-full object-contain" />` : '<span class="text-xs text-zinc-500">Chưa có ảnh mặt trước</span>'}
+                </div>
+                <div class="flex justify-center gap-2">
+                  <button type="button" id="btn-id-front-cam" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">📷 Chụp</button>
+                  <label class="px-3 py-1.5 rounded-xl bg-zinc-800 text-zinc-200 text-xs font-bold cursor-pointer">🖼️ Chọn ảnh<input id="inp-id-front" type="file" accept="image/*" class="hidden" /></label>
+                </div>
+              </div>
+              <div class="rounded-2xl border border-sky-500/40 bg-zinc-900 p-3.5 space-y-2 text-center">
+                <div class="text-xs font-bold text-sky-300">🪪 Bước 2: Mặt Sau Thẻ ID</div>
+                <div class="h-36 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center overflow-hidden">
+                  ${backCv ? `<img src="${backCv.toDataURL('image/jpeg', 0.85)}" class="max-h-full object-contain" />` : '<span class="text-xs text-zinc-500">Chưa có ảnh mặt sau</span>'}
+                </div>
+                <div class="flex justify-center gap-2">
+                  <button type="button" id="btn-id-back-cam" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">📷 Chụp</button>
+                  <label class="px-3 py-1.5 rounded-xl bg-zinc-800 text-zinc-200 text-xs font-bold cursor-pointer">🖼️ Chọn ảnh<input id="inp-id-back" type="file" accept="image/*" class="hidden" /></label>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-zinc-800 bg-zinc-900 p-3.5 flex flex-wrap items-center gap-2 text-xs">
+              <label class="flex-1 min-w-[200px] space-y-1">
+                <span class="font-bold text-amber-300">🛡️ Chữ mờ chống lạm dụng (tùy chọn):</span>
+                <input id="inp-id-wm" type="text" value="${escHtml(wmText)}" placeholder="VD: CHỈ DÙNG ĐỂ ĐỐI CHIẾU HỒ SƠ" class="w-full px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100" />
+              </label>
+              <button type="button" id="btn-id-apply-wm" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer self-end">Áp chữ mờ</button>
+            </div>
+
+            ${sheetCv ? `
+              <div class="rounded-2xl border border-emerald-500/45 bg-zinc-900 p-4 space-y-3 text-center">
+                <div class="text-xs font-bold text-emerald-300">✅ Bản ghép chuẩn khổ giấy A4 (tỷ lệ ISO ID-1)</div>
+                <img src="${sheetCv.toDataURL('image/jpeg', 0.86)}" class="max-h-[46dvh] mx-auto rounded-xl border border-zinc-700 shadow-2xl" />
+                <div class="flex flex-wrap justify-center gap-2">
+                  <button type="button" id="btn-id-save-pdf" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">⬇️ Lưu Kho &amp; Tải PDF A4</button>
+                  <button type="button" id="btn-id-dl-png" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">🖼️ Tải ảnh PNG</button>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+
+        const loadSide = async (url, isFront) => {
+          const img = await this.core.loadImageFromUrl(url);
+          const cv = this.core.imageToCanvas(img, 1400);
+          const q = this.core.detectDocumentQuad(cv);
+          const warped = this.core.perspectiveWarpCanvas(cv, q, { forcedAspect: 1.586, maxDim: 1100 });
+          const clean = this.core.applyScannerFilter(warped, 'lighten');
+          if (isFront) frontCv = clean; else backCv = clean;
+          render();
+        };
+
+        body.querySelector('#btn-id-front-cam')?.addEventListener('click', () => this.openLiveCameraModal((u, close) => { close(); loadSide(u, true); }, { title: '🪪 Chụp Mặt Trước Thẻ ID' }));
+        body.querySelector('#btn-id-back-cam')?.addEventListener('click', () => this.openLiveCameraModal((u, close) => { close(); loadSide(u, false); }, { title: '🪪 Chụp Mặt Sau Thẻ ID' }));
+        body.querySelector('#inp-id-front')?.addEventListener('change', async (ev) => { if (ev.target.files?.[0]) loadSide(await this.core.fileToDataUrl(ev.target.files[0]), true); });
+        body.querySelector('#inp-id-back')?.addEventListener('change', async (ev) => { if (ev.target.files?.[0]) loadSide(await this.core.fileToDataUrl(ev.target.files[0]), false); });
+        body.querySelector('#btn-id-apply-wm')?.addEventListener('click', () => {
+          wmText = body.querySelector('#inp-id-wm')?.value || '';
+          render();
+        });
+        body.querySelector('#btn-id-dl-png')?.addEventListener('click', () => {
+          if (!sheetCv) return;
+          sheetCv.toBlob((bl) => bl && this.downloadBlob(bl, `The_ID_2Mat_A4.png`), 'image/png');
+        });
+        body.querySelector('#btn-id-save-pdf')?.addEventListener('click', async () => {
+          if (!sheetCv) return;
+          const u = sheetCv.toDataURL('image/jpeg', 0.92);
+          await this.core.vault.saveDocument({
+            name: `Thẻ ID 2 mặt ${this.core.formatDateShort(Date.now())}`,
+            pages: [{ id: `id_${Date.now()}`, origDataUrl: u, processedDataUrl: u, thumbUrl: this.core.canvasToThumbDataUrl(sheetCv), quad: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }], filter: 'original' }],
+            sourceType: 'id_card',
+          });
+          await this.refreshVault();
+          const pdfBlob = await this.core.buildPdfBlobFromPageDataUrls([u]);
+          this.downloadBlob(pdfBlob, `DangScammer_TheID_A4.pdf`);
+          this.toast('✅ Đã ghép Thẻ ID 2 mặt lên A4, lưu Kho & tải PDF!', 'success', 3200);
+        });
+      };
+      render();
+    }
+
+    // ------------------------------------------------------------------------
+    // TRÌNH TẠO ẢNH ID (3x4, 4x6, VISA + ĐỔI NỀN XANH/TRẮNG/ĐỎ + XẾP VỈ IN 8 ẢNH)
+    // ------------------------------------------------------------------------
+    renderIdPhotoWorkspace(body) {
+      let srcCv = null;
+      let sizeId = '3x4';
+      let bgHex = '#1d6fe2';
+      let replaceBg = true;
+      let tolerance = 48;
+      let resultCv = null;
+
+      const render = () => {
+        if (srcCv) {
+          resultCv = this.core.composeIdPhoto(srcCv, { sizeId, bgHex, replaceBg, tolerance });
+        }
+        body.innerHTML = `
+          <div class="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div class="lg:col-span-7 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 text-center space-y-3">
+              <div class="text-xs font-bold text-emerald-300">👤 Xem trước Ảnh Thẻ Chuẩn (${sizeId})</div>
+              <div class="min-h-[260px] rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center p-3">
+                ${resultCv
+                  ? `<img src="${resultCv.toDataURL('image/png')}" class="max-h-[46dvh] rounded-lg shadow-2xl border-2 border-white/60" />`
+                  : '<div class="text-xs text-zinc-400">Chụp chân dung trước nền sáng đều màu hoặc chọn ảnh từ máy</div>'}
+              </div>
+              <div class="flex flex-wrap justify-center gap-2">
+                <button type="button" id="btn-idp-cam" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">📷 Chụp chân dung</button>
+                <label class="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">🖼️ Chọn ảnh sẵn có<input id="inp-idp-file" type="file" accept="image/*" class="hidden" /></label>
+              </div>
+            </div>
+            <div class="lg:col-span-5 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 space-y-3 text-xs">
+              <div class="font-bold text-amber-300 border-b border-zinc-800 pb-2">⚙️ Tùy chỉnh Ảnh Thẻ</div>
+              <div class="space-y-1">
+                <span class="font-bold">Kích thước chuẩn:</span>
+                <div class="grid grid-cols-2 gap-1.5">
+                  ${[['3x4', '3×4 cm'], ['4x6', '4×6 cm'], ['35x45', '3.5×4.5 Visa'], ['5x5', '5×5 Mỹ']].map(([id, lb]) => `
+                    <button type="button" data-idp-sz="${id}" class="py-1.5 rounded-xl border font-bold cursor-pointer ${sizeId === id ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200' : 'bg-zinc-950 border-zinc-700 text-zinc-300'}">${lb}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="space-y-1">
+                <span class="font-bold">Màu nền ảnh thẻ:</span>
+                <div class="grid grid-cols-4 gap-1.5">
+                  <button type="button" data-idp-bg="#1d6fe2" class="py-1.5 rounded-xl font-bold text-white cursor-pointer border-2 ${replaceBg && bgHex === '#1d6fe2' ? 'border-amber-300' : 'border-transparent'}" style="background:#1d6fe2">Xanh</button>
+                  <button type="button" data-idp-bg="#ffffff" class="py-1.5 rounded-xl font-bold text-zinc-900 cursor-pointer border-2 ${replaceBg && bgHex === '#ffffff' ? 'border-amber-400' : 'border-zinc-500'}" style="background:#ffffff">Trắng</button>
+                  <button type="button" data-idp-bg="#d92626" class="py-1.5 rounded-xl font-bold text-white cursor-pointer border-2 ${replaceBg && bgHex === '#d92626' ? 'border-amber-300' : 'border-transparent'}" style="background:#d92626">Đỏ</button>
+                  <button type="button" data-idp-bg="orig" class="py-1.5 rounded-xl font-bold text-zinc-200 bg-zinc-800 cursor-pointer border-2 ${!replaceBg ? 'border-amber-300' : 'border-zinc-700'}">Gốc</button>
+                </div>
+              </div>
+              <label class="block space-y-1">
+                <div class="flex justify-between"><span>Độ bám viền tách nền:</span><span class="font-bold text-emerald-300">${tolerance}</span></div>
+                <input id="rng-idp-tol" type="range" min="18" max="95" value="${tolerance}" class="w-full accent-emerald-400" />
+              </label>
+              ${resultCv ? `
+                <div class="pt-2 border-t border-zinc-800 space-y-2">
+                  <button type="button" id="btn-idp-dl-single" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">⬇️ Tải 1 Ảnh Thẻ (.PNG)</button>
+                  <button type="button" id="btn-idp-dl-sheet8" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold cursor-pointer">🖨️ Xuất Vỉ In 8 Ảnh Thẻ (A4 · PNG + PDF)</button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+
+        const loadPortrait = async (u) => {
+          srcCv = this.core.imageToCanvas(await this.core.loadImageFromUrl(u), 1200);
+          render();
+        };
+        body.querySelector('#btn-idp-cam')?.addEventListener('click', () => this.openLiveCameraModal((u, close) => { close(); loadPortrait(u); }, { facing: 'user', title: '👤 Chụp Ảnh Thẻ' }));
+        body.querySelector('#inp-idp-file')?.addEventListener('change', async (ev) => { if (ev.target.files?.[0]) loadPortrait(await this.core.fileToDataUrl(ev.target.files[0])); });
+        body.querySelectorAll('[data-idp-sz]').forEach((b) => b.addEventListener('click', () => { sizeId = b.getAttribute('data-idp-sz'); render(); }));
+        body.querySelectorAll('[data-idp-bg]').forEach((b) => b.addEventListener('click', () => {
+          const v = b.getAttribute('data-idp-bg');
+          if (v === 'orig') replaceBg = false; else { replaceBg = true; bgHex = v; }
+          render();
+        }));
+        body.querySelector('#rng-idp-tol')?.addEventListener('change', (ev) => { tolerance = Number(ev.target.value) || 48; render(); });
+        body.querySelector('#btn-idp-dl-single')?.addEventListener('click', () => resultCv?.toBlob((bl) => bl && this.downloadBlob(bl, `AnhThe_${sizeId}.png`), 'image/png'));
+        body.querySelector('#btn-idp-dl-sheet8')?.addEventListener('click', async () => {
+          if (!resultCv) return;
+          const sheet = this.core.composeIdPrintSheet(resultCv, 8);
+          sheet.toBlob((bl) => bl && this.downloadBlob(bl, `ViIn_8_AnhThe_${sizeId}.png`), 'image/png');
+          const u = sheet.toDataURL('image/jpeg', 0.92);
+          await this.core.vault.saveDocument({
+            name: `Vỉ 8 Ảnh Thẻ ${sizeId}`,
+            pages: [{ id: `idp_${Date.now()}`, origDataUrl: u, processedDataUrl: u, thumbUrl: this.core.canvasToThumbDataUrl(sheet) }],
+            sourceType: 'id_photo',
+          });
+          await this.refreshVault();
+          this.toast('✅ Đã xuất vỉ in 8 ảnh thẻ chuẩn & lưu Kho!', 'success', 3200);
+        });
+      };
+      render();
+    }
+
+    // ------------------------------------------------------------------------
+    // NHÃN THỜI GIAN (TIMESTAMP + GPS CAMERA)
+    // ------------------------------------------------------------------------
+    renderTimestampWorkspace(body) {
+      let srcCv = null;
+      let stampedCv = null;
+      let locText = '';
+      let noteText = '';
+      let pos = 'bottom-left';
+
+      const render = () => {
+        if (srcCv) stampedCv = this.core.applyTimestampOverlay(srcCv, { locationText: locText, noteText, position: pos });
+        body.innerHTML = `
+          <div class="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div class="lg:col-span-8 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 text-center space-y-3">
+              <div class="min-h-[280px] rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center p-2">
+                ${stampedCv ? `<img src="${stampedCv.toDataURL('image/jpeg', 0.9)}" class="max-h-[52dvh] rounded-lg shadow-xl" />` : '<span class="text-xs text-zinc-400">Chụp ảnh hiện trường hoặc chọn ảnh để đóng dấu Ngày giờ + GPS</span>'}
+              </div>
+              <div class="flex flex-wrap justify-center gap-2">
+                <button type="button" id="btn-ts-cam" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">📷 Chụp ảnh đóng dấu</button>
+                <label class="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">🖼️ Chọn ảnh<input id="inp-ts-file" type="file" accept="image/*" class="hidden" /></label>
+              </div>
+            </div>
+            <div class="lg:col-span-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 space-y-3 text-xs">
+              <div class="font-bold text-amber-300 border-b border-zinc-800 pb-2">🕒 Thiết lập Nhãn Thời Gian</div>
+              <button type="button" id="btn-ts-gps" class="w-full py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold cursor-pointer">📍 Tự động lấy Tọa độ GPS</button>
+              <label class="block space-y-1"><span>Địa điểm / Tọa độ:</span><input id="inp-ts-loc" type="text" value="${escHtml(locText)}" placeholder="VD: Hà Nội / 21.0285, 105.8542" class="w-full px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100" /></label>
+              <label class="block space-y-1"><span>Ghi chú hiện trường:</span><input id="inp-ts-note" type="text" value="${escHtml(noteText)}" placeholder="VD: Đã bàn giao / Điểm danh ca sáng" class="w-full px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100" /></label>
+              <label class="block space-y-1"><span>Vị trí đóng dấu:</span>
+                <select id="sel-ts-pos" class="w-full px-2.5 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100">
+                  <option value="bottom-left" ${pos === 'bottom-left' ? 'selected' : ''}>Góc dưới trái</option>
+                  <option value="bottom-right" ${pos === 'bottom-right' ? 'selected' : ''}>Góc dưới phải</option>
+                  <option value="top-left" ${pos === 'top-left' ? 'selected' : ''}>Góc trên trái</option>
+                  <option value="top-right" ${pos === 'top-right' ? 'selected' : ''}>Góc trên phải</option>
+                </select>
+              </label>
+              <button type="button" id="btn-ts-refresh" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">🔄 Cập nhật nhãn</button>
+              ${stampedCv ? '<button type="button" id="btn-ts-save" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">💾 Lưu Kho &amp; Tải ảnh</button>' : ''}
+            </div>
+          </div>
+        `;
+        const load = async (u) => { srcCv = this.core.imageToCanvas(await this.core.loadImageFromUrl(u), 1600); render(); };
+        body.querySelector('#btn-ts-cam')?.addEventListener('click', () => this.openLiveCameraModal((u, close) => { close(); load(u); }, { title: '🕒 Camera Nhãn Thời Gian' }));
+        body.querySelector('#inp-ts-file')?.addEventListener('change', async (ev) => { if (ev.target.files?.[0]) load(await this.core.fileToDataUrl(ev.target.files[0])); });
+        body.querySelector('#btn-ts-gps')?.addEventListener('click', () => {
+          if (!global.navigator?.geolocation) return this.toast('⚠️ Thiết bị không hỗ trợ GPS.', 'warning');
+          this.toast('📍 Đang định vị GPS...', 'info', 2000);
+          global.navigator.geolocation.getCurrentPosition(
+            (p) => {
+              locText = `${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)}`;
+              render();
+              this.toast('✅ Đã lấy tọa độ GPS thành công!', 'success', 2200);
+            },
+            () => this.toast('⚠️ Chưa được cấp quyền GPS — bạn có thể gõ tay địa điểm.', 'warning')
+          );
+        });
+        body.querySelector('#btn-ts-refresh')?.addEventListener('click', () => {
+          locText = body.querySelector('#inp-ts-loc')?.value || '';
+          noteText = body.querySelector('#inp-ts-note')?.value || '';
+          pos = body.querySelector('#sel-ts-pos')?.value || 'bottom-left';
+          render();
+        });
+        body.querySelector('#btn-ts-save')?.addEventListener('click', async () => {
+          if (!stampedCv) return;
+          const u = stampedCv.toDataURL('image/jpeg', 0.92);
+          await this.core.vault.saveDocument({
+            name: `Nhãn thời gian ${this.core.formatDateShort(Date.now())}`,
+            pages: [{ id: `ts_${Date.now()}`, origDataUrl: u, processedDataUrl: u, thumbUrl: this.core.canvasToThumbDataUrl(stampedCv) }],
+            sourceType: 'timestamp',
+          });
+          await this.refreshVault();
+          stampedCv.toBlob((bl) => bl && this.downloadBlob(bl, `DangScammer_Timestamp_${Date.now()}.jpg`), 'image/jpeg', 0.92);
+          this.toast('✅ Đã lưu vào Kho & tải ảnh đóng dấu thời gian!', 'success', 2800);
+        });
+      };
+      render();
+    }
+
+    // ------------------------------------------------------------------------
+    // OCR / CÔNG THỨC LATEX / SOLVER AI (TÁCH RIÊNG CODE · AI SIÊU TỐC · AI THỦ CÔNG)
+    // ------------------------------------------------------------------------
+    renderOcrFormulaSolverWorkspace(body, toolId) {
+      let imgUrl = '';
+      let resultText = '';
+      const isSolver = toolId === 'solver_ai';
+      const isFormula = toolId === 'formula_scan';
+      const titleMap = {
+        ocr_text: '🔤 Trích Xuất Văn Bản (OCR)',
+        formula_scan: '√x Quét Công Thức Toán / Lý / Hóa → LaTeX',
+        solver_ai: '🧠 Solver AI — Giải Bài Tập Từng Bước Từ Ảnh Chụp',
+      };
+
+      const buildPrompt = (rawCodeOcr) => {
+        if (isSolver) {
+          return [
+            'BẠN LÀ GIA SƯ GIẢI BÀI TẬP CHUYÊN SÂU (SOLVER AI) CỦA ĐĂNGSCAMMER.',
+            'Hãy đọc trực tiếp ẢNH ĐỀ BÀI tôi đính kèm (đối chiếu với bản OCR thô bên dưới nếu có để tự sửa lỗi ký hiệu toán học), sau đó:',
+            '1. Chép lại đề bài chuẩn xác (dùng LaTeX `$...$` / `$$...$$` cho công thức).',
+            '2. Giải chi tiết từng bước rõ ràng, dễ hiểu, kiểm tra lại phép tính 2 lần.',
+            '3. Chốt Đáp án cuối cùng nổi bật và nêu ngắn gọn mẹo nhớ / công thức áp dụng.',
+            rawCodeOcr ? `\n--- BẢN OCR THÔ CỦA CODE (HÃY ĐỐI CHIẾU ẢNH GỐC ĐỂ SỬA SAI SÓT) ---\n${rawCodeOcr}` : '',
+          ].filter(Boolean).join('\n');
+        }
+        if (isFormula) {
+          return [
+            'BẠN LÀ CHUYÊN GIA NHẬN DIỆN CÔNG THỨC TOÁN / TÀI CHÍNH / HÓA HỌC SANG LATEX CỦA ĐĂNGSCAMMER.',
+            'Hãy đọc trực tiếp ẢNH CÔNG THỨC tôi đính kèm (tự sửa mọi lỗi bản OCR thô bên dưới nếu có) và trả về:',
+            '1. Mã LaTeX chuẩn đặt trong `$$ ... $$` (chính xác 100% phân số, chỉ số trên/dưới, tích phân, căn thức, ma trận).',
+            '2. Giải thích ngắn gọn ý nghĩa từng ký hiệu/biến số trong công thức.',
+            rawCodeOcr ? `\n--- BẢN OCR THÔ CỦA CODE ---\n${rawCodeOcr}` : '',
+          ].filter(Boolean).join('\n');
+        }
+        const gBridge = global.NoirGeminiBridge || NS.geminiBridge;
+        return gBridge?.buildTaskManualPrompt?.('ocr_fast', { fileName: 'AnhScan.jpg', text: rawCodeOcr }) || 'Hãy OCR chính xác 100% ảnh đính kèm.';
+      };
+
+      const render = () => {
+        body.innerHTML = `
+          <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div class="lg:col-span-6 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 space-y-3 text-center">
+              <div class="text-sm font-bold text-emerald-300">${titleMap[toolId]}</div>
+              <div class="min-h-[240px] rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center p-2">
+                ${imgUrl ? `<img src="${imgUrl}" class="max-h-[45dvh] rounded-lg object-contain" />` : '<span class="text-xs text-zinc-400">Chụp ảnh tài liệu / đề bài / công thức hoặc chọn ảnh từ máy</span>'}
+              </div>
+              <div class="flex flex-wrap justify-center gap-2">
+                <button type="button" id="btn-ofs-cam" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">📷 Chụp ảnh</button>
+                <label class="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">🖼️ Chọn ảnh<input id="inp-ofs-file" type="file" accept="image/*" class="hidden" /></label>
+              </div>
+              <!-- TÁCH RIÊNG 3 NÚT: CODE THUẦN · AI SIÊU TỐC · AI THỦ CÔNG -->
+              <div class="pt-2 border-t border-zinc-800 space-y-2">
+                ${!isSolver ? '<button type="button" id="btn-ofs-code-ocr" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">🚀 Chạy OCR thuần Code trên máy (0-Token · Offline)</button>' : ''}
+                <button type="button" id="btn-ofs-ai-fast" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white text-xs font-bold cursor-pointer">⚡ AI Siêu Tốc (${isSolver ? 'Giải bài ngay' : isFormula ? 'Đọc LaTeX chuẩn' : 'OCR siêu nét'} · Gemini API)</button>
+                <button type="button" id="btn-ofs-ai-manual" class="w-full py-2 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-xs font-bold cursor-pointer">📋 AI Thủ Công (0-Token · Copy Prompt + Gửi ảnh lên Gemini → Dán kết quả)</button>
+              </div>
+            </div>
+            <div class="lg:col-span-6 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-amber-300">📝 Kết quả trích xuất / lời giải</span>
+                <div class="flex gap-1.5">
+                  <button type="button" id="btn-ofs-copy" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-emerald-600 text-xs font-bold cursor-pointer">📋 Chép</button>
+                  <button type="button" id="btn-ofs-docx" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-sky-600 text-xs font-bold cursor-pointer">📘 Tải Word</button>
+                </div>
+              </div>
+              <textarea id="ta-ofs-result" rows="12" placeholder="Kết quả sẽ hiện tại đây..." class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-zinc-100 font-mono leading-relaxed">${escHtml(resultText)}</textarea>
+              <div id="ofs-katex-preview" class="hidden p-3 rounded-xl bg-zinc-950 border border-emerald-500/40 text-sm text-emerald-100 overflow-x-auto"></div>
+            </div>
+          </div>
+        `;
+
+        const setImg = (u) => { imgUrl = u; render(); };
+        body.querySelector('#btn-ofs-cam')?.addEventListener('click', () => this.openLiveCameraModal((u, close) => { close(); setImg(u); }, { title: titleMap[toolId] }));
+        body.querySelector('#inp-ofs-file')?.addEventListener('change', async (ev) => { if (ev.target.files?.[0]) setImg(await this.core.fileToDataUrl(ev.target.files[0])); });
+
+        // Render KaTeX nếu có $$...$$
+        if (resultText && global.katex) {
+          const m = resultText.match(/\$\$([\s\S]+?)\$\$|\$([^$\n]+)\$/);
+          const pv = body.querySelector('#ofs-katex-preview');
+          if (m && pv) {
+            try {
+              pv.innerHTML = global.katex.renderToString((m[1] || m[2] || '').trim(), { throwOnError: false, displayMode: true });
+              pv.classList.remove('hidden');
+            } catch (_eK) {}
+          }
+        }
+
+        body.querySelector('#btn-ofs-code-ocr')?.addEventListener('click', async () => {
+          if (!imgUrl) return this.toast('⚠️ Hãy chụp hoặc chọn ảnh trước!', 'warning');
+          this.toast('⏳ Đang chạy Tesseract OCR thuần trên CPU máy bạn...', 'info', 3500);
+          try {
+            const Tesseract = await this.core.ensureTesseractLocal();
+            const res = await Tesseract.recognize(imgUrl, 'vie+eng');
+            resultText = String(res?.data?.text || '').trim();
+            render();
+            this.toast('✅ Đã trích xuất chữ xong 100% Offline!', 'success', 2800);
+          } catch (err) {
+            this.toast(`❌ Lỗi OCR: ${err?.message || err}`, 'error', 3600);
+          }
+        });
+
+        body.querySelector('#btn-ofs-ai-fast')?.addEventListener('click', async () => {
+          if (!imgUrl) return this.toast('⚠️ Hãy chụp hoặc chọn ảnh trước!', 'warning');
+          const gBridge = global.NoirGeminiBridge || NS.geminiBridge;
+          if (!gBridge?.hasApiKey?.()) {
+            gBridge?.openApiKeyQuickModal?.({ onSaved: () => body.querySelector('#btn-ofs-ai-fast')?.click() });
+            return;
+          }
+          const loader = gBridge.showAiFullLoadingOverlay?.(`⚡ ${titleMap[toolId]}`, 'Đang gửi ảnh trực tiếp tới Gemini API...');
+          try {
+            const b64 = imgUrl.split(',')[1] || '';
+            const mime = /^data:image\/png/i.test(imgUrl) ? 'image/png' : 'image/jpeg';
+            const out = await gBridge.callGeminiGenerateContent({
+              parts: [{ text: buildPrompt(resultText) }, { inlineData: { mimeType: mime, data: b64 } }],
+              taskType: 'doc_multimodal',
+              temperature: 0.15,
+              maxOutputTokens: 8192,
+            });
+            const parsed = gBridge.parseStructuredOcrIcrReply?.(out, 'ocr');
+            resultText = String(parsed?.isStructuredJson ? parsed.fullText : out).trim();
+            loader?.close?.();
+            render();
+            this.toast('✅ Gemini AI đã hoàn tất phân tích!', 'success', 3000);
+          } catch (err) {
+            loader?.showError?.('⚠️ Lỗi gọi Gemini API', String(err?.message || err), {
+              manualFallback: {
+                taskTitle: `${titleMap[toolId]} — AI Thủ công (0-Token)`,
+                promptText: buildPrompt(resultText),
+                attachFileName: 'AnhScan.jpg',
+                attachFileBlob: imgUrl ? new Blob([this.core.dataUrlToUint8(imgUrl)], { type: 'image/jpeg' }) : null,
+                applyBtnLabel: '✅ Nạp kết quả vào khung',
+                onApplyPasted: (raw) => { resultText = String(raw || '').trim(); render(); },
+              },
+            });
+          }
+        });
+
+        body.querySelector('#btn-ofs-ai-manual')?.addEventListener('click', () => {
+          const gBridge = global.NoirGeminiBridge || NS.geminiBridge;
+          gBridge?.openManualAiAssistantModal?.({
+            taskTitle: `${titleMap[toolId]} — AI Thủ công (0-Token)`,
+            promptText: buildPrompt(resultText),
+            attachFileName: imgUrl ? 'AnhScan_DangScammer.jpg' : '',
+            attachFileBlob: imgUrl ? new Blob([this.core.dataUrlToUint8(imgUrl)], { type: 'image/jpeg' }) : null,
+            applyBtnLabel: '✅ Nạp kết quả vào khung',
+            onApplyPasted: (raw) => {
+              const parsed = gBridge.parseStructuredOcrIcrReply?.(raw, 'ocr');
+              resultText = String(parsed?.isStructuredJson ? parsed.fullText : raw).trim();
+              render();
+            },
+          });
+        });
+
+        body.querySelector('#btn-ofs-copy')?.addEventListener('click', () => {
+          const txt = body.querySelector('#ta-ofs-result')?.value || '';
+          global.navigator?.clipboard?.writeText?.(txt);
+          this.toast('✅ Đã sao chép kết quả!', 'success', 2000);
+        });
+        body.querySelector('#btn-ofs-docx')?.addEventListener('click', async () => {
+          const txt = body.querySelector('#ta-ofs-result')?.value || '';
+          if (!txt.trim()) return this.toast('⚠️ Chưa có nội dung để tải Word.', 'warning');
+          const bl = await this.core.buildDocxBlobFromText(this.activeTool?.name || 'DangScammer', txt);
+          this.downloadBlob(bl, `DangScammer_${toolId}.docx`);
+        });
+      };
+      render();
+    }
+
+    // ------------------------------------------------------------------------
+    // DỊCH ẢNH (CHỤP -> OCR CODE -> DỊCH MIỄN PHÍ KIỂU GOOGLE DỊCH + AI RIÊNG)
+    // ------------------------------------------------------------------------
+    renderTranslateImageWorkspace(body) {
+      let imgUrl = '';
+      let srcText = '';
+      let dstText = '';
+      let targetLang = 'vi';
+
+      const render = () => {
+        body.innerHTML = `
+          <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div class="lg:col-span-5 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 space-y-3 text-center">
+              <div class="text-sm font-bold text-sky-300">🌐 Dịch Ảnh Tức Thì (0-Token Kiểu Google Dịch)</div>
+              <div class="min-h-[220px] rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center p-2">
+                ${imgUrl ? `<img src="${imgUrl}" class="max-h-[40dvh] rounded-lg object-contain" />` : '<span class="text-xs text-zinc-400">Chụp biển báo, trang sách, thực đơn ngoại ngữ hoặc chọn ảnh</span>'}
+              </div>
+              <div class="flex flex-wrap justify-center gap-2">
+                <button type="button" id="btn-tr-cam" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">📷 Chụp ảnh</button>
+                <label class="px-3.5 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">🖼️ Chọn ảnh<input id="inp-tr-file" type="file" accept="image/*" class="hidden" /></label>
+              </div>
+              <label class="block text-left text-xs space-y-1">
+                <span class="font-bold text-zinc-300">Dịch sang ngôn ngữ:</span>
+                <select id="sel-tr-lang" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100">
+                  <option value="vi" ${targetLang === 'vi' ? 'selected' : ''}>🇻🇳 Tiếng Việt</option>
+                  <option value="en" ${targetLang === 'en' ? 'selected' : ''}>🇺🇸 Tiếng Anh (English)</option>
+                  <option value="zh-CN" ${targetLang === 'zh-CN' ? 'selected' : ''}>🇨🇳 Tiếng Trung Giản Thể</option>
+                  <option value="zh-TW" ${targetLang === 'zh-TW' ? 'selected' : ''}>🇹🇼 Tiếng Trung Phồn Thể</option>
+                  <option value="ja" ${targetLang === 'ja' ? 'selected' : ''}>🇯🇵 Tiếng Nhật (日本語)</option>
+                  <option value="ko" ${targetLang === 'ko' ? 'selected' : ''}>🇰🇷 Tiếng Hàn (한국어)</option>
+                  <option value="fr" ${targetLang === 'fr' ? 'selected' : ''}>🇫🇷 Tiếng Pháp</option>
+                </select>
+              </label>
+              <div class="space-y-2 pt-1">
+                <button type="button" id="btn-tr-run-code" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">🚀 Quét chữ &amp; Dịch ngay (100% JS · 0-API-Key)</button>
+                <button type="button" id="btn-tr-ai-fast" class="w-full py-2 rounded-xl bg-gradient-to-r from-violet-600 to-amber-600 text-white text-xs font-bold cursor-pointer">⚡ AI Siêu Tốc · Dịch chuẩn ngữ cảnh (Gemini API)</button>
+                <button type="button" id="btn-tr-ai-manual" class="w-full py-2 rounded-xl border border-sky-500/55 bg-sky-950/40 text-sky-100 text-xs font-bold cursor-pointer">📋 AI Thủ Công (0-Token · Copy Prompt + Gửi ảnh)</button>
+              </div>
+            </div>
+            <div class="lg:col-span-7 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 space-y-3 text-xs">
+              <div class="space-y-1">
+                <label class="font-bold text-zinc-300">Văn bản gốc (có thể tự gõ hoặc sửa sau khi quét):</label>
+                <textarea id="ta-tr-src" rows="6" placeholder="Dán hoặc quét văn bản gốc tại đây..." class="w-full p-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100">${escHtml(srcText)}</textarea>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-emerald-300">✨ Bản dịch song ngữ:</span>
+                <div class="flex gap-1.5">
+                  <button type="button" id="btn-tr-text-only" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold cursor-pointer">🔄 Dịch lại văn bản trên</button>
+                  <button type="button" id="btn-tr-copy" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">📋 Chép bản dịch</button>
+                </div>
+              </div>
+              <textarea id="ta-tr-dst" rows="7" placeholder="Bản dịch sẽ hiển thị ở đây..." class="w-full p-2.5 rounded-xl bg-zinc-950 border border-emerald-500/45 text-emerald-100">${escHtml(dstText)}</textarea>
+            </div>
+          </div>
+        `;
+        body.querySelector('#sel-tr-lang')?.addEventListener('change', (ev) => { targetLang = ev.target.value; });
+        body.querySelector('#btn-tr-cam')?.addEventListener('click', () => this.openLiveCameraModal((u, close) => { close(); imgUrl = u; render(); }, { title: '🌐 Chụp Ảnh Cần Dịch' }));
+        body.querySelector('#inp-tr-file')?.addEventListener('change', async (ev) => { if (ev.target.files?.[0]) { imgUrl = await this.core.fileToDataUrl(ev.target.files[0]); render(); } });
+
+        const runFreeTranslate = async (txt) => {
+          const r = await this.core.translateTextFree(txt, { sl: 'auto', tl: targetLang });
+          dstText = r.translatedText;
+          render();
+          this.toast(`✅ Đã dịch xong qua ${r.engine}!`, 'success', 2600);
+        };
+
+        body.querySelector('#btn-tr-text-only')?.addEventListener('click', async () => {
+          srcText = body.querySelector('#ta-tr-src')?.value || '';
+          if (!srcText.trim()) return this.toast('⚠️ Hãy nhập hoặc quét văn bản gốc trước.', 'warning');
+          try { await runFreeTranslate(srcText); } catch (err) { this.toast(`❌ ${err?.message || err}`, 'error', 3600); }
+        });
+
+        body.querySelector('#btn-tr-run-code')?.addEventListener('click', async () => {
+          srcText = body.querySelector('#ta-tr-src')?.value || '';
+          if (!imgUrl && !srcText.trim()) return this.toast('⚠️ Hãy chụp ảnh hoặc nhập văn bản gốc!', 'warning');
+          try {
+            if (imgUrl && !srcText.trim()) {
+              this.toast('⏳ Đang quét chữ trên ảnh (Tesseract) rồi dịch...', 'info', 3500);
+              const Tesseract = await this.core.ensureTesseractLocal();
+              const ocr = await Tesseract.recognize(imgUrl, 'eng+vie');
+              srcText = String(ocr?.data?.text || '').trim();
+            }
+            await runFreeTranslate(srcText);
+          } catch (err) {
+            this.toast(`❌ ${err?.message || err}`, 'error', 3800);
+          }
+        });
+
+        const trPrompt = () => `Hãy đọc trực tiếp toàn bộ chữ trong ảnh tôi đính kèm (đối chiếu và sửa lỗi bản quét thô nếu có) và dịch thật tự nhiên, chuẩn ngữ cảnh sang ngôn ngữ "${targetLang}". Giữ rõ từng đoạn/mục.\n${srcText ? `\n--- BẢN QUÉT THÔ ---\n${srcText}` : ''}`;
+
+        body.querySelector('#btn-tr-ai-fast')?.addEventListener('click', async () => {
+          const gBridge = global.NoirGeminiBridge || NS.geminiBridge;
+          if (!gBridge?.hasApiKey?.()) { gBridge?.openApiKeyQuickModal?.(); return; }
+          const loader = gBridge.showAiFullLoadingOverlay?.('⚡ Đang dịch ảnh bằng Gemini AI...', 'Đọc trực tiếp chữ trên ảnh & dịch tự nhiên');
+          try {
+            const parts = [{ text: trPrompt() }];
+            if (imgUrl) parts.push({ inlineData: { mimeType: /^data:image\/png/i.test(imgUrl) ? 'image/png' : 'image/jpeg', data: imgUrl.split(',')[1] || '' } });
+            dstText = await gBridge.callGeminiGenerateContent({ parts, taskType: 'doc_multimodal', temperature: 0.2 });
+            loader?.close?.();
+            render();
+          } catch (err) {
+            loader?.showError?.('⚠️ Lỗi Gemini API', String(err?.message || err));
+          }
+        });
+
+        body.querySelector('#btn-tr-ai-manual')?.addEventListener('click', () => {
+          const gBridge = global.NoirGeminiBridge || NS.geminiBridge;
+          gBridge?.openManualAiAssistantModal?.({
+            taskTitle: 'Dịch Ảnh — AI Thủ công (0-Token)',
+            promptText: trPrompt(),
+            attachFileName: imgUrl ? 'AnhCanDich.jpg' : '',
+            attachFileBlob: imgUrl ? new Blob([this.core.dataUrlToUint8(imgUrl)], { type: 'image/jpeg' }) : null,
+            applyBtnLabel: '✅ Nạp bản dịch vào khung',
+            onApplyPasted: (raw) => { dstText = String(raw || '').trim(); render(); },
+          });
+        });
+
+        body.querySelector('#btn-tr-copy')?.addEventListener('click', () => {
+          global.navigator?.clipboard?.writeText?.(body.querySelector('#ta-tr-dst')?.value || '');
+          this.toast('✅ Đã sao chép bản dịch!', 'success', 2000);
+        });
+      };
+      render();
+    }
+
+    // ------------------------------------------------------------------------
+    // XÓA DẤU ĐỎ/XANH · KHÔI PHỤC ẢNH · THÊM LOGO MỜ (LIVE PREVIEW)
+    // ------------------------------------------------------------------------
+    renderImageFilterStudioWorkspace(body, toolId) {
+      let srcCv = null;
+      let outCv = null;
+      let stampColor = 'red';
+      let stampStrength = 70;
+      let contrast = 15;
+      let brightness = 8;
+      let wmText = 'BẢN SAO · ĐĂNGSCAMMER';
+      let wmOpacity = 0.28;
+
+      const render = () => {
+        if (srcCv) {
+          if (toolId === 'remove_stamp') {
+            outCv = this.core.applyScannerFilter(srcCv, 'remove_stamp', { stampColor, stampStrength });
+          } else if (toolId === 'photo_restore') {
+            outCv = this.core.applyScannerFilter(srcCv, 'photo_restore', { brightness, contrast });
+          } else {
+            outCv = this.core.applyWatermarkOverlay(srcCv, { text: wmText, opacity: wmOpacity, tile: true });
+          }
+        }
+        body.innerHTML = `
+          <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div class="lg:col-span-8 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 text-center space-y-3">
+              <div class="text-sm font-bold text-emerald-300">${this.activeTool?.icon} ${escHtml(this.activeTool?.name)}</div>
+              <div class="min-h-[280px] rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center p-2">
+                ${outCv ? `<img src="${outCv.toDataURL('image/jpeg', 0.92)}" class="max-h-[54dvh] rounded-lg shadow-xl" />` : '<span class="text-xs text-zinc-400">Chụp hoặc chọn ảnh tài liệu để xử lý tức thì ngay trên máy</span>'}
+              </div>
+              <div class="flex flex-wrap justify-center gap-2">
+                <button type="button" id="btn-if-cam" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">📷 Chụp ảnh</button>
+                <label class="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">🖼️ Chọn ảnh<input id="inp-if-file" type="file" accept="image/*" class="hidden" /></label>
+              </div>
+            </div>
+            <div class="lg:col-span-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 space-y-3 text-xs">
+              <div class="font-bold text-amber-300 border-b border-zinc-800 pb-2">⚙️ Tinh chỉnh thời gian thực</div>
+              ${toolId === 'remove_stamp' ? `
+                <div class="space-y-1">
+                  <span class="font-bold">Màu con dấu cần xóa:</span>
+                  <div class="grid grid-cols-3 gap-1.5">
+                    ${[['red', '🔴 Dấu đỏ'], ['blue', '🔵 Dấu xanh'], ['both', '🔴🔵 Cả hai']].map(([v, lb]) => `
+                      <button type="button" data-st-col="${v}" class="py-1.5 rounded-xl border font-bold cursor-pointer ${stampColor === v ? 'bg-rose-600/30 border-rose-400 text-rose-200' : 'bg-zinc-950 border-zinc-700 text-zinc-300'}">${lb}</button>
+                    `).join('')}
+                  </div>
+                </div>
+                <label class="block space-y-1">
+                  <div class="flex justify-between"><span>Độ mạnh lọc màu dấu:</span><span class="font-bold text-emerald-300">${stampStrength}%</span></div>
+                  <input id="rng-st-str" type="range" min="20" max="100" value="${stampStrength}" class="w-full accent-rose-400" />
+                </label>
+              ` : toolId === 'photo_restore' ? `
+                <label class="block space-y-1"><div class="flex justify-between"><span>☀️ Tăng sáng:</span><span>${brightness}</span></div><input id="rng-pr-b" type="range" min="-30" max="40" value="${brightness}" class="w-full accent-emerald-400" /></label>
+                <label class="block space-y-1"><div class="flex justify-between"><span>✨ Độ nét &amp; Tương phản:</span><span>${contrast}</span></div><input id="rng-pr-c" type="range" min="0" max="50" value="${contrast}" class="w-full accent-emerald-400" /></label>
+              ` : `
+                <label class="block space-y-1"><span>Nội dung chữ chìm:</span><input id="inp-wm-t" type="text" value="${escHtml(wmText)}" class="w-full px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100" /></label>
+                <label class="block space-y-1"><div class="flex justify-between"><span>Độ mờ:</span><span>${Math.round(wmOpacity * 100)}%</span></div><input id="rng-wm-op" type="range" min="10" max="75" value="${Math.round(wmOpacity * 100)}" class="w-full accent-amber-400" /></label>
+                <button type="button" id="btn-wm-apply" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">🔄 Cập nhật logo mờ</button>
+              `}
+              ${outCv ? `
+                <div class="pt-2 border-t border-zinc-800 space-y-2">
+                  <button type="button" id="btn-if-save-pdf" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">💾 Lưu Kho &amp; Xuất PDF</button>
+                  <button type="button" id="btn-if-dl-jpg" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">🖼️ Tải ảnh (.JPG)</button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+        const load = async (u) => { srcCv = this.core.imageToCanvas(await this.core.loadImageFromUrl(u), 1600); render(); };
+        body.querySelector('#btn-if-cam')?.addEventListener('click', () => this.openLiveCameraModal((u, close) => { close(); load(u); }, { title: this.activeTool?.name }));
+        body.querySelector('#inp-if-file')?.addEventListener('change', async (ev) => { if (ev.target.files?.[0]) load(await this.core.fileToDataUrl(ev.target.files[0])); });
+        body.querySelectorAll('[data-st-col]').forEach((b) => b.addEventListener('click', () => { stampColor = b.getAttribute('data-st-col'); render(); }));
+        body.querySelector('#rng-st-str')?.addEventListener('change', (ev) => { stampStrength = Number(ev.target.value) || 70; render(); });
+        body.querySelector('#rng-pr-b')?.addEventListener('change', (ev) => { brightness = Number(ev.target.value) || 0; render(); });
+        body.querySelector('#rng-pr-c')?.addEventListener('change', (ev) => { contrast = Number(ev.target.value) || 15; render(); });
+        body.querySelector('#btn-wm-apply')?.addEventListener('click', () => {
+          wmText = body.querySelector('#inp-wm-t')?.value || '';
+          wmOpacity = (Number(body.querySelector('#rng-wm-op')?.value) || 28) / 100;
+          render();
+        });
+        body.querySelector('#btn-if-dl-jpg')?.addEventListener('click', () => outCv?.toBlob((bl) => bl && this.downloadBlob(bl, `DangScammer_${toolId}.jpg`), 'image/jpeg', 0.92));
+        body.querySelector('#btn-if-save-pdf')?.addEventListener('click', async () => {
+          if (!outCv) return;
+          const u = outCv.toDataURL('image/jpeg', 0.92);
+          await this.core.vault.saveDocument({
+            name: `${this.activeTool?.name} ${this.core.formatDateShort(Date.now())}`,
+            pages: [{ id: `if_${Date.now()}`, origDataUrl: u, processedDataUrl: u, thumbUrl: this.core.canvasToThumbDataUrl(outCv) }],
+            sourceType: toolId,
+          });
+          await this.refreshVault();
+          this.downloadBlob(await this.core.buildPdfBlobFromPageDataUrls([u]), `DangScammer_${toolId}.pdf`);
+          this.toast('✅ Đã lưu vào Kho & xuất PDF!', 'success', 2800);
+        });
+      };
+      render();
+    }
+
+    // ------------------------------------------------------------------------
+    // XÓA THÔNG MINH (SMART ERASE — BÚT TÔ HÒA TIỆP MÀU NỀN GIẤY + UNDO)
+    // ------------------------------------------------------------------------
+    renderSmartEraseWorkspace(body) {
+      let curCv = null;
+      const history = [];
+      let brushSize = 26;
+
+      const render = () => {
+        body.innerHTML = `
+          <div class="max-w-4xl mx-auto space-y-3 text-center">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-800">
+              <div class="text-sm font-bold text-emerald-300">🧽 Xóa Thông Minh — Tô ngón tay/chuột lên vết bẩn hoặc chữ thừa</div>
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <button type="button" id="btn-se-cam" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">📷 Chụp</button>
+                <label class="px-3 py-1.5 rounded-xl bg-sky-600 text-white font-bold cursor-pointer">🖼️ Chọn ảnh<input id="inp-se-file" type="file" accept="image/*" class="hidden" /></label>
+                ${curCv ? `
+                  <label class="flex items-center gap-1.5 bg-zinc-900 px-2.5 py-1 rounded-xl border border-zinc-700"><span>Cỡ bút:</span><input id="rng-se-sz" type="range" min="8" max="60" value="${brushSize}" class="w-20 accent-emerald-400" /></label>
+                  <button type="button" id="btn-se-undo" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">↩️ Hoàn tác</button>
+                  <button type="button" id="btn-se-save" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold cursor-pointer">💾 Lưu Kho &amp; Tải</button>
+                ` : ''}
+              </div>
+            </div>
+            <div class="relative min-h-[300px] rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center p-3 overflow-hidden">
+              ${curCv
+                ? '<canvas id="ds-se-canvas" class="max-w-full max-h-[60dvh] touch-none cursor-crosshair rounded-xl shadow-xl"></canvas>'
+                : '<span class="text-xs text-zinc-400">Chọn hoặc chụp trang giấy có vết mực/chữ thừa cần xóa sạch</span>'}
+            </div>
+          </div>
+        `;
+        const load = async (u) => {
+          curCv = this.core.imageToCanvas(await this.core.loadImageFromUrl(u), 1300);
+          history.length = 0;
+          render();
+        };
+        body.querySelector('#btn-se-cam')?.addEventListener('click', () => this.openLiveCameraModal((u, close) => { close(); load(u); }, { title: '🧽 Chụp Ảnh Cần Xóa Thông Minh' }));
+        body.querySelector('#inp-se-file')?.addEventListener('change', async (ev) => { if (ev.target.files?.[0]) load(await this.core.fileToDataUrl(ev.target.files[0])); });
+        body.querySelector('#rng-se-sz')?.addEventListener('input', (ev) => { brushSize = Number(ev.target.value) || 26; });
+        body.querySelector('#btn-se-undo')?.addEventListener('click', () => {
+          if (!history.length) return;
+          curCv = history.pop();
+          render();
+        });
+        body.querySelector('#btn-se-save')?.addEventListener('click', async () => {
+          if (!curCv) return;
+          const u = curCv.toDataURL('image/jpeg', 0.92);
+          await this.core.vault.saveDocument({
+            name: `Xóa thông minh ${this.core.formatDateShort(Date.now())}`,
+            pages: [{ id: `se_${Date.now()}`, origDataUrl: u, processedDataUrl: u, thumbUrl: this.core.canvasToThumbDataUrl(curCv) }],
+            sourceType: 'smart_erase',
+          });
+          await this.refreshVault();
+          curCv.toBlob((bl) => bl && this.downloadBlob(bl, `DangScammer_XoaThongMinh.jpg`), 'image/jpeg', 0.92);
+          this.toast('✅ Đã lưu vào Kho & tải ảnh sạch!', 'success', 2600);
+        });
+
+        const cvEl = body.querySelector('#ds-se-canvas');
+        if (cvEl && curCv) {
+          cvEl.width = curCv.width;
+          cvEl.height = curCv.height;
+          const ctx = cvEl.getContext('2d');
+          ctx.drawImage(curCv, 0, 0);
+
+          const maskCv = document.createElement('canvas');
+          maskCv.width = curCv.width;
+          maskCv.height = curCv.height;
+          const mctx = maskCv.getContext('2d');
+          let drawing = false;
+
+          const getPt = (ev) => {
+            const rect = cvEl.getBoundingClientRect();
+            const cx = ev.touches ? ev.touches[0].clientX : ev.clientX;
+            const cy = ev.touches ? ev.touches[0].clientY : ev.clientY;
+            return { x: ((cx - rect.left) / rect.width) * cvEl.width, y: ((cy - rect.top) / rect.height) * cvEl.height };
+          };
+          const start = (ev) => {
+            ev.preventDefault();
+            drawing = true;
+            mctx.clearRect(0, 0, maskCv.width, maskCv.height);
+            const p = getPt(ev);
+            mctx.lineCap = 'round'; mctx.lineJoin = 'round'; mctx.lineWidth = brushSize; mctx.strokeStyle = 'rgba(255,255,255,1)';
+            ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = brushSize; ctx.strokeStyle = 'rgba(16,185,129,0.55)';
+            mctx.beginPath(); mctx.moveTo(p.x, p.y);
+            ctx.beginPath(); ctx.moveTo(p.x, p.y);
+          };
+          const move = (ev) => {
+            if (!drawing) return;
+            ev.preventDefault();
+            const p = getPt(ev);
+            mctx.lineTo(p.x, p.y); mctx.stroke();
+            ctx.lineTo(p.x, p.y); ctx.stroke();
+          };
+          const end = () => {
+            if (!drawing) return;
+            drawing = false;
+            const snap = document.createElement('canvas');
+            snap.width = curCv.width; snap.height = curCv.height;
+            snap.getContext('2d').drawImage(curCv, 0, 0);
+            history.push(snap);
+            if (history.length > 10) history.shift();
+            curCv = this.core.applySmartEraseMask(curCv, maskCv);
+            ctx.clearRect(0, 0, cvEl.width, cvEl.height);
+            ctx.drawImage(curCv, 0, 0);
+          };
+          cvEl.addEventListener('mousedown', start);
+          cvEl.addEventListener('mousemove', move);
+          global.addEventListener('mouseup', end);
+          cvEl.addEventListener('touchstart', start, { passive: false });
+          cvEl.addEventListener('touchmove', move, { passive: false });
+          cvEl.addEventListener('touchend', end);
+        }
+      };
+      render();
+    }
+
+    // ------------------------------------------------------------------------
+    // KÝ TÊN TRỰC TIẾP LÊN TÀI LIỆU
+    // ------------------------------------------------------------------------
+    renderSignDocumentWorkspace(body) {
+      let docCv = null;
+      let sigUrl = '';
+      let inkColor = '#1d4ed8';
+      let sigX = 0.72;
+      let sigY = 0.82;
+      let sigScale = 0.28;
+
+      const buildSignedCanvas = async () => {
+        if (!docCv) return null;
+        const out = document.createElement('canvas');
+        out.width = docCv.width;
+        out.height = docCv.height;
+        const ctx = out.getContext('2d');
+        ctx.drawImage(docCv, 0, 0);
+        if (sigUrl) {
+          const simg = await this.core.loadImageFromUrl(sigUrl);
+          const sw = out.width * sigScale;
+          const sh = sw * (simg.height / Math.max(1, simg.width));
+          ctx.drawImage(simg, out.width * sigX - sw / 2, out.height * sigY - sh / 2, sw, sh);
+        }
+        return out;
+      };
+
+      const render = async () => {
+        const previewCv = await buildSignedCanvas();
+        body.innerHTML = `
+          <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div class="lg:col-span-7 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 text-center space-y-3">
+              <div class="text-xs font-bold text-emerald-300">✒️ Chạm lên tài liệu bên dưới để chọn vị trí đặt chữ ký</div>
+              <div class="min-h-[260px] rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center p-2">
+                ${previewCv ? `<img id="img-ds-sign-pv" src="${previewCv.toDataURL('image/jpeg', 0.9)}" class="max-h-[52dvh] rounded-lg cursor-crosshair shadow-xl" />` : '<span class="text-xs text-zinc-400">Chọn ảnh trang hợp đồng/giấy tờ cần ký tên</span>'}
+              </div>
+              <div class="flex flex-wrap justify-center gap-2">
+                <button type="button" id="btn-sg-cam" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">📷 Chụp tài liệu</button>
+                <label class="px-3.5 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">🖼️ Chọn ảnh<input id="inp-sg-file" type="file" accept="image/*" class="hidden" /></label>
+              </div>
+            </div>
+            <div class="lg:col-span-5 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 space-y-3 text-xs">
+              <div class="font-bold text-amber-300">✍️ Bảng Vẽ Chữ Ký Tay</div>
+              <canvas id="ds-sig-pad" width="420" height="170" class="w-full rounded-xl bg-white border-2 border-zinc-600 touch-none cursor-crosshair"></canvas>
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-ink="#1d4ed8" class="w-6 h-6 rounded-full border-2 border-white cursor-pointer" style="background:#1d4ed8" title="Mực xanh"></button>
+                  <button type="button" data-ink="#09090b" class="w-6 h-6 rounded-full border-2 border-white cursor-pointer" style="background:#09090b" title="Mực đen"></button>
+                  <button type="button" data-ink="#dc2626" class="w-6 h-6 rounded-full border-2 border-white cursor-pointer" style="background:#dc2626" title="Mực đỏ"></button>
+                </div>
+                <div class="flex gap-1.5">
+                  <button type="button" id="btn-sg-clear" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-200 font-bold cursor-pointer">Xóa nét</button>
+                  <button type="button" id="btn-sg-use" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">✅ Gắn chữ ký</button>
+                </div>
+              </div>
+              <label class="block space-y-1">
+                <div class="flex justify-between"><span>Cỡ chữ ký:</span><span>${Math.round(sigScale * 100)}%</span></div>
+                <input id="rng-sg-sc" type="range" min="12" max="55" value="${Math.round(sigScale * 100)}" class="w-full accent-emerald-400" />
+              </label>
+              ${previewCv ? '<button type="button" id="btn-sg-save" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold cursor-pointer">💾 Lưu Kho &amp; Xuất PDF đã ký</button>' : ''}
+            </div>
+          </div>
+        `;
+        const pad = body.querySelector('#ds-sig-pad');
+        if (pad) {
+          const pctx = pad.getContext('2d');
+          let dr = false;
+          const pt = (ev) => {
+            const r = pad.getBoundingClientRect();
+            const x = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) * (pad.width / r.width);
+            const y = ((ev.touches ? ev.touches[0].clientY : ev.clientY) - r.top) * (pad.height / r.height);
+            return { x, y };
+          };
+          const s = (ev) => { ev.preventDefault(); dr = true; const p = pt(ev); pctx.strokeStyle = inkColor; pctx.lineWidth = 3.5; pctx.lineCap = 'round'; pctx.beginPath(); pctx.moveTo(p.x, p.y); };
+          const m = (ev) => { if (!dr) return; ev.preventDefault(); const p = pt(ev); pctx.lineTo(p.x, p.y); pctx.stroke(); };
+          const e = () => { dr = false; };
+          pad.addEventListener('mousedown', s); pad.addEventListener('mousemove', m); global.addEventListener('mouseup', e);
+          pad.addEventListener('touchstart', s, { passive: false }); pad.addEventListener('touchmove', m, { passive: false }); pad.addEventListener('touchend', e);
+          body.querySelector('#btn-sg-clear')?.addEventListener('click', () => pctx.clearRect(0, 0, pad.width, pad.height));
+          body.querySelector('#btn-sg-use')?.addEventListener('click', () => { sigUrl = pad.toDataURL('image/png'); render(); });
+        }
+        body.querySelectorAll('[data-ink]').forEach((b) => b.addEventListener('click', () => { inkColor = b.getAttribute('data-ink'); }));
+        body.querySelector('#rng-sg-sc')?.addEventListener('change', (ev) => { sigScale = (Number(ev.target.value) || 28) / 100; render(); });
+        body.querySelector('#img-ds-sign-pv')?.addEventListener('click', (ev) => {
+          const r = ev.target.getBoundingClientRect();
+          sigX = Math.max(0.08, Math.min(0.92, (ev.clientX - r.left) / r.width));
+          sigY = Math.max(0.08, Math.min(0.92, (ev.clientY - r.top) / r.height));
+          render();
+        });
+        const load = async (u) => { docCv = this.core.imageToCanvas(await this.core.loadImageFromUrl(u), 1500); render(); };
+        body.querySelector('#btn-sg-cam')?.addEventListener('click', () => this.openLiveCameraModal((u, close) => { close(); load(u); }, { title: '✒️ Chụp Trang Cần Ký' }));
+        body.querySelector('#inp-sg-file')?.addEventListener('change', async (ev) => { if (ev.target.files?.[0]) load(await this.core.fileToDataUrl(ev.target.files[0])); });
+        body.querySelector('#btn-sg-save')?.addEventListener('click', async () => {
+          const finalCv = await buildSignedCanvas();
+          if (!finalCv) return;
+          const u = finalCv.toDataURL('image/jpeg', 0.92);
+          await this.core.vault.saveDocument({
+            name: `Đã ký tên ${this.core.formatDateShort(Date.now())}`,
+            pages: [{ id: `sg_${Date.now()}`, origDataUrl: u, processedDataUrl: u, thumbUrl: this.core.canvasToThumbDataUrl(finalCv) }],
+            sourceType: 'signed',
+          });
+          await this.refreshVault();
+          this.downloadBlob(await this.core.buildPdfBlobFromPageDataUrls([u]), `DangScammer_DaKyTen.pdf`);
+          this.toast('✅ Đã gắn chữ ký, lưu Kho & xuất PDF!', 'success', 2800);
+        });
+      };
+      render();
+    }
+
+    // ------------------------------------------------------------------------
+    // COUNTCAM — ĐẾM VẬT THỂ TỰ ĐỘNG + CHẠM CỘNG/TRỪ THỦ CÔNG
+    // ------------------------------------------------------------------------
+    renderCountCamWorkspace(body) {
+      let srcCv = null;
+      let markers = [];
+      let sensitivity = 55;
+      let mode = 'auto';
+
+      const drawCountCanvas = (cvEl) => {
+        if (!cvEl || !srcCv) return;
+        cvEl.width = srcCv.width;
+        cvEl.height = srcCv.height;
+        const ctx = cvEl.getContext('2d');
+        ctx.drawImage(srcCv, 0, 0);
+        const rad = Math.max(13, Math.round(Math.min(cvEl.width, cvEl.height) * 0.022));
+        markers.forEach((m, idx) => {
+          const x = m.xPct * cvEl.width;
+          const y = m.yPct * cvEl.height;
+          ctx.beginPath();
+          ctx.arc(x, y, rad, 0, Math.PI * 2);
+          ctx.fillStyle = '#059669';
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = '#fef08a';
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `700 ${Math.round(rad * 1.05)}px "Be Vietnam Pro", system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(idx + 1), x, y + 1);
+        });
+      };
+
+      const render = () => {
+        body.innerHTML = `
+          <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div class="lg:col-span-8 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 text-center space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-bold text-emerald-300">🔢 CountCam — Đếm vật thể tự động</span>
+                <span class="px-3 py-1 rounded-full bg-amber-400 text-zinc-950 font-bold text-sm">Tổng: ${markers.length} vật thể</span>
+              </div>
+              <div class="min-h-[280px] rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center p-2">
+                ${srcCv
+                  ? '<canvas id="ds-cc-canvas" class="max-w-full max-h-[54dvh] rounded-lg cursor-pointer shadow-xl"></canvas>'
+                  : '<span class="text-xs text-zinc-400">Chụp ảnh các vật thể xếp hàng (ống thép, gạch, bút, sách...) để đếm tự động</span>'}
+              </div>
+              <div class="text-[11px] text-zinc-400">💡 Mẹo: Chạm vào chỗ trống trên ảnh để <b>cộng thêm (+1)</b>; chạm vào chấm số đang có để <b>xóa bớt (-1)</b>!</div>
+              <div class="flex flex-wrap justify-center gap-2">
+                <button type="button" id="btn-cc-cam" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">📷 Chụp vật thể</button>
+                <label class="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">🖼️ Chọn ảnh<input id="inp-cc-file" type="file" accept="image/*" class="hidden" /></label>
+              </div>
+            </div>
+            <div class="lg:col-span-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 space-y-3 text-xs">
+              <div class="font-bold text-amber-300 border-b border-zinc-800 pb-2">⚙️ Tinh chỉnh bộ đếm</div>
+              <label class="block space-y-1">
+                <div class="flex justify-between"><span>Độ nhạy nhận diện:</span><span class="font-bold text-emerald-300">${sensitivity}%</span></div>
+                <input id="rng-cc-sens" type="range" min="15" max="90" value="${sensitivity}" class="w-full accent-emerald-400" />
+              </label>
+              <label class="block space-y-1"><span>Chế độ tương phản vật thể:</span>
+                <select id="sel-cc-mode" class="w-full px-2.5 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100">
+                  <option value="auto" ${mode === 'auto' ? 'selected' : ''}>Tự động (Tối + Sáng)</option>
+                  <option value="dark" ${mode === 'dark' ? 'selected' : ''}>Vật thể tối trên nền sáng</option>
+                  <option value="bright" ${mode === 'bright' ? 'selected' : ''}>Vật thể sáng trên nền tối</option>
+                </select>
+              </label>
+              ${srcCv ? `
+                <button type="button" id="btn-cc-recount" class="w-full py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold cursor-pointer">🔄 Quét đếm lại tự động</button>
+                <button type="button" id="btn-cc-clear" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold cursor-pointer">🧹 Xóa chấm để đếm tay</button>
+                <button type="button" id="btn-cc-dl" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold cursor-pointer">⬇️ Tải ảnh đã đánh số (${markers.length})</button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+        const cvEl = body.querySelector('#ds-cc-canvas');
+        if (cvEl && srcCv) {
+          drawCountCanvas(cvEl);
+          cvEl.addEventListener('click', (ev) => {
+            const r = cvEl.getBoundingClientRect();
+            const xPct = (ev.clientX - r.left) / r.width;
+            const yPct = (ev.clientY - r.top) / r.height;
+            const hitIdx = markers.findIndex((m) => Math.hypot(m.xPct - xPct, m.yPct - yPct) < 0.038);
+            if (hitIdx >= 0) markers.splice(hitIdx, 1);
+            else markers.push({ id: markers.length + 1, xPct, yPct });
+            render();
+          });
+        }
+        const runDetect = () => {
+          if (!srcCv) return;
+          markers = this.core.detectCountableObjects(srcCv, { sensitivity, mode });
+          render();
+        };
+        const load = async (u) => { srcCv = this.core.imageToCanvas(await this.core.loadImageFromUrl(u), 1200); runDetect(); };
+        body.querySelector('#btn-cc-cam')?.addEventListener('click', () => this.openLiveCameraModal((u, close) => { close(); load(u); }, { title: '🔢 CountCam — Chụp vật thể' }));
+        body.querySelector('#inp-cc-file')?.addEventListener('change', async (ev) => { if (ev.target.files?.[0]) load(await this.core.fileToDataUrl(ev.target.files[0])); });
+        body.querySelector('#rng-cc-sens')?.addEventListener('change', (ev) => { sensitivity = Number(ev.target.value) || 55; runDetect(); });
+        body.querySelector('#sel-cc-mode')?.addEventListener('change', (ev) => { mode = ev.target.value; runDetect(); });
+        body.querySelector('#btn-cc-recount')?.addEventListener('click', runDetect);
+        body.querySelector('#btn-cc-clear')?.addEventListener('click', () => { markers = []; render(); });
+        body.querySelector('#btn-cc-dl')?.addEventListener('click', () => {
+          if (!cvEl) return;
+          cvEl.toBlob((bl) => bl && this.downloadBlob(bl, `CountCam_${markers.length}_VatThe.png`), 'image/png');
+        });
+      };
+      render();
+    }
+
+    // ------------------------------------------------------------------------
+    // QUÉT MÃ QR & MÃ VẠCH (CAMERA PHẦN CỨNG + TẢI ẢNH QR)
+    // ------------------------------------------------------------------------
+    renderQrScannerWorkspace(body) {
+      let decoded = null;
+      let scanLoopId = null;
+
+      const stopLoop = () => {
+        if (scanLoopId) clearInterval(scanLoopId);
+        scanLoopId = null;
+        this.stopCameraStream();
+      };
+
+      const render = () => {
+        body.innerHTML = `
+          <div class="max-w-2xl mx-auto space-y-4 text-center">
+            <div class="text-sm sm:text-base font-bold text-emerald-300">📱 Quét Mã QR &amp; Mã Vạch (Camera Phần Cứng + Ảnh)</div>
+            <div class="relative rounded-2xl border border-zinc-800 bg-black overflow-hidden min-h-[260px] flex items-center justify-center">
+              <video id="ds-qr-video" autoplay playsinline muted class="max-h-[45dvh] object-contain"></video>
+              <div class="pointer-events-none absolute w-48 h-48 border-2 border-emerald-400 rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]"></div>
+            </div>
+            <div class="flex flex-wrap justify-center gap-2">
+              <button type="button" id="btn-qr-start" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">📷 Bật Camera Quét QR</button>
+              <label class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">🖼️ Giải mã từ Ảnh có sẵn<input id="inp-qr-img" type="file" accept="image/*" class="hidden" /></label>
+            </div>
+            ${decoded ? `
+              <div class="p-4 rounded-2xl border-2 border-emerald-400/70 bg-emerald-950/35 text-left space-y-2">
+                <div class="text-xs font-bold text-emerald-300">✅ Đã đọc mã (${escHtml(decoded.format)} · ${escHtml(decoded.engine)}):</div>
+                <div class="p-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-mono text-zinc-100 break-all">${escHtml(decoded.value)}</div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" id="btn-qr-copy" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">📋 Sao chép nội dung</button>
+                  ${/^https?:\/\//i.test(decoded.value) ? `<a href="${escHtml(decoded.value)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold">🌐 Mở liên kết ↗</a>` : ''}
+                </div>
+              </div>
+            ` : '<div class="text-xs text-zinc-400">Đưa mã QR / mã vạch vào ô vuông xanh hoặc chọn ảnh chụp mã QR để giải mã tức thì!</div>'}
+          </div>
+        `;
+
+        body.querySelector('#btn-qr-copy')?.addEventListener('click', () => {
+          global.navigator?.clipboard?.writeText?.(decoded?.value || '');
+          this.toast('✅ Đã sao chép nội dung mã!', 'success', 2000);
+        });
+        body.querySelector('#inp-qr-img')?.addEventListener('change', async (ev) => {
+          const f = ev.target.files?.[0];
+          if (!f) return;
+          const img = await this.core.loadImageFromUrl(await this.core.fileToDataUrl(f));
+          const cv = this.core.imageToCanvas(img, 1200);
+          const res = await this.core.decodeQrOrBarcodeFromCanvas(cv);
+          if (res) {
+            decoded = res;
+            stopLoop();
+            render();
+            this.toast('✅ Đã giải mã QR thành công!', 'success', 2400);
+          } else {
+            this.toast('⚠️ Không thấy mã QR/Barcode rõ nét trong ảnh này.', 'warning', 3000);
+          }
+        });
+        body.querySelector('#btn-qr-start')?.addEventListener('click', async () => {
+          stopLoop();
+          const vid = body.querySelector('#ds-qr-video');
+          if (!global.navigator?.mediaDevices?.getUserMedia || !vid) {
+            return this.toast('⚠️ Không mở được Camera trực tiếp — hãy dùng nút "Giải mã từ Ảnh có sẵn".', 'warning', 3200);
+          }
+          try {
+            const stream = await global.navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+            this.activeStream = stream;
+            vid.srcObject = stream;
+            await vid.play().catch(() => {});
+            const probe = document.createElement('canvas');
+            scanLoopId = setInterval(async () => {
+              if (!vid.isConnected || !vid.videoWidth) return;
+              probe.width = Math.min(800, vid.videoWidth);
+              probe.height = Math.round(probe.width * (vid.videoHeight / vid.videoWidth));
+              probe.getContext('2d').drawImage(vid, 0, 0, probe.width, probe.height);
+              const hit = await this.core.decodeQrOrBarcodeFromCanvas(probe);
+              if (hit) {
+                decoded = hit;
+                stopLoop();
+                render();
+                this.toast('✅ Đã quét được mã!', 'success', 2400);
+              }
+            }, 420);
+          } catch (err) {
+            this.toast(`⚠️ Chưa cấp quyền Camera (${err?.message || ''}). Hãy dùng nút giải mã ảnh!`, 'warning', 3400);
+          }
+        });
+      };
+      render();
+    }
+
+    // ------------------------------------------------------------------------
+    // IN NHANH A4 (WIFI / AIRPRINT / ANDROID PRINT SERVICE)
+    // ------------------------------------------------------------------------
+    printPageDataUrls(pageUrls) {
+      const list = (Array.isArray(pageUrls) ? pageUrls : []).filter(Boolean);
+      if (!list.length) return this.toast('⚠️ Chưa có trang nào để in.', 'warning');
+      const win = global.open('', '_blank', 'width=900,height=1000');
+      if (!win) return this.toast('⚠️ Trình duyệt chặn cửa sổ in — hãy cho phép popup.', 'warning');
+      win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>In Tài Liệu — ĐăngScammer</title><style>@page{margin:8mm;}body{margin:0;background:#fff;text-align:center;}img{max-width:100%;max-height:275mm;page-break-after:always;display:block;margin:0 auto 12px;}</style></head><body>${list.map((u) => `<img src="${u}" />`).join('')}<script>window.onload=function(){setTimeout(function(){window.print();},260);};<\/script></body></html>`);
+      win.document.close();
+    }
+
+    renderPrintWorkspace(body) {
+      body.innerHTML = `
+        <div class="max-w-3xl mx-auto space-y-4">
+          <div class="text-center space-y-1">
+            <div class="text-4xl">🖨️</div>
+            <h3 class="text-base font-bold text-zinc-100">In Tài Liệu Trực Tiếp (Máy In Wi-Fi / AirPrint / Android)</h3>
+            <p class="text-xs text-zinc-400">Chọn 1 tập tin trong Kho ĐăngScammer bên dưới hoặc nạp ảnh/PDF mới để in chuẩn khổ A4.</p>
+          </div>
+          <label class="block rounded-2xl border border-dashed border-teal-400/50 bg-zinc-900/70 p-5 text-center cursor-pointer">
+            <span class="text-xs font-bold text-teal-200">🖼️ Hoặc chọn ảnh từ máy để in ngay</span>
+            <input id="inp-ds-print-file" type="file" accept="image/*" multiple class="hidden" />
+          </label>
+          <div class="space-y-2">
+            ${this.docs.map((d) => `
+              <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-zinc-900 border border-zinc-800">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-zinc-100 truncate">${escHtml(d.name)}</div>
+                  <div class="text-[11px] text-zinc-400">${d.pageCount || 1} trang</div>
+                </div>
+                <button type="button" data-ds-print-doc="${escHtml(d.id)}" class="px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold cursor-pointer shrink-0">🖨️ In ngay</button>
+              </div>
+            `).join('') || '<div class="text-center text-xs text-zinc-500 py-4">Kho tập tin hiện chưa có tài liệu.</div>'}
+          </div>
+        </div>
+      `;
+      body.querySelector('#inp-ds-print-file')?.addEventListener('change', async (ev) => {
+        const urls = await Promise.all(Array.from(ev.target.files || []).map((f) => this.core.fileToDataUrl(f)));
+        this.printPageDataUrls(urls);
+      });
+      body.querySelectorAll('[data-ds-print-doc]').forEach((b) => {
+        b.addEventListener('click', async () => {
+          const doc = await this.core.vault.getDocument(b.getAttribute('data-ds-print-doc'));
+          if (doc) this.printPageDataUrls((doc.pages || []).map((p) => p.processedDataUrl || p.dataUrl || p.origDataUrl));
+        });
+      });
+    }
+
+    // ------------------------------------------------------------------------
+    // CHUYỂN ĐỔI & CÔNG CỤ PDF (THÀNH WORD / EXCEL / PPT / ẢNH DÀI / GỘP / TÁCH / KHÓA)
+    // Xử lý trực tiếp tập tin trong Kho HOẶC nối 1 chạm sang ĐăngLovePDF Pro!
+    // ------------------------------------------------------------------------
+    renderConvertAndPdfBridgeWorkspace(body, toolId, presetDoc = null) {
+      const mod46ToolMap = {
+        to_word: 'pdf_to_docx',
+        to_excel: 'pdf_to_excel',
+        to_ppt: 'pdf_pptx',
+        pdf_to_img: 'pdf_to_img',
+        merge_files: 'merge',
+        extract_pdf: 'split',
+        reorder_pages: 'organize',
+        lock_pdf: 'protect',
+      };
+      const targetMod46Id = mod46ToolMap[toolId] || '';
+
+      body.innerHTML = `
+        <div class="max-w-4xl mx-auto space-y-4">
+          <div class="rounded-2xl border border-emerald-500/40 bg-zinc-900 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-0.5 min-w-0">
+              <div class="text-sm sm:text-base font-bold text-emerald-200">${this.activeTool?.icon} ${escHtml(this.activeTool?.name)}</div>
+              <div class="text-xs text-zinc-400">${escHtml(this.activeTool?.desc)}</div>
+            </div>
+            ${targetMod46Id ? `<button type="button" id="btn-ds-open-mod46" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0">🚀 Mở động cơ Pro ĐăngLovePDF</button>` : ''}
+          </div>
+
+          <label class="block rounded-2xl border-2 border-dashed border-amber-400/50 bg-zinc-900/60 p-6 text-center space-y-2 cursor-pointer hover:border-amber-300 transition">
+            <div class="text-3xl">📂</div>
+            <div class="text-xs sm:text-sm font-bold text-amber-200">Chọn tệp PDF / Ảnh trực tiếp từ máy để xử lý ngay</div>
+            <input id="inp-ds-conv-file" type="file" accept=".pdf,image/*" ${toolId === 'merge_files' ? 'multiple' : ''} class="hidden" />
+          </label>
+
+          <div id="ds-conv-status" class="hidden p-3 rounded-xl border border-sky-500/40 bg-sky-950/35 text-xs font-bold text-sky-200 text-center"></div>
+
+          <div class="space-y-2">
+            <div class="text-xs font-bold text-zinc-300">📁 Hoặc chọn nhanh tài liệu đã lưu trong Kho ĐăngScammer (${this.docs.length}):</div>
+            ${this.docs.map((d) => `
+              <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-zinc-900 border ${presetDoc?.id === d.id ? 'border-emerald-400' : 'border-zinc-800'}">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-10 h-12 rounded-lg bg-zinc-950 overflow-hidden shrink-0 flex items-center justify-center">
+                    ${d.thumbUrl ? `<img src="${d.thumbUrl}" class="w-full h-full object-cover" />` : '📄'}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-zinc-100 truncate">${escHtml(d.name)}</div>
+                    <div class="text-[11px] text-zinc-400">${d.pageCount || 1} trang · ${escHtml(this.core.formatDateShort(d.updatedAt))}</div>
+                  </div>
+                </div>
+                <button type="button" data-ds-run-vault="${escHtml(d.id)}" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer shrink-0">⚡ Chạy ngay</button>
+              </div>
+            `).join('') || '<div class="text-xs text-zinc-500 text-center py-4">Chưa có tệp trong Kho — hãy chọn tệp ở khung trên.</div>'}
+          </div>
+        </div>
+      `;
+
+      const statusEl = body.querySelector('#ds-conv-status');
+      const setSt = (txt) => { if (statusEl) { statusEl.classList.remove('hidden'); statusEl.textContent = txt; } };
+
+      const handoffToMod46 = (fileObj = null) => {
+        if (!targetMod46Id || !NS.dangLovePdf?.openDangLovePdfStudio) {
+          this.toast('⚠️ Không tìm thấy động cơ ĐăngLovePDF.', 'warning');
+          return;
+        }
+        const modal = document.getElementById('modal-mod52-dangscammer-studio');
+        if (modal) { modal.classList.add('hidden'); modal.style.display = 'none'; }
+        NS.dangLovePdf.openDangLovePdfStudio(targetMod46Id);
+        if (fileObj && typeof NS.dangLovePdf.ingestFiles === 'function') {
+          setTimeout(() => NS.dangLovePdf.ingestFiles([fileObj]), 220);
+        }
+      };
+
+      body.querySelector('#btn-ds-open-mod46')?.addEventListener('click', () => handoffToMod46());
+
+      const runOnPageUrls = async (name, urls) => {
+        if (!urls.length) return this.toast('⚠️ Không có trang nào để xử lý.', 'warning');
+        if (toolId === 'pdf_to_long_img') {
+          setSt(`⏳ Đang ghép dọc ${urls.length} trang thành 1 ảnh dài liền mạch...`);
+          const cvs = await Promise.all(urls.map(async (u) => this.core.imageToCanvas(await this.core.loadImageFromUrl(u), 1400)));
+          const longCv = this.core.stitchCanvasesToLongImage(cvs);
+          if (longCv) {
+            longCv.toBlob((bl) => {
+              if (bl) this.downloadBlob(bl, `${name}_AnhDai.png`);
+              setSt(`✅ Đã xuất ảnh dài liền mạch (${urls.length} trang)!`);
+            }, 'image/png');
+          }
+          return;
+        }
+        if (toolId === 'to_ppt') {
+          setSt(`⏳ Đang đóng gói ${urls.length} trang thành PowerPoint (.PPTX)...`);
+          const pptxBlob = await this.core.buildPptxBlobFromPageDataUrls(urls, name);
+          this.downloadBlob(pptxBlob, `${name}.pptx`);
+          setSt(`✅ Đã tạo xong tệp ${name}.pptx (${urls.length} slide)!`);
+          return;
+        }
+        if (toolId === 'pdf_to_img') {
+          setSt(`⏳ Đang đóng gói ${urls.length} trang ảnh...`);
+          if (urls.length === 1) {
+            const a = document.createElement('a'); a.href = urls[0]; a.download = `${name}_Trang1.jpg`; a.click();
+          } else {
+            const JSZip = await this.core.ensureJsZipLocal();
+            const z = new JSZip();
+            urls.forEach((u, idx) => z.file(`${name}_Trang_${idx + 1}.jpg`, this.core.dataUrlToUint8(u)));
+            this.downloadBlob(await z.generateAsync({ type: 'blob' }), `${name}_AnhPDF.zip`);
+          }
+          setSt(`✅ Đã tách xong ${urls.length} ảnh sắc nét!`);
+          return;
+        }
+        // Chuyển thành PDF File rồi đẩy thẳng vào động cơ ĐăngLovePDF Pro (Word / Excel / Extract / Reorder / Lock / Merge)
+        setSt('⏳ Đang chuẩn bị tệp PDF & chuyển sang bộ xử lý chuyên sâu...');
+        const pdfBlob = await this.core.buildPdfBlobFromPageDataUrls(urls);
+        const pdfFile = new File([pdfBlob], `${name}.pdf`, { type: 'application/pdf' });
+        handoffToMod46(pdfFile);
+      };
+
+      body.querySelector('#inp-ds-conv-file')?.addEventListener('change', async (ev) => {
+        const fl = Array.from(ev.target.files || []);
+        if (!fl.length) return;
+        const f0 = fl[0];
+        if (toolId === 'pdf_to_long_img' || toolId === 'to_ppt' || toolId === 'pdf_to_img') {
+          const urls = [];
+          for (const f of fl) {
+            if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
+              setSt(`⏳ Đang đọc các trang từ "${f.name}"...`);
+              const cvs = await this.core.renderPdfBytesToPageCanvases(new Uint8Array(await f.arrayBuffer()), { scale: 1.6, maxPages: 25 });
+              cvs.forEach((c) => urls.push(c.toDataURL('image/jpeg', 0.9)));
+            } else {
+              urls.push(await this.core.fileToDataUrl(f));
+            }
+          }
+          await runOnPageUrls(f0.name.replace(/\.[^.]+$/, ''), urls);
+        } else {
+          handoffToMod46(f0);
+        }
+      });
+
+      body.querySelectorAll('[data-ds-run-vault]').forEach((b) => {
+        b.addEventListener('click', async () => {
+          const doc = await this.core.vault.getDocument(b.getAttribute('data-ds-run-vault'));
+          if (!doc) return;
+          const urls = (doc.pages || []).map((p) => p.processedDataUrl || p.dataUrl || p.origDataUrl).filter(Boolean);
+          await runOnPageUrls(doc.name, urls);
+        });
+      });
+
+      if (presetDoc) {
+        setSt(`💡 Đã chọn sẵn "${presetDoc.name}" — bấm "⚡ Chạy ngay" bên cạnh tập tin để chuyển đổi!`);
+      }
+    }
+
+    openQuickInGuestMode() {
+      try {
+        if (NS.guestMode?.enterGuestMode) {
+          NS.guestMode.enterGuestMode({
+            targetScreen: 'SCREEN_6_SYSTEM',
+            skipDefaultTab5: true,
+            customToast: '📸 Đã vào Chế Độ Khách & mở ngay ĐăngScammer (CamScanner Siêu VIP Pro)!',
+          });
+        } else {
+          document.getElementById('btn-gate-enter-guest-mode')?.click();
+        }
+      } catch (_e) {}
+      setTimeout(() => this.openStudio(), 120);
+    }
+
+    init() {
+      if (this._initialized) return this;
+      this._initialized = true;
+      document.addEventListener('click', (ev) => {
+        const gateBtn = ev.target?.closest?.('#btn-gate-quick-dangscammer');
+        if (gateBtn) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          this.openQuickInGuestMode();
+        }
+      }, true);
+      return this;
+    }
+  }
+
+  const dangScammer = new DangScammerStudioController();
+  dangScammer.TOOL_GROUPS = TOOL_GROUPS;
+  dangScammer.ALL_TOOLS = ALL_TOOLS;
+  NS.dangScammer = dangScammer;
+  global.NoirDangScammer = dangScammer;
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => dangScammer.init());
+    } else {
+      dangScammer.init();
+    }
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

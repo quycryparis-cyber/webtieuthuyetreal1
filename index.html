@@ -154,9 +154,9 @@
     }
 
     /* Bảo vệ toàn cục cho mọi cửa sổ popup / modal trên mọi màn hình (không bao giờ cắt mất đỉnh & nút Đóng) */
-    [role="dialog"].fixed:not(#app-entry-connection-gate):not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(.hidden),
-    [aria-modal="true"].fixed:not(#app-entry-connection-gate):not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(.hidden),
-    [id^="modal-"].fixed:not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(.hidden),
+    [role="dialog"].fixed:not(#app-entry-connection-gate):not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(#modal-mod52-dangscammer-studio):not(#modal-mod53-smart-translator):not(.hidden),
+    [aria-modal="true"].fixed:not(#app-entry-connection-gate):not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(#modal-mod52-dangscammer-studio):not(#modal-mod53-smart-translator):not(.hidden),
+    [id^="modal-"].fixed:not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(#modal-mod52-dangscammer-studio):not(#modal-mod53-smart-translator):not(.hidden),
     #mod09-save-health-modal:not(.hidden),
     #mod21-yt-conflict-modal:not(.hidden),
     #mod35-credits-cinema-modal:not(.hidden),
@@ -170,9 +170,9 @@
       padding-top: max(8px, var(--safe-top));
       padding-bottom: max(8px, var(--safe-bottom));
     }
-    [role="dialog"].fixed:not(#app-entry-connection-gate):not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(.hidden) > div,
-    [aria-modal="true"].fixed:not(#app-entry-connection-gate):not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(.hidden) > div,
-    [id^="modal-"].fixed:not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(.hidden) > div,
+    [role="dialog"].fixed:not(#app-entry-connection-gate):not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(#modal-mod52-dangscammer-studio):not(#modal-mod53-smart-translator):not(.hidden) > div,
+    [aria-modal="true"].fixed:not(#app-entry-connection-gate):not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(#modal-mod52-dangscammer-studio):not(#modal-mod53-smart-translator):not(.hidden) > div,
+    [id^="modal-"].fixed:not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(#modal-mod52-dangscammer-studio):not(#modal-mod53-smart-translator):not(.hidden) > div,
     #mod09-save-health-modal:not(.hidden) > div,
     #mod21-yt-conflict-modal:not(.hidden) > div,
     #mod35-credits-cinema-modal:not(.hidden) > div,
@@ -1392,6 +1392,19 @@
             >
               <span>🌐 Web Riêng ĐăngLovePDF</span>
             </a>
+            <button
+              type="button"
+              id="btn-gate-quick-dangscammer"
+              data-at-id="gate-quick-dangscammer"
+              class="group flex-1 sm:flex-initial inline-flex items-center justify-center sm:justify-start gap-2 px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-600/90 via-teal-600/90 to-cyan-600/90 hover:from-emerald-500 hover:to-cyan-500 border border-emerald-300/85 text-white shadow-lg shadow-emerald-950/50 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 cursor-pointer"
+              title="Mở ngay ĐăngScammer - Camscanner siêu vip pro (Hiệu quả nhất ở điện thoại)"
+            >
+              <span class="w-8 h-8 rounded-lg bg-black/25 border border-white/75 flex items-center justify-center text-lg shrink-0">📸</span>
+              <span class="flex flex-col items-start text-left leading-tight min-w-0">
+                <span class="text-xs font-bold tracking-tight text-white">ĐăngScammer - Camscanner siêu vip pro</span>
+                <span class="text-[10px] font-bold text-amber-200">📱 Hiệu quả nhất ở điện thoại</span>
+              </span>
+            </button>
           </div>
         </div>
       </div>
@@ -3155,7 +3168,7 @@
               🔄 Đồng bộ dữ liệu sang máy khác
             </button>
             <button type="button" id="btn-tab6-top-export-pdf" class="noir-danglovepdf-glow-btn px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 border border-amber-400/50 text-white font-extrabold text-[11px] shadow-lg transition">
-              📕 Xuất truyện qua PDF và dùng ĐăngLovePDF
+              📕 Xuất truyện qua PDF, ĐăngLovePDF, ĐăngScammer
             </button>
           </div>
         </div>
@@ -4562,6 +4575,9 @@
   <script src="mod49_market_gold_realestate_stock_advisor.js"></script>
   <script src="mod50_twenty_min_wisdom_loader.js"></script>
   <script src="mod51_language_learning_loader.js"></script>
+  <script src="modules/dangscammer/scannerCoreEngine.js"></script>
+  <script src="mod52_dangscammer_camscanner_studio.js"></script>
+  <script src="mod53_smart_translator_studio.js"></script>
   <script src="systemFontScale.js"></script>
   <script src="miscFunHub.js"></script>
   <script src="i18n_lang_en.js"></script>

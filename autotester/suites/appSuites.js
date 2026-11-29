@@ -1539,7 +1539,7 @@
             const origLang = i18n.getLanguage?.() || 'vi';
             const targetLangs = ['en', 'zh-CN', 'zh-TW', 'ko', 'ja'];
             const VN_DIACRITICS_RE = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
-            const ALLOWED_BRAND_RE = /(Tiếng Việt|ĐăngLovePDF|Mai Hải Đăng|Buy Đăng|Đăng's|Tiếng Nhật|Việt Nam|Hà Nội|Đà Nẵng|TP\.?\s*HCM|Hồ Chí Minh|NoirStudio|VietQR|Của Bi|Trạm Bi|Sài Gòn|Cliché|Café|Résumé|Bé Miu|Lệ Băng|Minh Khôi|Lâm Phong|SaLưới)/gi;
+            const ALLOWED_BRAND_RE = /(Tiếng Việt|ĐăngLovePDF|ĐăngScammer|Mai Hải Đăng|Buy Đăng|Đăng's|Tiếng Nhật|Việt Nam|Hà Nội|Đà Nẵng|TP\.?\s*HCM|Hồ Chí Minh|NoirStudio|VietQR|Của Bi|Trạm Bi|Sài Gòn|Cliché|Café|Résumé|Bé Miu|Lệ Băng|Minh Khôi|Lâm Phong|SaLưới)/gi;
             const STANDALONE_DANG_RE = /(?<!\p{L})Đăng(?=$|[\s.,!?:;)<」"'에게의는이을를가와과는에도에にをはがでのへとも])/gu;
             const SKIP_ANCESTOR_SEL = '[data-autotester-ui="true"], [data-i18n-ignore="true"], [data-ll51-keep-orig="true"], [contenteditable="true"], #tab4-rich-bible-editor, #at-shell-root, #bi-i18n-floating-popover, #mod28-live-mirror-scale-wrapper, .live-mini-ui-stage, #novel-editor, #s18-rich-prompt-editor, #chapter-title-input, #mod46-live-preview-canvas, #at-bridge-json-details, #quick-chapter-switcher, #mode5-svg-canvas-Stage, #mode5-chronicle-report, textarea, pre, code, script, style, noscript, template';
             const leaks = [];

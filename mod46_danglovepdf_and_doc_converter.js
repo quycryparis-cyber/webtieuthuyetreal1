@@ -618,7 +618,7 @@
     }
 
     // ------------------------------------------------------------------------
-    // MÀN HÌNH CHỌN 2 LỰA CHỌN KHI BẤM "Xuất truyện qua PDF và dùng ĐăngLovePDF"
+    // MÀN HÌNH CHỌN 3 LỰA CHỌN KHI BẤM "Xuất truyện qua PDF, ĐăngLovePDF, ĐăngScammer"
     // ------------------------------------------------------------------------
     openTwoChoiceChooserModal() {
       document.getElementById('modal-mod46-pdf-chooser')?.remove();
@@ -627,33 +627,43 @@
       modal.className = 'fixed inset-0 z-[2147483580] bg-zinc-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5';
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('data-at-id', 'mod46-pdf-chooser-modal');
       modal.innerHTML = `
-        <div class="w-full max-w-xl rounded-3xl border border-amber-400/50 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden">
-          <div class="px-5 py-4 border-b border-zinc-800 bg-gradient-to-r from-amber-950/60 via-zinc-900 to-rose-950/60 flex items-center justify-between gap-3">
+        <div class="w-full max-w-4xl rounded-3xl border border-amber-400/50 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-zinc-800 bg-gradient-to-r from-amber-950/60 via-zinc-900 to-emerald-950/60 flex items-center justify-between gap-3">
             <div>
-              <h2 class="text-base font-black text-amber-200">📕 Xuất Truyện PDF &amp; ĐăngLovePDF</h2>
+              <h2 class="text-base font-bold text-amber-200">📕 Xuất Truyện PDF, ĐăngLovePDF &amp; ĐăngScammer</h2>
               <p class="text-xs text-zinc-300 mt-0.5">Chọn nhanh công cụ bạn muốn dùng ngay bên dưới:</p>
             </div>
-            <button type="button" id="btn-mod46-chooser-close" class="px-2.5 py-1 rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-extrabold transition cursor-pointer">✕</button>
+            <button type="button" id="btn-mod46-chooser-close" data-at-id="mod46-chooser-close" data-at-expect="closes:#modal-mod46-pdf-chooser" aria-label="Đóng hộp thoại chọn công cụ" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-bold transition cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
           </div>
-          <div class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <button type="button" id="btn-mod46-choice-export-novel" class="group text-left p-4 rounded-2xl border-2 border-amber-500/50 hover:border-amber-300 bg-gradient-to-br from-amber-950/50 to-zinc-900 hover:from-amber-900/50 transition space-y-2 cursor-pointer shadow-lg">
+          <div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-3">
+            <button type="button" id="btn-mod46-choice-export-novel" data-at-id="mod46-choice-export-novel" class="group text-left p-4 rounded-2xl border-2 border-amber-500/50 hover:border-amber-300 bg-gradient-to-br from-amber-950/50 to-zinc-900 hover:from-amber-900/50 transition space-y-2 cursor-pointer shadow-lg flex flex-col">
               <div class="text-3xl">📖</div>
-              <div class="text-sm font-black text-amber-200 group-hover:text-white">Xuất truyện đã viết qua PDF</div>
+              <div class="text-sm font-bold text-amber-200 group-hover:text-white">Xuất truyện đã viết qua PDF</div>
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Mở cửa sổ xuất truyện PDF &amp; Bản in (tùy chỉnh font sách in, bìa sách, mục lục, .DOCX / .TXT).</p>
             </button>
-            <button type="button" id="btn-mod46-choice-danglovepdf" class="group text-left p-4 rounded-2xl border-2 border-rose-500/60 hover:border-rose-300 bg-gradient-to-br from-rose-950/60 to-zinc-900 hover:from-rose-900/50 transition space-y-2 cursor-pointer shadow-lg">
+            <button type="button" id="btn-mod46-choice-danglovepdf" data-at-id="mod46-choice-danglovepdf" class="group text-left p-4 rounded-2xl border-2 border-rose-500/60 hover:border-rose-300 bg-gradient-to-br from-rose-950/60 to-zinc-900 hover:from-rose-900/50 transition space-y-2 cursor-pointer shadow-lg flex flex-col">
               <div class="flex items-center justify-between gap-2">
                 <img src="assets/app-icon-192.png" alt="Logo ĐăngLovePDF" class="w-11 h-11 rounded-xl object-cover border-2 border-rose-300/80 shadow-md" />
-                <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-extrabold">48 Công Cụ · 100% Trên Máy</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold">49 Công Cụ · Trên Máy</span>
               </div>
-              <div class="text-sm font-black text-rose-200 group-hover:text-white">ĐăngLovePDF ( ͡° ͜ʖ ͡°)</div>
+              <div class="text-sm font-bold text-rose-200 group-hover:text-white">ĐăngLovePDF ( ͡° ͜ʖ ͡°)</div>
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Đủ mọi tính năng Premium: Gộp, tách, nén, dàn trang sách, OCR 2 lớp, che đen vĩnh viễn, so sánh PDF, xử lý hàng loạt &amp; đổi mọi định dạng!</p>
+            </button>
+            <button type="button" id="btn-mod46-choice-dangscammer" data-at-id="mod46-choice-dangscammer" class="group text-left p-4 rounded-2xl border-2 border-emerald-500/65 hover:border-emerald-300 bg-gradient-to-br from-emerald-950/65 via-zinc-900 to-teal-950/60 hover:from-emerald-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col">
+              <div class="flex items-center justify-between gap-2">
+                <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 border-2 border-emerald-300/80 shadow-md flex items-center justify-center text-2xl shrink-0">📸</span>
+                <span class="px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-bold shadow">📱 Hiệu quả nhất ở điện thoại</span>
+              </div>
+              <div class="text-sm font-bold text-emerald-200 group-hover:text-white">ĐăngScammer - Camscanner siêu vip pro</div>
+              <p class="text-[11.5px] text-zinc-300 leading-relaxed">Quét tài liệu 4 góc, Thẻ ID 2 mặt, Ảnh thẻ 3×4, Xóa dấu đỏ/xanh, Xóa thông minh, CountCam, Dịch ảnh, Quét QR, Ảnh dài &amp; Kho Tập Tin 100% nội bộ!</p>
             </button>
           </div>
         </div>
       `;
       document.body.appendChild(modal);
+      try { NS.i18n?.translateElement?.(modal); } catch (_eTrC) {}
 
       const close = () => modal.remove();
       modal.querySelector('#btn-mod46-chooser-close')?.addEventListener('click', close);
@@ -669,6 +679,14 @@
       modal.querySelector('#btn-mod46-choice-danglovepdf')?.addEventListener('click', () => {
         close();
         this.openDangLovePdfStudio();
+      });
+      modal.querySelector('#btn-mod46-choice-dangscammer')?.addEventListener('click', () => {
+        close();
+        if (NS.dangScammer?.openStudio) {
+          NS.dangScammer.openStudio();
+        } else {
+          this.toast('⚠️ Đang nạp ĐăngScammer — vui lòng thử lại sau giây lát.', 'warning');
+        }
       });
     }
 
@@ -5233,8 +5251,9 @@
       const btn = document.getElementById('btn-tab6-top-export-pdf');
       if (btn) {
         btn.classList.add('noir-danglovepdf-glow-btn');
-        btn.innerHTML = `<span class="inline-flex items-center gap-1.5"><img src="assets/app-icon-192.png" alt="" class="w-5 h-5 rounded-md object-cover border border-white/80 shrink-0" /><span>Xuất truyện qua PDF &amp; ĐăngLovePDF</span></span>`;
-        btn.title = 'Chọn Xuất truyện đã viết qua PDF hoặc dùng bộ 41 công cụ ĐăngLovePDF (100% trên máy)';
+        btn.innerHTML = `<span class="inline-flex items-center gap-1.5"><img src="assets/app-icon-192.png" alt="" class="w-5 h-5 rounded-md object-cover border border-white/80 shrink-0" /><span>Xuất truyện qua PDF, ĐăngLovePDF, ĐăngScammer</span></span>`;
+        btn.title = 'Chọn Xuất truyện đã viết qua PDF, ĐăngLovePDF (49 công cụ) hoặc ĐăngScammer - Camscanner siêu vip pro (Hiệu quả nhất ở điện thoại)';
+        try { NS.i18n?.translateElement?.(btn); } catch (_eTrB) {}
       }
 
       if (!document.__mod46PdfChooserCaptureBound) {

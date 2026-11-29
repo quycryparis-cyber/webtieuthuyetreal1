@@ -4602,9 +4602,12 @@
         })
         .join('');
       const learnFooterHtml =
-        '<div class="pt-1.5 mt-1 border-t border-zinc-800">' +
+        '<div class="pt-1.5 mt-1 border-t border-zinc-800 space-y-1.5">' +
         '<button type="button" data-open-lang-learning="true" class="w-full px-2.5 py-2 rounded-xl border border-emerald-400/50 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 hover:text-white text-left transition cursor-pointer">' +
         '<div class="text-[11px] font-black leading-snug">🎓 Học ngoại ngữ qua trang web / Learn languages via this website / 通过本网站学外语 / 透過本網站學外語 / 웹사이트로 외국어 배우기 / このサイトで外国語を学ぶ</div>' +
+        '</button>' +
+        '<button type="button" data-open-smart-translator="true" data-at-id="i18n-open-smart-translator" class="w-full px-2.5 py-2 rounded-xl border border-sky-400/55 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 hover:text-white text-left transition cursor-pointer">' +
+        '<div class="text-[11px] font-bold leading-snug">🌐 Dịch ngôn ngữ / Language Translator / 语言翻译 / 語言翻譯 / 언어 번역 / 言語翻訳</div>' +
         '</button>' +
         '</div>';
       this.popoverEl.innerHTML = headerHtml + itemsHtml + learnFooterHtml;

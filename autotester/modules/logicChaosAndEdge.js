@@ -779,6 +779,190 @@
           return { ok: true, detail: 'PDF AI Audit+Patch (text_patches+table_cell_fixes) + Mod 49/50 Real Article Excerpt & Real-Estate Price Signals PASS' };
         },
       });
+
+      this.registerUnitTest({
+        id: 'unit_dot19_dangscammer_camscanner_full_suite',
+        moduleRef: 'mod52_dangscammer_camscanner_studio.js',
+        label: 'Đợt 19: ĐăngScammer - Camscanner siêu vip pro (Nút 3 lựa chọn, 5 cụm 30 công cụ, bẻ phẳng 4 góc, xóa dấu HSV, CountCam, Kho Vault & 5 ngôn ngữ)',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const core = globalScope.NoirDangScammerCore || NS.dangScammerCore;
+          const studio = globalScope.NoirDangScammer || NS.dangScammer;
+          if (!core || !studio) {
+            throw new Error('Thiếu NoirDangScammerCore hoặc NoirDangScammer');
+          }
+
+          // 1. Kiểm tra đủ 5 cụm & 30 công cụ CamScanner
+          if (!Array.isArray(studio.TOOL_GROUPS) || studio.TOOL_GROUPS.length !== 5) {
+            throw new Error(`ĐăngScammer phải có đúng 5 cụm công cụ (hiện có ${studio.TOOL_GROUPS?.length || 0})`);
+          }
+          if (!Array.isArray(studio.ALL_TOOLS) || studio.ALL_TOOLS.length < 28) {
+            throw new Error(`Thiếu công cụ trong ĐăngScammer (chỉ có ${studio.ALL_TOOLS?.length || 0})`);
+          }
+
+          // 2. Kiểm tra nút Gate, nút Tab 6 & Hộp thoại chọn 3 công cụ có dòng "Hiệu quả nhất ở điện thoại"
+          if (typeof document !== 'undefined') {
+            const gateBtn = document.getElementById('btn-gate-quick-dangscammer');
+            if (!gateBtn || !gateBtn.textContent.includes('Hiệu quả nhất ở điện thoại')) {
+              throw new Error('Nút Gate #btn-gate-quick-dangscammer thiếu dòng nổi bật "Hiệu quả nhất ở điện thoại"');
+            }
+            const tab6Btn = document.getElementById('btn-tab6-top-export-pdf');
+            if (!tab6Btn || !tab6Btn.textContent.includes('ĐăngScammer')) {
+              throw new Error('Nút Tab 6 #btn-tab6-top-export-pdf chưa cập nhật tên có ĐăngScammer');
+            }
+            if (NS.dangLovePdf?.openTwoChoiceChooserModal) {
+              NS.dangLovePdf.openTwoChoiceChooserModal();
+              const chooserBtn = document.getElementById('btn-mod46-choice-dangscammer');
+              const hasMobileBadge = Boolean(chooserBtn && chooserBtn.textContent.includes('Hiệu quả nhất ở điện thoại'));
+              document.getElementById('modal-mod46-pdf-chooser')?.remove();
+              if (!hasMobileBadge) {
+                throw new Error('Hộp thoại chọn 3 công cụ thiếu nút ĐăngScammer kèm dòng "Hiệu quả nhất ở điện thoại"');
+              }
+            }
+
+            // Mở thử ĐăngScammer Studio, kiểm tra nút Đóng khả kiến + Tab Công cụ 5 cụm rồi đóng gọn
+            await studio.openStudio();
+            const studioModal = document.getElementById('modal-mod52-dangscammer-studio');
+            const closeBtn = document.getElementById('btn-mod52-close-studio');
+            if (!studioModal || !closeBtn) {
+              throw new Error('Không dựng được #modal-mod52-dangscammer-studio hoặc thiếu #btn-mod52-close-studio');
+            }
+            studioModal.querySelector('[data-ds-tab="tools"]')?.click();
+            const renderedTools = studioModal.querySelectorAll('[data-ds-tool]').length;
+            closeBtn.click();
+            if (renderedTools < 28) {
+              throw new Error(`Tab Công cụ ĐăngScammer hiển thị thiếu nút công cụ (${renderedTools}/30)`);
+            }
+
+            // 3. Kiểm tra thuật toán hình học & xử lý ảnh thực tế trên Canvas 120x90
+            const testCv = document.createElement('canvas');
+            testCv.width = 120;
+            testCv.height = 90;
+            const ctx = testCv.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, 120, 90);
+            ctx.fillStyle = '#111111';
+            ctx.fillRect(15, 15, 25, 25); // vật thể tối 1
+            ctx.fillRect(70, 20, 25, 25); // vật thể tối 2
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(45, 55, 22, 22); // con dấu đỏ
+
+            const quad = core.detectDocumentQuad(testCv);
+            if (!Array.isArray(quad) || quad.length !== 4) throw new Error('detectDocumentQuad trả về sai số góc');
+            const warped = core.perspectiveWarpCanvas(testCv, quad, { maxDim: 120 });
+            if (!warped || warped.width < 32 || warped.height < 32) throw new Error('perspectiveWarpCanvas lỗi kích thước đầu ra');
+            const noStamp = core.applyScannerFilter(testCv, 'remove_stamp', { stampColor: 'red', stampStrength: 80 });
+            const pxStamp = noStamp.getContext('2d').getImageData(55, 65, 1, 1).data;
+            if (pxStamp[0] < 220 || pxStamp[1] < 220 || pxStamp[2] < 220) {
+              throw new Error(`Thuật toán Xóa dấu đỏ HSV chưa làm trắng vùng dấu đỏ (RGB=${pxStamp[0]},${pxStamp[1]},${pxStamp[2]})`);
+            }
+            const [leftPg, rightPg] = core.splitBookSpreadCanvas(testCv, 0.5);
+            if (leftPg.width !== 60 || rightPg.width !== 60) throw new Error('splitBookSpreadCanvas tách sai tỷ lệ');
+            const a4Card = core.composeIdCardA4Sheet(testCv, testCv, { watermarkText: 'TEST' });
+            if (a4Card.width !== 1240 || a4Card.height !== 1754) throw new Error('composeIdCardA4Sheet sai khổ A4');
+            const longImg = core.stitchCanvasesToLongImage([testCv, testCv], { gap: 10 });
+            if (!longImg || longImg.height < 180) throw new Error('stitchCanvasesToLongImage ghép sai chiều cao');
+            const blobs = core.detectCountableObjects(testCv, { sensitivity: 60, mode: 'dark' });
+            if (!Array.isArray(blobs) || blobs.length < 2) throw new Error(`CountCam không phát hiện đủ 2 vật thể mẫu (${blobs?.length || 0})`);
+
+            // 4. Kiểm tra Vault IndexedDB CRUD (lưu -> đọc -> xóa sạch)
+            const tmpId = `at_probe_${Date.now()}`;
+            await core.vault.saveDocument({ id: tmpId, name: '__AT_SCAN_PROBE__', pages: [{ id: 'p1', processedDataUrl: testCv.toDataURL('image/jpeg', 0.6) }] });
+            const readBack = await core.vault.getDocument(tmpId);
+            await core.vault.deleteDocument(tmpId);
+            if (!readBack || readBack.name !== '__AT_SCAN_PROBE__') {
+              throw new Error('Kho IndexedDB Vault của ĐăngScammer không lưu/đọc lại được tài liệu');
+            }
+          }
+
+          // 5. Kiểm tra dịch thuật 5 ngôn ngữ cho ĐăngScammer
+          const packs = NS.i18nPacks || {};
+          for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+            const ex = packs[lc]?.exact || {};
+            if (!ex['ĐăngScammer - Camscanner siêu vip pro'] || !ex['📱 Hiệu quả nhất ở điện thoại']) {
+              throw new Error(`Gói ngôn ngữ ${lc} thiếu bản dịch ĐăngScammer / Hiệu quả nhất ở điện thoại`);
+            }
+          }
+
+          return { ok: true, detail: 'ĐăngScammer 5 clusters (30 tools) + 4-corner Homography + HSV Stamp Removal + CountCam + Vault + 5-lang i18n PASS' };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_dot20_smart_translator_3modes_and_i18n',
+        moduleRef: 'mod53_smart_translator_studio.js',
+        label: 'Đợt 20: Mod 53 Dịch Ngôn Ngữ (Đặt dưới Học ngoại ngữ 6 thứ tiếng, 0-Token Google Dịch, Prompt Ngữ Cảnh Thủ Công & API Tự Động 1 chạm)',
+        fn: () => {
+          const NS = globalScope.NoirStudio || {};
+          const tr = globalScope.NoirSmartTranslator || NS.smartTranslator;
+          if (!tr || typeof tr.translateInstantFree !== 'function' || typeof tr.buildAdvancedTranslationPrompt !== 'function') {
+            throw new Error('Thiếu NoirSmartTranslator (translateInstantFree / buildAdvancedTranslationPrompt)');
+          }
+
+          // 1. Kiểm tra khung dựng Prompt Dịch Nâng Cao có tích hợp ĐỦ văn bản + ngôn ngữ + ngữ cảnh + vai vế + văn phong + glossary
+          const promptOut = tr.buildAdvancedTranslationPrompt({
+            sourceLang: 'vi',
+            targetLang: 'en',
+            text: 'Tôi muốn đánh bạn quá!',
+            context: 'Hai người bạn thân đang trêu đùa cười vui',
+            relationship: 'close_friends',
+            tone: 'humorous_slang',
+            region: 'en_us',
+            glossary: 'Giữ nguyên tên Bi',
+            outputStyle: 'rich_options',
+          });
+          for (const needle of ['Tôi muốn đánh bạn quá!', 'Hai người bạn thân đang trêu đùa cười vui', 'Tiếng Việt', 'Tiếng Anh', 'Giữ nguyên tên Bi', 'Bạn thân ngang hàng']) {
+            if (!promptOut.includes(needle)) {
+              throw new Error(`Khung Prompt Dịch Nâng Cao thiếu trường tích hợp "${needle}"`);
+            }
+          }
+
+          // 2. Kiểm tra nút "Dịch ngôn ngữ" 6 thứ tiếng trong Popover ngôn ngữ ngay dưới "Học ngoại ngữ" + giao diện 3 chế độ
+          if (typeof document !== 'undefined') {
+            const pop = document.getElementById('bi-i18n-floating-popover');
+            if (pop) {
+              const learnBtn = pop.querySelector('[data-open-lang-learning="true"]');
+              const transBtn = pop.querySelector('[data-open-smart-translator="true"]');
+              if (!learnBtn || !transBtn) {
+                throw new Error('Popover chọn ngôn ngữ thiếu nút Dịch ngôn ngữ [data-open-smart-translator="true"] ngay dưới Học ngoại ngữ');
+              }
+              const txt = transBtn.textContent || '';
+              if (!txt.includes('Dịch ngôn ngữ') || !txt.includes('Language Translator') || !txt.includes('语言翻译') || !txt.includes('언어 번역') || !txt.includes('言語翻訳')) {
+                throw new Error('Nút Dịch ngôn ngữ chưa hiển thị đủ 6 thứ tiếng trong 1 ô');
+              }
+            }
+
+            // Mở Mod 53 kiểm tra 3 chế độ & nút Đóng khả kiến
+            tr.open('instant');
+            const modal = document.getElementById('modal-mod53-smart-translator');
+            const closeBtn = document.getElementById('btn-mod53-close-studio');
+            if (!modal || !closeBtn) throw new Error('Không dựng được #modal-mod53-smart-translator hoặc thiếu #btn-mod53-close-studio');
+            if (!modal.querySelector('#btn-mod53-run-instant')) throw new Error('Thiếu nút Dịch nhanh 0-Token');
+
+            modal.querySelector('[data-tr-mode="manual_ai"]')?.click();
+            if (!modal.querySelector('#mod53-adv-context') || !modal.querySelector('#btn-mod53-copy-and-open-gemini')) {
+              closeBtn.click();
+              throw new Error('Chế độ Dịch Nâng Cao Thủ Công thiếu ô nhập Ngữ cảnh hoặc nút Copy & Mở Gemini');
+            }
+
+            modal.querySelector('[data-tr-mode="auto_api"]')?.click();
+            const hasAutoBtn = Boolean(modal.querySelector('#btn-mod53-run-auto-api'));
+            closeBtn.click();
+            if (!hasAutoBtn) throw new Error('Chế độ Dịch Nâng Cao Tự Động thiếu nút #btn-mod53-run-auto-api');
+          }
+
+          // 3. Kiểm tra dịch thuật 5 gói ngôn ngữ cho Mod 53
+          const packs = NS.i18nPacks || {};
+          for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+            const ex = packs[lc]?.exact || {};
+            if (!ex['Dịch Ngôn Ngữ Thông Minh'] || !ex['🚀 Copy sẵn toàn bộ khung câu lệnh & Điều hướng sang Gemini ngay']) {
+              throw new Error(`Gói ngôn ngữ ${lc} thiếu bản dịch cho Mod 53 Dịch ngôn ngữ`);
+            }
+          }
+
+          return { ok: true, detail: 'Mod 53 Smart Translator (Popover 6-lang entry + 0-Token Google GTX + Context Manual Prompt + 1-Tap API + 5-lang i18n) PASS' };
+        },
+      });
     }
 
     async runAll() {
