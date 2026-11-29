@@ -154,9 +154,9 @@
     }
 
     /* Bảo vệ toàn cục cho mọi cửa sổ popup / modal trên mọi màn hình (không bao giờ cắt mất đỉnh & nút Đóng) */
-    [role="dialog"].fixed:not(#app-entry-connection-gate):not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(#modal-mod52-dangscammer-studio):not(#modal-mod53-smart-translator):not(.hidden),
-    [aria-modal="true"].fixed:not(#app-entry-connection-gate):not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(#modal-mod52-dangscammer-studio):not(#modal-mod53-smart-translator):not(.hidden),
-    [id^="modal-"].fixed:not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(#modal-mod52-dangscammer-studio):not(#modal-mod53-smart-translator):not(.hidden),
+    [role="dialog"].fixed:not(#app-entry-connection-gate):not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(#modal-mod52-dangscammer-studio):not(#modal-mod52-live-cam):not(#modal-mod53-smart-translator):not(#modal-mod54-dangluoicheptay):not(.hidden),
+    [aria-modal="true"].fixed:not(#app-entry-connection-gate):not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(#modal-mod52-dangscammer-studio):not(#modal-mod52-live-cam):not(#modal-mod53-smart-translator):not(#modal-mod54-dangluoicheptay):not(.hidden),
+    [id^="modal-"].fixed:not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(#modal-mod52-dangscammer-studio):not(#modal-mod52-live-cam):not(#modal-mod53-smart-translator):not(#modal-mod54-dangluoicheptay):not(.hidden),
     #mod09-save-health-modal:not(.hidden),
     #mod21-yt-conflict-modal:not(.hidden),
     #mod35-credits-cinema-modal:not(.hidden),
@@ -170,9 +170,9 @@
       padding-top: max(8px, var(--safe-top));
       padding-bottom: max(8px, var(--safe-bottom));
     }
-    [role="dialog"].fixed:not(#app-entry-connection-gate):not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(#modal-mod52-dangscammer-studio):not(#modal-mod53-smart-translator):not(.hidden) > div,
-    [aria-modal="true"].fixed:not(#app-entry-connection-gate):not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(#modal-mod52-dangscammer-studio):not(#modal-mod53-smart-translator):not(.hidden) > div,
-    [id^="modal-"].fixed:not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(#modal-mod52-dangscammer-studio):not(#modal-mod53-smart-translator):not(.hidden) > div,
+    [role="dialog"].fixed:not(#app-entry-connection-gate):not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(#modal-mod52-dangscammer-studio):not(#modal-mod52-live-cam):not(#modal-mod53-smart-translator):not(#modal-mod54-dangluoicheptay):not(.hidden) > div,
+    [aria-modal="true"].fixed:not(#app-entry-connection-gate):not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(#modal-mod52-dangscammer-studio):not(#modal-mod52-live-cam):not(#modal-mod53-smart-translator):not(#modal-mod54-dangluoicheptay):not(.hidden) > div,
+    [id^="modal-"].fixed:not(#modal-mod46-danglovepdf-studio):not(#modal-mod46-interactive-preview):not(#modal-mod51-lang-studio):not(#modal-mod52-dangscammer-studio):not(#modal-mod52-live-cam):not(#modal-mod53-smart-translator):not(#modal-mod54-dangluoicheptay):not(.hidden) > div,
     #mod09-save-health-modal:not(.hidden) > div,
     #mod21-yt-conflict-modal:not(.hidden) > div,
     #mod35-credits-cinema-modal:not(.hidden) > div,
@@ -1371,17 +1371,18 @@
             <button
               type="button"
               id="btn-gate-quick-danglovepdf"
-              class="group flex-1 sm:flex-initial inline-flex items-center justify-center sm:justify-start gap-2.5 px-3 py-2 rounded-xl bg-gradient-to-r from-rose-600/85 via-pink-600/85 to-amber-500/85 hover:from-rose-500 hover:to-amber-400 border border-rose-300/85 text-white shadow-lg shadow-rose-950/50 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 cursor-pointer"
-              title="Vào thẳng ĐăngLovePDF ở Chế Độ Khách — 49 công cụ xử lý PDF, Word, Excel, Ảnh, OCR 100% nội bộ trên máy"
+              data-at-id="gate-quick-3tools-hub"
+              class="group flex-1 sm:flex-initial inline-flex items-center justify-center sm:justify-start gap-2.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-600/90 via-amber-600/90 to-emerald-600/90 hover:from-rose-500 hover:to-emerald-500 border border-amber-300/85 text-white shadow-lg shadow-rose-950/50 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 cursor-pointer"
+              title="Mở nhanh bộ 3 công cụ: ĐăngLovePDF, ĐăngScammer & ĐăngLườiChépTay (100% nội bộ trên máy)"
             >
               <img
                 src="assets/app-icon-192.png"
-                alt="Logo ĐăngLovePDF"
+                alt="Logo Bộ 3 Công Cụ Đăng"
                 class="w-8 h-8 rounded-lg object-cover border border-white/80 shadow-md shrink-0"
               />
               <span class="flex flex-col items-start text-left leading-tight min-w-0">
-                <span class="text-xs sm:text-[13px] font-black tracking-tight text-white">ĐăngLovePDF <span class="whitespace-nowrap">( ͡° ͜ʖ ͡°)</span></span>
-                <span class="text-[10px] font-bold text-amber-100/95">Mở ngay giao diện xử lý PDF &amp; File 100% nội bộ</span>
+                <span class="text-xs sm:text-[13px] font-bold tracking-tight text-white">ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay</span>
+                <span class="text-[10px] font-bold text-amber-100/95">Mở nhanh 3 siêu công cụ PDF · Scan · Chép Tay 100% nội bộ</span>
               </span>
             </button>
             <a
@@ -1392,19 +1393,6 @@
             >
               <span>🌐 Web Riêng ĐăngLovePDF</span>
             </a>
-            <button
-              type="button"
-              id="btn-gate-quick-dangscammer"
-              data-at-id="gate-quick-dangscammer"
-              class="group flex-1 sm:flex-initial inline-flex items-center justify-center sm:justify-start gap-2 px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-600/90 via-teal-600/90 to-cyan-600/90 hover:from-emerald-500 hover:to-cyan-500 border border-emerald-300/85 text-white shadow-lg shadow-emerald-950/50 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 cursor-pointer"
-              title="Mở ngay ĐăngScammer - Camscanner siêu vip pro (Hiệu quả nhất ở điện thoại)"
-            >
-              <span class="w-8 h-8 rounded-lg bg-black/25 border border-white/75 flex items-center justify-center text-lg shrink-0">📸</span>
-              <span class="flex flex-col items-start text-left leading-tight min-w-0">
-                <span class="text-xs font-bold tracking-tight text-white">ĐăngScammer - Camscanner siêu vip pro</span>
-                <span class="text-[10px] font-bold text-amber-200">📱 Hiệu quả nhất ở điện thoại</span>
-              </span>
-            </button>
           </div>
         </div>
       </div>
@@ -3168,7 +3156,7 @@
               🔄 Đồng bộ dữ liệu sang máy khác
             </button>
             <button type="button" id="btn-tab6-top-export-pdf" class="noir-danglovepdf-glow-btn px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 border border-amber-400/50 text-white font-extrabold text-[11px] shadow-lg transition">
-              📕 Xuất truyện qua PDF, ĐăngLovePDF, ĐăngScammer
+              📕 Xuất truyện qua PDF, ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay
             </button>
           </div>
         </div>
@@ -4578,6 +4566,8 @@
   <script src="modules/dangscammer/scannerCoreEngine.js"></script>
   <script src="mod52_dangscammer_camscanner_studio.js"></script>
   <script src="mod53_smart_translator_studio.js"></script>
+  <script src="modules/dangluoicheptay/handwritingEngine.js"></script>
+  <script src="mod54_dangluoicheptay_studio.js"></script>
   <script src="systemFontScale.js"></script>
   <script src="miscFunHub.js"></script>
   <script src="i18n_lang_en.js"></script>

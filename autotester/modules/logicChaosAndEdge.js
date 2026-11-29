@@ -800,11 +800,11 @@
             throw new Error(`Thiếu công cụ trong ĐăngScammer (chỉ có ${studio.ALL_TOOLS?.length || 0})`);
           }
 
-          // 2. Kiểm tra nút Gate, nút Tab 6 & Hộp thoại chọn 3 công cụ có dòng "Hiệu quả nhất ở điện thoại"
+          // 2. Kiểm tra nút Gate gộp 3 công cụ, nút Tab 6 & Hộp thoại chọn có dòng "Hiệu quả nhất ở điện thoại"
           if (typeof document !== 'undefined') {
-            const gateBtn = document.getElementById('btn-gate-quick-dangscammer');
-            if (!gateBtn || !gateBtn.textContent.includes('Hiệu quả nhất ở điện thoại')) {
-              throw new Error('Nút Gate #btn-gate-quick-dangscammer thiếu dòng nổi bật "Hiệu quả nhất ở điện thoại"');
+            const gateHubBtn = document.getElementById('btn-gate-quick-danglovepdf');
+            if (!gateHubBtn || !gateHubBtn.textContent.includes('ĐăngScammer')) {
+              throw new Error('Nút Gate #btn-gate-quick-danglovepdf chưa gộp tên ĐăngScammer');
             }
             const tab6Btn = document.getElementById('btn-tab6-top-export-pdf');
             if (!tab6Btn || !tab6Btn.textContent.includes('ĐăngScammer')) {
@@ -816,7 +816,7 @@
               const hasMobileBadge = Boolean(chooserBtn && chooserBtn.textContent.includes('Hiệu quả nhất ở điện thoại'));
               document.getElementById('modal-mod46-pdf-chooser')?.remove();
               if (!hasMobileBadge) {
-                throw new Error('Hộp thoại chọn 3 công cụ thiếu nút ĐăngScammer kèm dòng "Hiệu quả nhất ở điện thoại"');
+                throw new Error('Hộp thoại chọn công cụ thiếu nút ĐăngScammer kèm dòng "Hiệu quả nhất ở điện thoại"');
               }
             }
 
@@ -961,6 +961,178 @@
           }
 
           return { ok: true, detail: 'Mod 53 Smart Translator (Popover 6-lang entry + 0-Token Google GTX + Context Manual Prompt + 1-Tap API + 5-lang i18n) PASS' };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_dot21_dangluoicheptay_handwriting_and_gate_3hub',
+        moduleRef: 'mod54_dangluoicheptay_studio.js',
+        label: 'Đợt 21: ĐăngLườiChépTay (6 cụm tối ưu, Font riêng, Human Jitter, Bảng vẽ tay, Scan thật) + Nút gộp 3 công cụ Gate & 4 lựa chọn Tab 6',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const eng = globalScope.NoirDangLuoiEngine || NS.dangLuoiEngine;
+          const studio = globalScope.NoirDangLuoiChepTay || NS.dangLuoiChepTay;
+          if (!eng || !studio) {
+            throw new Error('Thiếu NoirDangLuoiEngine hoặc NoirDangLuoiChepTay');
+          }
+
+          if (typeof document !== 'undefined') {
+            // 1. Gate: xóa nút riêng ĐăngScammer, giữ đúng 1 nút gộp 3 công cụ -> mở modal 3 ô
+            if (document.getElementById('btn-gate-quick-dangscammer')) {
+              throw new Error('Vẫn còn nút riêng #btn-gate-quick-dangscammer trên Gate (cần gộp vào 1 nút 3 công cụ)');
+            }
+            const gateHub = document.getElementById('btn-gate-quick-danglovepdf');
+            if (!gateHub || !gateHub.textContent.includes('ĐăngLườiChépTay')) {
+              throw new Error('Nút Gate #btn-gate-quick-danglovepdf chưa có tên gộp ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay');
+            }
+            NS.dangLovePdf?.openGateThreeToolsChooserModal?.();
+            const gModal = document.getElementById('modal-gate-3tools-chooser');
+            const has3Cards = Boolean(
+              gModal?.querySelector('#btn-gate-3choice-danglovepdf') &&
+              gModal?.querySelector('#btn-gate-3choice-dangscammer') &&
+              gModal?.querySelector('#btn-gate-3choice-dangluoi')
+            );
+            gModal?.remove();
+            if (!has3Cards) {
+              throw new Error('Hộp thoại chọn 3 công cụ từ Gate chưa hiển thị đủ 3 ô (ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay)');
+            }
+
+            // 2. Tab 6: nút 4 lựa chọn có ĐăngLườiChépTay
+            const t6 = document.getElementById('btn-tab6-top-export-pdf');
+            if (!t6 || !t6.textContent.includes('ĐăngLườiChépTay')) {
+              throw new Error('Nút Tab 6 #btn-tab6-top-export-pdf chưa có ĐăngLườiChépTay');
+            }
+            NS.dangLovePdf?.openTwoChoiceChooserModal?.();
+            const hasChoice4 = Boolean(document.getElementById('btn-mod46-choice-dangluoicheptay'));
+            document.getElementById('modal-mod46-pdf-chooser')?.remove();
+            if (!hasChoice4) {
+              throw new Error('Hộp thoại Tab 6 thiếu ô thứ 4 #btn-mod46-choice-dangluoicheptay');
+            }
+
+            // 3. Mở ĐăngLườiChépTay Studio -> kiểm tra 6 cụm thu gọn + nút Đóng + vẽ thật Canvas A4 đa trang
+            await studio.openStudio();
+            const stModal = document.getElementById('modal-mod54-dangluoicheptay');
+            const closeBtn = document.getElementById('btn-mod54-close-studio');
+            const clusters = stModal ? stModal.querySelectorAll('[data-m54-cluster]').length : 0;
+            closeBtn?.click();
+            if (!stModal || !closeBtn || clusters !== 6) {
+              throw new Error(`ĐăngLườiChépTay Studio phải có đủ 6 cụm điều khiển thu gọn & nút Đóng (hiện có ${clusters} cụm)`);
+            }
+
+            // 4. Kiểm tra renderDocumentPages sinh đúng khổ A4 1240x1754 có bảng & highlight & chế độ scan
+            const pages = eng.renderDocumentPages('# Tiêu đề\nĐoạn ==nhấn mạnh== và ~~sửa lỗi~~\n| A | B |\n| 1 | 2 |', {
+              paperType: 'grid_4',
+              scanMode: 'camscanner_magic',
+              jitterIntensity: 60,
+            });
+            if (!Array.isArray(pages) || pages.length < 1 || pages[0].width !== 1240 || pages[0].height !== 1754) {
+              throw new Error('renderDocumentPages không dựng đúng trang A4 1240x1754');
+            }
+          }
+
+          // 5. Kiểm tra dịch thuật 5 ngôn ngữ cho ĐăngLườiChépTay & nút gộp
+          const packs = NS.i18nPacks || {};
+          for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+            const ex = packs[lc]?.exact || {};
+            if (!ex['Xuất truyện qua PDF, ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay'] || !ex['ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay']) {
+              throw new Error(`Gói ngôn ngữ ${lc} thiếu bản dịch cho nút gộp có ĐăngLườiChépTay`);
+            }
+          }
+
+          return { ok: true, detail: 'ĐăngLườiChépTay (6 clusters + FontFace + Human Jitter + Rough Tables + Scan Optics) + Gate 3-Hub + Tab 6 4-Choice + 5-lang i18n PASS' };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_dot22_dangscammer_hd_live_camera_and_review',
+        moduleRef: 'mod52_dangscammer_camscanner_studio.js',
+        label: 'Đợt 22: ĐăngScammer Camera HD trực tiếp (bo 4 góc xanh real-time, Flash, HD, Lưới, Hướng, Đơn/Hàng loạt, Badge đỏ + Sửa đổi, Magic Pro, So sánh)',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const core = globalScope.NoirDangScammerCore || NS.dangScammerCore;
+          const studio = globalScope.NoirDangScammer || NS.dangScammer;
+          if (!core || !studio) {
+            throw new Error('Thiếu NoirDangScammerCore hoặc NoirDangScammer');
+          }
+          if (typeof core.smoothQuad !== 'function' || typeof core.estimatePaperWhiteEnvelope !== 'function') {
+            throw new Error('Thiếu smoothQuad hoặc estimatePaperWhiteEnvelope trong scannerCoreEngine');
+          }
+
+          if (typeof document !== 'undefined') {
+            // 1. Kiểm tra tự dò 4 góc trên ảnh mô phỏng tờ giấy trắng trên mặt bàn gỗ tối + bóng đổ
+            const deskCv = document.createElement('canvas');
+            deskCv.width = 400;
+            deskCv.height = 520;
+            const dctx = deskCv.getContext('2d');
+            dctx.fillStyle = '#5c4028';
+            dctx.fillRect(0, 0, 400, 520);
+            // Tờ giấy hơi nghiêng + có bóng mờ 1 bên + chữ đậm
+            dctx.save();
+            dctx.fillStyle = '#ede8dc';
+            dctx.beginPath();
+            dctx.moveTo(58, 44);
+            dctx.lineTo(352, 56);
+            dctx.lineTo(340, 474);
+            dctx.lineTo(48, 462);
+            dctx.closePath();
+            dctx.fill();
+            dctx.fillStyle = '#1d3557';
+            dctx.font = '700 22px sans-serif';
+            dctx.fillText('BCWS (PV) = 10  20  60', 84, 180);
+            dctx.restore();
+
+            const det = core.detectDocumentQuad(deskCv, { withConfidence: true });
+            if (!det || !Array.isArray(det.quad) || det.quad.length !== 4 || det.confidence < 0.65) {
+              throw new Error(`detectDocumentQuad v2 chưa bắt chắc 4 góc tờ giấy (confidence=${det?.confidence})`);
+            }
+            const sm = core.smoothQuad(det.quad, det.quad, 0.34);
+            if (!Array.isArray(sm) || sm.length !== 4) {
+              throw new Error('smoothQuad trả sai định dạng 4 góc');
+            }
+
+            // 2. Kiểm tra bộ lọc HD CamScanner mới (magic_color, magic_pro, no_shadow, remove_handwriting, bw_sharp)
+            const warped = core.perspectiveWarpCanvas(deskCv, det.quad, { maxDim: 600 });
+            for (const fid of ['magic_color', 'magic_pro', 'no_shadow', 'remove_handwriting', 'bw_sharp']) {
+              const outCv = core.applyScannerFilter(warped, fid, { hd: true });
+              if (!outCv || outCv.width < 100 || outCv.height < 100) {
+                throw new Error(`Bộ lọc HD ${fid} không xuất được canvas hợp lệ`);
+              }
+            }
+
+            // 3. Kiểm tra giao diện Camera trực tiếp chuẩn CamScanner (bo 4 góc, Flash, HD, Lưới, Hướng, Đơn/Hàng loạt, Badge đỏ + Sửa đổi, thanh chế độ)
+            studio.openLiveCameraModal(() => {}, { allowBatch: true });
+            const cam = document.getElementById('modal-mod52-live-cam');
+            const hasAllCamControls = Boolean(
+              cam &&
+              cam.querySelector('#ds-cam-overlay') &&
+              cam.querySelector('#btn-ds-cam-torch') &&
+              cam.querySelector('#btn-ds-cam-auto-hd') &&
+              cam.querySelector('#btn-ds-cam-hd') &&
+              cam.querySelector('#btn-ds-cam-grid') &&
+              cam.querySelector('#btn-ds-cam-orient') &&
+              cam.querySelector('#btn-ds-cam-mode-single') &&
+              cam.querySelector('#btn-ds-cam-mode-batch') &&
+              cam.querySelector('#ds-cam-captured-dock') &&
+              cam.querySelector('#ds-cam-count-badge') &&
+              cam.querySelector('#ds-cam-mode-strip') &&
+              cam.querySelector('#btn-ds-cam-close')
+            );
+            cam?.querySelector('#btn-ds-cam-close')?.click();
+            if (!hasAllCamControls) {
+              throw new Error('Camera trực tiếp ĐăngScammer thiếu thành phần chuẩn CamScanner (Overlay 4 góc / Flash / HD / Lưới / Hướng / Đơn-Hàng loạt / Badge đỏ Sửa đổi)');
+            }
+          }
+
+          // 4. Kiểm tra dịch thuật 5 ngoại ngữ cho giao diện Camera & Review HD mới
+          const packs = NS.i18nPacks || {};
+          for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+            const ex = packs[lc]?.exact || {};
+            if (!ex['Màu thần kỳ'] || !ex['Hàng loạt'] || !ex['So sánh']) {
+              throw new Error(`Gói ngôn ngữ ${lc} thiếu bản dịch cho Camera HD & Trình sửa CamScanner mới`);
+            }
+          }
+
+          return { ok: true, detail: 'ĐăngScammer CamScanner HD (Live 4-Corner Auto-Detect + Flash/HD/Grid/Orient + Batch Red Badge/Edit + Magic Pro/No Shadow/Compare + 5-lang i18n) PASS' };
         },
       });
     }

@@ -1,0 +1,656 @@
+/**
+ * ============================================================================
+ * ✍️ MODULE 54: ĐĂNGLƯỜICHÉPTAY — STUDIO CHUYỂN VĂN BẢN THÀNH PDF VIẾT TAY
+ * ============================================================================
+ * Tổ chức gọn gàng thành 6 cụm điều khiển thu gọn/mở rộng (Frontend tối ưu cho
+ * cả PC & Điện thoại) kèm khung xem trước trang viết tay trực tiếp theo thời gian thực.
+ * ============================================================================
+ */
+(function initMod54DangLuoiChepTayStudio(global) {
+  'use strict';
+
+  const NS = (global.NoirStudio = global.NoirStudio || {});
+
+  const escHtml = (s) =>
+    String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+  const SAMPLE_DEFAULT_TEXT = [
+    '# BÀI TẬP CÁ NHÂN — PHÂN TÍCH TỔNG QUAN',
+    '',
+    'Hôm nay mình thử chuyển đoạn văn bản đánh máy này sang ==chữ viết tay siêu thật== bằng công cụ ĐăngLườiChépTay.',
+    '- Hỗ trợ đầy đủ dấu tiếng Việt, tự bám sát dòng kẻ ô ly / kẻ ngang và có độ rung nét tự nhiên như người thật viết.',
+    '- Bạn có thể nạp thẳng file Font viết tay riêng (.TTF / .OTF) của chính mình, chỉnh độ đậm ngòi bút, màu mực, ánh sáng đèn bàn và ~~độ cứng máy móc~~ độ tự nhiên của bản scan!',
+    '',
+    '## Bảng tổng hợp minh họa (Đường kẻ vẽ tay)',
+    '| Hạng mục | Mô tả chi tiết | Trạng thái |',
+    '| --- | --- | --- |',
+    '| Font viết tay riêng | Nạp .TTF / .OTF lưu bền vững trên máy | Sẵn sàng |',
+    '| Giả lập file scan | Bóng gáy vở, ánh sáng chéo & CamScanner Magic | Siêu thật |',
+    '| Xuất bản nhiều trang | Xuất PDF A4, ảnh JPG, ảnh dài & lưu Kho Scan | 100% nội bộ |',
+  ].join('\n');
+
+  class DangLuoiChepTayController {
+    constructor() {
+      this.text = SAMPLE_DEFAULT_TEXT;
+      this.docTitle = 'Bai_Viet_Tay_DangLuoiChepTay';
+      this.cfg = null;
+      this.customFonts = [];
+      this.renderedCanvases = [];
+      this.activePageIdx = 0;
+      this.previewZoom = 100;
+      this.openClusters = new Set(['content', 'font']); // Mặc định mở 2 cụm quan trọng nhất, 4 cụm sau thu gọn gọn gàng!
+      this.renderDebounce = null;
+      this.objectUrls = [];
+      this._initialized = false;
+    }
+
+    get eng() {
+      return global.NoirDangLuoiEngine || NS.dangLuoiEngine;
+    }
+
+    get scamCore() {
+      return global.NoirDangScammerCore || NS.dangScammerCore;
+    }
+
+    toast(msg, tone = 'info', ms = 3000) {
+      if (NS.utils?.showToast) NS.utils.showToast(msg, tone, ms);
+    }
+
+    downloadBlob(blob, fileName) {
+      const u = URL.createObjectURL(blob);
+      this.objectUrls.push(u);
+      const a = document.createElement('a');
+      a.href = u;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    ensureCfg() {
+      if (!this.cfg && this.eng?.DEFAULT_CONFIG) {
+        this.cfg = { ...this.eng.DEFAULT_CONFIG };
+      }
+      return this.cfg;
+    }
+
+    async openStudio() {
+      this.ensureCfg();
+      this.eng?.ensureBuiltinHandwritingFontsLoaded?.();
+      if (this.eng?.customFontVault) {
+        this.customFonts = await this.eng.customFontVault.listFonts().catch(() => []);
+      }
+
+      let modal = document.getElementById('modal-mod54-dangluoicheptay');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'modal-mod54-dangluoicheptay';
+        modal.className = 'fixed inset-0 z-[2147483593] bg-zinc-950/92 backdrop-blur-lg flex items-center justify-center p-1 sm:p-3 overflow-hidden text-zinc-100';
+        modal.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;align-items:center;justify-content:center;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('data-at-id', 'mod54-dangluoicheptay-studio');
+        modal.innerHTML = `
+          <div class="w-full max-w-[1420px] h-[97dvh] sm:h-[94dvh] mx-auto rounded-2xl border border-amber-400/50 bg-zinc-950 shadow-2xl flex flex-col overflow-hidden">
+            <!-- Header cố định kèm nút Đóng luôn khả kiến trên mọi màn hình -->
+            <div class="relative z-20 px-3 sm:px-5 py-2.5 border-b border-zinc-800 bg-gradient-to-r from-amber-950/85 via-zinc-900 to-indigo-950/85 flex items-center justify-between gap-2 shrink-0">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-rose-600 border border-amber-300/70 flex items-center justify-center text-lg shrink-0 shadow">✍️</span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h2 class="text-sm sm:text-base font-bold text-amber-200 truncate">ĐăngLườiChépTay</h2>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold whitespace-nowrap">100% Trên Máy · Font Riêng &amp; Giả Lập Scan Thật</span>
+                  </div>
+                  <div class="text-[10.5px] text-zinc-400 truncate hidden sm:block">Biến văn bản đánh máy &amp; bảng biểu thành trang viết tay chân thực (Ô ly, Kẻ ngang, Bóng gáy, Ánh sáng &amp; PDF)</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="btn-mod54-reroll-seed" title="Tạo độ ngẫu nhiên nét viết mới" class="px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-bold cursor-pointer whitespace-nowrap">🎲 Đổi nét</button>
+                <button type="button" id="btn-mod54-top-export-pdf" data-at-id="mod54-export-pdf" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer whitespace-nowrap shadow">⬇️ Xuất PDF</button>
+                <button type="button" id="btn-mod54-close-studio" data-at-id="mod54-studio-close" data-at-expect="closes:#modal-mod54-dangluoicheptay" aria-label="Đóng ĐăngLườiChépTay" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
+              </div>
+            </div>
+
+            <!-- Thân 2 cột Responsive: Trái = 6 cụm thu gọn · Phải = Xem trước sống đa trang -->
+            <div id="mod54-studio-body" class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 bg-zinc-950"></div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+
+        const close = () => {
+          modal.classList.add('hidden');
+          modal.style.display = 'none';
+        };
+        modal.querySelector('#btn-mod54-close-studio')?.addEventListener('click', close);
+        modal.querySelector('#btn-mod54-reroll-seed')?.addEventListener('click', () => {
+          this.cfg.seed = Math.floor(Math.random() * 9999999) + 1;
+          this.refreshPreviewNow();
+          this.toast('🎲 Đã tạo lại độ tự nhiên nét viết & ánh sáng mới!', 'info', 2000);
+        });
+        modal.querySelector('#btn-mod54-top-export-pdf')?.addEventListener('click', () => this.exportMultiPagePdf());
+        document.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Escape' && !modal.classList.contains('hidden') && modal.style.display !== 'none') {
+            close();
+          }
+        });
+      }
+
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+      this.renderWorkspace();
+
+      // Tự vẽ lại khi Google Fonts viết tay tải xong
+      if (global.document?.fonts?.ready) {
+        global.document.fonts.ready.then(() => {
+          if (!modal.classList.contains('hidden')) this.refreshPreviewNow();
+        });
+      }
+    }
+
+    closeStudio() {
+      const modal = document.getElementById('modal-mod54-dangluoicheptay');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.style.display = 'none';
+      }
+    }
+
+    schedulePreviewRender() {
+      clearTimeout(this.renderDebounce);
+      this.renderDebounce = setTimeout(() => this.refreshPreviewNow(), 220);
+    }
+
+    refreshPreviewNow() {
+      if (!this.eng) return;
+      this.renderedCanvases = this.eng.renderDocumentPages(this.text, this.cfg);
+      if (this.activePageIdx >= this.renderedCanvases.length) {
+        this.activePageIdx = Math.max(0, this.renderedCanvases.length - 1);
+      }
+      this.paintPreviewStage();
+    }
+
+    paintPreviewStage() {
+      const stage = document.getElementById('mod54-preview-img-host');
+      const info = document.getElementById('mod54-preview-page-info');
+      const strip = document.getElementById('mod54-preview-thumbs');
+      if (!stage || !this.renderedCanvases.length) return;
+      const curCv = this.renderedCanvases[this.activePageIdx] || this.renderedCanvases[0];
+      if (info) info.textContent = `Trang ${this.activePageIdx + 1} / ${this.renderedCanvases.length}`;
+      const widthPct = Math.max(55, Math.min(160, Number(this.previewZoom) || 100));
+      stage.innerHTML = `<img src="${curCv.toDataURL('image/jpeg', 0.9)}" alt="Trang viết tay ${this.activePageIdx + 1}" class="rounded-lg shadow-2xl border border-zinc-700 bg-white block mx-auto transition-all" style="width:${widthPct}%;max-width:none;height:auto;" />`;
+
+      if (strip) {
+        strip.innerHTML = this.renderedCanvases
+          .map((cv, i) => `
+            <button type="button" data-m54-pg="${i}" class="relative shrink-0 w-14 h-20 rounded-lg overflow-hidden border-2 cursor-pointer transition ${
+              i === this.activePageIdx ? 'border-amber-400 shadow-lg scale-105' : 'border-zinc-700 opacity-75 hover:opacity-100'
+            }">
+              <img src="${cv.toDataURL('image/jpeg', 0.45)}" alt="" class="w-full h-full object-cover" />
+              <span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-black/80 text-[9.5px] font-bold text-white">${i + 1}</span>
+            </button>
+          `)
+          .join('');
+        strip.querySelectorAll('[data-m54-pg]').forEach((b) => {
+          b.addEventListener('click', () => {
+            this.activePageIdx = Number(b.getAttribute('data-m54-pg')) || 0;
+            this.paintPreviewStage();
+          });
+        });
+      }
+    }
+
+    async exportMultiPagePdf() {
+      if (!this.renderedCanvases.length) this.refreshPreviewNow();
+      if (!this.renderedCanvases.length) return;
+      const urls = this.renderedCanvases.map((c) => c.toDataURL('image/jpeg', 0.92));
+      if (!this.scamCore?.buildPdfBlobFromPageDataUrls) {
+        return this.toast('⚠️ Đang nạp bộ xuất PDF — vui lòng thử lại.', 'warning');
+      }
+      this.toast(`⏳ Đang đóng gói ${urls.length} trang viết tay thành PDF A4...`, 'info', 2500);
+      const blob = await this.scamCore.buildPdfBlobFromPageDataUrls(urls, { fitA4: true });
+      const cleanName = String(this.docTitle || 'DangLuoiChepTay').trim().replace(/[\\/:*?"<>|]/g, '_') || 'DangLuoiChepTay';
+      this.downloadBlob(blob, `${cleanName}.pdf`);
+      this.toast(`✅ Đã xuất xong ${cleanName}.pdf (${urls.length} trang viết tay)!`, 'success', 3400);
+    }
+
+    renderClusterCard(id, title, subtitle, accentClass, innerHtml) {
+      const isOpen = this.openClusters.has(id);
+      return `
+        <div class="rounded-2xl border ${accentClass} overflow-hidden" data-m54-cluster="${id}">
+          <button type="button" data-m54-toggle="${id}" class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-white/5 transition cursor-pointer">
+            <div class="min-w-0">
+              <div class="text-xs sm:text-[13px] font-bold text-zinc-100">${escHtml(title)}</div>
+              <div class="text-[10.5px] text-zinc-400 truncate">${escHtml(subtitle)}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-lg bg-zinc-900 border border-zinc-700 text-[10.5px] font-bold text-zinc-200 shrink-0">${isOpen ? '▲ Thu gọn' : '▼ Mở'}</span>
+          </button>
+          <div class="${isOpen ? '' : 'hidden'} px-3.5 pb-3.5 pt-1 space-y-3 text-xs border-t border-zinc-800/70">
+            ${innerHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    renderWorkspace() {
+      const body = document.getElementById('mod54-studio-body');
+      if (!body || !this.eng) return;
+      const cfg = this.ensureCfg();
+      const allClusterIds = ['content', 'font', 'ink_jitter', 'paper', 'lighting_scan', 'export'];
+      const allExpanded = allClusterIds.every((id) => this.openClusters.has(id));
+
+      // CỤM 1: Nội dung, Bảng biểu & Nhập tệp
+      const c1Html = `
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="btn-m54-ins-table" class="px-2.5 py-1 rounded-lg bg-emerald-950/70 hover:bg-emerald-700 border border-emerald-500/45 text-emerald-200 font-bold cursor-pointer">+ Bảng vẽ tay</button>
+            <button type="button" id="btn-m54-ins-head" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">+ Tiêu đề</button>
+            <button type="button" id="btn-m54-ins-hl" class="px-2.5 py-1 rounded-lg bg-amber-950/70 hover:bg-amber-700 border border-amber-400/45 text-amber-200 font-bold cursor-pointer">+ Dạ quang ==...==</button>
+            <button type="button" id="btn-m54-ins-strike" class="px-2.5 py-1 rounded-lg bg-rose-950/60 hover:bg-rose-700 border border-rose-500/40 text-rose-200 font-bold cursor-pointer">+ Gạch sửa ~~...~~</button>
+            <button type="button" id="btn-m54-pull-tab1" class="px-2.5 py-1 rounded-lg bg-sky-950/70 hover:bg-sky-700 border border-sky-400/45 text-sky-200 font-bold cursor-pointer">📖 Lấy chương Tab 1</button>
+            <label class="px-2.5 py-1 rounded-lg bg-indigo-950/70 hover:bg-indigo-700 border border-indigo-400/45 text-indigo-200 font-bold cursor-pointer">
+              📂 Nhập .DOCX/.TXT
+              <input id="inp-m54-import-doc" type="file" accept=".docx,.txt,.md" class="hidden" />
+            </label>
+          </div>
+          <input id="inp-m54-doc-title" type="text" value="${escHtml(this.docTitle)}" placeholder="Tên tệp PDF xuất ra..." class="w-full px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-amber-200" />
+          <textarea id="ta-m54-content" rows="9" placeholder="Nhập hoặc dán văn bản của bạn vào đây... Hỗ trợ # Tiêu đề, - gạch đầu dòng, ==tô dạ quang==, ~~gạch xóa~~ và bảng | Cột 1 | Cột 2 |" class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-amber-400 text-xs sm:text-sm text-zinc-100 leading-relaxed outline-none font-mono">${escHtml(this.text)}</textarea>
+        </div>
+      `;
+
+      // CỤM 2: Font Chữ Viết Tay & Nạp Font Của Riêng Bạn (.TTF / .OTF / .WOFF2)
+      const allFonts = [
+        ...this.customFonts.map((f) => ({ family: f.family, label: f.label, customId: f.id })),
+        ...this.eng.BUILTIN_FONTS.map((f) => ({ family: f.family, label: f.label, customId: null })),
+      ];
+      const c2Html = `
+        <div class="space-y-2.5">
+          <label class="block space-y-1">
+            <span class="font-bold text-amber-200">Chọn mẫu chữ viết tay (7 font tiếng Việt sẵn có + Font của riêng bạn):</span>
+            <select id="sel-m54-font" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
+              ${allFonts.map((f) => `<option value="${escHtml(f.family)}" ${cfg.fontFamily === f.family ? 'selected' : ''}>${escHtml(f.label)}</option>`).join('')}
+            </select>
+          </label>
+          <div class="p-2.5 rounded-xl border border-emerald-500/45 bg-emerald-950/25 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-emerald-200">🖋️ Dùng Font chữ viết tay do chính bạn tạo (.TTF / .OTF / .WOFF2):</span>
+              <label class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">
+                + Nạp Font Riêng
+                <input id="inp-m54-custom-font" type="file" accept=".ttf,.otf,.woff,.woff2" class="hidden" />
+              </label>
+            </div>
+            ${this.customFonts.length ? `
+              <div class="flex flex-wrap gap-1.5">
+                ${this.customFonts.map((cf) => `
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-900 border border-emerald-400/50 text-[11px] text-emerald-200">
+                    <span>${escHtml(cf.label)}</span>
+                    <button type="button" data-m54-del-font="${escHtml(cf.id)}" class="text-rose-400 hover:text-rose-200 font-bold cursor-pointer">✕</button>
+                  </span>
+                `).join('')}
+              </div>
+            ` : '<div class="text-[11px] text-zinc-400">Font riêng sau khi nạp sẽ được lưu vĩnh viễn trong trình duyệt (IndexedDB) để dùng lại mọi lúc!</div>'}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <label class="space-y-1 block"><div class="flex justify-between"><span>Cỡ chữ:</span><span class="font-bold text-amber-300">${cfg.fontSize}px</span></div><input id="rng-m54-fsize" type="range" min="18" max="48" value="${cfg.fontSize}" class="w-full accent-amber-400" /></label>
+            <label class="space-y-1 block"><div class="flex justify-between"><span>Độ đậm ngòi bút:</span><span class="font-bold text-amber-300">${Number(cfg.penThickness).toFixed(1)}x</span></div><input id="rng-m54-thick" type="range" min="6" max="22" value="${Math.round(cfg.penThickness * 10)}" class="w-full accent-amber-400" /></label>
+            <label class="space-y-1 block"><div class="flex justify-between"><span>Khớp dòng kẻ:</span><span class="font-bold text-amber-300">${cfg.baselineOffset}px</span></div><input id="rng-m54-base" type="range" min="-16" max="14" value="${cfg.baselineOffset}" class="w-full accent-amber-400" /></label>
+          </div>
+        </div>
+      `;
+
+      // CỤM 3: Màu Mực, Dạ Quang & Độ Tự Nhiên Tay Người (Human Jitter Engine)
+      const c3Html = `
+        <div class="space-y-2.5">
+          <div class="space-y-1">
+            <span class="font-bold text-sky-200">Màu mực viết chính:</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${this.eng.INK_PRESETS.map((ip) => `
+                <button type="button" data-m54-ink="${ip.hex}" class="px-2.5 py-1 rounded-xl border text-[11px] font-bold cursor-pointer flex items-center gap-1.5 ${
+                  cfg.inkColor.toLowerCase() === ip.hex.toLowerCase() ? 'border-amber-300 bg-zinc-800 text-white' : 'border-zinc-700 bg-zinc-950 text-zinc-300'
+                }"><span class="w-3 h-3 rounded-full inline-block border border-white/50" style="background:${ip.hex}"></span><span>${escHtml(ip.label)}</span></button>
+              `).join('')}
+              <input id="inp-m54-ink-custom" type="color" value="${cfg.inkColor}" title="Chọn màu mực tùy ý" class="w-8 h-7 rounded cursor-pointer bg-transparent border border-zinc-700" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="flex items-center justify-between gap-2 p-2 rounded-xl bg-zinc-950 border border-zinc-800">
+              <span class="flex items-center gap-1.5"><input id="chk-m54-head-ink" type="checkbox" ${cfg.useSeparateHeadingInk ? 'checked' : ''} class="accent-rose-400" /><span>Màu mực tiêu đề riêng:</span></span>
+              <input id="inp-m54-head-color" type="color" value="${cfg.headingInkColor}" class="w-7 h-6 rounded cursor-pointer bg-transparent border border-zinc-700" />
+            </label>
+            <label class="flex items-center justify-between gap-2 p-2 rounded-xl bg-zinc-950 border border-zinc-800">
+              <span>Màu bút dạ quang (==...==):</span>
+              <input id="inp-m54-hl-color" type="color" value="${cfg.highlighterColor}" class="w-7 h-6 rounded cursor-pointer bg-transparent border border-zinc-700" />
+            </label>
+          </div>
+          <label class="block space-y-1">
+            <div class="flex justify-between"><span>✨ Độ tự nhiên tay người (lệch dòng · nghiêng · áp lực mực):</span><span class="font-bold text-emerald-300">${cfg.jitterIntensity}%</span></div>
+            <input id="rng-m54-jitter" type="range" min="0" max="100" value="${cfg.jitterIntensity}" class="w-full accent-emerald-400" />
+          </label>
+          <div class="flex flex-wrap gap-3">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chk-m54-rough-tbl" type="checkbox" ${cfg.roughTableLines ? 'checked' : ''} class="accent-emerald-400" /><span>Kẻ bảng &amp; gạch chân run tay tự nhiên</span></label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chk-m54-auto-strike" type="checkbox" ${cfg.autoMistakeStrike ? 'checked' : ''} class="accent-amber-400" /><span>Tự chèn 1–2 vết gạch sửa nhỏ</span></label>
+          </div>
+        </div>
+      `;
+
+      // CỤM 4: Kiểu Trang Giấy, Ô Ly & Độ Ngả Vàng
+      const c4Html = `
+        <div class="space-y-2.5">
+          <label class="block space-y-1">
+            <span class="font-bold text-amber-200">Kiểu trang giấy (Vở ô ly / Kẻ ngang / Giấy thi / A4):</span>
+            <select id="sel-m54-paper" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
+              ${this.eng.PAPER_TYPES.map((pt) => `<option value="${pt.id}" ${cfg.paperType === pt.id ? 'selected' : ''}>${escHtml(pt.label)}</option>`).join('')}
+            </select>
+          </label>
+          ${cfg.paperType === 'exam_paper' ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="inp-m54-exam-title" type="text" value="${escHtml(cfg.examHeaderTitle)}" placeholder="Tiêu đề giấy thi..." class="px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100" />
+              <input id="inp-m54-exam-name" type="text" value="${escHtml(cfg.examStudentName)}" placeholder="Họ tên sinh viên / học sinh..." class="px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100" />
+            </div>
+          ` : ''}
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <label class="space-y-1 block"><div class="flex justify-between"><span>Độ ngả vàng giấy:</span><span class="font-bold text-amber-300">${cfg.paperWarmth}%</span></div><input id="rng-m54-warmth" type="range" min="0" max="100" value="${cfg.paperWarmth}" class="w-full accent-amber-400" /></label>
+            <label class="space-y-1 block"><div class="flex justify-between"><span>Khoảng cách dòng:</span><span class="font-bold text-amber-300">${cfg.lineSpacing}px</span></div><input id="rng-m54-lspace" type="range" min="32" max="68" value="${cfg.lineSpacing}" class="w-full accent-amber-400" /></label>
+            <label class="space-y-1 block"><div class="flex justify-between"><span>Độ đậm dòng kẻ:</span><span class="font-bold text-amber-300">${cfg.lineOpacity}%</span></div><input id="rng-m54-lopa" type="range" min="10" max="85" value="${cfg.lineOpacity}" class="w-full accent-amber-400" /></label>
+          </div>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chk-m54-pgnum" type="checkbox" ${cfg.showHandPageNumbers ? 'checked' : ''} class="accent-emerald-400" /><span>Đánh số trang bằng nét viết tay ở góc dưới</span></label>
+        </div>
+      `;
+
+      // CỤM 5: Ánh Sáng, Bóng Gáy Vở & Giả Lập File Scan Thật
+      const c5Html = `
+        <div class="space-y-2.5">
+          <label class="block space-y-1">
+            <span class="font-bold text-teal-200">Chế độ giả lập quang học / máy scan:</span>
+            <select id="sel-m54-scanmode" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
+              ${this.eng.SCAN_MODES.map((sm) => `<option value="${sm.id}" ${cfg.scanMode === sm.id ? 'selected' : ''}>${escHtml(sm.label)}</option>`).join('')}
+            </select>
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="space-y-1 block"><div class="flex justify-between"><span>💡 Ánh sáng đèn chiếu chéo:</span><span class="font-bold text-teal-300">${cfg.lightingStrength}%</span></div><input id="rng-m54-light" type="range" min="0" max="100" value="${cfg.lightingStrength}" class="w-full accent-teal-400" /></label>
+            <label class="space-y-1 block"><div class="flex justify-between"><span>📖 Bóng cong mép gáy vở:</span><span class="font-bold text-teal-300">${cfg.spineShadow}%</span></div><input id="rng-m54-spine" type="range" min="0" max="100" value="${cfg.spineShadow}" class="w-full accent-teal-400" /></label>
+            <label class="space-y-1 block"><div class="flex justify-between"><span>📐 Độ nghiêng chụp trang:</span><span class="font-bold text-teal-300">±${Number(cfg.pageSkewDeg).toFixed(1)}°</span></div><input id="rng-m54-skew" type="range" min="0" max="18" value="${Math.round(cfg.pageSkewDeg * 10)}" class="w-full accent-teal-400" /></label>
+            <label class="space-y-1 block"><div class="flex justify-between"><span>📷 Nhiễu hạt ống kính:</span><span class="font-bold text-teal-300">${cfg.cameraGrain}%</span></div><input id="rng-m54-grain" type="range" min="0" max="75" value="${cfg.cameraGrain}" class="w-full accent-teal-400" /></label>
+          </div>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chk-m54-desk" type="checkbox" ${cfg.deskBorder ? 'checked' : ''} class="accent-teal-400" /><span>Hiện viền mép mặt bàn nhẹ quanh tờ giấy (như chụp từ trên xuống)</span></label>
+        </div>
+      `;
+
+      // CỤM 6: Xuất Tệp & Liên Thông ĐăngScammer
+      const c6Html = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" id="btn-m54-exp-pdf" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">⬇️ Xuất PDF Viết Tay Nhiều Trang (.PDF)</button>
+          <button type="button" id="btn-m54-exp-jpg" class="py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold cursor-pointer">🖼️ Tải Trang Hiện Tại (.JPG)</button>
+          <button type="button" id="btn-m54-exp-zip" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold cursor-pointer">📦 Tải Tất Cả Các Trang Ảnh (.ZIP)</button>
+          <button type="button" id="btn-m54-exp-long" class="py-2.5 px-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold cursor-pointer">📜 Ghép Thành 1 Ảnh Dài (.PNG)</button>
+          <button type="button" id="btn-m54-save-scam" class="py-2.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold cursor-pointer">💾 Lưu Vào Kho ĐăngScammer</button>
+          <button type="button" id="btn-m54-print" class="py-2.5 px-3 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold cursor-pointer">🖨️ In Ngay (Khổ A4)</button>
+        </div>
+      `;
+
+      body.innerHTML = `
+        <div class="max-w-[1380px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <!-- CỘT TRÁI: 6 CỤM ĐIỀU KHIỂN THU GỌN/MỞ RỘNG TỐI ƯU FRONTEND -->
+          <div class="lg:col-span-6 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 pb-1">
+              <span class="text-xs font-bold text-amber-200">🧩 6 Cụm Điều Chỉnh Chữ Viết Tay &amp; Bản Scan</span>
+              <button type="button" id="btn-m54-toggle-all" class="px-3 py-1 rounded-xl bg-zinc-900 border border-zinc-700 hover:bg-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">
+                ${allExpanded ? '▲ Thu gọn tất cả 6 cụm' : '▼ Mở tất cả 6 cụm'}
+              </button>
+            </div>
+            ${this.renderClusterCard('content', '📝 1. Nội dung, Bảng biểu & Nhập tệp', 'Gõ trực tiếp, chèn bảng vẽ tay, tô dạ quang, lấy chương Tab 1 hoặc nhập .DOCX', 'border-amber-500/40 bg-amber-950/10', c1Html)}
+            ${this.renderClusterCard('font', '🖋️ 2. Font Chữ Viết Tay & Nạp Font Của Riêng Bạn', '7 font tiếng Việt sẵn có + Nạp .TTF/.OTF riêng, chỉnh cỡ chữ, ngòi bút & khớp dòng kẻ', 'border-emerald-500/40 bg-emerald-950/10', c2Html)}
+            ${this.renderClusterCard('ink_jitter', '🎨 3. Màu Mực, Dạ Quang & Độ Tự Nhiên Tay Người', 'Bút bi xanh/tím/đen/chì, màu tiêu đề riêng & động cơ Human Jitter chống cứng máy', 'border-sky-500/40 bg-sky-950/10', c3Html)}
+            ${this.renderClusterCard('paper', '📄 4. Kiểu Trang Giấy, Ô Ly & Độ Ngả Vàng', 'Vở kẻ ngang, ô ly 4/5 ô, giấy thi phách, Dot-Grid, độ ngả vàng & khoảng cách dòng', 'border-violet-500/40 bg-violet-950/10', c4Html)}
+            ${this.renderClusterCard('lighting_scan', '📸 5. Ánh Sáng, Bóng Gáy & Giả Lập File Scan Thật', 'Đèn bàn chiếu chéo, bóng gáy vở, độ nghiêng chụp, nhiễu hạt & bộ lọc CamScanner', 'border-teal-500/40 bg-teal-950/10', c5Html)}
+            ${this.renderClusterCard('export', '🚀 6. Xuất Tệp & Kết Nối ĐăngScammer', 'Xuất PDF nhiều trang, ảnh lẻ/ZIP, ảnh dài liền mạch, lưu Kho ĐăngScammer & In A4', 'border-rose-500/40 bg-rose-950/10', c6Html)}
+          </div>
+
+          <!-- CỘT PHẢI: KHUNG XEM TRƯỚC TRANG VIẾT TAY TRỰC TIẾP (STICKY) -->
+          <div class="lg:col-span-6 lg:sticky lg:top-1 rounded-2xl border border-zinc-800 bg-zinc-900/85 p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs pb-2 border-b border-zinc-800">
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="btn-m54-prev-pg" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer">◀</button>
+                <span id="mod54-preview-page-info" class="px-2 font-bold text-amber-300">Trang 1 / 1</span>
+                <button type="button" id="btn-m54-next-pg" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer">▶</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="btn-m54-zout" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer">➖</button>
+                <span id="mod54-zoom-lbl" class="text-[11px] font-bold text-emerald-300 w-10 text-center">${this.previewZoom}%</span>
+                <button type="button" id="btn-m54-zin" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer">➕</button>
+                <button type="button" id="btn-m54-force-render" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold cursor-pointer">🔄 Vẽ lại</button>
+              </div>
+            </div>
+            <div id="mod54-preview-img-host" class="w-full max-h-[66dvh] overflow-auto rounded-xl bg-zinc-950 border border-zinc-800 p-3"></div>
+            <div id="mod54-preview-thumbs" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+          </div>
+        </div>
+      `;
+
+      this.bindWorkspaceEvents(body, allClusterIds, allExpanded);
+      this.refreshPreviewNow();
+      try { NS.i18n?.translateElement?.(document.getElementById('modal-mod54-dangluoicheptay')); } catch (_e) {}
+    }
+
+    bindWorkspaceEvents(body, allClusterIds, allExpanded) {
+      const cfg = this.cfg;
+
+      body.querySelector('#btn-m54-toggle-all')?.addEventListener('click', () => {
+        if (allExpanded) this.openClusters.clear();
+        else allClusterIds.forEach((id) => this.openClusters.add(id));
+        this.renderWorkspace();
+      });
+      body.querySelectorAll('[data-m54-toggle]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const cid = b.getAttribute('data-m54-toggle');
+          if (this.openClusters.has(cid)) this.openClusters.delete(cid);
+          else this.openClusters.add(cid);
+          this.renderWorkspace();
+        });
+      });
+
+      // Cụm 1: Nội dung & chèn nhanh
+      const ta = body.querySelector('#ta-m54-content');
+      const insertSnippet = (snippet) => {
+        if (!ta) return;
+        const pos = ta.selectionStart ?? ta.value.length;
+        ta.value = ta.value.slice(0, pos) + snippet + ta.value.slice(pos);
+        this.text = ta.value;
+        this.schedulePreviewRender();
+        ta.focus();
+      };
+      ta?.addEventListener('input', () => { this.text = ta.value; this.schedulePreviewRender(); });
+      body.querySelector('#inp-m54-doc-title')?.addEventListener('input', (ev) => { this.docTitle = ev.target.value; });
+      body.querySelector('#btn-m54-ins-table')?.addEventListener('click', () => {
+        insertSnippet('\n| Cột 1 | Cột 2 | Cột 3 |\n| --- | --- | --- |\n| Dữ liệu A | Dữ liệu B | Dữ liệu C |\n');
+      });
+      body.querySelector('#btn-m54-ins-head')?.addEventListener('click', () => insertSnippet('\n# Tiêu đề mục mới\n'));
+      body.querySelector('#btn-m54-ins-hl')?.addEventListener('click', () => insertSnippet(' ==đoạn tô dạ quang== '));
+      body.querySelector('#btn-m54-ins-strike')?.addEventListener('click', () => insertSnippet(' ~~chữ gạch bỏ~~ '));
+      body.querySelector('#btn-m54-pull-tab1')?.addEventListener('click', () => {
+        const novelTa = document.getElementById('novel-editor');
+        const chapTitle = document.getElementById('chapter-title-input')?.value?.trim() || '';
+        const novelVal = String(novelTa?.value || '').trim();
+        if (!novelVal) return this.toast('⚠️ Bản thảo ở Tab 1 đang trống.', 'warning');
+        this.text = (chapTitle ? `# ${chapTitle}\n\n` : '') + novelVal;
+        if (chapTitle) this.docTitle = chapTitle;
+        this.renderWorkspace();
+        this.toast('✅ Đã nạp nguyên văn chương hiện tại từ Tab 1!', 'success', 2600);
+      });
+      body.querySelector('#inp-m54-import-doc')?.addEventListener('change', async (ev) => {
+        const f = ev.target.files?.[0];
+        if (!f) return;
+        try {
+          if (/\.docx$/i.test(f.name) && global.mammoth?.extractRawText) {
+            const res = await global.mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() });
+            this.text = String(res?.value || '').trim();
+          } else {
+            this.text = await f.text();
+          }
+          this.docTitle = f.name.replace(/\.[^.]+$/, '');
+          this.renderWorkspace();
+          this.toast(`✅ Đã nạp tệp "${f.name}" vào ĐăngLườiChépTay!`, 'success', 2600);
+        } catch (err) {
+          this.toast(`❌ Lỗi đọc tệp: ${err?.message || err}`, 'error', 3400);
+        }
+      });
+
+      // Cụm 2: Font & Font riêng
+      body.querySelector('#sel-m54-font')?.addEventListener('change', (ev) => { cfg.fontFamily = ev.target.value; this.refreshPreviewNow(); });
+      body.querySelector('#inp-m54-custom-font')?.addEventListener('change', async (ev) => {
+        const f = ev.target.files?.[0];
+        if (!f) return;
+        try {
+          const rec = await this.eng.customFontVault.addFontFile(f);
+          this.customFonts = await this.eng.customFontVault.listFonts();
+          cfg.fontFamily = rec.family;
+          this.renderWorkspace();
+          this.toast(`✅ Đã nạp & lưu vĩnh viễn font chữ viết tay "${f.name}"!`, 'success', 3400);
+        } catch (err) {
+          this.toast(`❌ Không nạp được font (.TTF/.OTF/.WOFF2): ${err?.message || err}`, 'error', 3800);
+        }
+      });
+      body.querySelectorAll('[data-m54-del-font]').forEach((b) => {
+        b.addEventListener('click', async () => {
+          const id = b.getAttribute('data-m54-del-font');
+          await this.eng.customFontVault.deleteFont(id);
+          this.customFonts = await this.eng.customFontVault.listFonts();
+          if (!this.customFonts.some((x) => x.family === cfg.fontFamily) && cfg.fontFamily.startsWith('DangLuoiCustom_')) {
+            cfg.fontFamily = 'Patrick Hand';
+          }
+          this.renderWorkspace();
+        });
+      });
+      body.querySelector('#rng-m54-fsize')?.addEventListener('change', (ev) => { cfg.fontSize = Number(ev.target.value) || 30; this.renderWorkspace(); });
+      body.querySelector('#rng-m54-thick')?.addEventListener('change', (ev) => { cfg.penThickness = (Number(ev.target.value) || 10) / 10; this.renderWorkspace(); });
+      body.querySelector('#rng-m54-base')?.addEventListener('change', (ev) => { cfg.baselineOffset = Number(ev.target.value) || 0; this.renderWorkspace(); });
+
+      // Cụm 3: Màu mực & Human Jitter
+      body.querySelectorAll('[data-m54-ink]').forEach((b) => b.addEventListener('click', () => { cfg.inkColor = b.getAttribute('data-m54-ink'); this.renderWorkspace(); }));
+      body.querySelector('#inp-m54-ink-custom')?.addEventListener('change', (ev) => { cfg.inkColor = ev.target.value; this.renderWorkspace(); });
+      body.querySelector('#chk-m54-head-ink')?.addEventListener('change', (ev) => { cfg.useSeparateHeadingInk = Boolean(ev.target.checked); this.refreshPreviewNow(); });
+      body.querySelector('#inp-m54-head-color')?.addEventListener('change', (ev) => { cfg.headingInkColor = ev.target.value; this.refreshPreviewNow(); });
+      body.querySelector('#inp-m54-hl-color')?.addEventListener('change', (ev) => { cfg.highlighterColor = ev.target.value; this.refreshPreviewNow(); });
+      body.querySelector('#rng-m54-jitter')?.addEventListener('change', (ev) => { cfg.jitterIntensity = Number(ev.target.value) || 0; this.renderWorkspace(); });
+      body.querySelector('#chk-m54-rough-tbl')?.addEventListener('change', (ev) => { cfg.roughTableLines = Boolean(ev.target.checked); this.refreshPreviewNow(); });
+      body.querySelector('#chk-m54-auto-strike')?.addEventListener('change', (ev) => { cfg.autoMistakeStrike = Boolean(ev.target.checked); this.refreshPreviewNow(); });
+
+      // Cụm 4: Kiểu giấy
+      body.querySelector('#sel-m54-paper')?.addEventListener('change', (ev) => { cfg.paperType = ev.target.value; this.renderWorkspace(); });
+      body.querySelector('#inp-m54-exam-title')?.addEventListener('input', (ev) => { cfg.examHeaderTitle = ev.target.value; this.schedulePreviewRender(); });
+      body.querySelector('#inp-m54-exam-name')?.addEventListener('input', (ev) => { cfg.examStudentName = ev.target.value; this.schedulePreviewRender(); });
+      body.querySelector('#rng-m54-warmth')?.addEventListener('change', (ev) => { cfg.paperWarmth = Number(ev.target.value) || 0; this.renderWorkspace(); });
+      body.querySelector('#rng-m54-lspace')?.addEventListener('change', (ev) => { cfg.lineSpacing = Number(ev.target.value) || 46; this.renderWorkspace(); });
+      body.querySelector('#rng-m54-lopa')?.addEventListener('change', (ev) => { cfg.lineOpacity = Number(ev.target.value) || 42; this.renderWorkspace(); });
+      body.querySelector('#chk-m54-pgnum')?.addEventListener('change', (ev) => { cfg.showHandPageNumbers = Boolean(ev.target.checked); this.refreshPreviewNow(); });
+
+      // Cụm 5: Ánh sáng & Scan
+      body.querySelector('#sel-m54-scanmode')?.addEventListener('change', (ev) => { cfg.scanMode = ev.target.value; this.refreshPreviewNow(); });
+      body.querySelector('#rng-m54-light')?.addEventListener('change', (ev) => { cfg.lightingStrength = Number(ev.target.value) || 0; this.renderWorkspace(); });
+      body.querySelector('#rng-m54-spine')?.addEventListener('change', (ev) => { cfg.spineShadow = Number(ev.target.value) || 0; this.renderWorkspace(); });
+      body.querySelector('#rng-m54-skew')?.addEventListener('change', (ev) => { cfg.pageSkewDeg = (Number(ev.target.value) || 0) / 10; this.renderWorkspace(); });
+      body.querySelector('#rng-m54-grain')?.addEventListener('change', (ev) => { cfg.cameraGrain = Number(ev.target.value) || 0; this.renderWorkspace(); });
+      body.querySelector('#chk-m54-desk')?.addEventListener('change', (ev) => { cfg.deskBorder = Boolean(ev.target.checked); this.refreshPreviewNow(); });
+
+      // Cụm 6: Xuất tệp
+      body.querySelector('#btn-m54-exp-pdf')?.addEventListener('click', () => this.exportMultiPagePdf());
+      body.querySelector('#btn-m54-exp-jpg')?.addEventListener('click', () => {
+        const cur = this.renderedCanvases[this.activePageIdx];
+        if (!cur) return;
+        cur.toBlob((bl) => bl && this.downloadBlob(bl, `${this.docTitle}_Trang_${this.activePageIdx + 1}.jpg`), 'image/jpeg', 0.92);
+      });
+      body.querySelector('#btn-m54-exp-zip')?.addEventListener('click', async () => {
+        if (!this.renderedCanvases.length || !this.scamCore?.ensureJsZipLocal) return;
+        const JSZip = await this.scamCore.ensureJsZipLocal();
+        const z = new JSZip();
+        this.renderedCanvases.forEach((cv, i) => {
+          z.file(`${this.docTitle}_Trang_${i + 1}.jpg`, this.scamCore.dataUrlToUint8(cv.toDataURL('image/jpeg', 0.92)));
+        });
+        this.downloadBlob(await z.generateAsync({ type: 'blob' }), `${this.docTitle}_VietTay.zip`);
+        this.toast(`✅ Đã nén ${this.renderedCanvases.length} trang ảnh viết tay (.ZIP)!`, 'success', 2800);
+      });
+      body.querySelector('#btn-m54-exp-long')?.addEventListener('click', () => {
+        if (!this.renderedCanvases.length || !this.scamCore?.stitchCanvasesToLongImage) return;
+        const longCv = this.scamCore.stitchCanvasesToLongImage(this.renderedCanvases, { gap: 10 });
+        longCv?.toBlob((bl) => bl && this.downloadBlob(bl, `${this.docTitle}_AnhDai.png`), 'image/png');
+        this.toast('✅ Đã ghép thành 1 ảnh dài viết tay!', 'success', 2600);
+      });
+      body.querySelector('#btn-m54-save-scam')?.addEventListener('click', async () => {
+        if (!this.renderedCanvases.length || !this.scamCore?.vault) return;
+        const pages = this.renderedCanvases.map((cv, i) => {
+          const u = cv.toDataURL('image/jpeg', 0.9);
+          return { id: `dl_${Date.now()}_${i}`, origDataUrl: u, processedDataUrl: u, thumbUrl: this.scamCore.canvasToThumbDataUrl(cv) };
+        });
+        await this.scamCore.vault.saveDocument({
+          name: `${this.docTitle} (Viết tay)`,
+          pages,
+          sourceType: 'handwriting',
+        });
+        this.toast(`✅ Đã lưu ${pages.length} trang vào Kho Tập Tin ĐăngScammer!`, 'success', 3200);
+      });
+      body.querySelector('#btn-m54-print')?.addEventListener('click', () => {
+        if (NS.dangScammer?.printPageDataUrls) {
+          NS.dangScammer.printPageDataUrls(this.renderedCanvases.map((c) => c.toDataURL('image/jpeg', 0.92)));
+        }
+      });
+
+      // Điều hướng & Zoom xem trước
+      body.querySelector('#btn-m54-prev-pg')?.addEventListener('click', () => {
+        if (this.activePageIdx > 0) { this.activePageIdx -= 1; this.paintPreviewStage(); }
+      });
+      body.querySelector('#btn-m54-next-pg')?.addEventListener('click', () => {
+        if (this.activePageIdx < this.renderedCanvases.length - 1) { this.activePageIdx += 1; this.paintPreviewStage(); }
+      });
+      body.querySelector('#btn-m54-zout')?.addEventListener('click', () => {
+        this.previewZoom = Math.max(60, this.previewZoom - 15);
+        const zl = body.querySelector('#mod54-zoom-lbl');
+        if (zl) zl.textContent = `${this.previewZoom}%`;
+        this.paintPreviewStage();
+      });
+      body.querySelector('#btn-m54-zin')?.addEventListener('click', () => {
+        this.previewZoom = Math.min(150, this.previewZoom + 15);
+        const zl = body.querySelector('#mod54-zoom-lbl');
+        if (zl) zl.textContent = `${this.previewZoom}%`;
+        this.paintPreviewStage();
+      });
+      body.querySelector('#btn-m54-force-render')?.addEventListener('click', () => this.refreshPreviewNow());
+    }
+
+    openQuickInGuestMode() {
+      try {
+        if (NS.guestMode?.enterGuestMode) {
+          NS.guestMode.enterGuestMode({
+            targetScreen: 'SCREEN_6_SYSTEM',
+            skipDefaultTab5: true,
+            customToast: '✍️ Đã vào Chế Độ Khách & mở ngay ĐăngLườiChépTay!',
+          });
+        } else {
+          document.getElementById('btn-gate-enter-guest-mode')?.click();
+        }
+      } catch (_e) {}
+      setTimeout(() => this.openStudio(), 120);
+    }
+
+    init() {
+      if (this._initialized) return this;
+      this._initialized = true;
+      return this;
+    }
+  }
+
+  const dangLuoi = new DangLuoiChepTayController();
+  NS.dangLuoiChepTay = dangLuoi;
+  NS.mod54 = dangLuoi;
+  global.NoirDangLuoiChepTay = dangLuoi;
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => dangLuoi.init());
+    } else {
+      dangLuoi.init();
+    }
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

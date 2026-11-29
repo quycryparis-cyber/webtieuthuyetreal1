@@ -6,7 +6,7 @@
  * (Windows / macOS / Linux) ngay cả khi mất kết nối mạng.
  * ============================================================================
  */
-const CACHE_NAME = 'bi-novel-studio-pwa-v164';
+const CACHE_NAME = 'bi-novel-studio-pwa-v166';
 const OFFLINE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
   'cdnjs.cloudflare.com',
@@ -124,6 +124,8 @@ const CORE_ASSETS = [
   './modules/dangscammer/scannerCoreEngine.js',
   './mod52_dangscammer_camscanner_studio.js',
   './mod53_smart_translator_studio.js',
+  './modules/dangluoicheptay/handwritingEngine.js',
+  './mod54_dangluoicheptay_studio.js',
   './systemFontScale.js',
   './miscFunHub.js',
   './i18n_lang_en.js',

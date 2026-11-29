@@ -618,7 +618,7 @@
     }
 
     // ------------------------------------------------------------------------
-    // MÀN HÌNH CHỌN 3 LỰA CHỌN KHI BẤM "Xuất truyện qua PDF, ĐăngLovePDF, ĐăngScammer"
+    // MÀN HÌNH CHỌN 4 LỰA CHỌN KHI BẤM "Xuất truyện qua PDF, ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay"
     // ------------------------------------------------------------------------
     openTwoChoiceChooserModal() {
       document.getElementById('modal-mod46-pdf-chooser')?.remove();
@@ -629,15 +629,15 @@
       modal.setAttribute('aria-modal', 'true');
       modal.setAttribute('data-at-id', 'mod46-pdf-chooser-modal');
       modal.innerHTML = `
-        <div class="w-full max-w-4xl rounded-3xl border border-amber-400/50 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden">
+        <div class="w-full max-w-5xl rounded-3xl border border-amber-400/50 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden">
           <div class="px-5 py-4 border-b border-zinc-800 bg-gradient-to-r from-amber-950/60 via-zinc-900 to-emerald-950/60 flex items-center justify-between gap-3">
             <div>
-              <h2 class="text-base font-bold text-amber-200">📕 Xuất Truyện PDF, ĐăngLovePDF &amp; ĐăngScammer</h2>
+              <h2 class="text-base font-bold text-amber-200">📕 Xuất Truyện PDF, ĐăngLovePDF, ĐăngScammer &amp; ĐăngLườiChépTay</h2>
               <p class="text-xs text-zinc-300 mt-0.5">Chọn nhanh công cụ bạn muốn dùng ngay bên dưới:</p>
             </div>
             <button type="button" id="btn-mod46-chooser-close" data-at-id="mod46-chooser-close" data-at-expect="closes:#modal-mod46-pdf-chooser" aria-label="Đóng hộp thoại chọn công cụ" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-bold transition cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
           </div>
-          <div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <button type="button" id="btn-mod46-choice-export-novel" data-at-id="mod46-choice-export-novel" class="group text-left p-4 rounded-2xl border-2 border-amber-500/50 hover:border-amber-300 bg-gradient-to-br from-amber-950/50 to-zinc-900 hover:from-amber-900/50 transition space-y-2 cursor-pointer shadow-lg flex flex-col">
               <div class="text-3xl">📖</div>
               <div class="text-sm font-bold text-amber-200 group-hover:text-white">Xuất truyện đã viết qua PDF</div>
@@ -649,7 +649,7 @@
                 <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold">49 Công Cụ · Trên Máy</span>
               </div>
               <div class="text-sm font-bold text-rose-200 group-hover:text-white">ĐăngLovePDF ( ͡° ͜ʖ ͡°)</div>
-              <p class="text-[11.5px] text-zinc-300 leading-relaxed">Đủ mọi tính năng Premium: Gộp, tách, nén, dàn trang sách, OCR 2 lớp, che đen vĩnh viễn, so sánh PDF, xử lý hàng loạt &amp; đổi mọi định dạng!</p>
+              <p class="text-[11.5px] text-zinc-300 leading-relaxed">Đủ mọi tính năng Premium: Gộp, tách, nén, dàn trang sách, OCR 2 lớp, che đen vĩnh viễn, so sánh PDF &amp; đổi mọi định dạng!</p>
             </button>
             <button type="button" id="btn-mod46-choice-dangscammer" data-at-id="mod46-choice-dangscammer" class="group text-left p-4 rounded-2xl border-2 border-emerald-500/65 hover:border-emerald-300 bg-gradient-to-br from-emerald-950/65 via-zinc-900 to-teal-950/60 hover:from-emerald-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col">
               <div class="flex items-center justify-between gap-2">
@@ -657,7 +657,15 @@
                 <span class="px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-bold shadow">📱 Hiệu quả nhất ở điện thoại</span>
               </div>
               <div class="text-sm font-bold text-emerald-200 group-hover:text-white">ĐăngScammer - Camscanner siêu vip pro</div>
-              <p class="text-[11.5px] text-zinc-300 leading-relaxed">Quét tài liệu 4 góc, Thẻ ID 2 mặt, Ảnh thẻ 3×4, Xóa dấu đỏ/xanh, Xóa thông minh, CountCam, Dịch ảnh, Quét QR, Ảnh dài &amp; Kho Tập Tin 100% nội bộ!</p>
+              <p class="text-[11.5px] text-zinc-300 leading-relaxed">Quét tài liệu 4 góc, Thẻ ID 2 mặt, Ảnh thẻ 3×4, Xóa dấu, Xóa thông minh, CountCam, Dịch ảnh, Quét QR, Ảnh dài &amp; Kho Tập Tin!</p>
+            </button>
+            <button type="button" id="btn-mod46-choice-dangluoicheptay" data-at-id="mod46-choice-dangluoicheptay" class="group text-left p-4 rounded-2xl border-2 border-indigo-400/65 hover:border-indigo-300 bg-gradient-to-br from-indigo-950/65 via-zinc-900 to-amber-950/55 hover:from-indigo-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col">
+              <div class="flex items-center justify-between gap-2">
+                <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-rose-600 border-2 border-amber-300/80 shadow-md flex items-center justify-center text-2xl shrink-0">✍️</span>
+                <span class="px-2 py-0.5 rounded-full bg-indigo-500/25 border border-indigo-300/60 text-indigo-200 text-[10px] font-bold">Font Riêng &amp; Scan Thật</span>
+              </div>
+              <div class="text-sm font-bold text-amber-200 group-hover:text-white">ĐăngLườiChépTay</div>
+              <p class="text-[11.5px] text-zinc-300 leading-relaxed">Biến văn bản đánh máy &amp; bảng biểu thành PDF chữ viết tay siêu thật: nạp font viết tay riêng, ô ly/kẻ ngang, ánh sáng, bóng gáy &amp; màu mực!</p>
             </button>
           </div>
         </div>
@@ -687,6 +695,82 @@
         } else {
           this.toast('⚠️ Đang nạp ĐăngScammer — vui lòng thử lại sau giây lát.', 'warning');
         }
+      });
+      modal.querySelector('#btn-mod46-choice-dangluoicheptay')?.addEventListener('click', () => {
+        close();
+        if (NS.dangLuoiChepTay?.openStudio) {
+          NS.dangLuoiChepTay.openStudio();
+        } else {
+          this.toast('⚠️ Đang nạp ĐăngLườiChépTay — vui lòng thử lại sau giây lát.', 'warning');
+        }
+      });
+    }
+
+    // ------------------------------------------------------------------------
+    // MÀN HÌNH CHỌN 3 CÔNG CỤ TỪ GIAO DIỆN CHÍNH (GATE): ĐăngLovePDF · ĐăngScammer · ĐăngLườiChépTay
+    // ------------------------------------------------------------------------
+    openGateThreeToolsChooserModal() {
+      document.getElementById('modal-gate-3tools-chooser')?.remove();
+      const modal = document.createElement('div');
+      modal.id = 'modal-gate-3tools-chooser';
+      modal.className = 'fixed inset-0 z-[2147483585] bg-zinc-950/88 backdrop-blur-md flex items-center justify-center p-3 sm:p-5';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('data-at-id', 'gate-3tools-chooser-modal');
+      modal.innerHTML = `
+        <div class="w-full max-w-4xl rounded-3xl border border-amber-400/55 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-zinc-800 bg-gradient-to-r from-rose-950/65 via-zinc-900 to-emerald-950/65 flex items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-amber-200">🚀 Chọn Công Cụ Mở Nhanh (100% Nội Bộ Trên Máy)</h2>
+              <p class="text-xs text-zinc-300 mt-0.5">Chọn 1 trong 3 bộ công cụ bên dưới để vào thẳng không cần API Key:</p>
+            </div>
+            <button type="button" id="btn-gate-3choice-close" data-at-id="gate-3choice-close" data-at-expect="closes:#modal-gate-3tools-chooser" aria-label="Đóng bảng chọn 3 công cụ" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-bold transition cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
+          </div>
+          <div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-3">
+            <button type="button" id="btn-gate-3choice-danglovepdf" data-at-id="gate-3choice-danglovepdf" class="group text-left p-4 rounded-2xl border-2 border-rose-500/60 hover:border-rose-300 bg-gradient-to-br from-rose-950/60 to-zinc-900 hover:from-rose-900/50 transition space-y-2 cursor-pointer shadow-lg flex flex-col">
+              <div class="flex items-center justify-between gap-2">
+                <img src="assets/app-icon-192.png" alt="Logo ĐăngLovePDF" class="w-11 h-11 rounded-xl object-cover border-2 border-rose-300/80 shadow-md" />
+                <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold">49 Công Cụ</span>
+              </div>
+              <div class="text-sm font-bold text-rose-200 group-hover:text-white">ĐăngLovePDF ( ͡° ͜ʖ ͡°)</div>
+              <p class="text-[11.5px] text-zinc-300 leading-relaxed">Xử lý PDF, Word, Excel, Ảnh, OCR 2 lớp, gộp/tách/nén &amp; phối màu 10 Theme 100% trên máy.</p>
+            </button>
+            <button type="button" id="btn-gate-3choice-dangscammer" data-at-id="gate-3choice-dangscammer" class="group text-left p-4 rounded-2xl border-2 border-emerald-500/65 hover:border-emerald-300 bg-gradient-to-br from-emerald-950/65 via-zinc-900 to-teal-950/60 hover:from-emerald-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col">
+              <div class="flex items-center justify-between gap-2">
+                <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 border-2 border-emerald-300/80 shadow-md flex items-center justify-center text-2xl shrink-0">📸</span>
+                <span class="px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-bold shadow">📱 Hiệu quả nhất ở điện thoại</span>
+              </div>
+              <div class="text-sm font-bold text-emerald-200 group-hover:text-white">ĐăngScammer - Camscanner siêu vip pro</div>
+              <p class="text-[11.5px] text-zinc-300 leading-relaxed">Quét tài liệu 4 góc, Thẻ ID 2 mặt, Ảnh thẻ 3×4, Xóa dấu, CountCam, Dịch ảnh, Quét QR &amp; Kho Tập Tin.</p>
+            </button>
+            <button type="button" id="btn-gate-3choice-dangluoi" data-at-id="gate-3choice-dangluoi" class="group text-left p-4 rounded-2xl border-2 border-indigo-400/65 hover:border-indigo-300 bg-gradient-to-br from-indigo-950/65 via-zinc-900 to-amber-950/55 hover:from-indigo-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col">
+              <div class="flex items-center justify-between gap-2">
+                <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-rose-600 border-2 border-amber-300/80 shadow-md flex items-center justify-center text-2xl shrink-0">✍️</span>
+                <span class="px-2 py-0.5 rounded-full bg-indigo-500/25 border border-indigo-300/60 text-indigo-200 text-[10px] font-bold">Font Riêng &amp; Scan</span>
+              </div>
+              <div class="text-sm font-bold text-amber-200 group-hover:text-white">ĐăngLườiChépTay</div>
+              <p class="text-[11.5px] text-zinc-300 leading-relaxed">Biến văn bản đánh máy thành PDF chữ viết tay siêu thật: nạp font viết tay riêng, bảng vẽ tay, ô ly &amp; ánh sáng scan!</p>
+            </button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      try { NS.i18n?.translateElement?.(modal); } catch (_eTrG) {}
+
+      const close = () => modal.remove();
+      modal.querySelector('#btn-gate-3choice-close')?.addEventListener('click', close);
+      modal.addEventListener('click', (ev) => { if (ev.target === modal) close(); });
+      modal.querySelector('#btn-gate-3choice-danglovepdf')?.addEventListener('click', () => {
+        close();
+        this.openQuickInGuestMode();
+      });
+      modal.querySelector('#btn-gate-3choice-dangscammer')?.addEventListener('click', () => {
+        close();
+        NS.dangScammer?.openQuickInGuestMode?.();
+      });
+      modal.querySelector('#btn-gate-3choice-dangluoi')?.addEventListener('click', () => {
+        close();
+        NS.dangLuoiChepTay?.openQuickInGuestMode?.();
       });
     }
 
@@ -5251,8 +5335,8 @@
       const btn = document.getElementById('btn-tab6-top-export-pdf');
       if (btn) {
         btn.classList.add('noir-danglovepdf-glow-btn');
-        btn.innerHTML = `<span class="inline-flex items-center gap-1.5"><img src="assets/app-icon-192.png" alt="" class="w-5 h-5 rounded-md object-cover border border-white/80 shrink-0" /><span>Xuất truyện qua PDF, ĐăngLovePDF, ĐăngScammer</span></span>`;
-        btn.title = 'Chọn Xuất truyện đã viết qua PDF, ĐăngLovePDF (49 công cụ) hoặc ĐăngScammer - Camscanner siêu vip pro (Hiệu quả nhất ở điện thoại)';
+        btn.innerHTML = `<span class="inline-flex items-center gap-1.5"><img src="assets/app-icon-192.png" alt="" class="w-5 h-5 rounded-md object-cover border border-white/80 shrink-0" /><span>Xuất truyện qua PDF, ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay</span></span>`;
+        btn.title = 'Chọn Xuất truyện đã viết qua PDF, ĐăngLovePDF, ĐăngScammer hoặc ĐăngLườiChépTay';
         try { NS.i18n?.translateElement?.(btn); } catch (_eTrB) {}
       }
 
@@ -5267,12 +5351,12 @@
             this.openTwoChoiceChooserModal();
             return;
           }
-          // Nút "ĐăngLovePDF ( ͡° ͜ʖ ͡°)" ngay dưới nút Chế Độ Khách -> vào thẳng Guest Mode & mở Hub ĐăngLovePDF!
+          // Nút gộp 3 công cụ trên Gate ("ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay") -> mở bảng chọn 3 ô!
           const quickGateBtn = ev.target?.closest?.('#btn-gate-quick-danglovepdf');
           if (quickGateBtn) {
             ev.preventDefault();
             ev.stopPropagation();
-            this.openQuickInGuestMode();
+            this.openGateThreeToolsChooserModal();
           }
         }, true);
       }

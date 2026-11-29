@@ -100,11 +100,25 @@
   const HOME_SHORTCUT_IDS = ['scan_doc', 'merge_files', 'import_image', 'import_file', 'id_card', 'ocr_text', 'solver_ai', '__all_tools__'];
 
   const FILTER_PRESETS = [
-    { id: 'original', label: 'Màu gốc' },
-    { id: 'magic_color', label: 'Magic Color' },
-    { id: 'lighten', label: 'Sáng rõ' },
-    { id: 'bw_sharp', label: 'Đen trắng B&W' },
+    { id: 'magic_color', label: 'Màu thần kỳ' },
+    { id: 'magic_pro', label: '⭐ Magic Pro' },
+    { id: 'original', label: 'Không có hiệu ứng' },
+    { id: 'no_shadow', label: 'Không có bóng' },
+    { id: 'remove_handwriting', label: 'Không có chữ viết tay' },
+    { id: 'bw_sharp', label: 'Đen&Trắng' },
+    { id: 'lighten', label: 'Làm sáng' },
     { id: 'grayscale', label: 'Thang xám' },
+    { id: 'whiteboard', label: 'Bảng trắng' },
+  ];
+
+  const CAMERA_MODES = [
+    { id: 'to_word', label: 'Thành Word' },
+    { id: 'sign_doc', label: 'Ký tên' },
+    { id: 'scan_doc', label: 'Quét' },
+    { id: 'smart_erase', label: 'Xóa thông minh' },
+    { id: 'id_card', label: 'Thẻ ID' },
+    { id: 'timestamp_cam', label: 'Nhãn thời gian' },
+    { id: 'book_split', label: 'Sách' },
     { id: 'whiteboard', label: 'Bảng trắng' },
   ];
 
@@ -121,9 +135,15 @@
       this.selectedDocIds = new Set();
       this.collapsedGroups = new Set();
       this.activeDoc = null; // Document đang sửa trong Scan Editor
-      this.scanPages = []; // [{ id, origDataUrl, processedDataUrl, thumbUrl, quad, filter, brightness, contrast, rotation }]
+      this.scanPages = []; // [{ id, origDataUrl, processedDataUrl, thumbUrl, quad, filter, brightness, contrast, rotation, hd }]
       this.activePageIdx = 0;
       this.activeStream = null;
+      this._camRafId = 0;
+      this.camHdEnabled = true;
+      this.camAutoEnhance = true;
+      this.camGridEnabled = false;
+      this.camOrientationDeg = 0;
+      this.camBatchMode = true; // true = Hàng loạt, false = Đơn
       this.objectUrls = [];
       this._initialized = false;
     }
@@ -159,6 +179,10 @@
     }
 
     stopCameraStream() {
+      if (this._camRafId) {
+        try { global.cancelAnimationFrame(this._camRafId); } catch (_e) {}
+        this._camRafId = 0;
+      }
       if (this.activeStream) {
         try {
           this.activeStream.getTracks().forEach((tr) => tr.stop());
@@ -796,74 +820,359 @@
     }
 
     // ------------------------------------------------------------------------
-    // CAMERA PHẦN CỨNG TRỰC TIẾP (CAMERA SAU + FLASH + ĐẢO CAM + FALLBACK FILE)
+    // CAMERA PHẦN CỨNG TRỰC TIẾP CHUẨN CAMSCANNER HD
+    // (BO 4 GÓC XANH REAL-TIME · FLASH · HD · LƯỚI · HƯỚNG · ĐƠN/HÀNG LOẠT · BADGE ĐỎ SỬA ĐỔI)
     // ------------------------------------------------------------------------
-    openLiveCameraModal(onCapturedDataUrl, { facing = 'environment', title = '📷 Camera Quét Trực Tiếp' } = {}) {
+    openLiveCameraModal(onCapturedDataUrl, opts = {}) {
+      const facing = opts.facing || 'environment';
+      const initialMode = opts.camMode || this.activeTool?.id || 'scan_doc';
+      const allowBatch = opts.allowBatch !== false;
+      const onFinishBatch = typeof opts.onFinish === 'function' ? opts.onFinish : null;
+      const onUndoLast = typeof opts.onUndoLast === 'function' ? opts.onUndoLast : null;
+      const onSwitchMode = typeof opts.onSwitchMode === 'function' ? opts.onSwitchMode : null;
+      const onOpenTools = typeof opts.onOpenTools === 'function' ? opts.onOpenTools : null;
+      const onImportFile = typeof opts.onImportFile === 'function' ? opts.onImportFile : null;
+
       document.getElementById('modal-mod52-live-cam')?.remove();
       const camModal = document.createElement('div');
       camModal.id = 'modal-mod52-live-cam';
-      camModal.className = 'fixed inset-0 z-[2147483640] bg-black/95 flex flex-col text-white';
+      camModal.className = 'fixed inset-0 z-[2147483640] bg-black flex flex-col text-white select-none overflow-hidden';
+      camModal.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
       camModal.setAttribute('role', 'dialog');
       camModal.setAttribute('aria-modal', 'true');
+      camModal.setAttribute('data-at-id', 'mod52-live-camera-modal');
+
+      let curFacing = facing;
+      let flashMode = 'off'; // 'off' | 'on' | 'auto'
+      let hwTorchSupported = false;
+      let activeCamMode = CAMERA_MODES.some((m) => m.id === initialMode) ? initialMode : 'scan_doc';
+      let isBatch = allowBatch ? this.camBatchMode : false;
+      let capturedThumbs = (allowBatch && Array.isArray(this.scanPages))
+        ? this.scanPages.map((p) => p.thumbUrl || p.processedDataUrl).filter(Boolean)
+        : [];
+      let liveQuad = null;
+      let liveConfidence = 0;
+      let idCardStep = 0; // 0 = Mặt trước, 1 = Mặt sau
+      let idCardFrontUrl = null;
+      let liveGpsText = '';
+
       camModal.innerHTML = `
-        <div class="px-3 py-2.5 bg-zinc-950/90 border-b border-zinc-800 flex items-center justify-between gap-2 shrink-0">
-          <span class="text-xs sm:text-sm font-bold text-emerald-300">${escHtml(title)}</span>
-          <div class="flex items-center gap-1.5">
-            <button type="button" id="btn-ds-cam-torch" class="hidden px-2.5 py-1.5 rounded-xl bg-zinc-800 text-xs font-bold cursor-pointer">🔦 Đèn</button>
-            <button type="button" id="btn-ds-cam-flip" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer">🔄 Đổi Cam</button>
-            <button type="button" id="btn-ds-cam-close" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold cursor-pointer">✕ Đóng</button>
+        <!-- THANH CÔNG CỤ TRÊN CÙNG GIỐNG CAMSCANNER: ĐÓNG · FLASH · TỰ NÂNG CAO · HD · LƯỚI · HƯỚNG · ĐỔI CAM -->
+        <div class="relative z-30 px-2.5 sm:px-4 py-2 bg-black/90 border-b border-zinc-800/80 flex items-center justify-between gap-1.5 shrink-0">
+          <button type="button" id="btn-ds-cam-close" data-at-id="mod52-cam-close" aria-label="Đóng Camera" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 hover:bg-rose-600 text-white text-xs sm:text-sm font-bold cursor-pointer shrink-0">✕ Đóng</button>
+          <div class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar">
+            <button type="button" id="btn-ds-cam-torch" title="Đèn Flash (Tắt / Bật / Tự động)" class="px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold cursor-pointer whitespace-nowrap">⚡ Flash: Tắt</button>
+            <button type="button" id="btn-ds-cam-auto-hd" title="Tự động căn chỉnh & lọc sáng rõ chữ ngay khi chụp" class="px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer whitespace-nowrap ${this.camAutoEnhance ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-300'}">✨ Tự lọc HD</button>
+            <button type="button" id="btn-ds-cam-hd" title="Chế độ chụp & bẻ phẳng siêu nét HD (2200px)" class="px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer whitespace-nowrap ${this.camHdEnabled ? 'bg-white text-black border-white' : 'bg-zinc-900 text-zinc-300 border-zinc-700'}">HD</button>
+            <button type="button" id="btn-ds-cam-grid" title="Bật/tắt lưới căn thẳng 3×3" class="px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer whitespace-nowrap ${this.camGridEnabled ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-300'}">⊞ Lưới</button>
+            <button type="button" id="btn-ds-cam-orient" title="Chỉnh hướng xoay ảnh chụp" class="px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold cursor-pointer whitespace-nowrap">↻ Hướng: ${this.camOrientationDeg}°</button>
+            <button type="button" id="btn-ds-cam-flip" title="Đảo Camera Trước / Sau" class="px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold cursor-pointer whitespace-nowrap">🔄 Cam</button>
           </div>
         </div>
-        <div class="relative flex-1 min-h-0 flex items-center justify-center bg-black overflow-hidden">
-          <video id="ds-cam-video" autoplay playsinline muted class="max-w-full max-h-full object-contain"></video>
-          <!-- Lưới căn trang A4 -->
-          <div class="pointer-events-none absolute inset-6 border-2 border-emerald-400/50 rounded-xl grid grid-cols-3 grid-rows-3">
-            <div class="border-r border-b border-white/15"></div><div class="border-r border-b border-white/15"></div><div class="border-b border-white/15"></div>
-            <div class="border-r border-b border-white/15"></div><div class="border-r border-b border-white/15"></div><div class="border-b border-white/15"></div>
-            <div class="border-r border-white/15"></div><div class="border-r border-white/15"></div><div></div>
+
+        <!-- KHUNG NGẮM CAMERA + LỚP CANVAS BO 4 GÓC XANH REAL-TIME + LƯỚI + BADGE SỬA ĐỔI GÓC DƯỚI TRÁI -->
+        <div id="ds-cam-stage" class="relative flex-1 min-h-0 flex items-center justify-center bg-black overflow-hidden">
+          <video id="ds-cam-video" autoplay playsinline muted class="w-full h-full object-contain"></video>
+
+          <!-- Canvas vẽ khung bo 4 góc màu xanh CamScanner trực tiếp bám sát trang giấy -->
+          <canvas id="ds-cam-overlay" class="pointer-events-none absolute inset-0 w-full h-full z-10"></canvas>
+
+          <!-- Lớp lưới 3×3 căn thẳng trang (ẩn/hiện theo nút Lưới) -->
+          <div id="ds-cam-grid-overlay" class="${this.camGridEnabled ? '' : 'hidden'} pointer-events-none absolute inset-4 sm:inset-8 border border-emerald-400/50 rounded-xl grid grid-cols-3 grid-rows-3 z-10">
+            <div class="border-r border-b border-white/25"></div><div class="border-r border-b border-white/25"></div><div class="border-b border-white/25"></div>
+            <div class="border-r border-b border-white/25"></div><div class="border-r border-b border-white/25"></div><div class="border-b border-white/25"></div>
+            <div class="border-r border-white/25"></div><div class="border-r border-white/25"></div><div></div>
           </div>
-          <div id="ds-cam-err" class="hidden absolute inset-x-4 max-w-md mx-auto p-4 rounded-2xl bg-zinc-900/95 border border-amber-400/60 text-center space-y-2.5">
+
+          <!-- Nhãn trạng thái nhận diện 4 góc + Hướng dẫn chế độ (Thẻ ID / Nhãn thời gian / Sách) -->
+          <div id="ds-cam-status-pill" class="pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-black/70 border border-emerald-400/60 text-[11px] font-bold text-emerald-200 whitespace-nowrap shadow">
+            🎯 Đang tự dò 4 góc trang giấy...
+          </div>
+
+          <!-- Khung dẫn hướng riêng cho Thẻ ID / Sách / Nhãn thời gian -->
+          <div id="ds-cam-mode-guide" class="pointer-events-none absolute inset-0 z-15 flex items-center justify-center"></div>
+
+          <!-- Hiệu ứng nháy màn hình khi chụp / Flash giả lập trời tối -->
+          <div id="ds-cam-flash-veil" class="pointer-events-none hidden fixed inset-0 z-[2147483645] bg-white opacity-95"></div>
+
+          <!-- Ô ĐƠN / HÀNG LOẠT NGAY PHÍA TRÊN THANH CHẾ ĐỘ (GIỐNG ẢNH 1 CAMSCANNER) -->
+          ${allowBatch ? `
+            <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center p-0.5 rounded-full bg-black/75 border border-white/20 backdrop-blur-md">
+              <button type="button" id="btn-ds-cam-mode-single" class="px-3.5 py-1 rounded-full text-xs font-bold cursor-pointer transition ${!isBatch ? 'bg-zinc-200 text-black shadow' : 'text-zinc-300 hover:text-white'}">Đơn</button>
+              <button type="button" id="btn-ds-cam-mode-batch" class="px-3.5 py-1 rounded-full text-xs font-bold cursor-pointer transition ${isBatch ? 'bg-zinc-200 text-black shadow' : 'text-zinc-300 hover:text-white'}">Hàng loạt</button>
+            </div>
+          ` : ''}
+
+          <!-- GÓC DƯỚI BÊN TRÁI: ẢNH THU NHỎ + CHẤM TRÒN ĐỎ BÁO SỐ ẢNH ĐÃ CHỤP + NÚT SỬA ĐỔI (Y HỆT CAMSCANNER) -->
+          <button type="button" id="ds-cam-captured-dock" class="${capturedThumbs.length ? 'flex' : 'hidden'} absolute bottom-3 left-3 z-30 flex-col items-center gap-1 cursor-pointer group" title="Mở sửa đổi các trang đã chụp">
+            <div class="relative w-14 h-16 rounded-lg border-2 border-white/90 bg-zinc-900 overflow-visible shadow-2xl">
+              <img id="ds-cam-last-thumb" src="${capturedThumbs[capturedThumbs.length - 1] || ''}" alt="Ảnh vừa chụp" class="w-full h-full object-cover rounded-md" />
+              <span id="ds-cam-count-badge" class="absolute -top-2 -right-2 min-w-[22px] h-[22px] px-1 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center shadow-lg border border-white/90">${capturedThumbs.length}</span>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500 group-hover:bg-emerald-400 text-white text-[11px] font-bold shadow">Sửa đổi ›</span>
+          </button>
+
+          <!-- HỘP DỰ PHÒNG KHI KHÔNG CÓ CAMERA PHẦN CỨNG (PC / CHƯA CẤP QUYỀN) -->
+          <div id="ds-cam-err" class="hidden absolute inset-x-4 max-w-md mx-auto z-30 p-4 rounded-2xl bg-zinc-900/95 border border-amber-400/60 text-center space-y-2.5">
             <div class="text-2xl">📷</div>
             <div id="ds-cam-err-txt" class="text-xs font-bold text-amber-200 leading-relaxed"></div>
             <label class="inline-block px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">
-              🖼️ Chọn ảnh từ máy / Camera hệ thống
-              <input id="ds-cam-fallback-file" type="file" accept="image/*" capture="environment" class="hidden" />
+              🖼️ Chụp bằng Camera máy / Chọn ảnh
+              <input id="ds-cam-fallback-file" type="file" accept="image/*" capture="environment" multiple class="hidden" />
             </label>
           </div>
         </div>
-        <div class="px-4 py-3 bg-zinc-950 border-t border-zinc-800 flex items-center justify-around gap-3 shrink-0">
-          <label class="px-3.5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer">
-            🖼️ Thư viện
-            <input id="ds-cam-pick-gallery" type="file" accept="image/*" multiple class="hidden" />
-          </label>
-          <button type="button" id="btn-ds-cam-shutter" class="w-16 h-16 rounded-full border-4 border-white bg-emerald-500 hover:bg-emerald-400 active:scale-95 shadow-xl cursor-pointer transition flex items-center justify-center text-2xl">📸</button>
-          <button type="button" id="btn-ds-cam-done" class="px-3.5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-xs font-bold cursor-pointer">✅ Xong</button>
+
+        <!-- DẢI CHẾ ĐỘ QUÉT CAMSCANNER (THÀNH WORD · KÝ TÊN · QUÉT · XÓA THÔNG MINH · THẺ ID · NHÃN THỜI GIAN · SÁCH · BẢNG TRẮNG) -->
+        <div id="ds-cam-mode-strip" class="relative z-30 bg-black border-t border-zinc-900 px-2 py-2 flex items-center gap-3 overflow-x-auto no-scrollbar justify-start sm:justify-center shrink-0">
+          ${CAMERA_MODES.map((m) => `
+            <button type="button" data-ds-cam-mode="${m.id}" class="px-2 py-1 text-xs font-bold whitespace-nowrap cursor-pointer transition relative ${
+              activeCamMode === m.id ? 'text-emerald-400' : 'text-zinc-400 hover:text-zinc-200'
+            }">${escHtml(m.label)}${activeCamMode === m.id ? '<span class="block mx-auto mt-0.5 w-1.5 h-1.5 rounded-full bg-emerald-400"></span>' : ''}</button>
+          `).join('')}
+        </div>
+
+        <!-- THANH CHỤP DƯỚI ĐÁY (CHƯA CHỤP: TÍNH NĂNG · SHUTTER · NHẬP ẢNH · NHẬP TẬP TIN | ĐÃ CHỤP: HOÀN TÁC · SHUTTER · HOÀN THÀNH) -->
+        <div class="relative z-30 px-4 py-3 pb-4 bg-black flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-[92px] justify-start">
+            <button type="button" id="btn-ds-cam-features" class="${capturedThumbs.length ? 'hidden' : 'flex'} flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl hover:bg-zinc-900 text-zinc-200 text-[11px] font-bold cursor-pointer">
+              <span class="text-lg">⊞</span><span>Tính năng</span>
+            </button>
+            <button type="button" id="btn-ds-cam-undo" class="${capturedThumbs.length ? 'flex' : 'hidden'} flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl hover:bg-zinc-900 text-zinc-200 text-[11px] font-bold cursor-pointer">
+              <span class="text-lg">↩️</span><span>Hoàn tác</span>
+            </button>
+          </div>
+
+          <button type="button" id="btn-ds-cam-shutter" data-at-id="mod52-cam-shutter" aria-label="Chụp ảnh tài liệu" class="w-[68px] h-[68px] rounded-full p-1 bg-transparent border-[4px] border-emerald-400 hover:border-emerald-300 active:scale-95 transition cursor-pointer shadow-[0_0_24px_rgba(16,185,129,0.45)] flex items-center justify-center shrink-0">
+            <span class="w-full h-full rounded-full bg-white block"></span>
+          </button>
+
+          <div class="flex items-center gap-2 min-w-[92px] justify-end">
+            <div id="ds-cam-right-idle" class="${capturedThumbs.length ? 'hidden' : 'flex'} items-center gap-2">
+              <label class="flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl hover:bg-zinc-900 text-zinc-200 text-[11px] font-bold cursor-pointer">
+                <span class="text-lg">🖼️</span><span>Nhập ảnh</span>
+                <input id="ds-cam-pick-gallery" type="file" accept="image/*" multiple class="hidden" />
+              </label>
+              <label class="flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl hover:bg-zinc-900 text-zinc-200 text-[11px] font-bold cursor-pointer">
+                <span class="text-lg">📂</span><span>Nhập tệp</span>
+                <input id="ds-cam-pick-file" type="file" accept=".pdf,image/*" multiple class="hidden" />
+              </label>
+            </div>
+            <button type="button" id="btn-ds-cam-done" class="${capturedThumbs.length ? 'flex' : 'hidden'} px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold cursor-pointer shadow-lg items-center gap-1 whitespace-nowrap">
+              ✅ Hoàn thành (<span id="ds-cam-done-count">${capturedThumbs.length}</span>)
+            </button>
+          </div>
         </div>
       `;
       document.body.appendChild(camModal);
 
-      let curFacing = facing;
-      let torchOn = false;
       const videoEl = camModal.querySelector('#ds-cam-video');
+      const overlayCv = camModal.querySelector('#ds-cam-overlay');
+      const stageEl = camModal.querySelector('#ds-cam-stage');
+      const statusPill = camModal.querySelector('#ds-cam-status-pill');
+      const modeGuideEl = camModal.querySelector('#ds-cam-mode-guide');
       const errBox = camModal.querySelector('#ds-cam-err');
       const errTxt = camModal.querySelector('#ds-cam-err-txt');
       const torchBtn = camModal.querySelector('#btn-ds-cam-torch');
+      const autoHdBtn = camModal.querySelector('#btn-ds-cam-auto-hd');
+      const hdBtn = camModal.querySelector('#btn-ds-cam-hd');
+      const gridBtn = camModal.querySelector('#btn-ds-cam-grid');
+      const gridOverlay = camModal.querySelector('#ds-cam-grid-overlay');
+      const orientBtn = camModal.querySelector('#btn-ds-cam-orient');
+      const flashVeil = camModal.querySelector('#ds-cam-flash-veil');
+      const dockBtn = camModal.querySelector('#ds-cam-captured-dock');
+      const lastThumbImg = camModal.querySelector('#ds-cam-last-thumb');
+      const countBadge = camModal.querySelector('#ds-cam-count-badge');
+      const doneBtn = camModal.querySelector('#btn-ds-cam-done');
+      const doneCount = camModal.querySelector('#ds-cam-done-count');
+      const featBtn = camModal.querySelector('#btn-ds-cam-features');
+      const undoBtn = camModal.querySelector('#btn-ds-cam-undo');
+      const rightIdle = camModal.querySelector('#ds-cam-right-idle');
 
-      const closeCam = () => {
+      const updateCapturedDockUi = () => {
+        const cnt = capturedThumbs.length;
+        if (cnt > 0) {
+          dockBtn?.classList.remove('hidden');
+          dockBtn?.classList.add('flex');
+          if (lastThumbImg) lastThumbImg.src = capturedThumbs[cnt - 1];
+          if (countBadge) countBadge.textContent = String(cnt);
+          if (doneCount) doneCount.textContent = String(cnt);
+          doneBtn?.classList.remove('hidden');
+          doneBtn?.classList.add('flex');
+          undoBtn?.classList.remove('hidden');
+          undoBtn?.classList.add('flex');
+          featBtn?.classList.add('hidden');
+          featBtn?.classList.remove('flex');
+          rightIdle?.classList.add('hidden');
+          rightIdle?.classList.remove('flex');
+        } else {
+          dockBtn?.classList.add('hidden');
+          dockBtn?.classList.remove('flex');
+          doneBtn?.classList.add('hidden');
+          doneBtn?.classList.remove('flex');
+          undoBtn?.classList.add('hidden');
+          undoBtn?.classList.remove('flex');
+          featBtn?.classList.remove('hidden');
+          featBtn?.classList.add('flex');
+          rightIdle?.classList.remove('hidden');
+          rightIdle?.classList.add('flex');
+        }
+      };
+
+      const renderModeGuide = () => {
+        if (!modeGuideEl) return;
+        if (activeCamMode === 'id_card') {
+          modeGuideEl.innerHTML = `
+            <div class="w-[84%] max-w-[440px] aspect-[1.586/1] rounded-2xl border-2 border-dashed border-emerald-400 bg-emerald-500/10 flex flex-col items-center justify-between p-3 shadow-[0_0_0_9999px_rgba(0,0,0,0.42)]">
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-bold">🪪 ${idCardStep === 0 ? 'Bước 1/2: Đặt MẶT TRƯỚC Thẻ ID vào khung' : 'Bước 2/2: Đặt MẶT SAU Thẻ ID vào khung'}</span>
+              <span class="text-[11px] text-emerald-200 font-bold">Tự động bẻ phẳng &amp; ghép 2 mặt chuẩn A4</span>
+            </div>
+          `;
+        } else if (activeCamMode === 'book_split') {
+          modeGuideEl.innerHTML = `
+            <div class="w-full h-full flex items-center justify-center relative">
+              <div class="h-[88%] border-l-2 border-dashed border-amber-400/90"></div>
+              <span class="absolute top-12 px-3 py-1 rounded-full bg-amber-500/85 text-black text-[11px] font-bold">📖 Căn gáy sách vào đường vàng để tự tách 2 trang</span>
+            </div>
+          `;
+        } else if (activeCamMode === 'timestamp_cam') {
+          const nowStr = this.core.formatDateShort(Date.now());
+          modeGuideEl.innerHTML = `
+            <div class="absolute bottom-14 right-3 px-3 py-1.5 rounded-xl bg-black/75 border border-emerald-400/70 text-[11px] text-amber-200 font-bold leading-snug">
+              <div>🕒 ${escHtml(nowStr)}</div>
+              ${liveGpsText ? `<div class="text-emerald-200">📍 ${escHtml(liveGpsText)}</div>` : '<div class="text-zinc-300">📍 Tự đóng nhãn thời gian lên ảnh</div>'}
+            </div>
+          `;
+        } else {
+          modeGuideEl.innerHTML = '';
+        }
+      };
+
+      const closeCam = (triggerFinish = false) => {
         this.stopCameraStream();
         camModal.remove();
+        if (triggerFinish && onFinishBatch) onFinishBatch();
+      };
+
+      // VÒNG LẶP VẼ KHUNG BO 4 GÓC XANH CAMSCANNER REAL-TIME (~9 FPS)
+      let lastDetectTs = 0;
+      const runLiveOverlayLoop = (ts) => {
+        if (!document.body.contains(camModal)) return;
+        this._camRafId = global.requestAnimationFrame(runLiveOverlayLoop);
+        if (!videoEl || !overlayCv || !stageEl || !videoEl.videoWidth || !videoEl.videoHeight) return;
+
+        const rect = stageEl.getBoundingClientRect();
+        const cw = Math.max(1, Math.round(rect.width));
+        const ch = Math.max(1, Math.round(rect.height));
+        if (overlayCv.width !== cw || overlayCv.height !== ch) {
+          overlayCv.width = cw;
+          overlayCv.height = ch;
+        }
+        const ctx = overlayCv.getContext('2d');
+        ctx.clearRect(0, 0, cw, ch);
+
+        // Tính khung hiển thị thật của video (object-contain) bên trong stage
+        const vw = videoEl.videoWidth;
+        const vh = videoEl.videoHeight;
+        const videoRatio = vw / vh;
+        const stageRatio = cw / ch;
+        let drawW = cw, drawH = ch, offX = 0, offY = 0;
+        if (videoRatio > stageRatio) {
+          drawW = cw;
+          drawH = cw / videoRatio;
+          offY = (ch - drawH) * 0.5;
+        } else {
+          drawH = ch;
+          drawW = ch * videoRatio;
+          offX = (cw - drawW) * 0.5;
+        }
+
+        if (ts - lastDetectTs >= 115) {
+          lastDetectTs = ts;
+          const res = this.core.detectDocumentQuad(videoEl, { probeSize: 196, withConfidence: true });
+          liveConfidence = res?.confidence || 0;
+          if (res?.quad) {
+            liveQuad = liveQuad ? this.core.smoothQuad(liveQuad, res.quad, 0.34) : res.quad;
+          }
+          if (statusPill) {
+            if (activeCamMode === 'id_card') {
+              statusPill.textContent = idCardStep === 0 ? '🪪 Canh Mặt Trước Thẻ ID' : '🪪 Canh Mặt Sau Thẻ ID';
+            } else if (liveConfidence >= 0.65) {
+              statusPill.textContent = `✓ Đã bo sát 4 góc trang giấy${this.camHdEnabled ? ' · HD' : ''}`;
+            } else {
+              statusPill.textContent = '🎯 Đưa trang giấy vào khung ngắm...';
+            }
+          }
+        }
+
+        if (liveQuad && activeCamMode !== 'id_card') {
+          const pts = liveQuad.map((p) => ({
+            x: offX + p.x * drawW,
+            y: offY + p.y * drawH,
+          }));
+          ctx.save();
+          // Khung màu xanh ngọc CamScanner (giống hệt ảnh 1!)
+          ctx.fillStyle = liveConfidence >= 0.65 ? 'rgba(16, 185, 129, 0.11)' : 'rgba(45, 212, 191, 0.05)';
+          ctx.strokeStyle = liveConfidence >= 0.65 ? '#2dd4bf' : 'rgba(52, 211, 153, 0.65)';
+          ctx.lineWidth = liveConfidence >= 0.65 ? 3.5 : 2;
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x, pts[0].y);
+          ctx.lineTo(pts[1].x, pts[1].y);
+          ctx.lineTo(pts[2].x, pts[2].y);
+          ctx.lineTo(pts[3].x, pts[3].y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Vẽ 4 chốt góc sáng rõ
+          pts.forEach((pt) => {
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
+            ctx.fillStyle = '#10b981';
+            ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+          });
+          ctx.restore();
+        }
+      };
+
+      const applyTorchConstraint = async () => {
+        const track = this.activeStream?.getVideoTracks?.()[0];
+        if (!track?.applyConstraints || !hwTorchSupported) return;
+        try {
+          await track.applyConstraints({ advanced: [{ torch: flashMode === 'on' }] });
+        } catch (_eT) {}
+      };
+
+      const updateFlashBtnUi = () => {
+        if (!torchBtn) return;
+        if (flashMode === 'on') {
+          torchBtn.textContent = '⚡ Flash: Bật';
+          torchBtn.className = 'px-2.5 py-1.5 min-h-[36px] rounded-xl bg-amber-400 text-black border border-amber-300 text-xs font-bold cursor-pointer whitespace-nowrap shadow';
+        } else if (flashMode === 'auto') {
+          torchBtn.textContent = '⚡ Flash: Tự động';
+          torchBtn.className = 'px-2.5 py-1.5 min-h-[36px] rounded-xl bg-emerald-600/35 text-emerald-200 border border-emerald-400 text-xs font-bold cursor-pointer whitespace-nowrap';
+        } else {
+          torchBtn.textContent = '⚡ Flash: Tắt';
+          torchBtn.className = 'px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer whitespace-nowrap';
+        }
       };
 
       const startStream = async () => {
         this.stopCameraStream();
+        liveQuad = null;
         if (!global.navigator?.mediaDevices?.getUserMedia) {
-          if (errTxt) errTxt.textContent = 'Trình duyệt này không cấp quyền Camera trực tiếp (hoặc đang mở qua HTTP thường). Bạn hãy bấm nút bên dưới để chụp bằng Camera hệ thống hoặc chọn ảnh sẵn có!';
+          if (errTxt) errTxt.textContent = 'Trình duyệt không cấp quyền Camera trực tiếp (hoặc đang mở qua HTTP thường). Bạn có thể bấm nút bên dưới để chụp bằng Camera máy hoặc chọn ảnh!';
           errBox?.classList.remove('hidden');
           return;
         }
         try {
+          const idealW = this.camHdEnabled ? 2560 : 1600;
+          const idealH = this.camHdEnabled ? 1920 : 1200;
           const stream = await global.navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: curFacing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+            video: { facingMode: { ideal: curFacing }, width: { ideal: idealW }, height: { ideal: idealH } },
             audio: false,
           });
           this.activeStream = stream;
@@ -874,131 +1183,596 @@
           errBox?.classList.add('hidden');
           const track = stream.getVideoTracks()[0];
           const caps = track?.getCapabilities?.();
-          if (caps?.torch && torchBtn) {
-            torchBtn.classList.remove('hidden');
-          }
+          hwTorchSupported = Boolean(caps?.torch);
+          if (flashMode === 'on') await applyTorchConstraint();
+          this._camRafId = global.requestAnimationFrame(runLiveOverlayLoop);
         } catch (err) {
-          if (errTxt) errTxt.textContent = `Không mở được Camera trực tiếp (${err?.message || 'Chưa cấp quyền / Không có webcam'}). Bấm nút bên dưới để chọn ảnh từ máy hoặc chụp bằng ứng dụng Camera!`;
+          if (errTxt) errTxt.textContent = `Không mở được Camera trực tiếp (${err?.message || 'Chưa cấp quyền / Không có webcam'}). Bấm nút bên dưới để chụp hoặc chọn ảnh sẵn có!`;
           errBox?.classList.remove('hidden');
         }
       };
 
-      camModal.querySelector('#btn-ds-cam-close')?.addEventListener('click', closeCam);
-      camModal.querySelector('#btn-ds-cam-done')?.addEventListener('click', closeCam);
+      const triggerVisualShutterFlash = async () => {
+        if (!flashVeil) return;
+        const needScreenFlash = (flashMode === 'on' && !hwTorchSupported) || flashMode === 'auto';
+        flashVeil.classList.remove('hidden');
+        await new Promise((r) => setTimeout(r, needScreenFlash ? 220 : 85));
+        flashVeil.classList.add('hidden');
+      };
+
+      // CÁC SỰ KIỆN THANH TRÊN CÙNG
+      camModal.querySelector('#btn-ds-cam-close')?.addEventListener('click', () => closeCam(false));
+      torchBtn?.addEventListener('click', async () => {
+        flashMode = flashMode === 'off' ? 'on' : (flashMode === 'on' ? 'auto' : 'off');
+        updateFlashBtnUi();
+        await applyTorchConstraint();
+        if (flashMode === 'on' && !hwTorchSupported) {
+          this.toast('⚡ Đã bật Flash trợ sáng màn hình (camera thiết bị không hỗ trợ đèn LED trực tiếp).', 'info', 2200);
+        }
+      });
+      autoHdBtn?.addEventListener('click', () => {
+        this.camAutoEnhance = !this.camAutoEnhance;
+        autoHdBtn.className = `px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer whitespace-nowrap ${
+          this.camAutoEnhance ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-300'
+        }`;
+      });
+      hdBtn?.addEventListener('click', () => {
+        this.camHdEnabled = !this.camHdEnabled;
+        hdBtn.className = `px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer whitespace-nowrap ${
+          this.camHdEnabled ? 'bg-white text-black border-white' : 'bg-zinc-900 text-zinc-300 border-zinc-700'
+        }`;
+        this.toast(this.camHdEnabled ? '✨ Đã bật chế độ quét HD siêu nét (2200px + Làm nét chữ)' : '📄 Đã chuyển chế độ Tiêu chuẩn (nhẹ dung lượng)', 'info', 2000);
+      });
+      gridBtn?.addEventListener('click', () => {
+        this.camGridEnabled = !this.camGridEnabled;
+        gridOverlay?.classList.toggle('hidden', !this.camGridEnabled);
+        gridBtn.className = `px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer whitespace-nowrap ${
+          this.camGridEnabled ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-300'
+        }`;
+      });
+      orientBtn?.addEventListener('click', () => {
+        this.camOrientationDeg = (this.camOrientationDeg + 90) % 360;
+        orientBtn.textContent = `↻ Hướng: ${this.camOrientationDeg}°`;
+      });
       camModal.querySelector('#btn-ds-cam-flip')?.addEventListener('click', () => {
         curFacing = curFacing === 'environment' ? 'user' : 'environment';
         startStream();
       });
-      torchBtn?.addEventListener('click', async () => {
-        const track = this.activeStream?.getVideoTracks?.()[0];
-        if (!track?.applyConstraints) return;
-        torchOn = !torchOn;
-        try {
-          await track.applyConstraints({ advanced: [{ torch: torchOn }] });
-          torchBtn.textContent = torchOn ? '🔦 Tắt đèn' : '🔦 Đèn';
-        } catch (_eT) {}
+
+      // CHUYỂN ĐƠN / HÀNG LOẠT
+      const btnSingle = camModal.querySelector('#btn-ds-cam-mode-single');
+      const btnBatch = camModal.querySelector('#btn-ds-cam-mode-batch');
+      const syncBatchToggleUi = () => {
+        if (!btnSingle || !btnBatch) return;
+        btnSingle.className = `px-3.5 py-1 rounded-full text-xs font-bold cursor-pointer transition ${!isBatch ? 'bg-zinc-200 text-black shadow' : 'text-zinc-300 hover:text-white'}`;
+        btnBatch.className = `px-3.5 py-1 rounded-full text-xs font-bold cursor-pointer transition ${isBatch ? 'bg-zinc-200 text-black shadow' : 'text-zinc-300 hover:text-white'}`;
+      };
+      btnSingle?.addEventListener('click', () => { isBatch = false; this.camBatchMode = false; syncBatchToggleUi(); });
+      btnBatch?.addEventListener('click', () => { isBatch = true; this.camBatchMode = true; syncBatchToggleUi(); });
+
+      // CHUYỂN CHẾ ĐỘ QUÉT TRÊN THANH DƯỚI (QUÉT · THẺ ID · KÝ TÊN · NHÃN THỜI GIAN · SÁCH · BẢNG TRẮNG...)
+      camModal.querySelectorAll('[data-ds-cam-mode]').forEach((mb) => {
+        mb.addEventListener('click', () => {
+          activeCamMode = mb.getAttribute('data-ds-cam-mode') || 'scan_doc';
+          idCardStep = 0;
+          idCardFrontUrl = null;
+          camModal.querySelectorAll('[data-ds-cam-mode]').forEach((b) => {
+            const isAct = b.getAttribute('data-ds-cam-mode') === activeCamMode;
+            const info = CAMERA_MODES.find((x) => x.id === b.getAttribute('data-ds-cam-mode'));
+            b.className = `px-2 py-1 text-xs font-bold whitespace-nowrap cursor-pointer transition relative ${isAct ? 'text-emerald-400' : 'text-zinc-400 hover:text-zinc-200'}`;
+            b.innerHTML = `${escHtml(info?.label || '')}${isAct ? '<span class="block mx-auto mt-0.5 w-1.5 h-1.5 rounded-full bg-emerald-400"></span>' : ''}`;
+          });
+          if (activeCamMode === 'timestamp_cam' && !liveGpsText && global.navigator?.geolocation) {
+            global.navigator.geolocation.getCurrentPosition(
+              (pos) => {
+                liveGpsText = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+                renderModeGuide();
+              },
+              () => {},
+              { timeout: 3000 }
+            );
+          }
+          renderModeGuide();
+        });
       });
-      camModal.querySelector('#btn-ds-cam-shutter')?.addEventListener('click', () => {
-        if (!videoEl || !videoEl.videoWidth) {
-          this.toast('⚠️ Camera chưa sẵn sàng — hãy dùng nút Thư viện để chọn ảnh.', 'warning');
+
+      // XỬ LÝ MỖI ẢNH CHỤP HOẶC CHỌN TỪ THƯ VIỆN
+      const processCapturedUrl = async (rawUrl, trackedQuad) => {
+        // Chế độ Thẻ ID 2 mặt tích hợp ngay trong Camera!
+        if (activeCamMode === 'id_card') {
+          if (idCardStep === 0) {
+            idCardFrontUrl = rawUrl;
+            idCardStep = 1;
+            renderModeGuide();
+            this.toast('🪪 Đã chụp Mặt Trước! Giờ lật MẶT SAU Thẻ ID rồi bấm chụp tiếp.', 'success', 2600);
+            return;
+          }
+          // Ghép 2 mặt lên A4 HD và đưa vào kết quả!
+          const fImg = await this.core.loadImageFromUrl(idCardFrontUrl);
+          const bImg = await this.core.loadImageFromUrl(rawUrl);
+          const fCv0 = this.core.imageToCanvas(fImg, 1500);
+          const bCv0 = this.core.imageToCanvas(bImg, 1500);
+          const fWarped = this.core.perspectiveWarpCanvas(fCv0, this.core.detectDocumentQuad(fCv0), { forcedAspect: 1.586, maxDim: 1200 });
+          const bWarped = this.core.perspectiveWarpCanvas(bCv0, this.core.detectDocumentQuad(bCv0), { forcedAspect: 1.586, maxDim: 1200 });
+          const fClean = this.core.applyScannerFilter(fWarped, 'lighten', { hd: this.camHdEnabled });
+          const bClean = this.core.applyScannerFilter(bWarped, 'lighten', { hd: this.camHdEnabled });
+          const a4Sheet = this.core.composeIdCardA4Sheet(fClean, bClean);
+          const a4Url = a4Sheet.toDataURL('image/jpeg', 0.94);
+          idCardStep = 0;
+          idCardFrontUrl = null;
+          renderModeGuide();
+          const res = await onCapturedDataUrl(a4Url, () => closeCam(false), {
+            detectedQuad: [{ x: 0.005, y: 0.005 }, { x: 0.995, y: 0.005 }, { x: 0.995, y: 0.995 }, { x: 0.005, y: 0.995 }],
+            hd: this.camHdEnabled,
+            autoEnhance: false,
+            filterOverride: 'original',
+            orientationDeg: 0,
+            camMode: 'id_card',
+            precomposed: true,
+          });
+          capturedThumbs.push(res?.thumbUrl || a4Url);
+          updateCapturedDockUi();
+          this.toast('🪪 Đã ghép 2 mặt Thẻ ID lên trang A4 HD!', 'success', 2600);
+          if (!isBatch) closeCam(true);
           return;
         }
+
+        const captureMeta = {
+          detectedQuad: trackedQuad || null,
+          hd: this.camHdEnabled,
+          autoEnhance: this.camAutoEnhance,
+          orientationDeg: this.camOrientationDeg,
+          camMode: activeCamMode,
+          gpsText: liveGpsText,
+          batchMode: isBatch,
+        };
+        const res = typeof onCapturedDataUrl === 'function'
+          ? await onCapturedDataUrl(rawUrl, () => closeCam(false), captureMeta)
+          : null;
+        if (res?.thumbUrl) {
+          capturedThumbs.push(res.thumbUrl);
+        } else {
+          capturedThumbs.push(rawUrl);
+        }
+        updateCapturedDockUi();
+
+        // Chế độ chụp đặc thù cần chuyển thẳng sang công cụ sau khi chụp
+        if (['to_word', 'smart_erase'].includes(activeCamMode) && onSwitchMode) {
+          closeCam(false);
+          onSwitchMode(activeCamMode, res);
+          return;
+        }
+        if (activeCamMode === 'sign_doc' && onSwitchMode) {
+          closeCam(false);
+          onSwitchMode('sign_doc', res);
+          return;
+        }
+        if (!isBatch) {
+          closeCam(true);
+        } else {
+          this.toast(`📸 Đã chụp & căn chỉnh HD (${capturedThumbs.length} trang) — bấm "Sửa đổi" góc trái hoặc chụp tiếp!`, 'success', 1800);
+        }
+      };
+
+      // NÚT CHỤP SHUTTER
+      camModal.querySelector('#btn-ds-cam-shutter')?.addEventListener('click', async () => {
+        if (!videoEl || !videoEl.videoWidth) {
+          this.toast('⚠️ Camera chưa sẵn sàng — hãy dùng nút Nhập ảnh bên phải.', 'warning');
+          return;
+        }
+        await triggerVisualShutterFlash();
         const cv = document.createElement('canvas');
         cv.width = videoEl.videoWidth;
         cv.height = videoEl.videoHeight;
         cv.getContext('2d').drawImage(videoEl, 0, 0, cv.width, cv.height);
-        const url = cv.toDataURL('image/jpeg', 0.92);
-        this.toast('📸 Đã chụp 1 trang!', 'success', 1400);
-        if (typeof onCapturedDataUrl === 'function') onCapturedDataUrl(url, closeCam);
+        const snapQuad = liveQuad ? liveQuad.map((p) => ({ ...p })) : this.core.detectDocumentQuad(cv);
+        const url = cv.toDataURL('image/jpeg', this.camHdEnabled ? 0.95 : 0.88);
+        await processCapturedUrl(url, snapQuad);
       });
+
+      // NÚT SỬA ĐỔI (GÓC DƯỚI TRÁI) & HOÀN THÀNH (GÓC DƯỚI PHẢI)
+      dockBtn?.addEventListener('click', () => closeCam(true));
+      doneBtn?.addEventListener('click', () => closeCam(true));
+
+      // HOÀN TÁC ẢNH VỪA CHỤP
+      undoBtn?.addEventListener('click', () => {
+        if (!capturedThumbs.length) return;
+        capturedThumbs.pop();
+        if (onUndoLast) onUndoLast();
+        updateCapturedDockUi();
+        this.toast('↩️ Đã hoàn tác trang vừa chụp.', 'info', 1600);
+      });
+
+      // TÍNH NĂNG (MỞ TAB CÔNG CỤ)
+      featBtn?.addEventListener('click', () => {
+        closeCam(false);
+        if (onOpenTools) onOpenTools();
+        else {
+          this.activeTool = null;
+          this.activeTab = 'tools';
+          this.renderMainView();
+        }
+      });
+
+      // NHẬP ẢNH TỪ THƯ VIỆN
       const handleFiles = async (fileList) => {
         const arr = Array.from(fileList || []);
+        if (!arr.length) return;
         for (const f of arr) {
           const url = await this.core.fileToDataUrl(f);
-          if (typeof onCapturedDataUrl === 'function') await onCapturedDataUrl(url, () => {});
+          await processCapturedUrl(url, null);
         }
-        closeCam();
+        if (isBatch && capturedThumbs.length) closeCam(true);
       };
       camModal.querySelector('#ds-cam-pick-gallery')?.addEventListener('change', (ev) => handleFiles(ev.target.files));
       camModal.querySelector('#ds-cam-fallback-file')?.addEventListener('change', (ev) => handleFiles(ev.target.files));
+      camModal.querySelector('#ds-cam-pick-file')?.addEventListener('change', async (ev) => {
+        const files = Array.from(ev.target.files || []);
+        if (!files.length) return;
+        closeCam(false);
+        if (onImportFile) onImportFile(files);
+        else this.launchTool('import_file');
+      });
 
+      updateFlashBtnUi();
+      renderModeGuide();
+      updateCapturedDockUi();
       startStream();
     }
 
     // ------------------------------------------------------------------------
-    // PHÒNG QUÉT 4 GÓC + 6 BỘ LỌC CAMSCANNER + SÁCH 2 TRANG + SLIDE 16:9
+    // PHÒNG QUÉT & SỬA BẢN SCAN HD CHUẨN CAMSCANNER
+    // (DẢI BỘ LỌC KÈM ẢNH THU NHỎ · SO SÁNH TRƯỚC/SAU · CẮT 4 GÓC · KÝ TÊN & NHÃN THỜI GIAN TRỰC TIẾP)
     // ------------------------------------------------------------------------
     renderScanEditorWorkspace(cfg = {}) {
       const body = document.getElementById('mod52-studio-body');
       if (!body) return;
       const defaultFilter = cfg.defaultFilter || 'magic_color';
       const forcedAspect = cfg.forcedAspect || null;
-      const isBookSplit = Boolean(cfg.isBookSplit);
-      const docNameDefault = this.activeDoc?.name || `${this.activeTool?.name || 'Scan'} ${this.core.formatDateShort(Date.now())}`;
+      const isBookSplitDefault = Boolean(cfg.isBookSplit);
+      const docNameDefault = this.activeDoc?.name || `DangScammer ${this.core.formatDateShort(Date.now()).replace(/\//g, '-')}`;
 
-      const addImagePage = async (dataUrl) => {
+      let cropMode = false;
+      let compareOriginal = false;
+      let filterThumbCacheKey = '';
+      let filterThumbMap = {};
+
+      const buildFilterMiniThumbs = async (pg) => {
+        if (!pg?.origDataUrl) return {};
+        const key = `${pg.id}_${pg.rotation || 0}_${JSON.stringify(pg.quad || [])}`;
+        if (filterThumbCacheKey === key && Object.keys(filterThumbMap).length) return filterThumbMap;
+        try {
+          const img = await this.core.loadImageFromUrl(pg.origDataUrl);
+          let cv = this.core.imageToCanvas(img, 240);
+          if (pg.rotation) cv = this.core.rotateCanvas90(cv, pg.rotation);
+          const warped = this.core.perspectiveWarpCanvas(cv, pg.quad, { forcedAspect, maxDim: 160 });
+          const map = {};
+          for (const fp of FILTER_PRESETS) {
+            const out = this.core.applyScannerFilter(warped, fp.id, { hd: false });
+            map[fp.id] = out.toDataURL('image/jpeg', 0.68);
+          }
+          filterThumbCacheKey = key;
+          filterThumbMap = map;
+          return map;
+        } catch (_e) {
+          return {};
+        }
+      };
+
+      const addImagePage = async (dataUrl, captureMeta = {}) => {
+        const useHd = captureMeta.hd !== undefined ? Boolean(captureMeta.hd) : this.camHdEnabled;
+        const maxDim = useHd ? 2200 : 1500;
+        const jpegQ = useHd ? 0.94 : 0.87;
+        const orientDeg = Number(captureMeta.orientationDeg || 0);
+        const mode = captureMeta.camMode || this.activeTool?.id || 'scan_doc';
+        const isBook = isBookSplitDefault || mode === 'book_split';
+        const autoEnh = captureMeta.autoEnhance !== undefined ? Boolean(captureMeta.autoEnhance) : this.camAutoEnhance;
+        const chosenFilter = captureMeta.filterOverride || (
+          !autoEnh ? 'original' : (mode === 'whiteboard' ? 'whiteboard' : defaultFilter)
+        );
+
         const img = await this.core.loadImageFromUrl(dataUrl);
-        const origCv = this.core.imageToCanvas(img, 1700);
-        const quad = this.core.detectDocumentQuad(origCv);
-        const warped = this.core.perspectiveWarpCanvas(origCv, quad, { forcedAspect });
-        if (isBookSplit) {
+        let origCv = this.core.imageToCanvas(img, maxDim);
+        if (orientDeg) origCv = this.core.rotateCanvas90(origCv, orientDeg);
+        const quad = (Array.isArray(captureMeta.detectedQuad) && captureMeta.detectedQuad.length === 4 && !orientDeg)
+          ? captureMeta.detectedQuad.map((p) => ({ ...p }))
+          : this.core.detectDocumentQuad(origCv);
+
+        const warped = captureMeta.precomposed
+          ? origCv
+          : this.core.perspectiveWarpCanvas(origCv, quad, { forcedAspect, maxDim });
+
+        let createdPage = null;
+        if (isBook) {
           const [leftCv, rightCv] = this.core.splitBookSpreadCanvas(warped, 0.5);
           for (const sideCv of [leftCv, rightCv]) {
-            const filt = this.core.applyScannerFilter(sideCv, defaultFilter);
-            const pUrl = filt.toDataURL('image/jpeg', 0.9);
-            this.scanPages.push({
+            let filt = this.core.applyScannerFilter(sideCv, chosenFilter, { hd: useHd });
+            if (mode === 'timestamp_cam') {
+              filt = this.core.applyTimestampOverlay(filt, { locationText: captureMeta.gpsText || '' });
+            }
+            const pUrl = filt.toDataURL('image/jpeg', jpegQ);
+            createdPage = {
               id: `pg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-              origDataUrl: sideCv.toDataURL('image/jpeg', 0.92),
+              origDataUrl: sideCv.toDataURL('image/jpeg', jpegQ),
               processedDataUrl: pUrl,
               thumbUrl: this.core.canvasToThumbDataUrl(filt),
-              quad: [{ x: 0.02, y: 0.02 }, { x: 0.98, y: 0.02 }, { x: 0.98, y: 0.98 }, { x: 0.02, y: 0.98 }],
-              filter: defaultFilter,
+              quad: [{ x: 0.01, y: 0.01 }, { x: 0.99, y: 0.01 }, { x: 0.99, y: 0.99 }, { x: 0.01, y: 0.99 }],
+              filter: chosenFilter,
               brightness: 0,
               contrast: 0,
               rotation: 0,
-            });
+              hd: useHd,
+            };
+            this.scanPages.push(createdPage);
           }
-          this.toast('📖 Đã tự động tách 2 trang sách mở thành 2 trang độc lập!', 'success', 2800);
+          this.toast('📖 Đã tự tách 2 trang sách & làm nét chữ HD!', 'success', 2600);
         } else {
-          const filt = this.core.applyScannerFilter(warped, defaultFilter);
-          const pUrl = filt.toDataURL('image/jpeg', 0.9);
-          this.scanPages.push({
+          let filt = this.core.applyScannerFilter(warped, chosenFilter, { hd: useHd });
+          if (mode === 'timestamp_cam') {
+            filt = this.core.applyTimestampOverlay(filt, { locationText: captureMeta.gpsText || '' });
+          }
+          const pUrl = filt.toDataURL('image/jpeg', jpegQ);
+          createdPage = {
             id: `pg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-            origDataUrl: origCv.toDataURL('image/jpeg', 0.92),
+            origDataUrl: origCv.toDataURL('image/jpeg', jpegQ),
             processedDataUrl: pUrl,
             thumbUrl: this.core.canvasToThumbDataUrl(filt),
             quad,
-            filter: defaultFilter,
+            filter: chosenFilter,
             brightness: 0,
             contrast: 0,
             rotation: 0,
-          });
+            hd: useHd,
+          };
+          this.scanPages.push(createdPage);
         }
         this.activePageIdx = this.scanPages.length - 1;
-        drawEditor();
+        filterThumbCacheKey = '';
+        if (!document.getElementById('modal-mod52-live-cam')) {
+          drawEditor();
+        }
+        return createdPage;
+      };
+
+      const reprocessPage = async (pg) => {
+        if (!pg?.origDataUrl) return;
+        const useHd = pg.hd !== false;
+        const maxDim = useHd ? 2200 : 1500;
+        const jpegQ = useHd ? 0.94 : 0.87;
+        const img = await this.core.loadImageFromUrl(pg.origDataUrl);
+        let cv = this.core.imageToCanvas(img, maxDim);
+        if (pg.rotation) cv = this.core.rotateCanvas90(cv, pg.rotation);
+        const warped = this.core.perspectiveWarpCanvas(cv, pg.quad, { forcedAspect, maxDim });
+        let filt = this.core.applyScannerFilter(warped, pg.filter || 'magic_color', {
+          brightness: pg.brightness || 0,
+          contrast: pg.contrast || 0,
+          hd: useHd,
+        });
+        if (pg.timestampOverlay) {
+          filt = this.core.applyTimestampOverlay(filt, pg.timestampOverlay);
+        }
+        if (pg.signatureOverlay?.dataUrl) {
+          const sigImg = await this.core.loadImageFromUrl(pg.signatureOverlay.dataUrl);
+          const fctx = filt.getContext('2d');
+          const sigW = Math.round(filt.width * (pg.signatureOverlay.scale || 0.28));
+          const sigH = Math.round(sigW * (sigImg.height / Math.max(1, sigImg.width)));
+          const sx = Math.round(filt.width * (pg.signatureOverlay.xFrac ?? 0.65));
+          const sy = Math.round(filt.height * (pg.signatureOverlay.yFrac ?? 0.78));
+          fctx.drawImage(sigImg, Math.max(8, Math.min(filt.width - sigW - 8, sx)), Math.max(8, Math.min(filt.height - sigH - 8, sy)), sigW, sigH);
+        }
+        pg.processedDataUrl = filt.toDataURL('image/jpeg', jpegQ);
+        pg.thumbUrl = this.core.canvasToThumbDataUrl(filt);
       };
 
       const reprocessActivePage = async () => {
         const pg = this.scanPages[this.activePageIdx];
-        if (!pg) return;
-        const img = await this.core.loadImageFromUrl(pg.origDataUrl);
-        let cv = this.core.imageToCanvas(img, 1600);
-        if (pg.rotation) cv = this.core.rotateCanvas90(cv, pg.rotation);
-        const warped = this.core.perspectiveWarpCanvas(cv, pg.quad, { forcedAspect });
-        const filt = this.core.applyScannerFilter(warped, pg.filter || 'magic_color', {
-          brightness: pg.brightness || 0,
-          contrast: pg.contrast || 0,
-        });
-        pg.processedDataUrl = filt.toDataURL('image/jpeg', 0.9);
-        pg.thumbUrl = this.core.canvasToThumbDataUrl(filt);
+        if (pg) await reprocessPage(pg);
       };
 
-      let cropMode = false;
+      const openInlineSignatureModal = (pg) => {
+        if (!pg) return;
+        document.getElementById('modal-mod52-inline-sig')?.remove();
+        const m = document.createElement('div');
+        m.id = 'modal-mod52-inline-sig';
+        m.className = 'fixed inset-0 z-[2147483642] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 text-white';
+        m.setAttribute('role', 'dialog');
+        m.setAttribute('aria-modal', 'true');
+        m.innerHTML = `
+          <div class="w-full max-w-lg rounded-2xl border border-emerald-500/50 bg-zinc-950 p-4 space-y-3 shadow-2xl">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-sm font-bold text-emerald-300">✒️ Ký tên trực tiếp lên Trang ${this.activePageIdx + 1}</div>
+              <button type="button" id="btn-isig-close" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold cursor-pointer">✕ Đóng</button>
+            </div>
+            <div class="rounded-xl bg-white overflow-hidden border-2 border-emerald-400/50">
+              <canvas id="cv-inline-sig" width="600" height="220" class="w-full h-[180px] touch-none cursor-crosshair block"></canvas>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-1.5">
+                <span class="text-zinc-400 font-bold">Mực:</span>
+                <button type="button" data-isig-ink="#0f172a" class="w-6 h-6 rounded-full bg-slate-900 border-2 border-emerald-400 cursor-pointer" title="Đen"></button>
+                <button type="button" data-isig-ink="#1d4ed8" class="w-6 h-6 rounded-full bg-blue-700 border-2 border-zinc-600 cursor-pointer" title="Xanh"></button>
+                <button type="button" data-isig-ink="#dc2626" class="w-6 h-6 rounded-full bg-red-600 border-2 border-zinc-600 cursor-pointer" title="Đỏ"></button>
+              </div>
+              <select id="sel-isig-pos" class="px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100 font-bold">
+                <option value="br">Góc dưới phải</option>
+                <option value="bl">Góc dưới trái</option>
+                <option value="bc">Giữa phía dưới</option>
+                <option value="tr">Góc trên phải</option>
+              </select>
+              <button type="button" id="btn-isig-clear" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer">🧹 Xóa nét</button>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-1">
+              ${pg.signatureOverlay ? '<button type="button" id="btn-isig-remove" class="px-3 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-600 text-rose-200 text-xs font-bold cursor-pointer">🗑️ Gỡ chữ ký</button>' : ''}
+              <button type="button" id="btn-isig-apply" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">✅ Gắn chữ ký vào trang</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(m);
+
+        const cv = m.querySelector('#cv-inline-sig');
+        const ctx = cv.getContext('2d');
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        let ink = '#0f172a';
+        let drawing = false;
+        let hasStroke = false;
+
+        const pt = (ev) => {
+          const r = cv.getBoundingClientRect();
+          const cx = ev.touches ? ev.touches[0].clientX : ev.clientX;
+          const cy = ev.touches ? ev.touches[0].clientY : ev.clientY;
+          return { x: ((cx - r.left) / Math.max(1, r.width)) * cv.width, y: ((cy - r.top) / Math.max(1, r.height)) * cv.height };
+        };
+        const down = (ev) => { ev.preventDefault(); drawing = true; hasStroke = true; const p = pt(ev); ctx.strokeStyle = ink; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+        const move = (ev) => { if (!drawing) return; ev.preventDefault(); const p = pt(ev); ctx.lineTo(p.x, p.y); ctx.stroke(); };
+        const up = () => { drawing = false; };
+        cv.addEventListener('mousedown', down); cv.addEventListener('mousemove', move); global.addEventListener('mouseup', up);
+        cv.addEventListener('touchstart', down, { passive: false }); cv.addEventListener('touchmove', move, { passive: false }); cv.addEventListener('touchend', up);
+
+        m.querySelectorAll('[data-isig-ink]').forEach((b) => {
+          b.addEventListener('click', () => {
+            ink = b.getAttribute('data-isig-ink') || '#0f172a';
+            m.querySelectorAll('[data-isig-ink]').forEach((x) => { x.style.borderColor = x === b ? '#34d399' : '#52525b'; });
+          });
+        });
+        m.querySelector('#btn-isig-close')?.addEventListener('click', () => m.remove());
+        m.querySelector('#btn-isig-clear')?.addEventListener('click', () => { ctx.clearRect(0, 0, cv.width, cv.height); hasStroke = false; });
+        m.querySelector('#btn-isig-remove')?.addEventListener('click', async () => {
+          delete pg.signatureOverlay;
+          m.remove();
+          await reprocessActivePage();
+          drawEditor();
+        });
+        m.querySelector('#btn-isig-apply')?.addEventListener('click', async () => {
+          if (!hasStroke) return this.toast('⚠️ Hãy vẽ chữ ký lên khung trắng trước.', 'warning');
+          const pos = m.querySelector('#sel-isig-pos')?.value || 'br';
+          const posMap = { br: [0.64, 0.80], bl: [0.06, 0.80], bc: [0.36, 0.80], tr: [0.64, 0.06] };
+          const [xFrac, yFrac] = posMap[pos] || posMap.br;
+          pg.signatureOverlay = { dataUrl: cv.toDataURL('image/png'), xFrac, yFrac, scale: 0.30 };
+          m.remove();
+          await reprocessActivePage();
+          this.toast('✒️ Đã gắn chữ ký lên trang tài liệu!', 'success', 2200);
+          drawEditor();
+        });
+      };
+
+      const openInlineTimestampModal = (pg) => {
+        if (!pg) return;
+        document.getElementById('modal-mod52-inline-ts')?.remove();
+        const cur = pg.timestampOverlay || {};
+        const m = document.createElement('div');
+        m.id = 'modal-mod52-inline-ts';
+        m.className = 'fixed inset-0 z-[2147483642] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 text-white';
+        m.setAttribute('role', 'dialog');
+        m.setAttribute('aria-modal', 'true');
+        m.innerHTML = `
+          <div class="w-full max-w-md rounded-2xl border border-amber-400/50 bg-zinc-950 p-4 space-y-3 shadow-2xl text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-sm font-bold text-amber-300">🕒 Gắn Nhãn Thời Gian lên Trang ${this.activePageIdx + 1}</div>
+              <button type="button" id="btn-its-close" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold cursor-pointer">✕ Đóng</button>
+            </div>
+            <label class="block space-y-1">
+              <span class="font-bold text-zinc-300">📍 Vị trí / Địa điểm (GPS):</span>
+              <div class="flex gap-1.5">
+                <input id="inp-its-loc" type="text" value="${escHtml(cur.locationText || '')}" placeholder="VD: TP. Hồ Chí Minh hoặc bấm Lấy GPS" class="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100" />
+                <button type="button" id="btn-its-gps" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold cursor-pointer whitespace-nowrap">📡 GPS</button>
+              </div>
+            </label>
+            <label class="block space-y-1">
+              <span class="font-bold text-zinc-300">📝 Ghi chú hiện trường:</span>
+              <input id="inp-its-note" type="text" value="${escHtml(cur.noteText || '')}" placeholder="VD: Đã bàn giao hồ sơ / Bài tập nhóm..." class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100" />
+            </label>
+            <label class="block space-y-1">
+              <span class="font-bold text-zinc-300">📌 Góc đóng nhãn:</span>
+              <select id="sel-its-pos" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100 font-bold">
+                <option value="bottom-left" ${cur.position === 'bottom-left' ? 'selected' : ''}>Góc dưới trái</option>
+                <option value="bottom-right" ${cur.position === 'bottom-right' ? 'selected' : ''}>Góc dưới phải</option>
+                <option value="top-left" ${cur.position === 'top-left' ? 'selected' : ''}>Góc trên trái</option>
+                <option value="top-right" ${cur.position === 'top-right' ? 'selected' : ''}>Góc trên phải</option>
+              </select>
+            </label>
+            <div class="flex items-center justify-end gap-2 pt-1">
+              ${pg.timestampOverlay ? '<button type="button" id="btn-its-remove" class="px-3 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-600 text-rose-200 font-bold cursor-pointer">🗑️ Gỡ nhãn</button>' : ''}
+              <button type="button" id="btn-its-apply" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold cursor-pointer">✅ Đóng Nhãn Thời Gian</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(m);
+        m.querySelector('#btn-its-close')?.addEventListener('click', () => m.remove());
+        m.querySelector('#btn-its-gps')?.addEventListener('click', () => {
+          if (!global.navigator?.geolocation) return this.toast('⚠️ Thiết bị không hỗ trợ GPS.', 'warning');
+          global.navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              const inp = m.querySelector('#inp-its-loc');
+              if (inp) inp.value = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+              this.toast('📍 Đã lấy tọa độ GPS thành công!', 'success', 2000);
+            },
+            () => this.toast('⚠️ Không lấy được GPS — bạn có thể tự gõ địa điểm.', 'warning'),
+            { timeout: 5000 }
+          );
+        });
+        m.querySelector('#btn-its-remove')?.addEventListener('click', async () => {
+          delete pg.timestampOverlay;
+          m.remove();
+          await reprocessActivePage();
+          drawEditor();
+        });
+        m.querySelector('#btn-its-apply')?.addEventListener('click', async () => {
+          pg.timestampOverlay = {
+            locationText: m.querySelector('#inp-its-loc')?.value || '',
+            noteText: m.querySelector('#inp-its-note')?.value || '',
+            position: m.querySelector('#sel-its-pos')?.value || 'bottom-left',
+          };
+          m.remove();
+          await reprocessActivePage();
+          this.toast('🕒 Đã đóng Nhãn Thời Gian lên trang tài liệu!', 'success', 2200);
+          drawEditor();
+        });
+      };
+
+      const openProCamera = () => {
+        this.openLiveCameraModal(
+          async (url, _closeFn, meta) => addImagePage(url, meta),
+          {
+            camMode: this.activeTool?.id || 'scan_doc',
+            allowBatch: true,
+            onFinish: () => {
+              cropMode = false;
+              compareOriginal = false;
+              drawEditor();
+            },
+            onUndoLast: () => {
+              if (this.scanPages.length) {
+                this.scanPages.pop();
+                this.activePageIdx = Math.max(0, this.scanPages.length - 1);
+              }
+            },
+            onSwitchMode: (modeId) => {
+              if (modeId === 'sign_doc') {
+                drawEditor();
+                const pg = this.scanPages[this.activePageIdx];
+                if (pg) openInlineSignatureModal(pg);
+              } else if (modeId === 'smart_erase') {
+                this.launchTool('smart_erase');
+              } else if (modeId === 'to_word') {
+                this.launchTool('to_word');
+              }
+            },
+            onOpenTools: () => {
+              this.activeTool = null;
+              this.activeTab = 'tools';
+              this.renderMainView();
+            },
+            onImportFile: () => this.launchTool('import_file'),
+          }
+        );
+      };
 
       const drawEditor = () => {
         const pg = this.scanPages[this.activePageIdx];
         body.innerHTML = `
-          <div class="max-w-6xl mx-auto space-y-3">
+          <div class="max-w-6xl mx-auto space-y-3 pb-4">
+            <!-- Thanh tiêu đề tài liệu + Xuất nhanh -->
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-800">
               <div class="flex items-center gap-2 flex-1 min-w-[200px]">
                 <span class="text-xl">${this.activeTool?.icon || '📄'}</span>
@@ -1021,10 +1795,10 @@
             ${!pg ? `
               <div class="rounded-3xl border-2 border-dashed border-emerald-400/50 bg-zinc-900/60 p-8 sm:p-12 text-center space-y-4">
                 <div class="text-5xl">${this.activeTool?.icon || '📸'}</div>
-                <div class="text-sm sm:text-base font-bold text-zinc-100">${escHtml(this.activeTool?.name || 'Quét Tài Liệu')} — Chụp bằng Camera hoặc Chọn ảnh từ máy</div>
+                <div class="text-sm sm:text-base font-bold text-zinc-100">${escHtml(this.activeTool?.name || 'Quét Tài Liệu')} — Tự Bo 4 Góc &amp; Lọc Chữ HD</div>
                 <p class="text-xs text-zinc-400 max-w-lg mx-auto">${escHtml(this.activeTool?.desc || '')}</p>
                 <div class="flex flex-wrap justify-center gap-2.5">
-                  <button type="button" id="btn-ds-start-cam" class="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold cursor-pointer shadow-lg">📷 Mở Camera Chụp Ngay</button>
+                  <button type="button" id="btn-ds-start-cam" class="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold cursor-pointer shadow-lg">📷 Mở Camera Quét HD Ngay</button>
                   <label class="px-5 py-3 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold cursor-pointer shadow-lg">
                     🖼️ Chọn 1 hoặc nhiều ảnh từ thiết bị
                     <input id="inp-ds-pick-imgs-2" type="file" accept="image/*" multiple class="hidden" />
@@ -1032,84 +1806,185 @@
                 </div>
               </div>
             ` : `
-              <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                <!-- Cột trái: Vùng hiển thị ảnh + Kéo 4 góc -->
-                <div class="lg:col-span-8 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3 space-y-3">
-                  <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span class="font-bold text-emerald-300">Trang ${this.activePageIdx + 1} / ${this.scanPages.length} ${cropMode ? '· ✂️ Đang kéo chỉnh 4 góc phối cảnh' : '· ✨ Xem trước đã bẻ phẳng & lọc màu'}</span>
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <button type="button" id="btn-ds-toggle-crop" class="px-2.5 py-1 rounded-lg ${cropMode ? 'bg-emerald-600 text-white' : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700'} font-bold cursor-pointer">
-                        ${cropMode ? '✅ Áp dụng 4 góc' : '✂️ Chỉnh 4 góc'}
-                      </button>
-                      ${cropMode ? '<button type="button" id="btn-ds-reset-quad" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold cursor-pointer">⬜ Toàn khung</button>' : ''}
-                      <button type="button" id="btn-ds-rotate-90" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-amber-600 text-zinc-200 font-bold cursor-pointer">↻ Xoay 90°</button>
-                      <button type="button" id="btn-ds-del-page" class="px-2.5 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-600 text-rose-200 font-bold cursor-pointer">🗑️ Xóa trang</button>
-                    </div>
+              <!-- KHUNG HIỂN THỊ BẢN SCAN HD GIỐNG ẢNH 3 CAMSCANNER -->
+              <div class="rounded-2xl border border-zinc-800 bg-zinc-950 p-2.5 sm:p-4 space-y-3">
+                <div class="relative w-full min-h-[300px] max-h-[54dvh] rounded-xl bg-zinc-900/80 border border-zinc-800 flex items-center justify-center overflow-hidden p-2">
+                  <!-- Nút xóa trang nổi góc trên trái giống ảnh 3 CamScanner -->
+                  <button type="button" id="btn-ds-del-page" title="Xóa trang hiện tại" class="absolute top-2.5 left-2.5 z-20 w-9 h-9 rounded-full bg-black/70 hover:bg-rose-600 border border-white/25 text-white flex items-center justify-center text-sm cursor-pointer shadow">🗑️</button>
+                  <!-- Nhãn HD / So sánh góc trên phải -->
+                  <span class="absolute top-2.5 right-2.5 z-20 px-2.5 py-1 rounded-full bg-black/75 border border-emerald-400/50 text-[11px] font-bold text-emerald-200">
+                    ${cropMode ? '✂️ Kéo 4 chốt xanh sát mép giấy' : (compareOriginal ? '📷 Ảnh gốc chưa lọc' : `✨ ${pg.hd !== false ? 'HD Siêu Nét' : 'Tiêu chuẩn'} · ${escHtml(FILTER_PRESETS.find((f) => f.id === (pg.filter || 'magic_color'))?.label || 'Màu thần kỳ')}`)}
+                  </span>
+
+                  ${cropMode
+                    ? '<canvas id="ds-quad-canvas" class="max-w-full max-h-[50dvh] touch-none cursor-crosshair rounded-lg"></canvas>'
+                    : `<img id="ds-processed-preview" src="${compareOriginal ? pg.origDataUrl : pg.processedDataUrl}" alt="Bản scan HD" class="max-w-full max-h-[50dvh] object-contain rounded-lg shadow-2xl" />`}
+                </div>
+
+                <!-- Thanh chuyển trang ◀ 1/N ▶ + Nút So sánh (y hệt ảnh 3 CamScanner) -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5">
+                    ${cropMode ? `
+                      <button type="button" id="btn-ds-auto-quad" class="px-2.5 py-1.5 rounded-xl bg-emerald-700/80 hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer">🎯 Tự dò 4 góc</button>
+                      <button type="button" id="btn-ds-reset-quad" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer">⬜ Toàn khung</button>
+                      <button type="button" id="btn-ds-apply-quad" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold cursor-pointer">✅ Áp dụng cắt</button>
+                    ` : `
+                      <button type="button" id="btn-ds-toggle-hd-page" class="px-2.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer ${pg.hd !== false ? 'bg-white text-black border-white' : 'bg-zinc-900 text-zinc-300 border-zinc-700'}">HD ${pg.hd !== false ? 'Bật' : 'Tắt'}</button>
+                      ${this.scanPages.length > 1 ? '<button type="button" id="btn-ds-apply-all-filter" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-emerald-600 text-zinc-200 text-xs font-bold cursor-pointer">✨ Áp cho tất cả trang</button>' : ''}
+                    `}
                   </div>
-                  <div class="relative w-full min-h-[300px] max-h-[60dvh] rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center overflow-hidden p-2">
-                    ${cropMode
-                      ? '<canvas id="ds-quad-canvas" class="max-w-full max-h-[56dvh] touch-none cursor-crosshair rounded-lg"></canvas>'
-                      : `<img id="ds-processed-preview" src="${pg.processedDataUrl}" alt="Bản scan" class="max-w-full max-h-[56dvh] object-contain rounded-lg shadow-xl" />`}
+
+                  <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-700 text-xs font-bold">
+                    <button type="button" id="btn-ds-prev-pg" class="px-1.5 text-zinc-300 hover:text-white cursor-pointer disabled:opacity-30" ${this.activePageIdx <= 0 ? 'disabled' : ''}>◀</button>
+                    <span class="text-zinc-100">${this.activePageIdx + 1} / ${this.scanPages.length}</span>
+                    <button type="button" id="btn-ds-next-pg" class="px-1.5 text-zinc-300 hover:text-white cursor-pointer disabled:opacity-30" ${this.activePageIdx >= this.scanPages.length - 1 ? 'disabled' : ''}>▶</button>
                   </div>
-                  <!-- Dải các trang trong tài liệu -->
-                  <div class="flex items-center gap-2 overflow-x-auto pb-1">
+
+                  <button type="button" id="btn-ds-compare-toggle" class="px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition ${compareOriginal ? 'bg-amber-500 border-amber-300 text-black' : 'bg-zinc-900 border-zinc-700 text-zinc-200 hover:bg-zinc-800'}">
+                    ◫ ${compareOriginal ? 'Đang xem Ảnh gốc' : 'So sánh'}
+                  </button>
+                </div>
+
+                <!-- DẢI BỘ LỌC CAMSCANNER KÈM ẢNH THU NHỎ TRỰC QUAN (Y HỆT ẢNH 3!) -->
+                <div class="space-y-2 pt-1 border-t border-zinc-800/80">
+                  <div id="ds-filter-strip" class="flex items-stretch gap-2 overflow-x-auto pb-1.5">
+                    ${FILTER_PRESETS.map((fp) => {
+                      const isSel = (pg.filter || 'magic_color') === fp.id;
+                      const thumbSrc = filterThumbMap[fp.id] || pg.thumbUrl || pg.processedDataUrl;
+                      return `
+                        <button type="button" data-ds-filter="${fp.id}" class="shrink-0 w-[86px] rounded-xl overflow-hidden border-2 cursor-pointer transition flex flex-col bg-zinc-900 ${
+                          isSel ? 'border-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.45)]' : 'border-zinc-800 hover:border-zinc-600'
+                        }">
+                          <div class="w-full h-14 bg-zinc-950 overflow-hidden">
+                            <img data-ds-fthumb="${fp.id}" src="${thumbSrc}" alt="" class="w-full h-full object-cover" />
+                          </div>
+                          <div class="px-1 py-1 text-[10.5px] font-bold truncate text-center ${isSel ? 'bg-emerald-600 text-white' : 'text-zinc-200'}">${escHtml(fp.label)}</div>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+
+                  <!-- Chỉnh nhanh Độ sáng / Tương phản gọn 2 cột -->
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-zinc-900/70 rounded-xl p-2.5 border border-zinc-800/80 text-xs">
+                    <label class="flex items-center gap-2">
+                      <span class="whitespace-nowrap font-bold text-zinc-300">☀️ Sáng (${pg.brightness || 0})</span>
+                      <input id="ds-rng-bright" type="range" min="-40" max="40" value="${pg.brightness || 0}" class="flex-1 accent-emerald-400" />
+                    </label>
+                    <label class="flex items-center gap-2">
+                      <span class="whitespace-nowrap font-bold text-zinc-300">🌗 Tương phản (${pg.contrast || 0})</span>
+                      <input id="ds-rng-contrast" type="range" min="-40" max="40" value="${pg.contrast || 0}" class="flex-1 accent-emerald-400" />
+                    </label>
+                  </div>
+                </div>
+
+                <!-- THANH HÀNH ĐỘNG ĐÁY CHUẨN CAMSCANNER (CHỤP LẠI · XOAY TRÁI · CẮT · TRÍCH XUẤT VĂN BẢN · KÝ TÊN · NHÃN THỜI GIAN · HOÀN THÀNH) -->
+                <div class="pt-2 border-t border-zinc-800 flex items-center gap-1.5 overflow-x-auto pb-1">
+                  <button type="button" id="btn-ds-bar-retake" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">
+                    <span class="text-base">📷</span><span>Chụp lại</span>
+                  </button>
+                  <button type="button" id="btn-ds-rotate-left" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">
+                    <span class="text-base">↺</span><span>Bên trái</span>
+                  </button>
+                  <button type="button" id="btn-ds-rotate-90" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">
+                    <span class="text-base">↻</span><span>Bên phải</span>
+                  </button>
+                  <button type="button" id="btn-ds-toggle-crop" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl border text-[11px] font-bold cursor-pointer ${cropMode ? 'bg-emerald-600 border-emerald-400 text-white' : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-800 text-zinc-200'}">
+                    <span class="text-base">✂️</span><span>${cropMode ? 'Xong cắt' : 'Cắt'}</span>
+                  </button>
+                  <button type="button" id="btn-ds-bar-ocr" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-sky-700 border border-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">
+                    <span class="text-base">🔤</span><span>Trích xuất chữ</span>
+                  </button>
+                  <button type="button" id="btn-ds-bar-sign" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-violet-700 border border-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">
+                    <span class="text-base">✒️</span><span>Ký tên</span>
+                  </button>
+                  <button type="button" id="btn-ds-bar-ts" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-amber-600 border border-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">
+                    <span class="text-base">🕒</span><span>Nhãn thời gian</span>
+                  </button>
+                  <button type="button" id="btn-ds-dl-cur-png" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">
+                    <span class="text-base">🖼️</span><span>Tải JPG</span>
+                  </button>
+                  <button type="button" id="btn-ds-print-cur" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-teal-700 border border-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">
+                    <span class="text-base">🖨️</span><span>In A4</span>
+                  </button>
+                  <button type="button" id="btn-ds-bar-finish" class="shrink-0 ml-auto px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-sm font-bold cursor-pointer shadow-lg">✓ Lưu &amp; PDF</button>
+                </div>
+
+                <!-- Dải trang thu nhỏ khi có nhiều hơn 1 trang -->
+                ${this.scanPages.length > 1 ? `
+                  <div class="flex items-center gap-2 overflow-x-auto pt-1">
                     ${this.scanPages.map((sp, i) => `
-                      <button type="button" data-ds-pick-pg="${i}" class="relative shrink-0 w-16 h-20 rounded-xl overflow-hidden border-2 cursor-pointer ${i === this.activePageIdx ? 'border-emerald-400 shadow-lg' : 'border-zinc-700 opacity-75 hover:opacity-100'}">
+                      <button type="button" data-ds-pick-pg="${i}" class="relative shrink-0 w-14 h-18 rounded-xl overflow-hidden border-2 cursor-pointer ${i === this.activePageIdx ? 'border-emerald-400 shadow-lg' : 'border-zinc-700 opacity-75 hover:opacity-100'}">
                         <img src="${sp.thumbUrl || sp.processedDataUrl}" alt="" class="w-full h-full object-cover" />
                         <span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-black/80 text-[10px] font-bold text-white">${i + 1}</span>
                       </button>
                     `).join('')}
                   </div>
-                </div>
-
-                <!-- Cột phải: 6 Bộ lọc CamScanner + Sáng/Tương phản -->
-                <div class="lg:col-span-4 rounded-2xl border border-zinc-800 bg-zinc-900/90 p-3.5 space-y-3.5 text-xs">
-                  <div class="font-bold text-amber-300 uppercase tracking-wide border-b border-zinc-800 pb-2">🎨 Bộ lọc CamScanner</div>
-                  <div class="grid grid-cols-2 gap-1.5">
-                    ${FILTER_PRESETS.map((fp) => `
-                      <button type="button" data-ds-filter="${fp.id}" class="py-2 px-2.5 rounded-xl border font-bold cursor-pointer transition ${
-                        (pg.filter || 'magic_color') === fp.id
-                          ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200'
-                          : 'bg-zinc-950 border-zinc-700 text-zinc-300 hover:bg-zinc-800'
-                      }">${escHtml(fp.label)}</button>
-                    `).join('')}
-                  </div>
-                  <div class="space-y-2 pt-1">
-                    <label class="block space-y-1">
-                      <div class="flex justify-between"><span>☀️ Độ sáng</span><span class="font-bold text-emerald-300">${pg.brightness || 0}</span></div>
-                      <input id="ds-rng-bright" type="range" min="-40" max="40" value="${pg.brightness || 0}" class="w-full accent-emerald-400" />
-                    </label>
-                    <label class="block space-y-1">
-                      <div class="flex justify-between"><span>🌗 Tương phản</span><span class="font-bold text-emerald-300">${pg.contrast || 0}</span></div>
-                      <input id="ds-rng-contrast" type="range" min="-40" max="40" value="${pg.contrast || 0}" class="w-full accent-emerald-400" />
-                    </label>
-                  </div>
-                  <div class="pt-2 border-t border-zinc-800 space-y-1.5">
-                    <button type="button" id="btn-ds-dl-cur-png" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">🖼️ Tải riêng trang hiện tại (.JPG)</button>
-                    <button type="button" id="btn-ds-print-cur" class="w-full py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold cursor-pointer">🖨️ In tài liệu này ngay</button>
-                  </div>
-                </div>
+                ` : ''}
               </div>
             `}
           </div>
         `;
+
+        // Cập nhật ảnh thu nhỏ thật cho từng bộ lọc bất đồng bộ (không chặn UI)
+        if (pg && !cropMode) {
+          buildFilterMiniThumbs(pg).then((map) => {
+            Object.entries(map).forEach(([fid, url]) => {
+              const imgEl = body.querySelector(`[data-ds-fthumb="${fid}"]`);
+              if (imgEl && url) imgEl.src = url;
+            });
+          });
+        }
 
         const pickFiles = async (fl) => {
           for (const f of Array.from(fl || [])) {
             const url = await this.core.fileToDataUrl(f);
             await addImagePage(url);
           }
+          drawEditor();
         };
         body.querySelector('#inp-ds-pick-imgs')?.addEventListener('change', (ev) => pickFiles(ev.target.files));
         body.querySelector('#inp-ds-pick-imgs-2')?.addEventListener('change', (ev) => pickFiles(ev.target.files));
-        const openCam = () => this.openLiveCameraModal(async (url) => { await addImagePage(url); }, { title: `📷 ${this.activeTool?.name || 'Quét Tài Liệu'}` });
-        body.querySelector('#btn-ds-add-cam')?.addEventListener('click', openCam);
-        body.querySelector('#btn-ds-start-cam')?.addEventListener('click', openCam);
+        body.querySelector('#btn-ds-add-cam')?.addEventListener('click', openProCamera);
+        body.querySelector('#btn-ds-start-cam')?.addEventListener('click', openProCamera);
+        body.querySelector('#btn-ds-bar-retake')?.addEventListener('click', openProCamera);
+
+        body.querySelector('#btn-ds-prev-pg')?.addEventListener('click', () => {
+          if (this.activePageIdx > 0) { this.activePageIdx--; cropMode = false; compareOriginal = false; drawEditor(); }
+        });
+        body.querySelector('#btn-ds-next-pg')?.addEventListener('click', () => {
+          if (this.activePageIdx < this.scanPages.length - 1) { this.activePageIdx++; cropMode = false; compareOriginal = false; drawEditor(); }
+        });
+        body.querySelector('#btn-ds-compare-toggle')?.addEventListener('click', () => {
+          compareOriginal = !compareOriginal;
+          drawEditor();
+        });
+        body.querySelector('#btn-ds-toggle-hd-page')?.addEventListener('click', async () => {
+          if (!pg) return;
+          pg.hd = pg.hd === false;
+          await reprocessActivePage();
+          drawEditor();
+        });
+        body.querySelector('#btn-ds-apply-all-filter')?.addEventListener('click', async () => {
+          if (!pg) return;
+          const targetFilter = pg.filter || 'magic_color';
+          const targetHd = pg.hd !== false;
+          this.toast(`⏳ Đang áp dụng bộ lọc cho toàn bộ ${this.scanPages.length} trang...`, 'info', 2000);
+          for (const sp of this.scanPages) {
+            sp.filter = targetFilter;
+            sp.brightness = pg.brightness || 0;
+            sp.contrast = pg.contrast || 0;
+            sp.hd = targetHd;
+            await reprocessPage(sp);
+          }
+          this.toast(`✅ Đã đồng bộ bộ lọc HD cho tất cả ${this.scanPages.length} trang!`, 'success', 2600);
+          drawEditor();
+        });
 
         body.querySelectorAll('[data-ds-pick-pg]').forEach((b) => {
           b.addEventListener('click', () => {
             this.activePageIdx = Number(b.getAttribute('data-ds-pick-pg')) || 0;
             cropMode = false;
+            compareOriginal = false;
             drawEditor();
           });
         });
@@ -1118,6 +1993,7 @@
           b.addEventListener('click', async () => {
             if (!pg) return;
             pg.filter = b.getAttribute('data-ds-filter');
+            compareOriginal = false;
             await reprocessActivePage();
             drawEditor();
           });
@@ -1135,9 +2011,17 @@
           await reprocessActivePage();
           drawEditor();
         });
+        body.querySelector('#btn-ds-rotate-left')?.addEventListener('click', async () => {
+          if (!pg) return;
+          pg.rotation = ((pg.rotation || 0) + 270) % 360;
+          filterThumbCacheKey = '';
+          await reprocessActivePage();
+          drawEditor();
+        });
         body.querySelector('#btn-ds-rotate-90')?.addEventListener('click', async () => {
           if (!pg) return;
           pg.rotation = ((pg.rotation || 0) + 90) % 360;
+          filterThumbCacheKey = '';
           await reprocessActivePage();
           drawEditor();
         });
@@ -1145,22 +2029,42 @@
           if (!this.scanPages.length) return;
           this.scanPages.splice(this.activePageIdx, 1);
           this.activePageIdx = Math.max(0, this.activePageIdx - 1);
+          filterThumbCacheKey = '';
           drawEditor();
         });
-        body.querySelector('#btn-ds-toggle-crop')?.addEventListener('click', async () => {
+        const toggleCrop = async () => {
           if (cropMode) {
             cropMode = false;
+            filterThumbCacheKey = '';
             await reprocessActivePage();
             drawEditor();
           } else {
             cropMode = true;
+            compareOriginal = false;
             drawEditor();
           }
+        };
+        body.querySelector('#btn-ds-toggle-crop')?.addEventListener('click', toggleCrop);
+        body.querySelector('#btn-ds-apply-quad')?.addEventListener('click', toggleCrop);
+        body.querySelector('#btn-ds-auto-quad')?.addEventListener('click', async () => {
+          if (!pg?.origDataUrl) return;
+          const img = await this.core.loadImageFromUrl(pg.origDataUrl);
+          let cv = this.core.imageToCanvas(img, 960);
+          if (pg.rotation) cv = this.core.rotateCanvas90(cv, pg.rotation);
+          pg.quad = this.core.detectDocumentQuad(cv);
+          drawEditor();
+          this.toast('🎯 Đã tự động bám sát lại 4 góc giấy!', 'success', 1800);
         });
         body.querySelector('#btn-ds-reset-quad')?.addEventListener('click', () => {
           if (!pg) return;
           pg.quad = [{ x: 0.01, y: 0.01 }, { x: 0.99, y: 0.01 }, { x: 0.99, y: 0.99 }, { x: 0.01, y: 0.99 }];
           drawEditor();
+        });
+        body.querySelector('#btn-ds-bar-sign')?.addEventListener('click', () => openInlineSignatureModal(pg));
+        body.querySelector('#btn-ds-bar-ts')?.addEventListener('click', () => openInlineTimestampModal(pg));
+        body.querySelector('#btn-ds-bar-ocr')?.addEventListener('click', async () => {
+          await saveCurrentToVault();
+          this.launchTool('ocr_text');
         });
 
         if (cropMode && pg) {
@@ -1182,16 +2086,19 @@
           return saved;
         };
 
-        body.querySelector('#btn-ds-save-vault')?.addEventListener('click', saveCurrentToVault);
-        body.querySelector('#btn-ds-export-pdf')?.addEventListener('click', async () => {
+        const exportPdfNow = async () => {
           const saved = await saveCurrentToVault();
           const blob = await this.core.buildPdfBlobFromPageDataUrls(this.scanPages.map((p) => p.processedDataUrl));
           this.downloadBlob(blob, `${saved.name}.pdf`);
-          this.toast('✅ Đã xuất tệp PDF & lưu vào Kho!', 'success', 3000);
-        });
+          this.toast('✅ Đã xuất tệp PDF HD & lưu vào Kho!', 'success', 3000);
+        };
+
+        body.querySelector('#btn-ds-save-vault')?.addEventListener('click', saveCurrentToVault);
+        body.querySelector('#btn-ds-export-pdf')?.addEventListener('click', exportPdfNow);
+        body.querySelector('#btn-ds-bar-finish')?.addEventListener('click', exportPdfNow);
         body.querySelector('#btn-ds-export-long')?.addEventListener('click', async () => {
           const saved = await saveCurrentToVault();
-          const cvs = await Promise.all(this.scanPages.map(async (p) => this.core.imageToCanvas(await this.core.loadImageFromUrl(p.processedDataUrl), 1400)));
+          const cvs = await Promise.all(this.scanPages.map(async (p) => this.core.imageToCanvas(await this.core.loadImageFromUrl(p.processedDataUrl), 1600)));
           const longCv = this.core.stitchCanvasesToLongImage(cvs);
           if (longCv) {
             longCv.toBlob((bl) => {
@@ -1210,13 +2117,12 @@
         body.querySelector('#btn-ds-print-cur')?.addEventListener('click', () => {
           this.printPageDataUrls(this.scanPages.map((p) => p.processedDataUrl));
         });
+        try { NS.i18n?.translateElement?.(body); } catch (_e) {}
       };
 
       drawEditor();
       if (cfg.openCameraImmediately) {
-        setTimeout(() => {
-          this.openLiveCameraModal(async (url) => { await addImagePage(url); }, { title: '📷 Quét Tài Liệu Nhanh' });
-        }, 120);
+        setTimeout(openProCamera, 120);
       }
     }
 
