@@ -321,6 +321,50 @@ ipcMain.handle('fonts:resolveSystemFont', async (_ev, payload) => {
   return { ok: false };
 });
 
+// ============================================================================
+// ĐO DUNG LƯỢNG Ổ ĐĨA & RAM THẬT CỦA MÁY TÍNH (READ-ONLY AN TOÀN TRÊN ELECTRON)
+// ============================================================================
+ipcMain.handle('system:getMachineStorageInfo', async () => {
+  const totalRamBytes = os.totalmem();
+  const freeRamBytes = os.freemem();
+  const drives = [];
+  const probeDrive = (mountPath) => {
+    try {
+      if (typeof fs.statfsSync !== 'function') return;
+      if (!fs.existsSync(mountPath)) return;
+      const st = fs.statfsSync(mountPath);
+      const bsize = Number(st.bsize || 4096);
+      const total = Number(st.blocks || 0) * bsize;
+      const avail = Number(st.bavail ?? st.bfree ?? 0) * bsize;
+      if (total > 0) {
+        drives.push({
+          mount: mountPath,
+          totalBytes: total,
+          freeBytes: avail,
+          usedBytes: Math.max(0, total - avail),
+        });
+      }
+    } catch (_eDrv) {}
+  };
+  if (process.platform === 'win32') {
+    for (const letter of ['C', 'D', 'E', 'F', 'G', 'H']) {
+      probeDrive(`${letter}:\\`);
+    }
+  } else {
+    probeDrive('/');
+    if (process.env.HOME) probeDrive(process.env.HOME);
+  }
+  return {
+    ok: true,
+    platform: process.platform,
+    arch: process.arch,
+    hostname: os.hostname(),
+    totalRamBytes,
+    freeRamBytes,
+    drives,
+  };
+});
+
 app.whenReady().then(createMainWindow);
 
 app.on('window-all-closed', () => {

@@ -792,27 +792,32 @@
         modal.innerHTML = `
           <div class="${isStandalone ? 'w-full h-[100dvh] rounded-none border-0' : 'w-full max-w-[1440px] h-[96dvh] sm:h-[94dvh] mx-auto rounded-2xl border border-zinc-700/80'} bg-zinc-950/98 shadow-2xl flex flex-col overflow-hidden">
             <!-- Header gọn gàng căn giữa đầy đủ (relative z-20 chống bị che phủ nút Đóng!) -->
-            <div class="relative z-20 w-full px-3 sm:px-6 py-3 border-b border-zinc-800 bg-zinc-900/95 flex flex-wrap items-center justify-between gap-2 shrink-0">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <img src="assets/app-icon-192.png" alt="Logo ĐăngLovePDF" class="w-9 h-9 rounded-xl object-cover border-2 border-rose-400/80 shadow-md shrink-0" />
+            <div class="relative z-20 w-full px-3 sm:px-6 py-2.5 border-b border-zinc-800 bg-zinc-900/95 flex items-center justify-between gap-2 shrink-0">
+              <div class="flex items-center gap-2 min-w-0 shrink-0 sm:shrink">
+                <img src="assets/app-icon-192.png" alt="Logo ĐăngLovePDF" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-cover border-2 border-rose-400/80 shadow-md shrink-0" />
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <h2 class="text-sm sm:text-base font-black text-rose-300 tracking-tight">ĐăngLovePDF <span class="whitespace-nowrap">( ͡° ͜ʖ ͡°)</span></h2>
-                    <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 text-[10px] font-extrabold">🔒 49 Công cụ Premium · Xử lý 100% trên máy</span>
-                    ${isStandalone ? '<span class="px-2 py-0.5 rounded-full bg-teal-500/15 border border-teal-400/50 text-teal-200 text-[10px] font-bold">🌐 Web Riêng · Tự động đồng bộ Web Gốc</span>' : ''}
+                    <h2 class="text-sm sm:text-base font-bold text-rose-300 tracking-tight whitespace-nowrap">ĐăngLovePDF <span class="whitespace-nowrap">( ͡° ͜ʖ ͡°)</span></h2>
+                    <span class="hidden md:inline-block px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold">🔒 49 Công cụ Premium · Xử lý 100% trên máy</span>
+                    ${isStandalone ? '<span class="hidden md:inline-block px-2 py-0.5 rounded-full bg-teal-500/15 border border-teal-400/50 text-teal-200 text-[10px] font-bold">🌐 Web Riêng · Tự động đồng bộ Web Gốc</span>' : ''}
                   </div>
                 </div>
               </div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <button type="button" id="btn-mod46-back-hub" class="hidden px-3 py-1.5 rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer">← Danh mục công cụ</button>
-                <button type="button" id="btn-mod46-header-new-file" class="hidden px-3 py-1.5 rounded-xl border border-emerald-500/60 bg-emerald-500/15 hover:bg-emerald-600 text-emerald-200 hover:text-white text-xs font-extrabold cursor-pointer">🔄 Làm tệp mới</button>
+              <div class="flex items-center gap-1.5 min-w-0 flex-1 justify-end">
+                <div class="noir-m-scroll-x flex items-center gap-1.5 overflow-x-auto flex-nowrap min-w-0">
+                  <button type="button" id="btn-mod46-back-hub" class="hidden shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer">← Danh mục công cụ</button>
+                  <button type="button" id="btn-mod46-header-new-file" class="hidden shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl border border-emerald-500/60 bg-emerald-500/15 hover:bg-emerald-600 text-emerald-200 hover:text-white text-xs font-bold cursor-pointer">🔄 Làm tệp mới</button>
+                  ${
+                    isStandalone
+                      ? `<button type="button" id="btn-mod46-copy-standalone-link" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl border border-sky-500/50 bg-sky-500/15 hover:bg-sky-600 text-sky-200 hover:text-white text-xs font-bold cursor-pointer">🔗 Chép Link</button>
+                         <a href="index.html" data-noir-internal-nav="1" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-600 text-amber-200 hover:text-white text-xs font-bold">📖 Web Tiểu Thuyết</a>`
+                      : `<a href="danglovepdf.html" target="_blank" rel="noopener noreferrer" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl border border-teal-500/50 bg-teal-500/15 hover:bg-teal-600 text-teal-200 hover:text-white text-xs font-bold" title="Mở trang web riêng chỉ dành cho ĐăngLovePDF (tự đồng bộ cập nhật)">🌐 Mở Web Riêng</a>`
+                  }
+                </div>
                 ${
                   isStandalone
-                    ? `<button type="button" id="btn-mod46-copy-standalone-link" class="px-3 py-1.5 rounded-xl border border-sky-500/50 bg-sky-500/15 hover:bg-sky-600 text-sky-200 hover:text-white text-xs font-bold cursor-pointer">🔗 Chép Link</button>
-                       <a href="index.html" data-noir-internal-nav="1" class="px-3 py-1.5 rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-600 text-amber-200 hover:text-white text-xs font-bold">📖 Web Tiểu Thuyết</a>
-                       <button type="button" data-noir-exit-trigger="1" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black cursor-pointer">🚪 Thoát</button>`
-                    : `<a href="danglovepdf.html" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl border border-teal-500/50 bg-teal-500/15 hover:bg-teal-600 text-teal-200 hover:text-white text-xs font-bold" title="Mở trang web riêng chỉ dành cho ĐăngLovePDF (tự đồng bộ cập nhật)">🌐 Mở Web Riêng</a>
-                       <button type="button" id="btn-mod46-close-studio" data-at-id="mod46-studio-close" data-at-expect="closes:#modal-mod46-danglovepdf-studio" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>`
+                    ? `<button type="button" data-noir-exit-trigger="1" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">🚪 Thoát</button>`
+                    : `<button type="button" id="btn-mod46-close-studio" data-at-id="mod46-studio-close" data-at-expect="closes:#modal-mod46-danglovepdf-studio" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>`
                 }
               </div>
             </div>

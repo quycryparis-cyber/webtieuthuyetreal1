@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('NoirDesktopLocalEngine', {
   resolveSystemFont: (payload) => ipcRenderer.invoke('fonts:resolveSystemFont', payload),
   investFetch: (payload) => ipcRenderer.invoke('invest:http-fetch', payload),
   geminiFetch: (payload) => ipcRenderer.invoke('gemini:http-fetch', payload),
+  getMachineStorageInfo: () => ipcRenderer.invoke('system:getMachineStorageInfo'),
   onExitConfirmRequest: (cb) => {
     if (typeof cb !== 'function') return;
     ipcRenderer.removeAllListeners('app:request-exit-confirm');

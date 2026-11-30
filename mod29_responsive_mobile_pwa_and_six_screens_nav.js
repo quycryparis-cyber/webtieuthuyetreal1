@@ -4475,6 +4475,137 @@
   delayedTooltipController.bindGlobalEvents();
   NS.delayedTooltipController = delayedTooltipController;
 
+  /**
+   * Hệ thống Giao Diện Mobile Vuốt Trượt Toàn Cục cho TẤT CẢ 50+ Mod:
+   * - Tự động nhận diện mọi thanh công cụ / cụm nút đông (>= 4 nút) trong hộp thoại hoặc màn hình con
+   *   và biến thành thanh trượt ngang mượt (.noir-m-auto-rail) để nút không bao giờ bị ép nhỏ / méo trên điện thoại.
+   * - Cho phép người dùng chuyển linh hoạt giữa "📱 Mobile vuốt trượt (Khuyên dùng)" và "🖥️ Giữ bố cục giống PC".
+   */
+  class GlobalMobileFluidUxEnhancer {
+    constructor() {
+      this.STORAGE_KEY = 'noir_mobile_layout_pref_v1';
+      this.mode = this.loadMode(); // 'fluid' | 'pc'
+      this._observer = null;
+      this._sweepTimer = null;
+    }
+
+    loadMode() {
+      try {
+        const v = localStorage.getItem(this.STORAGE_KEY);
+        return v === 'pc' ? 'pc' : 'fluid';
+      } catch (_e) {
+        return 'fluid';
+      }
+    }
+
+    setMode(nextMode) {
+      this.mode = nextMode === 'pc' ? 'pc' : 'fluid';
+      try { localStorage.setItem(this.STORAGE_KEY, this.mode); } catch (_e) {}
+      this.applyHtmlClass();
+      this.updateToggleButtonLabel();
+      if (this.mode === 'fluid') this.sweepDenseToolbars();
+      return this.mode;
+    }
+
+    toggleMode() {
+      return this.setMode(this.mode === 'fluid' ? 'pc' : 'fluid');
+    }
+
+    applyHtmlClass() {
+      if (typeof document === 'undefined') return;
+      document.documentElement.classList.toggle('noir-force-pc-layout', this.mode === 'pc');
+    }
+
+    sweepDenseToolbars(root = document) {
+      if (typeof document === 'undefined' || this.mode === 'pc') return 0;
+      if (typeof window !== 'undefined' && window.innerWidth > 900) return 0;
+      const scope = root && root.querySelectorAll ? root : document;
+      const candidates = scope.querySelectorAll('[role="dialog"] .flex.flex-wrap, [id^="modal-"] .flex.flex-wrap, [id$="-modal"] .flex.flex-wrap, #main-studio-screens-root .flex.flex-wrap, #app-entry-connection-gate .flex.flex-wrap');
+      const closeRe = /(đóng|close|thoát|exit|hủy|cancel|✕|✖)/i;
+      let enhanced = 0;
+      candidates.forEach((box) => {
+        if (!box || box.classList.contains('noir-m-auto-rail') || box.classList.contains('no-mobile-rail')) return;
+        if (box.closest('#at-shell-root')) return;
+        const directBtns = Array.from(box.children).filter((el) => {
+          const t = el.tagName;
+          return (t === 'BUTTON' || t === 'LABEL' || t === 'A') && !el.classList.contains('hidden');
+        });
+        // Tuyệt đối không biến thanh đang chứa trực tiếp nút Đóng thành thanh trượt ngang
+        const containsCloseBtn = directBtns.some((el) => {
+          const sig = `${el.textContent || ''} ${el.getAttribute?.('aria-label') || ''} ${el.id || ''} ${el.getAttribute?.('data-at-expect') || ''}`;
+          return closeRe.test(sig) || /close|dismiss/i.test(el.id || '');
+        });
+        if (containsCloseBtn) return;
+        const hasBigChild = Array.from(box.children).some((el) => el.tagName === 'TEXTAREA' || (el.tagName === 'DIV' && el.children.length > 2));
+        if (directBtns.length >= 4 && !hasBigChild) {
+          box.classList.add('noir-m-auto-rail');
+          enhanced += 1;
+        }
+      });
+      return enhanced;
+    }
+
+    mountTab6ToggleButton() {
+      if (typeof document === 'undefined') return;
+      if (document.getElementById('btn-mod29-mobile-layout-toggle')) {
+        this.updateToggleButtonLabel();
+        return;
+      }
+      const tab6 = document.getElementById('screen-system-panel') || document.querySelector('[data-screen-id="SCREEN_6_SYSTEM"]');
+      if (!tab6) return;
+      const bar = document.createElement('div');
+      bar.className = 'mb-3 p-2.5 rounded-2xl border border-emerald-500/35 bg-zinc-900/80 flex flex-wrap items-center justify-between gap-2 text-xs';
+      bar.innerHTML = `
+        <div class="min-w-0 flex-1">
+          <div class="font-bold text-emerald-300">📱 Tùy chọn khung giao diện trên Điện thoại (áp dụng toàn bộ 50+ Mod)</div>
+          <div class="text-[11px] text-zinc-400">Chế độ Mobile vuốt trượt tự biến thanh nhiều nút thành dải vuốt ngang/dọc mượt mà, không bị cố định hay ép nhỏ nút.</div>
+        </div>
+        <button type="button" id="btn-mod29-mobile-layout-toggle" class="shrink-0 whitespace-nowrap px-3.5 py-2 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer"></button>
+      `;
+      tab6.prepend(bar);
+      bar.querySelector('#btn-mod29-mobile-layout-toggle')?.addEventListener('click', () => {
+        const m = this.toggleMode();
+        NS.utils?.showToast?.(
+          m === 'fluid'
+            ? '📱 Đã bật Giao diện Mobile vuốt trượt tự do cho toàn bộ 50+ Mod!'
+            : '🖥️ Đã chuyển sang chế độ giữ bố cục giống PC.',
+          'success',
+          2600
+        );
+      });
+      this.updateToggleButtonLabel();
+    }
+
+    updateToggleButtonLabel() {
+      const btn = document.getElementById('btn-mod29-mobile-layout-toggle');
+      if (!btn) return;
+      btn.textContent = this.mode === 'fluid' ? '📱 Mobile vuốt trượt (Đang bật)' : '🖥️ Bố cục giống PC (Đang bật)';
+    }
+
+    init() {
+      this.applyHtmlClass();
+      this.mountTab6ToggleButton();
+      this.sweepDenseToolbars();
+      if (typeof MutationObserver !== 'undefined' && !this._observer && document.body) {
+        this._observer = new MutationObserver(() => {
+          clearTimeout(this._sweepTimer);
+          this._sweepTimer = setTimeout(() => this.sweepDenseToolbars(), 180);
+        });
+        this._observer.observe(document.body, { childList: true, subtree: true });
+      }
+      if (typeof window !== 'undefined') {
+        window.addEventListener('resize', () => {
+          clearTimeout(this._sweepTimer);
+          this._sweepTimer = setTimeout(() => this.sweepDenseToolbars(), 180);
+        });
+      }
+    }
+  }
+
+  const mobileFluidUx = new GlobalMobileFluidUxEnhancer();
+  NS.mobileFluidUx = mobileFluidUx;
+  if (typeof window !== 'undefined') window.NoirMobileFluidUx = mobileFluidUx;
+
   const origNavInit = navigatorInstance.init.bind(navigatorInstance);
   navigatorInstance.init = function initWithFloatingBars() {
     const res = origNavInit();
@@ -4483,6 +4614,7 @@
     delayedTooltipController.bindGlobalEvents();
     focusWritingCtrl.bindEvents();
     masterCollapseAllMgr.mountAllButtons();
+    mobileFluidUx.init();
     return res;
   };
 

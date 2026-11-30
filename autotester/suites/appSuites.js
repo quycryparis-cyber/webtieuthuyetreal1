@@ -1816,6 +1816,20 @@
                 modalCtrlIssues.push(...vg.auditModalAndToolbarControls(document, 375, 812, 'RealMod46-375px'));
                 document.getElementById('btn-mod46-close-studio')?.click?.();
               }
+              if (isBiNovelApp() && globalScope.NoirStudio?.dangScammer?.openStudio) {
+                await globalScope.NoirStudio.dangScammer.openStudio();
+                vg.applyViewportWidth(375, 812, 'RealMod52-375px');
+                await AT.sleep(80);
+                modalCtrlIssues.push(...vg.auditModalAndToolbarControls(document, 375, 812, 'RealMod52-375px'));
+                document.getElementById('btn-mod52-close-studio')?.click?.();
+              }
+              if (isBiNovelApp() && globalScope.NoirStudio?.dangLuoiChepTay?.openStudio) {
+                await globalScope.NoirStudio.dangLuoiChepTay.openStudio();
+                vg.applyViewportWidth(375, 812, 'RealMod54-375px');
+                await AT.sleep(80);
+                modalCtrlIssues.push(...vg.auditModalAndToolbarControls(document, 375, 812, 'RealMod54-375px'));
+                document.getElementById('btn-mod54-close-studio')?.click?.();
+              }
             } finally {
               vg.restoreViewportWidth();
             }

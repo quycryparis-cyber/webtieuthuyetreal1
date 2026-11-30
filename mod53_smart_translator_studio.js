@@ -400,43 +400,43 @@
       if (!modal) {
         modal = document.createElement('div');
         modal.id = 'modal-mod53-smart-translator';
-        modal.className = 'fixed inset-0 z-[2147483594] bg-zinc-950/92 backdrop-blur-lg flex items-center justify-center p-1 sm:p-3 overflow-hidden text-zinc-100';
+        modal.className = 'fixed inset-0 z-[2147483594] bg-zinc-950/92 backdrop-blur-lg flex items-center justify-center p-0 sm:p-3 overflow-hidden text-zinc-100';
         modal.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;align-items:center;justify-content:center;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
         modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');
         modal.setAttribute('data-at-id', 'mod53-smart-translator');
         modal.innerHTML = `
-          <div class="w-full max-w-[1260px] h-[96dvh] sm:h-[92dvh] mx-auto rounded-2xl border border-sky-500/45 bg-zinc-950 shadow-2xl flex flex-col overflow-hidden">
+          <div class="w-full max-w-[1260px] h-[100dvh] sm:h-[92dvh] mx-auto rounded-none sm:rounded-2xl border-0 sm:border border-sky-500/45 bg-zinc-950 shadow-2xl flex flex-col overflow-hidden">
             <!-- Header cố định kèm nút Đóng luôn hiển thị -->
             <div class="relative z-20 px-3 sm:px-5 py-2.5 border-b border-zinc-800 bg-gradient-to-r from-sky-950/85 via-zinc-900 to-indigo-950/85 flex items-center justify-between gap-2 shrink-0">
-              <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 border border-sky-300/60 flex items-center justify-center text-lg shrink-0 shadow">🌐</span>
+              <div class="flex items-center gap-2 min-w-0 flex-1">
+                <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 border border-sky-300/60 flex items-center justify-center text-base sm:text-lg shrink-0 shadow">🌐</span>
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 flex-wrap">
                     <h2 class="text-sm sm:text-base font-bold text-sky-200 truncate">Dịch Ngôn Ngữ Thông Minh</h2>
-                    <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold whitespace-nowrap">0-Token · 30+ Ngôn Ngữ · Sát Ngữ Cảnh</span>
+                    <span class="hidden md:inline-block px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold whitespace-nowrap">0-Token · 30+ Ngôn Ngữ · Sát Ngữ Cảnh</span>
                   </div>
-                  <div class="text-[10.5px] text-zinc-400 truncate hidden sm:block">Dịch tức thì kiểu Google Dịch (0 API Key) · Dịch Nâng Cao Ngữ Cảnh (Prompt Thủ Công &amp; API 1 Chạm)</div>
+                  <div class="text-[10.5px] text-zinc-400 truncate hidden lg:block">Dịch tức thì kiểu Google Dịch (0 API Key) · Dịch Nâng Cao Ngữ Cảnh (Prompt Thủ Công &amp; API 1 Chạm)</div>
                 </div>
               </div>
               <button type="button" id="btn-mod53-close-studio" data-at-id="mod53-studio-close" data-at-expect="closes:#modal-mod53-smart-translator" aria-label="Đóng trình dịch ngôn ngữ" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
             </div>
 
-            <!-- Thanh chọn 3 Chế độ dịch -->
-            <div id="mod53-mode-bar" class="relative z-20 px-3 sm:px-5 py-2 border-b border-zinc-800 bg-zinc-900/95 grid grid-cols-1 sm:grid-cols-3 gap-1.5 shrink-0">
-              <button type="button" data-tr-mode="instant" data-at-id="mod53-mode-instant" class="mod53-mode-btn px-3 py-2 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer transition text-center">
+            <!-- Thanh chọn 3 Chế độ dịch (Mobile vuốt ngang gọn nhẹ, Desktop 3 cột) -->
+            <div id="mod53-mode-bar" class="noir-m-scroll-x relative z-20 px-3 sm:px-5 py-2 border-b border-zinc-800 bg-zinc-900/95 flex sm:grid sm:grid-cols-3 gap-1.5 overflow-x-auto flex-nowrap shrink-0">
+              <button type="button" data-tr-mode="instant" data-at-id="mod53-mode-instant" class="mod53-mode-btn shrink-0 whitespace-nowrap sm:whitespace-normal px-3 py-2 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition text-center">
                 🌐 Dịch Nhanh 0-Token (Kiểu Google Dịch)
               </button>
-              <button type="button" data-tr-mode="manual_ai" data-at-id="mod53-mode-manual" class="mod53-mode-btn px-3 py-2 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer transition text-center">
+              <button type="button" data-tr-mode="manual_ai" data-at-id="mod53-mode-manual" class="mod53-mode-btn shrink-0 whitespace-nowrap sm:whitespace-normal px-3 py-2 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition text-center">
                 ✨ Dịch Nâng Cao · Prompt Thủ Công (Khuyên dùng)
               </button>
-              <button type="button" data-tr-mode="auto_api" data-at-id="mod53-mode-auto" class="mod53-mode-btn px-3 py-2 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer transition text-center">
+              <button type="button" data-tr-mode="auto_api" data-at-id="mod53-mode-auto" class="mod53-mode-btn shrink-0 whitespace-nowrap sm:whitespace-normal px-3 py-2 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition text-center">
                 ⚡ Dịch Nâng Cao Tự Động (Liên Kết Key API)
               </button>
             </div>
 
-            <!-- Thân nội dung -->
-            <div id="mod53-studio-body" class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 bg-zinc-950"></div>
+            <!-- Thân nội dung cuộn dọc mượt -->
+            <div id="mod53-studio-body" class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 bg-zinc-950" style="-webkit-overflow-scrolling:touch;"></div>
           </div>
         `;
         document.body.appendChild(modal);

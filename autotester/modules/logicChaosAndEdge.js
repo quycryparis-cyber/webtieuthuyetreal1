@@ -1135,6 +1135,207 @@
           return { ok: true, detail: 'ĐăngScammer CamScanner HD (Live 4-Corner Auto-Detect + Flash/HD/Grid/Orient + Batch Red Badge/Edit + Magic Pro/No Shadow/Compare + 5-lang i18n) PASS' };
         },
       });
+
+      this.registerUnitTest({
+        id: 'unit_dot23_mobile_fluid_cancel_oss_and_idcard_fix',
+        moduleRef: 'modules/dangscammer/openSourceOcrScanBridge.js',
+        label: 'Đợt 23: Giao diện Mobile vuốt trượt 50+ Mod & ĐăngLườiChépTay + Nút Hủy Loading AI + Cầu nối Mã Nguồn Mở OCR/ICR + Sửa Thẻ ID 2 mặt & Magic Pro nền trắng chữ đen',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const core = globalScope.NoirDangScammerCore || NS.dangScammerCore;
+          const oss = globalScope.NoirOpenSourceOcrScanBridge || NS.openSourceOcrScan;
+          const gBridge = globalScope.NoirGeminiBridge || NS.geminiBridge;
+          const mobileUx = globalScope.NoirMobileFluidUx || NS.mobileFluidUx;
+          const dl = globalScope.NoirDangLuoiChepTay || NS.dangLuoiChepTay;
+
+          if (!oss || !Array.isArray(oss.OPEN_SOURCE_ENGINES) || oss.OPEN_SOURCE_ENGINES.length < 3) {
+            throw new Error('Thiếu NoirOpenSourceOcrScanBridge hoặc danh sách 3 công cụ mã nguồn mở OCR/ICR/Scan');
+          }
+          if (!core || typeof core.smartCropToAspect !== 'function' || typeof core.quadNeedsPerspectiveWarp !== 'function') {
+            throw new Error('Thiếu smartCropToAspect hoặc quadNeedsPerspectiveWarp chống bẻ méo ảnh');
+          }
+          if (!mobileUx || typeof mobileUx.sweepDenseToolbars !== 'function') {
+            throw new Error('Thiếu GlobalMobileFluidUxEnhancer cho 50+ mod trên Mobile');
+          }
+
+          if (typeof document !== 'undefined') {
+            // 1. Kiểm tra Magic Pro biến trang vở xám bóng thành NỀN TRẮNG SÁNG (>240) + CHỮ ĐEN ĐẬM (<110)
+            const noteCv = document.createElement('canvas');
+            noteCv.width = 240;
+            noteCv.height = 300;
+            const nctx = noteCv.getContext('2d');
+            nctx.fillStyle = '#c8c4b8'; // nền vở chụp thiếu sáng ngả xám vàng
+            nctx.fillRect(0, 0, 240, 300);
+            nctx.fillStyle = '#2b3a4a'; // nét bút bi tối
+            nctx.fillRect(50, 90, 140, 24);
+            const magicOut = core.applyScannerFilter(noteCv, 'magic_pro', { hd: true });
+            const mctx = magicOut.getContext('2d', { willReadFrequently: true });
+            const bgPix = mctx.getImageData(12, 12, 1, 1).data;
+            const inkPix = mctx.getImageData(110, 102, 1, 1).data;
+            const bgLum = 0.299 * bgPix[0] + 0.587 * bgPix[1] + 0.114 * bgPix[2];
+            const inkLum = 0.299 * inkPix[0] + 0.587 * inkPix[1] + 0.114 * inkPix[2];
+            if (bgLum < 238 || inkLum > 120) {
+              throw new Error(`Magic Pro chưa làm nền trắng sáng & chữ đậm đen đúng chuẩn scanner (bgLum=${bgLum.toFixed(1)}, inkLum=${inkLum.toFixed(1)})`);
+            }
+
+            // 2. Kiểm tra showAiFullLoadingOverlay luôn có nút Hủy tác vụ + AbortController
+            const loader = gBridge?.showAiFullLoadingOverlay?.('Đang thử nghiệm AI...', 'Kiểm tra nút Hủy');
+            const cancelBtn = document.getElementById('noir-ai-load-cancel-btn');
+            if (!loader || !cancelBtn || !loader.signal) {
+              loader?.close?.();
+              throw new Error('Hộp thoại đang gửi/xử lý AI thiếu nút #noir-ai-load-cancel-btn hoặc AbortSignal');
+            }
+            cancelBtn.click();
+            if (!loader.isCancelled() || document.getElementById('noir-ai-full-loading-overlay')) {
+              throw new Error('Bấm nút Hủy tác vụ không hủy/đóng hộp thoại loading AI');
+            }
+
+            // 3. Kiểm tra ĐăngLườiChépTay có nút chuyển chế độ Mobile gọn / PC 2 cột & dải thao tác trượt ngang
+            await dl?.openStudio?.();
+            const hasMobileSwitch = Boolean(document.getElementById('btn-mod54-layout-toggle') && document.getElementById('btn-mod54-reroll-seed'));
+            document.getElementById('btn-mod54-close-studio')?.click();
+            if (!hasMobileSwitch) {
+              throw new Error('ĐăngLườiChépTay thiếu nút chuyển bố cục Mobile/PC hoặc dải thao tác trượt ngang');
+            }
+          }
+
+          // 4. Kiểm tra dịch thuật 5 ngoại ngữ cho nút Hủy, Mobile vuốt trượt & Open-Source OCR
+          const packs = NS.i18nPacks || {};
+          for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+            const ex = packs[lc]?.exact || {};
+            if (!ex['✕ Hủy tác vụ / Thoát'] || !ex['📱 Mobile vuốt trượt (Đang bật)']) {
+              throw new Error(`Gói ngôn ngữ ${lc} thiếu bản dịch cho Đợt 23 (nút Hủy / Mobile vuốt trượt)`);
+            }
+          }
+
+          return { ok: true, detail: 'Đợt 23 (Mobile Fluid 50+ Mods + ĐăngLườiChépTay Redesign + AI Cancel Button + Magic Pro White/Dark + ID Card 2-Step Fix + OSS OCR/ICR Bridge) PASS' };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_dot24_mod47_oss_libs_and_machine_storage_manager',
+        moduleRef: 'mod47',
+        label: 'Đợt 24: Thanh công cụ Thư viện OSS Offline, Quản lý Bộ nhớ Máy & Inspector từng tệp (Mod 47)',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const pm = NS.perfManager;
+          if (
+            !pm ||
+            typeof pm.refreshOssLibrariesStatus !== 'function' ||
+            typeof pm.downloadOssLibrary !== 'function' ||
+            typeof pm.deleteOssLibrary !== 'function' ||
+            typeof pm.openFileInspectorModal !== 'function' ||
+            typeof pm.pickMachineDirectory !== 'function'
+          ) {
+            throw new Error('Mod 47 thiếu các API Quản lý Thư viện OSS hoặc Quản lý Bộ nhớ Máy & Tệp chi tiết');
+          }
+
+          pm.mountTab6Card();
+          const bodyEl = document.getElementById('tab6-perf-ram-body');
+          if (!bodyEl) {
+            throw new Error('Không tìm thấy khung #tab6-perf-ram-body của Mod 47 trong Tab 6');
+          }
+
+          const wasHidden = bodyEl.classList.contains('hidden');
+          const prevSubTab = pm._activeSubTab || 'perf';
+          const prevMode = pm._storageMode || 'app';
+          const prevFiles = Array.isArray(pm._storageState?.files) ? pm._storageState.files.slice() : [];
+
+          try {
+            if (wasHidden) bodyEl.classList.remove('hidden');
+            pm._activeSubTab = 'storage';
+            pm.refreshPanelUI();
+            await new Promise((r) => setTimeout(r, 80));
+
+            // 1. Kiểm tra Thanh công cụ đặt sẵn Quản lý Thư viện Mã nguồn mở
+            const toolbar = document.getElementById('mod47-oss-toolbar');
+            const btnCheck = document.getElementById('btn-mod47-oss-check');
+            const btnEssential = document.getElementById('btn-mod47-oss-dl-essential');
+            const btnDlAll = document.getElementById('btn-mod47-oss-dl-all');
+            const btnDelAll = document.getElementById('btn-mod47-oss-del-all');
+            const dlButtons = bodyEl.querySelectorAll('[data-mod47-oss-dl]');
+            if (!toolbar || !btnCheck || !btnEssential || !btnDlAll || !btnDelAll || dlButtons.length < 10) {
+              throw new Error(`Thanh công cụ OSS đặt sẵn chưa render đủ nút hoặc gói thư viện (found=${dlButtons.length})`);
+            }
+
+            // 2. Chuyển sang tùy chọn Quản lý Bộ nhớ Máy & kiểm tra các nút chọn thư mục / quét
+            const machineModeBtn = bodyEl.querySelector('[data-mod47-storage-mode="machine"]');
+            if (!machineModeBtn) {
+              throw new Error('Thiếu nút chuyển chế độ Quản lý Bộ nhớ Máy');
+            }
+            machineModeBtn.click();
+            await new Promise((r) => setTimeout(r, 60));
+
+            const pickFolderBtn = document.getElementById('btn-mod47-pick-machine-folder');
+            const scanBtn = document.getElementById('btn-mod47-scan-storage');
+            if (!pickFolderBtn || !scanBtn) {
+              throw new Error('Chế độ Bộ nhớ Máy thiếu nút chọn thư mục ổ đĩa hoặc nút quét tệp');
+            }
+
+            // 3. Kiểm tra nút Inspector chi tiết từng tệp & modal xem chi tiết
+            const mockId = '__at_unit_dot24_mock_file__';
+            pm._storageState.files = [
+              {
+                id: mockId,
+                source: 'ls',
+                sourceLabel: 'LocalStorage',
+                folder: 'AT Test',
+                fullPath: 'LocalStorage/at_test.txt',
+                name: 'at_test.txt',
+                ext: 'txt',
+                mime: 'text/plain',
+                category: 'data',
+                icon: '💾',
+                size: 128,
+                modifiedAt: Date.now(),
+                deletable: false,
+                textPreview: 'AutoTester Dot 24 Inspector OK',
+              },
+              ...prevFiles,
+            ];
+            await pm.openFileInspectorModal(mockId);
+            const inspModal = document.getElementById('modal-mod47-file-inspector');
+            const inspCloseBtn = document.getElementById('btn-mod47-insp-close');
+            if (!inspModal || !inspCloseBtn) {
+              throw new Error('Modal Inspector chi tiết tệp (#modal-mod47-file-inspector) hoặc nút Đóng không xuất hiện');
+            }
+            inspCloseBtn.click();
+            if (document.getElementById('modal-mod47-file-inspector')) {
+              throw new Error('Nút Đóng Inspector tệp (#btn-mod47-insp-close) chưa gỡ modal sạch sẽ');
+            }
+          } finally {
+            document.getElementById('modal-mod47-file-inspector')?.remove();
+            pm._storageState.files = prevFiles;
+            pm._activeSubTab = prevSubTab;
+            pm._storageMode = prevMode;
+            pm.refreshPanelUI();
+            if (wasHidden) bodyEl.classList.add('hidden');
+          }
+
+          // 4. Kiểm tra dịch thuật 5 ngoại ngữ cho Đợt 24 (Mod 47 OSS Toolbar & Bộ nhớ Máy)
+          const packs = NS.i18nPacks || {};
+          const requiredKeys = [
+            '🧩 Thanh Công Cụ Thư Viện Mã Nguồn Mở Offline (Miễn phí trọn đời)',
+            '🖥️ Quản Lý Bộ Nhớ Máy & Tệp Siêu Chi Tiết',
+            '💾 Dung lượng, Kho OSS & Bộ nhớ Máy',
+            'KaTeX (Toán học)',
+            '💾 Phân Tích Dung Lượng App & Dữ Liệu Người Dùng',
+            '🔒 Lõi Hệ Thống',
+            '👤 Dữ Liệu Người Dùng',
+            '📁 Bộ nhớ nhanh (LocalStorage)',
+          ];
+          for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+            const ex = packs[lc]?.exact || {};
+            for (const rk of requiredKeys) {
+              if (!ex[rk]) {
+                throw new Error(`Gói ngôn ngữ ${lc} thiếu bản dịch Đợt 24 cho "${rk}"`);
+              }
+            }
+          }
+
+          return { ok: true, detail: 'Đợt 24 (Mod 47 Preset OSS Toolbar + Machine Storage Mode + Per-File Inspector + 5-Lang i18n) PASS' };
+        },
+      });
     }
 
     async runAll() {

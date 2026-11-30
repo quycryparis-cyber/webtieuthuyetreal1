@@ -6,10 +6,13 @@
  * (Windows / macOS / Linux) ngay cả khi mất kết nối mạng.
  * ============================================================================
  */
-const CACHE_NAME = 'bi-novel-studio-pwa-v166';
+const CACHE_NAME = 'bi-novel-studio-pwa-v168';
+const OSS_LIB_CACHE_NAME = 'noir-oss-libs-v1';
 const OFFLINE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
   'cdnjs.cloudflare.com',
+  'cdn.jsdelivr.net',
+  'docs.opencv.org',
   'fonts.googleapis.com',
   'fonts.gstatic.com',
 ];
@@ -122,6 +125,7 @@ const CORE_ASSETS = [
   './mod50_twenty_min_wisdom_loader.js',
   './mod51_language_learning_loader.js',
   './modules/dangscammer/scannerCoreEngine.js',
+  './modules/dangscammer/openSourceOcrScanBridge.js',
   './mod52_dangscammer_camscanner_studio.js',
   './mod53_smart_translator_studio.js',
   './modules/dangluoicheptay/handwritingEngine.js',
@@ -165,7 +169,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys.map((key) => {
-            if (key !== CACHE_NAME) {
+            if (key !== CACHE_NAME && key !== OSS_LIB_CACHE_NAME) {
               return caches.delete(key);
             }
             return null;
@@ -192,6 +196,27 @@ self.addEventListener('fetch', (event) => {
   const isNavigate = req.mode === 'navigate' || req.destination === 'document';
   const isCodeOrDoc =
     isNavigate || /\.(?:html|js|mjs|json|css)$/i.test(url.pathname) || url.pathname.endsWith('/');
+
+  // Nếu là thư viện CDN mã nguồn mở đã được người dùng chủ động tải về Kho Offline -> phục vụ tức thì!
+  if (!isSameOrigin && OFFLINE_CDN_HOSTS.includes(url.hostname)) {
+    event.respondWith(
+      caches.open(OSS_LIB_CACHE_NAME).then(async (ossCache) => {
+        const hit = await ossCache.match(req, { ignoreSearch: false });
+        if (hit) return hit;
+        try {
+          const netRes = await fetch(req);
+          if (netRes && (netRes.status === 200 || netRes.type === 'opaque')) {
+            caches.open(CACHE_NAME).then((c) => c.put(req, netRes.clone())).catch(() => {});
+          }
+          return netRes;
+        } catch (_eNet) {
+          const coreHit = await caches.match(req, { ignoreSearch: true });
+          return coreHit || Response.error();
+        }
+      })
+    );
+    return;
+  }
 
   // Network-First tuyệt đối cho HTML & toàn bộ file .js/.json/.css để KHÔNG BAO GIỜ lệch phiên bản cache
   const doNetworkFetch = () => {

@@ -210,13 +210,13 @@
       if (!modal) {
         modal = document.createElement('div');
         modal.id = 'modal-mod52-dangscammer-studio';
-        modal.className = 'fixed inset-0 z-[2147483592] bg-zinc-950/92 backdrop-blur-lg flex items-center justify-center p-1 sm:p-3 overflow-hidden text-zinc-100';
+        modal.className = 'fixed inset-0 z-[2147483592] bg-zinc-950/95 backdrop-blur-lg flex items-center justify-center p-0 sm:p-3 overflow-hidden text-zinc-100';
         modal.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;align-items:center;justify-content:center;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
         modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');
         modal.setAttribute('data-at-id', 'mod52-dangscammer-studio');
         modal.innerHTML = `
-          <div class="w-full max-w-[1380px] h-[97dvh] sm:h-[94dvh] mx-auto rounded-2xl border border-emerald-500/45 bg-zinc-950 shadow-2xl flex flex-col overflow-hidden relative">
+          <div class="w-full max-w-[1380px] h-[100dvh] sm:h-[94dvh] mx-auto rounded-none sm:rounded-2xl border-0 sm:border border-emerald-500/45 bg-zinc-950 shadow-2xl flex flex-col overflow-hidden relative">
             <!-- HEADER GHIM CỐ ĐỊNH + NÚT ĐÓNG LUÔN KHẢ KIẾN TRÊN MỌI MÀN HÌNH -->
             <div class="relative z-20 w-full px-3 sm:px-5 py-2.5 border-b border-zinc-800 bg-gradient-to-r from-emerald-950/85 via-zinc-900 to-teal-950/80 flex items-center justify-between gap-2 shrink-0">
               <div class="flex items-center gap-2 min-w-0 flex-1">
@@ -786,7 +786,7 @@
         this.activeDoc = null;
         this.scanPages = [];
         this.activePageIdx = 0;
-        const defaultFilter = toolId === 'whiteboard' ? 'whiteboard' : 'magic_color';
+        const defaultFilter = toolId === 'whiteboard' ? 'whiteboard' : 'magic_pro';
         const forcedAspect = toolId === 'slide_scan' ? 16 / 9 : null;
         this.renderScanEditorWorkspace({ defaultFilter, forcedAspect, isBookSplit: toolId === 'book_split', openCameraImmediately: Boolean(opts.openCameraImmediately) });
       } else if (toolId === 'import_file') {
@@ -825,8 +825,11 @@
     // ------------------------------------------------------------------------
     openLiveCameraModal(onCapturedDataUrl, opts = {}) {
       const facing = opts.facing || 'environment';
-      const initialMode = opts.camMode || this.activeTool?.id || 'scan_doc';
-      const allowBatch = opts.allowBatch !== false;
+      const singleShotDirect = Boolean(opts.singleShotDirect);
+      const onIdCardPairCaptured = typeof opts.onIdCardPairCaptured === 'function' ? opts.onIdCardPairCaptured : null;
+      const customGuideLabel = String(opts.guideLabel || '');
+      const initialMode = opts.camMode || (singleShotDirect ? 'scan_doc' : (this.activeTool?.id || 'scan_doc'));
+      const allowBatch = singleShotDirect ? false : (opts.allowBatch !== false);
       const onFinishBatch = typeof opts.onFinish === 'function' ? opts.onFinish : null;
       const onUndoLast = typeof opts.onUndoLast === 'function' ? opts.onUndoLast : null;
       const onSwitchMode = typeof opts.onSwitchMode === 'function' ? opts.onSwitchMode : null;
@@ -1278,29 +1281,63 @@
 
       // XỬ LÝ MỖI ẢNH CHỤP HOẶC CHỌN TỪ THƯ VIỆN
       const processCapturedUrl = async (rawUrl, trackedQuad) => {
+        // Chế độ chụp 1 tấm trực tiếp (Ảnh thẻ chân dung / Mặt riêng Thẻ ID / OCR): giao thẳng ảnh gốc không bẻ méo!
+        if (singleShotDirect) {
+          if (typeof onCapturedDataUrl === 'function') {
+            await onCapturedDataUrl(rawUrl, () => closeCam(false), {
+              detectedQuad: null,
+              hd: this.camHdEnabled,
+              autoEnhance: false,
+              orientationDeg: this.camOrientationDeg,
+              camMode: activeCamMode,
+              singleShotDirect: true,
+            });
+          }
+          closeCam(false);
+          return;
+        }
+
         // Chế độ Thẻ ID 2 mặt tích hợp ngay trong Camera!
         if (activeCamMode === 'id_card') {
           if (idCardStep === 0) {
             idCardFrontUrl = rawUrl;
             idCardStep = 1;
+            capturedThumbs.push(rawUrl);
+            updateCapturedDockUi();
             renderModeGuide();
-            this.toast('🪪 Đã chụp Mặt Trước! Giờ lật MẶT SAU Thẻ ID rồi bấm chụp tiếp.', 'success', 2600);
+            this.toast('🪪 Đã lưu Bước 1 (Mặt Trước)! Giờ lật MẶT SAU Thẻ ID rồi bấm chụp Bước 2.', 'success', 3000);
             return;
           }
-          // Ghép 2 mặt lên A4 HD và đưa vào kết quả!
-          const fImg = await this.core.loadImageFromUrl(idCardFrontUrl);
-          const bImg = await this.core.loadImageFromUrl(rawUrl);
-          const fCv0 = this.core.imageToCanvas(fImg, 1500);
-          const bCv0 = this.core.imageToCanvas(bImg, 1500);
-          const fWarped = this.core.perspectiveWarpCanvas(fCv0, this.core.detectDocumentQuad(fCv0), { forcedAspect: 1.586, maxDim: 1200 });
-          const bWarped = this.core.perspectiveWarpCanvas(bCv0, this.core.detectDocumentQuad(bCv0), { forcedAspect: 1.586, maxDim: 1200 });
-          const fClean = this.core.applyScannerFilter(fWarped, 'lighten', { hd: this.camHdEnabled });
-          const bClean = this.core.applyScannerFilter(bWarped, 'lighten', { hd: this.camHdEnabled });
-          const a4Sheet = this.core.composeIdCardA4Sheet(fClean, bClean);
-          const a4Url = a4Sheet.toDataURL('image/jpeg', 0.94);
+          const frontRaw = idCardFrontUrl;
+          const backRaw = rawUrl;
           idCardStep = 0;
           idCardFrontUrl = null;
           renderModeGuide();
+
+          // Nếu được gọi từ màn hình Thẻ ID 2 mặt -> trả riêng từng mặt về đúng 2 ô Mặt Trước & Mặt Sau!
+          if (onIdCardPairCaptured) {
+            closeCam(false);
+            await onIdCardPairCaptured(frontRaw, backRaw);
+            return;
+          }
+
+          // Ghép 2 mặt lên A4 HD (dùng smartCropToAspect giữ nguyên tỷ lệ tự nhiên, KHÔNG bẻ méo!)
+          const fImg = await this.core.loadImageFromUrl(frontRaw);
+          const bImg = await this.core.loadImageFromUrl(backRaw);
+          const fCv0 = this.core.imageToCanvas(fImg, 1500);
+          const bCv0 = this.core.imageToCanvas(bImg, 1500);
+          const fDet = this.core.detectDocumentQuad(fCv0, { withConfidence: true });
+          const bDet = this.core.detectDocumentQuad(bCv0, { withConfidence: true });
+          const fCard = fDet?.needsWarp
+            ? this.core.perspectiveWarpCanvas(fCv0, fDet.quad, { forcedAspect: 1.586, maxDim: 1200 })
+            : this.core.smartCropToAspect(fCv0, 1.586, 1200);
+          const bCard = bDet?.needsWarp
+            ? this.core.perspectiveWarpCanvas(bCv0, bDet.quad, { forcedAspect: 1.586, maxDim: 1200 })
+            : this.core.smartCropToAspect(bCv0, 1.586, 1200);
+          const fClean = this.core.applyScannerFilter(fCard, 'lighten', { hd: this.camHdEnabled });
+          const bClean = this.core.applyScannerFilter(bCard, 'lighten', { hd: this.camHdEnabled });
+          const a4Sheet = this.core.composeIdCardA4Sheet(fClean, bClean);
+          const a4Url = a4Sheet.toDataURL('image/jpeg', 0.94);
           const res = await onCapturedDataUrl(a4Url, () => closeCam(false), {
             detectedQuad: [{ x: 0.005, y: 0.005 }, { x: 0.995, y: 0.005 }, { x: 0.995, y: 0.995 }, { x: 0.005, y: 0.995 }],
             hd: this.camHdEnabled,
@@ -1312,7 +1349,7 @@
           });
           capturedThumbs.push(res?.thumbUrl || a4Url);
           updateCapturedDockUi();
-          this.toast('🪪 Đã ghép 2 mặt Thẻ ID lên trang A4 HD!', 'success', 2600);
+          this.toast('🪪 Đã ghép xong 2 mặt Thẻ ID lên trang A4 HD!', 'success', 2600);
           if (!isBatch) closeCam(true);
           return;
         }
@@ -1427,7 +1464,7 @@
     renderScanEditorWorkspace(cfg = {}) {
       const body = document.getElementById('mod52-studio-body');
       if (!body) return;
-      const defaultFilter = cfg.defaultFilter || 'magic_color';
+      const defaultFilter = cfg.defaultFilter || 'magic_pro';
       const forcedAspect = cfg.forcedAspect || null;
       const isBookSplitDefault = Boolean(cfg.isBookSplit);
       const docNameDefault = this.activeDoc?.name || `DangScammer ${this.core.formatDateShort(Date.now()).replace(/\//g, '-')}`;
@@ -1474,13 +1511,28 @@
         const img = await this.core.loadImageFromUrl(dataUrl);
         let origCv = this.core.imageToCanvas(img, maxDim);
         if (orientDeg) origCv = this.core.rotateCanvas90(origCv, orientDeg);
-        const quad = (Array.isArray(captureMeta.detectedQuad) && captureMeta.detectedQuad.length === 4 && !orientDeg)
-          ? captureMeta.detectedQuad.map((p) => ({ ...p }))
-          : this.core.detectDocumentQuad(origCv);
+        const fullQuad = [{ x: 0.005, y: 0.005 }, { x: 0.995, y: 0.005 }, { x: 0.995, y: 0.995 }, { x: 0.005, y: 0.995 }];
+        let quad = fullQuad;
+        let shouldWarp = false;
+        if (!captureMeta.precomposed) {
+          if (Array.isArray(captureMeta.detectedQuad) && captureMeta.detectedQuad.length === 4 && !orientDeg) {
+            const candidate = captureMeta.detectedQuad.map((p) => ({ ...p }));
+            if (this.core.quadNeedsPerspectiveWarp?.(candidate)) {
+              quad = candidate;
+              shouldWarp = true;
+            }
+          } else {
+            const det = this.core.detectDocumentQuad(origCv, { withConfidence: true });
+            if (det?.needsWarp && Array.isArray(det.quad)) {
+              quad = det.quad;
+              shouldWarp = true;
+            }
+          }
+        }
 
-        const warped = captureMeta.precomposed
-          ? origCv
-          : this.core.perspectiveWarpCanvas(origCv, quad, { forcedAspect, maxDim });
+        const warped = shouldWarp
+          ? this.core.perspectiveWarpCanvas(origCv, quad, { forcedAspect, maxDim })
+          : origCv;
 
         let createdPage = null;
         if (isBook) {
@@ -1778,16 +1830,16 @@
                 <span class="text-xl">${this.activeTool?.icon || '📄'}</span>
                 <input id="ds-doc-name-inp" type="text" value="${escHtml(docNameDefault)}" class="flex-1 px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs sm:text-sm font-bold text-zinc-100" />
               </div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" id="btn-ds-add-cam" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">📷 Chụp thêm</button>
-                <label class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">
+              <div class="noir-m-scroll-x flex items-center gap-1.5 overflow-x-auto flex-nowrap sm:flex-wrap w-full sm:w-auto pb-1 sm:pb-0">
+                <button type="button" id="btn-ds-add-cam" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">📷 Chụp thêm</button>
+                <label class="shrink-0 whitespace-nowrap inline-flex items-center px-3 py-1.5 min-h-[34px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">
                   🖼️ Chọn ảnh
                   <input id="inp-ds-pick-imgs" type="file" accept="image/*" multiple class="hidden" />
                 </label>
                 ${this.scanPages.length ? `
-                  <button type="button" id="btn-ds-save-vault" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold cursor-pointer">💾 Lưu Kho</button>
-                  <button type="button" id="btn-ds-export-pdf" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">⬇️ Xuất PDF</button>
-                  <button type="button" id="btn-ds-export-long" class="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer">📜 Ảnh dài</button>
+                  <button type="button" id="btn-ds-save-vault" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold cursor-pointer">💾 Lưu Kho</button>
+                  <button type="button" id="btn-ds-export-pdf" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">⬇️ Xuất PDF</button>
+                  <button type="button" id="btn-ds-export-long" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer">📜 Ảnh dài</button>
                 ` : ''}
               </div>
             </div>
@@ -2274,12 +2326,13 @@
     }
 
     // ------------------------------------------------------------------------
-    // THẺ ID 2 MẶT -> GHÉP CÂN ĐỐI LÊN 1 TRANG A4
+    // THẺ ID 2 MẶT -> CHỤP ĐỘC LẬP MẶT TRƯỚC → MẶT SAU & GHÉP CÂN ĐỐI LÊN 1 TRANG A4
     // ------------------------------------------------------------------------
     renderIdCardWorkspace(body) {
       let frontCv = null;
       let backCv = null;
       let wmText = '';
+      let autoDeskewCard = false; // Mặc định giữ nguyên tỷ lệ chuẩn, không bẻ méo thẻ!
       let sheetCv = null;
 
       const render = () => {
@@ -2288,41 +2341,56 @@
         }
         body.innerHTML = `
           <div class="max-w-4xl mx-auto space-y-4">
+            <!-- Nút chụp liền 2 bước tự động: Bước 1 Mặt Trước → Tự chuyển Bước 2 Mặt Sau -->
+            <div class="rounded-2xl border border-emerald-500/45 bg-gradient-to-r from-emerald-950/60 via-zinc-900 to-sky-950/60 p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+              <div class="text-xs text-zinc-200 leading-relaxed flex-1 min-w-[200px]">
+                <div class="font-bold text-emerald-300">🪪 Quy trình chuẩn 2 bước: Mặt Trước → tự chuyển sang Mặt Sau</div>
+                <div class="text-[11px] text-zinc-400">Mỗi ảnh vào đúng ô riêng biệt, giữ nguyên tỷ lệ ISO ID-1 không bị bẻ méo!</div>
+              </div>
+              <button type="button" id="btn-id-auto-2step-cam" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer shadow whitespace-nowrap">📷 Chụp tự động 2 mặt (Trước → Sau)</button>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="rounded-2xl border border-emerald-500/40 bg-zinc-900 p-3.5 space-y-2 text-center">
-                <div class="text-xs font-bold text-emerald-300">🪪 Bước 1: Mặt Trước Thẻ ID (CCCD / Bằng lái)</div>
-                <div class="h-36 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center overflow-hidden">
-                  ${frontCv ? `<img src="${frontCv.toDataURL('image/jpeg', 0.85)}" class="max-h-full object-contain" />` : '<span class="text-xs text-zinc-500">Chưa có ảnh mặt trước</span>'}
+              <div class="rounded-2xl border ${frontCv ? 'border-emerald-400' : 'border-emerald-500/40'} bg-zinc-900 p-3.5 space-y-2 text-center">
+                <div class="text-xs font-bold text-emerald-300">🪪 Bước 1: Mặt Trước Thẻ ID ${frontCv ? '✅' : '(Chưa chụp)'}</div>
+                <div class="h-40 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center overflow-hidden p-1">
+                  ${frontCv ? `<img src="${frontCv.toDataURL('image/jpeg', 0.9)}" class="max-h-full max-w-full object-contain rounded" />` : '<span class="text-xs text-zinc-500">Chưa có ảnh mặt trước</span>'}
                 </div>
                 <div class="flex justify-center gap-2">
-                  <button type="button" id="btn-id-front-cam" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">📷 Chụp</button>
-                  <label class="px-3 py-1.5 rounded-xl bg-zinc-800 text-zinc-200 text-xs font-bold cursor-pointer">🖼️ Chọn ảnh<input id="inp-id-front" type="file" accept="image/*" class="hidden" /></label>
+                  <button type="button" id="btn-id-front-cam" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">📷 Chụp Mặt Trước</button>
+                  <label class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer">🖼️ Chọn ảnh<input id="inp-id-front" type="file" accept="image/*" class="hidden" /></label>
                 </div>
               </div>
-              <div class="rounded-2xl border border-sky-500/40 bg-zinc-900 p-3.5 space-y-2 text-center">
-                <div class="text-xs font-bold text-sky-300">🪪 Bước 2: Mặt Sau Thẻ ID</div>
-                <div class="h-36 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center overflow-hidden">
-                  ${backCv ? `<img src="${backCv.toDataURL('image/jpeg', 0.85)}" class="max-h-full object-contain" />` : '<span class="text-xs text-zinc-500">Chưa có ảnh mặt sau</span>'}
+              <div class="rounded-2xl border ${backCv ? 'border-sky-400' : 'border-sky-500/40'} bg-zinc-900 p-3.5 space-y-2 text-center">
+                <div class="text-xs font-bold text-sky-300">🪪 Bước 2: Mặt Sau Thẻ ID ${backCv ? '✅' : '(Chưa chụp)'}</div>
+                <div class="h-40 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center overflow-hidden p-1">
+                  ${backCv ? `<img src="${backCv.toDataURL('image/jpeg', 0.9)}" class="max-h-full max-w-full object-contain rounded" />` : '<span class="text-xs text-zinc-500">Chưa có ảnh mặt sau</span>'}
                 </div>
                 <div class="flex justify-center gap-2">
-                  <button type="button" id="btn-id-back-cam" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">📷 Chụp</button>
-                  <label class="px-3 py-1.5 rounded-xl bg-zinc-800 text-zinc-200 text-xs font-bold cursor-pointer">🖼️ Chọn ảnh<input id="inp-id-back" type="file" accept="image/*" class="hidden" /></label>
+                  <button type="button" id="btn-id-back-cam" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">📷 Chụp Mặt Sau</button>
+                  <label class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer">🖼️ Chọn ảnh<input id="inp-id-back" type="file" accept="image/*" class="hidden" /></label>
                 </div>
               </div>
             </div>
 
-            <div class="rounded-2xl border border-zinc-800 bg-zinc-900 p-3.5 flex flex-wrap items-center gap-2 text-xs">
-              <label class="flex-1 min-w-[200px] space-y-1">
-                <span class="font-bold text-amber-300">🛡️ Chữ mờ chống lạm dụng (tùy chọn):</span>
-                <input id="inp-id-wm" type="text" value="${escHtml(wmText)}" placeholder="VD: CHỈ DÙNG ĐỂ ĐỐI CHIẾU HỒ SƠ" class="w-full px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100" />
+            <div class="rounded-2xl border border-zinc-800 bg-zinc-900 p-3.5 space-y-2.5 text-xs">
+              <label class="inline-flex items-center gap-2 cursor-pointer text-zinc-300">
+                <input id="chk-id-deskew" type="checkbox" ${autoDeskewCard ? 'checked' : ''} class="accent-emerald-400" />
+                <span>✂️ Tự bẻ phẳng khi thẻ bị chụp nghiêng mạnh (mặc định tắt để giữ 100% đúng tỷ lệ mặt thẻ)</span>
               </label>
-              <button type="button" id="btn-id-apply-wm" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer self-end">Áp chữ mờ</button>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="flex-1 min-w-[200px] space-y-1">
+                  <span class="font-bold text-amber-300">🛡️ Chữ mờ chống lạm dụng (tùy chọn):</span>
+                  <input id="inp-id-wm" type="text" value="${escHtml(wmText)}" placeholder="VD: CHỈ DÙNG ĐỂ ĐỐI CHIẾU HỒ SƠ" class="w-full px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100" />
+                </label>
+                <button type="button" id="btn-id-apply-wm" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer self-end">Áp chữ mờ</button>
+              </div>
             </div>
 
             ${sheetCv ? `
               <div class="rounded-2xl border border-emerald-500/45 bg-zinc-900 p-4 space-y-3 text-center">
-                <div class="text-xs font-bold text-emerald-300">✅ Bản ghép chuẩn khổ giấy A4 (tỷ lệ ISO ID-1)</div>
-                <img src="${sheetCv.toDataURL('image/jpeg', 0.86)}" class="max-h-[46dvh] mx-auto rounded-xl border border-zinc-700 shadow-2xl" />
+                <div class="text-xs font-bold text-emerald-300">✅ Bản ghép chuẩn khổ giấy A4 (Mặt Trước trên · Mặt Sau dưới · ISO ID-1)</div>
+                <img src="${sheetCv.toDataURL('image/jpeg', 0.9)}" class="max-h-[48dvh] mx-auto rounded-xl border border-zinc-700 shadow-2xl" />
                 <div class="flex flex-wrap justify-center gap-2">
                   <button type="button" id="btn-id-save-pdf" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">⬇️ Lưu Kho &amp; Tải PDF A4</button>
                   <button type="button" id="btn-id-dl-png" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">🖼️ Tải ảnh PNG</button>
@@ -2332,20 +2400,65 @@
           </div>
         `;
 
-        const loadSide = async (url, isFront) => {
+        const processCardSide = async (url) => {
           const img = await this.core.loadImageFromUrl(url);
-          const cv = this.core.imageToCanvas(img, 1400);
-          const q = this.core.detectDocumentQuad(cv);
-          const warped = this.core.perspectiveWarpCanvas(cv, q, { forcedAspect: 1.586, maxDim: 1100 });
-          const clean = this.core.applyScannerFilter(warped, 'lighten');
-          if (isFront) frontCv = clean; else backCv = clean;
-          render();
+          const cv = this.core.imageToCanvas(img, 1500);
+          let cropped;
+          if (autoDeskewCard) {
+            const det = this.core.detectDocumentQuad(cv, { withConfidence: true });
+            cropped = det?.needsWarp
+              ? this.core.perspectiveWarpCanvas(cv, det.quad, { forcedAspect: 1.586, maxDim: 1200 })
+              : this.core.smartCropToAspect(cv, 1.586, 1200);
+          } else {
+            cropped = this.core.smartCropToAspect(cv, 1.586, 1200);
+          }
+          return this.core.applyScannerFilter(cropped, 'lighten', { hd: true });
         };
 
-        body.querySelector('#btn-id-front-cam')?.addEventListener('click', () => this.openLiveCameraModal((u, close) => { close(); loadSide(u, true); }, { title: '🪪 Chụp Mặt Trước Thẻ ID' }));
-        body.querySelector('#btn-id-back-cam')?.addEventListener('click', () => this.openLiveCameraModal((u, close) => { close(); loadSide(u, false); }, { title: '🪪 Chụp Mặt Sau Thẻ ID' }));
-        body.querySelector('#inp-id-front')?.addEventListener('change', async (ev) => { if (ev.target.files?.[0]) loadSide(await this.core.fileToDataUrl(ev.target.files[0]), true); });
-        body.querySelector('#inp-id-back')?.addEventListener('change', async (ev) => { if (ev.target.files?.[0]) loadSide(await this.core.fileToDataUrl(ev.target.files[0]), false); });
+        const loadSide = async (url, isFront, autoAdvanceToBack = false) => {
+          const clean = await processCardSide(url);
+          if (isFront) frontCv = clean; else backCv = clean;
+          render();
+          if (isFront && !backCv && autoAdvanceToBack) {
+            this.toast('🪪 Đã xong Mặt Trước! Tự động chuyển sang Bước 2: Chụp MẶT SAU Thẻ ID...', 'success', 2600);
+            setTimeout(() => {
+              this.openLiveCameraModal(
+                async (u2) => { await loadSide(u2, false, false); },
+                { singleShotDirect: true, title: '🪪 Bước 2: Chụp Mặt Sau Thẻ ID' }
+              );
+            }, 350);
+          }
+        };
+
+        body.querySelector('#chk-id-deskew')?.addEventListener('change', (ev) => {
+          autoDeskewCard = Boolean(ev.target.checked);
+        });
+        body.querySelector('#btn-id-auto-2step-cam')?.addEventListener('click', () => {
+          this.openLiveCameraModal(() => {}, {
+            camMode: 'id_card',
+            allowBatch: false,
+            onIdCardPairCaptured: async (frontRaw, backRaw) => {
+              frontCv = await processCardSide(frontRaw);
+              backCv = await processCardSide(backRaw);
+              render();
+              this.toast('✅ Đã ghép đủ 2 mặt (Mặt Trước & Mặt Sau) lên khổ A4 chuẩn!', 'success', 3200);
+            },
+          });
+        });
+        body.querySelector('#btn-id-front-cam')?.addEventListener('click', () => {
+          this.openLiveCameraModal(
+            async (u) => { await loadSide(u, true, true); },
+            { singleShotDirect: true, title: '🪪 Bước 1: Chụp Mặt Trước Thẻ ID' }
+          );
+        });
+        body.querySelector('#btn-id-back-cam')?.addEventListener('click', () => {
+          this.openLiveCameraModal(
+            async (u) => { await loadSide(u, false, false); },
+            { singleShotDirect: true, title: '🪪 Bước 2: Chụp Mặt Sau Thẻ ID' }
+          );
+        });
+        body.querySelector('#inp-id-front')?.addEventListener('change', async (ev) => { if (ev.target.files?.[0]) loadSide(await this.core.fileToDataUrl(ev.target.files[0]), true, false); });
+        body.querySelector('#inp-id-back')?.addEventListener('change', async (ev) => { if (ev.target.files?.[0]) loadSide(await this.core.fileToDataUrl(ev.target.files[0]), false, false); });
         body.querySelector('#btn-id-apply-wm')?.addEventListener('click', () => {
           wmText = body.querySelector('#inp-id-wm')?.value || '';
           render();
@@ -2437,7 +2550,7 @@
           srcCv = this.core.imageToCanvas(await this.core.loadImageFromUrl(u), 1200);
           render();
         };
-        body.querySelector('#btn-idp-cam')?.addEventListener('click', () => this.openLiveCameraModal((u, close) => { close(); loadPortrait(u); }, { facing: 'user', title: '👤 Chụp Ảnh Thẻ' }));
+        body.querySelector('#btn-idp-cam')?.addEventListener('click', () => this.openLiveCameraModal((u, close) => { close(); loadPortrait(u); }, { facing: 'user', singleShotDirect: true, title: '👤 Chụp Ảnh Thẻ' }));
         body.querySelector('#inp-idp-file')?.addEventListener('change', async (ev) => { if (ev.target.files?.[0]) loadPortrait(await this.core.fileToDataUrl(ev.target.files[0])); });
         body.querySelectorAll('[data-idp-sz]').forEach((b) => b.addEventListener('click', () => { sizeId = b.getAttribute('data-idp-sz'); render(); }));
         body.querySelectorAll('[data-idp-bg]').forEach((b) => b.addEventListener('click', () => {
@@ -2593,9 +2706,27 @@
                 <label class="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">🖼️ Chọn ảnh<input id="inp-ofs-file" type="file" accept="image/*" class="hidden" /></label>
               </div>
               <!-- TÁCH RIÊNG 3 NÚT: CODE THUẦN · AI SIÊU TỐC · AI THỦ CÔNG -->
-              <div class="pt-2 border-t border-zinc-800 space-y-2">
-                ${!isSolver ? '<button type="button" id="btn-ofs-code-ocr" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">🚀 Chạy OCR thuần Code trên máy (0-Token · Offline)</button>' : ''}
-                <button type="button" id="btn-ofs-ai-fast" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white text-xs font-bold cursor-pointer">⚡ AI Siêu Tốc (${isSolver ? 'Giải bài ngay' : isFormula ? 'Đọc LaTeX chuẩn' : 'OCR siêu nét'} · Gemini API)</button>
+              <div class="pt-2 border-t border-zinc-800 space-y-2 text-left">
+                ${!isSolver ? `
+                  <div class="p-2.5 rounded-xl bg-zinc-950 border border-emerald-500/35 space-y-2 text-xs">
+                    <div class="font-bold text-emerald-300">🧩 Công cụ Mã Nguồn Mở Offline (OCR / ICR):</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                      <select id="sel-ofs-oss-engine" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-100 font-bold">
+                        <option value="tesseract_hd">🔤 Tesseract.js v5 + Tiền xử lý HD (Offline trình duyệt)</option>
+                        <option value="paddle_vietocr_local">🧠 PaddleOCR + VietOCR Bridge (ICR Tiếng Việt PC)</option>
+                      </select>
+                      <select id="sel-ofs-oss-lang" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-100 font-bold">
+                        <option value="vie+eng">🇻🇳 Tiếng Việt + Anh (vie+eng)</option>
+                        <option value="eng">🇬🇧 Tiếng Anh (eng)</option>
+                        <option value="chi_sim+eng">🇨🇳 Trung giản thể (chi_sim)</option>
+                        <option value="jpn+eng">🇯🇵 Tiếng Nhật (jpn)</option>
+                        <option value="kor+eng">🇰🇷 Tiếng Hàn (kor)</option>
+                      </select>
+                    </div>
+                    <button type="button" id="btn-ofs-code-ocr" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">🚀 Chạy OCR Mã Nguồn Mở (0-Token · Offline)</button>
+                  </div>
+                ` : ''}
+                <button type="button" id="btn-ofs-ai-fast" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white text-xs font-bold cursor-pointer">⚡ AI Siêu Tốc (${isSolver ? 'Giải bài ngay' : isFormula ? 'Đọc LaTeX chuẩn' : 'OCR/ICR siêu nét'} · Gemini API)</button>
                 <button type="button" id="btn-ofs-ai-manual" class="w-full py-2 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-xs font-bold cursor-pointer">📋 AI Thủ Công (0-Token · Copy Prompt + Gửi ảnh lên Gemini → Dán kết quả)</button>
               </div>
             </div>
@@ -2614,7 +2745,7 @@
         `;
 
         const setImg = (u) => { imgUrl = u; render(); };
-        body.querySelector('#btn-ofs-cam')?.addEventListener('click', () => this.openLiveCameraModal((u, close) => { close(); setImg(u); }, { title: titleMap[toolId] }));
+        body.querySelector('#btn-ofs-cam')?.addEventListener('click', () => this.openLiveCameraModal((u, close) => { close(); setImg(u); }, { singleShotDirect: true, title: titleMap[toolId] }));
         body.querySelector('#inp-ofs-file')?.addEventListener('change', async (ev) => { if (ev.target.files?.[0]) setImg(await this.core.fileToDataUrl(ev.target.files[0])); });
 
         // Render KaTeX nếu có $$...$$
@@ -2631,14 +2762,47 @@
 
         body.querySelector('#btn-ofs-code-ocr')?.addEventListener('click', async () => {
           if (!imgUrl) return this.toast('⚠️ Hãy chụp hoặc chọn ảnh trước!', 'warning');
-          this.toast('⏳ Đang chạy Tesseract OCR thuần trên CPU máy bạn...', 'info', 3500);
+          const oss = global.NoirOpenSourceOcrScanBridge || NS.openSourceOcrScan;
+          const gBridge = global.NoirGeminiBridge || NS.geminiBridge;
+          const engineId = body.querySelector('#sel-ofs-oss-engine')?.value || 'tesseract_hd';
+          const lang = body.querySelector('#sel-ofs-oss-lang')?.value || 'vie+eng';
+          const loader = gBridge?.showAiFullLoadingOverlay?.(
+            engineId === 'paddle_vietocr_local' ? '🧠 PaddleOCR + VietOCR Bridge (Offline)' : '🔤 Tesseract.js v5 HD (Mã Nguồn Mở Offline)',
+            'Đang tiền xử lý nền trắng chữ đen & trích xuất văn bản...'
+          );
           try {
-            const Tesseract = await this.core.ensureTesseractLocal();
-            const res = await Tesseract.recognize(imgUrl, 'vie+eng');
-            resultText = String(res?.data?.text || '').trim();
+            let outRes;
+            if (engineId === 'paddle_vietocr_local' && oss?.runLocalPaddleVietOcr) {
+              const ping = await oss.pingLocalPaddleVietOcr();
+              if (!ping.ok) {
+                loader?.close?.();
+                this.toast('⚠️ Chưa bật máy chủ PaddleOCR/VietOCR cục bộ (chạy: python scripts/local_vietocr_paddle_server.py) — đang tự động chuyển sang Tesseract.js v5 HD!', 'warning', 4500);
+                outRes = await oss.runTesseractHdOcr(imgUrl, { lang, signal: loader?.signal });
+              } else {
+                outRes = await oss.runLocalPaddleVietOcr(imgUrl, {
+                  signal: loader?.signal,
+                  onProgress: (p, msg) => loader?.update?.(msg, p),
+                });
+              }
+            } else if (oss?.runTesseractHdOcr) {
+              outRes = await oss.runTesseractHdOcr(imgUrl, {
+                lang,
+                signal: loader?.signal,
+                onProgress: (p, msg) => loader?.update?.(msg, p),
+              });
+            } else {
+              const Tesseract = await this.core.ensureTesseractLocal();
+              const res = await Tesseract.recognize(imgUrl, lang);
+              outRes = { text: String(res?.data?.text || '').trim(), engine: 'Tesseract.js v5' };
+            }
+            if (loader?.isCancelled?.()) return;
+            resultText = String(outRes?.text || '').trim();
+            loader?.close?.();
             render();
-            this.toast('✅ Đã trích xuất chữ xong 100% Offline!', 'success', 2800);
+            this.toast(`✅ Đã trích xuất xong bằng ${outRes?.engine || 'OCR Offline'}!`, 'success', 3000);
           } catch (err) {
+            if (loader?.isCancelled?.() || err?.code === 'USER_CANCELLED' || err?.name === 'AbortError') return;
+            loader?.close?.();
             this.toast(`❌ Lỗi OCR: ${err?.message || err}`, 'error', 3600);
           }
         });
@@ -2659,13 +2823,16 @@
               taskType: 'doc_multimodal',
               temperature: 0.15,
               maxOutputTokens: 8192,
+              signal: loader?.signal,
             });
+            if (loader?.isCancelled?.()) return;
             const parsed = gBridge.parseStructuredOcrIcrReply?.(out, 'ocr');
             resultText = String(parsed?.isStructuredJson ? parsed.fullText : out).trim();
             loader?.close?.();
             render();
             this.toast('✅ Gemini AI đã hoàn tất phân tích!', 'success', 3000);
           } catch (err) {
+            if (loader?.isCancelled?.() || err?.name === 'AbortError') return;
             loader?.showError?.('⚠️ Lỗi gọi Gemini API', String(err?.message || err), {
               manualFallback: {
                 taskTitle: `${titleMap[toolId]} — AI Thủ công (0-Token)`,

@@ -1362,10 +1362,24 @@
     throw lastErr || new Error('GEMINI_GROUNDING_FAILED');
   }
 
-  function showAiFullLoadingOverlay(initialTitle = 'AI đang xử lý tài liệu...', initialSub = 'Đang kết hợp thuật toán chuẩn hóa và Gemini AI') {
+  function showAiFullLoadingOverlay(initialTitle = 'AI đang xử lý tài liệu...', initialSub = 'Đang kết hợp thuật toán chuẩn hóa và Gemini AI', opts = {}) {
     const doc = global.document;
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    let cancelled = false;
+    const cancelListeners = [];
+    if (typeof opts?.onCancel === 'function') cancelListeners.push(opts.onCancel);
+
     if (!doc) {
-      return { update() {}, close() {} };
+      return {
+        signal: controller?.signal,
+        isCancelled: () => cancelled,
+        onCancel(cb) { if (typeof cb === 'function') cancelListeners.push(cb); },
+        update() {},
+        setSub() {},
+        addLog() {},
+        showError() {},
+        close() {},
+      };
     }
     const existing = doc.getElementById('noir-ai-full-loading-overlay');
     if (existing) existing.remove();
@@ -1384,6 +1398,8 @@
 
     const overlay = doc.createElement('div');
     overlay.id = 'noir-ai-full-loading-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
     overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483635;background:rgba(7,11,20,0.92);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Be Vietnam Pro",system-ui,-apple-system,sans-serif;';
     overlay.innerHTML = `
       <div style="max-width:520px;width:100%;background:linear-gradient(145deg,#0f172a,#111827);border:1.5px solid rgba(52,211,153,0.45);border-radius:22px;padding:24px 22px;text-align:center;color:#f8fafc;box-shadow:0 24px 60px rgba(0,0,0,0.65);">
@@ -1393,8 +1409,11 @@
         <div style="width:100%;height:8px;border-radius:999px;background:rgba(148,163,184,0.2);overflow:hidden;margin-bottom:6px;">
           <div id="noir-ai-load-bar" style="width:14%;height:100%;background:linear-gradient(90deg,#10b981,#38bdf8);transition:width 0.35s ease;"></div>
         </div>
-        <div id="noir-ai-load-pct" style="font-size:12px;font-weight:700;color:#38bdf8;margin-bottom:10px;">14%</div>
+        <div id="noir-ai-load-pct" style="font-size:12px;font-weight:700;color:#38bdf8;margin-bottom:12px;">14%</div>
         <div id="noir-ai-load-log" style="display:none;text-align:left;max-height:155px;overflow-y:auto;background:rgba(2,6,23,0.75);border:1px solid rgba(148,163,184,0.22);border-radius:12px;padding:9px 11px;font-size:11.5px;line-height:1.55;color:#e2e8f0;margin-bottom:10px;"></div>
+        <div id="noir-ai-load-cancel-wrap" style="display:flex;justify-content:center;margin-top:4px;">
+          <button type="button" id="noir-ai-load-cancel-btn" style="padding:9px 18px;min-height:38px;border-radius:12px;border:1px solid rgba(244,63,94,0.65);background:rgba(159,18,57,0.72);color:#ffe4e6;font-size:12.5px;font-weight:700;cursor:pointer;">✕ Hủy tác vụ / Thoát</button>
+        </div>
         <div id="noir-ai-load-actions" style="display:none;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;"></div>
       </div>
     `;
@@ -1405,12 +1424,36 @@
     const barEl = overlay.querySelector('#noir-ai-load-bar');
     const pctEl = overlay.querySelector('#noir-ai-load-pct');
     const logEl = overlay.querySelector('#noir-ai-load-log');
+    const cancelWrap = overlay.querySelector('#noir-ai-load-cancel-wrap');
+    const cancelBtn = overlay.querySelector('#noir-ai-load-cancel-btn');
     const actEl = overlay.querySelector('#noir-ai-load-actions');
     if (titleEl) titleEl.textContent = String(initialTitle);
     if (subEl) subEl.textContent = String(initialSub);
 
+    const doCancel = () => {
+      if (cancelled) return;
+      cancelled = true;
+      try { controller?.abort(); } catch (_e) {}
+      cancelListeners.forEach((fn) => { try { fn(); } catch (_e) {} });
+      try { overlay.remove(); } catch (_e) {}
+      try { NS.utils?.showToast?.('🛑 Đã hủy tác vụ đang xử lý.', 'info', 2200); } catch (_e) {}
+    };
+    cancelBtn?.addEventListener('click', doCancel);
+    const onEsc = (ev) => {
+      if (ev.key === 'Escape' && doc.body.contains(overlay)) {
+        doc.removeEventListener('keydown', onEsc);
+        doCancel();
+      }
+    };
+    doc.addEventListener('keydown', onEsc);
+
     return {
+      signal: controller?.signal,
+      isCancelled: () => cancelled,
+      onCancel(cb) { if (typeof cb === 'function') cancelListeners.push(cb); },
+      cancel: doCancel,
       update(stepText, pct) {
+        if (cancelled) return;
         if (titleEl && stepText) titleEl.textContent = String(stepText);
         if (typeof pct === 'number' && Number.isFinite(pct)) {
           const clamped = Math.max(5, Math.min(100, Math.round(pct)));
@@ -1419,10 +1462,11 @@
         }
       },
       setSub(subText) {
+        if (cancelled) return;
         if (subEl && subText) subEl.textContent = String(subText);
       },
       addLog(lineText, tone = 'ok') {
-        if (!logEl || !lineText) return;
+        if (cancelled || !logEl || !lineText) return;
         logEl.style.display = 'block';
         const row = doc.createElement('div');
         row.style.color = tone === 'err' ? '#fda4af' : tone === 'info' ? '#7dd3fc' : '#86efac';
@@ -1431,6 +1475,8 @@
         logEl.scrollTop = logEl.scrollHeight;
       },
       showError(errTitle, errDetail, handlers = {}) {
+        if (cancelled) return;
+        if (cancelWrap) cancelWrap.style.display = 'none';
         const is429 = isQuota429Error(errDetail);
         if (spinEl) spinEl.style.display = 'none';
         if (titleEl) {

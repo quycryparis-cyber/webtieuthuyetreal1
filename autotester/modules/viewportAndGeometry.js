@@ -216,20 +216,37 @@
       }
 
       // Check every action/close button inside modal header/controls is strictly unclipped inside [0, vw]
+      const findHorizontalScrollRail = (el) => {
+        let cur = el.parentElement;
+        while (cur && cur !== modal && cur !== doc.body) {
+          const st = win.getComputedStyle(cur);
+          if (/(auto|scroll)/.test(st?.overflowX || '') || cur.classList?.contains('noir-m-auto-rail') || cur.classList?.contains('noir-m-scroll-x') || cur.classList?.contains('overflow-x-auto')) {
+            return cur;
+          }
+          cur = cur.parentElement;
+        }
+        return null;
+      };
+
       for (const btn of buttons) {
-        const br = btn.getBoundingClientRect();
-        const relLeft = br.left - rootLeft;
-        const relRight = br.right - rootLeft;
+        const txt = `${btn.textContent || ''} ${btn.getAttribute('aria-label') || ''} ${btn.id || ''} ${btn.getAttribute('data-at-expect') || ''}`;
+        const isCloseBtn = closeNameRe.test(txt) || /close|dismiss/i.test(btn.id || '');
+        const scrollRail = !isCloseBtn ? findHorizontalScrollRail(btn) : null;
+
+        const targetEl = scrollRail || btn;
+        const tr = targetEl.getBoundingClientRect();
+        const relLeft = tr.left - rootLeft;
+        const relRight = tr.right - rootLeft;
         const clippedByViewport = relRight > vw + 2 || relLeft < -2;
 
-        // Check clipping by any ancestor with overflow-x: hidden/clip
+        // Check clipping by any ancestor with overflow-x: hidden/clip outside the scroll rail itself
         let clippedByAncestor = '';
-        let p = btn.parentElement;
+        let p = targetEl.parentElement;
         while (p && p !== modal.parentElement && p !== doc.body) {
           const pst = win.getComputedStyle(p);
           if (/(hidden|clip)/.test(pst.overflowX)) {
             const pr = p.getBoundingClientRect();
-            if (br.right > pr.right + 2 || br.left < pr.left - 2) {
+            if (tr.right > pr.right + 2 || tr.left < pr.left - 2) {
               clippedByAncestor = selectorOf(p);
               break;
             }
@@ -237,14 +254,16 @@
           p = p.parentElement;
         }
 
-        if (clippedByViewport || clippedByAncestor) {
+        const br = btn.getBoundingClientRect();
+        const squishedInRail = Boolean(scrollRail && (br.height < 22 || br.width < 22));
+        if (clippedByViewport || clippedByAncestor || squishedInRail) {
           issues.push({
             code: 'ERR_MODAL_CONTROL_CLIPPED',
             severity: 'P0',
             pillar: 'visual',
             selector: selectorOf(btn),
             rect: rectObj(br),
-            techDetail: `${label || `${vw}x${vh}`}: Nút "${(btn.textContent || btn.id || '').trim().slice(0, 32)}" (${selectorOf(btn)}) trong ${mSel} bị cắt/vượt mép màn hình (right=${Math.round(relRight)}px / vw=${vw}px${clippedByAncestor ? `, bị cắt bởi ${clippedByAncestor}` : ''}).`,
+            techDetail: `${label || `${vw}x${vh}`}: Nút "${(btn.textContent || btn.id || '').trim().slice(0, 32)}" (${selectorOf(btn)}) trong ${mSel} bị cắt/vượt mép màn hình (right=${Math.round(br.right - rootLeft)}px / vw=${vw}px${clippedByAncestor ? `, bị cắt bởi ${clippedByAncestor}` : ''}).`,
           });
         }
       }
