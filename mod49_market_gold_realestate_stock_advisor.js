@@ -109,6 +109,10 @@
         NS.worldClockStudio.openModal('market');
       }
     },
+
+    openModal() {
+      return this.openFromAnywhere();
+    },
   };
 
   NS.marketAdvisor = facade;

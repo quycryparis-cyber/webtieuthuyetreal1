@@ -1629,39 +1629,193 @@
   }
 
   // --------------------------------------------------------------------------
-  // 10. QUÉT MÃ QR & MÃ VẠCH (HARDWARE BARCODEDETECTOR + JSQR FALLBACK)
+  // 10. QUÉT MÃ QR & MÃ VẠCH 1D/2D (BARCODEDETECTOR + ZXING-JS + JSQR)
   // --------------------------------------------------------------------------
+  const SUPPORTED_BARCODE_FORMATS = Object.freeze([
+    'QR_CODE',
+    'EAN_13',
+    'EAN_8',
+    'CODE_128',
+    'CODE_39',
+    'UPC_A',
+    'UPC_E',
+    'PDF_417',
+    'DATA_MATRIX',
+  ]);
+
   let jsQrLoadPromise = null;
+  let zxingLoadPromise = null;
+  let cropperLoadPromise = null;
+
+  function getOssCluster3Status() {
+    const hub = global.NoirOssHub || NS.ossHub;
+    const item = (id, globCheck) => ({
+      id,
+      installed: Boolean(hub?.isInstalled?.(id)),
+      loaded: Boolean(globCheck()),
+    });
+    return {
+      opencv_js: item('opencv_js', () => Boolean(global.cv && typeof global.cv.Mat === 'function')),
+      jscanify: item('jscanify', () => typeof global.jscanify === 'function'),
+      tesseract_js: item('tesseract_js', () => Boolean(global.Tesseract)),
+      jsqr: item('jsqr', () => typeof global.jsQR === 'function'),
+      zxing_js: item('zxing_js', () => Boolean(global.ZXing)),
+      cropper_js: item('cropper_js', () => typeof global.Cropper === 'function'),
+      pica_js: item('pica_js', () => typeof global.pica === 'function'),
+    };
+  }
+
   function ensureJsQr() {
     if (global.jsQR) return Promise.resolve(global.jsQR);
     if (jsQrLoadPromise) return jsQrLoadPromise;
-    jsQrLoadPromise = new Promise((resolve) => {
-      if (typeof document === 'undefined') return resolve(null);
-      const sc = document.createElement('script');
-      sc.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
-      sc.async = true;
-      sc.onload = () => resolve(global.jsQR || null);
-      sc.onerror = () => resolve(null);
-      document.head.appendChild(sc);
-    });
+    jsQrLoadPromise = (async () => {
+      try {
+        if (NS.ossHub?.ensureLoaded && NS.ossHub.isInstalled?.('jsqr')) {
+          await NS.ossHub.ensureLoaded('jsqr');
+          if (global.jsQR) return global.jsQR;
+        }
+      } catch (_eH) {}
+      if (typeof document === 'undefined') return null;
+      return new Promise((resolve) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
+        sc.async = true;
+        sc.onload = () => resolve(global.jsQR || null);
+        sc.onerror = () => resolve(null);
+        document.head.appendChild(sc);
+      });
+    })();
     return jsQrLoadPromise;
   }
 
-  async function decodeQrOrBarcodeFromCanvas(canvasEl) {
+  function ensureZxingLocal() {
+    if (global.ZXing) return Promise.resolve(global.ZXing);
+    if (zxingLoadPromise) return zxingLoadPromise;
+    zxingLoadPromise = (async () => {
+      try {
+        if (NS.ossHub?.ensureLoaded) {
+          await NS.ossHub.ensureLoaded('zxing_js');
+          if (global.ZXing) return global.ZXing;
+        }
+      } catch (_eH) {}
+      if (typeof document === 'undefined') return null;
+      return new Promise((resolve) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.2/umd/index.min.js';
+        sc.async = true;
+        sc.crossOrigin = 'anonymous';
+        sc.onload = () => resolve(global.ZXing || null);
+        sc.onerror = () => resolve(null);
+        document.head.appendChild(sc);
+      });
+    })();
+    return zxingLoadPromise;
+  }
+
+  function ensureCropperLocal() {
+    if (typeof global.Cropper === 'function') return Promise.resolve(global.Cropper);
+    if (cropperLoadPromise) return cropperLoadPromise;
+    cropperLoadPromise = (async () => {
+      try {
+        if (NS.ossHub?.ensureLoaded) {
+          await NS.ossHub.ensureLoaded('cropper_js');
+          if (typeof global.Cropper === 'function') return global.Cropper;
+        }
+      } catch (_eH) {}
+      return typeof global.Cropper === 'function' ? global.Cropper : null;
+    })();
+    return cropperLoadPromise;
+  }
+
+  async function decodeWithZxingCanvas(canvasEl, ZXing) {
+    if (!ZXing || !canvasEl) return null;
+    try {
+      // Lối 1: HTMLCanvasElementLuminanceSource / RGBLuminanceSource + MultiFormatReader
+      if (ZXing.MultiFormatReader && ZXing.BinaryBitmap && ZXing.HybridBinarizer) {
+        let luminanceSource = null;
+        if (typeof ZXing.HTMLCanvasElementLuminanceSource === 'function') {
+          luminanceSource = new ZXing.HTMLCanvasElementLuminanceSource(canvasEl);
+        } else if (typeof ZXing.RGBLuminanceSource === 'function') {
+          const ctx = canvasEl.getContext('2d', { willReadFrequently: true });
+          const img = ctx.getImageData(0, 0, canvasEl.width, canvasEl.height);
+          const len = img.width * img.height;
+          const lum = new Uint8ClampedArray(len);
+          for (let i = 0, p = 0; i < len; i++, p += 4) {
+            lum[i] = ((img.data[p] * 77 + img.data[p + 1] * 150 + img.data[p + 2] * 29) >> 8) & 0xff;
+          }
+          luminanceSource = new ZXing.RGBLuminanceSource(lum, img.width, img.height);
+        }
+        if (luminanceSource) {
+          const hints = new Map();
+          if (ZXing.DecodeHintType?.TRY_HARDER) hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+          const reader = new ZXing.MultiFormatReader();
+          reader.setHints(hints);
+          const bmp = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(luminanceSource));
+          const res = reader.decode(bmp);
+          if (res && typeof res.getText === 'function' && res.getText()) {
+            const fmtEnum = typeof res.getBarcodeFormat === 'function' ? res.getBarcodeFormat() : null;
+            const fmtName =
+              (ZXing.BarcodeFormat && fmtEnum != null && ZXing.BarcodeFormat[fmtEnum]) ||
+              String(fmtEnum || 'BARCODE');
+            return {
+              value: String(res.getText()),
+              format: String(fmtName).toUpperCase(),
+              engine: 'ZXing-js (QR + 1D Barcode)',
+            };
+          }
+        }
+      }
+      // Lối 2: BrowserMultiFormatReader.decodeFromImageUrl
+      if (typeof ZXing.BrowserMultiFormatReader === 'function') {
+        const reader = new ZXing.BrowserMultiFormatReader();
+        const res = await reader.decodeFromImageUrl(canvasEl.toDataURL('image/png'));
+        if (res && typeof res.getText === 'function' && res.getText()) {
+          const fmtEnum = typeof res.getBarcodeFormat === 'function' ? res.getBarcodeFormat() : null;
+          const fmtName =
+            (ZXing.BarcodeFormat && fmtEnum != null && ZXing.BarcodeFormat[fmtEnum]) ||
+            'BARCODE';
+          return {
+            value: String(res.getText()),
+            format: String(fmtName).toUpperCase(),
+            engine: 'ZXing-js (QR + 1D Barcode)',
+          };
+        }
+      }
+    } catch (_eZx) {}
+    return null;
+  }
+
+  async function decodeQrOrBarcodeFromCanvas(canvasEl, opts = {}) {
     if (!canvasEl || !canvasEl.width || !canvasEl.height) return null;
+    const preferZxing = Boolean(opts.preferZxing || NS.ossHub?.isInstalled?.('zxing_js') || global.ZXing);
+
     // Tầng 1: Native Hardware BarcodeDetector (Chrome Android / Edge / Desktop)
-    if (typeof global.BarcodeDetector === 'function') {
+    if (!opts.forceZxingOnly && typeof global.BarcodeDetector === 'function') {
       try {
         const det = new global.BarcodeDetector({
           formats: ['qr_code', 'ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'data_matrix', 'pdf417'],
         });
         const hits = await det.detect(canvasEl);
         if (Array.isArray(hits) && hits.length && hits[0]?.rawValue) {
-          return { value: hits[0].rawValue, format: hits[0].format || 'qr_code', engine: 'Hardware BarcodeDetector' };
+          return {
+            value: hits[0].rawValue,
+            format: String(hits[0].format || 'qr_code').toUpperCase(),
+            engine: 'Hardware BarcodeDetector',
+          };
         }
       } catch (_eBd) {}
     }
-    // Tầng 2: Pure JS jsQR fallback (hoạt động trên iOS Safari / Firefox / mọi máy!)
+
+    // Tầng 2: ZXing-js (@zxing/library) — giải mã đa chuẩn QR + Barcode 1D (EAN-13, Code128, UPC, PDF417)
+    if (preferZxing || opts.allowZxingLoad) {
+      const ZXing = global.ZXing || (await ensureZxingLocal());
+      if (ZXing) {
+        const zxHit = await decodeWithZxingCanvas(canvasEl, ZXing);
+        if (zxHit) return zxHit;
+      }
+    }
+
+    // Tầng 3: Pure JS jsQR fallback (QR code trên iOS Safari / Firefox / mọi máy)
     const jsQR = await ensureJsQr();
     if (typeof jsQR === 'function') {
       try {
@@ -1669,7 +1823,7 @@
         const img = ctx.getImageData(0, 0, canvasEl.width, canvasEl.height);
         const code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'attemptBoth' });
         if (code?.data) {
-          return { value: code.data, format: 'qr_code', engine: 'jsQR (100% Client-Side)' };
+          return { value: code.data, format: 'QR_CODE', engine: 'jsQR (100% Client-Side)' };
         }
       } catch (_eJqr) {}
     }
@@ -1700,6 +1854,10 @@
   }
 
   async function ensurePdfLibLocal() {
+    if (!global.PDFLib && NS.ossHub?.ensureLoaded && NS.ossHub.isInstalled?.('pdf_lib')) {
+      await NS.ossHub.ensureLoaded('pdf_lib').catch(() => false);
+    }
+    if (global.PDFLib) return global.PDFLib;
     return ensureLazyScript(
       'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',
       () => global.PDFLib
@@ -1707,6 +1865,10 @@
   }
 
   async function ensureJsZipLocal() {
+    if (!global.JSZip && NS.ossHub?.ensureLoaded && NS.ossHub.isInstalled?.('jszip')) {
+      await NS.ossHub.ensureLoaded('jszip').catch(() => false);
+    }
+    if (global.JSZip) return global.JSZip;
     return ensureLazyScript(
       'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
       () => global.JSZip
@@ -1714,6 +1876,9 @@
   }
 
   async function ensurePdfJsLocal() {
+    if (!global.pdfjsLib && NS.ossHub?.ensureLoaded && NS.ossHub.isInstalled?.('pdf_js')) {
+      await NS.ossHub.ensureLoaded('pdf_js').catch(() => false);
+    }
     if (global.pdfjsLib) {
       if (!global.pdfjsLib.GlobalWorkerOptions.workerSrc) {
         global.pdfjsLib.GlobalWorkerOptions.workerSrc = 'assets/pdf.worker.shim.js';
@@ -1729,6 +1894,10 @@
   }
 
   async function ensureTesseractLocal() {
+    if (!global.Tesseract && NS.ossHub?.ensureLoaded && NS.ossHub.isInstalled?.('tesseract_js')) {
+      await NS.ossHub.ensureLoaded('tesseract_js').catch(() => false);
+    }
+    if (global.Tesseract) return global.Tesseract;
     return ensureLazyScript(
       'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',
       () => global.Tesseract
@@ -1874,6 +2043,11 @@
     stitchCanvasesToLongImage,
     detectCountableObjects,
     translateTextFree,
+    SUPPORTED_BARCODE_FORMATS,
+    getOssCluster3Status,
+    ensureJsQr,
+    ensureZxingLocal,
+    ensureCropperLocal,
     decodeQrOrBarcodeFromCanvas,
     dataUrlToUint8,
     ensurePdfLibLocal,

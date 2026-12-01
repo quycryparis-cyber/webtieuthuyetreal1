@@ -289,6 +289,93 @@
       const cspMeta = document.querySelector('meta[http-equiv="Content-Security-Policy"]');
       if (extCdnScripts.length > 0) warnings.push(`${extCdnScripts.length} CDN script ngoài chưa gắn SRI integrity`);
       if (!cspMeta) warnings.push('Chưa khai báo thẻ <meta http-equiv="Content-Security-Policy">');
+
+      // 5.4 AutoTester v2.2: Quét XSS sâu trên toàn bộ đường ống Markdown, Tin tức RSS & AutoSave
+      const NS = globalScope.NoirStudio || {};
+      const xssProbeStr = '<p>Safe</p><script>window.__AT_V2_XSS_CANARY__()</script><img src=x onerror="window.__AT_V2_XSS_CANARY__()"><a href="javascript:window.__AT_V2_XSS_CANARY__()">bad</a>';
+      const checkSanitized = (labelName, outHtml) => {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = String(outHtml || '');
+        const badEl = tmp.querySelector('script, iframe, object, embed');
+        let badAttr = false;
+        tmp.querySelectorAll('*').forEach((n) => {
+          Array.from(n.attributes || []).forEach((a) => {
+            if (/^on/i.test(a.name) || (/^(?:href|src)$/i.test(a.name) && /^javascript:/i.test(String(a.value || '').trim()))) {
+              badAttr = true;
+            }
+          });
+        });
+        if (canaryFired || badEl || badAttr) {
+          findings.push({
+            code: 'ERR_XSS_UNESCAPED',
+            severity: 'P0',
+            pillar: 'resilience',
+            selector: labelName,
+            techDetail: `Đường ống ${labelName} để lọt mã độc XSS sau khi sanitize.`,
+          });
+        }
+      };
+      if (typeof NS.ossWriting?.sanitizeHtml === 'function') {
+        checkSanitized('NS.ossWriting.sanitizeHtml', NS.ossWriting.sanitizeHtml(xssProbeStr));
+      }
+      if (typeof NS.ossWriting?.markdownToSafeHtml === 'function') {
+        checkSanitized('NS.ossWriting.markdownToSafeHtml', NS.ossWriting.markdownToSafeHtml(xssProbeStr));
+      }
+      if (typeof NS.ossCluster5?.sanitizeNewsHtml === 'function') {
+        checkSanitized('NS.ossCluster5.sanitizeNewsHtml', NS.ossCluster5.sanitizeNewsHtml(xssProbeStr));
+      }
+
+      // 5.5 Kiểm tra rò rỉ API Key trong snapshot AutoSave toàn trang
+      if (typeof NS.fullStateAutoSave?.captureStateObject === 'function') {
+        try {
+          const snapStr = JSON.stringify(NS.fullStateAutoSave.captureStateObject());
+          for (const sp of SECRET_PATTERNS) {
+            if (sp.re.test(snapStr)) {
+              findings.push({
+                code: 'ERR_SECRET_LEAK',
+                severity: 'P0',
+                pillar: 'resilience',
+                selector: 'NS.fullStateAutoSave.captureStateObject',
+                techDetail: `Phát hiện khóa bí mật (${sp.name}) rò rỉ vào snapshot AutoSave toàn trang!`,
+              });
+              break;
+            }
+          }
+        } catch (_eAsSec) {}
+      }
+
+      // 5.6 Kiểm tra an toàn Iframe (cấm javascript: src và srcdoc chứa <script>)
+      const iframes = Array.from(document.querySelectorAll('iframe')).filter((f) => !f.closest?.('[data-autotester-ui="true"]'));
+      for (const fr of iframes) {
+        const src = String(fr.getAttribute('src') || '').trim();
+        const srcdoc = String(fr.getAttribute('srcdoc') || '');
+        if (/^javascript:/i.test(src) || /<script\b/i.test(srcdoc)) {
+          findings.push({
+            code: 'ERR_SECURITY_RISK',
+            severity: 'P0',
+            pillar: 'resilience',
+            selector: selectorOf(fr),
+            techDetail: `Phát hiện <iframe> không an toàn (${selectorOf(fr)}) chứa javascript: hoặc script trong srcdoc.`,
+          });
+        }
+      }
+
+      // 5.7 Kiểm tra sức khỏe & hạn mức CacheStorage (bao gồm noir-oss-libs-v1)
+      if (typeof globalScope.caches?.keys === 'function') {
+        try {
+          await globalScope.caches.keys();
+        } catch (errCache) {
+          warnings.push(`Không đọc được CacheStorage: ${errCache?.message || errCache}`);
+        }
+      }
+      if (typeof globalScope.navigator?.storage?.estimate === 'function') {
+        try {
+          const est = await globalScope.navigator.storage.estimate();
+          if (est?.quota > 0 && est?.usage / est.quota > 0.88) {
+            warnings.push(`Storage quota đang dùng ${Math.round((est.usage / est.quota) * 100)}% (>88%)`);
+          }
+        } catch (_eEst) {}
+      }
     } finally {
       delete globalScope.__AT_V2_XSS_CANARY__;
     }

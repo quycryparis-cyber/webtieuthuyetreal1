@@ -482,9 +482,21 @@
   }
 
   /**
-   * Dựng file Word (.docx) chuẩn OOXML 100% nội bộ bằng JSZip (hỗ trợ đầy đủ tiếng Việt UTF-8).
+   * Dựng file Word (.docx) chuẩn OOXML 100% nội bộ — ưu tiên thư viện `docx` (Cụm 2 OSS)
+   * khi đã cài đặt, tự động fallback về JSZip OOXML nội bộ (hỗ trợ đầy đủ tiếng Việt UTF-8).
    */
-  async function buildDocxBlobFromParagraphs(title, paragraphs) {
+  async function buildDocxBlobFromParagraphs(title, paragraphs, extraOpts = {}) {
+    const c2 = global.NoirOssCluster2Pdf || NS.ossCluster2Pdf;
+    const hub = global.NoirOssHub || NS.ossHub;
+    if (c2?.buildRealDocxBlob && (global.docx || hub?.isInstalled?.('docx_js'))) {
+      try {
+        const res = await c2.buildRealDocxBlob(
+          { title: title || 'Tai_Lieu', paragraphs: Array.isArray(paragraphs) ? paragraphs : [] },
+          extraOpts
+        );
+        if (res?.blob) return res.blob;
+      } catch (_eDocxOss) {}
+    }
     const JSZip = await ensureJsZip();
     const zip = new JSZip();
 
@@ -541,6 +553,7 @@
       this.resultZipItem = null;
       this.objectUrls = [];
       this.cancelled = false;
+      this._jobAbortCtrl = null;
       this.collapsedGroups = {};
       this.allGroupsCollapsed = false;
       this.signatureDataUrl = '';
@@ -777,6 +790,10 @@
     // ------------------------------------------------------------------------
     // MỞ CỬA SỔ CHÍNH ĐĂNGLOVEPDF STUDIO
     // ------------------------------------------------------------------------
+    openStudio(initialToolId = null) {
+      return this.openDangLovePdfStudio(initialToolId);
+    }
+
     openDangLovePdfStudio(initialToolId = null) {
       const isStandalone = Boolean(global.NOIR_DANGLOVEPDF_STANDALONE);
       let modal = document.getElementById('modal-mod46-danglovepdf-studio');
@@ -981,8 +998,27 @@
         `;
       }).join('');
 
+      const c2Status = (global.NoirOssCluster2Pdf || NS.ossCluster2Pdf)?.getCluster2Status?.() || null;
+      const c2InstalledCount = c2Status
+        ? ['pdf_lib', 'pdf_js', 'docx_js', 'upng_js', 'pica_js', 'tesseract_js'].filter((k) => c2Status[k]?.installed || c2Status[k]?.loaded).length
+        : 0;
+
       body.innerHTML = `
         <div class="max-w-6xl mx-auto space-y-3.5">
+          <!-- Thanh trạng thái Động cơ Cụm 2 OSS (pdf-lib + fontkit, docx, Pica + UPNG, OCR) -->
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl border border-cyan-500/35 bg-cyan-950/20 text-[11px]">
+            <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+              <span class="font-bold text-cyan-200">🧩 Động cơ Cụm 2 OSS (${c2InstalledCount}/6):</span>
+              <span class="px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-200">pdf-lib + fontkit</span>
+              <span class="px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-200">docx OOXML</span>
+              <span class="px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-200">Pica + UPNG</span>
+              <span class="px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-200">OCR 6 Ngôn ngữ</span>
+            </div>
+            <button type="button" id="btn-mod46-upgrade-c2-oss" data-at-id="mod46-upgrade-c2-oss" class="shrink-0 px-3 py-1.5 min-h-[32px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer">
+              ⬇️ Nâng cấp / Cài Offline Cụm 2
+            </button>
+          </div>
+
           <!-- Thanh tìm kiếm & Nút rút gọn tổng -->
           <div class="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-2xl border border-zinc-800 bg-zinc-900/80">
             <div class="flex-1 min-w-0 w-full sm:w-auto sm:min-w-[220px] flex items-center gap-2">
@@ -998,6 +1034,14 @@
           </div>
         </div>
       `;
+
+      body.querySelector('#btn-mod46-upgrade-c2-oss')?.addEventListener('click', () => {
+        (global.NoirOssCluster2Pdf || NS.ossCluster2Pdf)?.promptCluster2Upgrade?.(
+          'ĐăngLovePDF & PDF Magic (Cụm 2 OSS)',
+          ['pdf_lib', 'pdf_js', 'docx_js', 'upng_js', 'pica_js', 'tesseract_js'],
+          () => this.renderHubScreen(searchInput?.value || '')
+        );
+      });
 
       const searchInput = body.querySelector('#input-mod46-search');
       searchInput?.addEventListener('input', (ev) => {
@@ -2136,26 +2180,38 @@
       }
       if (id === 'ocr_pdf') {
         const hasG = Boolean((global.NoirGeminiBridge || NS.geminiBridge)?.hasApiKey?.());
+        const langOpts = (global.NoirOssCluster2Pdf || NS.ossCluster2Pdf)?.OCR_LANGUAGE_OPTIONS || [
+          { code: 'vie+eng', label: '🇻🇳🇺🇸 Tiếng Việt + Tiếng Anh (Khuyên dùng)' },
+          { code: 'vie', label: '🇻🇳 Tiếng Việt (vie)' },
+          { code: 'eng', label: '🇺🇸 Tiếng Anh (eng)' },
+          { code: 'chi_sim+eng', label: '🇨🇳 Tiếng Trung Giản Thể + Anh (chi_sim)' },
+          { code: 'chi_tra+eng', label: '🇹🇼 Tiếng Trung Phồn Thể + Anh (chi_tra)' },
+          { code: 'jpn+eng', label: '🇯🇵 Tiếng Nhật + Anh (jpn)' },
+          { code: 'kor+eng', label: '🇰🇷 Tiếng Hàn + Anh (kor)' },
+        ];
         return `
-          <label class="block space-y-1"><span class="font-bold">Ngôn ngữ nhận diện (Đa ngôn ngữ):</span>
+          <label class="block space-y-1"><span class="font-bold">Ngôn ngữ nhận diện (6 ngôn ngữ chuẩn: Việt/Anh/Trung/Nhật/Hàn):</span>
             <select id="opt-ocr-lang" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700">
-              <option value="vie+eng">Tiếng Việt + Tiếng Anh</option>
-              <option value="vie">Chỉ Tiếng Việt</option>
-              <option value="eng">Chỉ Tiếng Anh</option>
-              <option value="chi_sim+eng">Tiếng Trung + Tiếng Anh</option>
-              <option value="jpn+eng">Tiếng Nhật + Tiếng Anh</option>
+              ${langOpts.map((lo) => `<option value="${escHtml(lo.code)}">${escHtml(lo.label)}</option>`).join('')}
+            </select>
+          </label>
+          <label class="block space-y-1"><span class="font-bold">Động cơ OCR mã nguồn mở:</span>
+            <select id="opt-ocr-engine-mode" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700">
+              <option value="tesseract_wasm">🧩 Tesseract.js v5 WASM (100% Trình duyệt Offline)</option>
+              <option value="paddle_vietocr">🚀 PaddleOCR / VietOCR Local Bridge (Chuyên tiếng Việt có dấu)</option>
             </select>
           </label>
           <label class="block space-y-1"><span class="font-bold">Định dạng kết quả OCR 5 bước:</span>
             <select id="opt-ocr-out-fmt" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700">
-              <option value="searchable_pdf">PDF 2 lớp tìm &amp; copy được (Ctrl+F — Khuyên dùng)</option>
-              <option value="docx">Word (.DOCX — Tái cấu trúc văn bản)</option>
+              <option value="searchable_pdf">PDF 2 lớp tìm &amp; copy được (Searchable PDF · pdf-lib + fontkit)</option>
+              <option value="docx">Word (.DOCX — Chuẩn OOXML bằng docx)</option>
               <option value="md">Markdown (.MD — Sạch gọn)</option>
               <option value="txt">Văn bản thuần (.TXT)</option>
             </select>
           </label>
           <label class="flex items-center gap-2"><input id="opt-ocr-smart-skip" type="checkbox" checked class="accent-teal-400" /><span>Smart Skip: Tự lấy chữ gốc với trang đã có lớp văn bản</span></label>
           <label class="flex items-center gap-2"><input id="opt-ocr-denoise" type="checkbox" checked class="accent-teal-400" /><span>✨ Tiền nhận diện ảnh thông minh (Cắt viền, tẩy nền ố vàng, khử bóng, tự nắn nghiêng &amp; làm nét chữ)</span></label>
+          <label class="flex items-center gap-2"><input id="opt-ocr-pica-compress" type="checkbox" checked class="accent-cyan-400" /><span>🗜️ Nén ảnh Searchable PDF sắc nét bằng Pica + UPNG.js</span></label>
           <label class="flex items-center gap-2"><input id="opt-ocr-ai-polish" type="checkbox" ${hasG ? 'checked' : ''} class="accent-emerald-400" /><span>🤖 Hậu kiểm OCR bằng Gemini 3.8 Flash (sửa lỗi dấu tiếng Việt &amp; tách từ sau khi Code quét xong)</span></label>
           <p class="text-[11px] text-zinc-400">Bấm nút đỏ <strong>🚀 Chạy OCR 5 bước ngay</strong> để chạy thuần Code trên CPU máy bạn, hoặc dùng <strong>⚡ OCR Siêu Tốc bằng AI</strong> / <strong>📋 AI Thủ công</strong> ngay bên dưới.</p>`;
       }
@@ -4185,6 +4241,7 @@
         `;
         body.querySelector('#btn-mod46-cancel-job')?.addEventListener('click', () => {
           this.cancelled = true;
+          try { this._jobAbortCtrl?.abort(); } catch (_eAb) {}
           this.toast('⏹️ Đã hủy tác vụ đang chạy.', 'info', 2000);
           this.renderUploadOrWorkspaceScreen();
         });
@@ -4202,6 +4259,8 @@
       const tool = this.activeTool;
       if (!tool || (!this.files.length && !tool.noFileRequired)) return;
       this.cancelled = false;
+      try { this._jobAbortCtrl?.abort(); } catch (_eOldAb) {}
+      this._jobAbortCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       this.revokeResultUrls();
 
       // Đọc toàn bộ tùy chọn từ DOM TRƯỚC khi chuyển sang màn hình Processing
@@ -4364,15 +4423,20 @@
         } else if (tool.id === 'compress') {
           const pdfjsLib = await ensurePdfJs();
           const { PDFDocument } = await ensurePdfLib();
-          const scaleMap = { light: 1.45, medium: 1.05, strong: 0.72 };
-          const qualMap = { light: 0.78, medium: 0.56, strong: 0.36 };
-          const scale = scaleMap[opts.compressLvl] || 1.05;
-          const quality = qualMap[opts.compressLvl] || 0.56;
+          const c2Pdf = global.NoirOssCluster2Pdf || NS.ossCluster2Pdf;
+          const scaleMap = { light: 1.5, medium: 1.12, strong: 0.78 };
+          const qualMap = { light: 0.78, medium: 0.58, strong: 0.38 };
+          const maxDimMap = { light: 1950, medium: 1500, strong: 1120 };
+          const pngColorsMap = { light: 256, medium: 128, strong: 64 };
+          const scale = scaleMap[opts.compressLvl] || 1.12;
+          const quality = qualMap[opts.compressLvl] || 0.58;
+          const maxDim = maxDimMap[opts.compressLvl] || 1500;
+          const pngColors = pngColorsMap[opts.compressLvl] || 128;
           const pdf = await pdfjsLib.getDocument({ data: this.files[0].bytes.slice() }).promise;
           const outDoc = await PDFDocument.create();
           for (let i = 1; i <= pdf.numPages; i++) {
             if (this.cancelled) return;
-            prog(12 + (i / pdf.numPages) * 80, `Đang nén trang ${i}/${pdf.numPages}...`);
+            prog(12 + (i / pdf.numPages) * 80, `🗜️ Đang nén sắc nét (Pica + UPNG) trang ${i}/${pdf.numPages}...`);
             const page = await pdf.getPage(i);
             const baseVp = page.getViewport({ scale: 1 });
             const renderVp = page.getViewport({ scale });
@@ -4380,11 +4444,23 @@
             c.width = renderVp.width;
             c.height = renderVp.height;
             await page.render({ canvasContext: c.getContext('2d'), viewport: renderVp }).promise;
-            const jpgUrl = c.toDataURL('image/jpeg', quality);
-            const bin = atob(jpgUrl.split(',')[1]);
-            const jpgBytes = new Uint8Array(bin.length);
-            for (let k = 0; k < bin.length; k++) jpgBytes[k] = bin.charCodeAt(k);
-            const emb = await outDoc.embedJpg(jpgBytes);
+            let emb;
+            if (c2Pdf?.compressCanvasSharp) {
+              const comp = await c2Pdf.compressCanvasSharp(c, {
+                maxDim,
+                jpegQuality: quality,
+                pngColors,
+                preferPng: false,
+                signal: this._jobAbortCtrl?.signal,
+              });
+              emb = comp.mime === 'image/png' ? await outDoc.embedPng(comp.bytes) : await outDoc.embedJpg(comp.bytes);
+            } else {
+              const jpgUrl = c.toDataURL('image/jpeg', quality);
+              const bin = atob(jpgUrl.split(',')[1]);
+              const jpgBytes = new Uint8Array(bin.length);
+              for (let k = 0; k < bin.length; k++) jpgBytes[k] = bin.charCodeAt(k);
+              emb = await outDoc.embedJpg(jpgBytes);
+            }
             const p = outDoc.addPage([baseVp.width, baseVp.height]);
             p.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
           }
@@ -4814,39 +4890,37 @@
             outputs.push({ name: `${baseName}.pdf`, blob: pdfBlob });
           }
         } else if (tool.id === 'ocr_pdf') {
-          // Nút chính "🚀 Chạy OCR 5 bước ngay" LUÔN chạy thuần Code (Smart Skip + Tiền nhận diện ảnh DSP + Tesseract + PNG 2 lớp)
+          // Nút chính "🚀 Chạy OCR 5 bước ngay": Smart Skip + Tiền xử lý DSP + Tesseract WASM / PaddleOCR-VietOCR + Searchable PDF (pdf-lib + fontkit)
           const gBridgeOcr = global.NoirGeminiBridge || NS.geminiBridge;
-          const Tesseract = await ensureTesseract();
-          const fullTextParts = [];
+          const c2Pdf = global.NoirOssCluster2Pdf || NS.ossCluster2Pdf;
+          const ocrBridge = global.NoirOpenSourceOcrScanBridge || NS.openSourceOcrScan;
+          const ocrEngineMode = document.getElementById('opt-ocr-engine-mode')?.value || 'tesseract_wasm';
+          const compressSearchable = Boolean(document.getElementById('opt-ocr-pica-compress')?.checked);
           const wantSearchablePdf = pro.ocrOutFormat === 'searchable_pdf';
-          const outPdf = wantSearchablePdf ? await (await ensurePdfLib()).PDFDocument.create() : null;
-          const stdFont = outPdf ? await outPdf.embedFont((await ensurePdfLib()).StandardFonts.Helvetica) : null;
+          const fullTextParts = [];
+          const searchablePages = [];
 
-          const appendSearchablePage = async (canvasEl, ocrData) => {
-            if (!outPdf) return;
-            const pngBytes = NS.dangLovePdfPro?.dataUrlToUint8
-              ? NS.dangLovePdfPro.dataUrlToUint8(canvasEl.toDataURL('image/png'))
-              : new Uint8Array();
-            const emb = await outPdf.embedPng(pngBytes);
-            const pw = 595.28;
-            const ph = (canvasEl.height / Math.max(1, canvasEl.width)) * pw;
-            const pg = outPdf.addPage([pw, ph]);
-            // Lớp 1 (ẩn bên dưới): chữ ASCII/không dấu khớp tọa độ để hỗ trợ bôi đen & tìm kiếm Ctrl+F
-            const words = ocrData?.words || [];
-            const scaleX = pw / Math.max(1, canvasEl.width);
-            const scaleY = ph / Math.max(1, canvasEl.height);
-            for (const w of words) {
-              const safeWord = String(w.text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, '').trim();
-              if (!safeWord || !w.bbox) continue;
-              const bx = w.bbox.x0 * scaleX;
-              const by = ph - w.bbox.y1 * scaleY;
-              const bh = Math.max(6, (w.bbox.y1 - w.bbox.y0) * scaleY * 0.85);
+          let Tesseract = null;
+          if (ocrEngineMode !== 'paddle_vietocr') {
+            Tesseract = await ensureTesseract();
+          }
+
+          const recognizeCanvas = async (cleanCv, pageLabel) => {
+            if (this.cancelled) return { text: '', words: [] };
+            if (ocrEngineMode === 'paddle_vietocr' && ocrBridge?.runLocalPaddleVietOcr) {
               try {
-                pg.drawText(safeWord, { x: bx, y: Math.max(2, by), size: Math.min(28, bh), font: stdFont, opacity: 0.01 });
-              } catch (_eW) {}
+                const resLoc = await ocrBridge.runLocalPaddleVietOcr(cleanCv.toDataURL('image/jpeg', 0.94), {
+                  lang: opts.ocrLang,
+                  signal: this._jobAbortCtrl?.signal,
+                });
+                return { text: resLoc?.text || '', words: [] };
+              } catch (_eLoc) {
+                // Tự động fallback về Tesseract.js WASM nếu cầu nối cục bộ chưa bật
+                if (!Tesseract) Tesseract = await ensureTesseract();
+              }
             }
-            // Lớp 2 (hiển thị phía trên): ảnh gốc PNG siêu nét không nén
-            pg.drawImage(emb, { x: 0, y: 0, width: pw, height: ph });
+            const res = await Tesseract.recognize(cleanCv, opts.ocrLang);
+            return { text: res?.data?.text || '', words: res?.data?.words || [] };
           };
 
           const preprocessScanCanvas = (srcCanvas) => {
@@ -4876,19 +4950,21 @@
                 fullTextParts.push(`--- TRANG ${i} ---\n${existingText}`);
                 continue;
               }
-              prog(10 + ((i - 1) / pdf.numPages) * 80, `Đang tiền nhận diện ảnh & quét OCR trang ${i}/${pdf.numPages}...`);
-              const vp = page.getViewport({ scale: 2.5 });
+              prog(10 + ((i - 1) / pdf.numPages) * 76, `🔤 Đang quét OCR (${opts.ocrLang}) trang ${i}/${pdf.numPages}...`);
+              const vp = page.getViewport({ scale: 2.3 });
               const c = document.createElement('canvas');
               c.width = Math.round(vp.width);
               c.height = Math.round(vp.height);
               await page.render({ canvasContext: c.getContext('2d'), viewport: vp, intent: 'print' }).promise;
               const cleanForOcr = preprocessScanCanvas(c);
-              const res = await Tesseract.recognize(cleanForOcr, opts.ocrLang);
-              fullTextParts.push(`--- TRANG ${i} ---\n${res?.data?.text || ''}`);
-              if (wantSearchablePdf) await appendSearchablePage(c, res?.data);
+              const ocrRes = await recognizeCanvas(cleanForOcr, `Trang ${i}`);
+              fullTextParts.push(`--- TRANG ${i} ---\n${ocrRes.text}`);
+              if (wantSearchablePdf) {
+                searchablePages.push({ canvas: c, words: ocrRes.words, text: ocrRes.text });
+              }
             }
           } else {
-            prog(30, 'Đang tiền nhận diện ảnh & nhận diện chữ (OCR 5 bước)...');
+            prog(30, `🔤 Đang tiền xử lý ảnh & nhận diện chữ OCR (${opts.ocrLang})...`);
             const im = await new Promise((resolve, reject) => {
               const el = new Image();
               el.onload = () => resolve(el);
@@ -4900,14 +4976,17 @@
             c.height = im.naturalHeight || im.height;
             c.getContext('2d').drawImage(im, 0, 0);
             const cleanForOcr = preprocessScanCanvas(c);
-            const res = await Tesseract.recognize(cleanForOcr, opts.ocrLang);
-            fullTextParts.push(res?.data?.text || '');
-            if (wantSearchablePdf) await appendSearchablePage(c, res?.data);
+            const ocrRes = await recognizeCanvas(cleanForOcr, 'Ảnh 1');
+            fullTextParts.push(ocrRes.text);
+            if (wantSearchablePdf) {
+              searchablePages.push({ canvas: c, words: ocrRes.words, text: ocrRes.text });
+            }
           }
+          if (this.cancelled) return;
           let combinedText = fullTextParts.join('\n\n');
           if (opts.ocrAiPolish && gBridgeOcr?.hasApiKey?.() && combinedText.trim().length > 20) {
             try {
-              prog(92, '🤖 Gemini 3.8 Flash đang hậu kiểm & sửa lỗi dấu tiếng Việt sau OCR...');
+              prog(88, '🤖 Gemini 3.8 Flash đang hậu kiểm & sửa lỗi dấu tiếng Việt sau OCR...');
               const polished = await gBridgeOcr.callGeminiText(
                 `Hãy sửa các lỗi nhận diện OCR (lỗi dấu tiếng Việt, ký tự vỡ, khoảng trắng thừa tách chữ) nhưng GIỮ NGUYÊN 100% nội dung & số liệu của văn bản sau:\n\n${combinedText.slice(0, 14000)}`,
                 { temperature: 0.1, maxOutputTokens: 8192, taskType: 'doc_multimodal' }
@@ -4917,8 +4996,16 @@
               }
             } catch (_eOcrAi) {}
           }
-          if (wantSearchablePdf && outPdf) {
-            outputs.push({ name: `${baseName}_OCR_Searchable.pdf`, blob: new Blob([await outPdf.save()], { type: 'application/pdf' }) });
+          if (wantSearchablePdf && searchablePages.length) {
+            prog(92, '📄 Đang nhúng lớp văn bản ẩn Searchable PDF (pdf-lib + fontkit)...');
+            if (c2Pdf?.buildSearchablePdfFromPages) {
+              const spRes = await c2Pdf.buildSearchablePdfFromPages(searchablePages, {
+                title: `${baseName}_OCR_Searchable`,
+                compressWithPicaUpng: compressSearchable,
+                signal: this._jobAbortCtrl?.signal,
+              });
+              outputs.push({ name: `${baseName}_OCR_Searchable.pdf`, blob: spRes.blob });
+            }
           } else if (pro.ocrOutFormat === 'docx') {
             outputs.push({ name: `${baseName}_OCR.docx`, blob: await buildDocxBlobFromParagraphs(baseName, combinedText.split(/\r?\n/)) });
           } else if (pro.ocrOutFormat === 'md') {

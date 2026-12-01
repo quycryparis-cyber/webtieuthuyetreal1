@@ -1332,6 +1332,9 @@
 
     return `
       <div class="space-y-4">
+        <!-- Studio Biểu đồ Nến Nhật 60FPS (TradingView Lightweight Charts) & Danh mục Chart.js -->
+        <div id="inv-oss-pro-charts-mount"></div>
+
         <!-- Thanh đồng bộ 2 nguồn (Code Tự động & Dán Câu trả lời Gemini) -->
         <div class="inv-card space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1478,6 +1481,11 @@
                  </button>
                </div>`;
         })()}
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <button type="button" id="inv-gate-btn-oss-candlestick" class="px-3 py-2 min-h-[36px] rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">🕯️ Biểu Đồ Nến 60FPS &amp; Danh Mục</button>
+          <button type="button" id="inv-gate-btn-oss-clean-news" class="px-3 py-2 min-h-[36px] rounded-xl bg-sky-600/90 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">📰 Tổng Hợp Tin Tức Sạch (RSS)</button>
+        </div>
+        <div id="inv-gate-oss-inline-host" class="w-full text-left"></div>
         <button type="button" id="inv-gate-btn-gps" class="inv-primary-btn" ${uiState.gateLoading ? 'disabled' : ''}>
               ${uiState.gateLoading ? '⏳ Đang dò vị trí GPS của bạn...' : '📍 Cho phép truy cập Vị trí (GPS)'}
             </button>
@@ -2043,6 +2051,7 @@
     else if (tab === 'stock') bodyHtml = renderStockTab();
     else if (tab === 'realestate') bodyHtml = renderRealEstateTab();
     else if (tab === 'charts') bodyHtml = renderChartsTab();
+    else if (tab === 'news') bodyHtml = '<div id="inv-oss-news-mount"></div>';
     else bodyHtml = renderOverviewTab();
 
     host.innerHTML = `
@@ -2077,6 +2086,7 @@
           <button type="button" data-inv-tab="stock" class="inv-tab-btn ${tab === 'stock' ? 'is-active' : ''}">📊 Chứng khoán</button>
           <button type="button" data-inv-tab="realestate" class="inv-tab-btn ${tab === 'realestate' ? 'is-active' : ''}">🏘️ Nhà đất quanh đây</button>
           <button type="button" data-inv-tab="charts" class="inv-tab-btn ${tab === 'charts' ? 'is-active' : ''}">📈 Biểu đồ phân tích chuyên nghiệp</button>
+          <button type="button" data-inv-tab="news" class="inv-tab-btn ${tab === 'news' ? 'is-active' : ''}">📰 Tin tức sạch</button>
         </div>
 
         <!-- Nội dung thẻ hiện tại -->
@@ -2086,6 +2096,19 @@
     bindEvents(host);
     bindInvReaderEvents(host);
     applyInvReaderStyles(host);
+    if (tab === 'charts') {
+      const cHost = host.querySelector('#inv-oss-pro-charts-mount');
+      if (cHost && NS.ossCluster5?.mountInvestProChartsStudio) {
+        NS.ossCluster5.mountInvestProChartsStudio(cHost, {
+          goldHist30d: uiState.goldHistory30d || INV.stateManager.evaluationReport?.gold_history_30d || null,
+        });
+      }
+    } else if (tab === 'news') {
+      const nHost = host.querySelector('#inv-oss-news-mount');
+      if (nHost && NS.ossCluster5?.mountNewsWidget) {
+        NS.ossCluster5.mountNewsWidget(nHost, { category: 'finance' });
+      }
+    }
     NS.i18n?.translateElement?.(host);
   }
 
@@ -2166,6 +2189,18 @@
     sel?.addEventListener('change', () => { uiState.gateCountry = sel.value; });
     inp?.addEventListener('input', () => { uiState.gateAreaInput = inp.value; });
 
+    host.querySelector('#inv-gate-btn-oss-candlestick')?.addEventListener('click', () => {
+      const box = host.querySelector('#inv-gate-oss-inline-host');
+      if (box && NS.ossCluster5?.mountInvestProChartsStudio) {
+        NS.ossCluster5.mountInvestProChartsStudio(box);
+      }
+    });
+    host.querySelector('#inv-gate-btn-oss-clean-news')?.addEventListener('click', () => {
+      const box = host.querySelector('#inv-gate-oss-inline-host');
+      if (box && NS.ossCluster5?.mountNewsWidget) {
+        NS.ossCluster5.mountNewsWidget(box, { category: 'finance' });
+      }
+    });
     host.querySelector('#inv-gate-btn-gps')?.addEventListener('click', async () => {
       if (uiState.gateLoading) return;
       uiState.gateLoading = true;
@@ -3160,6 +3195,8 @@
   };
 
   INV.destroy = function destroyInvestModule() {
+    NS.ossCluster5?.destroyInvestCharts?.();
+    NS.ossCluster5?.cancelNewsFetch?.();
     INV.stateManager.resetTransientMemory();
     resetUiState();
   };

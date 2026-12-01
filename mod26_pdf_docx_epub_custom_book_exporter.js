@@ -254,10 +254,13 @@
         enableFirstLineIndent: true,
         enablePageNumbers: true,
         formatDialogueAttributionItalic: true,
-        useCustomCoverImage: false
+        useCustomCoverImage: false,
+        artisticFrameId: 'ln_classic',
+        darkPrintSubMode: 'dark'
       };
       this.storageKeyWorksHistory = 'noir_s10_exporter_works_history_v1';
       this.isAdvancedPanelInjected = false;
+      this._artisticPdfAbortCtrl = null;
     }
 
     // ------------------------------------------------------------------------
@@ -616,6 +619,52 @@
           </label>
         </div>
 
+        <!-- Khung OSS Cụm 2: Xuất PDF Nghệ Thuật theo 5 Khung + Real .DOCX + Xem thử EPUB -->
+        <div id="exporter-artistic-pdf-oss-panel" class="p-3 rounded-xl border border-cyan-500/40 bg-cyan-950/20 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-cyan-200 text-[11px]">🎨 Xuất Truyện PDF Nghệ Thuật theo Khung (pdf-lib + fontkit · Cụm 2 OSS)</span>
+            <button type="button" id="btn-export-oss-upgrade-c2" data-at-id="mod26-oss-upgrade-c2" class="px-2.5 py-1 min-h-[30px] rounded-lg border border-emerald-400/50 bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-200 text-[10.5px] font-bold cursor-pointer">
+              🧩 Cài / Nâng cấp Cụm 2 OSS
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Bộ khung trang trí PDF Nghệ Thuật:</label>
+              <select id="export-artistic-frame-select" class="w-full px-2.5 py-1.5 rounded-xl border border-zinc-700 bg-zinc-900 font-semibold text-[11px] text-cyan-100">
+                <option value="ln_classic">📖 Light Novel Cổ Điển (Viền đôi + Góc hoa văn)</option>
+                <option value="fantasy_ornate">⚔️ Huyền Huyễn Khung Viền Hoa Văn (Hoàng kim 4 góc)</option>
+                <option value="school_minimal">🎒 Học Đường Tối Giản (Thanh mảnh hiện đại)</option>
+                <option value="vintage_diary">📜 Nhật Ký Giấy Ngả Vàng (Ấm áp hoài niệm)</option>
+                <option value="dark_print_ready">🌙 Dark / Print-Ready Cao Cấp</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Chế độ nền Dark / Print-Ready:</label>
+              <select id="export-dark-submode-select" class="w-full px-2.5 py-1.5 rounded-xl border border-zinc-700 bg-zinc-900 font-semibold text-[11px] text-zinc-200">
+                <option value="dark">🌙 Nền Tối Dark OLED (Dịu mắt ban đêm)</option>
+                <option value="print_ready">🖨️ Trắng Print-Ready (Chuẩn in laser sắc nét)</option>
+              </select>
+            </div>
+          </div>
+          <div id="exporter-oss-progress-box" class="hidden p-2.5 rounded-xl bg-zinc-950/90 border border-cyan-500/40 space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-[11px]">
+              <span id="exporter-oss-progress-msg" class="text-cyan-200 font-bold truncate">⏳ Đang dựng PDF Nghệ Thuật...</span>
+              <button type="button" id="btn-exporter-oss-cancel" class="px-2.5 py-1 min-h-[28px] rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-[10.5px] font-bold cursor-pointer shrink-0">✕ Hủy</button>
+            </div>
+            <div class="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
+              <div id="exporter-oss-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all" style="width:8%"></div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="btn-export-artistic-pdf-oss" data-at-id="mod26-export-artistic-pdf" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-gradient-to-r from-cyan-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 text-white font-bold text-[11px] shadow cursor-pointer transition">
+              🎨 Xuất PDF Nghệ Thuật (.PDF Tải Ngay)
+            </button>
+            <button type="button" id="btn-export-epub-preview-oss" data-at-id="mod26-preview-epub" class="px-2.5 py-1.5 min-h-[34px] rounded-xl border border-indigo-400/50 bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-200 font-bold text-[11px] cursor-pointer transition">
+              👁️ Xem thử .EPUB (epub.js)
+            </button>
+          </div>
+        </div>
+
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800">
           <span class="text-[10px] text-zinc-400">Định dạng mở rộng cho E-Reader & Web Novel:</span>
           <div class="flex items-center gap-1.5 flex-wrap">
@@ -735,6 +784,8 @@
       setVal('export-book-trim-select', this.prefs.trimPresetId);
       setVal('export-book-paper-theme', this.prefs.paperThemeId);
       setVal('export-book-divider-select', this.prefs.dividerId);
+      setVal('export-artistic-frame-select', this.prefs.artisticFrameId || 'ln_classic');
+      setVal('export-dark-submode-select', this.prefs.darkPrintSubMode || 'dark');
 
       setChk('chk-export-cover', this.prefs.includeCoverPage);
       setChk('chk-export-toc', this.prefs.includeTableOfContents);
@@ -1041,6 +1092,64 @@
       if (btnMd && !btnMd.dataset.mod26Bound) {
         btnMd.dataset.mod26Bound = '1';
         btnMd.addEventListener('click', () => this.exportMarkdown());
+      }
+
+      const frameSel = document.getElementById('export-artistic-frame-select');
+      if (frameSel && !frameSel.dataset.mod26Bound) {
+        frameSel.dataset.mod26Bound = '1';
+        frameSel.addEventListener('change', () => {
+          this.prefs.artisticFrameId = frameSel.value || 'ln_classic';
+          this.savePreferences();
+        });
+      }
+
+      const darkSubSel = document.getElementById('export-dark-submode-select');
+      if (darkSubSel && !darkSubSel.dataset.mod26Bound) {
+        darkSubSel.dataset.mod26Bound = '1';
+        darkSubSel.addEventListener('change', () => {
+          this.prefs.darkPrintSubMode = darkSubSel.value || 'dark';
+          this.savePreferences();
+        });
+      }
+
+      const btnArtPdf = document.getElementById('btn-export-artistic-pdf-oss');
+      if (btnArtPdf && !btnArtPdf.dataset.mod26Bound) {
+        btnArtPdf.dataset.mod26Bound = '1';
+        btnArtPdf.addEventListener('click', () => this.exportArtisticFramedPdf());
+      }
+
+      const btnOssCancel = document.getElementById('btn-exporter-oss-cancel');
+      if (btnOssCancel && !btnOssCancel.dataset.mod26Bound) {
+        btnOssCancel.dataset.mod26Bound = '1';
+        btnOssCancel.addEventListener('click', () => {
+          try { this._artisticPdfAbortCtrl?.abort(); } catch (_e) {}
+        });
+      }
+
+      const btnEpubPreview = document.getElementById('btn-export-epub-preview-oss');
+      if (btnEpubPreview && !btnEpubPreview.dataset.mod26Bound) {
+        btnEpubPreview.dataset.mod26Bound = '1';
+        btnEpubPreview.addEventListener('click', () => {
+          this.readPrefsFromDOMControls();
+          const chapters = this.getChaptersForExportScope();
+          const metrics = this.calculateBookPublishingMetrics(chapters);
+          const htmlContent = this.buildStandaloneInteractiveEbookHtml(chapters, metrics);
+          window.NoirStudio?.ossCluster2Pdf?.openEpubPreviewModal?.({
+            title: this.prefs.bookTitle || 'Xem trước Sách Điện Tử',
+            htmlContent,
+          });
+        });
+      }
+
+      const btnOssUpgradeC2 = document.getElementById('btn-export-oss-upgrade-c2');
+      if (btnOssUpgradeC2 && !btnOssUpgradeC2.dataset.mod26Bound) {
+        btnOssUpgradeC2.dataset.mod26Bound = '1';
+        btnOssUpgradeC2.addEventListener('click', () => {
+          window.NoirStudio?.ossCluster2Pdf?.promptCluster2Upgrade?.(
+            'Xuất Sách PDF Nghệ Thuật, DOCX & EPUB (Mod 26)',
+            ['pdf_lib', 'docx_js', 'epub_js', 'jszip']
+          );
+        });
       }
 
       if (!this._i18nBound) {
@@ -2265,6 +2374,93 @@
     }
 
     /**
+     * Xuất Truyện PDF Nghệ Thuật tải trực tiếp tệp .PDF bằng pdf-lib + fontkit
+     * kèm 5 bộ khung trang trí, trang bìa, mục lục tự động, tiêu đề đầu trang & số trang.
+     */
+    async exportArtisticFramedPdf(overrideOpts = {}) {
+      const utils = this.getUtils();
+      const c2 = window.NoirStudio?.ossCluster2Pdf || window.NoirOssCluster2Pdf;
+      if (!c2?.buildArtisticNovelPdfBlob) {
+        return this.exportPdf();
+      }
+      this.readPrefsFromDOMControls();
+      const chapters = this.getChaptersForExportScope();
+      if (!chapters || chapters.length === 0) {
+        utils.showToast('⚠️ Không có chương nào để xuất PDF Nghệ Thuật!', 'warning');
+        return null;
+      }
+
+      const frameId =
+        overrideOpts.frameId ||
+        document.getElementById('export-artistic-frame-select')?.value ||
+        this.prefs.artisticFrameId ||
+        'ln_classic';
+      const darkSubMode =
+        overrideOpts.darkSubMode ||
+        document.getElementById('export-dark-submode-select')?.value ||
+        this.prefs.darkPrintSubMode ||
+        'dark';
+
+      const progBox = document.getElementById('exporter-oss-progress-box');
+      const progMsg = document.getElementById('exporter-oss-progress-msg');
+      const progBar = document.getElementById('exporter-oss-progress-bar');
+
+      try { this._artisticPdfAbortCtrl?.abort(); } catch (_eA) {}
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      this._artisticPdfAbortCtrl = ctrl;
+
+      if (progBox) progBox.classList.remove('hidden');
+      if (progMsg) progMsg.textContent = '⏳ Đang khởi tạo PDF Nghệ Thuật (pdf-lib + fontkit)...';
+      if (progBar) progBar.style.width = '10%';
+
+      try {
+        const res = await c2.buildArtisticNovelPdfBlob(chapters, {
+          frameId,
+          darkSubMode,
+          trimPresetId: this.prefs.trimPresetId,
+          fontFamily: this.prefs.fontFamily,
+          fontSize: this.prefs.fontSize,
+          lineHeight: this.prefs.lineHeight,
+          bookTitle: this.prefs.bookTitle,
+          authorName: this.prefs.authorName,
+          bookSubtitle: this.prefs.bookSubtitle,
+          publisherLabel: this.prefs.publisherLabel,
+          includeCoverPage: this.prefs.includeCoverPage,
+          includeTableOfContents: this.prefs.includeTableOfContents,
+          enableFirstLineIndent: this.prefs.enableFirstLineIndent,
+          customCoverDataUrl: this.getActiveCustomCoverForExport(),
+          signal: ctrl?.signal,
+          onProgress: (pct, msg) => {
+            if (progBar) progBar.style.width = `${Math.max(5, Math.min(100, Number(pct) || 0))}%`;
+            if (progMsg && msg) progMsg.textContent = msg;
+          },
+        });
+        if (ctrl?.signal?.aborted) return null;
+
+        const safeFilename = this.buildSafeFileName(`${this.prefs.bookTitle || 'Tieu_Thuyet'}_${frameId}`, 'pdf');
+        if (!overrideOpts.skipDownload) {
+          this.triggerBrowserDownload(res.blob, safeFilename, 'application/pdf');
+          utils.showToast(
+            `🎨 Đã xuất PDF Nghệ Thuật "${safeFilename}" (${res.pageCount} trang · ${res.engineUsed})!`,
+            'success',
+            4800
+          );
+        }
+        return res;
+      } catch (err) {
+        if (err?.code === 'USER_CANCELLED' || err?.message === 'USER_CANCELLED' || ctrl?.signal?.aborted) {
+          utils.showToast('🛑 Đã hủy xuất PDF Nghệ Thuật.', 'info', 2400);
+          return null;
+        }
+        utils.showToast(`❌ Lỗi xuất PDF Nghệ Thuật: ${err?.message || err}`, 'error', 4200);
+        return null;
+      } finally {
+        this._artisticPdfAbortCtrl = null;
+        if (progBox) progBox.classList.add('hidden');
+      }
+    }
+
+    /**
      * Xuất nhanh toàn bộ các chương (Từ Chương 1 -> Chương mới nhất) gộp chung 1 bản PDF
      * để người dùng tải lên NotebookLM cập nhật Story Bible dài hạn siêu chính xác (Bug 2).
      */
@@ -2892,7 +3088,7 @@
       ]);
     }
 
-    exportDocx() {
+    async exportDocx() {
       const utils = this.getUtils();
       this.readPrefsFromDOMControls();
       const chapters = this.getChaptersForExportScope();
@@ -2909,10 +3105,39 @@
           .trim() || 'Times New Roman';
       const fontSizePt = parseInt(this.prefs.fontSize, 10) || 13;
 
-      const docxZipBytes = this.buildValidOoxmlDocxBytes(chapters, metrics);
-      const docxBlob = new Blob([docxZipBytes], {
-        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-      });
+      let docxBlob = null;
+      let engineLabel = 'OOXML';
+      const c2 = window.NoirStudio?.ossCluster2Pdf || window.NoirOssCluster2Pdf;
+      const hub = window.NoirOssHub || window.NoirStudio?.ossHub;
+      if (c2?.buildRealDocxBlob && (window.docx || hub?.isInstalled?.('docx_js'))) {
+        try {
+          const built = await c2.buildRealDocxBlob(
+            {
+              title: this.prefs.bookTitle || 'Tác Phẩm Tiểu Thuyết',
+              author: this.prefs.authorName || 'Tác giả Bi',
+              subtitle: this.prefs.bookSubtitle || '',
+              chapters,
+            },
+            {
+              fontName: cleanFontName,
+              fontSize: fontSizePt,
+              includeCoverPage: this.prefs.includeCoverPage,
+              enableFirstLineIndent: this.prefs.enableFirstLineIndent,
+            }
+          );
+          if (built?.blob) {
+            docxBlob = built.blob;
+            engineLabel = built.engineUsed || 'docx OSS';
+          }
+        } catch (_eDocxOss) {}
+      }
+
+      if (!docxBlob) {
+        const docxZipBytes = this.buildValidOoxmlDocxBytes(chapters, metrics);
+        docxBlob = new Blob([docxZipBytes], {
+          type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        });
+      }
 
       const baseName =
         chapters.length === 1
@@ -2932,7 +3157,7 @@
       );
       this.closeModal();
       utils.showToast(
-        `📘 Đã đóng gói & tải file Word OOXML chuẩn "${safeFilename}" (mở mượt trên Microsoft Word & Google Docs — Font ${cleanFontName}, cỡ ${fontSizePt}pt)!`,
+        `📘 Đã đóng gói & tải file Word ${engineLabel} "${safeFilename}" (mở mượt trên Microsoft Word & Google Docs — Font ${cleanFontName}, cỡ ${fontSizePt}pt)!`,
         'success',
         4800
       );

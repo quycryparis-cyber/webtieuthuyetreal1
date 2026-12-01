@@ -3073,7 +3073,17 @@
           return all;
         }
 
-        const out = this.math.evaluate(raw);
+        let out;
+        try {
+          out = this.math.evaluate(raw);
+        } catch (nativeErr) {
+          const ossRes = NS.ossCluster6?.evaluateWithMathJs?.(raw, { angleUnit: this.math.angleUnit });
+          if (ossRes && ossRes.ok) {
+            out = ossRes;
+          } else {
+            throw nativeErr;
+          }
+        }
         if (out && typeof out === 'object' && typeof out.text === 'string') {
           this.math.vars.PreAns = this.math.vars.Ans;
           this.math.vars.Ans = Number.isFinite(out.numeric) ? out.numeric : 0;
@@ -4817,13 +4827,19 @@
       modal.className =
         'fixed inset-0 z-[185] bg-black/80 backdrop-blur-sm flex items-start justify-center p-2 sm:p-4 overflow-y-auto';
 
+      const hasMathOss = Boolean(NS.ossCluster6?.isMathOssInstalled?.());
       modal.innerHTML = `
         <div class="my-auto w-full max-w-6xl rounded-2xl border-2 border-sky-400/70 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[94dvh]">
-          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-slate-900 via-indigo-950 to-emerald-950 flex items-center justify-between gap-2 shrink-0">
-            <h3 class="font-extrabold text-xs sm:text-sm text-sky-200 uppercase">
+          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-slate-900 via-indigo-950 to-emerald-950 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <h3 class="font-bold text-xs sm:text-sm text-sky-200 uppercase">
               🧮 Máy tính đồ thị (Casio fx-570VN PLUS &amp; Desmos Local)
             </h3>
-            <button type="button" id="btn-close-mod45-modal" class="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-rose-600 text-white font-extrabold text-xs transition">✕</button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" id="btn-mod45-mathjs-oss" class="px-2.5 py-1.5 min-h-[34px] rounded-lg border text-[11px] font-bold cursor-pointer ${hasMathOss ? 'bg-emerald-900/60 border-emerald-400/50 text-emerald-200' : 'bg-indigo-600 hover:bg-indigo-500 border-indigo-400/60 text-white'}">
+                ${hasMathOss ? '🟢 MathJS + KaTeX Offline' : '🧩 Nâng cấp MathJS (OSS)'}
+              </button>
+              <button type="button" id="btn-close-mod45-modal" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition cursor-pointer">✕ Đóng</button>
+            </div>
           </div>
           <div id="mod45-modal-mount-body" class="p-3 sm:p-4 overflow-y-auto flex-1"></div>
         </div>
@@ -4834,9 +4850,21 @@
       if (openDesmos) this.desmosOpen = true;
       const body = modal.querySelector('#mod45-modal-mount-body');
       this.mountIntoContainer(body);
+      if (hasMathOss) NS.ossCluster6?.ensureMathOssLoaded?.();
 
       const close = () => this.closeCalculatorModal();
       modal.querySelector('#btn-close-mod45-modal')?.addEventListener('click', close);
+      modal.querySelector('#btn-mod45-mathjs-oss')?.addEventListener('click', async () => {
+        if (NS.ossCluster6?.isMathOssInstalled?.()) {
+          await NS.ossCluster6.ensureMathOssLoaded();
+          NS.ossHub?.showCornerIntegrationPopup?.('mathjs');
+        } else {
+          await NS.ossCluster6?.promptMathOssUpgrade?.(() => {
+            const b = modal.querySelector('#btn-mod45-mathjs-oss');
+            if (b) b.textContent = '🟢 MathJS + KaTeX Offline';
+          });
+        }
+      });
       modal.addEventListener('click', (ev) => {
         if (ev.target === modal) close();
       });

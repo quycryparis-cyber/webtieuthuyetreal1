@@ -1800,9 +1800,15 @@
               vg.restoreViewportWidth();
             }
 
-            // 2B. Quét trực tiếp các Hộp thoại THẬT (Mod 42 Đầu Tư & ĐăngLovePDF Hub) trên Mobile 375px
+            // 2B. Quét trực tiếp các Hộp thoại THẬT (Mod 42 Thời tiết & Đầu Tư, ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay) trên Mobile 320px/375px
             try {
               if (isBiNovelApp() && globalScope.NoirStudio?.worldClockStudio?.openModal) {
+                globalScope.NoirStudio.worldClockStudio.openModal('weather');
+                vg.applyViewportWidth(320, 568, 'RealMod42Weather-320px');
+                await AT.sleep(70);
+                modalCtrlIssues.push(...vg.auditModalAndToolbarControls(document, 320, 568, 'RealMod42Weather-320px'));
+                modalCtrlIssues.push(...(vg.auditScrollRailsAndFontHygiene?.(document, 320, 'RealMod42Weather-320px') || []));
+
                 globalScope.NoirStudio.worldClockStudio.openModal('market');
                 vg.applyViewportWidth(375, 812, 'RealMod42-375px');
                 await AT.sleep(80);
@@ -2182,6 +2188,129 @@
               `Tự chủ ${caps.bucket1AutonomousPillars.length} năng lực Rổ 1 · ${delta.totalSurfaces} bề mặt · ${samplePayload.aiDelegationQueue.length} mục Rổ 3 kích hoạt thông minh.`,
               'autotester/modules/bridgeAndCoEvolution.js',
               'resilience'
+            );
+          },
+        },
+        {
+          id: 'oss_6clusters_and_full_autosave_audit',
+          label: '🧩 Kiểm thử Toàn diện 6 Cụm OSS, Hộp thoại 4 Nút, Pop-up Góc, AutoSave Toàn Trang & 5 Ngôn ngữ (v2.2)',
+          run: async () => {
+            if (!isBiNovelApp()) {
+              return makePass('oss_6clusters_and_full_autosave_audit', 'chaos_resilience', 'Bỏ qua bài 6 Cụm OSS (trang ngoài)', 'Tự thích ứng.', 'app', 'functional');
+            }
+            AT.driver.recordBreadcrumb('Kiểm chứng toàn diện 6 Cụm OSS, On-Demand 4 nút, Suppress toàn cục, Pop-up góc & AutoSave');
+            const NS = globalScope.NoirStudio || {};
+            const hub = globalScope.NoirOssHub || NS.ossHub;
+            const autoSave = NS.fullStateAutoSave;
+            const issues = [];
+            const prevSuppress = Boolean(hub?.isPromptsSuppressed?.());
+
+            try {
+              // 1. Kiểm tra đủ 6 Cụm OSS, 0 URL docs.opencv.org, mirror fallback & API tải/xóa/hủy
+              if (!hub || !Array.isArray(hub.CLUSTERS) || hub.CLUSTERS.length !== 6) {
+                issues.push(`Thiếu danh mục đủ 6 cụm OSS (hiện có ${hub?.CLUSTERS?.length || 0})`);
+              } else {
+                const catalog = hub.CATALOG || [];
+                const badOpenCvUrl = catalog.find((l) =>
+                  (l.assets || []).some((a) => /docs\.opencv\.org/i.test(`${a.primary || ''} ${(a.mirrors || []).join(' ')}`))
+                );
+                if (badOpenCvUrl) issues.push(`Phát hiện URL bị chặn CORS docs.opencv.org trong gói ${badOpenCvUrl.id}`);
+                const missingMirror = catalog.filter((l) => !(l.assets || []).some((a) => Array.isArray(a.mirrors) && a.mirrors.length > 0));
+                if (missingMirror.length > 0) issues.push(`${missingMirror.length} gói OSS thiếu mirror CDN dự phòng`);
+                for (const fn of ['downloadLibrary', 'downloadCluster', 'downloadAll', 'deleteLibrary', 'cancelDownload', 'promptFeatureUpgrade', 'navigateToIntegration', 'showCornerIntegrationPopup']) {
+                  if (typeof hub[fn] !== 'function') issues.push(`NoirOssHub thiếu API ${fn}()`);
+                }
+              }
+
+              // 2. Kiểm tra Hộp thoại 4 nút & Cờ "Không hiện nữa toàn cục"
+              if (hub?.promptFeatureUpgrade) {
+                const pAsk = hub.promptFeatureUpgrade({
+                  featureId: 'at_v22_probe',
+                  featureName: 'Kiểm thử 4 nút v2.2',
+                  libIds: ['chart_js'],
+                  force: true,
+                });
+                const dlg = document.getElementById('modal-noir-oss-prompt');
+                const has4Btns =
+                  Boolean(dlg?.querySelector('#btn-oss-prompt-dl-one')) &&
+                  Boolean(dlg?.querySelector('#btn-oss-prompt-dl-all')) &&
+                  Boolean(dlg?.querySelector('#btn-oss-prompt-close')) &&
+                  Boolean(dlg?.querySelector('#btn-oss-prompt-suppress-all'));
+                if (!has4Btns) issues.push('Hộp thoại On-Demand không đủ 4 nút chuẩn');
+                dlg?.querySelector('#btn-oss-prompt-suppress-all')?.click();
+                await pAsk;
+
+                // Xác nhận sau khi bấm "Không hiện nữa", gọi lại ở chức năng KHÁC trả về suppressed & 0 modal mở
+                const secondCheck = await hub.promptFeatureUpgrade({
+                  featureId: 'at_v22_other_feature',
+                  featureName: 'Chức năng khác',
+                  libIds: ['wavesurfer_js'],
+                  force: false,
+                });
+                if (secondCheck?.status !== 'suppressed' || document.getElementById('modal-noir-oss-prompt')) {
+                  issues.push(`Cờ Không hiện nữa toàn cục không chặn prompt khác (status=${secondCheck?.status})`);
+                }
+              }
+
+              // 3. Kiểm tra Pop-up góc điều hướng Mod 47 cho đại diện cả 6 cụm
+              for (const sampleId of ['diff_match_patch', 'pdf_lib', 'opencv_js', 'wavesurfer_js', 'chart_js', 'fflate']) {
+                const pop = hub?.showCornerIntegrationPopup?.(sampleId);
+                if (!pop || !document.getElementById('noir-oss-corner-popup')) {
+                  issues.push(`Không hiển thị Pop-up góc cho gói ${sampleId}`);
+                  break;
+                }
+                pop.remove();
+              }
+
+              // 4. Kiểm tra AutoSave Toàn Trang (YouTube + Suppress + 0 lộ API Key)
+              if (!autoSave || typeof autoSave.captureStateObject !== 'function' || typeof autoSave.captureAndSaveIfDirty !== 'function') {
+                issues.push('Thiếu động cơ NS.fullStateAutoSave');
+              } else {
+                const snap = autoSave.captureStateObject();
+                if (!snap?.layout?.activeScreen || !snap?.media) {
+                  issues.push('Snapshot AutoSave toàn trang thiếu trường layout hoặc media');
+                }
+                const snapStr = JSON.stringify(snap);
+                if (/\bAIza[0-9A-Za-z_-]{25,}\b|\bsk-[0-9A-Za-z]{20,}\b/.test(snapStr)) {
+                  issues.push('Phát hiện API Key lọt vào snapshot AutoSave!');
+                }
+              }
+
+              // 5. Kiểm tra sẵn sàng luồng nghiệp vụ các mod đã nâng cấp (Cụm 1 → 6)
+              const requiredEngines = [
+                ['NS.ossWriting', NS.ossWriting],
+                ['NS.ossDiagramCompiler', NS.ossDiagramCompiler],
+                ['NS.ossCluster2Pdf', NS.ossCluster2Pdf],
+                ['NS.dangScammer', NS.dangScammer],
+                ['NS.dangLuoiEngine', NS.dangLuoiEngine],
+                ['NS.ossCluster4', NS.ossCluster4],
+                ['NS.ossCluster5', NS.ossCluster5],
+                ['NS.ossCluster6', NS.ossCluster6],
+                ['NS.perfManager', NS.perfManager],
+              ];
+              for (const [name, obj] of requiredEngines) {
+                if (!obj) issues.push(`Thiếu động cơ tích hợp ${name}`);
+              }
+            } finally {
+              try { hub?.setPromptsSuppressed?.(prevSuppress); } catch (_eR) {}
+              document.getElementById('modal-noir-oss-prompt')?.remove();
+              document.getElementById('noir-oss-corner-popup')?.remove();
+            }
+
+            if (issues.length > 0) {
+              return makeIssue('oss_6clusters_and_full_autosave_audit', 'chaos_resilience', 'ERR_DOMAIN_LOGIC_GAP', {
+                moduleRef: 'modules/oss-hub/ossRuntimeHub.js',
+                techDetail: issues.join(' | '),
+              });
+            }
+
+            return makePass(
+              'oss_6clusters_and_full_autosave_audit',
+              'chaos_resilience',
+              `Đạt chuẩn toàn bộ 6 Cụm OSS (${hub.CATALOG.length} gói, 0 CORS lỗi), Hộp thoại 4 nút, Pop-up góc & AutoSave toàn trang`,
+              'Đã kiểm chứng 6 cụm OSS, 0 URL docs.opencv.org, 4 nút On-Demand + cờ tắt toàn cục, Pop-up góc Mod 47, AutoSave 0 rò API Key và toàn bộ động cơ Mod 21–54.',
+              'modules/oss-hub/ossRuntimeHub.js',
+              'functional'
             );
           },
         },

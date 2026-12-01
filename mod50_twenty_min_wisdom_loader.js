@@ -105,6 +105,10 @@
         NS.worldClockStudio.openModal('wisdom');
       }
     },
+
+    openModal() {
+      return this.openFromAnywhere();
+    },
   };
 
   NS.twentyMinWisdom = facade;

@@ -81,202 +81,11 @@
   ]);
 
   const OSS_CACHE_NAME = 'noir-oss-libs-v1';
-  const OSS_META_LS_KEY = 'noir_v168_oss_libs_meta_v1';
+  const OSS_META_LS_KEY = 'noir_v169_oss_hub_meta_v1';
 
-  const OSS_LIBRARY_CATALOG = Object.freeze([
-    {
-      id: 'pdf_lib',
-      name: 'pdf-lib + fontkit',
-      version: '1.17.1',
-      license: 'MIT',
-      category: 'PDF & Sách',
-      essential: true,
-      estKB: 540,
-      mods: 'Mod 26, 46, 52, 54',
-      desc: 'Tạo, ghép, tách, ký tên và nhúng font tiếng Việt vào tệp PDF hoàn toàn nội bộ.',
-      urls: [
-        'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',
-        'https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js',
-      ],
-    },
-    {
-      id: 'pdf_js',
-      name: 'PDF.js (Mozilla)',
-      version: '3.11.174',
-      license: 'Apache-2.0',
-      category: 'PDF & Sách',
-      essential: true,
-      estKB: 1420,
-      mods: 'Mod 06, 46, 52',
-      desc: 'Đọc văn bản, dựng hình ảnh từng trang PDF độ nét cao không cần máy chủ.',
-      urls: [
-        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
-        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
-      ],
-    },
-    {
-      id: 'tesseract_js',
-      name: 'Tesseract.js v5',
-      version: '5.x',
-      license: 'Apache-2.0',
-      category: 'OCR & Quét tài liệu',
-      essential: true,
-      estKB: 220,
-      mods: 'Mod 46, 52',
-      desc: 'Nhận diện chữ in đa ngôn ngữ (Việt/Anh/Trung/Nhật/Hàn) chạy WASM trên thiết bị.',
-      urls: ['https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'],
-    },
-    {
-      id: 'jscanify',
-      name: 'jscanify',
-      version: 'master',
-      license: 'MIT',
-      category: 'OCR & Quét tài liệu',
-      essential: true,
-      estKB: 28,
-      mods: 'Mod 52',
-      desc: 'Nhận diện khung giấy và bẻ phẳng phối cảnh tài liệu kết hợp OpenCV.',
-      urls: ['https://cdn.jsdelivr.net/gh/ColonelParrot/jscanify@master/src/jscanify.min.js'],
-    },
-    {
-      id: 'opencv_js',
-      name: 'OpenCV.js',
-      version: '4.8.0',
-      license: 'Apache-2.0',
-      category: 'Thị giác máy tính',
-      essential: false,
-      estKB: 8200,
-      mods: 'Mod 52',
-      desc: 'Bộ xử lý thị giác máy tính Canny/Contour/Morphology chuyên sâu (tệp WASM lớn ~8 MB).',
-      urls: ['https://docs.opencv.org/4.8.0/opencv.js'],
-    },
-    {
-      id: 'mammoth',
-      name: 'Mammoth.js',
-      version: '1.8.0',
-      license: 'BSD-2-Clause',
-      category: 'Tài liệu Office',
-      essential: true,
-      estKB: 295,
-      mods: 'Mod 06, 46, 54',
-      desc: 'Chuyển đổi và đọc cấu trúc tệp Word (.DOCX) sang HTML/Text siêu nhanh.',
-      urls: ['https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js'],
-    },
-    {
-      id: 'sheetjs_xlsx',
-      name: 'SheetJS (xlsx)',
-      version: '0.18.5',
-      license: 'Apache-2.0',
-      category: 'Tài liệu Office',
-      essential: false,
-      estKB: 880,
-      mods: 'Mod 46, 46b',
-      desc: 'Đọc, phân tích và xuất bảng tính Excel (.XLSX / .CSV) hoàn toàn offline.',
-      urls: ['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'],
-    },
-    {
-      id: 'pptxgenjs',
-      name: 'PptxGenJS',
-      version: '3.12.0',
-      license: 'MIT',
-      category: 'Tài liệu Office',
-      essential: false,
-      estKB: 650,
-      mods: 'Mod 46b, 52',
-      desc: 'Tạo bài thuyết trình PowerPoint (.PPTX) từ trang scan và tài liệu trực tiếp.',
-      urls: ['https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js'],
-    },
-    {
-      id: 'jszip',
-      name: 'JSZip',
-      version: '3.10.1',
-      license: 'MIT',
-      category: 'Nén & Đóng gói',
-      essential: true,
-      estKB: 105,
-      mods: 'Mod 26, 37, 46, 54',
-      desc: 'Nén nhiều trang ảnh, sách EPUB và gói đồng bộ dự án thành tệp .ZIP.',
-      urls: ['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'],
-    },
-    {
-      id: 'jsqr',
-      name: 'jsQR',
-      version: '1.4.0',
-      license: 'Apache-2.0',
-      category: 'Mã vạch & QR',
-      essential: true,
-      estKB: 48,
-      mods: 'Mod 52',
-      desc: 'Giải mã QR tức thì từ camera/ảnh không cần cấp quyền mạng.',
-      urls: ['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js'],
-    },
-    {
-      id: 'zxing_js',
-      name: 'ZXing-js (@zxing/library)',
-      version: '0.21.2',
-      license: 'MIT / Apache-2.0',
-      category: 'Mã vạch & QR',
-      essential: false,
-      estKB: 490,
-      mods: 'Mod 52',
-      desc: 'Giải mã đa chuẩn Barcode 1D (EAN-13, Code128, UPC) & DataMatrix / PDF417.',
-      urls: ['https://cdn.jsdelivr.net/npm/@zxing/library@0.21.2/umd/index.min.js'],
-    },
-    {
-      id: 'katex',
-      name: 'KaTeX (Toán học)',
-      version: '0.16.11',
-      license: 'MIT',
-      category: 'Khoa học & Toán',
-      essential: true,
-      estKB: 315,
-      mods: 'Mod 27, 45, 50, 52',
-      desc: 'Hiển thị công thức Toán/Lý/Hóa/Tài chính LaTeX sắc nét chuẩn in ấn.',
-      urls: [
-        'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js',
-        'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css',
-      ],
-    },
-    {
-      id: 'marked_turndown',
-      name: 'Marked + Turndown',
-      version: '12.0 / 7.1',
-      license: 'MIT',
-      category: 'Soạn thảo & Chuyển đổi',
-      essential: true,
-      estKB: 92,
-      mods: 'Mod 46',
-      desc: 'Chuyển đổi hai chiều HTML ⇄ Markdown sạch sẽ khi biên tập tài liệu.',
-      urls: [
-        'https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js',
-        'https://cdn.jsdelivr.net/npm/turndown@7.1.3/dist/turndown.js',
-      ],
-    },
-    {
-      id: 'fflate',
-      name: 'fflate (Nén siêu tốc)',
-      version: '0.8.2',
-      license: 'MIT',
-      category: 'Nén & Đóng gói',
-      essential: false,
-      estKB: 34,
-      mods: 'Mod 04, 10, 37',
-      desc: 'Động cơ nén Deflate/Gzip siêu nhỏ (~34 KB), tăng tốc đóng gói bản sao lưu.',
-      urls: ['https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js'],
-    },
-    {
-      id: 'chart_js',
-      name: 'Chart.js',
-      version: '4.4.3',
-      license: 'MIT',
-      category: 'Biểu đồ & Đầu tư',
-      essential: false,
-      estKB: 215,
-      mods: 'Mod 44, 49, 50',
-      desc: 'Vẽ biểu đồ tương tác dữ liệu thị trường, nhịp viết và phân tích định lượng.',
-      urls: ['https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js'],
-    },
-  ]);
+  function getOssHubSafe() {
+    return globalScope.NoirOssHub || NS.ossHub || null;
+  }
 
   function escHtml(str) {
     return String(str == null ? '' : str)
@@ -296,15 +105,20 @@
       this._activeSubTab = 'perf'; // 'perf' | 'speed' | 'storage'
       this._storageMode = 'app'; // 'app' | 'machine'
       this._speedState = { running: false, progress: 0, status: '', result: null };
+      this._ossCollapsedClusters = new Set();
+      this._ossUiRefreshTimer = null;
       this._ossState = {
         checking: false,
         checked: false,
+        busy: false,
         busyLibId: '',
+        busyClusterId: '',
         busyBatch: false,
         abortCtrl: null,
         totalCachedBytes: 0,
         statusMsg: '',
-        items: {}, // { [libId]: { downloaded: bool, cachedBytes: number, updatedAt: number } }
+        progress: { percent: 0, loadedBytes: 0, totalBytes: 0, speedBps: 0, currentLibName: '', currentIndex: 0, totalCount: 0 },
+        items: {},
       };
       this._machinePickedDirHandle = null;
       this._machinePickedFiles = []; // Tu chọn bằng showDirectoryPicker hoặc input webkitdirectory
@@ -891,213 +705,105 @@
     }
 
     // ------------------------------------------------------------------------
-    // KHO THƯ VIỆN MÃ NGUỒN MỞ OFFLINE (TẢI THẬT · ĐO DUNG LƯỢNG · XÓA CHỦ ĐỘNG)
+    // KHO THƯ VIỆN MÃ NGUỒN MỞ 6 CỤM (ỦY QUYỀN QUA NoirOssHub — CORS & % THẬT)
     // ------------------------------------------------------------------------
-    async refreshOssLibrariesStatus(renderAfter = false) {
-      if (this._ossState.checking) return this._ossState;
-      this._ossState.checking = true;
-      const items = {};
-      let totalCachedBytes = 0;
-
-      try {
-        const ossCache = globalScope.caches?.open ? await globalScope.caches.open(OSS_CACHE_NAME) : null;
-        let savedMeta = {};
-        try {
-          savedMeta = JSON.parse(localStorage.getItem(OSS_META_LS_KEY) || '{}') || {};
-        } catch (_eM) {}
-
-        for (const lib of OSS_LIBRARY_CATALOG) {
-          let bytes = 0;
-          let hitCount = 0;
-          if (ossCache) {
-            for (const url of lib.urls) {
-              try {
-                const match = await ossCache.match(url, { ignoreSearch: false });
-                if (match) {
-                  hitCount++;
-                  const cl = Number(match.headers?.get?.('content-length') || 0);
-                  if (cl > 0) {
-                    bytes += cl;
-                  } else {
-                    const ab = await match.clone().arrayBuffer();
-                    bytes += ab.byteLength || 0;
-                  }
-                }
-              } catch (_eMatch) {}
-            }
-          }
-          const downloaded = hitCount === lib.urls.length && hitCount > 0;
-          if (!bytes && downloaded && savedMeta[lib.id]?.bytes) {
-            bytes = Number(savedMeta[lib.id].bytes) || 0;
-          }
-          if (downloaded) totalCachedBytes += bytes;
-          items[lib.id] = {
-            downloaded,
-            partial: hitCount > 0 && !downloaded,
-            cachedBytes: bytes,
-            updatedAt: savedMeta[lib.id]?.updatedAt || 0,
-          };
-        }
-      } catch (_eAll) {}
-
+    _syncOssStateFromHub() {
+      const hub = getOssHubSafe();
+      if (!hub) return this._ossState;
+      const st = hub.getState();
       this._ossState = {
-        ...this._ossState,
-        checking: false,
-        checked: true,
-        totalCachedBytes,
-        items,
+        ...st,
+        busyBatch: Boolean(st.busy && st.busyMode !== 'single'),
       };
+      return this._ossState;
+    }
+
+    async refreshOssLibrariesStatus(renderAfter = false) {
+      const hub = getOssHubSafe();
+      if (!hub) return this._ossState;
+      await hub.refreshStatus();
+      this._syncOssStateFromHub();
       if (renderAfter) this.refreshPanelUI();
       return this._ossState;
     }
 
     async downloadOssLibrary(libId, opts = {}) {
-      const lib = OSS_LIBRARY_CATALOG.find((x) => x.id === libId);
-      if (!lib) return false;
-      if (!globalScope.caches?.open) {
-        this.toast('⚠️ Trình duyệt hiện tại không hỗ trợ CacheStorage để lưu thư viện Offline.', 'warning');
-        return false;
-      }
+      const hub = getOssHubSafe();
+      if (!hub) return false;
+      const ok = await hub.downloadLibrary(libId, opts);
+      this._syncOssStateFromHub();
+      this.refreshPanelUI();
+      return ok;
+    }
 
-      const ownAbort = !opts.signal;
-      const ctrl = ownAbort && typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const signal = opts.signal || ctrl?.signal;
-      if (ownAbort) {
-        this._ossState.busyLibId = libId;
-        this._ossState.abortCtrl = ctrl;
-        this._ossState.statusMsg = `⏳ Đang tải ${lib.name} (${lib.version}) vào bộ nhớ Offline...`;
-        this.refreshPanelUI();
-      }
-
-      try {
-        const ossCache = await globalScope.caches.open(OSS_CACHE_NAME);
-        let downloadedBytes = 0;
-        for (const url of lib.urls) {
-          if (signal?.aborted) throw new Error('USER_CANCELLED');
-          const resp = await fetch(url, { mode: 'cors', cache: 'no-store', signal });
-          if (!resp.ok) {
-            throw new Error(`HTTP ${resp.status} khi tải ${url}`);
-          }
-          const buf = await resp.clone().arrayBuffer();
-          downloadedBytes += buf.byteLength || 0;
-          const headers = new Headers(resp.headers);
-          if (!headers.get('content-length')) {
-            headers.set('content-length', String(buf.byteLength));
-          }
-          const storedResp = new Response(buf, {
-            status: resp.status,
-            statusText: resp.statusText,
-            headers,
-          });
-          await ossCache.put(url, storedResp);
-        }
-
-        let meta = {};
-        try { meta = JSON.parse(localStorage.getItem(OSS_META_LS_KEY) || '{}') || {}; } catch (_e) {}
-        meta[lib.id] = { bytes: downloadedBytes, updatedAt: Date.now(), version: lib.version };
-        try { localStorage.setItem(OSS_META_LS_KEY, JSON.stringify(meta)); } catch (_e) {}
-
-        await this.refreshOssLibrariesStatus(false);
-        if (!opts.silent) {
-          this._ossState.statusMsg = `✅ Đã tải xong ${lib.name} (${this.formatSize(downloadedBytes)}) — sẵn sàng chạy 100% Offline!`;
-          this.toast(`✅ Đã tải ${lib.name} (${this.formatSize(downloadedBytes)}) về bộ nhớ máy!`, 'success');
-        }
-        return true;
-      } catch (err) {
-        if (err?.message === 'USER_CANCELLED' || err?.name === 'AbortError') {
-          this._ossState.statusMsg = `🛑 Đã hủy tải ${lib.name}.`;
-          if (!opts.silent) this.toast(`🛑 Đã hủy tải ${lib.name}.`, 'info');
-        } else {
-          this._ossState.statusMsg = `❌ Lỗi tải ${lib.name}: ${err?.message || err}`;
-          if (!opts.silent) this.toast(`❌ Lỗi tải ${lib.name}: ${err?.message || err}`, 'error');
-        }
-        return false;
-      } finally {
-        if (ownAbort) {
-          this._ossState.busyLibId = '';
-          this._ossState.abortCtrl = null;
-          this.refreshPanelUI();
-        }
-      }
+    async downloadOssCluster(clusterId) {
+      const hub = getOssHubSafe();
+      if (!hub) return false;
+      const res = await hub.downloadCluster(clusterId);
+      this._syncOssStateFromHub();
+      this.refreshPanelUI();
+      return res;
     }
 
     async downloadOssBundle(mode = 'essential') {
-      if (this._ossState.busyBatch) return;
-      const targets = OSS_LIBRARY_CATALOG.filter((lib) => mode === 'all' || lib.essential);
-      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      this._ossState.busyBatch = true;
-      this._ossState.abortCtrl = ctrl;
-
-      let okCount = 0;
-      for (let i = 0; i < targets.length; i++) {
-        if (ctrl?.signal?.aborted) break;
-        const lib = targets[i];
-        this._ossState.busyLibId = lib.id;
-        this._ossState.statusMsg = `⏳ Đang tải (${i + 1}/${targets.length}): ${lib.name}...`;
-        this.refreshPanelUI();
-        const ok = await this.downloadOssLibrary(lib.id, { silent: true, signal: ctrl?.signal });
-        if (ok) okCount++;
-      }
-
-      this._ossState.busyBatch = false;
-      this._ossState.busyLibId = '';
-      this._ossState.abortCtrl = null;
-      await this.refreshOssLibrariesStatus(false);
-      this._ossState.statusMsg = ctrl?.signal?.aborted
-        ? `🛑 Đã dừng giữa chừng (đã kịp lưu ${okCount}/${targets.length} thư viện).`
-        : `✅ Đã tải xong ${okCount}/${targets.length} thư viện mã nguồn mở Offline!`;
+      const hub = getOssHubSafe();
+      if (!hub) return false;
+      const res = mode === 'all' ? await hub.downloadAll() : await hub.downloadCoreBundle();
+      this._syncOssStateFromHub();
       this.refreshPanelUI();
-      this.toast(this._ossState.statusMsg, 'success');
+      return res;
     }
 
     cancelOssDownload() {
-      try { this._ossState.abortCtrl?.abort(); } catch (_e) {}
+      getOssHubSafe()?.cancelDownload?.();
     }
 
     async deleteOssLibrary(libId) {
-      const lib = OSS_LIBRARY_CATALOG.find((x) => x.id === libId);
-      if (!lib || !globalScope.caches?.open) return;
-      try {
-        const ossCache = await globalScope.caches.open(OSS_CACHE_NAME);
-        for (const url of lib.urls) {
-          await ossCache.delete(url);
-        }
-        // Xóa luôn bản sao CDN nếu nằm trong cache phụ của SW
-        const cNames = await globalScope.caches.keys();
-        for (const cn of cNames) {
-          if (cn === OSS_CACHE_NAME) continue;
-          const c = await globalScope.caches.open(cn);
-          for (const url of lib.urls) {
-            await c.delete(url);
-          }
-        }
-        try {
-          const meta = JSON.parse(localStorage.getItem(OSS_META_LS_KEY) || '{}') || {};
-          delete meta[lib.id];
-          localStorage.setItem(OSS_META_LS_KEY, JSON.stringify(meta));
-        } catch (_eM) {}
-        this._ossState.statusMsg = `🗑️ Đã xóa ${lib.name} khỏi bộ nhớ Offline.`;
-        await this.refreshOssLibrariesStatus(false);
-        await this.scanDeviceStorageAndFiles({ silent: true });
-        this.toast(`🗑️ Đã xóa thư viện ${lib.name} để giải phóng dung lượng!`, 'info');
-      } catch (err) {
-        this.toast(`❌ Lỗi xóa thư viện: ${err?.message || err}`, 'error');
-      }
+      const hub = getOssHubSafe();
+      if (!hub) return false;
+      await hub.deleteLibrary(libId);
+      this._syncOssStateFromHub();
+      await this.scanDeviceStorageAndFiles({ silent: true });
+      this.refreshPanelUI();
+      return true;
+    }
+
+    async deleteOssCluster(clusterId) {
+      const hub = getOssHubSafe();
+      if (!hub) return false;
+      await hub.deleteCluster(clusterId);
+      this._syncOssStateFromHub();
+      await this.scanDeviceStorageAndFiles({ silent: true });
+      this.refreshPanelUI();
+      return true;
     }
 
     async deleteAllOssLibraries() {
-      const ok = globalScope.confirm('🗑️ Xóa toàn bộ thư viện mã nguồn mở đã tải trong Kho Offline?\n(Trang web vẫn hoạt động bình thường — khi cần sẽ tự nạp lại qua Internet.)');
-      if (!ok) return;
-      try {
-        if (globalScope.caches?.delete) {
-          await globalScope.caches.delete(OSS_CACHE_NAME);
-        }
-        try { localStorage.removeItem(OSS_META_LS_KEY); } catch (_e) {}
-        this._ossState.statusMsg = '🗑️ Đã dọn sạch toàn bộ kho thư viện mã nguồn mở Offline.';
-        await this.refreshOssLibrariesStatus(false);
-        await this.scanDeviceStorageAndFiles({ silent: true });
-        this.toast('🗑️ Đã xóa toàn bộ thư viện mã nguồn mở đã tải!', 'info');
-      } catch (_e) {}
+      const hub = getOssHubSafe();
+      if (!hub) return false;
+      await hub.deleteAll();
+      this._syncOssStateFromHub();
+      await this.scanDeviceStorageAndFiles({ silent: true });
+      this.refreshPanelUI();
+      return true;
+    }
+
+    navigateToOssIntegration(libId) {
+      return getOssHubSafe()?.navigateToIntegration?.(libId) || false;
+    }
+
+    toggleOssPromptsSuppressed() {
+      const hub = getOssHubSafe();
+      if (!hub) return;
+      const next = !hub.isPromptsSuppressed();
+      hub.setPromptsSuppressed(next);
+      this.toast(
+        next
+          ? '🔕 Đã tắt hộp thoại gợi ý tải OSS trên toàn bộ web/app.'
+          : '🔔 Đã bật lại hộp thoại gợi ý tải OSS khi mở chức năng nâng cao!',
+        'info'
+      );
+      this.refreshPanelUI();
     }
 
     // ------------------------------------------------------------------------
@@ -1852,10 +1558,15 @@
     }
 
     _renderOssToolbarHtml() {
-      const oss = this._ossState;
-      const libs = OSS_LIBRARY_CATALOG;
+      const hub = getOssHubSafe();
+      const oss = this._syncOssStateFromHub();
+      const clusters = hub?.CLUSTERS || [];
+      const libs = hub?.CATALOG || [];
       const downloadedCount = libs.filter((l) => oss.items[l.id]?.downloaded).length;
-      const isBusy = Boolean(oss.busyBatch || oss.busyLibId);
+      const isBusy = Boolean(oss.busy || oss.busyBatch || oss.busyLibId);
+      const suppressed = Boolean(hub?.isPromptsSuppressed?.());
+      const prog = oss.progress || {};
+      const pct = Math.max(0, Math.min(100, Number(prog.percent) || 0));
 
       return `
         <div id="mod47-oss-toolbar" class="w-full max-w-full min-w-0 overflow-hidden p-3 sm:p-4 rounded-2xl bg-zinc-950/90 border border-indigo-500/45 space-y-3">
@@ -1867,7 +1578,7 @@
                   ${downloadedCount}/${libs.length} đã lưu · ${this.formatSize(oss.totalCachedBytes)}
                 </span>
               </div>
-              <p class="text-[11px] text-zinc-400 mt-0.5">Chủ động tải về để chạy 100% không cần Internet hoặc xóa từng thư viện bất kỳ lúc nào để giải phóng bộ nhớ máy.</p>
+              <p class="text-[11px] text-zinc-400 mt-0.5">Tổ chức theo 6 cụm chức năng (100% CDN hỗ trợ CORS &amp; đa mirror dự phòng). Bấm vào gói đã cài để điều hướng thẳng tới nơi tích hợp.</p>
             </div>
           </div>
 
@@ -1877,46 +1588,101 @@
               ${oss.checking ? '⏳ Đang kiểm tra...' : '🔍 Kiểm tra thư viện Offline'}
             </button>
             <button type="button" id="btn-mod47-oss-dl-essential" ${isBusy ? 'disabled' : ''} class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer shadow">
-              ⬇️ Tải Bộ Thiết Yếu (~3 MB)
+              ⬇️ Tải Bộ Lõi Hệ Thống
             </button>
             <button type="button" id="btn-mod47-oss-dl-all" ${isBusy ? 'disabled' : ''} class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer">
-              📦 Tải Tất Cả (${libs.length} gói)
+              📦 Tải tất cả 6 cụm (${libs.length} gói)
             </button>
             ${isBusy ? '<button type="button" id="btn-mod47-oss-cancel" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold cursor-pointer">✕ Hủy tải</button>' : ''}
             <button type="button" id="btn-mod47-oss-del-all" ${isBusy || downloadedCount === 0 ? 'disabled' : ''} class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl border text-xs font-bold cursor-pointer ${downloadedCount > 0 ? 'bg-rose-950/75 hover:bg-rose-600 border-rose-500/50 text-rose-200' : 'bg-zinc-900 border-zinc-800 text-zinc-500 cursor-not-allowed'}">
               🗑️ Xóa Hết Đã Tải
             </button>
+            <button type="button" id="btn-mod47-oss-toggle-prompts" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl border text-xs font-bold cursor-pointer ${suppressed ? 'bg-amber-950/70 hover:bg-amber-600 border-amber-500/50 text-amber-200' : 'bg-zinc-900 hover:bg-zinc-800 border-cyan-500/40 text-cyan-200'}">
+              ${suppressed ? '🔔 Bật lại hộp thoại gợi ý OSS' : '🔕 Đang bật gợi ý tải OSS'}
+            </button>
           </div>
 
-          ${oss.statusMsg ? `<div class="px-3 py-2 rounded-xl bg-zinc-900 border border-indigo-500/35 text-xs font-bold text-cyan-200">${escHtml(oss.statusMsg)}</div>` : ''}
+          ${isBusy ? `
+            <div id="mod47-oss-progress-box" class="p-3 rounded-xl bg-zinc-900/95 border border-cyan-500/45 space-y-1.5 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-cyan-200 truncate">⏳ (${prog.currentIndex || 1}/${prog.totalCount || 1}) ${escHtml(prog.currentLibName || 'Đang tải...')}</span>
+                <span class="font-bold text-emerald-300 shrink-0">${pct}%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-zinc-800 overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-indigo-400 transition-all" style="width:${Math.max(3, pct)}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[10.5px] text-zinc-400">
+                <span>${this.formatSize(prog.loadedBytes || 0)} / ${this.formatSize(prog.totalBytes || 0)}${prog.speedBps > 0 ? ` · ${this.formatSize(prog.speedBps)}/s` : ''}</span>
+                <span>${pct}%</span>
+              </div>
+            </div>
+          ` : ''}
 
-          <!-- Danh sách 15 thư viện có thanh cuộn dọc gọn gàng -->
-          <div class="max-h-72 overflow-y-auto pr-1 grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
-            ${libs.map((lib) => {
-              const info = oss.items[lib.id] || {};
-              const isDown = Boolean(info.downloaded);
-              const isCurBusy = oss.busyLibId === lib.id;
+          ${oss.statusMsg ? `<div class="px-3 py-2 rounded-xl bg-zinc-900 border border-indigo-500/35 text-xs font-bold text-cyan-200 break-words">${escHtml(oss.statusMsg)}</div>` : ''}
+
+          <!-- 6 CỤM THƯ VIỆN MÃ NGUỒN MỞ (THU GỌN / MỞ RỘNG · TẢI TRỌN CỤM · BẤM ĐIỀU HƯỚNG) -->
+          <div class="space-y-2.5 max-h-[520px] overflow-y-auto pr-1 min-w-0">
+            ${clusters.map((cluster) => {
+              const cLibs = libs.filter((l) => l.clusterId === cluster.id);
+              const cSaved = cLibs.filter((l) => oss.items[l.id]?.downloaded).length;
+              const cBytes = cLibs.reduce((s, l) => s + (oss.items[l.id]?.downloaded ? (oss.items[l.id]?.cachedBytes || l.estKB * 1024) : 0), 0);
+              const cEstBytes = cLibs.reduce((s, l) => s + (l.estKB || 50) * 1024, 0);
+              const collapsed = this._ossCollapsedClusters.has(cluster.id);
               return `
-                <div class="p-2.5 rounded-xl border ${isDown ? 'border-emerald-500/45 bg-emerald-950/20' : 'border-zinc-800 bg-zinc-900/75'} flex flex-col justify-between gap-2">
-                  <div class="min-w-0 space-y-1">
-                    <div class="flex items-center justify-between gap-1.5">
-                      <span class="font-bold text-zinc-100 truncate">${escHtml(lib.name)} <span class="text-[10px] text-zinc-400 font-normal">v${escHtml(lib.version)}</span></span>
-                      <span class="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-[10px] font-bold text-amber-300 shrink-0">${escHtml(lib.license)}</span>
-                    </div>
-                    <div class="text-[10.5px] text-cyan-300">${escHtml(lib.mods)} · ${lib.essential ? '⭐ Thiết yếu' : escHtml(lib.category)}</div>
-                    <div class="text-[11px] text-zinc-400 leading-snug">${escHtml(lib.desc)}</div>
-                  </div>
-                  <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-zinc-800/70">
-                    <span class="text-[10.5px] font-bold ${isDown ? 'text-emerald-300' : 'text-zinc-400'}">
-                      ${isCurBusy ? '⏳ Đang tải...' : isDown ? `🟢 Offline (${this.formatSize(info.cachedBytes || lib.estKB * 1024)})` : `⚪ ~${this.formatSize(lib.estKB * 1024)}`}
-                    </span>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                      <button type="button" data-mod47-oss-dl="${lib.id}" ${isBusy ? 'disabled' : ''} class="px-2.5 py-1 min-h-[30px] rounded-lg ${isDown ? 'bg-zinc-800 hover:bg-sky-700 text-sky-200' : 'bg-emerald-600 hover:bg-emerald-500 text-white'} text-[11px] font-bold cursor-pointer">
-                        ${isDown ? '↻ Cập nhật' : '⬇️ Tải về'}
+                <div data-mod47-oss-cluster="${cluster.id}" class="w-full max-w-full min-w-0 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/55">
+                  <div class="p-2.5 sm:p-3 bg-zinc-900/90 flex flex-wrap items-center justify-between gap-2 border-b ${collapsed ? 'border-transparent' : 'border-zinc-800/80'}">
+                    <button type="button" data-mod47-oss-cluster-toggle="${cluster.id}" class="text-left min-w-0 flex-1 flex items-center gap-2 cursor-pointer">
+                      <span class="text-sm shrink-0">${cluster.icon}</span>
+                      <div class="min-w-0">
+                        <div class="text-xs font-bold text-zinc-100 leading-snug">${escHtml(cluster.name)}</div>
+                        <div class="text-[10.5px] text-zinc-400">${cSaved}/${cLibs.length} đã lưu · ${cSaved > 0 ? this.formatSize(cBytes) : `~${this.formatSize(cEstBytes)}`}</div>
+                      </div>
+                      <span class="text-xs text-zinc-400 ml-auto shrink-0">${collapsed ? '▾' : '▴'}</span>
+                    </button>
+                    <div class="noir-m-scroll-x w-full sm:w-auto max-w-full min-w-0 flex items-center gap-1.5 overflow-x-auto flex-nowrap">
+                      <button type="button" data-mod47-oss-cluster-dl="${cluster.id}" ${isBusy ? 'disabled' : ''} class="shrink-0 whitespace-nowrap px-2.5 py-1 min-h-[30px] rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer">
+                        ⬇️ Tải trọn cụm này
                       </button>
-                      ${isDown ? `<button type="button" data-mod47-oss-del="${lib.id}" ${isBusy ? 'disabled' : ''} class="px-2.5 py-1 min-h-[30px] rounded-lg bg-rose-950/80 hover:bg-rose-600 border border-rose-500/40 text-rose-200 text-[11px] font-bold cursor-pointer">🗑️ Xóa</button>` : ''}
+                      ${cSaved > 0 ? `<button type="button" data-mod47-oss-cluster-del="${cluster.id}" ${isBusy ? 'disabled' : ''} class="shrink-0 whitespace-nowrap px-2.5 py-1 min-h-[30px] rounded-lg bg-rose-950/80 hover:bg-rose-600 border border-rose-500/40 text-rose-200 text-[11px] font-bold cursor-pointer">🗑️ Xóa cụm</button>` : ''}
                     </div>
                   </div>
+                  ${collapsed ? '' : `
+                    <div class="p-2.5 grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                      ${cLibs.map((lib) => {
+                        const info = oss.items[lib.id] || {};
+                        const isDown = Boolean(info.downloaded);
+                        const isCurBusy = oss.busyLibId === lib.id;
+                        return `
+                          <div class="w-full max-w-full min-w-0 p-2.5 rounded-xl border ${isDown ? 'border-emerald-500/45 bg-emerald-950/20' : 'border-zinc-800 bg-zinc-950/75'} flex flex-col justify-between gap-2">
+                            <div class="min-w-0 space-y-1">
+                              <div class="flex items-center justify-between gap-1.5 min-w-0">
+                                <button type="button" data-mod47-oss-open="${lib.id}" class="font-bold text-left text-zinc-100 hover:text-cyan-300 truncate cursor-pointer" title="${escHtml(lib.upgradeSummary || lib.desc)}">
+                                  ${escHtml(lib.name)} <span class="text-[10px] text-zinc-400 font-normal">v${escHtml(lib.version)}</span>
+                                </button>
+                                <span class="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-[10px] font-bold text-amber-300 shrink-0">${escHtml(lib.license)}</span>
+                              </div>
+                              <div class="text-[10.5px] text-cyan-300 truncate">${escHtml(lib.mods)}${lib.core ? ' · ⭐ Lõi hệ thống' : ''}</div>
+                              <div class="text-[11px] text-zinc-400 leading-snug">${escHtml(lib.desc)}</div>
+                            </div>
+                            <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-zinc-800/70">
+                              <span class="text-[10.5px] font-bold ${isDown ? 'text-emerald-300' : 'text-zinc-400'}">
+                                ${isCurBusy ? '⏳ Đang tải...' : isDown ? `🟢 Offline (${this.formatSize(info.cachedBytes || lib.estKB * 1024)})` : `⚪ ~${this.formatSize(lib.estKB * 1024)}`}
+                              </span>
+                              <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" data-mod47-oss-open="${lib.id}" class="px-2 py-1 min-h-[30px] rounded-lg bg-cyan-900/60 hover:bg-cyan-600 border border-cyan-500/40 text-cyan-200 hover:text-white text-[10.5px] font-bold cursor-pointer">
+                                  🚀 Mở tích hợp
+                                </button>
+                                <button type="button" data-mod47-oss-dl="${lib.id}" ${isBusy ? 'disabled' : ''} class="px-2 py-1 min-h-[30px] rounded-lg ${isDown ? 'bg-zinc-800 hover:bg-sky-700 text-sky-200' : 'bg-emerald-600 hover:bg-emerald-500 text-white'} text-[10.5px] font-bold cursor-pointer">
+                                  ${isDown ? '↻ Cập nhật' : '⬇️ Tải về'}
+                                </button>
+                                ${isDown ? `<button type="button" data-mod47-oss-del="${lib.id}" ${isBusy ? 'disabled' : ''} class="px-2 py-1 min-h-[30px] rounded-lg bg-rose-950/80 hover:bg-rose-600 border border-rose-500/40 text-rose-200 text-[10.5px] font-bold cursor-pointer">🗑️ Xóa</button>` : ''}
+                              </div>
+                            </div>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  `}
                 </div>
               `;
             }).join('')}
@@ -2151,6 +1917,27 @@
         </div>
       `;
 
+      const autoSaveSt = NS.fullStateAutoSave?.getStatus?.() || null;
+      const autoSaveCardHtml = autoSaveSt ? `
+        <div id="mod47-full-autosave-card" class="w-full max-w-full min-w-0 overflow-hidden p-3 sm:p-3.5 rounded-xl bg-indigo-950/30 border border-indigo-400/45 space-y-2 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-bold text-indigo-200">🛡️ AutoSave Trạng Thái Toàn Trang (Mỗi ${Math.round((autoSaveSt.intervalMs || 4000) / 1000)} giây)</div>
+              <div class="text-[11px] text-zinc-300 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span><span>Động cơ:</span> <b class="text-cyan-300">${escHtml(autoSaveSt.engineLabel)}</b></span>
+                <span><span>Lưu lần cuối:</span> <b>${autoSaveSt.lastSavedAt ? escHtml(this.formatDate(autoSaveSt.lastSavedAt)) : 'Chưa ghi'}</b></span>
+                <span><span>Gói lưu:</span> <b>${this.formatSize(autoSaveSt.lastBytes || 0)}</b></span>
+              </div>
+            </div>
+          </div>
+          <div class="noir-m-scroll-x w-full max-w-full min-w-0 flex items-center gap-1.5 overflow-x-auto flex-nowrap">
+            <button type="button" id="btn-mod47-autosave-now" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[32px] rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer">💾 Lưu trạng thái ngay</button>
+            ${!(autoSaveSt.hasFflate && autoSaveSt.hasDexie) ? '<button type="button" id="btn-mod47-autosave-oss-upgrade" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[32px] rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold cursor-pointer">🧩 Nâng cấp fflate + Dexie (OSS)</button>' : ''}
+            <button type="button" id="btn-mod47-autosave-reset-ui" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[32px] rounded-lg bg-zinc-800 hover:bg-rose-700 border border-zinc-700 text-zinc-200 text-[11px] font-bold cursor-pointer">🔄 Khôi phục mặc định UI</button>
+          </div>
+        </div>
+      ` : '';
+
       const perfTabHtml = `
         <!-- Thanh trạng thái & Nút 1 chạm -->
         <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-zinc-950/80 border border-zinc-800">
@@ -2162,6 +1949,8 @@
             🧹 Dọn RAM &amp; Dừng Tiến Trình Thừa Ngay
           </button>
         </div>
+
+        ${autoSaveCardHtml}
 
         <!-- 3 Chế độ hiệu năng 1 chạm -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -2246,6 +2035,29 @@
       });
 
       body.querySelector('#btn-mod47-cleanup-ram-now')?.addEventListener('click', () => this.runCleanupNow(false));
+      body.querySelector('#btn-mod47-autosave-now')?.addEventListener('click', async () => {
+        const res = await NS.fullStateAutoSave?.captureAndSaveIfDirty?.('manual_mod47');
+        if (res?.saved) this.toast(`💾 Đã lưu trạng thái toàn trang (${this.formatSize(res.bytes)})!`, 'success');
+        this.refreshPanelUI();
+      });
+      body.querySelector('#btn-mod47-autosave-oss-upgrade')?.addEventListener('click', () => {
+        getOssHubSafe()?.promptFeatureUpgrade?.({
+          featureId: 'full_state_autosave_oss',
+          featureName: 'AutoSave Trạng Thái Toàn Trang (fflate + Dexie.js)',
+          libIds: ['fflate', 'dexie_js'],
+          headline: '🛡️ Nâng cấp AutoSave Toàn Trang bằng fflate + Dexie.js?',
+          benefit: 'Tải 2 gói siêu nhẹ (~132 KB, MIT/Apache-2.0) để nén nhị phân snapshot AutoSave nhanh hơn và lưu tối đa 10 bản khôi phục bền vững trong IndexedDB.',
+          force: true,
+          onInstalled: async () => {
+            await NS.fullStateAutoSave?.ensureOssUpgradesLoaded?.();
+            await NS.fullStateAutoSave?.captureAndSaveIfDirty?.('oss_upgraded');
+            this.refreshPanelUI();
+          },
+        });
+      });
+      body.querySelector('#btn-mod47-autosave-reset-ui')?.addEventListener('click', () => {
+        NS.fullStateAutoSave?.resetUiStateOnly?.();
+      });
       body.querySelectorAll('[data-mod47-preset]').forEach((btn) => {
         btn.addEventListener('click', () => this.applyPreset(btn.dataset.mod47Preset));
       });
@@ -2270,12 +2082,31 @@
       // Speed test events
       body.querySelector('#btn-mod47-run-speedtest')?.addEventListener('click', () => this.runNetworkSpeedTest());
 
-      // OSS Library Manager toolbar events
+      // OSS Library Manager toolbar events (6 clusters + navigate + prompt toggle)
       body.querySelector('#btn-mod47-oss-check')?.addEventListener('click', () => this.refreshOssLibrariesStatus(true));
       body.querySelector('#btn-mod47-oss-dl-essential')?.addEventListener('click', () => this.downloadOssBundle('essential'));
       body.querySelector('#btn-mod47-oss-dl-all')?.addEventListener('click', () => this.downloadOssBundle('all'));
       body.querySelector('#btn-mod47-oss-cancel')?.addEventListener('click', () => this.cancelOssDownload());
       body.querySelector('#btn-mod47-oss-del-all')?.addEventListener('click', () => this.deleteAllOssLibraries());
+      body.querySelector('#btn-mod47-oss-toggle-prompts')?.addEventListener('click', () => this.toggleOssPromptsSuppressed());
+      body.querySelectorAll('[data-mod47-oss-cluster-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cid = btn.getAttribute('data-mod47-oss-cluster-toggle');
+          if (!cid) return;
+          if (this._ossCollapsedClusters.has(cid)) this._ossCollapsedClusters.delete(cid);
+          else this._ossCollapsedClusters.add(cid);
+          this.refreshPanelUI();
+        });
+      });
+      body.querySelectorAll('[data-mod47-oss-cluster-dl]').forEach((btn) => {
+        btn.addEventListener('click', () => this.downloadOssCluster(btn.getAttribute('data-mod47-oss-cluster-dl')));
+      });
+      body.querySelectorAll('[data-mod47-oss-cluster-del]').forEach((btn) => {
+        btn.addEventListener('click', () => this.deleteOssCluster(btn.getAttribute('data-mod47-oss-cluster-del')));
+      });
+      body.querySelectorAll('[data-mod47-oss-open]').forEach((btn) => {
+        btn.addEventListener('click', () => this.navigateToOssIntegration(btn.getAttribute('data-mod47-oss-open')));
+      });
       body.querySelectorAll('[data-mod47-oss-dl]').forEach((btn) => {
         btn.addEventListener('click', () => this.downloadOssLibrary(btn.getAttribute('data-mod47-oss-dl')));
       });
@@ -2369,6 +2200,19 @@
           this.handleScreenChange(id);
         });
       } catch (_e) {}
+
+      // Đồng bộ tiến độ tải % trực tiếp từ NoirOssHub vào bảng Mod 47 nếu đang mở tab Storage
+      try {
+        getOssHubSafe()?.subscribe?.(() => {
+          const body = document.getElementById('tab6-perf-ram-body');
+          if (!body || body.classList.contains('hidden') || this._activeSubTab !== 'storage' || this._storageMode !== 'app') return;
+          if (this._ossUiRefreshTimer) return;
+          this._ossUiRefreshTimer = setTimeout(() => {
+            this._ossUiRefreshTimer = null;
+            this.refreshPanelUI();
+          }, 140);
+        });
+      } catch (_eSub) {}
 
       // Áp dụng cấu hình người dùng đã lưu sau khi các module khác khởi tạo xong
       this.mountTab6Card();

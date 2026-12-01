@@ -1,0 +1,2002 @@
+/**
+ * ============================================================================
+ * 🧩 NOIR OSS RUNTIME HUB — HẠ TẦNG THƯ VIỆN MÃ NGUỒN MỞ 6 CỤM (v169.0)
+ * (modules/oss-hub/ossRuntimeHub.js)
+ * ============================================================================
+ * - 6 Cụm thư viện chuẩn MIT / Apache-2.0 / BSD-2 / BSD-3 / ISC (miễn phí trọn đời)
+ * - Hỗ trợ Multi-Mirror CORS chuẩn (fix triệt để OpenCV.js Failed to fetch)
+ * - Đo tiến độ % thật qua ReadableStream + Content-Length + Hủy tức thì (AbortController)
+ * - Lưu Offline bền vững vào CacheStorage (`noir-oss-libs-v1`) + Nạp runtime (`ensureLoaded`)
+ * - Điều hướng thẳng tới nơi tích hợp + Pop-up góc giải thích đã nâng cấp gì
+ * - Hộp thoại Gợi ý Theo Nhu Cầu 4 nút (`promptFeatureUpgrade`) & Lần đầu (`showFirstRunPrompt`)
+ * ============================================================================
+ */
+(function initNoirOssRuntimeHub(globalScope) {
+  'use strict';
+
+  const NS = (globalScope.NoirStudio = globalScope.NoirStudio || {});
+
+  const OSS_CACHE_NAME = 'noir-oss-libs-v1';
+  const OSS_META_LS_KEY = 'noir_v169_oss_hub_meta_v1';
+  const LEGACY_META_LS_KEY = 'noir_v168_oss_libs_meta_v1';
+  const SUPPRESS_PROMPTS_KEY = 'noir_v169_oss_suppress_all_prompts_v1';
+  const FIRST_RUN_SEEN_KEY = 'noir_v169_oss_first_run_seen_v1';
+
+  const OSS_CLUSTERS = Object.freeze([
+    {
+      id: 'cluster_writing',
+      icon: '✍️',
+      name: 'Cụm 1 — Viết tiểu thuyết & Sơ đồ AI',
+      shortName: 'Viết tiểu thuyết',
+      accent: 'emerald',
+      desc: 'So sánh bản nháp Diff, tìm kiếm RAG mờ, biên dịch sơ đồ Mermaid/Cytoscape và làm sạch Markdown.',
+    },
+    {
+      id: 'cluster_pdf',
+      icon: '📄',
+      name: 'Cụm 2 — Scan ảnh, Scan PDF & Hỗ trợ PDF / PDF Magic',
+      shortName: 'PDF & PDF Magic',
+      accent: 'sky',
+      desc: 'Xuất sách PDF nghệ thuật, PDF Magic, Word/Excel/PPTX/EPUB, đọc PDF nét cao và nén ảnh PDF.',
+    },
+    {
+      id: 'cluster_scan_handwrite',
+      icon: '📸',
+      name: 'Cụm 3 — Hỗ trợ ĐăngScammer & ĐăngLườiChépTay',
+      shortName: 'Scammer & Chép Tay',
+      accent: 'teal',
+      desc: 'Thị giác OpenCV CORS chuẩn, bẻ phẳng giấy, OCR Tesseract Full Core, Barcode ZXing và giả nét viết tay.',
+    },
+    {
+      id: 'cluster_entertainment',
+      icon: '🎵',
+      name: 'Cụm 4 — Giải trí (Nhạc, Video YouTube, Background)',
+      shortName: 'Giải trí & Media',
+      accent: 'violet',
+      desc: 'Dạng sóng âm thanh A-B Loop trực quan và đọc ảnh bìa, thẻ ID3 nhạc MP3 hoàn toàn nội bộ.',
+    },
+    {
+      id: 'cluster_finance_weather_news',
+      icon: '📈',
+      name: 'Cụm 5 — Đầu tư, Thời tiết & Tin tức',
+      shortName: 'Đầu tư & Thời tiết',
+      accent: 'amber',
+      desc: 'Biểu đồ nến Nhật 60FPS chuẩn sàn giao dịch và biểu đồ thời tiết 24h, phân bổ danh mục tương tác.',
+    },
+    {
+      id: 'cluster_system',
+      icon: '⚙️',
+      name: 'Cụm 6 — Hệ thống khác (AutoSave, AutoTester, Toán, Ngoại ngữ, Bộ nhớ)',
+      shortName: 'Hệ thống & Học tập',
+      accent: 'indigo',
+      desc: 'Nén AutoSave siêu tốc, IndexedDB bền vững, công thức Toán học và hỗ trợ phiên âm Nhật/Trung/Hàn.',
+    },
+  ]);
+
+  const OSS_LIBRARY_CATALOG = Object.freeze([
+    // ==================== CỤM 1: VIẾT TIỂU THUYẾT & SƠ ĐỒ AI ====================
+    {
+      id: 'diff_match_patch',
+      clusterId: 'cluster_writing',
+      name: 'diff-match-patch',
+      version: '1.0.5',
+      license: 'Apache-2.0',
+      core: false,
+      estKB: 24,
+      mods: 'Mod 10, 11',
+      desc: 'So sánh bản nháp cấp từng ký tự/câu chuẩn Google Docs và tạo bản vá lịch sử siêu gọn.',
+      upgradeSummary: 'Nâng cấp đối chiếu bản nháp AI & Cỗ máy thời gian thành Diff từng ký tự siêu chính xác, tiết kiệm bộ nhớ lịch sử.',
+      targetRoute: { action: 'cluster1_diff', screen: 'SCREEN_1_WRITE', modName: 'Trợ lý AI & Đối chiếu Diff (Mod 10/11)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/diff-match-patch@1.0.5/index.min.js',
+          mirrors: ['https://unpkg.com/diff-match-patch@1.0.5/index.js'],
+        },
+      ],
+    },
+    {
+      id: 'minisearch',
+      clusterId: 'cluster_writing',
+      name: 'MiniSearch',
+      version: '7.1.1',
+      license: 'MIT',
+      core: false,
+      estKB: 36,
+      mods: 'Mod 07, 12',
+      desc: 'Động cơ tìm kiếm toàn văn & tìm gần đúng (fuzzy search) dưới 5 ms cho Story Bible và hàng trăm chương.',
+      upgradeSummary: 'Tìm kiếm Story Bible & RAG 0-Token hỗ trợ gõ gần đúng, lọc nhân vật/tình tiết tức thì dưới 5 ms.',
+      targetRoute: { action: 'cluster1_minisearch', screen: 'SCREEN_4_BIBLE', modName: 'Story Bible & Tìm kiếm RAG (Mod 07/12)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/minisearch@7.1.1/dist/umd/index.min.js',
+          mirrors: ['https://unpkg.com/minisearch@7.1.1/dist/umd/index.min.js'],
+        },
+      ],
+    },
+    {
+      id: 'mermaid',
+      clusterId: 'cluster_writing',
+      name: 'Mermaid.js',
+      version: '10.9.3',
+      license: 'MIT',
+      core: false,
+      estKB: 2650,
+      mods: 'Mod 18, 27',
+      desc: 'Biên dịch trực tiếp mã Markdown/Mermaid từ AI thành sơ đồ cốt truyện, timeline và mindmap sắc nét.',
+      upgradeSummary: 'Tự quét & biên dịch mã Markdown/Mermaid thành sơ đồ cốt truyện, dòng thời gian, mindmap xuất SVG/PNG.',
+      targetRoute: { action: 'cluster1_mermaid', screen: 'SCREEN_3_AI', modName: 'Biên dịch Sơ đồ Cốt truyện (Mod 18)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/mermaid@10.9.3/dist/mermaid.min.js',
+          mirrors: [
+            'https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.3/mermaid.min.js',
+            'https://unpkg.com/mermaid@10.9.3/dist/mermaid.min.js',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'cytoscape',
+      clusterId: 'cluster_writing',
+      name: 'Cytoscape.js',
+      version: '3.30.2',
+      license: 'MIT',
+      core: false,
+      estKB: 380,
+      mods: 'Mod 18, 24',
+      desc: 'Dựng đồ thị mạng lưới quan hệ nhân vật – phe phái tương tác kéo thả và thu phóng mượt.',
+      upgradeSummary: 'Hiển thị bản đồ quan hệ nhân vật – phe phái tương tác kéo thả trực tiếp từ Story Bible.',
+      targetRoute: { action: 'cluster1_cytoscape', screen: 'SCREEN_4_BIBLE', modName: 'Bản đồ Quan hệ Nhân vật (Mod 18)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/cytoscape@3.30.2/dist/cytoscape.min.js',
+          mirrors: [
+            'https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.30.2/cytoscape.min.js',
+            'https://unpkg.com/cytoscape@3.30.2/dist/cytoscape.min.js',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'marked_turndown',
+      clusterId: 'cluster_writing',
+      name: 'Marked + Turndown',
+      version: '12.0 / 7.1',
+      license: 'MIT',
+      core: false,
+      estKB: 92,
+      mods: 'Mod 08, 17, 46',
+      desc: 'Chuyển đổi hai chiều HTML ⇄ Markdown sạch sẽ khi biên tập chương truyện và tài liệu.',
+      upgradeSummary: 'Chuyển đổi hai chiều Markdown ⇄ HTML sắc nét không vỡ định dạng khi dán kết quả AI.',
+      targetRoute: { action: 'cluster1_markdown', screen: 'SCREEN_1_WRITE', modName: 'Bàn Viết Truyện (Mod 08/23)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js',
+          mirrors: [
+            'https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js',
+            'https://unpkg.com/marked@12.0.2/marked.min.js',
+          ],
+        },
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/turndown@7.1.3/dist/turndown.js',
+          mirrors: [
+            'https://unpkg.com/turndown@7.1.3/dist/turndown.js',
+            'https://cdnjs.cloudflare.com/ajax/libs/turndown/7.1.3/turndown.min.js',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'dompurify',
+      clusterId: 'cluster_writing',
+      name: 'DOMPurify',
+      version: '3.1.7',
+      license: 'Apache-2.0',
+      core: true,
+      estKB: 24,
+      mods: 'Mod 08, 46, 48, 50',
+      desc: 'Bộ lọc bảo mật chống XSS hàng đầu giúp làm sạch HTML từ Markdown, Tin tức và tài liệu nhập vào.',
+      upgradeSummary: 'Bảo vệ trình soạn thảo, bản xem trước tài liệu & tin tức bằng bộ lọc chống XSS chuẩn doanh nghiệp.',
+      targetRoute: { action: 'cluster1_markdown', screen: 'SCREEN_1_WRITE', modName: 'Lá chắn Bảo mật Nội dung (DOMPurify)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/dompurify@3.1.7/dist/purify.min.js',
+          mirrors: [
+            'https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.7/purify.min.js',
+            'https://unpkg.com/dompurify@3.1.7/dist/purify.min.js',
+          ],
+        },
+      ],
+    },
+
+    // ==================== CỤM 2: SCAN ẢNH, SCAN PDF & HỖ TRỢ PDF / PDF MAGIC ====================
+    {
+      id: 'pdf_lib',
+      clusterId: 'cluster_pdf',
+      name: 'pdf-lib + fontkit',
+      version: '1.17.1',
+      license: 'MIT',
+      core: true,
+      estKB: 540,
+      mods: 'Mod 26, 46, 52, 54',
+      desc: 'Tạo, ghép, tách, ký tên, tạo PDF nghệ thuật và nhúng font tiếng Việt hoàn toàn nội bộ.',
+      upgradeSummary: 'Tạo PDF nghệ thuật theo khung (Mod 26), PDF Magic có lớp chữ tìm kiếm và nhúng font tiếng Việt/CJK 100% nội bộ.',
+      targetRoute: { action: 'mod26_export', screen: 'SCREEN_6_SYSTEM', modName: 'Xuất Sách PDF Nghệ Thuật (Mod 26/46)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',
+          mirrors: [
+            'https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js',
+            'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',
+          ],
+        },
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js',
+          mirrors: ['https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js'],
+        },
+      ],
+    },
+    {
+      id: 'pdf_js',
+      clusterId: 'cluster_pdf',
+      name: 'PDF.js (Mozilla)',
+      version: '3.11.174',
+      license: 'Apache-2.0',
+      core: true,
+      estKB: 1420,
+      mods: 'Mod 06, 46, 52',
+      desc: 'Đọc văn bản và dựng hình ảnh từng trang PDF độ nét cao không cần máy chủ (đủ cả worker offline).',
+      upgradeSummary: 'Đọc & dựng ảnh trang PDF siêu nét 100% Offline với đầy đủ tệp worker trong bộ nhớ máy.',
+      targetRoute: { action: 'danglovepdf', toolId: 'beautify_10_themes', screen: 'SCREEN_6_SYSTEM', modName: 'ĐăngLovePDF & PDF Magic (Mod 46)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+          mirrors: ['https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'],
+        },
+        {
+          kind: 'asset',
+          primary: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+          mirrors: ['https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'],
+        },
+      ],
+    },
+    {
+      id: 'mammoth',
+      clusterId: 'cluster_pdf',
+      name: 'Mammoth.js',
+      version: '1.8.0',
+      license: 'BSD-2-Clause',
+      core: false,
+      estKB: 295,
+      mods: 'Mod 06, 46, 54',
+      desc: 'Chuyển đổi và đọc cấu trúc tệp Word (.DOCX) sang HTML/Text siêu nhanh.',
+      upgradeSummary: 'Nhập & chuyển đổi tài liệu Word (.DOCX) sạch sẽ giữ nguyên tiêu đề, danh sách ngay cả khi Offline.',
+      targetRoute: { action: 'danglovepdf', toolId: 'docx_convert', screen: 'SCREEN_2_FILES', modName: 'Nhập tài liệu Word (Mod 06/46)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js',
+          mirrors: [
+            'https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js',
+            'https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'docx_js',
+      clusterId: 'cluster_pdf',
+      name: 'docx (OOXML Writer)',
+      version: '8.5.0',
+      license: 'MIT',
+      core: false,
+      estKB: 320,
+      mods: 'Mod 26, 46',
+      desc: 'Xuất tệp Word (.DOCX) chuẩn OOXML thật có mục lục, bảng biểu, tiêu đề đầu/cuối trang.',
+      upgradeSummary: 'Xuất bản thảo & tài liệu sang file .DOCX thật mở chuẩn trên Microsoft Word / Google Docs.',
+      targetRoute: { action: 'mod26_export', screen: 'SCREEN_6_SYSTEM', modName: 'Xuất Word chuẩn OOXML (Mod 26/46)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js',
+          mirrors: ['https://unpkg.com/docx@8.5.0/build/index.umd.js'],
+        },
+      ],
+    },
+    {
+      id: 'sheetjs_xlsx',
+      clusterId: 'cluster_pdf',
+      name: 'SheetJS (xlsx)',
+      version: '0.18.5',
+      license: 'Apache-2.0',
+      core: false,
+      estKB: 880,
+      mods: 'Mod 46, 46b',
+      desc: 'Đọc, phân tích và xuất bảng tính Excel (.XLSX / .CSV) hoàn toàn offline.',
+      upgradeSummary: 'Xử lý bảng tính Excel (.XLSX/.CSV) & chuyển đổi PDF ↔ Excel hoàn toàn Offline.',
+      targetRoute: { action: 'danglovepdf', screen: 'SCREEN_6_SYSTEM', modName: 'ĐăngLovePDF Excel Engine (Mod 46)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+          mirrors: [
+            'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
+            'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'pptxgenjs',
+      clusterId: 'cluster_pdf',
+      name: 'PptxGenJS',
+      version: '3.12.0',
+      license: 'MIT',
+      core: false,
+      estKB: 650,
+      mods: 'Mod 46b, 52',
+      desc: 'Tạo bài thuyết trình PowerPoint (.PPTX) trực tiếp từ trang scan và báo cáo.',
+      upgradeSummary: 'Đóng gói trực tiếp trang tài liệu & ảnh scan thành bài thuyết trình .PPTX không cần mạng.',
+      targetRoute: { action: 'danglovepdf', screen: 'SCREEN_6_SYSTEM', modName: 'Xuất PowerPoint (Mod 46/52)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js',
+          mirrors: ['https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js'],
+        },
+      ],
+    },
+    {
+      id: 'jszip',
+      clusterId: 'cluster_pdf',
+      name: 'JSZip',
+      version: '3.10.1',
+      license: 'MIT',
+      core: true,
+      estKB: 105,
+      mods: 'Mod 26, 37, 46, 54',
+      desc: 'Nén nhiều trang ảnh, sách EPUB và gói đồng bộ dự án thành tệp .ZIP.',
+      upgradeSummary: 'Đóng gói hàng loạt ảnh scan, bản thảo EPUB và bộ sao lưu dự án thành .ZIP mượt mà.',
+      targetRoute: { screen: 'SCREEN_6_SYSTEM', modName: 'Xuất Sách EPUB & Gói ZIP (Mod 26/37)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+          mirrors: [
+            'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
+            'https://unpkg.com/jszip@3.10.1/dist/jszip.min.js',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'epub_js',
+      clusterId: 'cluster_pdf',
+      name: 'epub.js',
+      version: '0.3.93',
+      license: 'BSD-2-Clause',
+      core: false,
+      estKB: 180,
+      mods: 'Mod 06, 26, 46',
+      desc: 'Đọc và xem trước sách điện tử .EPUB trực tiếp trong trình duyệt không cần ứng dụng ngoài.',
+      upgradeSummary: 'Mở và xem trước sách .EPUB trực quan ngay trong hệ thống đọc/xuất sách (Mod 26).',
+      targetRoute: { action: 'mod26_export', screen: 'SCREEN_6_SYSTEM', modName: 'Trình đọc & Xuất EPUB (Mod 26/46)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js',
+          mirrors: ['https://unpkg.com/epubjs@0.3.93/dist/epub.min.js'],
+        },
+      ],
+    },
+    {
+      id: 'upng_js',
+      clusterId: 'cluster_pdf',
+      name: 'UPNG.js',
+      version: '2.1.0',
+      license: 'MIT',
+      core: false,
+      estKB: 38,
+      mods: 'Mod 46, 52',
+      desc: 'Nén ảnh PNG giảm 40–70% dung lượng chuẩn TinyPNG mà vẫn giữ nét chữ cực rõ.',
+      upgradeSummary: 'Giảm mạnh dung lượng tệp PDF/ảnh chụp màn hình khi xuất ra mà không làm nhòe nét chữ.',
+      targetRoute: { action: 'danglovepdf', toolId: 'compress', screen: 'SCREEN_6_SYSTEM', modName: 'Nén PDF & Ảnh sắc nét (Mod 46)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/upng-js@2.1.0/UPNG.js',
+          mirrors: ['https://unpkg.com/upng-js@2.1.0/UPNG.js'],
+        },
+      ],
+    },
+
+    // ==================== CỤM 3: HỖ TRỢ ĐĂNGSCAMMER & ĐĂNGLƯỜICHÉPTAY ====================
+    {
+      id: 'opencv_js',
+      clusterId: 'cluster_scan_handwrite',
+      name: 'OpenCV.js (CORS chuẩn)',
+      version: '4.9.0',
+      license: 'Apache-2.0',
+      core: false,
+      estKB: 8400,
+      mods: 'Mod 52, 54',
+      desc: 'Thị giác máy tính Canny/Contour/Morphology chuyên sâu qua CDN hỗ trợ CORS chuẩn (đã sửa lỗi tải).',
+      upgradeSummary: 'Nhận diện 4 góc trang giấy, tách nền ảnh mẫu viết tay và nắn thẳng phối cảnh chuẩn xác bằng OpenCV WASM.',
+      targetRoute: { action: 'dangscammer', screen: 'SCREEN_6_SYSTEM', modName: 'ĐăngScammer CamScanner HD (Mod 52)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.9.0-release.3/dist/opencv.js',
+          mirrors: [
+            'https://unpkg.com/@techstark/opencv-js@4.9.0-release.3/dist/opencv.js',
+            'https://cdn.jsdelivr.net/npm/opencv-ts@1.3.6/dist/opencv.js',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'jscanify',
+      clusterId: 'cluster_scan_handwrite',
+      name: 'jscanify',
+      version: '1.4.0',
+      license: 'MIT',
+      core: false,
+      estKB: 28,
+      mods: 'Mod 52',
+      desc: 'Nhận diện khung giấy tự động và bẻ phẳng phối cảnh tài liệu kết hợp OpenCV.',
+      upgradeSummary: 'Tự động bắt khung trang vở/tài liệu và nắn thẳng phối cảnh ngay sau khi chụp.',
+      targetRoute: { action: 'dangscammer', screen: 'SCREEN_6_SYSTEM', modName: 'ĐăngScammer Quét tài liệu (Mod 52)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/gh/ColonelParrot/jscanify@master/src/jscanify.min.js',
+          mirrors: ['https://cdn.jsdelivr.net/npm/jscanify@1.4.0/src/jscanify.min.js'],
+        },
+      ],
+    },
+    {
+      id: 'tesseract_js',
+      clusterId: 'cluster_scan_handwrite',
+      name: 'Tesseract.js v5 (Full Core)',
+      version: '5.1.1',
+      license: 'Apache-2.0',
+      core: false,
+      estKB: 2950,
+      mods: 'Mod 46, 52',
+      desc: 'Nhận diện chữ in đa ngôn ngữ (Việt/Anh/Trung/Nhật/Hàn) lưu đủ script + worker + lõi WASM Offline.',
+      upgradeSummary: 'OCR chữ in tiếng Việt & đa ngôn ngữ chạy trọn vẹn trên thiết bị kèm worker + lõi WASM Offline.',
+      targetRoute: { action: 'dangscammer', screen: 'SCREEN_6_SYSTEM', modName: 'OCR Đa ngôn ngữ (Mod 46/52)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
+          mirrors: ['https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js'],
+        },
+        {
+          kind: 'asset',
+          primary: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+          mirrors: ['https://unpkg.com/tesseract.js@5.1.1/dist/worker.min.js'],
+        },
+        {
+          kind: 'asset',
+          primary: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0/tesseract-core-simd.wasm.js',
+          mirrors: ['https://unpkg.com/tesseract.js-core@5.1.0/tesseract-core-simd.wasm.js'],
+        },
+      ],
+    },
+    {
+      id: 'jsqr',
+      clusterId: 'cluster_scan_handwrite',
+      name: 'jsQR',
+      version: '1.4.0',
+      license: 'Apache-2.0',
+      core: false,
+      estKB: 48,
+      mods: 'Mod 52',
+      desc: 'Giải mã QR tức thì từ camera/ảnh không cần cấp quyền mạng.',
+      upgradeSummary: 'Quét mã QR siêu nhanh ngay trên luồng camera ĐăngScammer kể cả khi tắt mạng.',
+      targetRoute: { action: 'dangscammer', screen: 'SCREEN_6_SYSTEM', modName: 'Quét mã QR ĐăngScammer (Mod 52)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
+          mirrors: ['https://unpkg.com/jsqr@1.4.0/dist/jsQR.min.js'],
+        },
+      ],
+    },
+    {
+      id: 'zxing_js',
+      clusterId: 'cluster_scan_handwrite',
+      name: 'ZXing-js (@zxing/library)',
+      version: '0.21.2',
+      license: 'MIT',
+      core: false,
+      estKB: 490,
+      mods: 'Mod 52',
+      desc: 'Giải mã đa chuẩn Barcode 1D (EAN-13, Code128, UPC) & DataMatrix / PDF417.',
+      upgradeSummary: 'Quét thêm mã vạch sách EAN-13, Code128, thẻ sinh viên & PDF417 ngoài mã QR thông thường.',
+      targetRoute: { action: 'dangscammer', toolId: 'scan_qr', screen: 'SCREEN_6_SYSTEM', modName: 'Quét mã vạch ZXing (Mod 52)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.2/umd/index.min.js',
+          mirrors: ['https://unpkg.com/@zxing/library@0.21.2/umd/index.min.js'],
+        },
+      ],
+    },
+    {
+      id: 'perfect_freehand',
+      clusterId: 'cluster_scan_handwrite',
+      name: 'perfect-freehand',
+      version: '1.2.2',
+      license: 'MIT',
+      core: false,
+      estKB: 18,
+      mods: 'Mod 52, 54',
+      desc: 'Mô phỏng nét bút bi/bút máy biến thiên áp lực đầu-cuối mượt tự nhiên cho chữ viết tay & ký tên.',
+      upgradeSummary: 'Nâng cấp chữ ký & nét chữ viết tay có thanh đậm đầu-cuối tự nhiên thay vì nét vẽ đều cứng.',
+      targetRoute: { action: 'dangluoicheptay', screen: 'SCREEN_6_SYSTEM', modName: 'ĐăngLườiChépTay (Mod 54)' },
+      assets: [
+        {
+          kind: 'esm',
+          globalExport: 'PerfectFreehand',
+          primary: 'https://cdn.jsdelivr.net/npm/perfect-freehand@1.2.2/dist/esm/index.js',
+          mirrors: ['https://unpkg.com/perfect-freehand@1.2.2/dist/esm/index.js'],
+        },
+      ],
+    },
+    {
+      id: 'opentype_js',
+      clusterId: 'cluster_scan_handwrite',
+      name: 'opentype.js',
+      version: '1.3.4',
+      license: 'MIT',
+      core: false,
+      estKB: 145,
+      mods: 'Mod 54',
+      desc: 'Đọc cấu trúc vector glyph, độ cao chữ & kerning từ font .TTF/.OTF chữ viết tay tự tạo.',
+      upgradeSummary: 'Phân tích trực tiếp tệp font viết tay .TTF/.OTF để tạo độ lệch nét tự nhiên như người thật viết.',
+      targetRoute: { action: 'dangluoicheptay', screen: 'SCREEN_6_SYSTEM', modName: 'ĐăngLườiChépTay Font Engine (Mod 54)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js',
+          mirrors: [
+            'https://cdnjs.cloudflare.com/ajax/libs/opentype.js/1.3.4/opentype.min.js',
+            'https://unpkg.com/opentype.js@1.3.4/dist/opentype.min.js',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'cropper_js',
+      clusterId: 'cluster_scan_handwrite',
+      name: 'Cropper.js',
+      version: '1.6.2',
+      license: 'MIT',
+      core: false,
+      estKB: 68,
+      mods: 'Mod 52, 54',
+      desc: 'Cắt ảnh, xoay góc và chọn khung ảnh thẻ / ảnh mẫu chữ viết tay siêu mượt trên cả cảm ứng.',
+      upgradeSummary: 'Bổ sung khung cắt ảnh tương tác cảm ứng mượt cho ảnh thẻ ID và ảnh mẫu chữ viết tay.',
+      targetRoute: { action: 'dangscammer', screen: 'SCREEN_6_SYSTEM', modName: 'Cắt ảnh ĐăngScammer (Mod 52)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js',
+          mirrors: [
+            'https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js',
+            'https://unpkg.com/cropperjs@1.6.2/dist/cropper.min.js',
+          ],
+        },
+        {
+          kind: 'css',
+          primary: 'https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css',
+          mirrors: [
+            'https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css',
+            'https://unpkg.com/cropperjs@1.6.2/dist/cropper.min.css',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'pica_js',
+      clusterId: 'cluster_scan_handwrite',
+      name: 'Pica (Lanczos Resize)',
+      version: '9.0.1',
+      license: 'MIT',
+      core: false,
+      estKB: 42,
+      mods: 'Mod 46, 52, 54',
+      desc: 'Thu phóng ảnh bằng bộ lọc Lanczos đa luồng giữ độ sắc nét chữ khi nén trang scan.',
+      upgradeSummary: 'Nén & thay đổi kích thước ảnh scan mà không bị răng cưa hay mờ chữ nhỏ.',
+      targetRoute: { action: 'dangscammer', screen: 'SCREEN_6_SYSTEM', modName: 'Nén ảnh sắc nét (Mod 52)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/pica@9.0.1/dist/pica.min.js',
+          mirrors: ['https://unpkg.com/pica@9.0.1/dist/pica.min.js'],
+        },
+      ],
+    },
+
+    // ==================== CỤM 4: GIẢI TRÍ (NHẠC, YOUTUBE, BACKGROUND) ====================
+    {
+      id: 'wavesurfer_js',
+      clusterId: 'cluster_entertainment',
+      name: 'wavesurfer.js',
+      version: '7.8.11',
+      license: 'BSD-3-Clause',
+      core: false,
+      estKB: 86,
+      mods: 'Mod 21',
+      desc: 'Vẽ dạng sóng âm thanh thật trực quan để chạm kéo chọn đoạn lặp A-B chính xác từng mili-giây.',
+      upgradeSummary: 'Hiển thị biểu đồ sóng âm MP3 thật giúp kéo chọn đoạn lặp A-B học ngoại ngữ & nghe nhạc siêu chuẩn.',
+      targetRoute: { screen: 'SCREEN_5_AMBIENCE', modName: 'Trình phát MP3 & Âm thanh nền (Mod 21)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/wavesurfer.js@7.8.11/dist/wavesurfer.min.js',
+          mirrors: ['https://unpkg.com/wavesurfer.js@7.8.11/dist/wavesurfer.min.js'],
+        },
+      ],
+    },
+    {
+      id: 'music_metadata',
+      clusterId: 'cluster_entertainment',
+      name: 'music-metadata-browser (ID3)',
+      version: '3.9.7',
+      license: 'BSD-3-Clause',
+      core: false,
+      estKB: 52,
+      mods: 'Mod 21',
+      desc: 'Đọc ảnh bìa album, tên bài hát và ca sĩ từ thẻ ID3 trong tệp MP3 nội bộ.',
+      upgradeSummary: 'Tự trích xuất ảnh bìa album, tên nghệ sĩ & tiêu đề bài hát từ tệp MP3 nội bộ.',
+      targetRoute: { screen: 'SCREEN_5_AMBIENCE', modName: 'Trình phát MP3 ID3 (Mod 21)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/jsmediatags@3.9.7/dist/jsmediatags.min.js',
+          mirrors: ['https://unpkg.com/jsmediatags@3.9.7/dist/jsmediatags.min.js'],
+        },
+      ],
+    },
+
+    // ==================== CỤM 5: ĐẦU TƯ, THỜI TIẾT & TIN TỨC ====================
+    {
+      id: 'lightweight_charts',
+      clusterId: 'cluster_finance_weather_news',
+      name: 'TradingView Lightweight Charts',
+      version: '4.2.1',
+      license: 'Apache-2.0',
+      core: false,
+      estKB: 165,
+      mods: 'Mod 49',
+      desc: 'Đồ thị nến Nhật (OHLC/Candlestick), khối lượng & chỉ báo tài chính mượt 60FPS chuẩn sàn.',
+      upgradeSummary: 'Nâng cấp Đầu Tư Hôm Nay lên đồ thị nến Nhật tương tác 60FPS có phóng to & crosshair soi phiên.',
+      targetRoute: { action: 'invest', screen: 'SCREEN_5_AMBIENCE', modName: 'Đầu Tư Hôm Nay (Mod 49)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js',
+          mirrors: ['https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js'],
+        },
+      ],
+    },
+    {
+      id: 'chart_js',
+      clusterId: 'cluster_finance_weather_news',
+      name: 'Chart.js',
+      version: '4.4.3',
+      license: 'MIT',
+      core: false,
+      estKB: 215,
+      mods: 'Mod 42, 43, 44, 49, 50',
+      desc: 'Vẽ biểu đồ thời tiết 24h (nhiệt độ/mưa/UV), phân bổ đầu tư, nhịp viết và phân tích dữ liệu.',
+      upgradeSummary: 'Nâng cấp thời tiết chi tiết 24h (nhiệt độ, mưa, UV, độ ẩm, gió, AQI), dự báo 7 ngày đồng bộ Mod 43 & biểu đồ phân bổ danh mục đầu tư.',
+      targetRoute: { action: 'weather', screen: 'SCREEN_5_AMBIENCE', modName: 'Thời tiết Chi tiết 24h/7 Ngày (Mod 42/43)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js',
+          mirrors: [
+            'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.3/chart.umd.min.js',
+            'https://unpkg.com/chart.js@4.4.3/dist/chart.umd.min.js',
+          ],
+        },
+      ],
+    },
+
+    // ==================== CỤM 6: HỆ THỐNG KHÁC (AUTOSAVE, AUTOTESTER, TOÁN, NGOẠI NGỮ) ====================
+    {
+      id: 'fflate',
+      clusterId: 'cluster_system',
+      name: 'fflate (Nén siêu tốc)',
+      version: '0.8.2',
+      license: 'MIT',
+      core: true,
+      estKB: 34,
+      mods: 'Mod 04, 09, 10, 37',
+      desc: 'Động cơ nén Deflate/Gzip siêu nhỏ (~34 KB), tăng tốc AutoSave trạng thái & đóng gói sao lưu.',
+      upgradeSummary: 'Nén nhị phân bản lưu AutoSave trạng thái & sao lưu dự án siêu tốc chỉ 34 KB, không đứng giao diện.',
+      targetRoute: { action: 'mod47_autosave', screen: 'SCREEN_6_SYSTEM', modName: 'Hệ thống AutoSave Toàn Trang (Mod 09/47)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js',
+          mirrors: ['https://unpkg.com/fflate@0.8.2/umd/index.js'],
+        },
+      ],
+    },
+    {
+      id: 'dexie_js',
+      clusterId: 'cluster_system',
+      name: 'Dexie.js',
+      version: '4.0.8',
+      license: 'Apache-2.0',
+      core: true,
+      estKB: 98,
+      mods: 'Mod 04, 09, 47',
+      desc: 'Lớp quản lý IndexedDB bền vững giúp AutoSave trạng thái toàn trang & lịch sử khôi phục cực ổn định.',
+      upgradeSummary: 'Nâng cấp kho IndexedDB bền vững cho AutoSave toàn trang, nhớ từng trạng thái & lịch sử khôi phục.',
+      targetRoute: { action: 'mod47_autosave', screen: 'SCREEN_6_SYSTEM', modName: 'Kho IndexedDB & AutoSave Toàn Trang (Mod 04/47)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/dexie@4.0.8/dist/dexie.min.js',
+          mirrors: [
+            'https://cdnjs.cloudflare.com/ajax/libs/dexie/4.0.8/dexie.min.js',
+            'https://unpkg.com/dexie@4.0.8/dist/dexie.min.js',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'katex',
+      clusterId: 'cluster_system',
+      name: 'KaTeX (Toán học)',
+      version: '0.16.11',
+      license: 'MIT',
+      core: true,
+      estKB: 315,
+      mods: 'Mod 27, 45, 50, 52',
+      desc: 'Hiển thị công thức Toán/Lý/Hóa/Tài chính LaTeX sắc nét chuẩn in ấn hoàn toàn Offline.',
+      upgradeSummary: 'Hiển thị công thức Toán/Lý/Hóa LaTeX sắc nét chuẩn sách in ngay cả khi mất mạng.',
+      targetRoute: { action: 'calc', screen: 'SCREEN_5_AMBIENCE', modName: 'Máy tính Casio & Công thức (Mod 45)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js',
+          mirrors: ['https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js'],
+        },
+        {
+          kind: 'css',
+          primary: 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css',
+          mirrors: ['https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css'],
+        },
+      ],
+    },
+    {
+      id: 'mathjs',
+      clusterId: 'cluster_system',
+      name: 'mathjs',
+      version: '13.2.0',
+      license: 'Apache-2.0',
+      core: false,
+      estKB: 640,
+      mods: 'Mod 45, 50',
+      desc: 'Động cơ toán học chuyên sâu cho Casio FX-570: giải hệ, ma trận, số phức, đạo hàm & thống kê.',
+      upgradeSummary: 'Mở rộng máy tính Casio FX-570 giải ma trận, số phức, đạo hàm và biểu thức phức hợp chuẩn xác.',
+      targetRoute: { action: 'calc', screen: 'SCREEN_5_AMBIENCE', modName: 'Casio FX-570VN Plus (Mod 45)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/mathjs@13.2.0/lib/browser/math.min.js',
+          mirrors: [
+            'https://cdnjs.cloudflare.com/ajax/libs/mathjs/13.2.0/math.min.js',
+            'https://unpkg.com/mathjs@13.2.0/lib/browser/math.min.js',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'wanakana',
+      clusterId: 'cluster_system',
+      name: 'wanakana (Tiếng Nhật)',
+      version: '5.3.1',
+      license: 'MIT',
+      core: false,
+      estKB: 22,
+      mods: 'Mod 51, 53',
+      desc: 'Chuyển đổi hai chiều Romaji ↔ Hiragana ↔ Katakana 100% Offline cho học tiếng Nhật & dịch thuật.',
+      upgradeSummary: 'Tự động hiển thị Romaji & chuyển đổi Hiragana/Katakana tức thì không cần Internet.',
+      targetRoute: { action: 'lang', screen: 'SCREEN_5_AMBIENCE', modName: 'Học Ngoại Ngữ & Dịch Thuật (Mod 51/53)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/wanakana@5.3.1/wanakana.min.js',
+          mirrors: ['https://unpkg.com/wanakana@5.3.1/wanakana.min.js'],
+        },
+      ],
+    },
+    {
+      id: 'pinyin_pro',
+      clusterId: 'cluster_system',
+      name: 'pinyin-pro (Tiếng Trung)',
+      version: '3.24.2',
+      license: 'MIT',
+      core: false,
+      estKB: 185,
+      mods: 'Mod 51, 53',
+      desc: 'Tự động đánh phiên âm Pinyin chuẩn thanh điệu cho Hán tự Giản thể & Phồn thể 100% Offline.',
+      upgradeSummary: 'Tự động hiện phiên âm Pinyin có thanh điệu cho từ vựng & đoạn dịch tiếng Trung Offline.',
+      targetRoute: { action: 'lang', screen: 'SCREEN_5_AMBIENCE', modName: 'Học Ngoại Ngữ & Dịch Thuật (Mod 51/53)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/pinyin-pro@3.24.2/dist/index.js',
+          mirrors: ['https://unpkg.com/pinyin-pro@3.24.2/dist/index.js'],
+        },
+      ],
+    },
+    {
+      id: 'hangul_js',
+      clusterId: 'cluster_system',
+      name: 'hangul-js (Tiếng Hàn)',
+      version: '0.2.6',
+      license: 'MIT',
+      core: false,
+      estKB: 14,
+      mods: 'Mod 51, 53',
+      desc: 'Tách và ghép nguyên âm/phụ âm Jamo tiếng Hàn siêu nhẹ 100% Offline.',
+      upgradeSummary: 'Tách cấu tạo chữ Hangul (Jamo) trực quan khi luyện viết & tra từ tiếng Hàn Offline.',
+      targetRoute: { action: 'lang', screen: 'SCREEN_5_AMBIENCE', modName: 'Học Ngoại Ngữ & Dịch Thuật (Mod 51/53)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/hangul-js@0.2.6/hangul.min.js',
+          mirrors: ['https://unpkg.com/hangul-js@0.2.6/hangul.min.js'],
+        },
+      ],
+    },
+  ]);
+
+  const LIB_ID_ALIASES = Object.freeze({
+    docx: 'docx_js',
+    upng: 'upng_js',
+    upng_pica: 'upng_js',
+    pica: 'pica_js',
+    opencv: 'opencv_js',
+    tesseract: 'tesseract_js',
+    zxing: 'zxing_js',
+    cropper: 'cropper_js',
+    opentype: 'opentype_js',
+    xlsx: 'sheetjs_xlsx',
+    wavesurfer: 'wavesurfer_js',
+    music_metadata_browser: 'music_metadata',
+    jsmediatags: 'music_metadata',
+    'lightweight-charts': 'lightweight_charts',
+    tradingview: 'lightweight_charts',
+    chartjs: 'chart_js',
+    chart: 'chart_js',
+  });
+
+  function resolveLibId(libId) {
+    const key = String(libId || '').trim();
+    return LIB_ID_ALIASES[key] || key;
+  }
+
+  function escHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatSize(bytes) {
+    const n = Math.max(0, Number(bytes) || 0);
+    if (n < 1024) return `${Math.round(n)} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+    if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+    return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  }
+
+  class NoirOssRuntimeHub {
+    constructor() {
+      this.CACHE_NAME = OSS_CACHE_NAME;
+      this.CLUSTERS = OSS_CLUSTERS;
+      this.CATALOG = OSS_LIBRARY_CATALOG;
+      this._listeners = new Set();
+      this._loadedRuntime = new Map();
+      this._cornerTimer = null;
+      this._state = {
+        checked: false,
+        checking: false,
+        busy: false,
+        busyLibId: '',
+        busyClusterId: '',
+        busyMode: '',
+        abortCtrl: null,
+        totalCachedBytes: 0,
+        statusMsg: '',
+        progress: {
+          percent: 0,
+          loadedBytes: 0,
+          totalBytes: 0,
+          speedBps: 0,
+          currentLibName: '',
+          currentIndex: 0,
+          totalCount: 0,
+        },
+        items: {},
+      };
+      this._hydrateMetaSync();
+    }
+
+    _hydrateMetaSync() {
+      let meta = {};
+      try {
+        const cur = JSON.parse(localStorage.getItem(OSS_META_LS_KEY) || '{}') || {};
+        const old = JSON.parse(localStorage.getItem(LEGACY_META_LS_KEY) || '{}') || {};
+        meta = { ...old, ...cur };
+      } catch (_e) {}
+      const items = {};
+      let total = 0;
+      for (const lib of this.CATALOG) {
+        const m = meta[lib.id];
+        if (m && m.bytes > 0) {
+          items[lib.id] = {
+            downloaded: true,
+            cachedBytes: Number(m.bytes) || lib.estKB * 1024,
+            updatedAt: Number(m.updatedAt) || 0,
+            usedMirror: m.usedMirror || '',
+          };
+          total += items[lib.id].cachedBytes;
+        } else {
+          items[lib.id] = { downloaded: false, cachedBytes: 0, updatedAt: 0, usedMirror: '' };
+        }
+      }
+      this._state.items = items;
+      this._state.totalCachedBytes = total;
+    }
+
+    _readMeta() {
+      try {
+        return JSON.parse(localStorage.getItem(OSS_META_LS_KEY) || '{}') || {};
+      } catch (_e) {
+        return {};
+      }
+    }
+
+    _writeMeta(meta) {
+      try {
+        localStorage.setItem(OSS_META_LS_KEY, JSON.stringify(meta || {}));
+      } catch (_e) {}
+    }
+
+    subscribe(fn) {
+      if (typeof fn !== 'function') return () => {};
+      this._listeners.add(fn);
+      return () => this._listeners.delete(fn);
+    }
+
+    _emit() {
+      const snap = this.getState();
+      this._listeners.forEach((fn) => {
+        try {
+          fn(snap);
+        } catch (_e) {}
+      });
+      try {
+        NS.events?.emit?.('oss:updated', snap);
+      } catch (_e) {}
+    }
+
+    getState() {
+      return this._state;
+    }
+
+    getCluster(clusterId) {
+      return this.CLUSTERS.find((c) => c.id === clusterId) || null;
+    }
+
+    getLibrary(libId) {
+      const canonical = resolveLibId(libId);
+      return this.CATALOG.find((l) => l.id === canonical) || null;
+    }
+
+    getLibrariesByCluster(clusterId) {
+      return this.CATALOG.filter((l) => l.clusterId === clusterId);
+    }
+
+    getCoreLibraries() {
+      return this.CATALOG.filter((l) => l.core);
+    }
+
+    isInstalled(libId) {
+      const canonical = resolveLibId(libId);
+      return Boolean(this._state.items[canonical]?.downloaded);
+    }
+
+    areInstalled(libIds = []) {
+      const list = Array.isArray(libIds) ? libIds : [libIds];
+      return list.length > 0 && list.every((id) => this.isInstalled(id));
+    }
+
+    isPromptsSuppressed() {
+      try {
+        return localStorage.getItem(SUPPRESS_PROMPTS_KEY) === '1';
+      } catch (_e) {
+        return false;
+      }
+    }
+
+    setPromptsSuppressed(flag) {
+      try {
+        if (flag) localStorage.setItem(SUPPRESS_PROMPTS_KEY, '1');
+        else localStorage.removeItem(SUPPRESS_PROMPTS_KEY);
+      } catch (_e) {}
+      this._emit();
+    }
+
+    hasSeenFirstRunPrompt() {
+      try {
+        return localStorage.getItem(FIRST_RUN_SEEN_KEY) === '1';
+      } catch (_e) {
+        return false;
+      }
+    }
+
+    markFirstRunSeen() {
+      try {
+        localStorage.setItem(FIRST_RUN_SEEN_KEY, '1');
+      } catch (_e) {}
+    }
+
+    toast(msg, type = 'info', ms = 3200) {
+      try {
+        NS.utils?.showToast?.(msg, type, ms);
+      } catch (_e) {}
+    }
+
+    async refreshStatus() {
+      if (this._state.checking) return this._state;
+      this._state.checking = true;
+      this._emit();
+
+      const items = {};
+      let totalCachedBytes = 0;
+      const savedMeta = this._readMeta();
+
+      try {
+        const ossCache = globalScope.caches?.open ? await globalScope.caches.open(OSS_CACHE_NAME) : null;
+        for (const lib of this.CATALOG) {
+          let cachedBytes = 0;
+          let matchedCount = 0;
+          if (ossCache) {
+            for (const asset of lib.assets) {
+              try {
+                let match = await ossCache.match(asset.primary, { ignoreSearch: false });
+                if (!match && Array.isArray(asset.mirrors)) {
+                  for (const mUrl of asset.mirrors) {
+                    match = await ossCache.match(mUrl, { ignoreSearch: false });
+                    if (match) break;
+                  }
+                }
+                if (match) {
+                  matchedCount++;
+                  const cl = Number(match.headers?.get?.('content-length') || 0);
+                  if (cl > 0) {
+                    cachedBytes += cl;
+                  } else {
+                    try {
+                      const blob = await match.clone().blob();
+                      cachedBytes += blob.size || 0;
+                    } catch (_eB) {}
+                  }
+                }
+              } catch (_eM) {}
+            }
+          }
+          const downloaded = matchedCount >= lib.assets.length && lib.assets.length > 0;
+          const finalBytes = downloaded
+            ? cachedBytes || Number(savedMeta[lib.id]?.bytes || 0) || lib.estKB * 1024
+            : 0;
+          items[lib.id] = {
+            downloaded,
+            cachedBytes: finalBytes,
+            updatedAt: Number(savedMeta[lib.id]?.updatedAt || 0),
+            usedMirror: savedMeta[lib.id]?.usedMirror || '',
+          };
+          if (downloaded) totalCachedBytes += finalBytes;
+        }
+      } catch (_eAll) {}
+
+      this._state = {
+        ...this._state,
+        checking: false,
+        checked: true,
+        totalCachedBytes,
+        items,
+      };
+      this._emit();
+      return this._state;
+    }
+
+    async _fetchAssetWithMirrors(asset, signal, onChunk) {
+      const candidates = [asset.primary, ...(Array.isArray(asset.mirrors) ? asset.mirrors : [])].filter(Boolean);
+      let lastErr = null;
+
+      for (let idx = 0; idx < candidates.length; idx++) {
+        const url = candidates[idx];
+        if (signal?.aborted) throw new Error('USER_CANCELLED');
+        try {
+          const resp = await fetch(url, { mode: 'cors', cache: 'no-store', signal });
+          if (!resp.ok) {
+            throw new Error(`HTTP ${resp.status}`);
+          }
+          const contentLength = Number(resp.headers.get('content-length') || 0);
+          let bytes;
+
+          if (resp.body && typeof resp.body.getReader === 'function') {
+            const reader = resp.body.getReader();
+            const chunks = [];
+            let received = 0;
+            while (true) {
+              if (signal?.aborted) {
+                try { await reader.cancel(); } catch (_eC) {}
+                throw new Error('USER_CANCELLED');
+              }
+              const { done, value } = await reader.read();
+              if (done) break;
+              if (value && value.byteLength) {
+                chunks.push(value);
+                received += value.byteLength;
+                onChunk?.(received, contentLength, value.byteLength);
+              }
+            }
+            bytes = new Uint8Array(received);
+            let offset = 0;
+            for (const ch of chunks) {
+              bytes.set(ch, offset);
+              offset += ch.byteLength;
+            }
+          } else {
+            const buf = await resp.arrayBuffer();
+            bytes = new Uint8Array(buf);
+            onChunk?.(bytes.byteLength, contentLength || bytes.byteLength, bytes.byteLength);
+          }
+
+          const headers = new Headers(resp.headers);
+          headers.set('content-length', String(bytes.byteLength));
+          if (!headers.get('content-type')) {
+            headers.set(
+              'content-type',
+              asset.kind === 'css' ? 'text/css; charset=utf-8' : 'application/javascript; charset=utf-8'
+            );
+          }
+          return {
+            url,
+            usedMirror: idx > 0 ? url : '',
+            bytesLength: bytes.byteLength,
+            response: new Response(bytes.buffer, {
+              status: 200,
+              statusText: 'OK',
+              headers,
+            }),
+          };
+        } catch (err) {
+          if (err?.message === 'USER_CANCELLED' || err?.name === 'AbortError' || signal?.aborted) {
+            throw new Error('USER_CANCELLED');
+          }
+          lastErr = new Error(`${url}: ${err?.message || err}`);
+        }
+      }
+      throw lastErr || new Error('Tất cả mirror CDN đều không phản hồi');
+    }
+
+    async downloadLibrary(libId, opts = {}) {
+      const lib = this.getLibrary(libId);
+      if (!lib) return false;
+      if (!globalScope.caches?.open) {
+        this.toast('⚠️ Trình duyệt hiện tại không hỗ trợ CacheStorage để lưu thư viện Offline.', 'warning');
+        return false;
+      }
+
+      const ownSession = !opts.signal;
+      const ctrl = ownSession && typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const signal = opts.signal || ctrl?.signal;
+      const estTotal = Math.max(1024, (lib.estKB || 50) * 1024);
+      const tStart = performance.now();
+
+      if (ownSession) {
+        this._state.busy = true;
+        this._state.busyLibId = libId;
+        this._state.busyClusterId = '';
+        this._state.busyMode = 'single';
+        this._state.abortCtrl = ctrl;
+        this._state.statusMsg = `⏳ Đang tải ${lib.name} (${lib.version}) vào bộ nhớ Offline...`;
+        this._state.progress = {
+          percent: 2,
+          loadedBytes: 0,
+          totalBytes: estTotal,
+          speedBps: 0,
+          currentLibName: lib.name,
+          currentIndex: 1,
+          totalCount: 1,
+        };
+        this._emit();
+      }
+
+      try {
+        const ossCache = await globalScope.caches.open(OSS_CACHE_NAME);
+        let downloadedBytes = 0;
+        let usedMirror = '';
+        let assetDoneBytes = 0;
+
+        for (let aIdx = 0; aIdx < lib.assets.length; aIdx++) {
+          const asset = lib.assets[aIdx];
+          if (signal?.aborted) throw new Error('USER_CANCELLED');
+          const result = await this._fetchAssetWithMirrors(asset, signal, (curReceived, curTotal, delta) => {
+            const totalLoadedNow = assetDoneBytes + curReceived;
+            const denom = Math.max(estTotal, assetDoneBytes + (curTotal || curReceived));
+            const elapsedSec = Math.max(0.15, (performance.now() - tStart) / 1000);
+            const speedBps = totalLoadedNow / elapsedSec;
+            if (ownSession) {
+              this._state.progress = {
+                percent: Math.min(99, Math.max(2, Math.round((totalLoadedNow / denom) * 100))),
+                loadedBytes: totalLoadedNow,
+                totalBytes: denom,
+                speedBps,
+                currentLibName: lib.name,
+                currentIndex: 1,
+                totalCount: 1,
+              };
+              this._emit();
+            } else {
+              opts.onByteDelta?.(delta, totalLoadedNow, denom, speedBps, lib);
+            }
+          });
+          assetDoneBytes += result.bytesLength;
+          downloadedBytes += result.bytesLength;
+          if (result.usedMirror) usedMirror = result.usedMirror;
+
+          // Lưu dưới khóa primary URL (và cả URL mirror thực tế nếu khác) để Offline lookup luôn trúng 100%
+          await ossCache.put(asset.primary, result.response.clone());
+          if (result.url && result.url !== asset.primary) {
+            await ossCache.put(result.url, result.response.clone());
+          }
+        }
+
+        const meta = this._readMeta();
+        meta[lib.id] = {
+          bytes: downloadedBytes,
+          updatedAt: Date.now(),
+          version: lib.version,
+          usedMirror,
+        };
+        this._writeMeta(meta);
+
+        await this.refreshStatus();
+        if (ownSession) {
+          this._state.progress = {
+            percent: 100,
+            loadedBytes: downloadedBytes,
+            totalBytes: downloadedBytes,
+            speedBps: 0,
+            currentLibName: lib.name,
+            currentIndex: 1,
+            totalCount: 1,
+          };
+          this._state.statusMsg = `✅ Đã tải xong ${lib.name} (${formatSize(downloadedBytes)}) — sẵn sàng chạy 100% Offline!`;
+          if (!opts.silent) {
+            this.toast(`✅ Đã tải ${lib.name} (${formatSize(downloadedBytes)}) về bộ nhớ máy!`, 'success');
+          }
+        }
+        return true;
+      } catch (err) {
+        if (err?.message === 'USER_CANCELLED' || err?.name === 'AbortError') {
+          if (ownSession) {
+            this._state.statusMsg = `🛑 Đã hủy tải ${lib.name}.`;
+            if (!opts.silent) this.toast(`🛑 Đã hủy tải ${lib.name}.`, 'info');
+          }
+        } else {
+          if (ownSession) {
+            this._state.statusMsg = `❌ Lỗi tải ${lib.name}: ${err?.message || err}`;
+            if (!opts.silent) this.toast(`❌ Lỗi tải ${lib.name}: ${err?.message || err}`, 'error', 4500);
+          }
+        }
+        return false;
+      } finally {
+        if (ownSession) {
+          this._state.busy = false;
+          this._state.busyLibId = '';
+          this._state.busyMode = '';
+          this._state.abortCtrl = null;
+          this._emit();
+        }
+      }
+    }
+
+    async downloadLibraries(libIds, opts = {}) {
+      const targets = (Array.isArray(libIds) ? libIds : [])
+        .map((id) => this.getLibrary(id))
+        .filter(Boolean);
+      if (!targets.length || this._state.busy) return { okCount: 0, total: targets.length, cancelled: false };
+
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const totalEstBytes = Math.max(
+        1024,
+        targets.reduce((sum, l) => sum + (l.estKB || 50) * 1024, 0)
+      );
+      const tStart = performance.now();
+      let accumBytes = 0;
+
+      this._state.busy = true;
+      this._state.busyMode = opts.mode || 'batch';
+      this._state.busyClusterId = opts.clusterId || '';
+      this._state.abortCtrl = ctrl;
+      this._state.progress = {
+        percent: 1,
+        loadedBytes: 0,
+        totalBytes: totalEstBytes,
+        speedBps: 0,
+        currentLibName: targets[0].name,
+        currentIndex: 1,
+        totalCount: targets.length,
+      };
+      this._emit();
+
+      let okCount = 0;
+      const failedNames = [];
+
+      for (let i = 0; i < targets.length; i++) {
+        if (ctrl?.signal?.aborted) break;
+        const lib = targets[i];
+        this._state.busyLibId = lib.id;
+        this._state.statusMsg = `⏳ Đang tải (${i + 1}/${targets.length}): ${lib.name}...`;
+        this._state.progress = {
+          ...this._state.progress,
+          currentLibName: lib.name,
+          currentIndex: i + 1,
+          totalCount: targets.length,
+        };
+        this._emit();
+
+        const ok = await this.downloadLibrary(lib.id, {
+          silent: true,
+          signal: ctrl?.signal,
+          onByteDelta: (delta) => {
+            accumBytes += delta;
+            const elapsedSec = Math.max(0.15, (performance.now() - tStart) / 1000);
+            const pct = Math.min(99, Math.max(2, Math.round((accumBytes / Math.max(totalEstBytes, accumBytes)) * 100)));
+            this._state.progress = {
+              percent: pct,
+              loadedBytes: accumBytes,
+              totalBytes: Math.max(totalEstBytes, accumBytes),
+              speedBps: accumBytes / elapsedSec,
+              currentLibName: lib.name,
+              currentIndex: i + 1,
+              totalCount: targets.length,
+            };
+            this._emit();
+          },
+        });
+        if (ok) okCount++;
+        else if (!ctrl?.signal?.aborted) failedNames.push(lib.name);
+      }
+
+      const cancelled = Boolean(ctrl?.signal?.aborted);
+      this._state.busy = false;
+      this._state.busyLibId = '';
+      this._state.busyClusterId = '';
+      this._state.busyMode = '';
+      this._state.abortCtrl = null;
+
+      await this.refreshStatus();
+      this._state.progress = {
+        percent: cancelled ? this._state.progress.percent : 100,
+        loadedBytes: accumBytes,
+        totalBytes: Math.max(totalEstBytes, accumBytes),
+        speedBps: 0,
+        currentLibName: '',
+        currentIndex: targets.length,
+        totalCount: targets.length,
+      };
+      this._state.statusMsg = cancelled
+        ? `🛑 Đã hủy tải giữa chừng (đã lưu ${okCount}/${targets.length} gói).`
+        : failedNames.length
+          ? `⚠️ Đã tải ${okCount}/${targets.length} gói (lỗi: ${failedNames.join(', ')}).`
+          : `✅ Đã tải thành công ${okCount}/${targets.length} thư viện Offline!`;
+      this._emit();
+      if (!opts.silent) {
+        this.toast(this._state.statusMsg, cancelled ? 'info' : failedNames.length ? 'warning' : 'success', 3800);
+      }
+      return { okCount, total: targets.length, cancelled, failedNames };
+    }
+
+    async downloadCluster(clusterId, opts = {}) {
+      const ids = this.getLibrariesByCluster(clusterId).map((l) => l.id);
+      return this.downloadLibraries(ids, { ...opts, mode: 'cluster', clusterId });
+    }
+
+    async downloadCoreBundle(opts = {}) {
+      const ids = this.getCoreLibraries().map((l) => l.id);
+      return this.downloadLibraries(ids, { ...opts, mode: 'core' });
+    }
+
+    async downloadAll(opts = {}) {
+      const ids = this.CATALOG.map((l) => l.id);
+      return this.downloadLibraries(ids, { ...opts, mode: 'all' });
+    }
+
+    cancelDownload() {
+      try {
+        this._state.abortCtrl?.abort();
+      } catch (_e) {}
+    }
+
+    async deleteLibrary(libId, opts = {}) {
+      const lib = this.getLibrary(libId);
+      if (!lib || !globalScope.caches?.open) return false;
+      try {
+        const ossCache = await globalScope.caches.open(OSS_CACHE_NAME);
+        for (const asset of lib.assets) {
+          await ossCache.delete(asset.primary);
+          for (const mUrl of asset.mirrors || []) {
+            await ossCache.delete(mUrl);
+          }
+        }
+        const meta = this._readMeta();
+        delete meta[lib.id];
+        this._writeMeta(meta);
+        this._loadedRuntime.delete(lib.id);
+        this._state.statusMsg = `🗑️ Đã xóa ${lib.name} khỏi bộ nhớ Offline.`;
+        await this.refreshStatus();
+        if (!opts.silent) this.toast(`🗑️ Đã xóa ${lib.name}!`, 'info');
+        return true;
+      } catch (err) {
+        if (!opts.silent) this.toast(`❌ Lỗi xóa ${lib.name}: ${err?.message || err}`, 'error');
+        return false;
+      }
+    }
+
+    async deleteCluster(clusterId) {
+      const cluster = this.getCluster(clusterId);
+      const libs = this.getLibrariesByCluster(clusterId);
+      if (!cluster || !libs.length) return false;
+      for (const lib of libs) {
+        await this.deleteLibrary(lib.id, { silent: true });
+      }
+      this._state.statusMsg = `🗑️ Đã dọn sạch ${cluster.shortName} (${libs.length} gói).`;
+      this._emit();
+      this.toast(this._state.statusMsg, 'info');
+      return true;
+    }
+
+    async deleteAll() {
+      if (!globalScope.caches?.delete) return false;
+      const ok = globalScope.confirm(
+        '🗑️ Xóa toàn bộ thư viện mã nguồn mở đã tải Offline?\n(Không ảnh hưởng truyện/tài liệu của bạn — có thể tải lại bất cứ lúc nào.)'
+      );
+      if (!ok) return false;
+      try {
+        await globalScope.caches.delete(OSS_CACHE_NAME);
+        try { localStorage.removeItem(OSS_META_LS_KEY); } catch (_e) {}
+        try { localStorage.removeItem(LEGACY_META_LS_KEY); } catch (_e) {}
+        this._loadedRuntime.clear();
+        this._state.statusMsg = '🗑️ Đã dọn sạch toàn bộ 6 cụm thư viện mã nguồn mở Offline.';
+        await this.refreshStatus();
+        this.toast('🗑️ Đã xóa sạch toàn bộ kho thư viện Offline!', 'success');
+        return true;
+      } catch (err) {
+        this.toast(`❌ Không thể xóa bộ nhớ cache OSS: ${err?.message || err}`, 'error');
+        return false;
+      }
+    }
+
+    async ensureLoaded(libId, opts = {}) {
+      const lib = this.getLibrary(libId);
+      if (!lib) return false;
+      const canonicalId = lib.id;
+      if (this._loadedRuntime.has(canonicalId)) return this._loadedRuntime.get(canonicalId);
+
+      const loadTask = (async () => {
+        const ossCache = globalScope.caches?.open ? await globalScope.caches.open(OSS_CACHE_NAME) : null;
+        for (const asset of lib.assets) {
+          if (asset.kind === 'asset') continue; // worker/wasm loaded by lib itself via SW cache
+          let blobUrl = '';
+          try {
+            if (ossCache) {
+              const cached = await ossCache.match(asset.primary, { ignoreSearch: false });
+              if (cached) {
+                const rawBlob = await cached.blob();
+                const blob =
+                  asset.kind === 'esm'
+                    ? new Blob([rawBlob], { type: 'text/javascript;charset=utf-8' })
+                    : rawBlob;
+                blobUrl = URL.createObjectURL(blob);
+              }
+            }
+          } catch (_eC) {}
+
+          const urlsToTry = blobUrl
+            ? [blobUrl, asset.primary, ...(asset.mirrors || [])]
+            : [asset.primary, ...(asset.mirrors || [])];
+
+          let ok = false;
+          for (const srcUrl of urlsToTry) {
+            try {
+              if (asset.kind === 'css') {
+                await new Promise((resolve, reject) => {
+                  const link = document.createElement('link');
+                  link.rel = 'stylesheet';
+                  link.href = srcUrl;
+                  link.onload = () => resolve();
+                  link.onerror = () => reject(new Error(`CSS failed: ${srcUrl}`));
+                  document.head.appendChild(link);
+                });
+              } else if (asset.kind === 'esm') {
+                const dynImport = new Function('u', 'return import(u);');
+                const mod = await dynImport(srcUrl);
+                if (mod) {
+                  if (asset.globalExport) {
+                    globalScope[asset.globalExport] = mod;
+                  }
+                  if (canonicalId === 'perfect_freehand') {
+                    const fn = mod.getStroke || mod.default?.getStroke || mod.default;
+                    if (typeof fn === 'function') {
+                      globalScope.PerfectFreehand = { ...mod, getStroke: fn };
+                      globalScope.getStroke = fn;
+                    }
+                  }
+                }
+              } else {
+                await new Promise((resolve, reject) => {
+                  const s = document.createElement('script');
+                  s.src = srcUrl;
+                  s.async = true;
+                  if (!srcUrl.startsWith('blob:')) s.crossOrigin = 'anonymous';
+                  const timer = setTimeout(() => reject(new Error(`Timeout: ${srcUrl}`)), opts.timeoutMs || 22000);
+                  s.onload = () => {
+                    clearTimeout(timer);
+                    resolve();
+                  };
+                  s.onerror = () => {
+                    clearTimeout(timer);
+                    reject(new Error(`Script failed: ${srcUrl}`));
+                  };
+                  document.head.appendChild(s);
+                });
+                if (canonicalId === 'opencv_js' && globalScope.cv && typeof globalScope.cv.then === 'function') {
+                  try {
+                    const resolvedCv = await globalScope.cv;
+                    if (resolvedCv && typeof resolvedCv.Mat === 'function') globalScope.cv = resolvedCv;
+                  } catch (_eCvInit) {}
+                }
+              }
+              ok = true;
+              break;
+            } catch (_eTry) {}
+          }
+          if (!ok) throw new Error(`Không nạp được ${lib.name}`);
+        }
+        return true;
+      })();
+
+      this._loadedRuntime.set(canonicalId, loadTask);
+      try {
+        return await loadTask;
+      } catch (err) {
+        this._loadedRuntime.delete(canonicalId);
+        throw err;
+      }
+    }
+
+    // ========================================================================
+    // ĐIỀU HƯỚNG THẲNG TỚI NƠI TÍCH HỢP + POP-UP GÓC GIẢI THÍCH NÂNG CẤP
+    // ========================================================================
+    showCornerIntegrationPopup(libOrId) {
+      const lib = typeof libOrId === 'string' ? this.getLibrary(libOrId) : libOrId;
+      if (!lib || typeof document === 'undefined') return null;
+
+      document.getElementById('noir-oss-corner-popup')?.remove();
+      if (this._cornerTimer) {
+        clearTimeout(this._cornerTimer);
+        this._cornerTimer = null;
+      }
+
+      const installed = this.isInstalled(lib.id);
+      const popup = document.createElement('div');
+      popup.id = 'noir-oss-corner-popup';
+      popup.setAttribute('role', 'status');
+      popup.className =
+        'fixed bottom-16 right-3 sm:bottom-20 sm:right-5 z-[2147483625] w-[calc(100vw-24px)] max-w-sm rounded-2xl border border-emerald-400/60 bg-zinc-950/95 backdrop-blur-md shadow-2xl p-3.5 text-zinc-100 space-y-2';
+      popup.style.fontFamily = '"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif';
+
+      popup.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${installed ? 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-200' : 'bg-amber-500/20 border border-amber-400/50 text-amber-200'}">
+                ${installed ? '✅ Đã tích hợp Offline' : '🧩 Sẵn sàng tích hợp'}
+              </span>
+              <span class="text-[10.5px] text-cyan-300 font-bold truncate">${escHtml(lib.targetRoute?.modName || lib.mods)}</span>
+            </div>
+            <div class="text-xs sm:text-sm font-bold text-white mt-1 truncate">${escHtml(lib.name)} <span class="text-[10.5px] font-normal text-zinc-400">v${escHtml(lib.version)}</span></div>
+          </div>
+          <button type="button" id="btn-noir-oss-corner-close" class="px-2 py-1 min-h-[30px] rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-200 hover:text-white text-xs font-bold shrink-0 cursor-pointer" aria-label="Đóng">✕</button>
+        </div>
+        <p class="text-[11.5px] text-zinc-300 leading-relaxed">${escHtml(lib.upgradeSummary || lib.desc)}</p>
+      `;
+
+      document.body.appendChild(popup);
+      NS.i18n?.translateElement?.(popup);
+
+      popup.querySelector('#btn-noir-oss-corner-close')?.addEventListener('click', () => {
+        if (this._cornerTimer) clearTimeout(this._cornerTimer);
+        popup.remove();
+      });
+
+      this._cornerTimer = setTimeout(() => {
+        popup.remove();
+      }, 9500);
+      return popup;
+    }
+
+    navigateToIntegration(libId) {
+      const lib = this.getLibrary(libId);
+      if (!lib) return false;
+      const route = lib.targetRoute || {};
+
+      try {
+        if (route.action === 'mod26_export' && typeof (NS.exporter || NS.customExporter)?.openModal === 'function') {
+          (NS.exporter || NS.customExporter).openModal();
+        } else if (route.action === 'danglovepdf' && typeof (NS.dangLovePdf?.openDangLovePdfStudio || NS.dangLovePdf?.openStudio) === 'function') {
+          const fn = NS.dangLovePdf.openDangLovePdfStudio || NS.dangLovePdf.openStudio;
+          fn.call(NS.dangLovePdf, route.toolId || null);
+        } else if (route.action === 'dangscammer' && typeof NS.dangScammer?.openStudio === 'function') {
+          NS.dangScammer.openStudio(route.toolId || null);
+        } else if (route.action === 'dangluoicheptay' && typeof NS.dangLuoiChepTay?.openStudio === 'function') {
+          NS.dangLuoiChepTay.openStudio();
+        } else if (route.action === 'weather' && typeof NS.worldClockStudio?.openModal === 'function') {
+          NS.worldClockStudio.openModal('weather');
+        } else if (route.action === 'invest' && typeof (NS.marketAdvisor?.openModal || NS.marketAdvisor?.openFromAnywhere) === 'function') {
+          (NS.marketAdvisor.openModal || NS.marketAdvisor.openFromAnywhere).call(NS.marketAdvisor);
+        } else if (route.action === 'news' && typeof NS.ossCluster5?.openNewsModal === 'function') {
+          NS.ossCluster5.openNewsModal('finance');
+        } else if (route.action === 'calc' && typeof NS.fx570GraphCalc?.openCalculatorModal === 'function') {
+          NS.fx570GraphCalc.openCalculatorModal();
+        } else if (route.action === 'lang' && typeof NS.langLearningStudio?.openModal === 'function') {
+          NS.langLearningStudio.openModal();
+        } else if (route.action === 'mod47_autosave' && typeof NS.perfManager?.openPerfManagerPanel === 'function') {
+          NS.perfManager._activeSubTab = 'perf';
+          NS.perfManager.openPerfManagerPanel();
+        } else if (route.action === 'cluster1_diff' && typeof NS.ossWriting?.openCharDiffStudioModal === 'function') {
+          NS.ossWriting.openCharDiffStudioModal();
+        } else if (route.action === 'cluster1_minisearch' && typeof NS.ossWriting?.openPromptAssistantModal === 'function') {
+          NS.ossWriting.openPromptAssistantModal('minisearch');
+        } else if (route.action === 'cluster1_markdown' && typeof NS.ossWriting?.openPromptAssistantModal === 'function') {
+          NS.ossWriting.openPromptAssistantModal('markdown');
+        } else if (route.action === 'cluster1_mermaid' && typeof NS.ossDiagramCompiler?.openStudio === 'function') {
+          NS.ossDiagramCompiler.openStudio({ tab: 'mermaid', autoScanTab3: true });
+        } else if (route.action === 'cluster1_cytoscape' && typeof NS.ossDiagramCompiler?.openStudio === 'function') {
+          NS.ossDiagramCompiler.openStudio({ tab: 'cytoscape' });
+        } else if (route.screen) {
+          if (typeof NS.navigator?.navigateToScreen === 'function') {
+            NS.navigator.navigateToScreen(route.screen);
+          } else {
+            document.querySelector(`[data-s14-tab="${route.screen}"]`)?.click?.();
+          }
+          if (lib.id === 'wavesurfer_js' || lib.id === 'music_metadata') {
+            setTimeout(() => {
+              document.getElementById('mod21-oss-waveform-card')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+            }, 120);
+          }
+        }
+      } catch (_eNav) {}
+
+      this.showCornerIntegrationPopup(lib);
+      return true;
+    }
+
+    // ========================================================================
+    // HỘP THOẠI GỢI Ý CÀI ĐẶT 4 NÚT (ON-DEMAND & FIRST-RUN CORE PROMPT)
+    // ========================================================================
+    promptFeatureUpgrade(options = {}) {
+      const {
+        featureId = 'feature',
+        featureName = 'Tính năng nâng cao',
+        libIds = [],
+        headline = '',
+        benefit = '',
+        isFirstRun = false,
+        needsReload = false,
+        force = false,
+        onInstalled = null,
+      } = options;
+
+      const resolvedLibs = (Array.isArray(libIds) ? libIds : [libIds])
+        .map((id) => this.getLibrary(id))
+        .filter(Boolean);
+      const missingLibs = resolvedLibs.filter((l) => !this.isInstalled(l.id));
+
+      if (!force && resolvedLibs.length > 0 && missingLibs.length === 0) {
+        return Promise.resolve({ status: 'already_installed' });
+      }
+      if (!force && this.isPromptsSuppressed()) {
+        return Promise.resolve({ status: 'suppressed' });
+      }
+
+      const targets = missingLibs.length ? missingLibs : resolvedLibs;
+      const estBytes = targets.reduce((s, l) => s + (l.estKB || 50) * 1024, 0);
+      const allEstBytes = this.CATALOG.reduce((s, l) => s + (l.estKB || 50) * 1024, 0);
+
+      document.getElementById('modal-noir-oss-prompt')?.remove();
+
+      return new Promise((resolve) => {
+        const modal = document.createElement('div');
+        modal.id = 'modal-noir-oss-prompt';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.dataset.featureId = featureId;
+        modal.dataset.promptMode = isFirstRun ? 'first_run' : 'on_demand';
+        modal.className =
+          'fixed inset-0 z-[2147483630] bg-black/80 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4 text-zinc-100';
+        modal.style.cssText =
+          'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
+
+        let unsub = null;
+        let finished = false;
+        const closeAndResolve = (res) => {
+          if (finished) return;
+          finished = true;
+          if (unsub) {
+            try { unsub(); } catch (_e) {}
+            unsub = null;
+          }
+          if (isFirstRun) this.markFirstRunSeen();
+          modal.remove();
+          resolve(res);
+        };
+
+        const titleText =
+          headline ||
+          (isFirstRun
+            ? '🧩 Cài đặt Bộ Thư Viện Mã Nguồn Mở Lõi Hệ Thống (Miễn phí trọn đời)'
+            : `✨ Nâng cấp "${featureName}" lên bản chi tiết nhất?`);
+
+        const descText =
+          benefit ||
+          (isFirstRun
+            ? 'Tải sẵn các thư viện mã nguồn mở lõi (AutoSave nén nhanh, bảo mật DOMPurify, PDF & Toán học) để ứng dụng chạy siêu mượt và đầy đủ tính năng ngay cả khi mất mạng.'
+            : `Chức năng "${featureName}" hỗ trợ công cụ mã nguồn mở miễn phí trọn đời giúp hiển thị chi tiết và xử lý mạnh mẽ hơn. Bạn có muốn tải gói này về máy không?`);
+
+        const renderAskState = () => {
+          modal.innerHTML = `
+            <div class="w-full max-w-lg max-h-[92dvh] rounded-2xl border border-indigo-400/60 bg-zinc-950 shadow-2xl flex flex-col overflow-hidden">
+              <div class="px-4 py-3 border-b border-zinc-800 bg-zinc-900 flex items-center justify-between gap-2 shrink-0">
+                <h3 class="text-sm sm:text-base font-bold text-indigo-200 leading-snug">${escHtml(titleText)}</h3>
+                <button type="button" id="btn-oss-prompt-close-top" data-at-expect="closes:#modal-noir-oss-prompt" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shrink-0 cursor-pointer">✕ Đóng</button>
+              </div>
+              <div class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 text-xs">
+                <p class="text-zinc-200 leading-relaxed">${escHtml(descText)}</p>
+                <div class="p-3 rounded-xl bg-zinc-900/85 border border-zinc-800 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-cyan-300">
+                    <span>📦 Gói đề xuất cho tính năng này</span>
+                    <span class="text-amber-300">~${formatSize(estBytes)}</span>
+                  </div>
+                  <div class="space-y-1 max-h-36 overflow-y-auto pr-1">
+                    ${targets
+                      .map(
+                        (l) => `
+                      <div class="flex items-center justify-between gap-2 text-[11px] text-zinc-300">
+                        <span class="truncate">• <b>${escHtml(l.name)}</b> <span class="text-zinc-400">(${escHtml(l.license)})</span></span>
+                        <span class="text-zinc-400 shrink-0">~${formatSize((l.estKB || 50) * 1024)}</span>
+                      </div>`
+                      )
+                      .join('')}
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                  <button type="button" id="btn-oss-prompt-dl-one" class="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow cursor-pointer">
+                    ⬇️ Tải về (~${formatSize(estBytes)})
+                  </button>
+                  <button type="button" id="btn-oss-prompt-dl-all" class="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow cursor-pointer">
+                    📦 Tải về toàn bộ (~${formatSize(allEstBytes)})
+                  </button>
+                </div>
+
+                <div class="flex flex-col gap-2 pt-1 border-t border-zinc-800">
+                  <button type="button" id="btn-oss-prompt-close" data-at-expect="closes:#modal-noir-oss-prompt" class="w-full px-3.5 py-2 min-h-[38px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-bold cursor-pointer">
+                    ✕ Đóng
+                  </button>
+                  <button type="button" id="btn-oss-prompt-suppress-all" class="w-full px-3.5 py-2 min-h-[38px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[11px] font-bold cursor-pointer">
+                    🔕 Không hiện hộp thoại này nữa cho tất cả các chức năng trong web/app
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+          NS.i18n?.translateElement?.(modal);
+
+          modal.querySelector('#btn-oss-prompt-close-top')?.addEventListener('click', () => closeAndResolve({ status: 'dismissed' }));
+          modal.querySelector('#btn-oss-prompt-close')?.addEventListener('click', () => closeAndResolve({ status: 'dismissed' }));
+          modal.querySelector('#btn-oss-prompt-suppress-all')?.addEventListener('click', () => {
+            this.setPromptsSuppressed(true);
+            this.toast('🔕 Đã tắt hộp thoại gợi ý tải OSS cho toàn bộ web/app (có thể bật lại trong Mod 47).', 'info', 3600);
+            closeAndResolve({ status: 'suppressed_all' });
+          });
+          modal.querySelector('#btn-oss-prompt-dl-one')?.addEventListener('click', () => startDownloadFlow(targets.map((l) => l.id), 'feature'));
+          modal.querySelector('#btn-oss-prompt-dl-all')?.addEventListener('click', () => startDownloadFlow(this.CATALOG.map((l) => l.id), 'all'));
+        };
+
+        const renderProgressState = (snap) => {
+          const p = snap?.progress || {};
+          const pct = Math.max(0, Math.min(100, Number(p.percent) || 0));
+          const loadedTxt = formatSize(p.loadedBytes || 0);
+          const totalTxt = formatSize(p.totalBytes || estBytes);
+          const speedTxt = p.speedBps > 0 ? ` · ${formatSize(p.speedBps)}/s` : '';
+
+          modal.innerHTML = `
+            <div class="w-full max-w-lg rounded-2xl border border-cyan-400/60 bg-zinc-950 shadow-2xl overflow-hidden">
+              <div class="px-4 py-3 border-b border-zinc-800 bg-zinc-900 flex items-center justify-between gap-2">
+                <h3 class="text-sm font-bold text-cyan-200">⏳ Đang tải thư viện Mã Nguồn Mở Offline...</h3>
+                <span class="text-xs font-bold text-emerald-300">${pct}%</span>
+              </div>
+              <div class="p-4 space-y-3 text-xs">
+                <div class="text-zinc-200 font-bold truncate">
+                  ${p.currentLibName ? `📦 (${p.currentIndex || 1}/${p.totalCount || 1}) ${escHtml(p.currentLibName)}` : '⏳ Đang chuẩn bị kết nối CDN...'}
+                </div>
+                <div class="w-full h-3 rounded-full bg-zinc-800 overflow-hidden">
+                  <div id="noir-oss-prompt-bar" class="h-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-indigo-400 transition-all" style="width:${Math.max(3, pct)}%"></div>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-zinc-400">
+                  <span>${loadedTxt} / ${totalTxt}${speedTxt}</span>
+                  <span class="font-bold text-cyan-300">${pct}%</span>
+                </div>
+                <div class="pt-1 flex justify-end">
+                  <button type="button" id="btn-oss-prompt-cancel" class="px-4 py-2 min-h-[38px] rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold cursor-pointer">✕ Hủy tải</button>
+                </div>
+              </div>
+            </div>
+          `;
+          NS.i18n?.translateElement?.(modal);
+          modal.querySelector('#btn-oss-prompt-cancel')?.addEventListener('click', () => {
+            this.cancelDownload();
+          });
+        };
+
+        const renderResultState = (res) => {
+          const isOk = res.okCount > 0 && !res.cancelled && (!res.failedNames || res.failedNames.length === 0);
+          modal.innerHTML = `
+            <div class="w-full max-w-lg rounded-2xl border ${isOk ? 'border-emerald-400/60' : 'border-amber-400/60'} bg-zinc-950 shadow-2xl overflow-hidden">
+              <div class="px-4 py-3 border-b border-zinc-800 bg-zinc-900 flex items-center justify-between gap-2">
+                <h3 class="text-sm sm:text-base font-bold ${isOk ? 'text-emerald-300' : 'text-amber-300'}">
+                  ${isOk ? '✅ Tải về thành công!' : res.cancelled ? '🛑 Đã hủy tải thư viện' : '⚠️ Tải hoàn tất một phần'}
+                </h3>
+                <button type="button" id="btn-oss-result-close-top" data-at-expect="closes:#modal-noir-oss-prompt" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shrink-0 cursor-pointer">✕ Đóng</button>
+              </div>
+              <div class="p-4 space-y-3 text-xs">
+                <p class="text-zinc-200 leading-relaxed">
+                  ${isOk
+                    ? `Đã lưu thành công ${res.okCount}/${res.total} thư viện vào bộ nhớ Offline. Các chức năng tích hợp đã sẵn sàng hoạt động ngay lập tức.`
+                    : res.cancelled
+                      ? `Quá trình tải đã dừng theo yêu cầu (đã lưu ${res.okCount}/${res.total} gói).`
+                      : `Đã lưu ${res.okCount}/${res.total} gói. Một số gói gặp lỗi kết nối: ${escHtml((res.failedNames || []).join(', '))}.`}
+                </p>
+                <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+                  ${isOk || needsReload ? '<button type="button" id="btn-oss-prompt-reload" class="px-4 py-2 min-h-[38px] rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shadow cursor-pointer">🔄 Reload để cập nhật ngay</button>' : ''}
+                  <button type="button" id="btn-oss-result-close" data-at-expect="closes:#modal-noir-oss-prompt" class="px-4 py-2 min-h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">✕ Đóng</button>
+                </div>
+              </div>
+            </div>
+          `;
+          NS.i18n?.translateElement?.(modal);
+
+          const finishStatus = isOk ? 'installed' : res.cancelled ? 'cancelled' : 'partial';
+          modal.querySelector('#btn-oss-result-close-top')?.addEventListener('click', () => closeAndResolve({ status: finishStatus, ...res }));
+          modal.querySelector('#btn-oss-result-close')?.addEventListener('click', () => closeAndResolve({ status: finishStatus, ...res }));
+          modal.querySelector('#btn-oss-prompt-reload')?.addEventListener('click', () => {
+            if (isFirstRun) this.markFirstRunSeen();
+            try {
+              globalScope.location.reload();
+            } catch (_eR) {
+              closeAndResolve({ status: 'reloaded', ...res });
+            }
+          });
+        };
+
+        const startDownloadFlow = async (idsToDownload, modeLabel) => {
+          renderProgressState(this.getState());
+          unsub = this.subscribe((snap) => {
+            if (snap.busy) renderProgressState(snap);
+          });
+          const res = await this.downloadLibraries(idsToDownload, { mode: modeLabel, silent: true });
+          if (unsub) {
+            unsub();
+            unsub = null;
+          }
+          if (res.okCount > 0 && typeof onInstalled === 'function') {
+            try {
+              await onInstalled(res);
+            } catch (_eCb) {}
+          }
+          renderResultState(res);
+        };
+
+        document.body.appendChild(modal);
+        renderAskState();
+      });
+    }
+
+    showFirstRunPrompt(opts = {}) {
+      const coreIds = this.getCoreLibraries().map((l) => l.id);
+      return this.promptFeatureUpgrade({
+        featureId: 'first_run_core_oss',
+        featureName: 'Bộ Lõi Hệ Thống',
+        libIds: coreIds,
+        isFirstRun: true,
+        needsReload: false,
+        force: Boolean(opts.force),
+      });
+    }
+
+    maybeShowFirstRunPrompt() {
+      // Không bật popup chặn khi đang chạy AutoTester tự động
+      try {
+        const qs = String(globalScope.location?.search || '');
+        if (/autotest=/i.test(qs) || globalScope.__AUTOTESTER_RUNNING__) return false;
+      } catch (_e) {}
+      if (this.hasSeenFirstRunPrompt() || this.isPromptsSuppressed()) return false;
+      const coreIds = this.getCoreLibraries().map((l) => l.id);
+      if (this.areInstalled(coreIds)) {
+        this.markFirstRunSeen();
+        return false;
+      }
+      // Chờ cổng vào (entry gate) đóng xong mới hiện hộp thoại nhẹ nhàng
+      const tryOpen = (attempt = 0) => {
+        const gate = document.getElementById('app-entry-connection-gate');
+        const gateVisible = gate && !gate.classList.contains('hidden') && gate.style.display !== 'none';
+        if (gateVisible && attempt < 40) {
+          setTimeout(() => tryOpen(attempt + 1), 1500);
+          return;
+        }
+        if (this.hasSeenFirstRunPrompt() || this.isPromptsSuppressed()) return;
+        if (document.querySelector('[role="dialog"]:not(.hidden)')) return;
+        this.showFirstRunPrompt();
+      };
+      setTimeout(() => tryOpen(0), 1800);
+      return true;
+    }
+  }
+
+  const hub = new NoirOssRuntimeHub();
+  globalScope.NoirOssHub = hub;
+  NS.ossHub = hub;
+
+  if (typeof document !== 'undefined') {
+    const boot = () => {
+      hub.refreshStatus().then(() => {
+        hub.maybeShowFirstRunPrompt();
+      });
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', boot);
+    } else {
+      setTimeout(boot, 250);
+    }
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

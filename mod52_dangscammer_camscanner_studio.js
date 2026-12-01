@@ -152,6 +152,147 @@
       return global.NoirDangScammerCore || NS.dangScammerCore;
     }
 
+    getOssCluster3Status() {
+      return this.core?.getOssCluster3Status?.() || {};
+    }
+
+    promptCluster3Upgrade(featureName, libIds, onInstalled) {
+      const hub = global.NoirOssHub || NS.ossHub;
+      if (!hub?.promptFeatureUpgrade) {
+        this.toast('⚠️ Kho thư viện OSS chưa sẵn sàng.', 'warning');
+        return Promise.resolve({ status: 'no_hub' });
+      }
+      return hub.promptFeatureUpgrade({
+        featureId: `mod52_${(libIds || []).join('_')}`,
+        featureName: featureName || 'Bộ Thị giác & Mã vạch Cụm 3 (ĐăngScammer)',
+        libIds: Array.isArray(libIds) && libIds.length ? libIds : ['opencv_js', 'jscanify', 'cropper_js', 'zxing_js', 'tesseract_js'],
+        headline: `📸 Nâng cấp ĐăngScammer — ${featureName || 'OpenCV + jscanify + Cropper.js + ZXing'}?`,
+        benefit: 'Cài đặt miễn phí trọn đời gói Cụm 3 OSS giúp tự động bắt 4 góc trang giấy/Thẻ ID chuẩn xác bằng OpenCV + jscanify, cắt ảnh siêu mượt bằng Cropper.js và quét đa chuẩn QR + Barcode 1D (EAN-13, Code128, UPC, PDF417) bằng ZXing-js.',
+        onInstalled,
+      });
+    }
+
+    buildOssStatusBannerHtml() {
+      const st = this.getOssCluster3Status();
+      const pill = (ok, lbl) =>
+        `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
+          ok
+            ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
+            : 'bg-zinc-900 border-zinc-700 text-zinc-400'
+        }">${ok ? '✅' : '○'} ${lbl}</span>`;
+      const cvOk = Boolean((st.opencv_js?.installed || st.opencv_js?.loaded) && (st.jscanify?.installed || st.jscanify?.loaded));
+      const cropOk = Boolean(st.cropper_js?.installed || st.cropper_js?.loaded);
+      const zxOk = Boolean(st.zxing_js?.installed || st.zxing_js?.loaded);
+      const tessOk = Boolean(st.tesseract_js?.installed || st.tesseract_js?.loaded);
+      return `
+        <div id="ds-oss-cluster3-bar" class="rounded-2xl border border-teal-500/40 bg-teal-950/25 p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+            <span class="font-bold text-teal-200 text-[11px]">🧩 Động cơ OSS Cụm 3:</span>
+            ${pill(cvOk, 'OpenCV + jscanify')}
+            ${pill(cropOk, 'Cropper.js')}
+            ${pill(zxOk, 'ZXing Barcode 1D')}
+            ${pill(tessOk, 'Tesseract v5')}
+          </div>
+          <button type="button" id="btn-ds-upgrade-cluster3" data-at-id="mod52-upgrade-cluster3" class="shrink-0 px-3 py-1.5 min-h-[32px] rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-bold cursor-pointer">
+            ⬇️ Nâng cấp Cụm 3 OSS
+          </button>
+        </div>
+      `;
+    }
+
+    async openCropperJsModal(imgDataUrl, opts = {}) {
+      if (!imgDataUrl) return null;
+      const hub = global.NoirOssHub || NS.ossHub;
+      const hasCropper = typeof global.Cropper === 'function' || Boolean(hub?.isInstalled?.('cropper_js'));
+      if (!hasCropper && !opts.skipPrompt) {
+        const res = await this.promptCluster3Upgrade('Cắt khung ảnh mượt (Cropper.js)', ['cropper_js']);
+        if (res?.status !== 'installed' && res?.status !== 'already_installed') {
+          return null;
+        }
+      }
+      const CropperCtor = await this.core?.ensureCropperLocal?.();
+      if (typeof CropperCtor !== 'function') {
+        this.toast('⚠️ Chưa nạp được Cropper.js — bạn có thể dùng bộ kéo 4 góc nội bộ.', 'warning', 3200);
+        return null;
+      }
+
+      document.getElementById('modal-mod52-cropperjs')?.remove();
+      return new Promise((resolve) => {
+        const m = document.createElement('div');
+        m.id = 'modal-mod52-cropperjs';
+        m.setAttribute('role', 'dialog');
+        m.setAttribute('aria-modal', 'true');
+        m.setAttribute('data-at-id', 'mod52-cropperjs-modal');
+        m.className = 'fixed inset-0 z-[2147483643] bg-black/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 text-zinc-100';
+        m.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
+
+        m.innerHTML = `
+          <div class="w-full max-w-4xl max-h-[94dvh] rounded-2xl border border-teal-400/60 bg-zinc-950 shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-3.5 py-2.5 border-b border-zinc-800 bg-zinc-900 flex items-center justify-between gap-2 shrink-0">
+              <div class="text-xs sm:text-sm font-bold text-teal-200 truncate">✂️ Cắt &amp; Căn Khung Thủ Công Siêu Mượt (Cropper.js OSS)</div>
+              <button type="button" id="btn-ds-cropper-close" data-at-id="mod52-cropperjs-close" data-at-expect="closes:#modal-mod52-cropperjs" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0">✕ Đóng</button>
+            </div>
+            <div class="flex-1 min-h-[260px] max-h-[62dvh] bg-black flex items-center justify-center overflow-hidden p-2">
+              <img id="img-ds-cropper-target" src="${imgDataUrl}" alt="Cắt ảnh" class="max-w-full max-h-full block" />
+            </div>
+            <div class="px-3.5 py-2.5 border-t border-zinc-800 bg-zinc-900/95 space-y-2 shrink-0 text-xs">
+              <div class="noir-m-scroll-x flex items-center gap-1.5 overflow-x-auto flex-nowrap pb-0.5">
+                <button type="button" data-crop-ratio="free" class="shrink-0 whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-teal-600 font-bold cursor-pointer">Tự do</button>
+                <button type="button" data-crop-ratio="0.707" class="shrink-0 whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-teal-600 font-bold cursor-pointer">Khổ A4</button>
+                <button type="button" data-crop-ratio="1.586" class="shrink-0 whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-teal-600 font-bold cursor-pointer">Thẻ ID (CCCD)</button>
+                <button type="button" data-crop-ratio="1.333" class="shrink-0 whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-teal-600 font-bold cursor-pointer">4:3</button>
+                <button type="button" data-crop-ratio="1" class="shrink-0 whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-teal-600 font-bold cursor-pointer">1:1</button>
+                <button type="button" id="btn-crop-rot-l" class="shrink-0 whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer">↺ -90°</button>
+                <button type="button" id="btn-crop-rot-r" class="shrink-0 whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer">↻ +90°</button>
+                <button type="button" id="btn-crop-reset" class="shrink-0 whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer">🔄 Đặt lại</button>
+              </div>
+              <div class="flex flex-wrap items-center justify-end gap-2">
+                <button type="button" id="btn-ds-cropper-cancel" class="px-3.5 py-2 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold cursor-pointer">✕ Hủy</button>
+                <button type="button" id="btn-ds-cropper-apply" class="px-4 py-2 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer shadow">✅ Áp dụng cắt Cropper.js</button>
+              </div>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(m);
+        NS.i18n?.translateElement?.(m);
+
+        const imgEl = m.querySelector('#img-ds-cropper-target');
+        const cropper = new CropperCtor(imgEl, {
+          viewMode: 1,
+          autoCropArea: 0.92,
+          responsive: true,
+          background: false,
+          aspectRatio: Number(opts.aspectRatio) || NaN,
+        });
+
+        const cleanup = (val) => {
+          try { cropper.destroy(); } catch (_eD) {}
+          m.remove();
+          resolve(val);
+        };
+
+        m.querySelector('#btn-ds-cropper-close')?.addEventListener('click', () => cleanup(null));
+        m.querySelector('#btn-ds-cropper-cancel')?.addEventListener('click', () => cleanup(null));
+        m.querySelector('#btn-crop-rot-l')?.addEventListener('click', () => cropper.rotate(-90));
+        m.querySelector('#btn-crop-rot-r')?.addEventListener('click', () => cropper.rotate(90));
+        m.querySelector('#btn-crop-reset')?.addEventListener('click', () => cropper.reset());
+        m.querySelectorAll('[data-crop-ratio]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const r = b.getAttribute('data-crop-ratio');
+            cropper.setAspectRatio(r === 'free' ? NaN : Number(r));
+          });
+        });
+        m.querySelector('#btn-ds-cropper-apply')?.addEventListener('click', () => {
+          const outCv = cropper.getCroppedCanvas({ maxWidth: 2200, maxHeight: 2200, imageSmoothingQuality: 'high' });
+          if (outCv) {
+            cleanup(outCv.toDataURL('image/jpeg', 0.94));
+          } else {
+            cleanup(null);
+          }
+        });
+      });
+    }
+
     toast(msg, tone = 'info', ms = 3200) {
       if (NS.utils?.showToast) NS.utils.showToast(msg, tone, ms);
     }
@@ -360,6 +501,8 @@
             </div>
           </div>
 
+          ${this.buildOssStatusBannerHtml()}
+
           <div class="relative">
             <input id="ds-home-search" type="search" value="${escHtml(this.searchQuery)}" placeholder="🔍 Tìm kiếm tài liệu đã quét hoặc công cụ..." class="w-full px-4 py-2.5 rounded-2xl bg-zinc-900 border border-zinc-700 focus:border-emerald-400 text-xs sm:text-sm text-zinc-100 outline-none" />
           </div>
@@ -379,6 +522,17 @@
           </div>
         </div>
       `;
+
+      body.querySelector('#btn-ds-upgrade-cluster3')?.addEventListener('click', () => {
+        this.promptCluster3Upgrade(
+          'Bộ Thị giác OpenCV, jscanify, Cropper.js & ZXing-js',
+          ['opencv_js', 'jscanify', 'cropper_js', 'zxing_js', 'tesseract_js', 'jsqr', 'pica_js'],
+          () => {
+            this.renderHomeTab(body);
+            try { NS.i18n?.translateElement?.(body); } catch (_e) {}
+          }
+        );
+      });
 
       body.querySelector('#ds-home-search')?.addEventListener('input', (ev) => {
         this.searchQuery = ev.target.value || '';
@@ -1522,7 +1676,10 @@
               shouldWarp = true;
             }
           } else {
-            const det = this.core.detectDocumentQuad(origCv, { withConfidence: true });
+            const ossBridge = global.NoirOpenSourceOcrScanBridge || NS.openSourceOcrScan;
+            const det = ossBridge?.detectQuadWithOpenCvJscanify
+              ? await ossBridge.detectQuadWithOpenCvJscanify(origCv)
+              : this.core.detectDocumentQuad(origCv, { withConfidence: true });
             if (det?.needsWarp && Array.isArray(det.quad)) {
               quad = det.quad;
               shouldWarp = true;
@@ -1941,7 +2098,13 @@
                     <span class="text-base">↻</span><span>Bên phải</span>
                   </button>
                   <button type="button" id="btn-ds-toggle-crop" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl border text-[11px] font-bold cursor-pointer ${cropMode ? 'bg-emerald-600 border-emerald-400 text-white' : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-800 text-zinc-200'}">
-                    <span class="text-base">✂️</span><span>${cropMode ? 'Xong cắt' : 'Cắt'}</span>
+                    <span class="text-base">✂️</span><span>${cropMode ? 'Xong cắt' : 'Cắt 4 góc'}</span>
+                  </button>
+                  <button type="button" id="btn-ds-cropperjs" data-at-id="mod52-btn-cropperjs" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl bg-teal-950/70 hover:bg-teal-600 border border-teal-500/45 text-[11px] font-bold text-teal-200 hover:text-white cursor-pointer">
+                    <span class="text-base">📐</span><span>Cropper.js</span>
+                  </button>
+                  <button type="button" id="btn-ds-opencv-auto" data-at-id="mod52-btn-opencv-auto" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl bg-cyan-950/70 hover:bg-cyan-600 border border-cyan-500/45 text-[11px] font-bold text-cyan-200 hover:text-white cursor-pointer">
+                    <span class="text-base">🤖</span><span>OpenCV 4 góc</span>
                   </button>
                   <button type="button" id="btn-ds-bar-ocr" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-sky-700 border border-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">
                     <span class="text-base">🔤</span><span>Trích xuất chữ</span>
@@ -2098,6 +2261,43 @@
         };
         body.querySelector('#btn-ds-toggle-crop')?.addEventListener('click', toggleCrop);
         body.querySelector('#btn-ds-apply-quad')?.addEventListener('click', toggleCrop);
+        body.querySelector('#btn-ds-cropperjs')?.addEventListener('click', async () => {
+          if (!pg?.origDataUrl) return;
+          const croppedUrl = await this.openCropperJsModal(pg.origDataUrl, {
+            aspectRatio: forcedAspect || NaN,
+          });
+          if (croppedUrl) {
+            pg.origDataUrl = croppedUrl;
+            pg.quad = [{ x: 0.005, y: 0.005 }, { x: 0.995, y: 0.005 }, { x: 0.995, y: 0.995 }, { x: 0.005, y: 0.995 }];
+            pg.rotation = 0;
+            filterThumbCacheKey = '';
+            await reprocessActivePage();
+            drawEditor();
+            this.toast('✅ Đã cắt khung mượt bằng Cropper.js!', 'success', 2400);
+          }
+        });
+        body.querySelector('#btn-ds-opencv-auto')?.addEventListener('click', async () => {
+          if (!pg?.origDataUrl) return;
+          const st = this.getOssCluster3Status();
+          const hasCv = (st.opencv_js?.installed || st.opencv_js?.loaded) && (st.jscanify?.installed || st.jscanify?.loaded);
+          if (!hasCv) {
+            const up = await this.promptCluster3Upgrade('Nhận diện 4 góc chính xác (OpenCV.js + jscanify)', ['opencv_js', 'jscanify']);
+            if (up?.status !== 'installed' && up?.status !== 'already_installed') return;
+          }
+          const img = await this.core.loadImageFromUrl(pg.origDataUrl);
+          let cv = this.core.imageToCanvas(img, 1200);
+          if (pg.rotation) cv = this.core.rotateCanvas90(cv, pg.rotation);
+          const ossBridge = global.NoirOpenSourceOcrScanBridge || NS.openSourceOcrScan;
+          const det = ossBridge?.detectQuadWithOpenCvJscanify
+            ? await ossBridge.detectQuadWithOpenCvJscanify(cv, { force: true })
+            : { quad: this.core.detectDocumentQuad(cv), engineUsed: 'HD Native' };
+          pg.quad = det.quad;
+          pg.filter = 'magic_pro';
+          filterThumbCacheKey = '';
+          await reprocessActivePage();
+          drawEditor();
+          this.toast(`🤖 Đã nắn phẳng & lọc Magic Pro bằng ${det.engineUsed}!`, 'success', 2600);
+        });
         body.querySelector('#btn-ds-auto-quad')?.addEventListener('click', async () => {
           if (!pg?.origDataUrl) return;
           const img = await this.core.loadImageFromUrl(pg.origDataUrl);
@@ -2405,14 +2605,17 @@
           const cv = this.core.imageToCanvas(img, 1500);
           let cropped;
           if (autoDeskewCard) {
-            const det = this.core.detectDocumentQuad(cv, { withConfidence: true });
+            const ossBridge = global.NoirOpenSourceOcrScanBridge || NS.openSourceOcrScan;
+            const det = ossBridge?.detectQuadWithOpenCvJscanify
+              ? await ossBridge.detectQuadWithOpenCvJscanify(cv)
+              : this.core.detectDocumentQuad(cv, { withConfidence: true });
             cropped = det?.needsWarp
               ? this.core.perspectiveWarpCanvas(cv, det.quad, { forcedAspect: 1.586, maxDim: 1200 })
               : this.core.smartCropToAspect(cv, 1.586, 1200);
           } else {
             cropped = this.core.smartCropToAspect(cv, 1.586, 1200);
           }
-          return this.core.applyScannerFilter(cropped, 'lighten', { hd: true });
+          return this.core.applyScannerFilter(cropped, 'magic_pro', { hd: true });
         };
 
         const loadSide = async (url, isFront, autoAdvanceToBack = false) => {
@@ -3443,16 +3646,27 @@
       };
 
       const render = () => {
+        const st3 = this.getOssCluster3Status();
+        const zxReady = Boolean(st3.zxing_js?.installed || st3.zxing_js?.loaded);
+        const jsqrReady = Boolean(st3.jsqr?.installed || st3.jsqr?.loaded);
         body.innerHTML = `
           <div class="max-w-2xl mx-auto space-y-4 text-center">
-            <div class="text-sm sm:text-base font-bold text-emerald-300">📱 Quét Mã QR &amp; Mã Vạch (Camera Phần Cứng + Ảnh)</div>
+            <div class="space-y-1">
+              <div class="text-sm sm:text-base font-bold text-emerald-300">📱 Quét Đa Chuẩn QR &amp; Barcode 1D (ZXing-js + jsQR)</div>
+              <div class="flex flex-wrap items-center justify-center gap-1.5 text-[10.5px]">
+                <span class="px-2 py-0.5 rounded-full border ${zxReady ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-400'} font-bold">${zxReady ? '✅ ZXing-js Đã bật' : '○ ZXing-js (EAN-13 · Code128 · UPC · PDF417)'}</span>
+                <span class="px-2 py-0.5 rounded-full border ${jsqrReady ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-400'} font-bold">${jsqrReady ? '✅ jsQR Sẵn sàng' : '○ jsQR (QR Code)'}</span>
+                ${!zxReady ? '<button type="button" id="btn-qr-upgrade-zxing" data-at-id="mod52-qr-upgrade-zxing" class="px-2.5 py-0.5 rounded-full bg-teal-600 hover:bg-teal-500 text-white font-bold cursor-pointer">⬇️ Cài ZXing Barcode 1D</button>' : ''}
+              </div>
+            </div>
             <div class="relative rounded-2xl border border-zinc-800 bg-black overflow-hidden min-h-[260px] flex items-center justify-center">
               <video id="ds-qr-video" autoplay playsinline muted class="max-h-[45dvh] object-contain"></video>
               <div class="pointer-events-none absolute w-48 h-48 border-2 border-emerald-400 rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]"></div>
             </div>
             <div class="flex flex-wrap justify-center gap-2">
-              <button type="button" id="btn-qr-start" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">📷 Bật Camera Quét QR</button>
-              <label class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">🖼️ Giải mã từ Ảnh có sẵn<input id="inp-qr-img" type="file" accept="image/*" class="hidden" /></label>
+              <button type="button" id="btn-qr-start" class="px-4 py-2.5 min-h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">📷 Bật Camera Quét QR/Barcode</button>
+              <label class="px-4 py-2.5 min-h-[38px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer inline-flex items-center">🖼️ Giải mã từ Ảnh có sẵn<input id="inp-qr-img" type="file" accept="image/*" class="hidden" /></label>
+              <button type="button" id="btn-qr-stop" class="px-3.5 py-2.5 min-h-[38px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-zinc-200 hover:text-white text-xs font-bold cursor-pointer">⏹ Dừng / Hủy quét</button>
             </div>
             ${decoded ? `
               <div class="p-4 rounded-2xl border-2 border-emerald-400/70 bg-emerald-950/35 text-left space-y-2">
@@ -3463,10 +3677,17 @@
                   ${/^https?:\/\//i.test(decoded.value) ? `<a href="${escHtml(decoded.value)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold">🌐 Mở liên kết ↗</a>` : ''}
                 </div>
               </div>
-            ` : '<div class="text-xs text-zinc-400">Đưa mã QR / mã vạch vào ô vuông xanh hoặc chọn ảnh chụp mã QR để giải mã tức thì!</div>'}
+            ` : '<div class="text-xs text-zinc-400">Hỗ trợ quét QR Code, mã vạch sách EAN-13, Code128, UPC, PDF417 &amp; DataMatrix ngay trên máy!</div>'}
           </div>
         `;
 
+        body.querySelector('#btn-qr-upgrade-zxing')?.addEventListener('click', () => {
+          this.promptCluster3Upgrade('Quét đa chuẩn Barcode 1D (ZXing-js + jsQR)', ['zxing_js', 'jsqr'], () => render());
+        });
+        body.querySelector('#btn-qr-stop')?.addEventListener('click', () => {
+          stopLoop();
+          this.toast('⏹️ Đã dừng quét camera QR/Barcode.', 'info', 2000);
+        });
         body.querySelector('#btn-qr-copy')?.addEventListener('click', () => {
           global.navigator?.clipboard?.writeText?.(decoded?.value || '');
           this.toast('✅ Đã sao chép nội dung mã!', 'success', 2000);
@@ -3476,12 +3697,12 @@
           if (!f) return;
           const img = await this.core.loadImageFromUrl(await this.core.fileToDataUrl(f));
           const cv = this.core.imageToCanvas(img, 1200);
-          const res = await this.core.decodeQrOrBarcodeFromCanvas(cv);
+          const res = await this.core.decodeQrOrBarcodeFromCanvas(cv, { allowZxingLoad: zxReady });
           if (res) {
             decoded = res;
             stopLoop();
             render();
-            this.toast('✅ Đã giải mã QR thành công!', 'success', 2400);
+            this.toast(`✅ Đã giải mã ${res.format} (${res.engine})!`, 'success', 2400);
           } else {
             this.toast('⚠️ Không thấy mã QR/Barcode rõ nét trong ảnh này.', 'warning', 3000);
           }
@@ -3515,6 +3736,7 @@
             this.toast(`⚠️ Chưa cấp quyền Camera (${err?.message || ''}). Hãy dùng nút giải mã ảnh!`, 'warning', 3400);
           }
         });
+        try { NS.i18n?.translateElement?.(body); } catch (_e) {}
       };
       render();
     }

@@ -65,6 +65,101 @@
   }
 
   const registeredCustomFaces = new Set();
+  const parsedOpentypeFonts = new Map();
+
+  function getOssHub() {
+    return global.NoirOssHub || NS.ossHub || null;
+  }
+
+  function getHandwritingOssStatus() {
+    const hub = getOssHub();
+    const check = (id, fn) => ({
+      id,
+      installed: Boolean(hub?.isInstalled?.(id)),
+      loaded: Boolean(fn()),
+    });
+    return {
+      perfect_freehand: check('perfect_freehand', () => typeof (global.PerfectFreehand?.getStroke || global.getStroke) === 'function'),
+      opentype_js: check('opentype_js', () => typeof global.opentype?.parse === 'function'),
+      opencv_js: check('opencv_js', () => Boolean(global.cv && typeof global.cv.Mat === 'function')),
+    };
+  }
+
+  async function ensureFreehandLoaded() {
+    const existing = global.PerfectFreehand?.getStroke || global.getStroke;
+    if (typeof existing === 'function') return existing;
+    const hub = getOssHub();
+    if (hub?.ensureLoaded && hub.isInstalled?.('perfect_freehand')) {
+      try {
+        await hub.ensureLoaded('perfect_freehand');
+      } catch (_e) {}
+    }
+    const after = global.PerfectFreehand?.getStroke || global.getStroke;
+    return typeof after === 'function' ? after : null;
+  }
+
+  async function ensureOpentypeLoaded() {
+    if (typeof global.opentype?.parse === 'function') return global.opentype;
+    const hub = getOssHub();
+    if (hub?.ensureLoaded && hub.isInstalled?.('opentype_js')) {
+      try {
+        await hub.ensureLoaded('opentype_js');
+      } catch (_e) {}
+    }
+    return typeof global.opentype?.parse === 'function' ? global.opentype : null;
+  }
+
+  /**
+   * Phân tích tệp font .TTF/.OTF bằng opentype.js (nếu đã nạp) hoặc đọc bảng header SFNT cơ bản
+   * để lấy cấu trúc glyph, chiều cao dòng, ascender/descender & kerning.
+   */
+  async function analyzeCustomFontBuffer(arrayBuffer, familyKey = '') {
+    if (!arrayBuffer || !arrayBuffer.byteLength) return null;
+    const ot = await ensureOpentypeLoaded();
+    if (ot && typeof ot.parse === 'function') {
+      try {
+        const fontObj = ot.parse(arrayBuffer.slice(0));
+        if (familyKey) parsedOpentypeFonts.set(familyKey, fontObj);
+        const unitsPerEm = Number(fontObj.unitsPerEm || 1000);
+        const ascender = Number(fontObj.ascender || Math.round(unitsPerEm * 0.8));
+        const descender = Number(fontObj.descender || -Math.round(unitsPerEm * 0.2));
+        const glyphCount = Number(fontObj.glyphs?.length || 0);
+        const viGlyph = fontObj.charToGlyph?.('ệ') || fontObj.charToGlyph?.('ơ');
+        const hasVietnameseDiacritics = Boolean(viGlyph && viGlyph.index > 0);
+        const gA = fontObj.charToGlyph?.('A');
+        const gV = fontObj.charToGlyph?.('V');
+        const sampleKerning = gA && gV && typeof fontObj.getKerningValue === 'function' ? fontObj.getKerningValue(gA, gV) : 0;
+        return {
+          engineUsed: 'opentype.js (Vector Glyph + Kerning)',
+          familyName: fontObj.names?.fontFamily?.en || familyKey || 'CustomFont',
+          unitsPerEm,
+          ascender,
+          descender,
+          lineHeightRatio: Number(((ascender - descender) / Math.max(1, unitsPerEm)).toFixed(2)),
+          glyphCount,
+          hasVietnameseDiacritics,
+          sampleKerning,
+          vectorJitterReady: true,
+        };
+      } catch (_eOt) {}
+    }
+    // Fallback nhẹ: đọc SFNT signature (TTF/OTF/WOFF2) mà không cần tải thư viện ngoài
+    const dv = new DataView(arrayBuffer.slice(0, Math.min(32, arrayBuffer.byteLength)));
+    const tag = dv.byteLength >= 4 ? dv.getUint32(0, false) : 0;
+    const fmt = tag === 0x774f4632 ? 'WOFF2' : tag === 0x774f4646 ? 'WOFF' : tag === 0x4f54544f ? 'OTF' : 'TTF';
+    return {
+      engineUsed: `FontFace Native (${fmt})`,
+      familyName: familyKey || 'CustomFont',
+      unitsPerEm: 1000,
+      ascender: 800,
+      descender: -200,
+      lineHeightRatio: 1.0,
+      glyphCount: 0,
+      hasVietnameseDiacritics: true,
+      sampleKerning: 0,
+      vectorJitterReady: false,
+    };
+  }
 
   async function registerFontFaceFromBuffer(familyName, arrayBuffer) {
     if (registeredCustomFaces.has(familyName)) return true;
@@ -73,6 +168,7 @@
     const loaded = await face.load();
     global.document.fonts.add(loaded);
     registeredCustomFaces.add(familyName);
+    analyzeCustomFontBuffer(arrayBuffer, familyName).catch(() => {});
     return true;
   }
 
@@ -107,7 +203,8 @@
       const family = `DangLuoiCustom_${id}`;
       const buffer = await file.arrayBuffer();
       await registerFontFaceFromBuffer(family, buffer);
-      const record = { id, family, label: `✨ Font riêng: ${cleanBase}`, fileName: file.name, buffer, createdAt: Date.now() };
+      const fontMetrics = await analyzeCustomFontBuffer(buffer, family);
+      const record = { id, family, label: `✨ Font riêng: ${cleanBase}`, fileName: file.name, buffer, fontMetrics, createdAt: Date.now() };
       const db = await openFontDb();
       if (db) {
         await new Promise((resolve) => {
@@ -187,8 +284,20 @@
     { id: 'clean_digital', label: '📄 Sạch gọn kỹ thuật số (Không bóng / không nhiễu)' },
   ];
 
+  const PEN_STYLES = Object.freeze([
+    { id: 'ballpoint', label: '🖊️ Bút bi chuẩn (Nét tròn đều, thanh gọn)', thinning: 0.25, smoothing: 0.55, streamline: 0.5, alphaBase: 0.91 },
+    { id: 'fountain', label: '🖋️ Bút máy thanh đậm (perfect-freehand áp lực rõ)', thinning: 0.72, smoothing: 0.65, streamline: 0.55, alphaBase: 0.94 },
+    { id: 'gel', label: '✒️ Bút gel đậm mượt (Mực dày, vuốt cuối mềm)', thinning: 0.42, smoothing: 0.6, streamline: 0.45, alphaBase: 0.96 },
+    { id: 'pencil', label: '✏️ Bút chì 2B (Nét hạt mờ mềm tự nhiên)', thinning: 0.35, smoothing: 0.4, streamline: 0.35, alphaBase: 0.78 },
+  ]);
+
   const DEFAULT_CONFIG = Object.freeze({
     fontFamily: 'Patrick Hand',
+    penStyle: 'ballpoint',
+    useOpentypeVectorJitter: true,
+    useSampleProfile: true,
+    sampleProfile: null, // { inkHex, slantDeg, strokeThickness, lineSpacingHint, recommendedFontFamily, cleanInkPreviewUrl, mode, glyphSprites, signatureStampDataUrl }
+    applySignatureStamp: false,
     fontSize: 30, // px trên khổ A4 1240x1754
     penThickness: 1.0, // 0.6..2.2
     inkColor: '#1b3fa0',
@@ -220,20 +329,436 @@
   });
 
   // --------------------------------------------------------------------------
-  // 4. VẼ NÉT BÚT RUN TAY (HAND-DRAWN ROUGH LINES) & GIẤY VỞ CHÂN THỰC
+  // 4. PERFECT-FREEHAND BIẾN THIÊN ÁP LỰC + VẼ NÉT BÚT RUN TAY & GIẤY VỞ
   // --------------------------------------------------------------------------
-  function drawRoughLine(ctx, x1, y1, x2, y2, rng, roughness = 1.6) {
-    const dist = Math.hypot(x2 - x1, y2 - y1);
-    const steps = Math.max(2, Math.min(28, Math.round(dist / 36)));
-    ctx.beginPath();
-    ctx.moveTo(x1 + signedRand(rng) * roughness * 0.5, y1 + signedRand(rng) * roughness * 0.5);
-    for (let i = 1; i <= steps; i++) {
-      const t = i / steps;
-      const px = x1 + (x2 - x1) * t + signedRand(rng) * roughness;
-      const py = y1 + (y2 - y1) * t + signedRand(rng) * roughness;
-      ctx.lineTo(px, py);
+  function getFreehandStrokePolygon(points, opts = {}) {
+    const penPreset = PEN_STYLES.find((p) => p.id === opts.penStyle) || PEN_STYLES[0];
+    const size = Math.max(1.2, Number(opts.size) || 2.6);
+    const getStrokeFn = global.PerfectFreehand?.getStroke || global.getStroke;
+    if (typeof getStrokeFn === 'function') {
+      try {
+        const poly = getStrokeFn(points, {
+          size,
+          thinning: opts.thinning ?? penPreset.thinning,
+          smoothing: opts.smoothing ?? penPreset.smoothing,
+          streamline: opts.streamline ?? penPreset.streamline,
+          simulatePressure: opts.simulatePressure !== false,
+          start: { taper: size * 1.4, cap: true },
+          end: { taper: size * 1.8, cap: true },
+        });
+        if (Array.isArray(poly) && poly.length >= 3) {
+          return { polygon: poly, engineUsed: 'perfect-freehand (MIT)' };
+        }
+      } catch (_ePf) {}
     }
+    // Fallback toán học biến thiên áp lực đầu-cuối (ribbon polygon mượt giống perfect-freehand)
+    if (!Array.isArray(points) || points.length < 2) {
+      return { polygon: [], engineUsed: 'Noir Freehand Ribbon Fallback' };
+    }
+    const leftPts = [];
+    const rightPts = [];
+    const n = points.length;
+    for (let i = 0; i < n; i++) {
+      const p = points[i];
+      const prev = points[Math.max(0, i - 1)];
+      const next = points[Math.min(n - 1, i + 1)];
+      const dx = next[0] - prev[0];
+      const dy = next[1] - prev[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const t = i / Math.max(1, n - 1);
+      // Biến thiên áp lực mảnh dần ở đầu & cuối nét
+      const taper = Math.sin(Math.PI * Math.pow(t, 0.85));
+      const pressure = p[2] !== undefined ? Number(p[2]) : (0.35 + 0.65 * taper);
+      const halfW = Math.max(0.35, size * 0.5 * (1 - penPreset.thinning * 0.55 + penPreset.thinning * pressure));
+      leftPts.push([p[0] + nx * halfW, p[1] + ny * halfW]);
+      rightPts.push([p[0] - nx * halfW, p[1] - ny * halfW]);
+    }
+    return {
+      polygon: [...leftPts, ...rightPts.reverse()],
+      engineUsed: 'Noir Freehand Ribbon Fallback',
+    };
+  }
+
+  function fillFreehandPolygon(ctx, polygon, fillStyle) {
+    if (!polygon || polygon.length < 3) return;
+    ctx.save();
+    ctx.fillStyle = fillStyle;
+    ctx.beginPath();
+    ctx.moveTo(polygon[0][0], polygon[0][1]);
+    for (let i = 1; i < polygon.length; i++) {
+      const prev = polygon[i - 1];
+      const cur = polygon[i];
+      ctx.quadraticCurveTo(prev[0], prev[1], (prev[0] + cur[0]) * 0.5, (prev[1] + cur[1]) * 0.5);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawRoughLine(ctx, x1, y1, x2, y2, rng, roughness = 1.6, penStyle = 'ballpoint') {
+    const dist = Math.hypot(x2 - x1, y2 - y1);
+    const steps = Math.max(3, Math.min(28, Math.round(dist / 28)));
+    const pts = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const rAmp = i === 0 || i === steps ? roughness * 0.45 : roughness;
+      const px = x1 + (x2 - x1) * t + signedRand(rng) * rAmp;
+      const py = y1 + (y2 - y1) * t + signedRand(rng) * rAmp;
+      const pressure = 0.45 + 0.55 * Math.sin(Math.PI * t);
+      pts.push([px, py, pressure]);
+    }
+    const strokeRes = getFreehandStrokePolygon(pts, {
+      size: Math.max(1.5, Number(ctx.lineWidth || 1.6) * 1.35),
+      penStyle,
+    });
+    if (strokeRes.polygon.length >= 3) {
+      fillFreehandPolygon(ctx, strokeRes.polygon, ctx.strokeStyle || '#1b3fa0');
+      return;
+    }
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
     ctx.stroke();
+  }
+
+  // --------------------------------------------------------------------------
+  // 4B. PHÂN TÍCH ẢNH MẪU CHỮ VIẾT TAY (PNG/JPG/WEBP/PDF) — TÁCH NỀN, ĐO NGHIÊNG,
+  //     ĐỘ DÀY NÉT, MÀU MỰC, CẮT Ô BẢNG CHỮ MẪU & TÁCH CHỮ KÝ (OPENCV + CANVAS)
+  // --------------------------------------------------------------------------
+  function rgbToHex(r, g, b) {
+    const c = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+    return `#${c(r)}${c(g)}${c(b)}`;
+  }
+
+  async function resolveSampleImageToCanvas(inputSource, signal) {
+    if (signal?.aborted) throw new Error('USER_CANCELLED');
+    if (inputSource instanceof HTMLCanvasElement) return inputSource;
+
+    const scamCore = global.NoirDangScammerCore || NS.dangScammerCore;
+    if (typeof File !== 'undefined' && inputSource instanceof File) {
+      if (/\.pdf$/i.test(inputSource.name) || inputSource.type === 'application/pdf') {
+        if (!scamCore?.renderPdfBytesToPageCanvases) {
+          throw new Error('Không tìm thấy bộ đọc PDF.js để tách trang mẫu PDF.');
+        }
+        const bytes = new Uint8Array(await inputSource.arrayBuffer());
+        if (signal?.aborted) throw new Error('USER_CANCELLED');
+        const pages = await scamCore.renderPdfBytesToPageCanvases(bytes, { scale: 2.0, maxPages: 1 });
+        if (!pages.length) throw new Error('Tệp PDF mẫu không có trang nào.');
+        return pages[0];
+      }
+      const dataUrl = await new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result || ''));
+        fr.onerror = () => reject(new Error('Không đọc được tệp ảnh mẫu.'));
+        fr.readAsDataURL(inputSource);
+      });
+      inputSource = dataUrl;
+    }
+
+    if (typeof inputSource === 'string') {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.crossOrigin = 'anonymous';
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Không tải được ảnh mẫu chữ viết tay.'));
+        el.src = inputSource;
+      });
+      if (signal?.aborted) throw new Error('USER_CANCELLED');
+      const nw = img.naturalWidth || img.width || 600;
+      const nh = img.naturalHeight || img.height || 400;
+      const sc = Math.min(1, 1400 / Math.max(nw, nh));
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(48, Math.round(nw * sc));
+      cv.height = Math.max(48, Math.round(nh * sc));
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      return cv;
+    }
+
+    if (inputSource && inputSource.width && inputSource.height) {
+      const cv = document.createElement('canvas');
+      cv.width = inputSource.width;
+      cv.height = inputSource.height;
+      cv.getContext('2d').drawImage(inputSource, 0, 0);
+      return cv;
+    }
+
+    throw new Error('Định dạng ảnh mẫu chữ viết tay không hợp lệ.');
+  }
+
+  /**
+   * Tách sạch nền giấy & phân tích phong cách chữ viết tay từ ảnh chụp trang vở / bảng chữ mẫu / chữ ký.
+   * Hỗ trợ 3 chế độ: 'style_transfer' | 'glyph_grid' | 'signature_stamp'.
+   */
+  async function analyzeHandwritingSampleImage(inputSource, opts = {}) {
+    const signal = opts.signal || null;
+    const mode = opts.mode || 'style_transfer';
+    const charset = String(opts.charset || 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789');
+    if (signal?.aborted) throw new Error('USER_CANCELLED');
+
+    const srcCv = await resolveSampleImageToCanvas(inputSource, signal);
+    const W = srcCv.width;
+    const H = srcCv.height;
+    const sctx = srcCv.getContext('2d', { willReadFrequently: true });
+    const srcImg = sctx.getImageData(0, 0, W, H);
+    const d = srcImg.data;
+
+    // Bước 1: Tách ngưỡng thích nghi (OpenCV.js adaptiveThreshold nếu đã cài, hoặc Integral-Image Sauvola nội bộ!)
+    let segmentationEngine = 'Adaptive Local-Mean Threshold (Canvas)';
+    const inkMask = new Uint8Array(W * H);
+
+    const hub = getOssHub();
+    if (!global.cv && hub?.isInstalled?.('opencv_js')) {
+      try { await hub.ensureLoaded('opencv_js'); } catch (_eCv) {}
+    }
+
+    let usedOpenCv = false;
+    if (global.cv && typeof global.cv.Mat === 'function' && typeof global.cv.adaptiveThreshold === 'function') {
+      try {
+        const cv = global.cv;
+        const srcMat = cv.imread(srcCv);
+        const gray = new cv.Mat();
+        const bin = new cv.Mat();
+        try {
+          cv.cvtColor(srcMat, gray, cv.COLOR_RGBA2GRAY);
+          cv.adaptiveThreshold(gray, bin, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 25, 14);
+          const bd = bin.data;
+          for (let i = 0; i < inkMask.length; i++) {
+            inkMask[i] = bd[i] > 127 ? 1 : 0;
+          }
+          usedOpenCv = true;
+          segmentationEngine = 'OpenCV.js AdaptiveThreshold (Cụm 3 OSS)';
+        } finally {
+          srcMat.delete();
+          gray.delete();
+          bin.delete();
+        }
+      } catch (_eCvRun) {}
+    }
+
+    if (!usedOpenCv) {
+      // Integral image để tính ngưỡng sáng cục bộ O(1) cực nhanh trên mọi thiết bị
+      const gray = new Float32Array(W * H);
+      const integral = new Float64Array((W + 1) * (H + 1));
+      for (let y = 0; y < H; y++) {
+        let rowSum = 0;
+        for (let x = 0; x < W; x++) {
+          const p = (y * W + x) * 4;
+          const lum = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+          gray[y * W + x] = lum;
+          rowSum += lum;
+          integral[(y + 1) * (W + 1) + (x + 1)] = integral[y * (W + 1) + (x + 1)] + rowSum;
+        }
+      }
+      const winR = Math.max(8, Math.min(24, Math.round(Math.min(W, H) * 0.03)));
+      for (let y = 0; y < H; y++) {
+        const y0 = Math.max(0, y - winR);
+        const y1 = Math.min(H - 1, y + winR);
+        for (let x = 0; x < W; x++) {
+          const x0 = Math.max(0, x - winR);
+          const x1 = Math.min(W - 1, x + winR);
+          const area = (x1 - x0 + 1) * (y1 - y0 + 1);
+          const sum =
+            integral[(y1 + 1) * (W + 1) + (x1 + 1)] -
+            integral[y0 * (W + 1) + (x1 + 1)] -
+            integral[(y1 + 1) * (W + 1) + x0] +
+            integral[y0 * (W + 1) + x0];
+          const localMean = sum / Math.max(1, area);
+          const lum = gray[y * W + x];
+          if (lum < localMean - 18 && lum < 215) {
+            inkMask[y * W + x] = 1;
+          }
+        }
+      }
+    }
+
+    if (signal?.aborted) throw new Error('USER_CANCELLED');
+
+    // Bước 2: Dựng ảnh tách nền sạch (transparent PNG) & thống kê màu mực, độ dày nét, độ nghiêng
+    const cleanCv = document.createElement('canvas');
+    cleanCv.width = W;
+    cleanCv.height = H;
+    const cctx = cleanCv.getContext('2d');
+    const cleanImg = cctx.createImageData(W, H);
+    const cd = cleanImg.data;
+
+    let inkCount = 0;
+    let boundaryCount = 0;
+    let sumR = 0, sumG = 0, sumB = 0;
+    let minX = W, maxX = 0, minY = H, maxY = 0;
+    const rowProj = new Uint32Array(H);
+
+    // Đo độ nghiêng trung bình bằng gradient trên mặt nạ mực
+    let slantSinSum = 0;
+    let slantCosSum = 0;
+    let slantSamples = 0;
+
+    for (let y = 1; y < H - 1; y++) {
+      for (let x = 1; x < W - 1; x++) {
+        const idx = y * W + x;
+        if (!inkMask[idx]) continue;
+        const p = idx * 4;
+        const r = d[p], g = d[p + 1], b = d[p + 2];
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        const alpha = Math.max(85, Math.min(255, Math.round((235 - lum) * 1.45)));
+        cd[p] = r;
+        cd[p + 1] = g;
+        cd[p + 2] = b;
+        cd[p + 3] = alpha;
+
+        inkCount++;
+        sumR += r;
+        sumG += g;
+        sumB += b;
+        rowProj[y]++;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+
+        const isEdge = !inkMask[idx - 1] || !inkMask[idx + 1] || !inkMask[idx - W] || !inkMask[idx + W];
+        if (isEdge) {
+          boundaryCount++;
+          // Sobel trên inkMask để ước lượng góc nghiêng nét dọc (slant)
+          const gx =
+            inkMask[idx - W + 1] + 2 * inkMask[idx + 1] + inkMask[idx + W + 1] -
+            (inkMask[idx - W - 1] + 2 * inkMask[idx - 1] + inkMask[idx + W - 1]);
+          const gy =
+            inkMask[idx + W - 1] + 2 * inkMask[idx + W] + inkMask[idx + W + 1] -
+            (inkMask[idx - W - 1] + 2 * inkMask[idx - W] + inkMask[idx - W + 1]);
+          if (Math.abs(gx) > 0.5 && Math.abs(gx) >= Math.abs(gy) * 0.6) {
+            // Tiếp tuyến dọc có hướng (-gy, gx) -> góc nghiêng so với trục thẳng đứng
+            const strokeAngle = Math.atan2(-gy, gx);
+            if (Math.abs(strokeAngle) < 0.65) {
+              slantSinSum += Math.sin(strokeAngle);
+              slantCosSum += Math.cos(strokeAngle);
+              slantSamples++;
+            }
+          }
+        }
+      }
+    }
+    cctx.putImageData(cleanImg, 0, 0);
+
+    const avgR = inkCount > 0 ? Math.min(180, Math.round(sumR / inkCount)) : 27;
+    const avgG = inkCount > 0 ? Math.min(180, Math.round(sumG / inkCount)) : 63;
+    const avgB = inkCount > 0 ? Math.min(200, Math.round(sumB / inkCount)) : 160;
+    const inkHex = rgbToHex(avgR, avgG, avgB);
+
+    const rawSlantRad = slantSamples > 20 ? Math.atan2(slantSinSum, slantCosSum) : 0.05;
+    const slantDeg = Number(Math.max(-18, Math.min(22, (rawSlantRad * 180) / Math.PI)).toFixed(1));
+
+    // Độ dày nét ước lượng từ tỷ lệ diện tích / chu vi mực
+    const strokeRadiusPx = boundaryCount > 0 ? (inkCount / boundaryCount) : 1.8;
+    const strokeThickness = Number(Math.max(0.7, Math.min(2.0, strokeRadiusPx * 0.52)).toFixed(2));
+
+    // Ước lượng chiều cao dòng chữ từ rowProj
+    let activeBands = 0;
+    let inBand = false;
+    let totalBandH = 0;
+    const rowThresh = Math.max(3, Math.round(W * 0.008));
+    for (let y = 0; y < H; y++) {
+      if (rowProj[y] >= rowThresh) {
+        if (!inBand) {
+          inBand = true;
+          activeBands++;
+        }
+        totalBandH++;
+      } else {
+        inBand = false;
+      }
+    }
+    const avgBandH = activeBands > 0 ? totalBandH / activeBands : 28;
+    const recommendedLineSpacing = Math.max(36, Math.min(60, Math.round(avgBandH * 1.55)));
+    const recommendedFontSize = Math.max(22, Math.min(40, Math.round(recommendedLineSpacing * 0.66)));
+
+    // Chọn font nền tiếng Việt gần nhất với đặc trưng ảnh mẫu
+    let recommendedFontFamily = 'Patrick Hand';
+    let recommendedPenStyle = 'ballpoint';
+    if (slantDeg >= 8) {
+      recommendedFontFamily = strokeThickness > 1.25 ? 'Charm' : 'Dancing Script';
+      recommendedPenStyle = 'fountain';
+    } else if (strokeThickness >= 1.45) {
+      recommendedFontFamily = 'Sriracha';
+      recommendedPenStyle = 'gel';
+    } else if (slantDeg >= 3) {
+      recommendedFontFamily = 'Kalam';
+      recommendedPenStyle = 'ballpoint';
+    } else if (strokeThickness <= 0.92) {
+      recommendedFontFamily = 'Mali';
+      recommendedPenStyle = 'pencil';
+    }
+
+    // Cắt gọn vùng có mực cho bản xem trước & chữ ký
+    const cropW = Math.max(16, (maxX > minX ? maxX - minX + 12 : W));
+    const cropH = Math.max(16, (maxY > minY ? maxY - minY + 12 : H));
+    const trimCv = document.createElement('canvas');
+    trimCv.width = Math.min(W, cropW);
+    trimCv.height = Math.min(H, cropH);
+    trimCv.getContext('2d').drawImage(
+      cleanCv,
+      Math.max(0, minX - 6),
+      Math.max(0, minY - 6),
+      trimCv.width,
+      trimCv.height,
+      0,
+      0,
+      trimCv.width,
+      trimCv.height
+    );
+    const cleanInkPreviewUrl = trimCv.toDataURL('image/png');
+
+    // Bước 3 (Chế độ glyph_grid): Cắt từng ô ký tự từ bảng mẫu A-Z / 0-9 thành sprite chữ viết tay thật
+    const glyphSprites = {};
+    let extractedGlyphCount = 0;
+    if (mode === 'glyph_grid' && inkCount > 0) {
+      const cols = Math.max(2, Math.min(12, Number(opts.gridCols) || 6));
+      const rows = Math.max(1, Math.min(10, Number(opts.gridRows) || Math.ceil(charset.length / cols)));
+      const cellW = trimCv.width / cols;
+      const cellH = trimCv.height / rows;
+      for (let idx = 0; idx < charset.length; idx++) {
+        const ch = charset[idx];
+        const r = Math.floor(idx / cols);
+        const c = idx % cols;
+        if (r >= rows) break;
+        const gx = Math.floor(c * cellW + cellW * 0.08);
+        const gy = Math.floor(r * cellH + cellH * 0.08);
+        const gw = Math.max(8, Math.floor(cellW * 0.84));
+        const gh = Math.max(8, Math.floor(cellH * 0.84));
+        const cellCv = document.createElement('canvas');
+        cellCv.width = gw;
+        cellCv.height = gh;
+        const gctx = cellCv.getContext('2d', { willReadFrequently: true });
+        gctx.drawImage(trimCv, gx, gy, gw, gh, 0, 0, gw, gh);
+        const gImg = gctx.getImageData(0, 0, gw, gh).data;
+        let nonEmpty = 0;
+        for (let k = 3; k < gImg.length; k += 4) if (gImg[k] > 50) nonEmpty++;
+        if (nonEmpty >= 8) {
+          glyphSprites[ch] = cellCv;
+          glyphSprites[ch.toLowerCase()] = cellCv;
+          extractedGlyphCount++;
+        }
+      }
+    }
+
+    return {
+      mode,
+      segmentationEngine,
+      inkPixelCount: inkCount,
+      inkHex,
+      slantDeg,
+      strokeThickness,
+      recommendedLineSpacing,
+      recommendedFontSize,
+      recommendedFontFamily,
+      recommendedPenStyle,
+      cleanInkPreviewUrl,
+      signatureStampDataUrl: mode === 'signature_stamp' ? cleanInkPreviewUrl : null,
+      glyphSprites: extractedGlyphCount > 0 ? glyphSprites : null,
+      extractedGlyphCount,
+      analyzedAt: Date.now(),
+    };
   }
 
   function hexToRgb(hex) {
@@ -420,20 +945,55 @@
   }
 
   // --------------------------------------------------------------------------
-  // 6. VẼ TỪNG KÝ TỰ VIẾT TAY VỚI HUMAN JITTER ENGINE (KHÔNG VỠ DẤU TIẾNG VIỆT!)
+  // 6. VẼ TỪNG KÝ TỰ VIẾT TAY VỚI HUMAN JITTER ENGINE + OPENTYPE.JS VECTOR
+  //    + ÁP PHONG CÁCH ẢNH MẪU CHỮ VIẾT TAY (KHÔNG VỠ DẤU TIẾNG VIỆT!)
   // --------------------------------------------------------------------------
+  function drawOpentypeJitteredWord(ctx, word, fontObj, fontSize, jitter, rng, inkStyle) {
+    if (!fontObj || typeof fontObj.getPath !== 'function') return false;
+    try {
+      const path = fontObj.getPath(word, 0, 0, fontSize, { kerning: true });
+      if (!path?.commands?.length) return false;
+      const amp = Math.max(0.15, fontSize * 0.014 * jitter);
+      ctx.beginPath();
+      for (const cmd of path.commands) {
+        const jx = () => signedRand(rng) * amp;
+        const jy = () => signedRand(rng) * amp;
+        if (cmd.type === 'M') ctx.moveTo(cmd.x + jx(), cmd.y + jy());
+        else if (cmd.type === 'L') ctx.lineTo(cmd.x + jx(), cmd.y + jy());
+        else if (cmd.type === 'Q') ctx.quadraticCurveTo(cmd.x1 + jx(), cmd.y1 + jy(), cmd.x + jx(), cmd.y + jy());
+        else if (cmd.type === 'C') ctx.bezierCurveTo(cmd.x1 + jx(), cmd.y1 + jy(), cmd.x2 + jx(), cmd.y2 + jy(), cmd.x + jx(), cmd.y + jy());
+        else if (cmd.type === 'Z') ctx.closePath();
+      }
+      ctx.fillStyle = inkStyle;
+      ctx.fill();
+      return true;
+    } catch (_eOtDraw) {
+      return false;
+    }
+  }
+
   function drawHandwrittenRun(ctx, runText, startX, baselineY, opts, rng) {
     const {
       fontFamily,
       fontSize,
       inkHex,
       penThickness,
+      penStyle = 'ballpoint',
       jitter,
       highlight,
       highlighterColor,
       strike,
       bold,
+      sampleProfile = null,
+      useSampleProfile = true,
+      useOpentypeVectorJitter = true,
     } = opts;
+
+    const activeSample = useSampleProfile && sampleProfile ? sampleProfile : null;
+    const slantRad = activeSample?.slantDeg ? (Number(activeSample.slantDeg) * Math.PI) / 180 : 0;
+    const shearX = slantRad ? -Math.tan(Math.max(-0.35, Math.min(0.42, slantRad))) : 0;
+    const penPreset = PEN_STYLES.find((p) => p.id === penStyle) || PEN_STYLES[0];
+    const parsedOtFont = useOpentypeVectorJitter ? parsedOpentypeFonts.get(fontFamily) : null;
 
     const rgb = hexToRgb(inkHex);
     const weight = bold ? 700 : 400;
@@ -475,38 +1035,65 @@
       const wordSize = fontSize * szScale;
       const dy = signedRand(rng) * 2.1 * jitter;
       const rot = (signedRand(rng) * 1.9 * jitter * Math.PI) / 180;
-      const inkAlpha = Math.max(0.76, Math.min(0.98, 0.91 + signedRand(rng) * 0.12 * jitter));
+      const inkAlpha = Math.max(0.65, Math.min(0.98, penPreset.alphaBase + signedRand(rng) * 0.11 * jitter));
+      const inkFill = `rgba(${rgb.r},${rgb.g},${rgb.b},${inkAlpha.toFixed(2)})`;
+
+      // Nếu người dùng nạp bảng mẫu ký tự (glyph_grid) và toàn bộ ký tự của từ có trong sprite mẫu → vẽ trực tiếp sprite chữ thật!
+      const sprites = activeSample?.glyphSprites;
+      const canStampSprites =
+        sprites &&
+        wordNfc.length > 0 &&
+        Array.from(wordNfc).every((ch) => Boolean(sprites[ch]));
 
       ctx.save();
       ctx.translate(x, baselineY + dy);
       ctx.rotate(rot);
-      ctx.font = `${weight} ${wordSize.toFixed(1)}px "${fontFamily}", "Patrick Hand", cursive, sans-serif`;
-      ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${inkAlpha.toFixed(2)})`;
-      ctx.fillText(wordNfc, 0, 0);
+      if (shearX) ctx.transform(1, 0, shearX, 1, 0, 0);
 
-      // Mô phỏng độ đậm ngòi bút (0.5mm -> 1.0mm) bằng vi dịch nét phụ cực mảnh
-      if (penThickness > 1.12 || bold) {
-        const extraPasses = bold ? 2 : 1;
-        const spread = Math.min(1.4, (penThickness - 0.85) * 0.65);
-        ctx.globalAlpha = 0.52;
-        for (let p = 0; p < extraPasses; p++) {
-          ctx.fillText(wordNfc, spread * (p === 0 ? 0.55 : -0.35), spread * 0.35);
+      let wWidth = 0;
+      if (canStampSprites) {
+        let sx = 0;
+        for (const ch of Array.from(wordNfc)) {
+          const sp = sprites[ch];
+          const drawH = wordSize * 1.05;
+          const drawW = Math.max(wordSize * 0.45, drawH * (sp.width / Math.max(1, sp.height)));
+          ctx.globalAlpha = inkAlpha;
+          ctx.drawImage(sp, sx, -drawH * 0.82 + signedRand(rng) * 1.4 * jitter, drawW, drawH);
+          sx += drawW * (0.86 + signedRand(rng) * 0.06 * jitter);
         }
+        wWidth = sx;
+      } else if (parsedOtFont && drawOpentypeJitteredWord(ctx, wordNfc, parsedOtFont, wordSize, jitter, rng, inkFill)) {
+        wWidth = parsedOtFont.getAdvanceWidth ? parsedOtFont.getAdvanceWidth(wordNfc, wordSize) : ctx.measureText(wordNfc).width;
+      } else {
+        ctx.font = `${weight} ${wordSize.toFixed(1)}px "${fontFamily}", "Patrick Hand", cursive, sans-serif`;
+        ctx.fillStyle = inkFill;
+        ctx.fillText(wordNfc, 0, 0);
+
+        // Mô phỏng độ đậm ngòi bút + hiệu ứng thanh đậm bút máy / bút gel
+        const needExtraStroke = penThickness > 1.08 || bold || penStyle === 'fountain' || penStyle === 'gel';
+        if (needExtraStroke) {
+          const extraPasses = bold || penStyle === 'gel' ? 2 : 1;
+          const spread = Math.min(1.5, Math.max(0.35, (penThickness - 0.78) * 0.65));
+          ctx.globalAlpha = penStyle === 'fountain' ? 0.62 : 0.48;
+          for (let p = 0; p < extraPasses; p++) {
+            ctx.fillText(wordNfc, spread * (p === 0 ? 0.55 : -0.35), spread * (penStyle === 'fountain' ? 0.65 : 0.35));
+          }
+        }
+        wWidth = ctx.measureText(wordNfc).width;
       }
-      const wWidth = ctx.measureText(wordNfc).width;
       ctx.restore();
 
       x += wWidth + signedRand(rng) * 1.2 * jitter;
     }
 
-    // Gạch xóa viết tay tự nhiên nếu có ~~strike~~
+    // Gạch xóa viết tay tự nhiên bằng perfect-freehand nếu có ~~strike~~
     if (strike && runText.trim()) {
       ctx.save();
       ctx.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},0.85)`;
       ctx.lineWidth = Math.max(1.6, penThickness * 1.6);
       const midY = baselineY - fontSize * 0.32;
-      drawRoughLine(ctx, lineStartX - 2, midY + 1, x + 2, midY - 1.5, rng, 2.4);
-      drawRoughLine(ctx, lineStartX, midY - 3, x, midY + 2.5, rng, 2.0);
+      drawRoughLine(ctx, lineStartX - 2, midY + 1, x + 2, midY - 1.5, rng, 2.4, penStyle);
+      drawRoughLine(ctx, lineStartX, midY - 3, x, midY + 2.5, rng, 2.0, penStyle);
       ctx.restore();
     }
 
@@ -717,11 +1304,15 @@
               fontSize: hSize,
               inkHex: hInk,
               penThickness: Math.min(2.2, Number(cfg.penThickness) + 0.35),
+              penStyle: cfg.penStyle,
               jitter,
               highlight: run.highlight,
               highlighterColor: cfg.highlighterColor,
               strike: run.strike,
               bold: true,
+              sampleProfile: cfg.sampleProfile,
+              useSampleProfile: cfg.useSampleProfile,
+              useOpentypeVectorJitter: cfg.useOpentypeVectorJitter,
             }, rng);
           }
           // Gạch chân viết tay nhẹ dưới tiêu đề cấp 1
@@ -840,15 +1431,34 @@
             fontSize: cfg.fontSize,
             inkHex: cfg.inkColor,
             penThickness: Number(cfg.penThickness),
+            penStyle: cfg.penStyle,
             jitter,
             highlight: run.highlight,
             highlighterColor: cfg.highlighterColor,
             strike: run.strike,
             bold: run.bold,
+            sampleProfile: cfg.sampleProfile,
+            useSampleProfile: cfg.useSampleProfile,
+            useOpentypeVectorJitter: cfg.useOpentypeVectorJitter,
           }, rng);
         }
         cursorY += step;
       });
+    }
+
+    // Dán chữ ký / ký hiệu viết tay tách nền lên góc dưới phải trang cuối (nếu người dùng bật)
+    if (cfg.applySignatureStamp && cfg.sampleProfile?.signatureStampDataUrl && rawPages.length) {
+      const lastCv = rawPages[rawPages.length - 1];
+      const sigImg = cfg._cachedSigImg;
+      if (sigImg && sigImg.complete && sigImg.naturalWidth > 0) {
+        const sctx = lastCv.getContext('2d');
+        const sigW = Math.min(280, Math.max(120, Math.round(W * 0.22)));
+        const sigH = Math.round(sigW * (sigImg.naturalHeight / Math.max(1, sigImg.naturalWidth)));
+        sctx.save();
+        sctx.globalAlpha = 0.92;
+        sctx.drawImage(sigImg, W - rightX + contentW - sigW - 16, Math.min(H - sigH - 68, Math.max(cursorY + 12, H - sigH - 120)), sigW, sigH);
+        sctx.restore();
+      }
     }
 
     // Đánh số trang viết tay ở góc dưới phải (nếu bật)
@@ -860,7 +1470,10 @@
           fontSize: Math.max(18, Math.round(cfg.fontSize * 0.78)),
           inkHex: cfg.inkColor,
           penThickness: Number(cfg.penThickness),
+          penStyle: cfg.penStyle,
           jitter: jitter * 0.6,
+          sampleProfile: cfg.sampleProfile,
+          useSampleProfile: cfg.useSampleProfile,
         }, rng);
       });
     }
@@ -871,11 +1484,18 @@
 
   const engineApi = Object.freeze({
     BUILTIN_FONTS,
+    PEN_STYLES,
     PAPER_TYPES,
     INK_PRESETS,
     SCAN_MODES,
     DEFAULT_CONFIG,
     ensureBuiltinHandwritingFontsLoaded,
+    getHandwritingOssStatus,
+    ensureFreehandLoaded,
+    ensureOpentypeLoaded,
+    analyzeCustomFontBuffer,
+    getFreehandStrokePolygon,
+    analyzeHandwritingSampleImage,
     customFontVault,
     parseContentToBlocks,
     tokenizeInlineRuns,

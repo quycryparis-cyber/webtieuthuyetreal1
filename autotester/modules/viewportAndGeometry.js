@@ -511,7 +511,85 @@
   }
 
   // --------------------------------------------------------------------------
-  // 7. FULL MULTI-VIEWPORT SWEEP (All Mobile & Desktop Breakpoints)
+  // 6B. SCROLL-X RAIL BLOAT, TOUCH TARGET & FONT POLICY AUDITOR (AutoTester v2.2)
+  // --------------------------------------------------------------------------
+  function auditScrollRailsAndFontHygiene(doc = document, vwOverride = null, label = '') {
+    const win = doc.defaultView || globalScope;
+    const vw = vwOverride || AT.viewportSim?._customWidth || AT.viewportSim?.getWidth?.() || win.innerWidth || 1280;
+    const issues = [];
+
+    // 1. Kiểm tra thanh .noir-m-scroll-x / .noir-m-auto-rail không làm phình khung cha vượt viewport
+    const rails = Array.from(doc.querySelectorAll('.noir-m-scroll-x, .noir-m-auto-rail'));
+    for (const rail of rails) {
+      if (!isVisibleEl(rail, win)) continue;
+      const rRect = rail.getBoundingClientRect();
+      const parent = rail.parentElement;
+      const pRect = parent ? parent.getBoundingClientRect() : null;
+      if (rRect.width > vw + 4 || (pRect && pRect.width > vw + 4)) {
+        issues.push({
+          code: 'ERR_MOBILE_OVERFLOW',
+          severity: 'P1',
+          pillar: 'visual',
+          selector: selectorOf(rail),
+          rect: rectObj(rRect),
+          techDetail: `${label || `${vw}px`}: Thanh cuộn ngang ${selectorOf(rail)} làm phình khung cha (${Math.round(Math.max(rRect.width, pRect?.width || 0))}px > ${vw}px).`,
+        });
+        if (issues.length >= 4) break;
+      }
+    }
+
+    // 2. Kiểm tra quy chuẩn Font bất biến: cấm Segoe UI & giữ font-weight <= 700 trên bề mặt OSS mới
+    try {
+      const bodyFont = String(win.getComputedStyle(doc.body)?.fontFamily || '');
+      if (/^\s*['"]?Segoe UI/i.test(bodyFont)) {
+        issues.push({
+          code: 'ERR_FONT_POLICY_VIOLATION',
+          severity: 'P1',
+          pillar: 'visual',
+          selector: 'body',
+          techDetail: `${label || `${vw}px`}: Font chính đang dùng Segoe UI (${bodyFont.slice(0, 60)}) — vi phạm quy chuẩn Be Vietnam Pro.`,
+        });
+      }
+      const ossNodes = doc.querySelectorAll(
+        '#mod21-oss-waveform-card, #mod22-oss-bg-optimizer-card, #mod42-oss-weather-charts-host, #mod49-oss-pro-charts-studio, #mod49-oss-clean-news-widget, #modal-noir-oss-prompt, #noir-oss-corner-popup'
+      );
+      for (const box of ossNodes) {
+        if (!isVisibleEl(box, win)) continue;
+        const sampleEls = box.querySelectorAll('h2, h3, h4, button, span');
+        for (let i = 0; i < Math.min(sampleEls.length, 30); i++) {
+          const el = sampleEls[i];
+          if (!isVisibleEl(el, win)) continue;
+          const st = win.getComputedStyle(el);
+          if (/^\s*['"]?Segoe UI/i.test(st.fontFamily || '')) {
+            issues.push({
+              code: 'ERR_FONT_POLICY_VIOLATION',
+              severity: 'P1',
+              pillar: 'visual',
+              selector: selectorOf(el),
+              techDetail: `${label || `${vw}px`}: Phần tử ${selectorOf(el)} dùng font cấm Segoe UI.`,
+            });
+            break;
+          }
+          const fw = Number(st.fontWeight);
+          if (Number.isFinite(fw) && fw > 700) {
+            issues.push({
+              code: 'ERR_FONT_POLICY_VIOLATION',
+              severity: 'P2',
+              pillar: 'visual',
+              selector: selectorOf(el),
+              techDetail: `${label || `${vw}px`}: Phần tử OSS ${selectorOf(el)} có font-weight=${fw} (> 700).`,
+            });
+            break;
+          }
+        }
+      }
+    } catch (_eFont) {}
+
+    return issues;
+  }
+
+  // --------------------------------------------------------------------------
+  // 7. FULL MULTI-VIEWPORT SWEEP (All 8 Mobile / Tablet / Desktop Breakpoints)
   // --------------------------------------------------------------------------
   async function runMultiViewportAudit(breakpoints = null, opts = {}) {
     const list = Array.isArray(breakpoints) && breakpoints.length
@@ -529,9 +607,10 @@
 
         const visualFindings = AT.visualAuditor?.scanCurrentScreen ? AT.visualAuditor.scanCurrentScreen(bp.label) : [];
         const modalIssues = auditModalAndToolbarControls(document, bp.width, bp.height, bp.label);
+        const railFontIssues = auditScrollRailsAndFontHygiene(document, bp.width, bp.label);
         const collisions = sweepAndPruneCollisions(document, bp.width, bp.height);
 
-        const bpIssues = [...modalIssues, ...collisions, ...visualFindings.map((f) => ({ ...f, viewport: bp.label }))];
+        const bpIssues = [...modalIssues, ...railFontIssues, ...collisions, ...visualFindings.map((f) => ({ ...f, viewport: bp.label }))];
         report.push({
           id: bp.id,
           label: bp.label,
@@ -540,6 +619,7 @@
           group: bp.group,
           issueCount: bpIssues.length,
           modalControlIssues: modalIssues.length,
+          railFontIssues: railFontIssues.length,
           collisionIssues: collisions.length,
           overflowIssues: visualFindings.filter((x) => x.code === 'ERR_MOBILE_OVERFLOW').length,
         });
@@ -713,6 +793,7 @@
     restoreViewportWidth,
     multiPointHitTest,
     auditModalAndToolbarControls,
+    auditScrollRailsAndFontHygiene,
     sweepAndPruneCollisions,
     auditTextClippingAndMedia,
     auditTextZoom200,

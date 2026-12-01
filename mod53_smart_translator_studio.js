@@ -574,15 +574,20 @@
             </div>
 
             <div class="rounded-2xl border border-emerald-500/35 bg-zinc-900/80 p-3.5 flex flex-col gap-2.5">
-              <div class="flex items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span class="font-bold text-emerald-300">✨ Kết quả dịch ${this.lastEngine ? `<span class="text-[10.5px] font-normal text-zinc-400">(${escHtml(this.lastEngine)})</span>` : ''}</span>
-                <div class="flex items-center gap-1">
+                <div class="flex flex-wrap items-center gap-1">
+                  <button type="button" id="btn-mod53-oss-phonetics" class="px-2 py-1 rounded-lg border text-[10.5px] font-bold cursor-pointer ${NS.ossCluster6?.isAnyCjkPhoneticInstalled?.() ? 'bg-emerald-950/70 border-emerald-500/45 text-emerald-200' : 'bg-indigo-600 hover:bg-indigo-500 border-indigo-400/50 text-white'}">${NS.ossCluster6?.isAnyCjkPhoneticInstalled?.() ? '🟢 Phiên âm OSS' : '🧩 Phiên âm Nhật/Trung/Hàn'}</button>
                   <button type="button" id="btn-mod53-speak-dst" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-emerald-600 text-[11px] font-bold cursor-pointer">🔊 Nghe phát âm</button>
                   <button type="button" id="btn-mod53-copy-dst" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-bold cursor-pointer">📋 Chép</button>
                 </div>
               </div>
               <textarea id="mod53-dst-text" rows="8" readonly placeholder="Bản dịch sẽ hiển thị tức thì tại đây..." class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-emerald-100 leading-relaxed resize-y">${escHtml(this.translatedText)}</textarea>
-              ${this.romanization ? `<div class="px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-amber-200 font-mono">🗣️ Phiên âm: ${escHtml(this.romanization)}</div>` : ''}
+              ${(() => {
+                const ossPhon = this.translatedText ? (NS.ossCluster6?.getOfflinePhonetic?.(this.targetLang, this.translatedText) || '') : '';
+                const combined = [this.romanization, ossPhon].filter(Boolean).join(' · ');
+                return combined ? `<div class="px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-amber-200 font-mono">🗣️ Phiên âm: ${escHtml(combined)}</div>` : '';
+              })()}
               ${this.dictEntries.length ? `
                 <div class="p-2.5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1 text-[11.5px]">
                   <div class="font-bold text-sky-300">📖 Nghĩa từ điển tham khảo:</div>
@@ -701,6 +706,15 @@
         }
       });
       body.querySelector('#btn-mod53-speak-src')?.addEventListener('click', () => this.speakText(body.querySelector('#mod53-src-text')?.value, this.sourceLang));
+      body.querySelector('#btn-mod53-oss-phonetics')?.addEventListener('click', async () => {
+        if (NS.ossCluster6?.isAnyCjkPhoneticInstalled?.()) {
+          await NS.ossCluster6.ensureLangPhoneticsLoaded();
+          NS.ossHub?.showCornerIntegrationPopup?.('wanakana');
+          this.renderInstantMode(body);
+        } else {
+          await NS.ossCluster6?.promptLangPhoneticsUpgrade?.(() => this.renderInstantMode(body));
+        }
+      });
       body.querySelector('#btn-mod53-speak-dst')?.addEventListener('click', () => this.speakText(this.translatedText, this.targetLang));
       body.querySelector('#btn-mod53-copy-dst')?.addEventListener('click', () => {
         global.navigator?.clipboard?.writeText?.(this.translatedText || '');

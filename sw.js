@@ -6,13 +6,13 @@
  * (Windows / macOS / Linux) ngay cả khi mất kết nối mạng.
  * ============================================================================
  */
-const CACHE_NAME = 'bi-novel-studio-pwa-v168';
+const CACHE_NAME = 'bi-novel-studio-pwa-v174';
 const OSS_LIB_CACHE_NAME = 'noir-oss-libs-v1';
 const OFFLINE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
   'cdnjs.cloudflare.com',
   'cdn.jsdelivr.net',
-  'docs.opencv.org',
+  'unpkg.com',
   'fonts.googleapis.com',
   'fonts.gstatic.com',
 ];
@@ -114,6 +114,14 @@ const CORE_ASSETS = [
   './modules/danglovepdf-v2/geminiBridgeAndVision.js',
   './mod46b_danglovepdf_pro_engines.js',
   './mod46_danglovepdf_and_doc_converter.js',
+  './modules/oss-hub/ossRuntimeHub.js',
+  './modules/pdf/ossCluster2PdfAndBookEngine.js',
+  './modules/system/fullStateAutoSave.js',
+  './modules/system/ossCluster6Helper.js',
+  './modules/entertainment/ossCluster4EntertainmentEngine.js',
+  './modules/finance-weather-news/ossCluster5FinanceWeatherNewsEngine.js',
+  './modules/writing/ossCluster1WritingEngine.js',
+  './modules/writing/ossDiagramCompiler.js',
   './mod47_performance_ram_and_lifecycle_manager.js',
   './mod48_autotester_loader.js',
   './autotester/modules/stabilityAndSandbox.js',

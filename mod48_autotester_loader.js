@@ -116,7 +116,7 @@
   // Antigravity chỉ cần gọi `await window.__AUTOTESTER__.runFullAudit()` bất kỳ lúc nào -> tự động nạp lõi v2.0 & trả JSON < 2K token!
   if (!globalScope.__AUTOTESTER__) {
     globalScope.__AUTOTESTER__ = {
-      version: '2.0.0-lazy-proxy',
+      version: '2.2.0-lazy-proxy',
       async runFullAudit(opts = {}) {
         await ensureLoaded();
         return globalScope.__AUTOTESTER__.runFullAudit(opts);

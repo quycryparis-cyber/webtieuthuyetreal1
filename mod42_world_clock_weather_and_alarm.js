@@ -1396,6 +1396,8 @@
       const h = slotParts.hour;
       const shift = Math.sin(((h - 9) / 24) * Math.PI * 2) * 3.5;
       const hhStr = `${pad2(h)}:00`;
+      const uvEst = h >= 8 && h <= 17 ? Math.max(0.5, Math.round(Math.sin(((h - 7) / 11) * Math.PI) * (absLat < 25 ? 9.5 : 6.5) * 10) / 10) : 0;
+      const humEst = Math.max(35, Math.min(96, Math.round((absLat < 25 ? 74 : 58) - shift * 2.2)));
       hourly.push({
         timeLabel: hhStr,
         dateLabel: slotParts.ddMm,
@@ -1403,11 +1405,14 @@
         tempC: Math.round((baseTempC + shift) * 10) / 10,
         code: i % 4 === 2 ? sampleCode : (h >= 18 || h <= 5 ? 2 : 1),
         precipProb: sampleCode >= 60 ? 55 : 20,
+        uvIndex: uvEst,
+        humidity: humEst,
+        windKmh: Number((9.5 + (i % 5) * 1.3).toFixed(1)),
       });
     }
 
     const daily = [];
-    for (let d = 0; d < 5; d++) {
+    for (let d = 0; d < 7; d++) {
       const target = new Date(now.getTime() + d * 86400000);
       const wd = VIETNAMESE_WEEKDAYS_SHORT[target.getDay()];
       const dayLabel = d === 0 ? 'Hôm nay' : `${wd} ${pad2(target.getDate())}/${pad2(target.getMonth() + 1)}`;
@@ -1418,6 +1423,7 @@
         minC: Math.round(baseTempC - 4 + jitter * 0.6),
         maxC: Math.round(baseTempC + 4.5 + jitter * 0.6),
         precipProb: sampleCode >= 60 ? 60 : 25,
+        uvMax: absLat < 25 ? 9.0 : 6.2,
       });
     }
 
@@ -1438,6 +1444,14 @@
         pressureHpa: 1012,
         weatherCode: sampleCode,
         isDay: hour >= 6 && hour < 18,
+        uvIndex: hour >= 8 && hour <= 17 ? (absLat < 25 ? 7.2 : 4.8) : 0,
+      },
+      aqi: {
+        usAqi: Math.round(36 + (Math.abs(Math.round(lat || 21)) % 28)),
+        pm25: 11.8,
+        levelText: 'Tốt',
+        badgeColor: '#10b981',
+        live: false,
       },
       hourly,
       daily,
@@ -1826,10 +1840,10 @@
         longitude: String(Number(lon) || 105.8542),
         current:
           'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,cloud_cover,wind_speed_10m,surface_pressure',
-        hourly: 'temperature_2m,weather_code,precipitation_probability',
-        daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+        hourly: 'temperature_2m,weather_code,precipitation_probability,uv_index,relative_humidity_2m,wind_speed_10m',
+        daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,wind_speed_10m_max',
         timezone: 'auto',
-        forecast_days: '5',
+        forecast_days: '7',
       });
 
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -1855,6 +1869,9 @@
         const hourlyProbs = Array.isArray(data.hourly?.precipitation_probability)
           ? data.hourly.precipitation_probability
           : [];
+        const hourlyUvs = Array.isArray(data.hourly?.uv_index) ? data.hourly.uv_index : [];
+        const hourlyHums = Array.isArray(data.hourly?.relative_humidity_2m) ? data.hourly.relative_humidity_2m : [];
+        const hourlyWinds = Array.isArray(data.hourly?.wind_speed_10m) ? data.hourly.wind_speed_10m : [];
 
         // Tìm mốc giờ đầu tiên >= mốc giờ kế tiếp tại múi giờ mục tiêu, lấy 24 khung mỗi 1 tiếng
         let startIdx = hourlyTimes.findIndex((t) => String(t || '') >= startAnchor.isoHourPrefix);
@@ -1873,6 +1890,9 @@
             tempC: Number(hourlyTemps[idx] ?? cur.temperature_2m),
             code: Number(hourlyCodes[idx] ?? cur.weather_code),
             precipProb: Number(hourlyProbs[idx] ?? 0),
+            uvIndex: Number(hourlyUvs[idx] ?? 0),
+            humidity: Number(hourlyHums[idx] ?? cur.relative_humidity_2m ?? 70),
+            windKmh: Number(hourlyWinds[idx] ?? cur.wind_speed_10m ?? 10),
           });
         }
 
@@ -1883,8 +1903,9 @@
         const dailyProb = Array.isArray(data.daily?.precipitation_probability_max)
           ? data.daily.precipitation_probability_max
           : [];
+        const dailyUvMax = Array.isArray(data.daily?.uv_index_max) ? data.daily.uv_index_max : [];
 
-        const daily = dailyDates.slice(0, 5).map((isoDate, idx) => {
+        const daily = dailyDates.slice(0, 7).map((isoDate, idx) => {
           const parts = String(isoDate).split('-');
           const dObj = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
           const wd = VIETNAMESE_WEEKDAYS_SHORT[dObj.getDay()] || '';
@@ -1894,8 +1915,11 @@
             minC: Math.round(Number(dailyMin[idx] ?? cur.temperature_2m - 3)),
             maxC: Math.round(Number(dailyMax[idx] ?? cur.temperature_2m + 3)),
             precipProb: Number(dailyProb[idx] ?? 0),
+            uvMax: Number(dailyUvMax[idx] ?? 0),
           };
         });
+
+        const aqiSnap = await (NS.ossCluster5?.fetchAirQualitySnapshot?.(lat, lon).catch(() => null) || Promise.resolve(null));
 
         const parsed = {
           sourceMode: 'open_meteo_live',
@@ -1914,7 +1938,9 @@
             pressureHpa: Number(cur.surface_pressure ?? 1013),
             weatherCode: Number(cur.weather_code ?? 1),
             isDay: Number(cur.is_day ?? 1) === 1,
+            uvIndex: Number(hourly[0]?.uvIndex ?? 0),
           },
+          aqi: aqiSnap || { usAqi: 42, pm25: 11.2, levelText: 'Tốt', badgeColor: '#10b981', live: false },
           hourly,
           daily,
         };
@@ -2320,6 +2346,9 @@
           </div>
         </div>
 
+        <!-- Biểu đồ Thời tiết Chi tiết 24h & 7 ngày (Chart.js / Open-Meteo / AQI / UV) -->
+        <div id="mod42-oss-weather-charts-host"></div>
+
         <!-- Theo giờ: 24 tiếng gần nhất mỗi 1 tiếng (Có nút Thu gọn / Mở rộng) -->
         <div class="p-3 rounded-2xl border border-zinc-300/80 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-950/50 space-y-2">
           <div class="flex items-center justify-between gap-2">
@@ -2329,10 +2358,10 @@
           <div id="mod42-weather-hourly-body" class="${controller.showWeatherHourly ? '' : 'hidden '}flex gap-2 overflow-x-auto pb-1">${hourlyHtml}</div>
         </div>
 
-        <!-- 5 ngày tới (Có nút Thu gọn / Mở rộng) -->
+        <!-- 7 ngày tới (Có nút Thu gọn / Mở rộng) -->
         <div class="p-3 rounded-2xl border border-zinc-300/80 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-950/50 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <h4 class="text-xs font-extrabold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">📆 Xu Hướng 5 Ngày Tới</h4>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">📆 Xu Hướng 7 Ngày Tới</h4>
             <button type="button" id="btn-mod42-toggle-weather-daily" class="px-2.5 py-1 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white/80 dark:bg-zinc-900 text-[10.5px] font-bold text-zinc-700 dark:text-zinc-200 hover:border-sky-500 transition">${controller.showWeatherDaily ? '▲ Thu gọn' : '▼ Mở rộng'}</button>
           </div>
           <div id="mod42-weather-daily-body" class="${controller.showWeatherDaily ? '' : 'hidden '}grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${dailyHtml}</div>
@@ -3095,6 +3124,7 @@
 
       if (this.activeModalTab === 'weather') {
         this.refreshWeather(false);
+        NS.ossCluster5?.maybePromptWeatherChartUpgrade?.();
       }
       return true;
     }
@@ -3105,6 +3135,7 @@
       if (modal) {
         modal.classList.add('hidden');
       }
+      NS.ossCluster5?.destroyWeatherCharts?.();
       if (NS.weatherSkyEngine && typeof NS.weatherSkyEngine.onModalClosed === 'function') {
         NS.weatherSkyEngine.onModalClosed();
       }
@@ -3129,6 +3160,9 @@
       this.activeModalTab = ['timezone', 'weather', 'alarm', 'market', 'wisdom'].includes(tabKey)
         ? tabKey
         : 'timezone';
+      if (prevTab === 'weather' && this.activeModalTab !== 'weather') {
+        NS.ossCluster5?.destroyWeatherCharts?.();
+      }
       if (prevTab === 'market' && this.activeModalTab !== 'market') {
         if (NS.marketAdvisor && typeof NS.marketAdvisor.onModalClosed === 'function') {
           NS.marketAdvisor.onModalClosed();
@@ -3151,6 +3185,7 @@
         if (mismatch) {
           this.refreshWeather(false);
         }
+        NS.ossCluster5?.maybePromptWeatherChartUpgrade?.();
       }
     }
 
@@ -3175,6 +3210,17 @@
       if (this.activeModalTab === 'weather') {
         body.innerHTML = buildWeatherTabPanelHtml(this.state, this);
         this.bindWeatherTabEvents(body);
+        const wChartsHost = body.querySelector('#mod42-oss-weather-charts-host');
+        if (wChartsHost && NS.ossCluster5?.mountDetailedWeatherCharts) {
+          const targetLoc = this.getEffectiveWeatherTarget();
+          const snap =
+            this.latestWeatherSnapshot &&
+            Math.abs(Number(this.latestWeatherSnapshot.lat) - Number(targetLoc.lat)) <= 0.05 &&
+            Math.abs(Number(this.latestWeatherSnapshot.lon) - Number(targetLoc.lon)) <= 0.05
+              ? this.latestWeatherSnapshot
+              : buildOfflineWeatherSnapshot(targetLoc.lat, targetLoc.lon, targetLoc.name, targetLoc.iana);
+          NS.ossCluster5.mountDetailedWeatherCharts(wChartsHost, snap, this.state.tempUnit === 'F' ? 'F' : 'C');
+        }
       } else if (this.activeModalTab === 'alarm') {
         body.innerHTML = buildAlarmTabPanelHtml(this.state, this);
         this.bindAlarmTabEvents(body);

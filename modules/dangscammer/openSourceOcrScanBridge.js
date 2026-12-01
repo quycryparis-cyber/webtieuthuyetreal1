@@ -85,20 +85,51 @@
 
   async function ensureOpenCvAndJscanify() {
     if (!opencvPromise) {
-      opencvPromise = loadScriptOnce(
-        'https://docs.opencv.org/4.8.0/opencv.js',
-        () => (global.cv && typeof global.cv.Mat === 'function' ? global.cv : null),
-        22000
-      ).catch(() => null);
+      opencvPromise = (async () => {
+        if (global.cv && typeof global.cv.Mat === 'function') return global.cv;
+        try {
+          if (NS.ossHub?.ensureLoaded) {
+            await NS.ossHub.ensureLoaded('opencv_js', { timeoutMs: 26000 });
+            if (global.cv && typeof global.cv.then === 'function') {
+              await global.cv;
+            }
+            if (global.cv && typeof global.cv.Mat === 'function') return global.cv;
+          }
+        } catch (_eHub) {}
+        const mirrors = [
+          'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.9.0-release.3/dist/opencv.js',
+          'https://unpkg.com/@techstark/opencv-js@4.9.0-release.3/dist/opencv.js',
+        ];
+        for (const u of mirrors) {
+          try {
+            const loaded = await loadScriptOnce(
+              u,
+              () => (global.cv && typeof global.cv.Mat === 'function' ? global.cv : null),
+              24000
+            );
+            if (loaded) return loaded;
+          } catch (_eM) {}
+        }
+        return null;
+      })();
     }
     const cv = await opencvPromise;
     if (!cv) return null;
     if (!jscanifyPromise) {
-      jscanifyPromise = loadScriptOnce(
-        'https://cdn.jsdelivr.net/gh/ColonelParrot/jscanify@master/src/jscanify.min.js',
-        () => (typeof global.jscanify === 'function' ? global.jscanify : null),
-        12000
-      ).catch(() => null);
+      jscanifyPromise = (async () => {
+        if (typeof global.jscanify === 'function') return global.jscanify;
+        try {
+          if (NS.ossHub?.ensureLoaded) {
+            await NS.ossHub.ensureLoaded('jscanify', { timeoutMs: 12000 });
+            if (typeof global.jscanify === 'function') return global.jscanify;
+          }
+        } catch (_eJHub) {}
+        return loadScriptOnce(
+          'https://cdn.jsdelivr.net/gh/ColonelParrot/jscanify@master/src/jscanify.min.js',
+          () => (typeof global.jscanify === 'function' ? global.jscanify : null),
+          12000
+        ).catch(() => null);
+      })();
     }
     const JScanify = await jscanifyPromise;
     return JScanify ? { cv, JScanify } : { cv, JScanify: null };
@@ -134,18 +165,74 @@
   }
 
   /**
-   * Quét viền & bẻ phẳng bằng OpenCV.js + jscanify (nếu đã nạp / người dùng bật),
+   * Tự dò 4 góc giấy bằng OpenCV.js + jscanify (khi đã cài Cụm 3 OSS hoặc yêu cầu),
+   * trả về mảng 4 góc chuẩn hóa [0..1] (TL, TR, BR, BL) để dùng cho cả Quét Tài Liệu & Thẻ ID 2 mặt.
+   */
+  async function detectQuadWithOpenCvJscanify(srcCanvas, opts = {}) {
+    const core = global.NoirDangScammerCore || NS.dangScammerCore;
+    const hub = global.NoirOssHub || NS.ossHub;
+    const autoReady = Boolean(
+      opts.force ||
+      (global.cv && typeof global.cv.Mat === 'function' && typeof global.jscanify === 'function') ||
+      (hub?.isInstalled?.('opencv_js') && hub?.isInstalled?.('jscanify'))
+    );
+    if (autoReady) {
+      try {
+        const bundle = await ensureOpenCvAndJscanify();
+        if (bundle?.cv && bundle?.JScanify) {
+          const scanner = new bundle.JScanify();
+          const mat = bundle.cv.imread(srcCanvas);
+          try {
+            const contour = scanner.findPaperContour(mat);
+            if (contour) {
+              const pts = scanner.getCornerPoints(contour);
+              if (pts?.topLeftCorner && pts?.topRightCorner && pts?.bottomRightCorner && pts?.bottomLeftCorner) {
+                const w = Math.max(1, srcCanvas.width);
+                const h = Math.max(1, srcCanvas.height);
+                const quad = [
+                  { x: Math.max(0.005, Math.min(0.995, pts.topLeftCorner.x / w)), y: Math.max(0.005, Math.min(0.995, pts.topLeftCorner.y / h)) },
+                  { x: Math.max(0.005, Math.min(0.995, pts.topRightCorner.x / w)), y: Math.max(0.005, Math.min(0.995, pts.topRightCorner.y / h)) },
+                  { x: Math.max(0.005, Math.min(0.995, pts.bottomRightCorner.x / w)), y: Math.max(0.005, Math.min(0.995, pts.bottomRightCorner.y / h)) },
+                  { x: Math.max(0.005, Math.min(0.995, pts.bottomLeftCorner.x / w)), y: Math.max(0.005, Math.min(0.995, pts.bottomLeftCorner.y / h)) },
+                ];
+                return {
+                  quad,
+                  needsWarp: Boolean(core?.quadNeedsPerspectiveWarp ? core.quadNeedsPerspectiveWarp(quad) : true),
+                  engineUsed: 'OpenCV.js + jscanify (Cụm 3 OSS)',
+                };
+              }
+            }
+          } finally {
+            try { mat.delete(); } catch (_eD) {}
+          }
+        }
+      } catch (_eCvQ) {}
+    }
+    const det = core.detectDocumentQuad(srcCanvas, { withConfidence: true });
+    return {
+      quad: det?.quad || [{ x: 0.01, y: 0.01 }, { x: 0.99, y: 0.01 }, { x: 0.99, y: 0.99 }, { x: 0.01, y: 0.99 }],
+      needsWarp: Boolean(det?.needsWarp),
+      engineUsed: 'ĐăngScammer HD Native Engine',
+    };
+  }
+
+  /**
+   * Quét viền & bẻ phẳng bằng OpenCV.js + jscanify (tự kích hoạt khi đã cài gói Cụm 3),
    * tự động rơi về lõi HD nội bộ nếu ngoại tuyến hoặc không có OpenCV.
    */
   async function scanDocumentWithOpenSource(srcCanvas, opts = {}) {
     const core = global.NoirDangScammerCore || NS.dangScammerCore;
-    if (opts.useOpenCv) {
+    const hub = global.NoirOssHub || NS.ossHub;
+    const shouldUseCv =
+      opts.useOpenCv !== false &&
+      (Boolean(opts.useOpenCv) || Boolean(hub?.isInstalled?.('opencv_js') && hub?.isInstalled?.('jscanify')));
+    if (shouldUseCv) {
       try {
         const bundle = await ensureOpenCvAndJscanify();
         if (bundle?.JScanify) {
           const scanner = new bundle.JScanify();
           const outW = Math.min(2000, Math.max(800, srcCanvas.width));
-          const outH = Math.round(outW * 1.414);
+          const outH = Math.round(outW * (opts.aspectRatio || 1.414));
           const extracted = scanner.extractPaper(srcCanvas, outW, outH);
           if (extracted && extracted.width > 100 && extracted.height > 100) {
             return { canvas: extracted, engineUsed: 'OpenCV.js + jscanify (MIT)' };
@@ -265,6 +352,7 @@
     DEFAULT_BRIDGE_URL,
     ensureOpenCvAndJscanify,
     preprocessImageForOcrCanvas,
+    detectQuadWithOpenCvJscanify,
     scanDocumentWithOpenSource,
     runTesseractHdOcr,
     getLocalBridgeUrl,

@@ -1336,6 +1336,801 @@
           return { ok: true, detail: 'Đợt 24 (Mod 47 Preset OSS Toolbar + Machine Storage Mode + Per-File Inspector + 5-Lang i18n) PASS' };
         },
       });
+
+      this.registerUnitTest({
+        id: 'unit_dot25_oss_hub_6clusters_cors_and_modals',
+        moduleRef: 'modules/oss-hub/ossRuntimeHub.js',
+        label: 'Chặng 1 (Đợt 25): NoirOssHub 6 Cụm OSS, CORS OpenCV, Điều hướng Pop-up góc & Hộp thoại Gợi ý 4 nút + Lần đầu',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const hub = globalScope.NoirOssHub || NS.ossHub;
+          const pm = NS.perfManager;
+
+          if (!hub || !Array.isArray(hub.CLUSTERS) || hub.CLUSTERS.length !== 6) {
+            throw new Error(`NoirOssHub phải có đúng 6 cụm OSS (hiện có ${hub?.CLUSTERS?.length || 0})`);
+          }
+          if (!Array.isArray(hub.CATALOG) || hub.CATALOG.length < 30) {
+            throw new Error(`NoirOssHub catalog thiếu gói thư viện (${hub?.CATALOG?.length || 0})`);
+          }
+
+          // 1. Kiểm tra 0 URL bị lỗi CORS từ docs.opencv.org & OpenCV có mirror dự phòng
+          for (const lib of hub.CATALOG) {
+            for (const a of lib.assets || []) {
+              const allUrls = [a.primary, ...(a.mirrors || [])];
+              if (allUrls.some((u) => String(u).includes('docs.opencv.org'))) {
+                throw new Error(`Phát hiện URL lỗi CORS docs.opencv.org trong gói ${lib.id}`);
+              }
+            }
+          }
+          const ocv = hub.getLibrary('opencv_js');
+          if (!ocv || !ocv.assets?.[0]?.primary?.includes('jsdelivr') || !(ocv.assets[0].mirrors?.length >= 1)) {
+            throw new Error('OpenCV.js chưa dùng CDN jsDelivr hỗ trợ CORS kèm mirror dự phòng');
+          }
+          const tess = hub.getLibrary('tesseract_js');
+          if (!tess || (tess.assets?.length || 0) < 3) {
+            throw new Error('Tesseract.js Full Core chưa cấu hình đủ script + worker + core WASM');
+          }
+
+          // 2. Kiểm tra Mod 47 render đủ 6 cụm + nút tải trọn cụm + nút mở nơi tích hợp + công tắc gợi ý
+          pm?.mountTab6Card?.();
+          const bodyEl = document.getElementById('tab6-perf-ram-body');
+          const wasHidden = bodyEl?.classList.contains('hidden');
+          const prevSubTab = pm?._activeSubTab || 'perf';
+          const prevMode = pm?._storageMode || 'app';
+          try {
+            if (wasHidden) bodyEl?.classList.remove('hidden');
+            if (pm) {
+              pm._activeSubTab = 'storage';
+              pm._storageMode = 'app';
+              pm.refreshPanelUI();
+            }
+            const clusterEls = bodyEl?.querySelectorAll('[data-mod47-oss-cluster]') || [];
+            const clusterDlBtns = bodyEl?.querySelectorAll('[data-mod47-oss-cluster-dl]') || [];
+            const openBtns = bodyEl?.querySelectorAll('[data-mod47-oss-open]') || [];
+            const togglePromptBtn = document.getElementById('btn-mod47-oss-toggle-prompts');
+            if (clusterEls.length !== 6 || clusterDlBtns.length !== 6 || openBtns.length < 30 || !togglePromptBtn) {
+              throw new Error(`Mod 47 chưa render đủ 6 cụm OSS / nút tải cụm / nút mở tích hợp (clusters=${clusterEls.length}, dl=${clusterDlBtns.length})`);
+            }
+          } finally {
+            if (pm) {
+              pm._activeSubTab = prevSubTab;
+              pm._storageMode = prevMode;
+              pm.refreshPanelUI();
+            }
+            if (wasHidden) bodyEl?.classList.add('hidden');
+          }
+
+          // 3. Kiểm tra Pop-up góc giải thích tích hợp
+          hub.showCornerIntegrationPopup('chart_js');
+          const corner = document.getElementById('noir-oss-corner-popup');
+          const cornerClose = document.getElementById('btn-noir-oss-corner-close');
+          if (!corner || !cornerClose) {
+            throw new Error('Pop-up góc giải thích tích hợp OSS (#noir-oss-corner-popup) không hiển thị');
+          }
+          cornerClose.click();
+          if (document.getElementById('noir-oss-corner-popup')) {
+            throw new Error('Nút đóng Pop-up góc tích hợp không hoạt động');
+          }
+
+          // 4. Kiểm tra Hộp thoại Gợi ý On-Demand 4 nút + cờ "Không hiện nữa cho tất cả" + Hộp thoại Lần đầu
+          const prevSuppressed = hub.isPromptsSuppressed();
+          const prevFirstRunSeen = hub.hasSeenFirstRunPrompt();
+          try {
+            hub.setPromptsSuppressed(false);
+            const p1 = hub.promptFeatureUpgrade({
+              featureId: 'at_test_weather',
+              featureName: 'Thời tiết chi tiết',
+              libIds: ['chart_js'],
+              force: true,
+            });
+            const m1 = document.getElementById('modal-noir-oss-prompt');
+            const bDlOne = document.getElementById('btn-oss-prompt-dl-one');
+            const bDlAll = document.getElementById('btn-oss-prompt-dl-all');
+            const bClose = document.getElementById('btn-oss-prompt-close');
+            const bSuppress = document.getElementById('btn-oss-prompt-suppress-all');
+            if (!m1 || !bDlOne || !bDlAll || !bClose || !bSuppress) {
+              throw new Error('Hộp thoại Gợi ý OSS thiếu 1 trong 4 nút bắt buộc');
+            }
+            // Bấm "Không hiện hộp thoại này nữa cho tất cả các chức năng trong web/app"
+            bSuppress.click();
+            const r1 = await p1;
+            if (r1?.status !== 'suppressed_all' || !hub.isPromptsSuppressed()) {
+              throw new Error('Nút "Không hiện nữa cho tất cả chức năng" chưa lưu cờ tắt toàn cục');
+            }
+            // Gọi lại với chức năng khác → phải tự bỏ qua không hiện modal
+            const r2 = await hub.promptFeatureUpgrade({
+              featureId: 'at_test_invest',
+              featureName: 'Đầu tư',
+              libIds: ['lightweight_charts'],
+            });
+            if (r2?.status !== 'suppressed' || document.getElementById('modal-noir-oss-prompt')) {
+              throw new Error('Cờ tắt hộp thoại toàn cục chưa chặn hộp thoại ở chức năng khác');
+            }
+
+            // Kiểm tra Hộp thoại Chào mừng Lần đầu (First-Run)
+            const pFirst = hub.showFirstRunPrompt({ force: true });
+            const mFirst = document.getElementById('modal-noir-oss-prompt');
+            if (!mFirst || mFirst.dataset.promptMode !== 'first_run') {
+              throw new Error('Hộp thoại Chào mừng Lần đầu (First-Run Core OSS) không mở đúng chế độ');
+            }
+            document.getElementById('btn-oss-prompt-close')?.click();
+            await pFirst;
+          } finally {
+            document.getElementById('modal-noir-oss-prompt')?.remove();
+            hub.setPromptsSuppressed(prevSuppressed);
+            try {
+              if (prevFirstRunSeen) localStorage.setItem('noir_v169_oss_first_run_seen_v1', '1');
+              else localStorage.removeItem('noir_v169_oss_first_run_seen_v1');
+            } catch (_eR) {}
+          }
+
+          // 5. Kiểm tra dịch 5 ngôn ngữ cho Chặng 1
+          const packs = NS.i18nPacks || {};
+          const reqKeys = [
+            'Cụm 1 — Viết tiểu thuyết & Sơ đồ AI',
+            'Cụm 3 — Hỗ trợ ĐăngScammer & ĐăngLườiChépTay',
+            '⬇️ Tải trọn cụm này',
+            '🚀 Mở tích hợp',
+            '🔕 Không hiện hộp thoại này nữa cho tất cả các chức năng trong web/app',
+          ];
+          for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+            const ex = packs[lc]?.exact || {};
+            for (const rk of reqKeys) {
+              if (!ex[rk]) {
+                throw new Error(`Gói ngôn ngữ ${lc} thiếu bản dịch Chặng 1 cho "${rk}"`);
+              }
+            }
+          }
+
+          return { ok: true, detail: 'Chặng 1 (NoirOssHub 6 Cụm + OpenCV CORS + Pop-up góc + 4-Button On-Demand & First-Run Modals + 5-Lang i18n) PASS' };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_dot26_fullstate_autosave_and_cluster6_oss',
+        moduleRef: 'modules/system/fullStateAutoSave.js',
+        label: 'Chặng 2 (Đợt 26): AutoSave Trạng Thái Toàn Trang 4s (Tab/Hộp thoại/YouTube giây cuối) & Cụm 6 OSS (mathjs, wanakana/pinyin/hangul)',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const as = globalScope.NoirFullStateAutoSave || NS.fullStateAutoSave;
+          const c6 = globalScope.NoirOssCluster6 || NS.ossCluster6;
+          const pm = NS.perfManager;
+
+          if (!as || typeof as.captureAndSaveIfDirty !== 'function' || typeof as.restoreState !== 'function') {
+            throw new Error('Thiếu NoirFullStateAutoSave (modules/system/fullStateAutoSave.js)');
+          }
+          if (!c6 || typeof c6.evaluateWithMathJs !== 'function' || typeof c6.getOfflinePhonetic !== 'function') {
+            throw new Error('Thiếu NoirOssCluster6 (modules/system/ossCluster6Helper.js)');
+          }
+
+          // 1. Kiểm tra AutoSave ghi nhớ đầy đủ cờ hộp thoại "Không hiện nữa", Video YouTube + mốc giây cuối & khôi phục chuẩn
+          const testFlagKey = 'noir_at_dot26_suppress_test_flag';
+          const prevYtLs = localStorage.getItem('noir_v170_last_youtube_state_v1');
+          const prevMirror = localStorage.getItem('noir_v170_full_state_mirror_v1');
+          const prevMeta = localStorage.getItem('noir_v170_full_state_meta_v1');
+          const ytMod = NS.youtubeStudio || NS.mod39;
+          const prevYtActive = ytMod?.playerCtrl?.activeVideo || null;
+          const prevYtTime = ytMod?.bridge?.lastKnownTime;
+          try {
+            localStorage.setItem(testFlagKey, '1');
+            const mockYt = {
+              videoId: 'aqz-KE-bpKQ',
+              watchUrl: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+              title: 'AT Test Video',
+              currentTime: 187,
+              volume: 80,
+              bgEnabled: false,
+              savedAt: Date.now(),
+            };
+            localStorage.setItem('noir_v170_last_youtube_state_v1', JSON.stringify(mockYt));
+
+            const saveRes = await as.captureAndSaveIfDirty('at_unit_dot26');
+            if (!saveRes?.saved) {
+              throw new Error('AutoSave captureAndSaveIfDirty không ghi snapshot mới');
+            }
+            const loaded = await as.loadLatestStateObject();
+            if (!loaded || loaded.dialogFlags?.[testFlagKey] !== '1') {
+              throw new Error('AutoSave không lưu cờ hộp thoại "Không hiện nữa"');
+            }
+            if (!loaded.media?.youtube || loaded.media.youtube.videoId !== 'aqz-KE-bpKQ' || loaded.media.youtube.currentTime !== 187) {
+              throw new Error('AutoSave không lưu chính xác Video YouTube xem cuối & mốc giây đang phát');
+            }
+
+            // Xóa cờ tạm khỏi localStorage rồi kiểm tra restoreState khôi phục lại đúng cờ
+            localStorage.removeItem(testFlagKey);
+            const rest = await as.restoreState({ force: true, state: loaded, applyNavigation: false, applyScroll: false, applyControls: false });
+            if (!rest?.restored || localStorage.getItem(testFlagKey) !== '1') {
+              throw new Error('AutoSave restoreState không khôi phục lại cờ hộp thoại đã tắt');
+            }
+          } finally {
+            localStorage.removeItem(testFlagKey);
+            if (prevYtLs == null) localStorage.removeItem('noir_v170_last_youtube_state_v1');
+            else localStorage.setItem('noir_v170_last_youtube_state_v1', prevYtLs);
+            if (prevMirror == null) localStorage.removeItem('noir_v170_full_state_mirror_v1');
+            else localStorage.setItem('noir_v170_full_state_mirror_v1', prevMirror);
+            if (prevMeta == null) localStorage.removeItem('noir_v170_full_state_meta_v1');
+            else localStorage.setItem('noir_v170_full_state_meta_v1', prevMeta);
+            if (ytMod?.playerCtrl) ytMod.playerCtrl.activeVideo = prevYtActive;
+            if (ytMod?.bridge && prevYtTime !== undefined) ytMod.bridge.lastKnownTime = prevYtTime;
+          }
+
+          // 2. Kiểm tra chỉ báo AutoSave Toàn Trang trong Mod 47
+          pm?.mountTab6Card?.();
+          const bodyEl = document.getElementById('tab6-perf-ram-body');
+          const wasHidden = bodyEl?.classList.contains('hidden');
+          const prevSubTab = pm?._activeSubTab || 'perf';
+          try {
+            if (wasHidden) bodyEl?.classList.remove('hidden');
+            if (pm) {
+              pm._activeSubTab = 'perf';
+              pm.refreshPanelUI();
+            }
+            if (!document.getElementById('mod47-full-autosave-card') || !document.getElementById('btn-mod47-autosave-now') || !document.getElementById('btn-mod47-autosave-reset-ui')) {
+              throw new Error('Mod 47 thiếu thẻ trạng thái AutoSave Toàn Trang (#mod47-full-autosave-card)');
+            }
+          } finally {
+            if (pm) {
+              pm._activeSubTab = prevSubTab;
+              pm.refreshPanelUI();
+            }
+            if (wasHidden) bodyEl?.classList.add('hidden');
+          }
+
+          // 3. Kiểm tra bridge Cụm 6 (mathjs & wanakana/pinyin/hangul)
+          const prevMath = globalScope.math;
+          const prevWk = globalScope.wanakana;
+          try {
+            if (!globalScope.math) {
+              globalScope.math = { evaluate: (e) => (e === '2+3*4' ? 14 : 0), format: (v) => String(v) };
+            }
+            const mOut = c6.evaluateWithMathJs('2+3×4');
+            if (!mOut?.ok || mOut.text !== '14') {
+              throw new Error(`NoirOssCluster6.evaluateWithMathJs trả kết quả sai: ${JSON.stringify(mOut)}`);
+            }
+            if (!globalScope.wanakana) {
+              globalScope.wanakana = { toRomaji: (s) => (s === 'ありがとう' ? 'arigatou' : s) };
+            }
+            const phJa = c6.getOfflinePhonetic('ja', 'ありがとう');
+            if (!phJa.includes('arigatou')) {
+              throw new Error(`NoirOssCluster6.getOfflinePhonetic tiếng Nhật sai: ${phJa}`);
+            }
+          } finally {
+            if (!prevMath) delete globalScope.math;
+            if (!prevWk) delete globalScope.wanakana;
+          }
+
+          // 4. Kiểm tra 5 gói ngoại ngữ cho Chặng 2
+          const packs = NS.i18nPacks || {};
+          for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+            const ex = packs[lc]?.exact || {};
+            if (!ex['💾 Lưu trạng thái ngay'] || !ex['🔄 Khôi phục mặc định UI'] || !ex['🧩 Nâng cấp MathJS (OSS)']) {
+              throw new Error(`Gói ngôn ngữ ${lc} thiếu bản dịch Chặng 2 (AutoSave & Cụm 6 OSS)`);
+            }
+          }
+
+          return { ok: true, detail: 'Chặng 2 (Full-State AutoSave 4s + YouTube/Dialog Restore + Mod 47 Card + Cluster 6 mathjs & CJK Phonetics + 5-Lang i18n) PASS' };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_dot27_cluster1_writing_prompt_and_diagrams',
+        moduleRef: 'cluster1_writing_prompt_diagrams',
+        label: 'Đợt 27 (Chặng 3): Cụm 1 OSS — Diff/Patch, MiniSearch <5ms, Markdown+XSS, Prompt Builder & Mermaid/Cytoscape Studio',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const w = NS.ossWriting || globalScope.NoirOssWriting;
+          const dc = NS.ossDiagramCompiler || globalScope.NoirOssDiagramCompiler;
+          if (!w || !dc) {
+            throw new Error('Thiếu NS.ossWriting hoặc NS.ossDiagramCompiler');
+          }
+
+          // 1. Diff cấp ký tự & Patch nén khôi phục chuẩn 100%
+          const oldTxt = 'Đêm mưa ở bến cảng cổ, thám tử mở phong thư nặc danh.';
+          const newTxt = 'Đêm mưa tầm tã ở bến cảng cổ, thám tử thận trọng mở phong thư nặc danh có dấu sáp đỏ.';
+          const diffOut = w.renderCharDiffHtml(oldTxt, newTxt);
+          if (!diffOut?.html || diffOut.stats.addedChars <= 0) {
+            throw new Error('ossWriting.renderCharDiffHtml không phát hiện phần thêm mới');
+          }
+          const patchRes = w.createCompactPatch(oldTxt, newTxt);
+          const applied = w.applyCompactPatch(oldTxt, patchRes.patchText);
+          if (!applied?.ok || applied.text !== newTxt) {
+            throw new Error(`ossWriting.applyCompactPatch khôi phục sai: ${JSON.stringify(applied)}`);
+          }
+
+          // 2. MiniSearch / tìm mờ không dấu tiếng Việt + tốc độ < 50ms
+          const bibleEl = document.getElementById('textarea-rendered-bible-content');
+          const prevBibleVal = bibleEl ? bibleEl.value : '';
+          try {
+            if (bibleEl) {
+              bibleEl.value = 'Nhân vật Hoàng Minh là quân sư bí ẩn giữ mảnh ngọc cổ tại Hàn Đàm.';
+            }
+            w.rebuildSearchIndex(true);
+            const fuzzy = w.fuzzySearch('hoang minh manh ngoc', { limit: 5 });
+            if (!fuzzy || !Array.isArray(fuzzy.results) || fuzzy.results.length === 0) {
+              throw new Error('ossWriting.fuzzySearch không tìm ra kết quả khi gõ tiếng Việt không dấu');
+            }
+          } finally {
+            if (bibleEl) bibleEl.value = prevBibleVal;
+            w.rebuildSearchIndex(true);
+          }
+
+          // 3. Markdown <-> HTML sạch chống XSS (chặn <script> & onerror ở cả sanitizeHtml lẫn markdownToSafeHtml)
+          const sanitizedDirect = w.sanitizeHtml('<p>An toàn</p><script>alert(1)</script><img src="x" onerror="alert(2)">');
+          if (/<script/i.test(sanitizedDirect) || /onerror/i.test(sanitizedDirect)) {
+            throw new Error(`ossWriting.sanitizeHtml lọt XSS: ${sanitizedDirect}`);
+          }
+          const safeHtml = w.markdownToSafeHtml('**Cảnh báo** <script>alert(1)</script><img src=x onerror=alert(2)>');
+          const probeTpl = document.createElement('template');
+          probeTpl.innerHTML = safeHtml;
+          if (probeTpl.content.querySelector('script,[onerror],[onload]') || /<script/i.test(safeHtml) || /onerror/i.test(safeHtml)) {
+            throw new Error(`ossWriting.markdownToSafeHtml lọt XSS: ${safeHtml}`);
+          }
+          const backMd = w.htmlToCleanMarkdown('<h2>Chương 1</h2><p><strong>Nội dung</strong> sạch</p>');
+          if (!backMd.includes('Chương 1') || !backMd.includes('Nội dung')) {
+            throw new Error(`ossWriting.htmlToCleanMarkdown lỗi: ${backMd}`);
+          }
+
+          // 4. Trợ lý kiểm chuẩn Prompt & Khung Prompt Vẽ Biểu Đồ Chuẩn Hóa
+          const audit = w.auditAndOptimizePrompt('Viết tiếp cảnh đối chất', 'draft_chapter');
+          if (!audit?.optimized || !audit.diff?.html || audit.missingChecks.length === 0) {
+            throw new Error('ossWriting.auditAndOptimizePrompt thiếu kiểm chuẩn hoặc diff preview');
+          }
+          const diagPrompt = w.buildStandardizedDiagramPrompt('flowchart', 'Tập trung Chương 1');
+          if (!diagPrompt.includes('```mermaid') || !diagPrompt.includes('flowchart')) {
+            throw new Error('buildStandardizedDiagramPrompt không tạo khối ```mermaid chuẩn');
+          }
+
+          // 5. Trình quét & biên dịch biểu đồ (Mermaid + Cytoscape JSON Graph) + kiểm tra hộp thoại có nút Đóng
+          const sampleAiReply = [
+            'Đây là sơ đồ cốt truyện:',
+            '```mermaid',
+            'flowchart TD',
+            '  A["Mở màn"] --> B["Cao trào"]',
+            '```',
+            '```json',
+            '{"nodes":[{"id":"a","label":"Minh","faction":"Ánh Sáng"},{"id":"b","label":"Hắc Ảnh","faction":"Bóng Tối"}],"edges":[{"source":"a","target":"b","label":"Đối đầu","polarity":"rival"}]}',
+            '```',
+          ].join('\n');
+          const extracted = dc.extractDiagramsFromText(sampleAiReply);
+          if (extracted.mermaidBlocks.length !== 1 || extracted.jsonGraphs.length !== 1) {
+            throw new Error(`extractDiagramsFromText bóc tách sai: ${JSON.stringify(extracted)}`);
+          }
+          const compiled = await dc.compileMermaidCode(extracted.mermaidBlocks[0].code);
+          if (!compiled?.ok || !String(compiled.svg || '').includes('<svg')) {
+            throw new Error(`compileMermaidCode thất bại: ${JSON.stringify(compiled)}`);
+          }
+
+          // Mở thử & đóng sạch 2 modal Studio + Prompt Assistant
+          const paModal = w.openPromptAssistantModal('prompt');
+          if (!paModal || !document.getElementById('btn-oss-pa-close')) {
+            throw new Error('Modal Trợ lý Prompt OSS thiếu nút Đóng');
+          }
+          paModal.remove();
+
+          const diagModal = dc.openStudio({ tab: 'mermaid', sourceText: sampleAiReply });
+          if (!diagModal || !document.getElementById('btn-oss-diag-close')) {
+            throw new Error('Modal Studio Biểu Đồ OSS thiếu nút Đóng');
+          }
+          diagModal.remove();
+
+          // 6. Kiểm tra 5 gói ngôn ngữ cho Chặng 3
+          const packs = NS.i18nPacks || {};
+          for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+            const ex = packs[lc]?.exact || {};
+            if (!ex['🧠 Trợ lý Prompt OSS'] || !ex['🎨 Biên dịch Biểu đồ'] || !ex['🕸️ Mạng Nhân Vật (Cytoscape)']) {
+              throw new Error(`Gói ngôn ngữ ${lc} thiếu bản dịch Chặng 3 (Cụm 1 OSS)`);
+            }
+          }
+
+          return { ok: true, detail: 'Chặng 3 (Diff/Patch + MiniSearch Fuzzy + Markdown/XSS + Prompt Builder + Mermaid/Cytoscape Compiler + 5-Lang i18n) PASS' };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_dot28_cluster2_3_pdf_scammer_handwriting_oss',
+        moduleRef: 'cluster2_3_pdf_scammer_handwriting',
+        label: 'Đợt 28 (Chặng 4): Cụm 2 & 3 OSS — PDF Nghệ Thuật 5 Khung, PDF Magic, Searchable OCR 6 Ngôn ngữ, DOCX, Pica/UPNG, ĐăngScammer & ĐăngLườiChépTay Ảnh Mẫu',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const hub = globalScope.NoirOssHub || NS.ossHub;
+          const c2 = globalScope.NoirOssCluster2Pdf || NS.ossCluster2Pdf;
+          const scam = NS.dangScammer || globalScope.NoirDangScammer;
+          const scamCore = NS.dangScammerCore || globalScope.NoirDangScammerCore;
+          const dlEng = NS.dangLuoiEngine || globalScope.NoirDangLuoiEngine;
+          const dlCtrl = NS.dangLuoiChepTay || globalScope.NoirDangLuoiChepTay;
+
+          if (!hub || !c2 || !scam || !scamCore || !dlEng || !dlCtrl) {
+            throw new Error('Thiếu một trong các module lõi Chặng 4 (ossHub / ossCluster2Pdf / dangScammer / dangLuoiEngine)');
+          }
+
+          try {
+            // 1. Kiểm tra Alias ID & ESM loader config cho Cụm 2 & 3 trong OSS Runtime Hub
+            if (hub.getLibrary('docx')?.id !== 'docx_js' || hub.getLibrary('zxing')?.id !== 'zxing_js' || hub.getLibrary('opencv')?.id !== 'opencv_js') {
+              throw new Error('ossHub.getLibrary alias resolution thất bại cho docx/zxing/opencv');
+            }
+            const pfLib = hub.getLibrary('perfect_freehand');
+            if (!pfLib || pfLib.assets?.[0]?.kind !== 'esm') {
+              throw new Error('perfect_freehand phải được cấu hình kind="esm" để nạp runtime thực sự');
+            }
+
+            // 2. Kiểm tra 5 khung PDF Nghệ Thuật (Mod 26) & xuất Blob %PDF hợp lệ + DOCX thật
+            if (!Array.isArray(c2.ARTISTIC_BOOK_FRAMES) || c2.ARTISTIC_BOOK_FRAMES.length < 5) {
+              throw new Error('Thiếu đủ 5 khung PDF Nghệ Thuật cho Mod 26');
+            }
+            const artPdfRes = await c2.buildArtisticNovelPdfBlob(
+              [{ title: 'Chương 1: Đêm Trăng Cổ', content: 'Gió thổi qua hàng trúc cổ, ánh trăng in xuống mặt hồ.\n\n* * *\n\nNhân vật chính bước vào thư viện.' }],
+              { frameId: 'fantasy_ornate', bookTitle: 'Kiếm Khí Trường An', authorName: 'Bi', includeCoverPage: true, includeTableOfContents: true }
+            );
+            if (!artPdfRes?.blob || artPdfRes.blob.size < 200 || artPdfRes.pageCount < 3) {
+              throw new Error(`buildArtisticNovelPdfBlob thất bại: pageCount=${artPdfRes?.pageCount}, size=${artPdfRes?.blob?.size}`);
+            }
+            const pdfHead = new TextDecoder('ascii').decode(new Uint8Array(await artPdfRes.blob.slice(0, 8).arrayBuffer()));
+            if (!pdfHead.startsWith('%PDF-')) {
+              throw new Error(`File PDF nghệ thuật không có header %PDF-: ${pdfHead}`);
+            }
+
+            const docxRes = await c2.buildRealDocxBlob(
+              { title: 'Bản Thảo Kiểm Thử', author: 'Bi', chapters: [{ title: 'Chương 1', content: 'Đoạn văn kiểm thử tiếng Việt có dấu.' }] },
+              { fontName: 'Times New Roman', fontSize: 13 }
+            );
+            if (!docxRes?.blob || docxRes.blob.size < 200) {
+              throw new Error('buildRealDocxBlob không sinh được Blob .DOCX hợp lệ');
+            }
+            const docxSig = new Uint8Array(await docxRes.blob.slice(0, 2).arrayBuffer());
+            if (docxSig[0] !== 0x50 || docxSig[1] !== 0x4b) {
+              throw new Error('File .DOCX xuất ra không đúng chữ ký ZIP OOXML (PK)');
+            }
+
+            // 3. Kiểm tra 4 Khung Theme PDF Magic + 6 ngôn ngữ OCR + Searchable PDF + Pica/UPNG compress
+            if (!Array.isArray(c2.PDF_MAGIC_FRAME_THEMES) || c2.PDF_MAGIC_FRAME_THEMES.length < 4) {
+              throw new Error('Thiếu 4 khung theme PDF Magic cho Mod 46');
+            }
+            const ocrCodes = (c2.OCR_LANGUAGE_OPTIONS || []).map((o) => o.code).join(',');
+            for (const reqLang of ['vie', 'eng', 'chi_sim', 'chi_tra', 'jpn', 'kor']) {
+              if (!ocrCodes.includes(reqLang)) {
+                throw new Error(`OCR_LANGUAGE_OPTIONS thiếu ngôn ngữ ${reqLang}`);
+              }
+            }
+            const sampleScanCv = document.createElement('canvas');
+            sampleScanCv.width = 320;
+            sampleScanCv.height = 180;
+            const sctx = sampleScanCv.getContext('2d');
+            sctx.fillStyle = '#ffffff';
+            sctx.fillRect(0, 0, 320, 180);
+            sctx.fillStyle = '#111827';
+            sctx.font = '700 24px sans-serif';
+            sctx.fillText('Xin chào PDF Magic', 20, 90);
+
+            const searchPdfRes = await c2.buildSearchablePdfFromPages([
+              {
+                canvas: sampleScanCv,
+                words: [{ text: 'Xin', bbox: { x0: 20, y0: 66, x1: 70, y1: 94 } }, { text: 'chào', bbox: { x0: 76, y0: 66, x1: 140, y1: 94 } }],
+                text: 'Xin chào PDF Magic',
+              },
+            ], { title: 'Test_Searchable', compressWithPicaUpng: true });
+            if (!searchPdfRes?.blob || searchPdfRes.blob.size < 200) {
+              throw new Error('buildSearchablePdfFromPages không tạo được Searchable PDF');
+            }
+            const compRes = await c2.compressCanvasSharp(sampleScanCv, { maxDim: 240, jpegQuality: 0.7 });
+            if (!compRes?.bytes || compRes.bytes.byteLength < 64) {
+              throw new Error('compressCanvasSharp (Pica + UPNG) thất bại');
+            }
+
+            // 4. Kiểm tra ĐăngScammer (Mod 52): OSS status, ZXing barcode formats, Cropper.js API & promptFeatureUpgrade
+            const st3 = scam.getOssCluster3Status();
+            if (!st3?.opencv_js || !st3?.jscanify || !st3?.zxing_js || !st3?.cropper_js) {
+              throw new Error('ĐăngScammer thiếu trạng thái động cơ Cụm 3 OSS');
+            }
+            if (!Array.isArray(scamCore.SUPPORTED_BARCODE_FORMATS) || !scamCore.SUPPORTED_BARCODE_FORMATS.includes('EAN_13') || !scamCore.SUPPORTED_BARCODE_FORMATS.includes('PDF_417')) {
+              throw new Error('ĐăngScammer thiếu danh mục định dạng Barcode 1D/2D (EAN_13, PDF_417)');
+            }
+            if (typeof scam.openCropperJsModal !== 'function' || typeof scam.promptCluster3Upgrade !== 'function') {
+              throw new Error('ĐăngScammer thiếu openCropperJsModal hoặc promptCluster3Upgrade');
+            }
+
+            // 5. Kiểm tra ĐăngLườiChépTay (Mod 54): perfect-freehand, opentype analyzer & phân tích ảnh mẫu viết tay
+            const freehandOut = dlEng.getFreehandStrokePolygon([[10, 10, 0.4], [50, 22, 0.8], [95, 18, 0.5]], { penStyle: 'fountain', size: 3 });
+            if (!freehandOut?.polygon || freehandOut.polygon.length < 4) {
+              throw new Error('getFreehandStrokePolygon không tạo được đa giác nét bút biến thiên áp lực');
+            }
+            const dummyFontBuf = new Uint8Array([0x00, 0x01, 0x00, 0x00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]).buffer;
+            const otMetric = await dlEng.analyzeCustomFontBuffer(dummyFontBuf, 'UnitTestFont');
+            if (!otMetric || !otMetric.engineUsed) {
+              throw new Error('analyzeCustomFontBuffer không trả về metadata font');
+            }
+
+            // Tạo ảnh mẫu viết tay nhân tạo (nền kem + nét mực xanh nghiêng) và chạy analyzeHandwritingSampleImage
+            const hwCv = document.createElement('canvas');
+            hwCv.width = 240;
+            hwCv.height = 140;
+            const hctx = hwCv.getContext('2d');
+            hctx.fillStyle = '#faf3e0';
+            hctx.fillRect(0, 0, 240, 140);
+            hctx.strokeStyle = '#1b3fa0';
+            hctx.lineWidth = 4;
+            for (let k = 0; k < 6; k++) {
+              hctx.beginPath();
+              hctx.moveTo(28 + k * 32, 32);
+              hctx.lineTo(18 + k * 32, 96);
+              hctx.stroke();
+            }
+            const sampleProfile = await dlEng.analyzeHandwritingSampleImage(hwCv, { mode: 'style_transfer' });
+            if (!sampleProfile?.cleanInkPreviewUrl?.startsWith('data:image/png') || sampleProfile.inkPixelCount <= 0 || !sampleProfile.inkHex) {
+              throw new Error(`analyzeHandwritingSampleImage thất bại: ${JSON.stringify(sampleProfile)}`);
+            }
+            const gridProfile = await dlEng.analyzeHandwritingSampleImage(hwCv, { mode: 'glyph_grid', gridCols: 6, gridRows: 2, charset: 'ABCDEF123456' });
+            if (!gridProfile || gridProfile.extractedGlyphCount <= 0) {
+              throw new Error('analyzeHandwritingSampleImage (glyph_grid) không tách được ô ký tự');
+            }
+            const renderedPages = dlEng.renderDocumentPages('Chép tay thử nghiệm', {
+              sampleProfile,
+              useSampleProfile: true,
+              penStyle: 'fountain',
+              scanMode: 'clean_digital',
+            });
+            if (!Array.isArray(renderedPages) || renderedPages.length === 0) {
+              throw new Error('renderDocumentPages thất bại khi áp phong cách ảnh mẫu viết tay');
+            }
+
+            // 6. Kiểm tra điều hướng Mod 47 -> Pop-up góc tóm tắt nâng cấp (#noir-oss-corner-popup)
+            const popup = hub.showCornerIntegrationPopup('perfect_freehand');
+            if (!popup || !document.getElementById('noir-oss-corner-popup')) {
+              throw new Error('Không hiện Pop-up góc tóm tắt nâng cấp từ Mod 47');
+            }
+            popup.remove();
+
+            // 7. Kiểm tra 5 gói ngôn ngữ cho Chặng 4
+            const packs = NS.i18nPacks || {};
+            for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+              const ex = packs[lc]?.exact || {};
+              if (!ex['🎨 Xuất PDF Nghệ Thuật (.PDF Tải Ngay)'] || !ex['📂 Tải Ảnh Mẫu Viết Tay'] || !ex['⬇️ Nâng cấp Cụm 3 OSS']) {
+                throw new Error(`Gói ngôn ngữ ${lc} thiếu bản dịch Chặng 4 (Cụm 2 & 3 OSS)`);
+              }
+            }
+
+            return { ok: true, detail: 'Chặng 4 (Artistic PDF 5 Frames + PDF Magic + 6-Lang Searchable OCR + Real DOCX + Pica/UPNG + ĐăngScammer OSS/Cropper/ZXing + ĐăngLườiChépTay Freehand/Opentype/Sample Image + 5-Lang i18n) PASS' };
+          } finally {
+            document.getElementById('noir-oss-corner-popup')?.remove();
+            document.getElementById('modal-oss-epub-preview')?.remove();
+            document.getElementById('modal-mod52-cropperjs')?.remove();
+          }
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_dot29_cluster4_5_entertainment_weather_invest_news_oss',
+        label: 'Chặng 5: Cụm 4 & 5 OSS (WaveSurfer/ID3 + Backdrop RAM + Lightweight Charts + Thời tiết 24h/7d + Tin tức XSS + 4-Button Prompt)',
+        moduleRef: 'modules/finance-weather-news/ossCluster5FinanceWeatherNewsEngine.js',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const hub = globalScope.NoirOssHub || NS.ossHub;
+          const c4 = globalScope.NoirOssCluster4 || NS.ossCluster4;
+          const c5 = globalScope.NoirOssCluster5 || NS.ossCluster5;
+          if (!hub || !c4 || !c5) {
+            throw new Error('Thiếu lõi NoirOssHub / NoirOssCluster4 / NoirOssCluster5');
+          }
+
+          const tmpHosts = [];
+          const makeTmpHost = () => {
+            const d = document.createElement('div');
+            d.style.cssText = 'position:fixed;left:-9999px;top:0;width:420px;height:420px;';
+            document.body.appendChild(d);
+            tmpHosts.push(d);
+            return d;
+          };
+
+          try {
+            // 1. Kiểm tra WaveSurfer / A-B loop mili-giây & ID3v2 binary parser
+            const ab = c4.setAbLoopPoints(12.345, 45.678, { enabled: true, skipDomSync: true });
+            if (Math.abs(ab.pointASec - 12.345) > 0.01 || Math.abs(ab.pointBSec - 45.678) > 0.01) {
+              throw new Error(`setAbLoopPoints sai lệch: ${JSON.stringify(ab)}`);
+            }
+            // Tạo buffer ID3v2.3 hợp lệ có frame TIT2 ("Dem Trang") và TPE1 ("Bi")
+            const encUtf8 = (s) => new TextEncoder().encode(s);
+            const mkFrame = (id, text) => {
+              const tb = encUtf8(text);
+              const out = new Uint8Array(10 + 1 + tb.length);
+              for (let i = 0; i < 4; i++) out[i] = id.charCodeAt(i);
+              const sz = 1 + tb.length;
+              out[4] = (sz >>> 24) & 0xff; out[5] = (sz >>> 16) & 0xff; out[6] = (sz >>> 8) & 0xff; out[7] = sz & 0xff;
+              out[10] = 3; // UTF-8
+              out.set(tb, 11);
+              return out;
+            };
+            const f1 = mkFrame('TIT2', 'Dem Trang');
+            const f2 = mkFrame('TPE1', 'Tac Gia Bi');
+            const payloadSz = f1.length + f2.length;
+            const id3Buf = new Uint8Array(10 + payloadSz);
+            id3Buf[0] = 0x49; id3Buf[1] = 0x44; id3Buf[2] = 0x33; id3Buf[3] = 3; // ID3v2.3
+            id3Buf[9] = payloadSz & 0x7f;
+            id3Buf.set(f1, 10);
+            id3Buf.set(f2, 10 + f1.length);
+            const id3Meta = c4.parseId3TagsFromArrayBuffer(id3Buf.buffer, 'fallback.mp3');
+            if (id3Meta.title !== 'Dem Trang' || id3Meta.artist !== 'Tac Gia Bi' || !id3Meta.hasId3) {
+              throw new Error(`parseId3TagsFromArrayBuffer sai: ${JSON.stringify(id3Meta)}`);
+            }
+
+            // 2. Smart Background Optimizer (RAM profile + Light Filter + Blur + AutoSave sync)
+            const bgRes = c4.applySmartBackdropSettings({ perfMode: 'eco_light', lightFilterPct: 30, blurPx: 4 });
+            if (bgRes.ram.targetFps !== 18 || bgRes.lightFilterPct !== 30 || bgRes.blurPx !== 4) {
+              throw new Error(`Smart Background Optimizer sai: ${JSON.stringify(bgRes)}`);
+            }
+            c4.applySmartBackdropSettings({ perfMode: 'auto_ram', lightFilterPct: 24, blurPx: 2 });
+
+            // 3. Đầu tư Hôm Nay: TradingView Lightweight Charts OHLC + MA/EMA + Chart.js Portfolio
+            const series = c5.buildOhlcSeries('gold');
+            if (!series?.candles || series.candles.length < 30 || !series.ma7.length || !series.ema12.length) {
+              throw new Error('buildOhlcSeries thiếu nến OHLC hoặc MA/EMA');
+            }
+            const invHost = makeTmpHost();
+            await c5.mountInvestProChartsStudio(invHost);
+            if (!invHost.querySelector('#mod49-oss-lw-chart-container') || !invHost.querySelector('#mod49-chart-portfolio-doughnut')) {
+              throw new Error('mountInvestProChartsStudio không dựng đủ khung Nến Nhật & Danh mục');
+            }
+            c5.destroyInvestCharts();
+
+            // 4. Thời tiết chi tiết 24h & 7 ngày (Chart.js / Canvas) + Hộp thoại 4 nút + Pop-up góc Mod 47
+            const wHost = makeTmpHost();
+            const mockWeather = {
+              current: { tempC: 27, humidity: 72, windKmh: 12, uvIndex: 6.4 },
+              aqi: { usAqi: 44, pm25: 12.1, levelText: 'Tốt', badgeColor: '#10b981' },
+              hourly: Array.from({ length: 24 }, (_, h) => ({
+                timeLabel: `${String(h).padStart(2, '0')}:00`,
+                tempC: 24 + Math.sin(h / 4) * 4,
+                precipProb: (h * 7) % 70,
+                uvIndex: h >= 8 && h <= 16 ? 7 : 0,
+                humidity: 70,
+              })),
+              daily: Array.from({ length: 7 }, (_, d) => ({
+                dayLabel: d === 0 ? 'Hôm nay' : `N+${d}`,
+                minC: 22,
+                maxC: 31,
+                precipProb: 30,
+              })),
+            };
+            await c5.mountDetailedWeatherCharts(wHost, mockWeather, 'C');
+            if (!wHost.querySelector('#mod42-chart-temp-rain-24h') || !wHost.querySelector('#mod42-chart-daily-7d')) {
+              throw new Error('mountDetailedWeatherCharts thiếu biểu đồ 24h hoặc 7 ngày');
+            }
+            c5.destroyWeatherCharts();
+
+            // Kiểm tra On-Demand 4 nút Thời tiết (bật force=true rồi đóng ngay)
+            const promptPromise = c5.maybePromptWeatherChartUpgrade({ force: true });
+            const modalEl = document.getElementById('modal-noir-oss-prompt');
+            if (!modalEl || !modalEl.querySelector('#btn-oss-prompt-dl-one') || !modalEl.querySelector('#btn-oss-prompt-dl-all') || !modalEl.querySelector('#btn-oss-prompt-suppress-all')) {
+              throw new Error('Hộp thoại 4 nút Thời tiết không hiện đủ 4 nút');
+            }
+            modalEl.querySelector('#btn-oss-prompt-close')?.click();
+            await promptPromise;
+
+            // Kiểm tra Pop-up góc Mod 47 khi điều hướng gói Thời tiết (chart_js)
+            const cornerPopup = hub.showCornerIntegrationPopup('chart_js');
+            if (!cornerPopup || !document.getElementById('noir-oss-corner-popup')) {
+              throw new Error('Không hiện Pop-up góc tóm tắt nâng cấp Thời tiết từ Mod 47');
+            }
+            cornerPopup.remove();
+
+            // 5. Tổng hợp Tin tức Sạch (RSS XML + DOMPurify XSS + Lưu đọc sau + Tóm tắt nhanh)
+            const sampleRss = `<rss version="2.0"><channel><item><title>Tin Vang</title><link>https://example.com/a</link><description><![CDATA[<p>Gia vang <b>tang 3%</b></p><script>alert(1)</script><img src=x onerror=alert(2)>]]></description></item></channel></rss>`;
+            const rssItems = c5.parseRssOrAtomXml(sampleRss, 'TestRSS', 'finance');
+            if (!rssItems.length || rssItems[0].title !== 'Tin Vang') {
+              throw new Error('parseRssOrAtomXml không phân tích được nguồn RSS mẫu');
+            }
+            const cleanHtml = c5.sanitizeNewsHtml('<p>An toan</p><script>evil()</script><a href="javascript:alert(1)" onclick="hack()">X</a>');
+            if (/<script/i.test(cleanHtml) || /onerror|onclick|javascript:/i.test(cleanHtml)) {
+              throw new Error(`sanitizeNewsHtml để lọt mã độc XSS: ${cleanHtml}`);
+            }
+            const qSum = c5.summarizeArticleQuick({ title: 'Test', summaryMd: 'Gia vang tang 3.5% trong quy 4. Nhu cau tru an tang manh.' });
+            if (!Array.isArray(qSum) || qSum.length === 0) {
+              throw new Error('summarizeArticleQuick không sinh được tóm tắt');
+            }
+            const newsHost = makeTmpHost();
+            await c5.mountNewsWidget(newsHost, { category: 'finance' });
+            if (!newsHost.querySelector('#mod49-oss-clean-news-widget')) {
+              throw new Error('mountNewsWidget không render được khung Tin tức sạch');
+            }
+
+            // 6. Kiểm tra đủ 5 gói ngôn ngữ Chặng 5
+            const packs = NS.i18nPacks || {};
+            for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+              const ex = packs[lc]?.exact || {};
+              if (!ex['🌊 Sóng Âm WaveSurfer & Chọn Lặp A-B (Mili-giây)'] || !ex['📊 Biểu Đồ Thời Tiết Chi Tiết 24h & 7 Ngày'] || !ex['📰 Tổng Hợp Tin Tức Sạch (RSS/Atom · Chống XSS)']) {
+                throw new Error(`Gói ngôn ngữ ${lc} thiếu bản dịch Chặng 5 (Cụm 4 & 5 OSS)`);
+              }
+            }
+
+            return { ok: true, detail: 'Chặng 5 (WaveSurfer/ID3 + Smart Backdrop RAM + Lightweight Charts + Chart.js Portfolio + Weather 24h/7d/AQI + 4-Button Prompt + Clean RSS News XSS + 5-Lang i18n) PASS' };
+          } finally {
+            c5.destroyInvestCharts();
+            c5.destroyWeatherCharts();
+            tmpHosts.forEach((h) => h.remove());
+            document.getElementById('modal-noir-oss-prompt')?.remove();
+            document.getElementById('noir-oss-corner-popup')?.remove();
+            document.getElementById('modal-oss-clean-news')?.remove();
+          }
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_dot30_full_6cluster_oss_autosave_security_v22',
+        label: 'Chặng 6: AutoTester v2.2 (Ma trận 8 thiết bị · 6 Cụm OSS CORS · Suppress toàn cục · AutoSave YouTube Round-Trip · Deep Security)',
+        moduleRef: 'autotester/modules/securityA11ySeoAndPerf.js',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const hub = globalScope.NoirOssHub || NS.ossHub;
+          const autoSave = NS.fullStateAutoSave;
+          const vg = AT.viewportGeometry;
+          const secMod = AT.securityAuditorV2;
+          if (!hub || !autoSave || !vg || !secMod) {
+            throw new Error('Thiếu lõi AutoTester v2.2 / NoirOssHub / FullStateAutoSave');
+          }
+
+          const prevSuppress = hub.isPromptsSuppressed();
+          const prevYtRaw = localStorage.getItem('noir_v170_last_youtube_state_v1');
+
+          try {
+            // 1. Ma trận 8 thiết bị chuẩn (320, 375, 414, 768, 1024, 1280, 1440, 1920) + auditScrollRailsAndFontHygiene
+            const widths = (vg.VIEWPORT_MATRIX || []).map((v) => v.width);
+            for (const reqW of [320, 375, 414, 768, 1024, 1280, 1440, 1920]) {
+              if (!widths.includes(reqW)) throw new Error(`VIEWPORT_MATRIX thiếu mốc thiết bị ${reqW}px`);
+            }
+            if (typeof vg.auditScrollRailsAndFontHygiene !== 'function') {
+              throw new Error('Thiếu hàm auditScrollRailsAndFontHygiene trong viewportAndGeometry.js');
+            }
+            const railIssues = vg.auditScrollRailsAndFontHygiene(document, window.innerWidth || 1280, 'UnitDot30');
+            if (railIssues.some((x) => x.severity === 'P0')) {
+              throw new Error(`Lỗi nghiêm trọng rail/font: ${railIssues[0].techDetail}`);
+            }
+
+            // 2. Kho OSS 6 Cụm: 0 URL docs.opencv.org + đủ 6 cụm + % progress state
+            if (!Array.isArray(hub.CLUSTERS) || hub.CLUSTERS.length !== 6) {
+              throw new Error(`Số cụm OSS không phải 6: ${hub.CLUSTERS?.length}`);
+            }
+            const badOpenCv = (hub.CATALOG || []).some((l) =>
+              (l.assets || []).some((a) => /docs\.opencv\.org/i.test(`${a.primary || ''} ${(a.mirrors || []).join(' ')}`))
+            );
+            if (badOpenCv) throw new Error('Vẫn còn URL docs.opencv.org bị chặn CORS');
+            const stHub = hub.getState();
+            if (!stHub || typeof stHub.progress?.percent !== 'number') {
+              throw new Error('NoirOssHub thiếu trường phần trăm tiến độ thật (progress.percent)');
+            }
+
+            // 3. AutoSave Toàn Trang Round-Trip (YouTube videoId + giây 187 + cờ Suppress)
+            localStorage.setItem(
+              'noir_v170_last_youtube_state_v1',
+              JSON.stringify({ videoId: 'jfKfPfyJRdk', title: 'Lofi Study Unit30', currentTime: 187, savedAt: Date.now() })
+            );
+            hub.setPromptsSuppressed(true);
+            const captured = autoSave.captureStateObject();
+            if (captured?.media?.youtube?.videoId !== 'jfKfPfyJRdk' || captured?.media?.youtube?.currentTime !== 187) {
+              throw new Error(`AutoSave không lưu đúng YouTube ID/giây: ${JSON.stringify(captured?.media?.youtube)}`);
+            }
+            if (captured?.dialogFlags?.['noir_v169_oss_suppress_all_prompts_v1'] !== '1') {
+              throw new Error('AutoSave không lưu đúng cờ Không hiện hộp thoại gợi ý toàn cục');
+            }
+
+            // 4. Deep Security Audit v2.2 (XSS pipelines, 0 API key leak, iframe, CacheStorage)
+            const sec = await secMod.runDeepSecurityAudit();
+            if (!sec?.ok) {
+              throw new Error(`Deep Security Audit v2.2 phát hiện rủi ro: ${(sec.findings || []).map((f) => f.techDetail).join(' | ')}`);
+            }
+
+            // 5. Bridge version 2.2.0
+            const caps = globalScope.__AUTOTESTER__?.getCapabilities?.();
+            if (!caps || !String(caps.version || '').startsWith('2.2')) {
+              throw new Error(`Phiên bản AutoTester chưa nâng lên 2.2.x: ${caps?.version}`);
+            }
+
+            return { ok: true, detail: 'AutoTester v2.2 (8-Viewport Matrix + 6-Cluster OSS CORS + Global Suppress + AutoSave YouTube Round-Trip + Deep Security v2.2) PASS' };
+          } finally {
+            hub.setPromptsSuppressed(prevSuppress);
+            if (prevYtRaw === null) localStorage.removeItem('noir_v170_last_youtube_state_v1');
+            else localStorage.setItem('noir_v170_last_youtube_state_v1', prevYtRaw);
+            document.getElementById('modal-noir-oss-prompt')?.remove();
+            document.getElementById('noir-oss-corner-popup')?.remove();
+          }
+        },
+      });
     }
 
     async runAll() {

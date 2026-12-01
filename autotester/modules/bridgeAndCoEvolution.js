@@ -22,8 +22,8 @@
   // 1. INTERNAL CAPABILITIES MANIFEST (Bucket 1 & Bucket 2 Autonomous Coverage)
   // --------------------------------------------------------------------------
   const CAPABILITIES_MANIFEST = Object.freeze({
-    version: '2.0.0',
-    architecture: 'Micro-kernel + 3-Bucket Hybrid Co-Evolution',
+    version: '2.2.0',
+    architecture: 'Micro-kernel + 3-Bucket Hybrid Co-Evolution (v2.2 Full 6-Cluster OSS & Security)',
     bucket1AutonomousPillars: [
       'smart_auto_wait_5_checks',
       'dom_network_animation_settle',
@@ -36,16 +36,18 @@
       'spa_history_and_async_race',
       'multi_viewport_8_breakpoints_320_to_1920',
       'modal_toolbar_clipped_close_button_audit',
+      'scroll_rail_bloat_and_font_policy_audit',
       'sweep_and_prune_aabb_collision',
       'five_point_hit_testing',
       'text_clipping_wrapping_media_font_audit',
       'text_zoom_200_resilience',
       'client_side_yiq_visual_regression',
-      'deep_security_xss_secret_postmessage_proto_sri_csp',
+      'deep_security_xss_pipelines_secret_autosave_iframe_cachestorage_sri_csp',
+      'oss_6clusters_on_demand_4button_and_full_autosave_roundtrip',
       'cwv_lcp_cls_inp_longtask_fps_cyclic_leak_profiler',
       'five_edge_state_resilience_probes',
       'alpha_compositing_wcag_contrast_and_a11y',
-      'i18n_mojibake_pseudoloc_35pct_and_seo_pwa',
+      'i18n_5lang_parity_mojibake_pseudoloc_35pct_and_seo_pwa',
     ],
     bucket2LogicLayer: [
       'declarative_html_contract_data_at',
@@ -450,7 +452,7 @@
   // 6. SINGLE-CALL PULL-BASED BRIDGE: window.__AUTOTESTER__ (Spec §10.2)
   // --------------------------------------------------------------------------
   const bridgeApi = {
-    version: '2.0.0',
+    version: '2.2.0',
 
     getCapabilities() {
       return {

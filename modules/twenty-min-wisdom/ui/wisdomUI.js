@@ -879,6 +879,7 @@
             <button type="button" data-wis20-tab="raw" class="wis20-subtab ${state.activeTab === 'raw' ? 'is-active' : ''}">📰 Thông tin thô (8 trụ cột)</button>
             <button type="button" data-wis20-tab="briefing" class="wis20-subtab ${state.activeTab === 'briefing' ? 'is-active' : ''}">🧠 Bản tin 30 phút (Gemini)${state.geminiParsed ? ' ✅' : ''}</button>
             <button type="button" data-wis20-tab="visuals" class="wis20-subtab ${state.activeTab === 'visuals' ? 'is-active' : ''}">📊 Biểu đồ, Sơ đồ &amp; Hình ảnh</button>
+            <button type="button" data-wis20-tab="clean_news" class="wis20-subtab ${state.activeTab === 'clean_news' ? 'is-active' : ''}">🗞️ Tin tức sạch (RSS)</button>
           </div>
           ${!state.geminiParsed ? `
             <button type="button" id="wis20-btn-top-sync-gemini" class="wis20-btn wis20-btn-gemini text-[11px] py-1.5">
@@ -891,6 +892,7 @@
           ${state.activeTab === 'raw' ? renderRawTabHtml() : ''}
           ${state.activeTab === 'briefing' ? renderBriefingTabHtml() : ''}
           ${state.activeTab === 'visuals' ? W20.charts.renderAllChartsHtml(syncData, state.scanResult) : ''}
+          ${state.activeTab === 'clean_news' ? '<div id="wis20-oss-clean-news-mount"></div>' : ''}
         </div>
 
         <div class="mt-3 p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200 text-xs font-bold flex items-center gap-2">
@@ -1274,6 +1276,9 @@
           <button type="button" id="w20-rtheme-toggle" class="px-2.5 py-1 rounded-lg font-extrabold cursor-pointer border border-zinc-400/50 ${p.paperTheme === 'dark' ? 'bg-slate-900 text-amber-300' : 'bg-white text-slate-900'}">
             ${p.paperTheme === 'dark' ? '🌙 Nền báo cáo: Tối' : '☀️ Nền báo cáo: Sáng'}
           </button>
+          <button type="button" id="w20-btn-open-clean-news" class="px-2.5 py-1 rounded-lg font-bold cursor-pointer bg-sky-600 hover:bg-sky-500 text-white">
+            🗞️ Tin tức sạch (RSS)
+          </button>
         </div>
       </div>
     `;
@@ -1325,6 +1330,9 @@
       saveReaderPrefs(p);
       render();
     });
+    host.querySelector('#w20-btn-open-clean-news')?.addEventListener('click', () => {
+      NS.ossCluster5?.openNewsModal?.('tech');
+    });
   }
 
   function render() {
@@ -1343,6 +1351,12 @@
     bindEvents();
     bindReaderControlEvents(state.hostEl);
     applyReaderStyles(state.hostEl);
+    if (state.phase === 'dashboard' && state.activeTab === 'clean_news') {
+      const newsHost = state.hostEl.querySelector('#wis20-oss-clean-news-mount');
+      if (newsHost && NS.ossCluster5?.mountNewsWidget) {
+        NS.ossCluster5.mountNewsWidget(newsHost, { category: 'tech' });
+      }
+    }
     NS.i18n?.translateElement?.(state.hostEl);
   }
 

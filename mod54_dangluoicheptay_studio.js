@@ -48,7 +48,98 @@
       this.layoutPref = 'auto'; // 'auto' | 'mobile' | 'pc'
       this.renderDebounce = null;
       this.objectUrls = [];
+      this.sampleMode = 'style_transfer'; // 'style_transfer' | 'glyph_grid' | 'signature_stamp'
+      this._busyAbortCtrl = null;
       this._initialized = false;
+    }
+
+    promptHandwritingOssUpgrade(featureName, libIds, onInstalled) {
+      const hub = global.NoirOssHub || NS.ossHub;
+      if (!hub?.promptFeatureUpgrade) return Promise.resolve({ status: 'no_hub' });
+      return hub.promptFeatureUpgrade({
+        featureId: `mod54_${(libIds || []).join('_')}`,
+        featureName: featureName || 'ĐăngLườiChépTay — Giả Font & Phân Tích Nét Viết Tay',
+        libIds: Array.isArray(libIds) && libIds.length ? libIds : ['perfect_freehand', 'opentype_js', 'opencv_js'],
+        headline: `✍️ Nâng cấp ĐăngLườiChépTay với perfect-freehand, opentype.js & OpenCV?`,
+        benefit: 'Tải miễn phí trọn đời perfect-freehand (mô phỏng áp lực bút bi/bút máy/gel tự nhiên), opentype.js (phân tích vector glyph & kerning font .TTF/.OTF) và OpenCV.js (tách nền ảnh mẫu chữ viết tay siêu sạch).',
+        onInstalled: async (res) => {
+          await this.eng?.ensureFreehandLoaded?.().catch(() => {});
+          await this.eng?.ensureOpentypeLoaded?.().catch(() => {});
+          if (typeof onInstalled === 'function') await onInstalled(res);
+        },
+      });
+    }
+
+    setBusyState(visible, msg = '') {
+      const bar = document.getElementById('m54-busy-bar');
+      const txt = document.getElementById('m54-busy-msg');
+      if (!bar) return;
+      if (visible) {
+        bar.classList.remove('hidden');
+        if (txt) txt.textContent = msg || '⏳ Đang xử lý ảnh mẫu chữ viết tay...';
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    async handleSampleImageUpload(fileOrInput, modeOverride = null) {
+      if (!fileOrInput || !this.eng?.analyzeHandwritingSampleImage) return null;
+      const cfg = this.ensureCfg();
+      const useMode = modeOverride || this.sampleMode || 'style_transfer';
+      try { this._busyAbortCtrl?.abort(); } catch (_eA) {}
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      this._busyAbortCtrl = ctrl;
+      this.setBusyState(true, '⏳ Đang tách nền giấy & phân tích nét chữ viết tay mẫu...');
+
+      try {
+        const profile = await this.eng.analyzeHandwritingSampleImage(fileOrInput, {
+          mode: useMode,
+          signal: ctrl?.signal,
+        });
+        if (ctrl?.signal?.aborted) return null;
+
+        cfg.sampleProfile = profile;
+        cfg.useSampleProfile = true;
+        if (useMode === 'signature_stamp' && profile.signatureStampDataUrl) {
+          cfg.applySignatureStamp = true;
+          const sigImg = new Image();
+          sigImg.onload = () => {
+            cfg._cachedSigImg = sigImg;
+            this.refreshPreviewNow();
+          };
+          sigImg.src = profile.signatureStampDataUrl;
+        } else {
+          // Tự động áp màu mực, độ dày nét, kiểu bút & cỡ dòng từ ảnh mẫu viết tay
+          if (profile.inkHex) cfg.inkColor = profile.inkHex;
+          if (profile.strokeThickness) cfg.penThickness = Math.max(0.7, Math.min(2.0, profile.strokeThickness));
+          if (profile.recommendedPenStyle) cfg.penStyle = profile.recommendedPenStyle;
+          if (profile.recommendedFontFamily && !String(cfg.fontFamily || '').startsWith('DangLuoiCustom_')) {
+            cfg.fontFamily = profile.recommendedFontFamily;
+          }
+          if (profile.recommendedLineSpacing) cfg.lineSpacing = profile.recommendedLineSpacing;
+        }
+        this.renderWorkspace();
+        this.toast(
+          useMode === 'glyph_grid'
+            ? `✅ Đã tách ${profile.extractedGlyphCount} ký tự chữ viết tay thật từ ảnh mẫu (${profile.segmentationEngine})!`
+            : useMode === 'signature_stamp'
+              ? '✅ Đã tách nền chữ ký/ký hiệu riêng & gắn sẵn vào cuối trang!'
+              : `✅ Đã học phong cách nét chữ mẫu (Nghiêng ${profile.slantDeg}° · Nét ${profile.strokeThickness}x · Mực ${profile.inkHex})!`,
+          'success',
+          4200
+        );
+        return profile;
+      } catch (err) {
+        if (err?.message === 'USER_CANCELLED' || ctrl?.signal?.aborted) {
+          this.toast('🛑 Đã hủy phân tích ảnh mẫu.', 'info', 2200);
+          return null;
+        }
+        this.toast(`❌ Lỗi phân tích ảnh mẫu: ${err?.message || err}`, 'error', 3800);
+        return null;
+      } finally {
+        this._busyAbortCtrl = null;
+        this.setBusyState(false);
+      }
     }
 
     isMobileFluidLayout() {
@@ -90,6 +181,8 @@
     async openStudio() {
       this.ensureCfg();
       this.eng?.ensureBuiltinHandwritingFontsLoaded?.();
+      this.eng?.ensureFreehandLoaded?.().catch(() => {});
+      this.eng?.ensureOpentypeLoaded?.().catch(() => {});
       if (this.eng?.customFontVault) {
         this.customFonts = await this.eng.customFontVault.listFonts().catch(() => []);
       }
@@ -296,37 +389,111 @@
         </div>
       `;
 
-      // CỤM 2: Font Chữ Viết Tay & Nạp Font Của Riêng Bạn (.TTF / .OTF / .WOFF2)
+      // CỤM 2: Font Chữ Viết Tay, Nạp Font Riêng (.TTF/.OTF) & Tải Ảnh Mẫu Chữ Viết Tay (PNG/JPG/WEBP/PDF)
       const allFonts = [
         ...this.customFonts.map((f) => ({ family: f.family, label: f.label, customId: f.id })),
         ...this.eng.BUILTIN_FONTS.map((f) => ({ family: f.family, label: f.label, customId: null })),
       ];
+      const ossSt = this.eng.getHandwritingOssStatus?.() || {};
+      const pfOk = Boolean(ossSt.perfect_freehand?.installed || ossSt.perfect_freehand?.loaded);
+      const otOk = Boolean(ossSt.opentype_js?.installed || ossSt.opentype_js?.loaded);
+      const cvOk = Boolean(ossSt.opencv_js?.installed || ossSt.opencv_js?.loaded);
+      const sp = cfg.sampleProfile || null;
+
       const c2Html = `
-        <div class="space-y-2.5">
-          <label class="block space-y-1">
-            <span class="font-bold text-amber-200">Chọn mẫu chữ viết tay (7 font tiếng Việt sẵn có + Font của riêng bạn):</span>
-            <select id="sel-m54-font" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
-              ${allFonts.map((f) => `<option value="${escHtml(f.family)}" ${cfg.fontFamily === f.family ? 'selected' : ''}>${escHtml(f.label)}</option>`).join('')}
-            </select>
-          </label>
+        <div class="space-y-3">
+          <!-- Trạng thái động cơ Cụm 3 OSS cho ĐăngLườiChépTay -->
+          <div class="p-2.5 rounded-xl border border-teal-500/40 bg-teal-950/20 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="font-bold text-teal-200">🧩 Động cơ OSS:</span>
+              <span class="px-2 py-0.5 rounded-full border ${pfOk ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-400'} font-bold">${pfOk ? '✅' : '○'} perfect-freehand</span>
+              <span class="px-2 py-0.5 rounded-full border ${otOk ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-400'} font-bold">${otOk ? '✅' : '○'} opentype.js</span>
+              <span class="px-2 py-0.5 rounded-full border ${cvOk ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-400'} font-bold">${cvOk ? '✅' : '○'} OpenCV.js</span>
+            </div>
+            <button type="button" id="btn-m54-upgrade-oss" data-at-id="mod54-upgrade-oss" class="px-2.5 py-1 min-h-[30px] rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold cursor-pointer">⬇️ Nâng cấp OSS</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="block space-y-1">
+              <span class="font-bold text-amber-200">Chọn mẫu chữ viết tay (7 font tiếng Việt + Font riêng):</span>
+              <select id="sel-m54-font" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
+                ${allFonts.map((f) => `<option value="${escHtml(f.family)}" ${cfg.fontFamily === f.family ? 'selected' : ''}>${escHtml(f.label)}</option>`).join('')}
+              </select>
+            </label>
+            <label class="block space-y-1">
+              <span class="font-bold text-cyan-200">Kiểu ngòi bút (perfect-freehand áp lực):</span>
+              <select id="sel-m54-penstyle" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-cyan-100">
+                ${(this.eng.PEN_STYLES || []).map((ps) => `<option value="${escHtml(ps.id)}" ${(cfg.penStyle || 'ballpoint') === ps.id ? 'selected' : ''}>${escHtml(ps.label)}</option>`).join('')}
+              </select>
+            </label>
+          </div>
+
+          <!-- TÍNH NĂNG MỚI: TẢI ẢNH / PDF MẪU CHỮ VIẾT TAY CỦA CHÍNH BẠN -->
+          <div id="m54-sample-image-card" class="p-3 rounded-xl border border-cyan-500/50 bg-cyan-950/20 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-cyan-200">🖼️ Tải Tệp Ảnh / PDF Mẫu Chữ Viết Tay Của Bạn (PNG · JPG · WEBP · PDF):</span>
+              <label data-at-id="mod54-upload-sample-image" class="px-3 py-1.5 min-h-[34px] inline-flex items-center rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer shadow">
+                📂 Tải Ảnh Mẫu Viết Tay
+                <input id="inp-m54-sample-img" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,image/*" class="hidden" />
+              </label>
+            </div>
+            <label class="block space-y-1">
+              <span class="text-[11px] text-zinc-300 font-bold">Chế độ học nét từ ảnh mẫu:</span>
+              <select id="sel-m54-sample-mode" class="w-full px-2.5 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-[11.5px] font-bold text-zinc-100">
+                <option value="style_transfer" ${this.sampleMode === 'style_transfer' ? 'selected' : ''}>✨ Phân tích phong cách trang vở (Độ nghiêng · Độ dày nét · Màu mực · Cỡ dòng)</option>
+                <option value="glyph_grid" ${this.sampleMode === 'glyph_grid' ? 'selected' : ''}>🔤 Cắt bảng chữ cái mẫu (A–Z / 0–9) ghép từng ký tự viết tay thật</option>
+                <option value="signature_stamp" ${this.sampleMode === 'signature_stamp' ? 'selected' : ''}>✒️ Tách nền chữ ký / ký hiệu riêng dán cuối trang</option>
+              </select>
+            </label>
+            <div id="m54-busy-bar" class="hidden p-2 rounded-xl bg-zinc-950 border border-amber-400/50 flex items-center justify-between gap-2">
+              <span id="m54-busy-msg" class="text-[11px] font-bold text-amber-200 truncate">⏳ Đang phân tích ảnh mẫu...</span>
+              <button type="button" id="btn-m54-cancel-busy" class="px-2.5 py-1 min-h-[30px] rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold cursor-pointer shrink-0">✕ Hủy</button>
+            </div>
+            ${sp ? `
+              <div class="p-2.5 rounded-xl bg-zinc-950/90 border border-emerald-500/45 space-y-2">
+                <div class="flex items-start gap-2.5">
+                  <img src="${sp.cleanInkPreviewUrl}" alt="Nét chữ mẫu tách nền" class="w-16 h-16 rounded-lg bg-white object-contain border border-zinc-700 shrink-0 p-1" />
+                  <div class="min-w-0 flex-1 space-y-1 text-[11px]">
+                    <div class="font-bold text-emerald-300">✅ Đã phân tích mẫu viết tay (${escHtml(sp.segmentationEngine)})</div>
+                    <div class="flex flex-wrap gap-1.5 text-zinc-200">
+                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${escHtml(sp.inkHex)}"></span>Mực ${escHtml(sp.inkHex)}</span>
+                      <span class="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700">Nghiêng ${sp.slantDeg}°</span>
+                      <span class="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700">Nét ${sp.strokeThickness}x</span>
+                      ${sp.extractedGlyphCount ? `<span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/40 text-emerald-200 font-bold">${sp.extractedGlyphCount} ô ký tự thật</span>` : ''}
+                    </div>
+                  </div>
+                  <button type="button" id="btn-m54-clear-sample" class="px-2 py-1 rounded-lg bg-rose-950 hover:bg-rose-600 text-rose-200 hover:text-white text-[11px] font-bold cursor-pointer shrink-0">✕ Xóa</button>
+                </div>
+                <div class="flex flex-wrap gap-3 text-[11px]">
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chk-m54-use-sample" type="checkbox" ${cfg.useSampleProfile !== false ? 'checked' : ''} class="accent-cyan-400" /><span>Áp dụng phong cách nét chữ mẫu lên toàn bài</span></label>
+                  ${sp.signatureStampDataUrl ? `<label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chk-m54-sig-stamp" type="checkbox" ${cfg.applySignatureStamp ? 'checked' : ''} class="accent-amber-400" /><span>Gắn chữ ký tách nền vào cuối trang</span></label>` : ''}
+                </div>
+              </div>
+            ` : '<div class="text-[11px] text-zinc-400">Chụp 1 trang vở bạn tự viết tay (hoặc bảng mẫu A–Z / chữ ký) → Hệ thống tự tách sạch nền giấy, đo góc nghiêng, độ đậm nét &amp; tông mực để giả lập giống nét chữ của bạn!</div>'}
+          </div>
+
           <div class="p-2.5 rounded-xl border border-emerald-500/45 bg-emerald-950/25 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="font-bold text-emerald-200">🖋️ Dùng Font chữ viết tay do chính bạn tạo (.TTF / .OTF / .WOFF2):</span>
+              <span class="font-bold text-emerald-200">🖋️ Dùng Font chữ viết tay do chính bạn tạo (.TTF / .OTF / .WOFF2 · opentype.js):</span>
               <label class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">
                 + Nạp Font Riêng
                 <input id="inp-m54-custom-font" type="file" accept=".ttf,.otf,.woff,.woff2" class="hidden" />
               </label>
             </div>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-[11px] text-emerald-100">
+              <input id="chk-m54-ot-jitter" type="checkbox" ${cfg.useOpentypeVectorJitter !== false ? 'checked' : ''} class="accent-emerald-400" />
+              <span>Bật biến thiên vector glyph &amp; kerning tự nhiên (opentype.js) cho font .TTF/.OTF</span>
+            </label>
             ${this.customFonts.length ? `
               <div class="flex flex-wrap gap-1.5">
                 ${this.customFonts.map((cf) => `
                   <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-900 border border-emerald-400/50 text-[11px] text-emerald-200">
-                    <span>${escHtml(cf.label)}</span>
+                    <span>${escHtml(cf.label)}${cf.fontMetrics?.glyphCount ? ` · ${cf.fontMetrics.glyphCount} glyphs` : ''}</span>
                     <button type="button" data-m54-del-font="${escHtml(cf.id)}" class="text-rose-400 hover:text-rose-200 font-bold cursor-pointer">✕</button>
                   </span>
                 `).join('')}
               </div>
-            ` : '<div class="text-[11px] text-zinc-400">Font riêng sau khi nạp sẽ được lưu vĩnh viễn trong trình duyệt (IndexedDB) để dùng lại mọi lúc!</div>'}
+            ` : '<div class="text-[11px] text-zinc-400">Font riêng sau khi nạp sẽ được phân tích bằng opentype.js &amp; lưu vĩnh viễn trong trình duyệt (IndexedDB)!</div>'}
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <label class="space-y-1 block"><div class="flex justify-between"><span>Cỡ chữ:</span><span class="font-bold text-amber-300">${cfg.fontSize}px</span></div><input id="rng-m54-fsize" type="range" min="18" max="48" value="${cfg.fontSize}" class="w-full accent-amber-400" /></label>
@@ -561,8 +728,39 @@
         }
       });
 
-      // Cụm 2: Font & Font riêng
+      // Cụm 2: Font, Pen Style (perfect-freehand), Ảnh mẫu chữ viết tay & Font riêng (opentype.js)
+      body.querySelector('#btn-m54-upgrade-oss')?.addEventListener('click', () => {
+        this.promptHandwritingOssUpgrade('perfect-freehand, opentype.js & OpenCV.js', ['perfect_freehand', 'opentype_js', 'opencv_js'], () => this.renderWorkspace());
+      });
       body.querySelector('#sel-m54-font')?.addEventListener('change', (ev) => { cfg.fontFamily = ev.target.value; this.refreshPreviewNow(); });
+      body.querySelector('#sel-m54-penstyle')?.addEventListener('change', (ev) => { cfg.penStyle = ev.target.value || 'ballpoint'; this.refreshPreviewNow(); });
+      body.querySelector('#sel-m54-sample-mode')?.addEventListener('change', (ev) => { this.sampleMode = ev.target.value || 'style_transfer'; });
+      body.querySelector('#inp-m54-sample-img')?.addEventListener('change', async (ev) => {
+        const f = ev.target.files?.[0];
+        if (!f) return;
+        await this.handleSampleImageUpload(f, this.sampleMode);
+      });
+      body.querySelector('#btn-m54-cancel-busy')?.addEventListener('click', () => {
+        try { this._busyAbortCtrl?.abort(); } catch (_eC) {}
+      });
+      body.querySelector('#btn-m54-clear-sample')?.addEventListener('click', () => {
+        cfg.sampleProfile = null;
+        cfg.applySignatureStamp = false;
+        cfg._cachedSigImg = null;
+        this.renderWorkspace();
+      });
+      body.querySelector('#chk-m54-use-sample')?.addEventListener('change', (ev) => {
+        cfg.useSampleProfile = Boolean(ev.target.checked);
+        this.refreshPreviewNow();
+      });
+      body.querySelector('#chk-m54-sig-stamp')?.addEventListener('change', (ev) => {
+        cfg.applySignatureStamp = Boolean(ev.target.checked);
+        this.refreshPreviewNow();
+      });
+      body.querySelector('#chk-m54-ot-jitter')?.addEventListener('change', (ev) => {
+        cfg.useOpentypeVectorJitter = Boolean(ev.target.checked);
+        this.refreshPreviewNow();
+      });
       body.querySelector('#inp-m54-custom-font')?.addEventListener('change', async (ev) => {
         const f = ev.target.files?.[0];
         if (!f) return;

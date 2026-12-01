@@ -1220,6 +1220,16 @@
             `).join('')}
           </div>
 
+          <label class="block space-y-1"><span class="font-bold text-cyan-300">🖼️ Khung Theme PDF Magic Có Sẵn (Cụm 2 OSS):</span>
+            <select id="opt-pro-magic-frame" class="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-cyan-500/45 font-bold text-cyan-100">
+              <option value="">✨ Mặc định theo Theme Màu (Không khung viền bổ sung)</option>
+              <option value="scientific_report">🔬 Báo Cáo Khoa Học (Khung lề &amp; Dải đầu trang học thuật)</option>
+              <option value="academic_journal">🎓 Tạp Chí Học Thuật (Khung viền đôi cổ điển)</option>
+              <option value="creative_notebook">🎨 Sổ Tay Sáng Tạo (Khung điểm nhấn ấm áp)</option>
+              <option value="business_dossier">💼 Hồ Sơ Công Việc (Khung doanh nghiệp sắc nét)</option>
+            </select>
+          </label>
+
           <label class="flex items-start gap-2 p-2 rounded-xl border border-teal-500/40 bg-teal-950/30 cursor-pointer select-none">
             <input id="opt-pro-theme10-dang-layout" type="checkbox" checked class="mt-0.5 accent-teal-400 rounded cursor-pointer" />
             <span class="font-bold text-teal-100 leading-snug">📑 Tự dựng Mục lục Báo cáo + Danh mục Bảng &amp; Hình + Dải màu 3 tầng (Chuẩn PDF Mẫu)</span>
@@ -1780,6 +1790,7 @@ Chương 3: Tổng kết | 12</textarea>
   function readProOptions() {
     return {
       theme10Id: document.getElementById('opt-pro-theme10-id')?.value || 'dang_signature',
+      magicFrameId: document.getElementById('opt-pro-magic-frame')?.value || '',
       theme10OutFmt: document.getElementById('opt-pro-theme10-fmt')?.value || 'pdf',
       theme10Font: document.getElementById('opt-pro-theme10-font')?.value || 'sans',
       theme10DangLayout: document.getElementById('opt-pro-theme10-dang-layout') ? Boolean(document.getElementById('opt-pro-theme10-dang-layout').checked) : true,
@@ -3249,10 +3260,28 @@ Chương 3: Tổng kết | 12</textarea>
         const cv = finalCanvases[i];
         attachPdfPageLinks(outPdf, PDFLibPkg, addedPages[i], cv.__pdfGotoLinks, cv.__pdfUriLinks, cv.__pageW || W, cv.__pageH || H);
       }
-      const pdfBytes = await outPdf.save();
+      let finalPdfBytes = await outPdf.save();
+      const c2Pdf = global.NoirOssCluster2Pdf || NS.ossCluster2Pdf;
+      if (pro.magicFrameId && c2Pdf?.applyMagicFrameToPdfBlob) {
+        try {
+          prog(95, '🖼️ Đang áp Khung Theme PDF Magic lên toàn bộ trang...');
+          const framed = await c2Pdf.applyMagicFrameToPdfBlob(finalPdfBytes, pro.magicFrameId, {
+            title: docTitle,
+            signal: ctrl?._jobAbortCtrl?.signal,
+          });
+          if (framed?.blob) {
+            outputs.push({
+              name: `${safeBase}_${theme.id}_${pro.magicFrameId}.pdf`,
+              blob: framed.blob,
+              preFlightReport,
+            });
+            return outputs;
+          }
+        } catch (_eMf) {}
+      }
       outputs.push({
         name: `${safeBase}_${theme.id}.pdf`,
-        blob: new Blob([pdfBytes], { type: 'application/pdf' }),
+        blob: new Blob([finalPdfBytes], { type: 'application/pdf' }),
         preFlightReport,
       });
       return outputs;
