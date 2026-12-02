@@ -92,8 +92,8 @@
         const text = lbl || u;
         return `<a href="${u}" target="_blank" rel="noopener noreferrer" class="text-sky-600 dark:text-sky-400 underline font-bold">${text} ↗</a>`;
       })
-      .replace(/\*\*\*(.+?)\*\*\*/g, '<strong style="font-weight:800;"><em>$1</em></strong>')
-      .replace(/\*\*(.+?)\*\*/g, '<strong style="font-weight:800;">$1</strong>')
+      .replace(/\*\*\*(.+?)\*\*\*/g, '<strong style="font-weight:700;"><em>$1</em></strong>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong style="font-weight:700;">$1</strong>')
       .replace(/\*([^*\n]+?)\*/g, '<em style="opacity:0.86;">$1</em>')
       .replace(/`([^`]+)`/g, '<code style="padding:1px 6px;border-radius:5px;background:rgba(148,163,184,0.22);font-size:0.9em;">$1</code>')
       .replace(/\*/g, '');
@@ -807,10 +807,10 @@
         <div class="exec-report-paper">
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-bottom:12px;margin-bottom:14px;border-bottom:2px solid #0f2942;">
             <div>
-              <div style="font-size:11px;font-weight:900;letter-spacing:0.06em;color:#0d9488;text-transform:uppercase;">BÁO CÁO TRI THỨC CHÍNH THỐNG · 30 PHÚT THÔNG THÁI MỖI NGÀY</div>
-              <div style="font-size:18px;font-weight:900;color:#0f2942;margin-top:2px;">${esc(sync.headline || `Bản tin 8 Trụ cột — ${state.scanResult?.dateLabel || ''}`)}</div>
+              <div style="font-size:11px;font-weight:700;letter-spacing:0.06em;color:#0d9488;text-transform:uppercase;">BÁO CÁO TRI THỨC CHÍNH THỐNG · 30 PHÚT THÔNG THÁI MỖI NGÀY</div>
+              <div style="font-size:18px;font-weight:700;color:#0f2942;margin-top:2px;">${esc(sync.headline || `Bản tin 8 Trụ cột — ${state.scanResult?.dateLabel || ''}`)}</div>
             </div>
-            <span style="padding:4px 10px;border-radius:999px;background:#0f2942;color:#ffffff;font-size:11px;font-weight:800;">📅 ${esc(state.scanResult?.dateLabel || '')}</span>
+            <span style="padding:4px 10px;border-radius:999px;background:#0f2942;color:#ffffff;font-size:11px;font-weight:700;">📅 ${esc(state.scanResult?.dateLabel || '')}</span>
           </div>
           ${renderSimpleMarkdown(state.geminiParsed.markdownBody)}
         </div>
@@ -879,7 +879,7 @@
             <button type="button" data-wis20-tab="raw" class="wis20-subtab ${state.activeTab === 'raw' ? 'is-active' : ''}">📰 Thông tin thô (8 trụ cột)</button>
             <button type="button" data-wis20-tab="briefing" class="wis20-subtab ${state.activeTab === 'briefing' ? 'is-active' : ''}">🧠 Bản tin 30 phút (Gemini)${state.geminiParsed ? ' ✅' : ''}</button>
             <button type="button" data-wis20-tab="visuals" class="wis20-subtab ${state.activeTab === 'visuals' ? 'is-active' : ''}">📊 Biểu đồ, Sơ đồ &amp; Hình ảnh</button>
-            <button type="button" data-wis20-tab="clean_news" class="wis20-subtab ${state.activeTab === 'clean_news' ? 'is-active' : ''}">🗞️ Tin tức sạch (RSS)</button>
+            <button type="button" data-wis20-tab="clean_news" class="wis20-subtab ${state.activeTab === 'clean_news' ? 'is-active' : ''}">🗞️ Đọc tin nhanh</button>
           </div>
           ${!state.geminiParsed ? `
             <button type="button" id="wis20-btn-top-sync-gemini" class="wis20-btn wis20-btn-gemini text-[11px] py-1.5">
@@ -1276,8 +1276,8 @@
           <button type="button" id="w20-rtheme-toggle" class="px-2.5 py-1 rounded-lg font-extrabold cursor-pointer border border-zinc-400/50 ${p.paperTheme === 'dark' ? 'bg-slate-900 text-amber-300' : 'bg-white text-slate-900'}">
             ${p.paperTheme === 'dark' ? '🌙 Nền báo cáo: Tối' : '☀️ Nền báo cáo: Sáng'}
           </button>
-          <button type="button" id="w20-btn-open-clean-news" class="px-2.5 py-1 rounded-lg font-bold cursor-pointer bg-sky-600 hover:bg-sky-500 text-white">
-            🗞️ Tin tức sạch (RSS)
+          <button type="button" id="w20-btn-open-clean-news" class="px-2.5 py-1.5 min-h-[36px] rounded-lg font-bold cursor-pointer bg-sky-600 hover:bg-sky-500 text-white">
+            🗞️ Đọc tin nhanh
           </button>
         </div>
       </div>

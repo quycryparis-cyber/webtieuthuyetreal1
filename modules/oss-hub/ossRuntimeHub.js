@@ -111,7 +111,10 @@
         {
           kind: 'script',
           primary: 'https://cdn.jsdelivr.net/npm/minisearch@7.1.1/dist/umd/index.min.js',
-          mirrors: ['https://unpkg.com/minisearch@7.1.1/dist/umd/index.min.js'],
+          mirrors: [
+            'https://cdnjs.cloudflare.com/ajax/libs/minisearch/7.1.1/umd/index.min.js',
+            'https://unpkg.com/minisearch@7.1.1/dist/umd/index.js',
+          ],
         },
       ],
     },
@@ -439,7 +442,6 @@
           primary: 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.9.0-release.3/dist/opencv.js',
           mirrors: [
             'https://unpkg.com/@techstark/opencv-js@4.9.0-release.3/dist/opencv.js',
-            'https://cdn.jsdelivr.net/npm/opencv-ts@1.3.6/dist/opencv.js',
           ],
         },
       ],
@@ -510,7 +512,7 @@
         {
           kind: 'script',
           primary: 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
-          mirrors: ['https://unpkg.com/jsqr@1.4.0/dist/jsQR.min.js'],
+          mirrors: ['https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'],
         },
       ],
     },
@@ -550,8 +552,11 @@
         {
           kind: 'esm',
           globalExport: 'PerfectFreehand',
-          primary: 'https://cdn.jsdelivr.net/npm/perfect-freehand@1.2.2/dist/esm/index.js',
-          mirrors: ['https://unpkg.com/perfect-freehand@1.2.2/dist/esm/index.js'],
+          primary: 'https://cdn.jsdelivr.net/npm/perfect-freehand@1.2.2/dist/esm/index.mjs',
+          mirrors: [
+            'https://cdn.jsdelivr.net/npm/perfect-freehand@1.2.2/+esm',
+            'https://unpkg.com/perfect-freehand@1.2.2/dist/esm/index.mjs',
+          ],
         },
       ],
     },
@@ -710,8 +715,8 @@
           kind: 'script',
           primary: 'https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js',
           mirrors: [
-            'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.3/chart.umd.min.js',
-            'https://unpkg.com/chart.js@4.4.3/dist/chart.umd.min.js',
+            'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js',
+            'https://unpkg.com/chart.js@4.4.3/dist/chart.umd.js',
           ],
         },
       ],
@@ -804,7 +809,7 @@
           primary: 'https://cdn.jsdelivr.net/npm/mathjs@13.2.0/lib/browser/math.min.js',
           mirrors: [
             'https://cdnjs.cloudflare.com/ajax/libs/mathjs/13.2.0/math.min.js',
-            'https://unpkg.com/mathjs@13.2.0/lib/browser/math.min.js',
+            'https://unpkg.com/mathjs@13.2.0/lib/browser/math.js',
           ],
         },
       ],
@@ -869,6 +874,178 @@
         },
       ],
     },
+    {
+      id: 'sortablejs',
+      clusterId: 'cluster_writing',
+      name: 'SortableJS',
+      version: '1.15.6',
+      license: 'MIT',
+      core: false,
+      estKB: 45,
+      mods: 'Mod 08, 46, 52',
+      desc: 'Kéo-thả sắp xếp thứ tự Chương truyện, tệp/trang PDF và trang ảnh scan mượt trên cả cảm ứng lẫn chuột.',
+      upgradeSummary: 'Nâng cấp kéo-thả sắp xếp mượt bằng ngón tay hoặc chuột cho Cây chương (Mod 08), ĐăngLovePDF (Mod 46) và ĐăngScammer (Mod 52).',
+      targetRoute: { screen: 'SCREEN_2_FILES', modName: 'Cây Chương & Kéo-Thả Trang (Mod 08/46/52)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js',
+          mirrors: ['https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.6/Sortable.min.js'],
+        },
+      ],
+    },
+    {
+      id: 'panzoom',
+      clusterId: 'cluster_scan_handwrite',
+      name: '@panzoom/panzoom',
+      version: '4.6.0',
+      license: 'MIT',
+      core: false,
+      estKB: 12,
+      mods: 'Mod 18, 52, 54',
+      desc: 'Kéo xem & chụm 2 ngón phóng to/thu nhỏ siêu mượt cho Sơ đồ cốt truyện, Bản viết tay và Ảnh scan.',
+      upgradeSummary: 'Nâng cấp thu phóng đa chạm và kéo khung mượt mà cho Sơ đồ cốt truyện (Mod 18), ĐăngScammer (Mod 52) và ĐăngLườiChépTay (Mod 54).',
+      targetRoute: { action: 'dangluoicheptay', screen: 'SCREEN_6_SYSTEM', modName: 'Phóng to / Kéo xem mượt (Mod 18/52/54)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/@panzoom/panzoom@4.6.0/dist/panzoom.min.js',
+          mirrors: ['https://unpkg.com/@panzoom/panzoom@4.6.0/dist/panzoom.min.js'],
+        },
+      ],
+    },
+    {
+      id: 'dayjs',
+      clusterId: 'cluster_system',
+      name: 'Day.js (+ relativeTime)',
+      version: '1.11.13',
+      license: 'MIT',
+      core: false,
+      estKB: 10,
+      mods: 'Mod 10, 42, 50',
+      desc: 'Hiển thị thời gian tương đối ("5 phút trước", "Hôm qua") & đếm ngược báo thức đa ngôn ngữ siêu nhẹ.',
+      upgradeSummary: 'Chuẩn hóa thời gian tương đối & đếm ngược báo thức đa ngôn ngữ cho Đồng hồ/Báo thức (Mod 42), Lịch sử phiên bản (Mod 10) và Tin tức (Mod 50).',
+      targetRoute: { action: 'weather', screen: 'SCREEN_5_AMBIENCE', modName: 'Đồng hồ, Phiên bản & Tin tức (Mod 10/42/50)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/dayjs@1.11.13/dayjs.min.js',
+          mirrors: ['https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.13/dayjs.min.js'],
+        },
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/dayjs@1.11.13/plugin/relativeTime.js',
+          mirrors: ['https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.13/plugin/relativeTime.min.js'],
+        },
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/dayjs@1.11.13/locale/vi.js',
+          mirrors: ['https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.13/locale/vi.min.js'],
+        },
+      ],
+    },
+    {
+      id: 'qrcode_generator',
+      clusterId: 'cluster_scan_handwrite',
+      name: 'qrcode-generator',
+      version: '1.4.4',
+      license: 'MIT',
+      core: false,
+      estKB: 20,
+      mods: 'Mod 26, 37, 52',
+      desc: 'Tạo mã QR chia sẻ nhanh từ liên kết, ghi chú hoặc tóm tắt chương ngay trên máy không cần mạng.',
+      upgradeSummary: 'Bổ sung nút tạo mã QR chia sẻ nhanh hoàn toàn nội bộ trong ĐăngScammer (Mod 52), Xuất Sách (Mod 26) và Sao Lưu/Chia Sẻ (Mod 37).',
+      targetRoute: { action: 'dangscammer', screen: 'SCREEN_6_SYSTEM', modName: 'Tạo mã QR chia sẻ nhanh (Mod 26/37/52)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js',
+          mirrors: ['https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'],
+        },
+      ],
+    },
+
+    // ==================== NHÓM KIỂM THỬ & CHẤT LƯỢNG (AUTOTESTER v3.0 — NẠP LƯỜI 0 KB) ====================
+    {
+      id: 'axe_core',
+      clusterId: 'cluster_system',
+      group: 'testing_qa',
+      name: 'axe-core (Kiểm toán WCAG)',
+      version: '4.10.2',
+      license: 'MPL-2.0',
+      core: false,
+      estKB: 550,
+      mods: 'Mod 48 (Kiểm thử & Chất lượng)',
+      desc: 'Động cơ kiểm toán chuẩn WCAG/trợ năng thật (tương phản màu, nhãn nút, cấu trúc hộp thoại & vùng chạm Mobile) — chỉ nạp lười khi mở AutoTester.',
+      upgradeSummary: 'Nâng cấp Bác sĩ App (Mod 48) chạy kiểm toán trợ năng WCAG 2.1 AA thật bằng axe-core (có fallback nội bộ khi Offline).',
+      targetRoute: { action: 'autotester', screen: 'SCREEN_6_SYSTEM', modName: 'Bác sĩ App AutoTester v3.0 (Kiểm thử & Chất lượng)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/axe-core@4.10.2/axe.min.js',
+          mirrors: [
+            'https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.2/axe.min.js',
+            'https://unpkg.com/axe-core@4.10.2/axe.min.js',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'pixelmatch_js',
+      clusterId: 'cluster_system',
+      group: 'testing_qa',
+      name: 'pixelmatch (Hồi quy ảnh)',
+      version: '6.0.0',
+      license: 'ISC',
+      core: false,
+      estKB: 10,
+      mods: 'Mod 48 (Kiểm thử & Chất lượng)',
+      desc: 'Động cơ so sánh hồi quy ảnh giao diện (Visual Regression) từng điểm ảnh có chống răng cưa — chỉ nạp lười khi mở AutoTester.',
+      upgradeSummary: 'Nâng cấp động cơ so sánh lệch giao diện trong Bác sĩ App v3.0 chính xác từng điểm ảnh chống răng cưa bằng pixelmatch.',
+      targetRoute: { action: 'autotester', screen: 'SCREEN_6_SYSTEM', modName: 'Bác sĩ App AutoTester v3.0 (Kiểm thử & Chất lượng)' },
+      assets: [
+        {
+          kind: 'esm',
+          globalExport: 'Pixelmatch',
+          primary: 'https://cdn.jsdelivr.net/npm/pixelmatch@6.0.0/index.js',
+          mirrors: [
+            'https://unpkg.com/pixelmatch@6.0.0/index.js',
+            'https://cdn.jsdelivr.net/npm/pixelmatch@6.0.0/+esm',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'fast_check',
+      clusterId: 'cluster_system',
+      group: 'testing_qa',
+      name: 'fast-check (Fuzzing biên)',
+      version: '3.23.1',
+      license: 'MIT',
+      core: false,
+      estKB: 172,
+      mods: 'Mod 48 (Kiểm thử & Chất lượng)',
+      desc: 'Bộ sinh dữ liệu biên thông minh (property-based fuzzing) kiểm tra form, YouTube URL, máy tính Casio, bộ lọc XSS & nạp tệp — chỉ nạp lười khi mở AutoTester.',
+      upgradeSummary: 'Nâng cấp kiểm thử sức chịu đựng dữ liệu biên tự động trong Bác sĩ App v3.0 bằng fast-check (có fallback Mulberry32 nội bộ).',
+      targetRoute: { action: 'autotester', screen: 'SCREEN_6_SYSTEM', modName: 'Bác sĩ App AutoTester v3.0 (Kiểm thử & Chất lượng)' },
+      assets: [
+        {
+          kind: 'esm',
+          globalExport: 'FastCheck',
+          primary: 'https://cdn.jsdelivr.net/npm/fast-check@3.23.1/+esm',
+          mirrors: [
+            'https://cdn.jsdelivr.net/npm/fast-check@3.22.0/+esm',
+          ],
+        },
+        {
+          kind: 'asset',
+          primary: 'https://cdn.jsdelivr.net/npm/pure-rand@6.1.0/+esm',
+          mirrors: [
+            'https://cdn.jsdelivr.net/npm/pure-rand@6.0.4/+esm',
+          ],
+        },
+      ],
+    },
   ]);
 
   const LIB_ID_ALIASES = Object.freeze({
@@ -889,6 +1066,19 @@
     tradingview: 'lightweight_charts',
     chartjs: 'chart_js',
     chart: 'chart_js',
+    sortable: 'sortablejs',
+    sortable_js: 'sortablejs',
+    SortableJS: 'sortablejs',
+    '@panzoom/panzoom': 'panzoom',
+    panzoom_js: 'panzoom',
+    day_js: 'dayjs',
+    qrcode: 'qrcode_generator',
+    'qrcode-generator': 'qrcode_generator',
+    'axe-core': 'axe_core',
+    axe: 'axe_core',
+    pixelmatch: 'pixelmatch_js',
+    'fast-check': 'fast_check',
+    fastcheck: 'fast_check',
   });
 
   function resolveLibId(libId) {
@@ -1515,18 +1705,44 @@
       const loadTask = (async () => {
         const ossCache = globalScope.caches?.open ? await globalScope.caches.open(OSS_CACHE_NAME) : null;
         for (const asset of lib.assets) {
-          if (asset.kind === 'asset') continue; // worker/wasm loaded by lib itself via SW cache
+          if (asset.kind === 'asset') continue; // worker/wasm/esm-dep loaded by lib itself via SW/OSS cache
           let blobUrl = '';
+          const tempBlobUrls = [];
           try {
             if (ossCache) {
               const cached = await ossCache.match(asset.primary, { ignoreSearch: false });
               if (cached) {
-                const rawBlob = await cached.blob();
-                const blob =
-                  asset.kind === 'esm'
-                    ? new Blob([rawBlob], { type: 'text/javascript;charset=utf-8' })
-                    : rawBlob;
-                blobUrl = URL.createObjectURL(blob);
+                if (asset.kind === 'esm') {
+                  let esmCode = await cached.text();
+                  // Rewrite root-relative jsDelivr ESM imports (e.g. from"/npm/pure-rand@6.1.0/+esm") so blob: import() works 100% Offline
+                  const relSpecRx = /(from\s*["'])(\/npm\/[^"']+)(["'])/g;
+                  const depPaths = new Set();
+                  let mSpec;
+                  while ((mSpec = relSpecRx.exec(esmCode)) !== null) {
+                    depPaths.add(mSpec[2]);
+                  }
+                  for (const depPath of depPaths) {
+                    const absUrl = `https://cdn.jsdelivr.net${depPath}`;
+                    let replacement = absUrl;
+                    try {
+                      const depCached = await ossCache.match(absUrl, { ignoreSearch: false });
+                      if (depCached) {
+                        const depBlob = new Blob([await depCached.blob()], { type: 'text/javascript;charset=utf-8' });
+                        const depBlobUrl = URL.createObjectURL(depBlob);
+                        tempBlobUrls.push(depBlobUrl);
+                        replacement = depBlobUrl;
+                      }
+                    } catch (_eDep) {}
+                    esmCode = esmCode.split(`"${depPath}"`).join(`"${replacement}"`).split(`'${depPath}'`).join(`'${replacement}'`);
+                  }
+                  const blob = new Blob([esmCode], { type: 'text/javascript;charset=utf-8' });
+                  blobUrl = URL.createObjectURL(blob);
+                  tempBlobUrls.push(blobUrl);
+                } else {
+                  const rawBlob = await cached.blob();
+                  blobUrl = URL.createObjectURL(rawBlob);
+                  tempBlobUrls.push(blobUrl);
+                }
               }
             }
           } catch (_eC) {}
@@ -1549,7 +1765,11 @@
                 });
               } else if (asset.kind === 'esm') {
                 const dynImport = new Function('u', 'return import(u);');
-                const mod = await dynImport(srcUrl);
+                const esmTimeout = opts.timeoutMs || 15000;
+                const mod = await Promise.race([
+                  dynImport(srcUrl),
+                  new Promise((_, rej) => setTimeout(() => rej(new Error(`ESM timeout: ${srcUrl}`)), esmTimeout)),
+                ]);
                 if (mod) {
                   if (asset.globalExport) {
                     globalScope[asset.globalExport] = mod;
@@ -1559,6 +1779,18 @@
                     if (typeof fn === 'function') {
                       globalScope.PerfectFreehand = { ...mod, getStroke: fn };
                       globalScope.getStroke = fn;
+                    }
+                  } else if (canonicalId === 'pixelmatch_js') {
+                    const fn = typeof mod.default === 'function' ? mod.default : (typeof mod.pixelmatch === 'function' ? mod.pixelmatch : null);
+                    if (fn) {
+                      globalScope.pixelmatch = fn;
+                      globalScope.Pixelmatch = { ...mod, default: fn, pixelmatch: fn };
+                    }
+                  } else if (canonicalId === 'fast_check') {
+                    const fcObj = mod.default && typeof mod.default.assert === 'function' ? mod.default : mod;
+                    if (fcObj && typeof fcObj.assert === 'function') {
+                      globalScope.fastCheck = fcObj;
+                      globalScope.fc = fcObj;
                     }
                   }
                 }
@@ -1585,10 +1817,21 @@
                     if (resolvedCv && typeof resolvedCv.Mat === 'function') globalScope.cv = resolvedCv;
                   } catch (_eCvInit) {}
                 }
+                if (canonicalId === 'dayjs' && typeof globalScope.dayjs === 'function' && globalScope.dayjs_plugin_relativeTime) {
+                  try {
+                    globalScope.dayjs.extend(globalScope.dayjs_plugin_relativeTime);
+                    if (globalScope.dayjs_locale_vi) globalScope.dayjs.locale('vi');
+                  } catch (_eDj) {}
+                }
               }
               ok = true;
               break;
             } catch (_eTry) {}
+          }
+          if (asset.kind !== 'css' && tempBlobUrls.length) {
+            for (const bUrl of tempBlobUrls) {
+              try { URL.revokeObjectURL(bUrl); } catch (_eRev) {}
+            }
           }
           if (!ok) throw new Error(`Không nạp được ${lib.name}`);
         }
@@ -1693,6 +1936,8 @@
           NS.ossDiagramCompiler.openStudio({ tab: 'mermaid', autoScanTab3: true });
         } else if (route.action === 'cluster1_cytoscape' && typeof NS.ossDiagramCompiler?.openStudio === 'function') {
           NS.ossDiagramCompiler.openStudio({ tab: 'cytoscape' });
+        } else if (route.action === 'autotester' && typeof NS.autoTesterLoader?.open === 'function') {
+          NS.autoTesterLoader.open();
         } else if (route.screen) {
           if (typeof NS.navigator?.navigateToScreen === 'function') {
             NS.navigator.navigateToScreen(route.screen);
@@ -1759,9 +2004,13 @@
 
         let unsub = null;
         let finished = false;
+        const onEscPrompt = (ev) => {
+          if (ev.key === 'Escape' && !this._state.busy) closeAndResolve({ status: 'dismissed' });
+        };
         const closeAndResolve = (res) => {
           if (finished) return;
           finished = true;
+          document.removeEventListener('keydown', onEscPrompt);
           if (unsub) {
             try { unsub(); } catch (_e) {}
             unsub = null;
@@ -1770,18 +2019,20 @@
           modal.remove();
           resolve(res);
         };
+        document.addEventListener('keydown', onEscPrompt);
 
+        const localizedFeatureName = NS.i18n?.translateText ? NS.i18n.translateText(featureName) : featureName;
         const titleText =
           headline ||
           (isFirstRun
-            ? '🧩 Cài đặt Bộ Thư Viện Mã Nguồn Mở Lõi Hệ Thống (Miễn phí trọn đời)'
-            : `✨ Nâng cấp "${featureName}" lên bản chi tiết nhất?`);
+            ? '✨ Tải sẵn gói hỗ trợ giúp ứng dụng chạy mượt & dùng được khi mất mạng?'
+            : `✨ Tải gói hỗ trợ cho "${localizedFeatureName}"?`);
 
         const descText =
           benefit ||
           (isFirstRun
-            ? 'Tải sẵn các thư viện mã nguồn mở lõi (AutoSave nén nhanh, bảo mật DOMPurify, PDF & Toán học) để ứng dụng chạy siêu mượt và đầy đủ tính năng ngay cả khi mất mạng.'
-            : `Chức năng "${featureName}" hỗ trợ công cụ mã nguồn mở miễn phí trọn đời giúp hiển thị chi tiết và xử lý mạnh mẽ hơn. Bạn có muốn tải gói này về máy không?`);
+            ? 'Tải sẵn các gói hỗ trợ miễn phí một lần về máy để tự động lưu nhanh, đọc/xuất tài liệu, giải toán và xem biểu đồ mượt mà ngay cả khi không có mạng.'
+            : `Tải gói hỗ trợ miễn phí về máy để dùng "${localizedFeatureName}" đẹp và đầy đủ hơn. Bạn có thể quản lý hoặc xóa bất cứ lúc nào trong mục Quản lý Hiệu năng.`);
 
         const renderAskState = () => {
           modal.innerHTML = `
@@ -1794,19 +2045,13 @@
                 <p class="text-zinc-200 leading-relaxed">${escHtml(descText)}</p>
                 <div class="p-3 rounded-xl bg-zinc-900/85 border border-zinc-800 space-y-1.5">
                   <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-cyan-300">
-                    <span>📦 Gói đề xuất cho tính năng này</span>
+                    <span>✨ Lợi ích khi tải gói hỗ trợ này</span>
                     <span class="text-amber-300">~${formatSize(estBytes)}</span>
                   </div>
-                  <div class="space-y-1 max-h-36 overflow-y-auto pr-1">
-                    ${targets
-                      .map(
-                        (l) => `
-                      <div class="flex items-center justify-between gap-2 text-[11px] text-zinc-300">
-                        <span class="truncate">• <b>${escHtml(l.name)}</b> <span class="text-zinc-400">(${escHtml(l.license)})</span></span>
-                        <span class="text-zinc-400 shrink-0">~${formatSize((l.estKB || 50) * 1024)}</span>
-                      </div>`
-                      )
-                      .join('')}
+                  <div class="text-[11px] text-zinc-300 leading-relaxed space-y-1">
+                    <div>• Miễn phí trọn đời, lưu ngay trên máy của bạn.</div>
+                    <div>• Dùng mượt ngay cả khi mất kết nối mạng.</div>
+                    <div>• Có thể xem dung lượng hoặc gỡ bỏ bất cứ lúc nào trong <b>Quản lý Hiệu năng</b>.</div>
                   </div>
                 </div>
 
@@ -1836,7 +2081,7 @@
           modal.querySelector('#btn-oss-prompt-close')?.addEventListener('click', () => closeAndResolve({ status: 'dismissed' }));
           modal.querySelector('#btn-oss-prompt-suppress-all')?.addEventListener('click', () => {
             this.setPromptsSuppressed(true);
-            this.toast('🔕 Đã tắt hộp thoại gợi ý tải OSS cho toàn bộ web/app (có thể bật lại trong Mod 47).', 'info', 3600);
+            this.toast('🔕 Đã tắt hộp thoại gợi ý tải gói hỗ trợ cho toàn bộ web/app (có thể bật lại trong Quản lý Hiệu năng).', 'info', 3600);
             closeAndResolve({ status: 'suppressed_all' });
           });
           modal.querySelector('#btn-oss-prompt-dl-one')?.addEventListener('click', () => startDownloadFlow(targets.map((l) => l.id), 'feature'));
@@ -1958,7 +2203,7 @@
       // Không bật popup chặn khi đang chạy AutoTester tự động
       try {
         const qs = String(globalScope.location?.search || '');
-        if (/autotest=/i.test(qs) || globalScope.__AUTOTESTER_RUNNING__) return false;
+        if (/autotest=/i.test(qs) || globalScope.__AUTOTESTER_RUNNING__ || globalScope.__NOIR_AUTOTESTER_RUNNING__) return false;
       } catch (_e) {}
       if (this.hasSeenFirstRunPrompt() || this.isPromptsSuppressed()) return false;
       const coreIds = this.getCoreLibraries().map((l) => l.id);
@@ -1974,7 +2219,7 @@
           setTimeout(() => tryOpen(attempt + 1), 1500);
           return;
         }
-        if (this.hasSeenFirstRunPrompt() || this.isPromptsSuppressed()) return;
+        if (globalScope.__AUTOTESTER_RUNNING__ || globalScope.__NOIR_AUTOTESTER_RUNNING__ || this.hasSeenFirstRunPrompt() || this.isPromptsSuppressed()) return;
         if (document.querySelector('[role="dialog"]:not(.hidden)')) return;
         this.showFirstRunPrompt();
       };

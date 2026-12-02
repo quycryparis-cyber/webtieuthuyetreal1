@@ -71,10 +71,10 @@
     if (!hub?.promptFeatureUpgrade) return Promise.resolve({ status: 'no_hub' });
     return hub.promptFeatureUpgrade({
       featureId: 'mod45_mathjs_katex',
-      featureName: 'Casio FX-570 & Toán nâng cao (mathjs + KaTeX)',
+      featureName: 'Máy tính khoa học & Công thức toán đẹp',
       libIds: ['mathjs', 'katex'],
-      headline: '🧮 Nâng cấp Casio FX-570 với động cơ mathjs + KaTeX Offline?',
-      benefit: 'Cài đặt mathjs & KaTeX (miễn phí trọn đời) để giải ma trận, số phức, đạo hàm ký hiệu (d/dx), thống kê nâng cao và hiển thị công thức LaTeX sắc nét ngay cả khi không có Internet.',
+      headline: '🧮 Tải gói hỗ trợ giải toán nâng cao & hiển thị công thức rõ nét?',
+      benefit: 'Giúp máy tính giải ma trận, số phức, đạo hàm, thống kê nâng cao và hiển thị công thức toán học sắc nét ngay cả khi không có mạng.',
       onInstalled: async (res) => {
         await ensureMathOssLoaded();
         if (typeof onInstalled === 'function') await onInstalled(res);
@@ -148,10 +148,10 @@
     if (!hub?.promptFeatureUpgrade) return Promise.resolve({ status: 'no_hub' });
     return hub.promptFeatureUpgrade({
       featureId: 'mod51_53_cjk_phonetics',
-      featureName: 'Phiên âm Nhật / Trung / Hàn 100% Offline',
+      featureName: 'Phiên âm Nhật / Trung / Hàn không cần mạng',
       libIds: ['wanakana', 'pinyin_pro', 'hangul_js'],
-      headline: '🗣️ Bật phiên âm Nhật / Trung / Hàn 100% Offline (wanakana · pinyin-pro · hangul-js)?',
-      benefit: 'Tải 3 gói ngôn ngữ siêu nhẹ (~220 KB, MIT) để tự động hiển thị Romaji tiếng Nhật, Pinyin chuẩn thanh điệu tiếng Trung và cấu tạo Jamo tiếng Hàn ngay trong Flashcard & Trình Dịch mà không cần Internet.',
+      headline: '🗣️ Tải gói hỗ trợ hiển thị phiên âm Nhật / Trung / Hàn ngay trên máy?',
+      benefit: 'Tự động hiển thị phiên âm Romaji tiếng Nhật, Pinyin chuẩn thanh điệu tiếng Trung và tách ghép chữ tiếng Hàn ngay trong Flashcard & Trình Dịch kể cả khi không có Internet.',
       onInstalled: async (res) => {
         await ensureLangPhoneticsLoaded();
         if (typeof onInstalled === 'function') await onInstalled(res);

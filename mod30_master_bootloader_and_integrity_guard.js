@@ -3326,6 +3326,316 @@
         if (map[code]) return lead + map[code] + trail;
       }
 
+      // [DYN_I18N_PATTERNS_DOT2] — Mod 42 lời khuyên hành động & Mod 49 tóm tắt nhanh bình dân
+      const mUvAdv = norm.match(/^([•·]\s*)?UV\s*([\d.]+)\s*\((Nắng rất gắt|Nắng gắt|Nắng vừa|Dịu nhẹ)\):/i);
+      if (mUvAdv) {
+        const bul = mUvAdv[1] || '';
+        const uv = mUvAdv[2];
+        const lv = mUvAdv[3].toLowerCase();
+        const tbl = {
+          'nắng rất gắt': {
+            en: `UV ${uv} (Very harsh sun): avoid sun 11:00–15:00, wear a hat & sunscreen.`,
+            'zh-CN': `UV ${uv}（极强日晒）：11点至15点尽量避免暴晒，请戴帽并涂防晒霜。`,
+            'zh-TW': `UV ${uv}（極強日曬）：11點至15點盡量避免曝曬，請戴帽並塗防曬乳。`,
+            ko: `UV ${uv} (매우 강한 햇볕): 11시~15시 외출을 줄이고 모자와 자외선 차단제를 사용하세요.`,
+            ja: `UV ${uv}（非常に強い日差し）：11〜15時の直射日光を避け、帽子と日焼け止めを使いましょう。`
+          },
+          'nắng gắt': {
+            en: `UV ${uv} (Strong sun): wear a hat & apply sunscreen.`,
+            'zh-CN': `UV ${uv}（强日晒）：建议戴帽并涂防晒霜。`,
+            'zh-TW': `UV ${uv}（強日曬）：建議戴帽並塗防曬乳。`,
+            ko: `UV ${uv} (강한 햇볕): 모자를 쓰고 자외선 차단제를 바르세요.`,
+            ja: `UV ${uv}（強い日差し）：帽子をかぶり、日焼け止めを塗りましょう。`
+          },
+          'nắng vừa': {
+            en: `UV ${uv} (Moderate sun): sunglasses or a light sun shirt is helpful.`,
+            'zh-CN': `UV ${uv}（中等日晒）：建议戴太阳镜或穿轻薄防晒衣。`,
+            'zh-TW': `UV ${uv}（中等日曬）：建議戴太陽眼鏡或穿輕薄防曬衣。`,
+            ko: `UV ${uv} (보통 햇볕): 선글라스나 얇은 겉옷을 챙기면 좋습니다.`,
+            ja: `UV ${uv}（中程度の日差し）：サングラスや薄手の羽織ものがあると安心です。`
+          },
+          'dịu nhẹ': {
+            en: `UV ${uv} (Mild): safe sunlight, low skin risk.`,
+            'zh-CN': `UV ${uv}（温和）：日照温和，不易伤皮肤。`,
+            'zh-TW': `UV ${uv}（溫和）：日照溫和，不易傷皮膚。`,
+            ko: `UV ${uv} (순함): 햇볕이 약해 야외 활동에 안전합니다.`,
+            ja: `UV ${uv}（弱い）：日差しは穏やかで肌への負担は少ないです。`
+          }
+        };
+        const out = tbl[lv]?.[code];
+        if (out) return lead + bul + out + trail;
+      }
+
+      const mAqiAdv = norm.match(/^([•·]\s*)?AQI\s*(\d+):\s*(.+)$/i);
+      if (mAqiAdv) {
+        const bul = mAqiAdv[1] || '';
+        const aqi = mAqiAdv[2];
+        const body = mAqiAdv[3].toLowerCase();
+        const key = body.includes('trong lành') ? 'good' : body.includes('trung bình') ? 'mod' : body.includes('hơi bụi') ? 'dust' : 'bad';
+        const tbl = {
+          good: {
+            en: `AQI ${aqi}: Clean air, great for outdoor exercise.`,
+            'zh-CN': `AQI ${aqi}：空气清新，适合放心外出运动。`,
+            'zh-TW': `AQI ${aqi}：空氣清新，適合放心外出運動。`,
+            ko: `AQI ${aqi}: 공기가 상쾌해 야외 활동하기 좋습니다.`,
+            ja: `AQI ${aqi}：空気がきれいで屋外での運動に最適です。`
+          },
+          mod: {
+            en: `AQI ${aqi}: Moderate air quality; sensitive groups should limit heavy outdoor running.`,
+            'zh-CN': `AQI ${aqi}：空气质量中等，敏感人群建议减少户外剧烈跑步。`,
+            'zh-TW': `AQI ${aqi}：空氣品質中等，敏感族群建議減少戶外劇烈跑步。`,
+            ko: `AQI ${aqi}: 공기질 보통, 민감군은 과격한 야외 운동을 줄이세요.`,
+            ja: `AQI ${aqi}：空気質は普通。敏感な方は激しい屋外運動を控えめに。`
+          },
+          dust: {
+            en: `AQI ${aqi}: Slightly dusty air, consider wearing a mask outdoors.`,
+            'zh-CN': `AQI ${aqi}：空气偏有灰尘，外出建议佩戴口罩。`,
+            'zh-TW': `AQI ${aqi}：空氣偏有灰塵，外出建議配戴口罩。`,
+            ko: `AQI ${aqi}: 먼지가 다소 있으므로 외출 시 마스크 착용을 권장합니다.`,
+            ja: `AQI ${aqi}：やや埃っぽいため、外出時はマスク着用をおすすめします。`
+          },
+          bad: {
+            en: `AQI ${aqi}: Polluted air — keep windows closed and wear a fine-dust mask.`,
+            'zh-CN': `AQI ${aqi}：空气污染较重，建议关紧门窗并佩戴防细颗粒物口罩。`,
+            'zh-TW': `AQI ${aqi}：空氣污染較重，建議關緊門窗並配戴防細懸浮微粒口罩。`,
+            ko: `AQI ${aqi}: 공기 오염이 심하므로 창문을 닫고 미세먼지 마스크를 착용하세요.`,
+            ja: `AQI ${aqi}：大気汚染が強めです。窓を閉め、微粒子対策マスクを着用してください。`
+          }
+        };
+        const out = tbl[key]?.[code];
+        if (out) return lead + bul + out + trail;
+      }
+
+      const mPmAdv = norm.match(/^([•·]\s*)?Bụi mịn\s*([\d.]+)\s*µg\/m³:\s*(.+)$/i);
+      if (mPmAdv) {
+        const bul = mPmAdv[1] || '';
+        const pm = mPmAdv[2];
+        const body = mPmAdv[3].toLowerCase();
+        const key = body.includes('mức thấp') ? 'low' : body.includes('mức vừa') ? 'mid' : 'high';
+        const tbl = {
+          low: {
+            en: `PM2.5 ${pm} µg/m³: Low level, easy to breathe.`,
+            'zh-CN': `PM2.5 ${pm} µg/m³：浓度较低，呼吸舒适。`,
+            'zh-TW': `PM2.5 ${pm} µg/m³：濃度較低，呼吸舒適。`,
+            ko: `초미세먼지 ${pm} µg/m³: 낮은 수준으로 숨쉬기 쾌적합니다.`,
+            ja: `PM2.5 ${pm} µg/m³：低水準で呼吸しやすいです。`
+          },
+          mid: {
+            en: `PM2.5 ${pm} µg/m³: Moderate — wear a mask on busy roads.`,
+            'zh-CN': `PM2.5 ${pm} µg/m³：中等水平，车多路段建议戴口罩。`,
+            'zh-TW': `PM2.5 ${pm} µg/m³：中等水準，車多路段建議戴口罩。`,
+            ko: `초미세먼지 ${pm} µg/m³: 보통 수준, 혼잡한 도로에서는 마스크를 권장합니다.`,
+            ja: `PM2.5 ${pm} µg/m³：中程度。交通量の多い道ではマスク推奨。`
+          },
+          high: {
+            en: `PM2.5 ${pm} µg/m³: High dust — avoid strenuous outdoor activity.`,
+            'zh-CN': `PM2.5 ${pm} µg/m³：粉尘偏高，减少户外剧烈活动。`,
+            'zh-TW': `PM2.5 ${pm} µg/m³：粉塵偏高，減少戶外劇烈活動。`,
+            ko: `초미세먼지 ${pm} µg/m³: 농도가 높으니 야외 격렬한 활동을 줄이세요.`,
+            ja: `PM2.5 ${pm} µg/m³：高めのため、屋外での激しい活動は控えましょう。`
+          }
+        };
+        const out = tbl[key]?.[code];
+        if (out) return lead + bul + out + trail;
+      }
+
+      const mHumAdv = norm.match(/^([•·]\s*)?Độ ẩm\s*(\d+)%:\s*(.+)$/i);
+      if (mHumAdv) {
+        const bul = mHumAdv[1] || '';
+        const hum = mHumAdv[2];
+        const body = mHumAdv[3].toLowerCase();
+        const key = body.includes('nồm') ? 'high' : body.includes('khô') ? 'low' : 'ok';
+        const tbl = {
+          high: {
+            en: `Humidity ${hum}%: Humid & muggy — wear breathable clothing.`,
+            'zh-CN': `湿度 ${hum}%：空气潮湿闷热，建议穿轻便透气的衣物。`,
+            'zh-TW': `濕度 ${hum}%：空氣潮濕悶熱，建議穿輕便透氣的衣物。`,
+            ko: `습도 ${hum}%: 습하고 답답하므로 통풍이 잘되는 옷을 입으세요.`,
+            ja: `湿度 ${hum}%：蒸し暑くジメジメしています。通気性の良い服がおすすめ。`
+          },
+          low: {
+            en: `Humidity ${hum}%: Slightly dry air — remember to drink water.`,
+            'zh-CN': `湿度 ${hum}%：空气略干燥，记得多喝水。`,
+            'zh-TW': `濕度 ${hum}%：空氣略乾燥，記得多喝水。`,
+            ko: `습도 ${hum}%: 공기가 다소 건조하니 물을 자주 마시세요.`,
+            ja: `湿度 ${hum}%：やや乾燥しています。こまめに水分補給を。`
+          },
+          ok: {
+            en: `Humidity ${hum}%: Comfortable & balanced.`,
+            'zh-CN': `湿度 ${hum}%：舒适均衡。`,
+            'zh-TW': `濕度 ${hum}%：舒適均衡。`,
+            ko: `습도 ${hum}%: 쾌적하고 균형 잡힌 상태입니다.`,
+            ja: `湿度 ${hum}%：快適でバランスが良い状態です。`
+          }
+        };
+        const out = tbl[key]?.[code];
+        if (out) return lead + bul + out + trail;
+      }
+
+      const mPressAdv = norm.match(/^([•·]\s*)?Áp suất\s*(\d+)\s*hPa\s*\((Thấp|Cao|Ổn định)\):/i);
+      if (mPressAdv) {
+        const bul = mPressAdv[1] || '';
+        const pr = mPressAdv[2];
+        const lv = mPressAdv[3].toLowerCase();
+        const tbl = {
+          'thấp': {
+            en: `Pressure ${pr} hPa (Low): Clouds, rain, or gusty winds are more likely.`,
+            'zh-CN': `气压 ${pr} hPa（偏低）：天气容易转阴下雨或起大风。`,
+            'zh-TW': `氣壓 ${pr} hPa（偏低）：天氣容易轉陰下雨或起大風。`,
+            ko: `기압 ${pr} hPa (낮음): 비구름이나 강한 바람이 불 가능성이 높습니다.`,
+            ja: `気圧 ${pr} hPa（低め）：曇りや雨、強風に変わりやすい天気です。`
+          },
+          'cao': {
+            en: `Pressure ${pr} hPa (High): Usually dry with low chance of rain.`,
+            'zh-CN': `气压 ${pr} hPa（偏高）：通常较干爽少雨。`,
+            'zh-TW': `氣壓 ${pr} hPa（偏高）：通常較乾爽少雨。`,
+            ko: `기압 ${pr} hPa (높음): 대체로 건조하고 비 올 확률이 낮습니다.`,
+            ja: `気圧 ${pr} hPa（高め）：おおむね乾燥して雨が少ない傾向です。`
+          },
+          'ổn định': {
+            en: `Pressure ${pr} hPa (Steady): Calm weather with few sudden changes.`,
+            'zh-CN': `气压 ${pr} hPa（稳定）：天气平稳，较少突发变化。`,
+            'zh-TW': `氣壓 ${pr} hPa（穩定）：天氣平穩，較少突發變化。`,
+            ko: `기압 ${pr} hPa (안정): 날씨가 잔잔하고 급격한 변화가 적습니다.`,
+            ja: `気圧 ${pr} hPa（安定）：天候は穏やかで急変しにくいです。`
+          }
+        };
+        const out = tbl[lv]?.[code];
+        if (out) return lead + bul + out + trail;
+      }
+
+      const mForecastHeader = norm.match(/^Dự báo\s*(\d+)\s*ngày\s*·\s*24 giờ tới$/i);
+      if (mForecastHeader) {
+        const d = mForecastHeader[1];
+        const map = {
+          en: `${d}-day forecast · Next 24h`,
+          'zh-CN': `${d}天预报 · 未来24小时`,
+          'zh-TW': `${d}天預報 · 未來24小時`,
+          ko: `${d}일 예보 · 향후 24시간`,
+          ja: `${d}日間予報 · 今後24時間`
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+
+      const mOhlcReadout = norm.match(/^Mở:([\d.,-]+)\s*·\s*Cao:([\d.,-]+)\s*·\s*Thấp:([\d.,-]+)\s*·\s*Đóng:([\d.,-]+)\s*\(([^)]+)\)$/i);
+      if (mOhlcReadout) {
+        const [, o, h, l, c, pct] = mOhlcReadout;
+        const map = {
+          en: `Open:${o} · High:${h} · Low:${l} · Close:${c} (${pct})`,
+          'zh-CN': `开:${o} · 高:${h} · 低:${l} · 收:${c} (${pct})`,
+          'zh-TW': `開:${o} · 高:${h} · 低:${l} · 收:${c} (${pct})`,
+          ko: `시가:${o} · 고가:${h} · 저가:${l} · 종가:${c} (${pct})`,
+          ja: `始:${o} · 高:${h} · 安:${l} · 終:${c} (${pct})`
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+
+      const mInvSummary = norm.match(/^👉\s*Tóm tắt nhanh:\s*(Giá vàng|Thị trường chứng khoán|Chỉ số nhà đất)\s+(.+?)\s*\(([+-]?[\d.]+%)\),\s*(.+?)\s*\(RSI\s*(\d+)[^)]*\);\s*(.+?)\s*\(lãi ước tính\s*~([\d.]+%\/năm)\)\.?$/i);
+      if (mInvSummary) {
+        const [, instVi, trendVi, pct, heatVi, rsi, balVi, ret] = mInvSummary;
+        const instKey = instVi.toLowerCase().includes('chứng khoán') ? 'stock' : instVi.toLowerCase().includes('nhà đất') ? 're' : 'gold';
+        const trKey = trendVi.includes('khá rõ') ? 'up2' : trendVi.includes('nhích') ? 'up1' : trendVi.includes('đáng kể') ? 'dn2' : trendVi.includes('điều chỉnh') ? 'dn1' : 'flat';
+        const hKey = heatVi.includes('hơi nóng') ? 'hot' : heatVi.includes('vùng thấp') ? 'cold' : 'ok';
+        const bKey = balVi.includes('dồn khá nhiều') ? 'conc' : 'safe';
+        const I = {
+          gold: { en: 'Gold price', 'zh-CN': '金价', 'zh-TW': '金價', ko: '금 가격', ja: '金価格' },
+          stock: { en: 'The stock market', 'zh-CN': '股票市场', 'zh-TW': '股票市場', ko: '주식 시장', ja: '株式市場' },
+          re: { en: 'The real estate index', 'zh-CN': '房产指数', 'zh-TW': '房產指數', ko: '부동산 지수', ja: '不動産指数' }
+        };
+        const T = {
+          up2: { en: 'is rising noticeably', 'zh-CN': '上涨明显', 'zh-TW': '上漲明顯', ko: '뚜렷하게 상승 중', ja: 'はっきり上昇中' },
+          up1: { en: 'is edging up slightly', 'zh-CN': '小幅温和上涨', 'zh-TW': '小幅溫和上漲', ko: '소폭 상승 중', ja: 'やや上昇中' },
+          dn2: { en: 'is dropping noticeably', 'zh-CN': '跌幅较明显', 'zh-TW': '跌幅較明顯', ko: '뚜렷하게 하락 중', ja: '大きく下落中' },
+          dn1: { en: 'is pulling back slightly', 'zh-CN': '小幅回调', 'zh-TW': '小幅回調', ko: '소폭 조정 중', ja: 'やや調整中' },
+          flat: { en: 'is moving sideways calmly', 'zh-CN': '平稳横盘', 'zh-TW': '平穩橫盤', ko: '안정적으로 횡보 중', ja: '穏やかに横ばい' }
+        };
+        const H = {
+          hot: { en: `running hot (RSI ${rsi} — avoid chasing)`, 'zh-CN': `偏热（RSI ${rsi} — 不宜盲目追高）`, 'zh-TW': `偏熱（RSI ${rsi} — 不宜盲目追高）`, ko: `다소 과열 (RSI ${rsi} — 추격 매수 주의)`, ja: `やや過熱（RSI ${rsi} — 飛びつき買い注意）` },
+          cold: { en: `in a low zone (RSI ${rsi} — worth watching for gradual buying)`, 'zh-CN': `处于低位（RSI ${rsi} — 可关注分批布局）`, 'zh-TW': `處於低檔（RSI ${rsi} — 可關注分批布局）`, ko: `저점 구간 (RSI ${rsi} — 분할 매수 관찰 가능)`, ja: `安値圏（RSI ${rsi} — 分割買いの検討余地あり）` },
+          ok: { en: `not overheated (RSI ${rsi} — balanced zone)`, 'zh-CN': `尚未过热（RSI ${rsi} — 均衡区间）`, 'zh-TW': `尚未過熱（RSI ${rsi} — 均衡區間）`, ko: `과열되지 않음 (RSI ${rsi} — 균형 구간)`, ja: `過熱感なし（RSI ${rsi} — 均衡圏）` }
+        };
+        const B = {
+          conc: { en: 'your portfolio is heavily concentrated in 1 asset (consider diversifying)', 'zh-CN': '您的资产过度集中在单一渠道（建议适当分散风险）', 'zh-TW': '您的資產過度集中在單一管道（建議適當分散風險）', ko: '포트폴리오가 한 자산에 집중되어 있습니다 (분산 권장)', ja: 'ポートフォリオが1資産に偏っています（分散推奨）' },
+          safe: { en: 'your portfolio is well balanced', 'zh-CN': '您的资产配置相对稳健均衡', 'zh-TW': '您的資產配置相對穩健均衡', ko: '포트폴리오가 비교적 안전하게 분산되어 있습니다', ja: 'ポートフォリオはバランス良く分散されています' }
+        };
+        const retVal = ret.replace('/năm', '');
+        const map = {
+          en: `👉 Quick summary: ${I[instKey].en} ${T[trKey].en} (${pct}), ${H[hKey].en}; ${B[bKey].en} (est. return ~${retVal}/yr).`,
+          'zh-CN': `👉 快速结论：${I[instKey]['zh-CN']}${T[trKey]['zh-CN']}（${pct}），${H[hKey]['zh-CN']}；${B[bKey]['zh-CN']}（预期年化约 ${retVal}）。`,
+          'zh-TW': `👉 快速結論：${I[instKey]['zh-TW']}${T[trKey]['zh-TW']}（${pct}），${H[hKey]['zh-TW']}；${B[bKey]['zh-TW']}（預期年化約 ${retVal}）。`,
+          ko: `👉 한눈에 요약: ${I[instKey].ko}이(가) ${T[trKey].ko} (${pct}), ${H[hKey].ko}; ${B[bKey].ko} (예상 수익률 연 ~${retVal}).`,
+          ja: `👉 クイック要約：${I[instKey].ja}は${T[trKey].ja}（${pct}）、${H[hKey].ja}。${B[bKey].ja}（想定年利 ~${retVal}）。`
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+
+      const mGoldQuick = norm.match(/^👉\s*Tóm tắt nhanh:\s*(?:Giá\s*)?Vàng SJC.+?\(\+?([\d.-]+%)\)(?:,\s*chênh mua–bán\s*([\d.]+%))?/i);
+      if (mGoldQuick) {
+        const diff = mGoldQuick[1];
+        const sp = mGoldQuick[2] || '';
+        const lv = norm.includes('đắt hơn thế giới khá nhiều') ? 'high' : norm.includes('mức vừa phải') ? 'mid' : 'low';
+        const tbl = {
+          high: {
+            en: `👉 Quick summary: Domestic SJC gold is priced much higher than world gold (+${diff}), buy–sell spread ${sp} — consider carefully or buy gradually.`,
+            'zh-CN': `👉 快速结论：本地 SJC 金价明显高于国际金价（+${diff}），买卖价差 ${sp} — 建议谨慎或分批小额购入。`,
+            'zh-TW': `👉 快速結論：本地 SJC 金價明顯高於國際金價（+${diff}），買賣價差 ${sp} — 建議謹慎或分批小額購入。`,
+            ko: `👉 한눈에 요약: 국내 SJC 금값이 국제 시세보다 많이 높습니다 (+${diff}), 매매 스프레드 ${sp} — 신중히 분할 매수를 고려하세요.`,
+            ja: `👉 クイック要約：国内SJC金価格は国際価格より大幅に割高（+${diff}）、売買差 ${sp} — 慎重に分割購入を検討しましょう。`
+          },
+          mid: {
+            en: `👉 Quick summary: SJC gold is moderately above world gold (+${diff}), buy–sell spread ${sp} — better suited for long-term holding than short-term trading.`,
+            'zh-CN': `👉 快速结论：SJC 金价适度高于国际金价（+${diff}），买卖价差 ${sp} — 更适合长期持有而非短线炒作。`,
+            'zh-TW': `👉 快速結論：SJC 金價適度高於國際金價（+${diff}），買賣價差 ${sp} — 更適合長期持有而非短線操作。`,
+            ko: `👉 한눈에 요약: SJC 금값이 국제 시세보다 적당히 높습니다 (+${diff}), 매매 스프레드 ${sp} — 단타보다 장기 보유에 적합합니다.`,
+            ja: `👉 クイック要約：SJC金価格は国際価格より適度に高め（+${diff}）、売買差 ${sp} — 短期売買より長期保有向きです。`
+          },
+          low: {
+            en: `👉 Quick summary: SJC gold is tracking close to world gold (+${diff}), lower risk of overpaying due to domestic premium.`,
+            'zh-CN': `👉 快速结论：SJC 金价紧贴国际金价（+${diff}），因内外溢价买贵的风险较低。`,
+            'zh-TW': `👉 快速結論：SJC 金價緊貼國際金價（+${diff}），因內外溢價買貴的風險較低。`,
+            ko: `👉 한눈에 요약: SJC 금값이 국제 시세에 가깝게 연동되어 있어 (+${diff}), 프리미엄 과지불 위험이 낮습니다.`,
+            ja: `👉 クイック要約：SJC金価格は国際価格に近く（+${diff}）、国内プレミアムによる高値掴みリスクは低めです。`
+          }
+        };
+        const out = tbl[lv]?.[code];
+        if (out) return lead + out + trail;
+      }
+
+      const mReQuick = norm.match(/^👉\s*Tóm tắt nhanh:\s*Lợi suất cho thuê\s*\(~([\d.]+)%\/năm\)\s*đang\s*(ngang hoặc cao hơn|thấp hơn)\s*gửi tiết kiệm\s*\(~([\d.]+)%\/năm\)(?:\s*và lãi vay\s*\(([\d.]+)%\/năm\))?/i);
+      if (mReQuick) {
+        const [, yld, cmp, sav, mort] = mReQuick;
+        const isHigh = cmp.toLowerCase().includes('cao hơn');
+        const map = isHigh
+          ? {
+              en: `👉 Quick summary: Rental yield (~${yld}%/yr) matches or beats bank savings (~${sav}%/yr) — rental cash flow looks healthy.`,
+              'zh-CN': `👉 快速结论：租金回报率（约 ${yld}%/年）持平或高于银行定存（约 ${sav}%/年）— 租金现金流较健康。`,
+              'zh-TW': `👉 快速結論：租金報酬率（約 ${yld}%/年）持平或高於銀行定存（約 ${sav}%/年）— 租金現金流較健康。`,
+              ko: `👉 한눈에 요약: 임대 수익률 (연 ~${yld}%)이 예금 금리 (연 ~${sav}%)와 같거나 높아 임대 현금흐름이 양호합니다.`,
+              ja: `👉 クイック要約：賃貸利回り（年約${yld}%）は銀行預金（年約${sav}%）と同等以上で、賃貸キャッシュフローは良好です。`
+            }
+          : {
+              en: `👉 Quick summary: Rental yield (~${yld}%/yr) is below bank savings (~${sav}%/yr) and loan rates (${mort || '9.5'}%/yr) — avoid over-borrowing if buying mainly for long-term price growth.`,
+              'zh-CN': `👉 快速结论：租金回报率（约 ${yld}%/年）低于银行定存（约 ${sav}%/年）和房贷利率（${mort || '9.5'}%/年）— 若主要期待房价长期上涨，请避免过度借贷。`,
+              'zh-TW': `👉 快速結論：租金報酬率（約 ${yld}%/年）低於銀行定存（約 ${sav}%/年）和房貸利率（${mort || '9.5'}%/年）— 若主要期待房價長期上漲，請避免過度借貸。`,
+              ko: `👉 한눈에 요약: 임대 수익률 (연 ~${yld}%)이 예금 금리 (연 ~${sav}%)와 대출 금리 (연 ${mort || '9.5'}%)보다 낮습니다 — 장기 시세 차익 목적이라면 무리한 대출을 피하세요.`,
+              ja: `👉 クイック要約：賃貸利回り（年約${yld}%）は預金金利（年約${sav}%）やローン金利（年${mort || '9.5'}%）を下回ります — 長期値上がり狙いでも無理な借入は避けましょう。`
+            };
+        if (map[code]) return lead + map[code] + trail;
+      }
+
+      const mDiffMetrics = norm.match(/^Thêm\s*\+(\d+)\s*ký tự\s*·\s*Xóa\s*-(\d+)\s*ký tự\s*·\s*Mức thay đổi\s*(\d+)%$/i);
+      if (mDiffMetrics) {
+        const [, add, del, pct] = mDiffMetrics;
+        const map = {
+          en: `Added +${add} chars · Deleted -${del} chars · Changed ${pct}%`,
+          'zh-CN': `新增 +${add} 字符 · 删除 -${del} 字符 · 变动率 ${pct}%`,
+          'zh-TW': `新增 +${add} 字元 · 刪除 -${del} 字元 · 變動率 ${pct}%`,
+          ko: `추가 +${add}자 · 삭제 -${del}자 · 변경률 ${pct}%`,
+          ja: `追加 +${add}文字 · 削除 -${del}文字 · 変更率 ${pct}%`
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+
       // 1. 📁 Thư mục: ✅ 1. VƯỢT KHÓ LIGHT NOVEL (giữ nguyên tên thư mục của người dùng, nhưng để "⚠️ Chưa gắn ổ cứng" đi qua patterns dịch)
       const mFolderPill = norm.match(/^(📁\s*)?Thư mục:\s*([\s\S]*)$/i);
       if (mFolderPill && (!String(mFolderPill[2] || '').trim() || String(mFolderPill[2] || '').trim().startsWith('✅'))) {
@@ -4061,6 +4371,39 @@
           'zh-TW': `🗂️ 獨立指令框：模式 ${n}`,
           ko: `🗂️ 전용 명령 상자: 모드 ${n}`,
           ja: `🗂️ 専用コマンド欄：モード ${n}`
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+
+      const mTab5BgPerfCombined = norm.match(/^✨\s*Chỉnh độ sáng\s*&\s*độ mượt nền(?:\s*▾)?\s+(.+)$/iu);
+      if (mTab5BgPerfCombined) {
+        const titleTr = this.translateText('✨ Chỉnh độ sáng & độ mượt nền ▾', code);
+        const badgeTr = this.translateText(mTab5BgPerfCombined[1].trim(), code);
+        return lead + `${titleTr} ${badgeTr}` + trail;
+      }
+
+      const mOssPromptTitle = norm.match(/^✨\s*Tải gói hỗ trợ cho "([^"]+)"\?$/iu);
+      if (mOssPromptTitle) {
+        const featTr = this.translateText(mOssPromptTitle[1].trim(), code);
+        const map = {
+          en: `✨ Download support pack for "${featTr}"?`,
+          'zh-CN': `✨ 下载“${featTr}”的离线支持包？`,
+          'zh-TW': `✨ 下載「${featTr}」的離線支援包？`,
+          ko: `✨ "${featTr}" 지원 팩을 내려받을까요?`,
+          ja: `✨ 「${featTr}」のサポートパックを保存しますか？`
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+
+      const mOssPromptDesc = norm.match(/^Tải gói hỗ trợ miễn phí về máy để dùng "([^"]+)" đẹp và đầy đủ hơn\. Bạn có thể quản lý hoặc xóa bất cứ lúc nào trong mục Quản lý Hiệu năng(?:\s*\(Mod 47\))?\.$/iu);
+      if (mOssPromptDesc) {
+        const featTr = this.translateText(mOssPromptDesc[1].trim(), code);
+        const map = {
+          en: `Download this free support pack to use "${featTr}" more smoothly and completely. You can manage or remove it anytime in Performance Manager.`,
+          'zh-CN': `下载此免费支持包到本机，以更美观完整地使用“${featTr}”。您随时可在性能与扩展管理中查看或删除。`,
+          'zh-TW': `下載此免費支援包到本機，以更美觀完整地使用「${featTr}」。您隨時可在效能與擴充管理中查看或刪除。`,
+          ko: `이 무료 지원 팩을 기기에 내려받으면 "${featTr}" 기능을 더 깔끔하고 완전하게 사용할 수 있습니다. 성능 및 확장 관리에서 언제든 관리하거나 삭제할 수 있습니다.`,
+          ja: `この無料サポートパックを端末に保存すると、「${featTr}」をより美しく快適に利用できます。パフォーマンス管理からいつでも管理・削除できます。`
         };
         if (map[code]) return lead + map[code] + trail;
       }

@@ -11802,14 +11802,14 @@
         'fixed inset-0 z-[190] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto';
 
       modal.innerHTML = `
-        <div class="my-auto w-full max-w-xl rounded-2xl border-2 border-amber-400/75 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden text-xs">
-          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-amber-950/70 via-rose-950/50 to-zinc-950 flex items-center justify-between gap-2">
-            <div class="font-extrabold text-sm text-amber-300 flex items-center gap-2">
+        <div class="my-auto w-full max-w-xl max-h-[92dvh] rounded-2xl border-2 border-amber-400/75 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden text-xs">
+          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-amber-950/70 via-rose-950/50 to-zinc-950 flex items-center justify-between gap-2 shrink-0">
+            <div class="font-bold text-sm text-amber-300 flex items-center gap-2">
               <span>📥 Hướng Dẫn Tải Video / MP3 Tại YTSave</span>
             </div>
-            <button type="button" id="btn-mod39-close-ytsave-guide" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-100 font-extrabold transition">✕</button>
+            <button type="button" id="btn-mod39-close-ytsave-guide" class="px-2.5 py-1 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-100 font-bold transition shrink-0">✕</button>
           </div>
-          <div class="p-4 space-y-3.5">
+          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3.5" style="-webkit-overflow-scrolling:touch;">
             <div class="p-3 rounded-xl border border-emerald-500/45 bg-emerald-950/30 text-emerald-100 leading-relaxed font-semibold">
               ✅ Link YouTube đã được tự động sao chép sẵn vào bộ nhớ tạm! Bạn chỉ cần <strong>Dán (Ctrl+V / bấm Paste)</strong> vào ô tải của YTSave rồi bấm <strong>Download</strong>.
             </div>

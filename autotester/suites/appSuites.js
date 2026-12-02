@@ -1206,11 +1206,27 @@
               }
             }
 
-            // 5) Kiểm tra nhãn phiên bản v154 trên splash/SW
+            // 5) Kiểm tra nhãn phiên bản mới nhất (v179) trên splash / cổng vào / thanh đầu trang / tiêu đề tab
             const splashVerEl = document.getElementById('app-boot-splash-version');
-            const hasVerRef = Boolean(splashVerEl || /v15\d/i.test(document.documentElement.innerHTML.slice(0, 18000)));
-            if (!hasVerRef && !globalScope.__noirAppUserEntered) {
-              issues.push('Thiếu hiển thị phiên bản trên màn hình khởi động');
+            const gateVerEl = document.getElementById('gate-app-version-badge');
+            const headerVerEl = document.getElementById('header-app-version-badge');
+            const gateVerText = String(gateVerEl?.textContent || '').trim();
+            const headerVerText = String(headerVerEl?.textContent || '').trim();
+            const activeVerText = [splashVerEl?.textContent, gateVerText, headerVerText]
+              .filter(Boolean)
+              .join(' ');
+            const isFreshVer = (s) => /\bv1(?:79|[89]\d)\b/i.test(String(s || ''));
+            if (!gateVerEl || !isFreshVer(gateVerText)) {
+              issues.push(`Màn hình đầu vào thiếu hoặc sai nhãn phiên bản mới nhất (#gate-app-version-badge="${gateVerText}")`);
+            }
+            if (!headerVerEl || !isFreshVer(headerVerText)) {
+              issues.push(`Thanh đầu trang chính thiếu hoặc sai nhãn phiên bản mới nhất (#header-app-version-badge="${headerVerText}")`);
+            }
+            if (/\bv161\b/i.test(activeVerText)) {
+              issues.push(`Nhãn phiên bản giao diện vẫn còn v161 cũ (${activeVerText.trim()})`);
+            }
+            if (/\bv36\.0\b/i.test(String(document.title || ''))) {
+              issues.push(`Tiêu đề tab trình duyệt vẫn còn nhãn cũ v36.0 (${document.title})`);
             }
 
             if (issues.length > 0) {
@@ -1757,9 +1773,9 @@
         },
         {
           id: 'multi_viewport_mobile_desktop_controls',
-          label: '📐 Đa khung hình Mobile & Desktop (320→1920px), Soi nút Đóng/Mở bị cắt, Va chạm AABB, Zoom 200% & YIQ Diff',
+          label: '📐 Đa khung hình (320→1920px), Chữ bóp dọc, Khóa cuộn Modal, Nhồi nút Toolbar, SVG cắt mép & pixelmatch',
           run: async () => {
-            AT.driver.recordBreadcrumb('Quét đa khung hình 320–1920px, nút Đóng/Mở modal, va chạm AABB & Zoom 200%');
+            AT.driver.recordBreadcrumb('Quét đa khung hình 320–1920px, 4 bộ dò hình học v3.0, va chạm AABB, Zoom 200% & pixelmatch');
             const vg = AT.viewportGeometry;
             if (!vg) {
               return makePass('multi_viewport_mobile_desktop_controls', 'visual_smooth_i18n', 'Bỏ qua (thiếu module viewportGeometry)', 'Module chưa nạp.', 'autotester', 'visual');
@@ -1768,115 +1784,367 @@
             // 1. Quét toàn bộ 8 mốc Mobile (320, 375, 414), Tablet (768, 1024), Desktop (1280, 1440, 1920)
             const sweep = await vg.runMultiViewportAudit([320, 375, 414, 768, 1024, 1280, 1440, 1920], { delayMs: 25 });
 
-            // 2. Kiểm tra riêng Modal Xem trước PDF (Mod 49 & Mod 50) & ĐăngLovePDF trên Mobile 320px/375px và Desktop 1280px
+            // Helper chạy đủ 5 bộ dò hình học trên modal đang mở ở các mốc Mobile
             const modalCtrlIssues = [];
-            const modalAuditHost = document.createElement('div');
-            modalAuditHost.id = 'at-probe-pdf-modal-check';
-            modalAuditHost.setAttribute('role', 'dialog');
-            modalAuditHost.setAttribute('aria-modal', 'true');
-            modalAuditHost.className = 'fixed inset-0 z-[2147483630] bg-black/90 flex flex-col text-zinc-100';
-            modalAuditHost.innerHTML = `
-              <div class="px-3 py-2.5 bg-[#0f2942] border-b border-teal-500/50 flex flex-col gap-2 shrink-0 w-full min-w-0">
-                <div class="flex items-center justify-between gap-2 w-full min-w-0">
-                  <div class="min-w-0 flex-1"><div class="text-xs font-bold text-white truncate">👁️ Xem Trước PDF (14 trang)</div></div>
-                  <button type="button" id="at-probe-pv-close" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 text-white text-xs font-bold shrink-0 whitespace-nowrap">✕ Đóng</button>
-                </div>
-                <div class="flex flex-wrap items-center gap-1.5 w-full min-w-0">
-                  <select class="px-2 py-1.5 rounded-lg bg-zinc-950 text-[11px] font-bold"><option>Lớn</option></select>
-                  <select class="px-2 py-1.5 rounded-lg bg-zinc-950 text-[11px] font-bold"><option>Sans</option></select>
-                  <select class="px-2 py-1.5 rounded-lg bg-zinc-950 text-[11px] font-bold"><option>☀️ Sáng</option></select>
-                  <button type="button" id="at-probe-pv-dl" class="ml-auto px-3 py-1.5 min-h-[36px] rounded-xl bg-emerald-500 text-zinc-950 text-xs font-bold shrink-0 whitespace-nowrap">⬇️ Tải PDF</button>
-                </div>
-              </div>`;
-            document.body.appendChild(modalAuditHost);
+            const inspectOpenModalAt = async (w, h, tag) => {
+              document.getElementById('noir-welcome-api-upsell-modal')?.remove?.();
+              vg.applyViewportWidth(w, h, tag);
+              await AT.sleep(45);
+              // Đồng bộ lại @media rules vừa được Tailwind Play CDN sinh thêm cho modal động
+              try { AT.viewportSim?.syncMedia?.(); } catch (_eSm) {}
+              await AT.sleep(20);
+              const found = [
+                ...vg.auditModalAndToolbarControls(document, w, h, tag),
+                ...(vg.auditSquishedVerticalText?.(document, w, tag) || []),
+                ...(vg.auditModalUnscrollableClipped?.(document, w, h, tag) || []),
+                ...(vg.auditCrowdedToolbars?.(document, w, tag) || []),
+                ...(vg.auditDiagramSvgClipped?.(document, w, tag) || []),
+              ];
+              modalCtrlIssues.push(...found);
+            };
+
+            // 2. Quét trực tiếp các Hộp thoại THẬT trên Mobile 320×568, 375×812, 414×896
+            const NS = globalScope.NoirStudio || {};
+            const hub = globalScope.NoirOssHub || NS.ossHub;
             try {
-              for (const w of [320, 375, 414, 1280]) {
-                vg.applyViewportWidth(w, w < 768 ? 812 : 800, `ModalCheck-${w}px`);
-                await AT.sleep(20);
-                modalCtrlIssues.push(...vg.auditModalAndToolbarControls(document, w, w < 768 ? 812 : 800, `ModalCheck-${w}px`));
+              document.getElementById('noir-welcome-api-upsell-modal')?.remove?.();
+              if (isBiNovelApp()) {
+                // 2A. Hộp thoại chọn 4 công cụ (Mod 46 Chooser — chặn tái phát Ảnh 2 khóa cuộn!)
+                if (typeof NS.dangLovePdf?.openTwoChoiceChooserModal === 'function') {
+                  NS.dangLovePdf.openTwoChoiceChooserModal();
+                  await inspectOpenModalAt(320, 568, 'Real4ToolsChooser-320x568');
+                  await inspectOpenModalAt(375, 812, 'Real4ToolsChooser-375x812');
+                  document.getElementById('btn-mod46-chooser-close')?.click?.();
+                  document.getElementById('modal-mod46-pdf-chooser')?.remove?.();
+                }
+
+                // 2B. Mod 26 Xuất Sách
+                if (typeof (NS.exporter || NS.customExporter)?.openModal === 'function') {
+                  (NS.exporter || NS.customExporter).openModal();
+                  await inspectOpenModalAt(375, 812, 'RealMod26Exporter-375x812');
+                  (NS.exporter || NS.customExporter).closeModal?.();
+                }
+
+                // 2C. Mod 42 Thời tiết & Đầu Tư
+                if (NS.worldClockStudio?.openModal) {
+                  NS.worldClockStudio.openModal('weather');
+                  await inspectOpenModalAt(320, 568, 'RealMod42Weather-320x568');
+                  modalCtrlIssues.push(...(vg.auditScrollRailsAndFontHygiene?.(document, 320, 'RealMod42Weather-320px') || []));
+
+                  NS.worldClockStudio.openModal('market');
+                  await inspectOpenModalAt(375, 812, 'RealMod42Market-375x812');
+                  NS.worldClockStudio.closeModal?.();
+                }
+
+                // 2D. Mod 46 ĐăngLovePDF
+                if (NS.dangLovePdf?.openDangLovePdfStudio) {
+                  NS.dangLovePdf.openDangLovePdfStudio();
+                  await inspectOpenModalAt(375, 812, 'RealMod46-375x812');
+                  document.getElementById('btn-mod46-close-studio')?.click?.();
+                }
+
+                // 2E. Mod 52 ĐăngScammer (chặn tái phát Ảnh 1 chữ bóp dọc & nhồi nút!)
+                if (NS.dangScammer?.openStudio) {
+                  await NS.dangScammer.openStudio();
+                  await inspectOpenModalAt(320, 568, 'RealMod52-320x568');
+                  await inspectOpenModalAt(375, 812, 'RealMod52-375x812');
+                  await inspectOpenModalAt(414, 896, 'RealMod52-414x896');
+                  document.getElementById('btn-mod52-close-studio')?.click?.();
+                }
+
+                // 2F. Mod 54 ĐăngLườiChépTay
+                if (NS.dangLuoiChepTay?.openStudio) {
+                  await NS.dangLuoiChepTay.openStudio();
+                  await inspectOpenModalAt(375, 812, 'RealMod54-375x812');
+                  document.getElementById('btn-mod54-close-studio')?.click?.();
+                }
+
+                // 2G. Mod 18 Diagram Studio (chặn tái phát Ảnh 3 SVG cắt mép trái/phải!)
+                if (NS.ossDiagramCompiler?.openStudio) {
+                  NS.ossDiagramCompiler.openStudio({ tab: 'mermaid' });
+                  await AT.sleep(90);
+                  await inspectOpenModalAt(375, 812, 'RealDiagramStudio-375x812');
+                  document.getElementById('btn-oss-diag-close')?.click?.();
+                  document.getElementById('modal-noir-oss-diagram-studio')?.remove?.();
+                }
+
+                // 2H. Hộp thoại 4 nút OSS
+                if (typeof hub?.promptFeatureUpgrade === 'function') {
+                  const pAsk = hub.promptFeatureUpgrade({
+                    featureId: 'at_v3_vp_probe',
+                    featureName: 'Kiểm thử Mobile 320px',
+                    libIds: ['chart_js'],
+                    force: true,
+                  });
+                  await inspectOpenModalAt(320, 568, 'RealOss4Btn-320x568');
+                  document.getElementById('btn-oss-prompt-close')?.click?.();
+                  document.getElementById('modal-noir-oss-prompt')?.remove?.();
+                  await Promise.race([pAsk, AT.sleep(80)]);
+                }
               }
             } finally {
-              modalAuditHost.remove();
+              document.getElementById('modal-mod46-pdf-chooser')?.remove?.();
+              document.getElementById('modal-noir-oss-diagram-studio')?.remove?.();
+              document.getElementById('modal-noir-oss-prompt')?.remove?.();
               vg.restoreViewportWidth();
             }
 
-            // 2B. Quét trực tiếp các Hộp thoại THẬT (Mod 42 Thời tiết & Đầu Tư, ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay) trên Mobile 320px/375px
-            try {
-              if (isBiNovelApp() && globalScope.NoirStudio?.worldClockStudio?.openModal) {
-                globalScope.NoirStudio.worldClockStudio.openModal('weather');
-                vg.applyViewportWidth(320, 568, 'RealMod42Weather-320px');
-                await AT.sleep(70);
-                modalCtrlIssues.push(...vg.auditModalAndToolbarControls(document, 320, 568, 'RealMod42Weather-320px'));
-                modalCtrlIssues.push(...(vg.auditScrollRailsAndFontHygiene?.(document, 320, 'RealMod42Weather-320px') || []));
-
-                globalScope.NoirStudio.worldClockStudio.openModal('market');
-                vg.applyViewportWidth(375, 812, 'RealMod42-375px');
-                await AT.sleep(80);
-                modalCtrlIssues.push(...vg.auditModalAndToolbarControls(document, 375, 812, 'RealMod42-375px'));
-                globalScope.NoirStudio.worldClockStudio.closeModal?.();
-              }
-              if (isBiNovelApp() && globalScope.NoirStudio?.dangLovePdf?.openDangLovePdfStudio) {
-                globalScope.NoirStudio.dangLovePdf.openDangLovePdfStudio();
-                vg.applyViewportWidth(375, 812, 'RealMod46-375px');
-                await AT.sleep(80);
-                modalCtrlIssues.push(...vg.auditModalAndToolbarControls(document, 375, 812, 'RealMod46-375px'));
-                document.getElementById('btn-mod46-close-studio')?.click?.();
-              }
-              if (isBiNovelApp() && globalScope.NoirStudio?.dangScammer?.openStudio) {
-                await globalScope.NoirStudio.dangScammer.openStudio();
-                vg.applyViewportWidth(375, 812, 'RealMod52-375px');
-                await AT.sleep(80);
-                modalCtrlIssues.push(...vg.auditModalAndToolbarControls(document, 375, 812, 'RealMod52-375px'));
-                document.getElementById('btn-mod52-close-studio')?.click?.();
-              }
-              if (isBiNovelApp() && globalScope.NoirStudio?.dangLuoiChepTay?.openStudio) {
-                await globalScope.NoirStudio.dangLuoiChepTay.openStudio();
-                vg.applyViewportWidth(375, 812, 'RealMod54-375px');
-                await AT.sleep(80);
-                modalCtrlIssues.push(...vg.auditModalAndToolbarControls(document, 375, 812, 'RealMod54-375px'));
-                document.getElementById('btn-mod54-close-studio')?.click?.();
-              }
-            } finally {
-              vg.restoreViewportWidth();
+            // Lưu danh sách lỗi hình học/nhồi nút v3.0 để Shell hiển thị bảng rõ ràng
+            if (AT.v3ReportData) {
+              const allLayoutDefects = [
+                ...(sweep.layoutDefects || []),
+                ...modalCtrlIssues.filter((x) =>
+                  x.code === 'ERR_SQUISHED_VERTICAL_TEXT' ||
+                  x.code === 'ERR_MODAL_UNSCROLLABLE_CLIPPED' ||
+                  x.code === 'ERR_CROWDED_TOOLBAR' ||
+                  x.code === 'ERR_DIAGRAM_SVG_CLIPPED' ||
+                  x.code === 'ERR_MODAL_CONTROL_CLIPPED'
+                ),
+              ];
+              AT.v3ReportData.layoutDefects = allLayoutDefects.slice(0, 30);
             }
 
-            // 3. Kiểm tra ảnh hỏng, SVG rỗng, phông chữ & Zoom 200% + YIQ Visual Diff
+            // 3. Kiểm tra ảnh hỏng, SVG rỗng, phông chữ & Zoom 200% + pixelmatch Visual Diff
             const mediaRes = vg.auditTextClippingAndMedia(document);
             const zoom200 = await vg.auditTextZoom200(document);
-            const visualDiff = AT.visualRegression ? await AT.visualRegression.compareWithBaseline('main_screen') : { diffRatio: 0 };
+            const visualDiff = AT.visualRegression ? await AT.visualRegression.compareWithBaseline('main_screen') : { diffRatio: 0, engine: 'none' };
 
-            const p0Issues = [
-              ...modalCtrlIssues,
-              ...sweep.issues.filter((x) => x.code === 'ERR_MODAL_CONTROL_CLIPPED' || x.code === 'ERR_MODAL_CONTROL_MISSING'),
+            const criticalCodes = new Set([
+              'ERR_MODAL_CONTROL_CLIPPED',
+              'ERR_MODAL_CONTROL_MISSING',
+              'ERR_SQUISHED_VERTICAL_TEXT',
+              'ERR_MODAL_UNSCROLLABLE_CLIPPED',
+              'ERR_CROWDED_TOOLBAR',
+              'ERR_DIAGRAM_SVG_CLIPPED',
+            ]);
+            const hardIssues = [
+              ...modalCtrlIssues.filter((x) => criticalCodes.has(x.code) || x.severity === 'P0'),
+              ...sweep.issues.filter((x) => criticalCodes.has(x.code)),
               ...mediaRes.mediaIssues.filter((x) => x.code === 'ERR_BROKEN_IMAGE'),
               ...mediaRes.fontIssues,
             ];
 
-            if (p0Issues.length > 0) {
-              const first = p0Issues[0];
+            if (hardIssues.length > 0) {
+              const first = hardIssues[0];
               return makeIssue('multi_viewport_mobile_desktop_controls', 'visual_smooth_i18n', first.code || 'ERR_MODAL_CONTROL_CLIPPED', {
                 selector: first.selector,
-                moduleRef: 'modules/invest-today/engines/investPdfExporter.js',
-                techDetail: p0Issues.slice(0, 4).map((x) => x.techDetail).join(' | '),
+                moduleRef: 'autotester/modules/viewportAndGeometry.js',
+                techDetail: hardIssues.slice(0, 5).map((x) => `[${x.code}] ${x.techDetail}`).join(' | '),
               });
             }
 
             return makePass(
               'multi_viewport_mobile_desktop_controls',
               'visual_smooth_i18n',
-              `Sạch nút Đóng/Mở & bố cục trên đủ ${sweep.testedViewports} mốc Mobile/Desktop (320→1920px)`,
-              `Đã quét 320/375/414/768/1024/1280/1440/1920px · 0 nút Đóng/Tải bị cắt mép · Zoom 200%: ${zoom200.ok ? 'OK' : `tràn ${zoom200.overflowPx}px`} · YIQ Diff: ${Math.round((visualDiff.diffRatio || 0) * 100)}%.`,
+              `Sạch 8 mốc (320→1920px), 0 chữ bóp dọc, 0 khóa cuộn, 0 nhồi nút, 0 SVG cắt mép (${visualDiff.engine || 'YIQ'})`,
+              `Đã quét 320/375/414/768/1024/1280/1440/1920px + 8 Pop-up thật · Zoom 200%: ${zoom200.ok ? 'OK' : `tràn ${zoom200.overflowPx}px`} · Diff (${visualDiff.engine || 'YIQ'}): ${Math.round((visualDiff.diffRatio || 0) * 100)}%.`,
               'autotester/modules/viewportAndGeometry.js',
               'visual'
             );
           },
         },
         {
+          id: 'popup_and_5lang_deep_sweep_v3',
+          label: '🌐 Quét sâu 9 Pop-up trọng yếu trên đủ 5 ngôn ngữ (EN/简中/繁中/KO/JA) — 0 sót chữ Việt & 0 tràn nút',
+          run: async (ctx) => {
+            const NS = globalScope.NoirStudio || {};
+            const i18n = NS.i18n;
+            const hub = globalScope.NoirOssHub || NS.ossHub;
+            const vg = AT.viewportGeometry;
+            if (!isBiNovelApp() || !i18n || typeof i18n.setLanguage !== 'function') {
+              return makePass('popup_and_5lang_deep_sweep_v3', 'visual_smooth_i18n', 'Bỏ qua quét 9 Pop-up 5 ngôn ngữ (thiếu i18n)', 'Ứng dụng không đăng ký NS.i18n.', 'app', 'visual');
+            }
+
+            AT.driver.recordBreadcrumb('Quét sâu 9 Pop-up trọng yếu trên đủ 5 ngôn ngữ (EN/zh-CN/zh-TW/KO/JA) tại Mobile 375px');
+            const origLang = i18n.getLanguage?.() || 'vi';
+            const targetLangs = ['en', 'zh-CN', 'zh-TW', 'ko', 'ja'];
+            const VN_DIACRITICS_RE = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+            const ALLOWED_BRAND_RE = /(Tiếng Việt|ĐăngLovePDF|ĐăngScammer|ĐăngLườiChépTay|Mai Hải Đăng|Buy Đăng|Đăng's|Tiếng Nhật|Việt Nam|Hà Nội|Đà Nẵng|TP\.?\s*HCM|Hồ Chí Minh|NoirStudio|VietQR|Của Bi|Trạm Bi|Sài Gòn|Cliché|Café|Résumé|Bé Miu|Lệ Băng|Minh Khôi|Lâm Phong|SaLưới|Nhã Nam)/gi;
+            const STANDALONE_DANG_RE = /(?<!\p{L})Đăng(?=$|[\s.,!?:;)<」"'에게의는이을를가와과는에도에にをはがでのへとも])/gu;
+            const SKIP_SEL = '[data-autotester-ui="true"], [data-i18n-ignore="true"], [contenteditable="true"], textarea, pre, code, script, style, noscript, template, #mod42-world-clocks-list, #mod42-weather-cities-grid, #export-chapter-picker-select, #select-export-chapter-range';
+
+            const isViLeak = (raw) => {
+              const t = String(raw || '').replace(/\s+/g, ' ').trim();
+              if (t.length < 2) return false;
+              const clean = t.replace(ALLOWED_BRAND_RE, '').replace(STANDALONE_DANG_RE, '').trim();
+              return clean.length >= 2 && VN_DIACRITICS_RE.test(clean);
+            };
+
+            const scanPopup = (rootEl, lang, popName) => {
+              const foundLeaks = [];
+              if (!rootEl) return foundLeaks;
+              try {
+                const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT);
+                let node = walker.nextNode();
+                while (node && foundLeaks.length < 10) {
+                  const txt = String(node.nodeValue || '').replace(/\s+/g, ' ').trim();
+                  if (isViLeak(txt)) {
+                    const el = node.parentElement;
+                    if (el && !el.closest(SKIP_SEL)) {
+                      foundLeaks.push({ lang, popName, text: txt.slice(0, 75), selector: vg?.selectorOf?.(el) || el.tagName.toLowerCase() });
+                    }
+                  }
+                  node = walker.nextNode();
+                }
+              } catch (_eW) {}
+              return foundLeaks;
+            };
+
+            const popupSpecs = [
+              {
+                name: '4-Công-Cụ',
+                open: async () => { NS.dangLovePdf?.openTwoChoiceChooserModal?.(); return document.getElementById('modal-mod46-pdf-chooser'); },
+                close: () => { document.getElementById('btn-mod46-chooser-close')?.click?.(); document.getElementById('modal-mod46-pdf-chooser')?.remove?.(); },
+              },
+              {
+                name: 'Mod26-XuấtSách',
+                open: async () => { (NS.exporter || NS.customExporter)?.openModal?.(); return document.getElementById('modal-s6-custom-exporter'); },
+                close: () => { (NS.exporter || NS.customExporter)?.closeModal?.(); },
+              },
+              {
+                name: 'Mod42-ThờiTiết',
+                open: async () => { NS.worldClockStudio?.openModal?.('weather'); return document.getElementById('mod42-clock-weather-modal'); },
+                close: () => { NS.worldClockStudio?.closeModal?.(); },
+              },
+              {
+                name: 'Mod42-ĐầuTư',
+                open: async () => { NS.worldClockStudio?.openModal?.('market'); return document.getElementById('mod42-clock-weather-modal'); },
+                close: () => { NS.worldClockStudio?.closeModal?.(); },
+              },
+              {
+                name: 'Mod46-PDF',
+                open: async () => { NS.dangLovePdf?.openDangLovePdfStudio?.(); return document.getElementById('modal-mod46-danglovepdf-studio'); },
+                close: () => { document.getElementById('btn-mod46-close-studio')?.click?.(); },
+              },
+              {
+                name: 'Mod47-HiệuNăng',
+                open: async () => { NS.perfManager?.openPerfManagerPanel?.(); return document.getElementById('tab6-acc-perf-ram-manager'); },
+                close: () => {
+                  const bodyEl = document.getElementById('tab6-perf-ram-body');
+                  if (bodyEl && !bodyEl.classList.contains('hidden')) document.getElementById('btn-toggle-tab6-perf-ram')?.click?.();
+                },
+              },
+              {
+                name: 'Mod52-Scammer',
+                open: async () => { await NS.dangScammer?.openStudio?.(); return document.getElementById('modal-mod52-dangscammer-studio'); },
+                close: () => { document.getElementById('btn-mod52-close-studio')?.click?.(); },
+              },
+              {
+                name: 'Mod54-ChépTay',
+                open: async () => { await NS.dangLuoiChepTay?.openStudio?.(); return document.getElementById('modal-mod54-dangluoicheptay'); },
+                close: () => { document.getElementById('btn-mod54-close-studio')?.click?.(); },
+              },
+              {
+                name: 'OSS-4Nút+Góc',
+                open: async () => {
+                  hub?.promptFeatureUpgrade?.({ featureId: 'at_v3_5lang', featureName: 'Chart.js', libIds: ['chart_js'], force: true });
+                  hub?.showCornerIntegrationPopup?.('pdf_lib');
+                  return document.getElementById('modal-noir-oss-prompt');
+                },
+                close: () => {
+                  document.getElementById('btn-oss-prompt-close')?.click?.();
+                  document.getElementById('modal-noir-oss-prompt')?.remove?.();
+                  document.getElementById('noir-oss-corner-popup')?.remove?.();
+                },
+              },
+            ];
+
+            const allLeaks = [];
+            const allOverflows = [];
+            const perLangMap = {};
+            targetLangs.forEach((l) => { perLangMap[l] = { lang: l, popupsChecked: 0, leaks: 0, overflows: 0 }; });
+
+            try {
+              document.getElementById('noir-welcome-api-upsell-modal')?.remove?.();
+              vg?.applyViewportWidth?.(375, 812, 'Popup5Lang-375px');
+
+              // Đổi ngôn ngữ ở vòng ngoài (chỉ gọi setLanguage 5 lần thay vì 54 lần -> siêu nhanh ~10s cho đủ 9×5 = 45 tổ hợp!)
+              for (const lang of targetLangs) {
+                if (ctx?.isAborted?.()) return null;
+                i18n.setLanguage(lang, { persist: false, silent: true });
+                await AT.sleep(40);
+
+                for (const spec of popupSpecs) {
+                  if (ctx?.isAborted?.()) return null;
+                  let el = null;
+                  try {
+                    el = await spec.open();
+                    await AT.sleep(25);
+                    if (!el) continue;
+                    try { AT.viewportSim?.syncMedia?.(); } catch (_eSm5) {}
+                    if (typeof i18n.translateSubtree === 'function') i18n.translateSubtree(el);
+                    else if (typeof i18n.translateElement === 'function') i18n.translateElement(el);
+
+                    perLangMap[lang].popupsChecked += 1;
+                    const lk = scanPopup(el, lang, spec.name);
+                    if (spec.name === 'OSS-4Nút+Góc') {
+                      const cornerEl = document.getElementById('noir-oss-corner-popup');
+                      if (cornerEl) {
+                        if (typeof i18n.translateSubtree === 'function') i18n.translateSubtree(cornerEl);
+                        else if (typeof i18n.translateElement === 'function') i18n.translateElement(cornerEl);
+                        lk.push(...scanPopup(cornerEl, lang, 'Pop-up-Góc-OSS'));
+                      }
+                    }
+                    if (lk.length) {
+                      perLangMap[lang].leaks += lk.length;
+                      allLeaks.push(...lk);
+                    }
+                    // Kiểm tra tràn nút / bóp dọc do bản dịch dài ở EN / JA / KO
+                    if (vg && (lang === 'en' || lang === 'ja' || lang === 'ko')) {
+                      const sq = vg.auditSquishedVerticalText?.(document, 375, `${lang}:${spec.name}`) || [];
+                      const cl = vg.auditModalAndToolbarControls?.(document, 375, 812, `${lang}:${spec.name}`) || [];
+                      const ov = [...sq, ...cl.filter((x) => x.code === 'ERR_MODAL_CONTROL_CLIPPED')];
+                      if (ov.length) {
+                        perLangMap[lang].overflows += ov.length;
+                        allOverflows.push(...ov);
+                      }
+                    }
+                  } finally {
+                    try { spec.close(); } catch (_eCl) {}
+                  }
+                }
+              }
+            } finally {
+              vg?.restoreViewportWidth?.();
+              i18n.setLanguage(origLang, { persist: false, silent: true });
+              document.getElementById('modal-mod46-pdf-chooser')?.remove?.();
+              document.getElementById('modal-noir-oss-prompt')?.remove?.();
+              document.getElementById('noir-oss-corner-popup')?.remove?.();
+              await AT.sleep(60);
+            }
+
+            const sweepSummary = targetLangs.map((l) => perLangMap[l]);
+
+            if (AT.v3ReportData) AT.v3ReportData.i18nPopupSweep = sweepSummary;
+
+            if (allLeaks.length > 0 || allOverflows.length > 0) {
+              const sampleL = allLeaks.slice(0, 8).map((x) => `[${x.lang}·${x.popName}] "${x.text}" (${x.selector})`).join(' | ');
+              const sampleO = allOverflows.slice(0, 4).map((x) => x.techDetail).join(' | ');
+              return makeIssue('popup_and_5lang_deep_sweep_v3', 'visual_smooth_i18n', 'ERR_POPUP_AND_5LANG_DEEP_SWEEP', {
+                selector: allLeaks[0]?.selector || allOverflows[0]?.selector || 'body',
+                moduleRef: 'i18n_lang_en.js',
+                techDetail: `Sót chữ Việt (${allLeaks.length}): ${sampleL || '0'} || Tràn/bóp nút (${allOverflows.length}): ${sampleO || '0'}`,
+              });
+            }
+
+            return makePass(
+              'popup_and_5lang_deep_sweep_v3',
+              'visual_smooth_i18n',
+              `Sạch 100% 9 Pop-up trọng yếu trên đủ 5 ngôn ngữ (EN/简中/繁中/KO/JA) — 0 chữ Việt sót, 0 tràn nút`,
+              `Đã mở luân phiên 4-Công-Cụ, Mod 26, Mod 42 (Thời tiết & Đầu tư), Mod 46, Mod 47, Mod 52, Mod 54, Hộp thoại 4 nút OSS & Pop-up góc trên Mobile 375px ở cả 5 ngôn ngữ.`,
+              'autotester/suites/appSuites.js',
+              'visual'
+            );
+          },
+        },
+        {
           id: 'a11y_wcag_seo_pwa_pseudoloc',
-          label: '♿ Trợ năng WCAG Alpha-Contrast, Giả lập kéo giãn +35% chữ, Chống lỗi mã hóa & Chuẩn SEO/PWA',
+          label: '♿ Trợ năng WCAG (axe-core OSS + Alpha-Contrast), Kéo giãn +35%, Chống Mojibake & SEO/PWA',
           run: async () => {
-            AT.driver.recordBreadcrumb('Kiểm toán WCAG Alpha-Compositing, Pseudo-Localization +35% & SEO/PWA');
-            const a11y = AT.a11yAuditorV2 ? AT.a11yAuditorV2.runWcagAndA11yAudit(document) : { ok: true, issues: [], complexBgDelegations: [] };
+            AT.driver.recordBreadcrumb('Kiểm toán WCAG bằng axe-core OSS + Alpha-Compositing, Pseudo-Loc +35% & SEO/PWA');
+            const a11y = AT.a11yAuditorV2?.runAxeCoreA11yAudit
+              ? await AT.a11yAuditorV2.runAxeCoreA11yAudit(document)
+              : (AT.a11yAuditorV2 ? AT.a11yAuditorV2.runWcagAndA11yAudit(document) : { ok: true, engine: 'none', issues: [], complexBgDelegations: [] });
             const seoI18n = AT.seoI18nAuditorV2 ? await AT.seoI18nAuditorV2.runI18nPseudoLocAndSeoPwaAudit(document) : { ok: true, issues: [], pseudoOverflowCount: 0, seoChecks: {} };
 
             const critical = [...a11y.issues, ...seoI18n.issues].filter((x) => x.severity === 'P0' || x.severity === 'P1');
@@ -1892,8 +2160,8 @@
             return makePass(
               'a11y_wcag_seo_pwa_pseudoloc',
               'visual_smooth_i18n',
-              `Đạt chuẩn WCAG Alpha-Contrast, UTF-8 sạch, Pseudo-Loc +35% & PWA sẵn sàng`,
-              `Chữ trên nền ảnh/gradient ủy thác Rổ 3: ${a11y.complexBgDelegations.length} mục · Nút gãy khi kéo +35%: ${seoI18n.pseudoOverflowCount} · SEO/PWA: title=${seoI18n.seoChecks.titleOk}, lang=${seoI18n.seoChecks.htmlLangOk}, manifest=${seoI18n.seoChecks.manifestOk}, SW=${seoI18n.seoChecks.swSupported}.`,
+              `Đạt chuẩn WCAG (${a11y.engine || 'Alpha-WCAG'}), UTF-8 sạch, Pseudo-Loc +35% & PWA sẵn sàng`,
+              `Động cơ A11y: ${a11y.engine || 'internal'} · Chữ trên nền phức tạp Rổ 3: ${a11y.complexBgDelegations.length} mục · Nút gãy +35%: ${seoI18n.pseudoOverflowCount} · SEO/PWA: title=${seoI18n.seoChecks.titleOk}, lang=${seoI18n.seoChecks.htmlLangOk}, manifest=${seoI18n.seoChecks.manifestOk}.`,
               'autotester/modules/securityA11ySeoAndPerf.js',
               'visual'
             );
@@ -2110,20 +2378,21 @@
         },
         {
           id: 'seeded_chaos_fuzz_history_race_edge',
-          label: '🌪️ Hỗn loạn Mulberry32, Bơm dữ liệu biên, Lịch sử SPA/Race, 5 Trạng thái ngoại biên & Rò rỉ chu kỳ',
+          label: '🌪️ Fuzzing biên (fast-check OSS), Hỗn loạn Mulberry32, SPA/Race, 5 Ngoại biên & Rò rỉ chu kỳ',
           run: async () => {
-            AT.driver.recordBreadcrumb('Chạy Fuzzing biên, Seeded Chaos, SPA History/Race, 5 Edge States & Cyclic Leak');
+            AT.driver.recordBreadcrumb('Chạy fast-check Property Fuzzing, Form Boundary Fuzz, Seeded Chaos, SPA Race & 5 Edge States');
             const le = AT.logicAndEdge;
             const fuzz = le ? await le.runFormBoundaryFuzz() : { ok: true, payloadsTested: 0 };
+            const fcFuzz = le?.runFastCheckPropertyFuzzing ? await le.runFastCheckPropertyFuzzing(20261201, 24) : { ok: true, engine: 'fallback', casesExecuted: 0, issues: [] };
             const chaos = le ? await le.runSeededChaos(20261127, 10) : { ok: true, seed: 20261127, stepsExecuted: 0 };
             const histRace = le ? await le.auditSpaHistoryAndAsyncRace() : { ok: true, issues: [] };
             const edge = le ? await le.auditEdgeStateResilience() : { ok: true, probes: {}, issues: [] };
             const leak = AT.networkCwvAuditor ? await AT.networkCwvAuditor.runCyclicLeakProfile(6) : { leaked: false, domDelta: 0, listenerDelta: 0 };
 
-            if (!fuzz.ok || !chaos.ok) {
+            if (!fuzz.ok || !chaos.ok || !fcFuzz.ok) {
               return makeIssue('seeded_chaos_fuzz_history_race_edge', 'chaos_resilience', 'ERR_CHAOS_DOUBLE_CLICK', {
                 moduleRef: 'autotester/modules/logicChaosAndEdge.js',
-                techDetail: `fuzzErrors=${fuzz.newErrors || 0}, chaosErrors=${chaos.newErrors || 0}, seed=${chaos.seed}`,
+                techDetail: `fuzzErrors=${fuzz.newErrors || 0}, chaosErrors=${chaos.newErrors || 0}, fcIssues=[${(fcFuzz.issues || []).join(' | ')}]`,
               });
             }
             if (!histRace.ok || !edge.ok) {
@@ -2142,9 +2411,76 @@
             return makePass(
               'seeded_chaos_fuzz_history_race_edge',
               'chaos_resilience',
-              `Vượt qua Fuzz biên (${fuzz.payloadsTested}), Chaos (seed ${chaos.seed}), 5 ngoại biên & 0 rò rỉ chu kỳ`,
-              `Quota localStorage: ${edge.probes?.storageUsagePct ?? 0}% (${edge.probes?.storageUsedKb ?? 0} KB) · DOM delta: ${leak.domDelta} · Listener delta: ${leak.listenerDelta}.`,
+              `Vượt qua ${fcFuzz.engine} (${fcFuzz.casesExecuted} ca biên), Chaos (seed ${chaos.seed}), 5 ngoại biên & 0 rò rỉ`,
+              `Form/YouTube/Casio/XSS/File fuzz: ${fcFuzz.casesExecuted} ca · Quota localStorage: ${edge.probes?.storageUsagePct ?? 0}% (${edge.probes?.storageUsedKb ?? 0} KB) · DOM delta: ${leak.domDelta}.`,
               'autotester/modules/logicChaosAndEdge.js',
+              'resilience'
+            );
+          },
+        },
+        {
+          id: 'jargon_and_oss_url_corrupt_audit_v3',
+          label: '🧹 Rà nhãn dev thừa mặt tiền (6 Tab + Diagram) & Kiểm tra 100% URL CORS OSS + Chịu lỗi JSON hỏng',
+          run: async () => {
+            if (!isBiNovelApp()) {
+              return makePass('jargon_and_oss_url_corrupt_audit_v3', 'chaos_resilience', 'Bỏ qua (trang ngoài)', 'Tự thích ứng.', 'app', 'visual');
+            }
+            AT.driver.recordBreadcrumb('Rà nhãn dev/jargon thừa trên 6 màn hình + Diagram Studio & kiểm toán URL CORS OSS + JSON hỏng');
+            const vg = AT.viewportGeometry;
+            const sec = AT.securityAuditorV2;
+            const NS = globalScope.NoirStudio || {};
+            const jargonFindings = [];
+
+            const screens = ['SCREEN_1_WRITE', 'SCREEN_2_FILES', 'SCREEN_3_AI', 'SCREEN_4_BIBLE', 'SCREEN_5_AMBIENCE', 'SCREEN_6_SYSTEM'];
+            try {
+              for (const scr of screens) {
+                await switchTabSafe(scr);
+                await AT.sleep(40);
+                const found = vg?.auditCleanFrontUiJargon?.(document, scr) || [];
+                jargonFindings.push(...found);
+              }
+              if (NS.ossDiagramCompiler?.openStudio) {
+                NS.ossDiagramCompiler.openStudio({ tab: 'mermaid' });
+                await AT.sleep(60);
+                jargonFindings.push(...(vg?.auditCleanFrontUiJargon?.(document, 'DiagramStudio') || []));
+                document.getElementById('btn-oss-diag-close')?.click?.();
+                document.getElementById('modal-noir-oss-diagram-studio')?.remove?.();
+              }
+            } finally {
+              document.getElementById('modal-noir-oss-diagram-studio')?.remove?.();
+              await switchTabSafe('SCREEN_1_WRITE');
+            }
+
+            const ossCheck = sec?.auditOssCatalogAndCorruptedState ? sec.auditOssCatalogAndCorruptedState() : { ok: true, catalogTotal: 0, catalogValid: 0, issues: [] };
+
+            if (AT.v3ReportData?.securityAndOss) {
+              AT.v3ReportData.securityAndOss.jargonCount = jargonFindings.length;
+            }
+
+            if (!ossCheck.ok && ossCheck.issues.length > 0) {
+              const firstOss = ossCheck.issues[0];
+              return makeIssue('jargon_and_oss_url_corrupt_audit_v3', 'chaos_resilience', 'ERR_OSS_URL_AND_CORRUPTED_STATE', {
+                selector: firstOss.selector,
+                moduleRef: 'modules/oss-hub/ossRuntimeHub.js',
+                techDetail: ossCheck.issues.map((x) => x.techDetail).join(' | '),
+              });
+            }
+
+            if (jargonFindings.length > 0) {
+              const firstJ = jargonFindings[0];
+              return makeIssue('jargon_and_oss_url_corrupt_audit_v3', 'chaos_resilience', 'ERR_JARGON_OR_STATUS_CLUTTER_EXPOSED', {
+                selector: firstJ.selector,
+                moduleRef: 'index.html',
+                techDetail: jargonFindings.slice(0, 5).map((x) => x.techDetail).join(' | '),
+              });
+            }
+
+            return makePass(
+              'jargon_and_oss_url_corrupt_audit_v3',
+              'chaos_resilience',
+              `Mặt tiền sạch 0 nhãn dev thừa (6 Tab + Diagram) & Catalog OSS chuẩn CORS (${ossCheck.catalogValid}/${ossCheck.catalogTotal} gói, chịu JSON hỏng)`,
+              `0 cụm nhãn kỹ thuật thừa trên 6 màn hình chính & Diagram Studio · 0 URL docs.opencv.org · 100% CDN CORS có mirror dự phòng · Khôi phục êm trước 5 mẫu JSON hỏng.`,
+              'modules/oss-hub/ossRuntimeHub.js',
               'resilience'
             );
           },

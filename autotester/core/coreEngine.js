@@ -363,9 +363,25 @@
           n.style.setProperty('visibility', 'hidden', 'important');
           n.style.setProperty('pointer-events', 'none', 'important');
         });
-        const topEl = document.elementFromPoint(cx, cy);
+        let topEl = document.elementFromPoint(cx, cy);
         if (!topEl) return { ok: true, topEl: null, blocker: '' };
-        const isHit = el === topEl || el.contains(topEl) || topEl.contains(el);
+        let isHit = el === topEl || el.contains(topEl) || topEl.contains(el);
+        // Nếu nút đang nằm trùng vùng đáy của thanh nổi (Pomodoro / Audio), cuộn nút lên giữa màn hình giống người dùng thật rồi đo Hit-Test lại
+        if (!isHit && topEl.closest?.('[data-floating-bar], #s15-floating-pomodoro-pill, #s15-floating-audio-pill')) {
+          try {
+            el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+            const r2 = el.getBoundingClientRect();
+            const cx2 = r2.left + r2.width / 2;
+            const cy2 = r2.top + r2.height / 2;
+            if (cx2 >= 1 && cy2 >= 1 && cx2 <= window.innerWidth - 1 && cy2 <= window.innerHeight - 1) {
+              const retryEl = document.elementFromPoint(cx2, cy2);
+              if (retryEl) {
+                topEl = retryEl;
+                isHit = el === topEl || el.contains(topEl) || topEl.contains(el);
+              }
+            }
+          } catch (_eReScr) {}
+        }
         const topCls = String(topEl.className || '').trim().split(/\s+/).filter(Boolean)[0] || '';
         const blockerSel = topEl.id ? `#${topEl.id}` : `${topEl.tagName.toLowerCase()}${topCls ? '.' + topCls : ''}`;
         return {

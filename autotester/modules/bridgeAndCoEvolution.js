@@ -22,8 +22,8 @@
   // 1. INTERNAL CAPABILITIES MANIFEST (Bucket 1 & Bucket 2 Autonomous Coverage)
   // --------------------------------------------------------------------------
   const CAPABILITIES_MANIFEST = Object.freeze({
-    version: '2.2.0',
-    architecture: 'Micro-kernel + 3-Bucket Hybrid Co-Evolution (v2.2 Full 6-Cluster OSS & Security)',
+    version: '3.0.0',
+    architecture: 'Micro-kernel + 3-Bucket Hybrid Co-Evolution (v3.0 OSS axe-core/pixelmatch/fast-check + 7 Mobile/Pop-up/5-Lang Detectors)',
     bucket1AutonomousPillars: [
       'smart_auto_wait_5_checks',
       'dom_network_animation_settle',
@@ -32,22 +32,29 @@
       'autonomous_dom_crawler_shadow_root',
       'ui_invariant_and_data_integrity',
       'four_channel_dead_click_and_fuzzing',
+      'fast_check_property_based_fuzzing_with_mulberry32_fallback',
       'seeded_mulberry32_chaos',
       'spa_history_and_async_race',
       'multi_viewport_8_breakpoints_320_to_1920',
       'modal_toolbar_clipped_close_button_audit',
+      'squished_vertical_text_mobile_detector',
+      'modal_unscrollable_clipped_detector',
+      'crowded_toolbar_detector',
+      'diagram_svg_canvas_clipped_detector',
       'scroll_rail_bloat_and_font_policy_audit',
+      'front_ui_jargon_and_status_clutter_scanner',
       'sweep_and_prune_aabb_collision',
       'five_point_hit_testing',
       'text_clipping_wrapping_media_font_audit',
       'text_zoom_200_resilience',
-      'client_side_yiq_visual_regression',
+      'pixelmatch_anti_aliased_visual_regression',
       'deep_security_xss_pipelines_secret_autosave_iframe_cachestorage_sri_csp',
+      'oss_catalog_cors_url_and_corrupted_state_audit',
       'oss_6clusters_on_demand_4button_and_full_autosave_roundtrip',
       'cwv_lcp_cls_inp_longtask_fps_cyclic_leak_profiler',
       'five_edge_state_resilience_probes',
-      'alpha_compositing_wcag_contrast_and_a11y',
-      'i18n_5lang_parity_mojibake_pseudoloc_35pct_and_seo_pwa',
+      'axe_core_wcag_and_alpha_compositing_a11y',
+      'popup_9modals_5lang_deep_sweep_and_seo_pwa',
     ],
     bucket2LogicLayer: [
       'declarative_html_contract_data_at',
@@ -406,8 +413,9 @@
       forceExportCheck: extraCtx.forceExportCheck,
     });
 
+    const v3 = AT.v3ReportData || {};
     const payload = {
-      schema: 'autotester-antigravity-bridge/v2.0',
+      schema: 'autotester-antigravity-bridge/v3.0',
       timestamp: new Date().toISOString(),
       viewport: fullReport?.viewport || `${window.innerWidth}x${window.innerHeight}`,
       score: fullReport?.totalScore ?? null,
@@ -419,6 +427,16 @@
         flakyCount: AT.retryVerifier?.flakyWarnings?.length || 0,
         unitTestsPassed: extraCtx.unitSummary?.passed ?? null,
         unitTestsTotal: extraCtx.unitSummary?.total ?? null,
+      },
+      v3Telemetry: {
+        breakpointsAudited: (v3.viewportMatrix || []).length,
+        layoutDefects: (v3.layoutDefects || []).length,
+        popup5LangAudited: (v3.i18nPopupSweep || []).length,
+        ossEngines: v3.securityAndOss?.ossEngines || null,
+        ossCatalog: v3.securityAndOss?.catalogTotal
+          ? `${v3.securityAndOss.catalogValid}/${v3.securityAndOss.catalogTotal}`
+          : null,
+        jargonExposed: v3.securityAndOss?.jargonCount ?? 0,
       },
       autonomousCoverage: {
         version: CAPABILITIES_MANIFEST.version,
@@ -452,7 +470,7 @@
   // 6. SINGLE-CALL PULL-BASED BRIDGE: window.__AUTOTESTER__ (Spec §10.2)
   // --------------------------------------------------------------------------
   const bridgeApi = {
-    version: '2.2.0',
+    version: '3.0.0',
 
     getCapabilities() {
       return {

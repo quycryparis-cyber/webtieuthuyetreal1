@@ -536,10 +536,10 @@
       }
       const btnLoop = document.getElementById('btn-mod21-oss-toggle-ab');
       if (btnLoop) {
-        btnLoop.textContent = this._abActive ? '🔁 Đang lặp A-B (Tắt)' : '✂️ Bật lặp A-B';
+        btnLoop.textContent = this._tr(this._abActive ? '🔁 Đang lặp A-B' : '🔁 Lặp A-B');
         btnLoop.className = this._abActive
-          ? 'px-2.5 py-1.5 min-h-[34px] rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer'
-          : 'px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-[11px] font-bold cursor-pointer';
+          ? 'px-3 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer'
+          : 'px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs font-bold cursor-pointer';
       }
     }
 
@@ -557,31 +557,19 @@
         <div class="flex items-center gap-2.5 min-w-0">
           ${
             m.coverDataUrl
-              ? `<img src="${escHtml(m.coverDataUrl)}" alt="Album cover" class="w-10 h-10 rounded-lg object-cover border border-emerald-400/50 shrink-0" />`
+              ? `<img src="${escHtml(m.coverDataUrl)}" alt="Ảnh bìa nhạc" class="w-10 h-10 rounded-lg object-cover border border-emerald-400/50 shrink-0" />`
               : `<div class="w-10 h-10 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-lg shrink-0">🎵</div>`
           }
           <div class="min-w-0 flex-1">
             <div class="text-xs font-bold text-zinc-100 truncate">${escHtml(m.title)}</div>
             <div class="text-[11px] text-zinc-400 truncate">${escHtml(m.artist)}${m.album ? ` · ${escHtml(m.album)}` : ''} · ⏱️ ${durText}</div>
           </div>
-          <span class="px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 text-[10px] font-bold shrink-0" data-i18n-ignore="true">${escHtml(m.engineUsed)}</span>
         </div>
       `;
     }
 
     _updateAudioEngineBadges() {
-      const badge = document.getElementById('mod21-oss-engine-badge');
-      if (!badge) return;
-      const st = this.getCluster4Status();
-      const wsReady = st.wavesurfer_js.installed || st.wavesurfer_js.loaded;
-      const id3Ready = st.music_metadata.installed || st.music_metadata.loaded;
-      const cnt = (wsReady ? 1 : 0) + (id3Ready ? 1 : 0);
-      badge.textContent = `🎵 Cụm 4 OSS (${cnt}/2)`;
-      badge.className =
-        cnt === 2
-          ? 'px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold'
-          : 'px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] font-bold';
-      NS.i18n?.translateElement?.(badge.parentElement || badge);
+      // Đợt 2/6: Ẩn hoàn toàn badge đếm gói OSS trên mặt tiền Tab 5 (chỉ quản lý trong Mod 47)
     }
 
     promptCluster4Upgrade(force = false) {
@@ -589,11 +577,11 @@
       if (!hub?.promptFeatureUpgrade) return Promise.resolve({ status: 'no_hub' });
       return hub.promptFeatureUpgrade({
         featureId: 'mod21_audio_oss',
-        featureName: 'Sóng âm WaveSurfer & Đọc thẻ ID3 MP3',
+        featureName: 'Sóng nhạc & Thông tin bài hát chi tiết',
         libIds: ['wavesurfer_js', 'music_metadata'],
-        headline: '🌊 Nâng cấp Sóng âm WaveSurfer.js & Tự đọc bìa ID3 MP3?',
+        headline: '🎵 Tải gói hỗ trợ xem sóng nhạc rõ nét & hiện ảnh bìa bài hát?',
         benefit:
-          'Hiển thị dạng sóng âm thanh thật để chạm kéo chọn đoạn lặp A-B chính xác từng mili-giây và tự đọc ảnh bìa album, ca sĩ, tên bài hát từ thẻ ID3 tệp MP3 nội bộ.',
+          'Hiển thị sóng âm thanh rõ nét để kéo tay chọn đoạn lặp A-B mượt hơn và tự động hiện ảnh bìa, tên ca sĩ, tên bài hát từ tệp MP3 trên máy của bạn.',
         force,
         onInstalled: async () => {
           await this.tryAttachWaveSurferToAudio();
@@ -681,30 +669,30 @@
 
       let tier = 'ultra';
       let targetFps = 60;
-      let label = 'Mượt 60 FPS';
+      let label = 'Mượt cao';
 
       if (this._bgOpt.perfMode === 'eco_light') {
         tier = 'eco';
         targetFps = 18;
-        label = 'Tiết kiệm RAM (18 FPS)';
+        label = 'Nhẹ máy tiết kiệm pin';
       } else if (this._bgOpt.perfMode === 'ultra_60fps') {
         tier = 'ultra';
         targetFps = 60;
-        label = 'Tối đa (60 FPS)';
+        label = 'Mượt tối đa';
       } else {
-        // Tự động theo RAM Mod 47
+        // Tự động theo tình trạng máy
         if (ratio >= 0.68 || (devMemGb > 0 && devMemGb <= 2)) {
           tier = 'eco';
           targetFps = 18;
-          label = 'Tự động: Nền nhẹ (18 FPS)';
+          label = 'Tự động · Nhẹ máy';
         } else if (ratio >= 0.42 || (devMemGb > 0 && devMemGb <= 4)) {
           tier = 'balanced';
           targetFps = 30;
-          label = 'Tự động: Cân bằng (30 FPS)';
+          label = 'Tự động · Cân bằng';
         } else {
           tier = 'ultra';
           targetFps = 60;
-          label = 'Tự động: Mượt (60 FPS)';
+          label = 'Tự động · Mượt';
         }
       }
 
@@ -774,12 +762,23 @@
       return { ...this._bgOpt, ram };
     }
 
+    _tr(text) {
+      const raw = String(text ?? '');
+      return NS.i18n?.translateText ? NS.i18n.translateText(raw) : raw;
+    }
+
     _refreshBgOptimizerCardDom() {
+      const titleSpan = document.getElementById('mod22-oss-bg-title');
       const ramBadge = document.getElementById('mod22-oss-bg-ram-badge');
       const lightVal = document.getElementById('mod22-oss-bg-light-val');
       const blurVal = document.getElementById('mod22-oss-bg-blur-val');
+      if (titleSpan) {
+        titleSpan.textContent = this._tr('✨ Chỉnh độ sáng & độ mượt nền ▾');
+      }
       if (ramBadge) {
-        ramBadge.textContent = this._lastRamInfo.label;
+        const rawLabel = this._lastRamInfo.label || 'Tự động · Mượt';
+        ramBadge.dataset.i18nVi = rawLabel;
+        ramBadge.textContent = this._tr(rawLabel);
       }
       if (lightVal) lightVal.textContent = `${Math.round(this._bgOpt.lightFilterPct)}%`;
       if (blurVal) blurVal.textContent = `${Math.round(this._bgOpt.blurPx)}px`;
@@ -802,6 +801,14 @@
       this._bindAudioAndYouTubeHooks();
       this.applySmartBackdropSettings();
 
+      if (!this._i18nListenerBound && typeof globalScope.addEventListener === 'function') {
+        this._i18nListenerBound = true;
+        globalScope.addEventListener('noir:i18n:changed', () => {
+          this._refreshBgOptimizerCardDom();
+          this._updateAbReadoutDom();
+        });
+      }
+
       if (!this._ramObserverTimer) {
         this._ramObserverTimer = setInterval(() => {
           if (this._bgOpt.perfMode === 'auto_ram') {
@@ -817,7 +824,9 @@
     }
 
     _mountMod21WaveformCard() {
-      const anchor = document.getElementById('mod21-mobile-bg-status-bar');
+      const anchor =
+        document.getElementById('s8-native-audio-bar') ||
+        document.getElementById('mod21-mobile-bg-status-bar');
       if (!anchor || document.getElementById('mod21-oss-waveform-card')) return;
 
       const card = document.createElement('div');
@@ -827,31 +836,23 @@
         'p-3 rounded-xl border border-emerald-500/35 bg-zinc-950/85 space-y-2.5 text-xs min-w-0 max-w-full overflow-hidden';
       card.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-            <span class="font-bold text-emerald-300">🌊 Sóng Âm WaveSurfer &amp; Chọn Lặp A-B (Mili-giây)</span>
-            <span id="mod21-oss-engine-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] font-bold">🎵 Cụm 4 OSS (0/2)</span>
-          </div>
-          <button type="button" id="btn-mod21-oss-upgrade-c4" data-at-id="mod21-upgrade-c4" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold cursor-pointer">
-            ⬇️ Nâng cấp WaveSurfer + ID3
-          </button>
+          <span class="font-bold text-emerald-300 text-xs sm:text-sm">🎵 Sóng Nhạc &amp; Chọn Đoạn Lặp</span>
+          <span id="mod21-oss-ab-ms-readout" class="font-monoCode font-bold text-emerald-300 text-[11px]">A: 00:00.000 ➔ B: 01:00.000</span>
         </div>
 
         <div id="mod21-oss-id3-meta-bar" class="hidden p-2 rounded-lg bg-zinc-900/90 border border-zinc-800"></div>
 
         <div class="relative rounded-lg bg-zinc-900/90 border border-zinc-800 p-1.5">
           <div id="mod21-oss-wavesurfer-host" class="w-full"></div>
-          <canvas id="mod21-oss-waveform-canvas" class="w-full h-[62px] block cursor-crosshair rounded" aria-label="Biểu đồ sóng âm chọn đoạn lặp A-B"></canvas>
-          <div class="flex flex-wrap items-center justify-between gap-1.5 mt-1.5 text-[10.5px] text-zinc-400">
-            <span>👆 Chạm hoặc kéo trực tiếp trên sóng để chọn đoạn lặp A-B chính xác từng mili-giây</span>
-            <span id="mod21-oss-ab-ms-readout" class="font-monoCode font-bold text-emerald-300">A: 00:00.000 ➔ B: 01:00.000</span>
-          </div>
+          <canvas id="mod21-oss-waveform-canvas" class="w-full h-[62px] block cursor-crosshair rounded" aria-label="Biểu đồ sóng nhạc chọn đoạn lặp A-B"></canvas>
+          <p class="mt-1.5 text-[11px] text-zinc-400">Kéo ngón tay trên sóng để nghe lặp lại đúng đoạn bạn thích.</p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" id="btn-mod21-oss-mark-a" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-emerald-500/40 text-emerald-200 text-[11px] font-bold cursor-pointer">📍 Đặt mốc A</button>
-          <button type="button" id="btn-mod21-oss-mark-b" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-amber-500/40 text-amber-200 text-[11px] font-bold cursor-pointer">📍 Đặt mốc B</button>
-          <button type="button" id="btn-mod21-oss-toggle-ab" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-[11px] font-bold cursor-pointer">✂️ Bật lặp A-B</button>
-          <button type="button" id="btn-mod21-oss-reset-ab" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[11px] font-bold cursor-pointer">↺ Đặt lại A-B</button>
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5">
+          <button type="button" id="btn-mod21-oss-mark-a" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-emerald-500/40 text-emerald-200 text-xs font-bold cursor-pointer">📍 Đặt đầu A</button>
+          <button type="button" id="btn-mod21-oss-mark-b" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-amber-500/40 text-amber-200 text-xs font-bold cursor-pointer">📍 Đặt cuối B</button>
+          <button type="button" id="btn-mod21-oss-toggle-ab" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs font-bold cursor-pointer">🔁 Lặp A-B</button>
+          <button type="button" id="btn-mod21-oss-reset-ab" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-bold cursor-pointer">↺ Đặt lại</button>
         </div>
       `;
 
@@ -904,9 +905,6 @@
         cv.addEventListener('touchend', onEnd, { passive: true });
       }
 
-      card.querySelector('#btn-mod21-oss-upgrade-c4')?.addEventListener('click', () => {
-        this.promptCluster4Upgrade(true);
-      });
       card.querySelector('#btn-mod21-oss-mark-a')?.addEventListener('click', () => {
         const audioEl = document.getElementById('s8-native-audio-bar');
         const t = Number(audioEl?.currentTime || 0);
@@ -929,48 +927,57 @@
 
     _mountSmartBgOptimizerCard() {
       const visSlider = document.getElementById('mod22-bg-visibility-slider');
-      const hostParent = visSlider?.closest?.('div.p-3, div.p-4, div.rounded-xl, div.rounded-2xl') || document.getElementById('mod21-oss-waveform-card');
-      if (!hostParent || document.getElementById('mod22-oss-bg-optimizer-card')) return;
+      const subAccHost = visSlider?.closest?.('details.tab5-bg-sub-acc') || null;
+      const bgPanelBox = document.getElementById('s14-panel-background-box');
+      const fallbackHost =
+        visSlider?.closest?.('div.p-3, div.p-4, div.rounded-xl, div.rounded-2xl') ||
+        document.getElementById('mod21-oss-waveform-card');
+      if ((!subAccHost && !bgPanelBox && !fallbackHost) || document.getElementById('mod22-oss-bg-optimizer-card')) return;
 
-      const card = document.createElement('div');
+      const card = document.createElement('details');
       card.id = 'mod22-oss-bg-optimizer-card';
       card.setAttribute('data-at-id', 'mod22-oss-bg-optimizer-card');
       card.className =
-        'mt-3 p-3 rounded-xl border border-indigo-500/35 bg-zinc-950/85 space-y-2.5 text-xs min-w-0 max-w-full overflow-hidden';
+        'relative z-0 mt-2.5 rounded-xl border border-indigo-500/35 bg-zinc-950/85 text-xs min-w-0 max-w-full overflow-hidden';
       card.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-            <span class="font-bold text-indigo-300">🎛️ Tối Ưu Khung Nền Thông Minh (Theo RAM Mod 47)</span>
-            <span id="mod22-oss-bg-ram-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold">Tự động: Mượt (60 FPS)</span>
+        <summary class="cursor-pointer select-none px-3 py-2.5 min-h-[40px] flex items-center justify-between gap-2 font-bold text-indigo-300 hover:bg-indigo-500/10">
+          <span id="mod22-oss-bg-title">✨ Chỉnh độ sáng &amp; độ mượt nền ▾</span>
+          <span id="mod22-oss-bg-ram-badge" class="text-[11px] font-semibold text-zinc-400 shrink-0">Tự động</span>
+        </summary>
+        <div class="p-3 pt-2 border-t border-zinc-800/80 space-y-2.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-bg-opt-mode="auto_ram" class="px-3 py-1.5 min-h-[38px] rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">🤖 Tự động</button>
+            <button type="button" data-bg-opt-mode="ultra_60fps" class="px-3 py-1.5 min-h-[38px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer">⚡ Mượt tối đa</button>
+            <button type="button" data-bg-opt-mode="eco_light" class="px-3 py-1.5 min-h-[38px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer">🍃 Nhẹ máy tiết kiệm pin</button>
           </div>
-          <span class="text-[10.5px] text-zinc-400">Đồng bộ AutoSave nền &amp; YouTube</span>
-        </div>
 
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" data-bg-opt-mode="auto_ram" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-emerald-600 text-white text-[11px] font-bold cursor-pointer">🤖 Tự động theo RAM Mod 47</button>
-          <button type="button" data-bg-opt-mode="ultra_60fps" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-[11px] font-bold cursor-pointer">⚡ Mượt 60FPS</button>
-          <button type="button" data-bg-opt-mode="eco_light" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-[11px] font-bold cursor-pointer">🍃 Nền nhẹ tiết kiệm RAM</button>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <label class="flex flex-col gap-1 p-2 rounded-lg bg-zinc-900/80 border border-zinc-800">
-            <span class="flex items-center justify-between text-[11px] text-zinc-300">
-              <span>🌗 Lọc ánh sáng hài hòa chữ đọc</span>
-              <strong id="mod22-oss-bg-light-val" class="text-cyan-300">${Math.round(this._bgOpt.lightFilterPct)}%</strong>
-            </span>
-            <input id="mod22-oss-bg-light-slider" type="range" min="0" max="65" step="1" value="${Math.round(this._bgOpt.lightFilterPct)}" class="w-full accent-cyan-500 cursor-pointer" />
-          </label>
-          <label class="flex flex-col gap-1 p-2 rounded-lg bg-zinc-900/80 border border-zinc-800">
-            <span class="flex items-center justify-between text-[11px] text-zinc-300">
-              <span>🌫️ Độ mờ khung nền nghệ thuật</span>
-              <strong id="mod22-oss-bg-blur-val" class="text-indigo-300">${Math.round(this._bgOpt.blurPx)}px</strong>
-            </span>
-            <input id="mod22-oss-bg-blur-slider" type="range" min="0" max="18" step="1" value="${Math.round(this._bgOpt.blurPx)}" class="w-full accent-indigo-500 cursor-pointer" />
-          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="flex flex-col gap-1 p-2 rounded-lg bg-zinc-900/80 border border-zinc-800">
+              <span class="flex items-center justify-between text-[11px] text-zinc-300">
+                <span>🌗 Độ dịu sáng nền cho dễ đọc chữ</span>
+                <strong id="mod22-oss-bg-light-val" class="text-cyan-300">${Math.round(this._bgOpt.lightFilterPct)}%</strong>
+              </span>
+              <input id="mod22-oss-bg-light-slider" type="range" min="0" max="65" step="1" value="${Math.round(this._bgOpt.lightFilterPct)}" class="w-full accent-cyan-500 cursor-pointer" />
+            </label>
+            <label class="flex flex-col gap-1 p-2 rounded-lg bg-zinc-900/80 border border-zinc-800">
+              <span class="flex items-center justify-between text-[11px] text-zinc-300">
+                <span>🌫️ Độ mờ hình nền</span>
+                <strong id="mod22-oss-bg-blur-val" class="text-indigo-300">${Math.round(this._bgOpt.blurPx)}px</strong>
+              </span>
+              <input id="mod22-oss-bg-blur-slider" type="range" min="0" max="18" step="1" value="${Math.round(this._bgOpt.blurPx)}" class="w-full accent-indigo-500 cursor-pointer" />
+            </label>
+          </div>
         </div>
       `;
 
-      hostParent.insertAdjacentElement('afterend', card);
+      // Gắn gọn BÊN TRONG khung 6 (#s14-panel-background-box) ngay dưới Cụm 6.1 để không bị trồi ra ngoài khi khung 6 thu gọn và không chồng lấn thanh nổi Tab 5
+      if (subAccHost) {
+        subAccHost.insertAdjacentElement('afterend', card);
+      } else if (bgPanelBox) {
+        bgPanelBox.appendChild(card);
+      } else {
+        fallbackHost.insertAdjacentElement('afterend', card);
+      }
 
       card.querySelectorAll('[data-bg-opt-mode]').forEach((btn) => {
         btn.addEventListener('click', () => {

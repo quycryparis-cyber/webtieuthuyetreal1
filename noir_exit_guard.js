@@ -52,15 +52,15 @@
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-labelledby', 'noir-exit-guard-title');
     modal.innerHTML = `
-      <div class="w-full max-w-md rounded-3xl border-2 border-amber-400/70 bg-gradient-to-b from-zinc-900 to-zinc-950 shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-        <div class="px-5 py-4 border-b border-zinc-800 bg-gradient-to-r from-rose-950/60 via-zinc-900 to-amber-950/60 flex items-center gap-3">
+      <div class="w-full max-w-md max-h-[92dvh] rounded-3xl border-2 border-amber-400/70 bg-gradient-to-b from-zinc-900 to-zinc-950 shadow-[0_24px_70px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div class="px-5 py-4 border-b border-zinc-800 bg-gradient-to-r from-rose-950/60 via-zinc-900 to-amber-950/60 flex items-center gap-3 shrink-0">
           <img src="assets/app-icon-192.png" alt="Mai Hải Đăng" class="w-12 h-12 rounded-2xl object-cover border-2 border-amber-300 shadow-lg shrink-0" onerror="this.style.display='none'" />
           <div class="min-w-0">
-            <div class="text-[11px] font-black uppercase tracking-wider text-amber-300">🚪 Xác nhận rời ứng dụng</div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300">🚪 Xác nhận rời ứng dụng</div>
             <div class="text-xs text-zinc-400">ĐăngLovePDF · Studio của Bi</div>
           </div>
         </div>
-        <div class="p-6 text-center space-y-5">
+        <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-6 text-center space-y-5" style="-webkit-overflow-scrolling:touch;">
           <h3 id="noir-exit-guard-title" class="text-base sm:text-lg font-black text-white leading-snug">
             ${EXIT_PROMPT_TEXT}
           </h3>

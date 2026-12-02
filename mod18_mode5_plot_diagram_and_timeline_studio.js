@@ -552,10 +552,10 @@
             <g transform="translate(${n.x - 145}, ${n.y - 42})">
               <rect width="290" height="84" rx="14" fill="${bg}" stroke="${stroke}" stroke-width="2.2" filter="url(#dropGlow)" />
               <circle cx="268" cy="20" r="8" fill="${stroke}" opacity="0.85" />
-              <text data-i18n-ignore="true" x="16" y="24" fill="${stroke}" font-size="10" font-family="JetBrains Mono, monospace" font-weight="800">${this.esc(
+              <text data-i18n-ignore="true" x="16" y="24" fill="${stroke}" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">${this.esc(
                 tag + timeBadge
               )}</text>
-              <text data-i18n-ignore="true" x="16" y="46" fill="#f8fafc" font-size="12.5" font-family="Inter, sans-serif" font-weight="800">${this.esc(
+              <text data-i18n-ignore="true" x="16" y="46" fill="#f8fafc" font-size="12.5" font-family="Inter, sans-serif" font-weight="700">${this.esc(
                 String(n.label || '').slice(0, 34)
               )}</text>
               <text data-i18n-ignore="true" x="16" y="66" fill="#cbd5e1" font-size="10.5" font-family="Inter, sans-serif">${this.esc(
@@ -664,10 +664,10 @@
           return `
             <g transform="translate(${n.x - 112}, ${n.y - 36})">
               <rect width="224" height="72" rx="16" fill="${bg}" stroke="${stroke}" stroke-width="2.2" filter="url(#dropGlow)" />
-              <text x="14" y="21" fill="${stroke}" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="800">${this.esc(
+              <text x="14" y="21" fill="${stroke}" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700">${this.esc(
                 roleBadge
               )}</text>
-              <text data-i18n-ignore="true" x="14" y="42" fill="#fafafa" font-size="12" font-family="Inter, sans-serif" font-weight="800">${this.esc(
+              <text data-i18n-ignore="true" x="14" y="42" fill="#fafafa" font-size="12" font-family="Inter, sans-serif" font-weight="700">${this.esc(
                 String(n.label || '').slice(0, 26)
               )}</text>
               <text data-i18n-ignore="true" x="14" y="59" fill="#d4d4d8" font-size="10" font-family="Inter, sans-serif">${this.esc(
@@ -725,10 +725,10 @@
             <g transform="translate(${x}, ${y})">
               <rect width="428" height="136" rx="14" fill="#121217" stroke="${stroke}" stroke-width="2" filter="url(#dropGlow)" />
               <rect width="428" height="32" rx="14" fill="${headerBg}" />
-              <text data-i18n-ignore="true" x="16" y="21" fill="${stroke}" font-size="10.5" font-family="JetBrains Mono, monospace" font-weight="800">${this.esc(
+              <text data-i18n-ignore="true" x="16" y="21" fill="${stroke}" font-size="10.5" font-family="JetBrains Mono, monospace" font-weight="700">${this.esc(
                 panelTag
               )}</text>
-              <text data-i18n-ignore="true" x="16" y="60" fill="#ffffff" font-size="13.5" font-family="Inter, sans-serif" font-weight="800">${this.esc(
+              <text data-i18n-ignore="true" x="16" y="60" fill="#ffffff" font-size="13.5" font-family="Inter, sans-serif" font-weight="700">${this.esc(
                 String(n.label || '').slice(0, 44)
               )}</text>
               <text data-i18n-ignore="true" x="16" y="84" fill="#d4d4d8" font-size="11" font-family="Inter, sans-serif">${this.esc(
@@ -796,7 +796,7 @@
             </filter>
           </defs>
           <rect width="${width}" height="${height}" rx="16" fill="#09090b" />
-          <text x="26" y="34" fill="#10b981" font-size="13.5" font-family="Inter, sans-serif" font-weight="800">${this.esc(
+          <text x="26" y="34" fill="#10b981" font-size="13.5" font-family="Inter, sans-serif" font-weight="700">${this.esc(
             localizedTitle
           )}</text>
           ${edgesSvg}
@@ -1028,7 +1028,13 @@
       this.lastSvgMarkup = svg;
       const stage = document.getElementById('mode5-svg-canvas-Stage');
       if (stage) {
+        try { this._stagePanzoom?.destroy?.(); } catch (_ePz) {}
+        this._stagePanzoom = null;
         stage.innerHTML = svg;
+        const svgChild = stage.querySelector('svg');
+        if (svgChild && NS.ossEnhancements?.attachPanzoom) {
+          this._stagePanzoom = NS.ossEnhancements.attachPanzoom(svgChild, { wheelContainer: stage, minScale: 0.5, maxScale: 4 });
+        }
         if (!stage.dataset.noirJumpBound) {
           stage.dataset.noirJumpBound = '1';
           stage.addEventListener('click', (ev) => {
@@ -1731,7 +1737,7 @@
             </linearGradient>
           </defs>
           <rect width="${width}" height="${height}" rx="16" fill="#09090b" />
-          <text x="28" y="36" fill="#10b981" font-size="14" font-family="Inter, sans-serif" font-weight="800">📈 ĐƯỜNG CONG NHỊP ĐỘ KỊCH TÍNH (KHỞI - THỪA - CHUYỂN - HỢP) QUA ${
+          <text x="28" y="36" fill="#10b981" font-size="14" font-family="Inter, sans-serif" font-weight="700">📈 ĐƯỜNG CONG NHỊP ĐỘ KỊCH TÍNH (KHỞI - THỪA - CHUYỂN - HỢP) QUA ${
             stages.length
           } CHƯƠNG</text>
           ${gridLinesSvg}

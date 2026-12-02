@@ -3468,39 +3468,17 @@
           null;
         return typeof fn === 'function' ? fn(str) : str;
       };
+      // Chính sách Mặt Tiền Sạch (Đợt 2/6): Giữ nguyên động cơ phát nền + khóa màn hình chạy ngầm,
+      // không hiển thị thanh trạng thái kỹ thuật MediaSession trên mặt tiền Tab 5.
+      const bar = document.getElementById('mod21-mobile-bg-status-bar');
+      if (bar && !bar.classList.contains('hidden')) {
+        bar.classList.add('hidden');
+        bar.setAttribute('aria-hidden', 'true');
+      }
       const pill = document.getElementById('mod21-mobile-bg-state-pill');
       const statusText = document.getElementById('mod21-mobile-bg-status-text');
-      const hasTags = this.activeTags.size > 0;
-      const hidden = Boolean(document.hidden);
-
-      if (pill) {
-        if (hasTags && hidden) {
-          pill.textContent = tr21('🌙 Đang phát trong nền');
-          pill.className =
-            'px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400/60 text-emerald-200 font-extrabold shrink-0';
-        } else if (hasTags) {
-          pill.textContent = tr21('📱 Nền Đang Kích Hoạt');
-          pill.className =
-            'px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 font-bold shrink-0';
-        } else {
-          pill.textContent = tr21('📱 Nền Sẵn Sàng');
-          pill.className =
-            'px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold shrink-0';
-        }
-      }
-
-      if (statusText) {
-        const activeLabels = Array.from(this.activeTags).map((tag) => {
-          if (tag === 'mp3') return 'MP3';
-          if (tag === 'soundscape') return tr21('Âm thanh môi trường');
-          if (tag === 'youtube') return 'YouTube';
-          if (tag === 'alarm') return tr21('Chuông báo thức');
-          return tr21(tag);
-        });
-        statusText.textContent = activeLabels.length
-          ? `${tr21('Phát nền & Màn hình khóa đang kích hoạt:')} ${activeLabels.join(' + ')} (MediaSession Ready).`
-          : tr21('Phát nền trên Điện thoại & Ứng dụng (MediaSession + Màn hình khóa) đã sẵn sàng.');
-      }
+      if (pill) pill.textContent = '';
+      if (statusText) statusText.textContent = '';
     }
   }
 
@@ -4672,7 +4650,17 @@
         window.NoirStudio?.i18n?.translateElement?.(modal);
       } catch (_eI18n) {}
 
-      const closeModal = () => this.dismissConflictModal();
+      const onEscConflict = (ev) => {
+        if (ev.key === 'Escape') {
+          closeModal();
+          if (typeof onCancel === 'function') onCancel();
+        }
+      };
+      const closeModal = () => {
+        document.removeEventListener('keydown', onEscConflict);
+        this.dismissConflictModal();
+      };
+      document.addEventListener('keydown', onEscConflict);
       modal.querySelector('#btn-mod21-conflict-no')?.addEventListener('click', () => {
         closeModal();
         if (typeof onCancel === 'function') onCancel();

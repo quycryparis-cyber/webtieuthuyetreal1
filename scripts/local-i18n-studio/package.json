@@ -1,0 +1,19 @@
+{
+  "name": "bi-local-i18n-dev-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-only Author Dev Tool for Bi Novel Studio: AST/HTML i18n scanner + Dual-Engine Offline Translator (Ollama Qwen2.5/Gemma3 & Transformers.js NLLB-200 ONNX) + OpenCC TW normalizer. Strictly excluded from dist-app/ (0 KB user impact).",
+  "scripts": {
+    "start": "node server.mjs",
+    "open": "node server.mjs --open",
+    "scan": "node scanner.mjs",
+    "scan:json": "node scanner.mjs --json"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^3.4.0",
+    "acorn": "^8.14.0",
+    "franc": "^6.2.0",
+    "opencc-js": "^1.0.5"
+  }
+}

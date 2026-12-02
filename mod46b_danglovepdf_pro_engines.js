@@ -1220,7 +1220,7 @@
             `).join('')}
           </div>
 
-          <label class="block space-y-1"><span class="font-bold text-cyan-300">🖼️ Khung Theme PDF Magic Có Sẵn (Cụm 2 OSS):</span>
+          <label class="block space-y-1"><span class="font-bold text-cyan-300">🖼️ Khung Mẫu PDF Magic Có Sẵn:</span>
             <select id="opt-pro-magic-frame" class="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-cyan-500/45 font-bold text-cyan-100">
               <option value="">✨ Mặc định theo Theme Màu (Không khung viền bổ sung)</option>
               <option value="scientific_report">🔬 Báo Cáo Khoa Học (Khung lề &amp; Dải đầu trang học thuật)</option>
@@ -1717,7 +1717,7 @@ Chương 3: Tổng kết | 12</textarea>
           <input id="opt-pro-sec-pass" type="password" placeholder="Nhập mật khẩu..." class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700" />
         </label>
         <label class="flex items-center gap-2"><input id="opt-pro-sec-noprint" type="checkbox" class="accent-rose-400" /><span>Khóa quyền in ấn / sao chép (áp dụng khi đặt mật khẩu)</span></label>
-        <p class="text-[11px] text-zinc-400">${hasDesktop ? '🖥️ Đã kết nối Nhân Desktop (qpdf AES-256 chuẩn thực thụ!).' : '💡 Trên trình duyệt: gỡ khóa bằng PDF.js/pdf-lib & khóa lớp chống sao chép (Flatten + Metadata Lock). Dùng App Desktop để mã hóa AES-256 gốc bằng qpdf.'}</p>`;
+        <p class="text-[11px] text-zinc-400">${hasDesktop ? '🖥️ Đang dùng bản Ứng dụng Máy tính: hỗ trợ mã hóa mật khẩu PDF tiêu chuẩn cao nhất.' : '💡 Trên trình duyệt: hỗ trợ mở khóa tệp khi có mật khẩu & khóa chống sao chép nội dung. Dùng bản Ứng dụng Máy tính nếu cần mã hóa mật khẩu cấp sâu.'}</p>`;
     }
 
     if (toolId === 'true_redaction') {
@@ -1725,10 +1725,10 @@ Chương 3: Tổng kết | 12</textarea>
         <label class="block space-y-1"><span class="font-bold">Từ khóa nhạy cảm cần che đen vĩnh viễn (cách nhau bằng dấu phẩy):</span>
           <input id="opt-pro-redact-words" type="text" placeholder="Ví dụ: 0912345678, CCCD, bí mật" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700" />
         </label>
-        <button type="button" id="btn-pro-ai-scan-pii" class="w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white text-[11px] font-bold cursor-pointer">⚡ AI Siêu Tốc · Quét thông tin nhạy cảm PII (Gemini 3.8 Flash)</button>
-        <button type="button" id="btn-pro-manual-ai-pii" class="w-full py-1.5 px-3 rounded-xl border border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold cursor-pointer">📋 AI Thủ Công · Quét PII (0-Token · Copy Prompt &amp; Dán từ khóa)</button>
+        <button type="button" id="btn-pro-ai-scan-pii" class="w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white text-[11px] font-bold cursor-pointer">⚡ AI Siêu Tốc · Quét thông tin cá nhân nhạy cảm (Gemini)</button>
+        <button type="button" id="btn-pro-manual-ai-pii" class="w-full py-1.5 px-3 rounded-xl border border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold cursor-pointer">📋 AI Thủ Công · Tự quét thông tin nhạy cảm (Miễn phí)</button>
         <div class="p-2 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1">
-          <div class="text-[11px] font-bold text-amber-300">🤖 Tự động quét &amp; che đen theo mẫu (Regex):</div>
+          <div class="text-[11px] font-bold text-amber-300">🤖 Tự động tìm &amp; che đen thông tin nhạy cảm:</div>
           <label class="flex items-center gap-2 text-[11px]"><input id="opt-pro-redact-phone" type="checkbox" class="accent-rose-500" /><span>Số điện thoại Việt Nam (03/05/07/08/09...)</span></label>
           <label class="flex items-center gap-2 text-[11px]"><input id="opt-pro-redact-cccd" type="checkbox" class="accent-rose-500" /><span>Số CCCD / CMND (9–12 chữ số)</span></label>
           <label class="flex items-center gap-2 text-[11px]"><input id="opt-pro-redact-email" type="checkbox" class="accent-rose-500" /><span>Địa chỉ Email cá nhân</span></label>
@@ -2554,7 +2554,7 @@ Chương 3: Tổng kết | 12</textarea>
           { k: 'CẤU TRÚC MỤC', v: `${hCount} mục`, s: 'Tự động phân cấp' },
           { k: 'BẢNG DỮ LIỆU', v: `${tCount} bảng`, s: 'Kẻ lưới & Header Navy' },
           { k: 'HÌNH & BIỂU ĐỒ', v: `${fCount} hình`, s: 'Đóng khung kèm chú thích' },
-          { k: 'TÁC GIẢ STUDIO', v: 'Mai Hải Đăng', s: 'Web Tiểu Thuyết Bi (v140)' },
+          { k: 'TÁC GIẢ STUDIO', v: 'Mai Hải Đăng', s: 'Web Tiểu Thuyết Bi (v179)' },
         ];
         const cw = 250;
         const gap = 22;

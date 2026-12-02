@@ -258,10 +258,10 @@
     if (!hub?.promptFeatureUpgrade) return Promise.resolve({ status: 'no_hub' });
     return hub.promptFeatureUpgrade({
       featureId: `cluster2_${(libIds || []).join('_')}`,
-      featureName: featureName || 'Bộ PDF Nghệ Thuật & PDF Magic (Cụm 2)',
+      featureName: featureName || 'Xuất sách PDF đẹp & Chuyển đổi tài liệu',
       libIds: Array.isArray(libIds) && libIds.length ? libIds : ['pdf_lib', 'docx_js', 'upng_js', 'pica_js'],
-      headline: `📄 Nâng cấp ${featureName || 'Xuất PDF Nghệ Thuật & PDF Magic'} với Cụm 2 OSS?`,
-      benefit: 'Tải miễn phí trọn đời pdf-lib + fontkit, docx, epub.js, Pica & UPNG.js về máy để xuất sách PDF khung nghệ thuật, Word .DOCX chuẩn OOXML, Searchable PDF và nén ảnh siêu sắc nét 100% Offline.',
+      headline: `📄 Tải gói hỗ trợ để ${featureName || 'xuất sách PDF nghệ thuật & chuyển đổi tài liệu đẹp hơn'}?`,
+      benefit: 'Tải gói hỗ trợ miễn phí về máy để xuất sách PDF có khung trang trí đẹp, tạo tệp Word mở sửa trực tiếp, PDF bôi đen tìm chữ được và nén ảnh gọn nhẹ ngay cả khi không có mạng.',
       onInstalled,
     });
   }
@@ -648,7 +648,7 @@
     };
     const dim = trimSizeMap[opts.trimPresetId] || trimSizeMap.VIETNAM_TRADE_14X20;
 
-    onProgress(8, '📦 Đang nạp động cơ pdf-lib + fontkit...');
+    onProgress(8, '📦 Đang chuẩn bị bộ xuất PDF...');
     if (!globalScope.PDFLib) {
       await ensureCluster2Lib('pdf_lib').catch(() => false);
     }
@@ -912,7 +912,7 @@
 
     // 3. Đóng gói bằng pdf-lib + fontkit (kèm lớp text Unicode tìm kiếm & bôi đen được!)
     if (globalScope.PDFLib?.PDFDocument) {
-      onProgress(82, '🔤 Đang nhúng font & đóng gói PDF bằng pdf-lib + fontkit...');
+      onProgress(82, '🔤 Đang nhúng chữ tiếng Việt & đóng gói PDF...');
       const { PDFDocument, StandardFonts } = globalScope.PDFLib;
       const pdfDoc = await PDFDocument.create();
       pdfDoc.setTitle(bookTitle);
@@ -1076,7 +1076,7 @@
         const item = pages[i];
         const cv = item.canvas;
         if (!cv) continue;
-        onProgress(Math.round(((i + 0.5) / pages.length) * 90), `📄 Đang nhúng lớp chữ ẩn Searchable PDF trang ${i + 1}/${pages.length}...`);
+        onProgress(Math.round(((i + 0.5) / pages.length) * 90), `📄 Đang nhúng lớp chữ bôi đen được trang ${i + 1}/${pages.length}...`);
 
         let embImg;
         if (useCompression) {
@@ -1131,7 +1131,7 @@
       }
 
       const bytes = await outPdf.save();
-      onProgress(100, '✅ Đã tạo xong Searchable PDF có lớp văn bản tìm kiếm!');
+      onProgress(100, '✅ Đã tạo xong PDF bôi đen & tìm chữ được!');
       return {
         blob: new Blob([bytes], { type: 'application/pdf' }),
         pageCount: pages.length,
@@ -1541,7 +1541,7 @@
         await ensureCluster2Lib('epub_js').catch(() => false);
       }
       if (!globalScope.ePub) {
-        await promptCluster2Upgrade('Trình đọc sách .EPUB (epub.js)', ['epub_js', 'jszip']);
+        await promptCluster2Upgrade('đọc sách điện tử .EPUB ngay trên máy', ['epub_js', 'jszip']);
         if (!globalScope.ePub) return;
       }
       stage.innerHTML = '';
@@ -1549,7 +1549,7 @@
       activeRendition = book.renderTo(stage, { width: '100%', height: '100%', spread: 'none' });
       await activeRendition.display();
       navBar?.classList.remove('hidden');
-      if (statusEl) statusEl.textContent = `📖 ${fileName || title} (epub.js)`;
+      if (statusEl) statusEl.textContent = `📖 ${fileName || title}`;
     };
 
     if (epubFileOrBuffer) {

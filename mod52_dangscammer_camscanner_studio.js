@@ -164,40 +164,17 @@
       }
       return hub.promptFeatureUpgrade({
         featureId: `mod52_${(libIds || []).join('_')}`,
-        featureName: featureName || 'Bộ Thị giác & Mã vạch Cụm 3 (ĐăngScammer)',
+        featureName: featureName || 'Quét tài liệu & Mã vạch thông minh',
         libIds: Array.isArray(libIds) && libIds.length ? libIds : ['opencv_js', 'jscanify', 'cropper_js', 'zxing_js', 'tesseract_js'],
-        headline: `📸 Nâng cấp ĐăngScammer — ${featureName || 'OpenCV + jscanify + Cropper.js + ZXing'}?`,
-        benefit: 'Cài đặt miễn phí trọn đời gói Cụm 3 OSS giúp tự động bắt 4 góc trang giấy/Thẻ ID chuẩn xác bằng OpenCV + jscanify, cắt ảnh siêu mượt bằng Cropper.js và quét đa chuẩn QR + Barcode 1D (EAN-13, Code128, UPC, PDF417) bằng ZXing-js.',
+        headline: `📸 Tải gói hỗ trợ để ${featureName || 'tự bắt 4 góc giấy, cắt ảnh mượt & quét mọi mã vạch'}?`,
+        benefit: 'Cài miễn phí một lần về máy giúp tự nhận diện 4 góc giấy và thẻ CCCD chính xác hơn, cắt ảnh mượt tay và quét được nhiều loại mã vạch hàng hóa ngay cả khi không có mạng.',
         onInstalled,
       });
     }
 
     buildOssStatusBannerHtml() {
-      const st = this.getOssCluster3Status();
-      const pill = (ok, lbl) =>
-        `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
-          ok
-            ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
-            : 'bg-zinc-900 border-zinc-700 text-zinc-400'
-        }">${ok ? '✅' : '○'} ${lbl}</span>`;
-      const cvOk = Boolean((st.opencv_js?.installed || st.opencv_js?.loaded) && (st.jscanify?.installed || st.jscanify?.loaded));
-      const cropOk = Boolean(st.cropper_js?.installed || st.cropper_js?.loaded);
-      const zxOk = Boolean(st.zxing_js?.installed || st.zxing_js?.loaded);
-      const tessOk = Boolean(st.tesseract_js?.installed || st.tesseract_js?.loaded);
-      return `
-        <div id="ds-oss-cluster3-bar" class="rounded-2xl border border-teal-500/40 bg-teal-950/25 p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-            <span class="font-bold text-teal-200 text-[11px]">🧩 Động cơ OSS Cụm 3:</span>
-            ${pill(cvOk, 'OpenCV + jscanify')}
-            ${pill(cropOk, 'Cropper.js')}
-            ${pill(zxOk, 'ZXing Barcode 1D')}
-            ${pill(tessOk, 'Tesseract v5')}
-          </div>
-          <button type="button" id="btn-ds-upgrade-cluster3" data-at-id="mod52-upgrade-cluster3" class="shrink-0 px-3 py-1.5 min-h-[32px] rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-bold cursor-pointer">
-            ⬇️ Nâng cấp Cụm 3 OSS
-          </button>
-        </div>
-      `;
+      // Đợt 2/6: Ẩn hoàn toàn thanh trạng thái & nút nâng cấp OSS trên mặt tiền ĐăngScammer (quản lý gọn trong Mod 47)
+      return '';
     }
 
     async openCropperJsModal(imgDataUrl, opts = {}) {
@@ -205,14 +182,14 @@
       const hub = global.NoirOssHub || NS.ossHub;
       const hasCropper = typeof global.Cropper === 'function' || Boolean(hub?.isInstalled?.('cropper_js'));
       if (!hasCropper && !opts.skipPrompt) {
-        const res = await this.promptCluster3Upgrade('Cắt khung ảnh mượt (Cropper.js)', ['cropper_js']);
+        const res = await this.promptCluster3Upgrade('cắt khung ảnh mượt tay hơn', ['cropper_js']);
         if (res?.status !== 'installed' && res?.status !== 'already_installed') {
           return null;
         }
       }
       const CropperCtor = await this.core?.ensureCropperLocal?.();
       if (typeof CropperCtor !== 'function') {
-        this.toast('⚠️ Chưa nạp được Cropper.js — bạn có thể dùng bộ kéo 4 góc nội bộ.', 'warning', 3200);
+        this.toast('⚠️ Chưa tải được chế độ cắt khung nâng cao — bạn có thể dùng bộ kéo 4 góc có sẵn.', 'warning', 3200);
         return null;
       }
 
@@ -229,7 +206,7 @@
         m.innerHTML = `
           <div class="w-full max-w-4xl max-h-[94dvh] rounded-2xl border border-teal-400/60 bg-zinc-950 shadow-2xl flex flex-col overflow-hidden">
             <div class="px-3.5 py-2.5 border-b border-zinc-800 bg-zinc-900 flex items-center justify-between gap-2 shrink-0">
-              <div class="text-xs sm:text-sm font-bold text-teal-200 truncate">✂️ Cắt &amp; Căn Khung Thủ Công Siêu Mượt (Cropper.js OSS)</div>
+              <div class="text-xs sm:text-sm font-bold text-teal-200 truncate">✂️ Cắt &amp; Căn Khung Ảnh Mượt</div>
               <button type="button" id="btn-ds-cropper-close" data-at-id="mod52-cropperjs-close" data-at-expect="closes:#modal-mod52-cropperjs" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0">✕ Đóng</button>
             </div>
             <div class="flex-1 min-h-[260px] max-h-[62dvh] bg-black flex items-center justify-center overflow-hidden p-2">
@@ -248,7 +225,7 @@
               </div>
               <div class="flex flex-wrap items-center justify-end gap-2">
                 <button type="button" id="btn-ds-cropper-cancel" class="px-3.5 py-2 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold cursor-pointer">✕ Hủy</button>
-                <button type="button" id="btn-ds-cropper-apply" class="px-4 py-2 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer shadow">✅ Áp dụng cắt Cropper.js</button>
+                <button type="button" id="btn-ds-cropper-apply" class="px-4 py-2 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer shadow">✅ Áp dụng cắt ảnh</button>
               </div>
             </div>
           </div>
@@ -397,6 +374,8 @@
         document.body.appendChild(modal);
 
         const closeStudio = () => {
+          try { this._previewPanzoom?.destroy?.(); } catch (_ePz) {}
+          this._previewPanzoom = null;
           this.stopCameraStream();
           this.activeTool = null;
           modal.classList.add('hidden');
@@ -525,7 +504,7 @@
 
       body.querySelector('#btn-ds-upgrade-cluster3')?.addEventListener('click', () => {
         this.promptCluster3Upgrade(
-          'Bộ Thị giác OpenCV, jscanify, Cropper.js & ZXing-js',
+          'tự bắt 4 góc giấy, cắt ảnh mượt & quét nhiều loại mã vạch hơn',
           ['opencv_js', 'jscanify', 'cropper_js', 'zxing_js', 'tesseract_js', 'jsqr', 'pica_js'],
           () => {
             this.renderHomeTab(body);
@@ -991,6 +970,43 @@
       const onImportFile = typeof opts.onImportFile === 'function' ? opts.onImportFile : null;
 
       document.getElementById('modal-mod52-live-cam')?.remove();
+      if (!document.getElementById('mod52-cam-nowrap-guard')) {
+        const camStyle = document.createElement('style');
+        camStyle.id = 'mod52-cam-nowrap-guard';
+        camStyle.textContent = `
+          #modal-mod52-live-cam .ds-cam-scroll-x,
+          #modal-mod52-live-cam #ds-cam-top-scroll,
+          #modal-mod52-live-cam #ds-cam-mode-strip {
+            display: flex !important;
+            flex-wrap: nowrap !important;
+            overflow-x: auto !important;
+            overflow-y: hidden !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+          }
+          #modal-mod52-live-cam .ds-cam-scroll-x::-webkit-scrollbar,
+          #modal-mod52-live-cam #ds-cam-top-scroll::-webkit-scrollbar,
+          #modal-mod52-live-cam #ds-cam-mode-strip::-webkit-scrollbar {
+            display: none;
+          }
+          #modal-mod52-live-cam #btn-ds-cam-close,
+          #modal-mod52-live-cam #ds-cam-top-scroll > button,
+          #modal-mod52-live-cam #ds-cam-mode-strip > button,
+          #modal-mod52-live-cam .ds-cam-scroll-x > button,
+          #modal-mod52-live-cam .ds-cam-btn-nowrap {
+            white-space: nowrap !important;
+            word-break: keep-all !important;
+            overflow-wrap: normal !important;
+            flex-shrink: 0 !important;
+            width: auto !important;
+            min-width: max-content !important;
+            max-width: none !important;
+          }
+        `;
+        document.head.appendChild(camStyle);
+      }
       const camModal = document.createElement('div');
       camModal.id = 'modal-mod52-live-cam';
       camModal.className = 'fixed inset-0 z-[2147483640] bg-black flex flex-col text-white select-none overflow-hidden';
@@ -1014,16 +1030,16 @@
       let liveGpsText = '';
 
       camModal.innerHTML = `
-        <!-- THANH CÔNG CỤ TRÊN CÙNG GIỐNG CAMSCANNER: ĐÓNG · FLASH · TỰ NÂNG CAO · HD · LƯỚI · HƯỚNG · ĐỔI CAM -->
-        <div class="relative z-30 px-2.5 sm:px-4 py-2 bg-black/90 border-b border-zinc-800/80 flex items-center justify-between gap-1.5 shrink-0">
-          <button type="button" id="btn-ds-cam-close" data-at-id="mod52-cam-close" aria-label="Đóng Camera" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 hover:bg-rose-600 text-white text-xs sm:text-sm font-bold cursor-pointer shrink-0">✕ Đóng</button>
-          <div class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar">
-            <button type="button" id="btn-ds-cam-torch" title="Đèn Flash (Tắt / Bật / Tự động)" class="px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold cursor-pointer whitespace-nowrap">⚡ Flash: Tắt</button>
-            <button type="button" id="btn-ds-cam-auto-hd" title="Tự động căn chỉnh & lọc sáng rõ chữ ngay khi chụp" class="px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer whitespace-nowrap ${this.camAutoEnhance ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-300'}">✨ Tự lọc HD</button>
-            <button type="button" id="btn-ds-cam-hd" title="Chế độ chụp & bẻ phẳng siêu nét HD (2200px)" class="px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer whitespace-nowrap ${this.camHdEnabled ? 'bg-white text-black border-white' : 'bg-zinc-900 text-zinc-300 border-zinc-700'}">HD</button>
-            <button type="button" id="btn-ds-cam-grid" title="Bật/tắt lưới căn thẳng 3×3" class="px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer whitespace-nowrap ${this.camGridEnabled ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-300'}">⊞ Lưới</button>
-            <button type="button" id="btn-ds-cam-orient" title="Chỉnh hướng xoay ảnh chụp" class="px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold cursor-pointer whitespace-nowrap">↻ Hướng: ${this.camOrientationDeg}°</button>
-            <button type="button" id="btn-ds-cam-flip" title="Đảo Camera Trước / Sau" class="px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold cursor-pointer whitespace-nowrap">🔄 Cam</button>
+        <!-- THANH CÔNG CỤ TRÊN CÙNG GIỐNG CAMSCANNER: ĐÓNG GHIM GÓC TRÁI + DẢI VUỐT NGANG MƯỢT (FLASH · TỰ LỌC HD · HD · LƯỚI · HƯỚNG · CAM) -->
+        <div class="relative z-30 w-full max-w-full min-w-0 px-2.5 sm:px-4 py-2 bg-black/95 border-b border-zinc-800/80 flex items-center gap-2 shrink-0">
+          <button type="button" id="btn-ds-cam-close" data-at-id="mod52-cam-close" data-at-expect="closes:#modal-mod52-live-cam" aria-label="Đóng Camera" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs sm:text-sm font-bold cursor-pointer shadow">✕ Đóng</button>
+          <div id="ds-cam-top-scroll" data-at-id="mod52-cam-top-toolbar" class="noir-m-scroll-x ds-cam-scroll-x flex-1 min-w-0 max-w-full flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar py-0.5" style="-webkit-overflow-scrolling:touch;">
+            <button type="button" id="btn-ds-cam-torch" title="Đèn Flash (Tắt / Bật / Tự động)" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold cursor-pointer">⚡ Flash: Tắt</button>
+            <button type="button" id="btn-ds-cam-auto-hd" title="Tự động căn chỉnh & lọc sáng rõ chữ ngay khi chụp" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer ${this.camAutoEnhance ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-300'}">✨ Tự lọc HD</button>
+            <button type="button" id="btn-ds-cam-hd" title="Chế độ chụp & bẻ phẳng siêu nét HD (2200px)" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer ${this.camHdEnabled ? 'bg-white text-black border-white' : 'bg-zinc-900 text-zinc-300 border-zinc-700'}">HD</button>
+            <button type="button" id="btn-ds-cam-grid" title="Bật/tắt lưới căn thẳng 3×3" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer ${this.camGridEnabled ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-300'}">⊞ Lưới</button>
+            <button type="button" id="btn-ds-cam-orient" title="Chỉnh hướng xoay ảnh chụp" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold cursor-pointer">↻ Hướng: ${this.camOrientationDeg}°</button>
+            <button type="button" id="btn-ds-cam-flip" title="Đảo Camera Trước / Sau" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold cursor-pointer">🔄 Cam</button>
           </div>
         </div>
 
@@ -1055,8 +1071,8 @@
           <!-- Ô ĐƠN / HÀNG LOẠT NGAY PHÍA TRÊN THANH CHẾ ĐỘ (GIỐNG ẢNH 1 CAMSCANNER) -->
           ${allowBatch ? `
             <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center p-0.5 rounded-full bg-black/75 border border-white/20 backdrop-blur-md">
-              <button type="button" id="btn-ds-cam-mode-single" class="px-3.5 py-1 rounded-full text-xs font-bold cursor-pointer transition ${!isBatch ? 'bg-zinc-200 text-black shadow' : 'text-zinc-300 hover:text-white'}">Đơn</button>
-              <button type="button" id="btn-ds-cam-mode-batch" class="px-3.5 py-1 rounded-full text-xs font-bold cursor-pointer transition ${isBatch ? 'bg-zinc-200 text-black shadow' : 'text-zinc-300 hover:text-white'}">Hàng loạt</button>
+              <button type="button" id="btn-ds-cam-mode-single" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-3.5 py-1 rounded-full text-xs font-bold cursor-pointer transition ${!isBatch ? 'bg-zinc-200 text-black shadow' : 'text-zinc-300 hover:text-white'}">Đơn</button>
+              <button type="button" id="btn-ds-cam-mode-batch" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-3.5 py-1 rounded-full text-xs font-bold cursor-pointer transition ${isBatch ? 'bg-zinc-200 text-black shadow' : 'text-zinc-300 hover:text-white'}">Hàng loạt</button>
             </div>
           ` : ''}
 
@@ -1066,7 +1082,7 @@
               <img id="ds-cam-last-thumb" src="${capturedThumbs[capturedThumbs.length - 1] || ''}" alt="Ảnh vừa chụp" class="w-full h-full object-cover rounded-md" />
               <span id="ds-cam-count-badge" class="absolute -top-2 -right-2 min-w-[22px] h-[22px] px-1 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center shadow-lg border border-white/90">${capturedThumbs.length}</span>
             </div>
-            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500 group-hover:bg-emerald-400 text-white text-[11px] font-bold shadow">Sửa đổi ›</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500 group-hover:bg-emerald-400 text-white text-[11px] font-bold shadow whitespace-nowrap">Sửa đổi ›</span>
           </button>
 
           <!-- HỘP DỰ PHÒNG KHI KHÔNG CÓ CAMERA PHẦN CỨNG (PC / CHƯA CẤP QUYỀN) -->
@@ -1080,22 +1096,22 @@
           </div>
         </div>
 
-        <!-- DẢI CHẾ ĐỘ QUÉT CAMSCANNER (THÀNH WORD · KÝ TÊN · QUÉT · XÓA THÔNG MINH · THẺ ID · NHÃN THỜI GIAN · SÁCH · BẢNG TRẮNG) -->
-        <div id="ds-cam-mode-strip" class="relative z-30 bg-black border-t border-zinc-900 px-2 py-2 flex items-center gap-3 overflow-x-auto no-scrollbar justify-start sm:justify-center shrink-0">
+        <!-- DẢI CHẾ ĐỘ QUÉT CAMSCANNER VUỐT NGANG CẢM ỨNG MƯỢT (THÀNH WORD · KÝ TÊN · QUÉT · XÓA THÔNG MINH · THẺ ID · NHÃN THỜI GIAN · SÁCH · BẢNG TRẮNG) -->
+        <div id="ds-cam-mode-strip" data-at-id="mod52-cam-mode-strip" class="noir-m-scroll-x ds-cam-scroll-x relative z-30 w-full max-w-full min-w-0 bg-black border-t border-zinc-900 px-3 py-2 flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar justify-start sm:justify-center shrink-0" style="-webkit-overflow-scrolling:touch;">
           ${CAMERA_MODES.map((m) => `
-            <button type="button" data-ds-cam-mode="${m.id}" class="px-2 py-1 text-xs font-bold whitespace-nowrap cursor-pointer transition relative ${
-              activeCamMode === m.id ? 'text-emerald-400' : 'text-zinc-400 hover:text-zinc-200'
+            <button type="button" data-ds-cam-mode="${m.id}" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[34px] rounded-lg text-xs font-bold cursor-pointer transition relative ${
+              activeCamMode === m.id ? 'text-emerald-400 bg-emerald-950/40' : 'text-zinc-300 hover:text-white'
             }">${escHtml(m.label)}${activeCamMode === m.id ? '<span class="block mx-auto mt-0.5 w-1.5 h-1.5 rounded-full bg-emerald-400"></span>' : ''}</button>
           `).join('')}
         </div>
 
         <!-- THANH CHỤP DƯỚI ĐÁY (CHƯA CHỤP: TÍNH NĂNG · SHUTTER · NHẬP ẢNH · NHẬP TẬP TIN | ĐÃ CHỤP: HOÀN TÁC · SHUTTER · HOÀN THÀNH) -->
-        <div class="relative z-30 px-4 py-3 pb-4 bg-black flex items-center justify-between gap-2 shrink-0">
-          <div class="flex items-center gap-2 min-w-[92px] justify-start">
-            <button type="button" id="btn-ds-cam-features" class="${capturedThumbs.length ? 'hidden' : 'flex'} flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl hover:bg-zinc-900 text-zinc-200 text-[11px] font-bold cursor-pointer">
+        <div class="relative z-30 px-3 sm:px-4 py-3 pb-4 bg-black flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-[84px] justify-start">
+            <button type="button" id="btn-ds-cam-features" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max ${capturedThumbs.length ? 'hidden' : 'flex'} flex-col items-center gap-0.5 px-2 py-1 rounded-xl hover:bg-zinc-900 text-zinc-200 text-[11px] font-bold cursor-pointer">
               <span class="text-lg">⊞</span><span>Tính năng</span>
             </button>
-            <button type="button" id="btn-ds-cam-undo" class="${capturedThumbs.length ? 'flex' : 'hidden'} flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl hover:bg-zinc-900 text-zinc-200 text-[11px] font-bold cursor-pointer">
+            <button type="button" id="btn-ds-cam-undo" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max ${capturedThumbs.length ? 'flex' : 'hidden'} flex-col items-center gap-0.5 px-2 py-1 rounded-xl hover:bg-zinc-900 text-zinc-200 text-[11px] font-bold cursor-pointer">
               <span class="text-lg">↩️</span><span>Hoàn tác</span>
             </button>
           </div>
@@ -1104,18 +1120,18 @@
             <span class="w-full h-full rounded-full bg-white block"></span>
           </button>
 
-          <div class="flex items-center gap-2 min-w-[92px] justify-end">
-            <div id="ds-cam-right-idle" class="${capturedThumbs.length ? 'hidden' : 'flex'} items-center gap-2">
-              <label class="flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl hover:bg-zinc-900 text-zinc-200 text-[11px] font-bold cursor-pointer">
+          <div class="flex items-center gap-1.5 min-w-[84px] justify-end">
+            <div id="ds-cam-right-idle" class="${capturedThumbs.length ? 'hidden' : 'flex'} items-center gap-1.5">
+              <label class="shrink-0 whitespace-nowrap flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl hover:bg-zinc-900 text-zinc-200 text-[11px] font-bold cursor-pointer">
                 <span class="text-lg">🖼️</span><span>Nhập ảnh</span>
                 <input id="ds-cam-pick-gallery" type="file" accept="image/*" multiple class="hidden" />
               </label>
-              <label class="flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl hover:bg-zinc-900 text-zinc-200 text-[11px] font-bold cursor-pointer">
+              <label class="shrink-0 whitespace-nowrap flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl hover:bg-zinc-900 text-zinc-200 text-[11px] font-bold cursor-pointer">
                 <span class="text-lg">📂</span><span>Nhập tệp</span>
                 <input id="ds-cam-pick-file" type="file" accept=".pdf,image/*" multiple class="hidden" />
               </label>
             </div>
-            <button type="button" id="btn-ds-cam-done" class="${capturedThumbs.length ? 'flex' : 'hidden'} px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold cursor-pointer shadow-lg items-center gap-1 whitespace-nowrap">
+            <button type="button" id="btn-ds-cam-done" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max ${capturedThumbs.length ? 'flex' : 'hidden'} px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold cursor-pointer shadow-lg items-center gap-1">
               ✅ Hoàn thành (<span id="ds-cam-done-count">${capturedThumbs.length}</span>)
             </button>
           </div>
@@ -1305,15 +1321,16 @@
 
       const updateFlashBtnUi = () => {
         if (!torchBtn) return;
+        const baseCls = 'ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer';
         if (flashMode === 'on') {
           torchBtn.textContent = '⚡ Flash: Bật';
-          torchBtn.className = 'px-2.5 py-1.5 min-h-[36px] rounded-xl bg-amber-400 text-black border border-amber-300 text-xs font-bold cursor-pointer whitespace-nowrap shadow';
+          torchBtn.className = `${baseCls} bg-amber-400 text-black border border-amber-300 shadow`;
         } else if (flashMode === 'auto') {
           torchBtn.textContent = '⚡ Flash: Tự động';
-          torchBtn.className = 'px-2.5 py-1.5 min-h-[36px] rounded-xl bg-emerald-600/35 text-emerald-200 border border-emerald-400 text-xs font-bold cursor-pointer whitespace-nowrap';
+          torchBtn.className = `${baseCls} bg-emerald-600/35 text-emerald-200 border border-emerald-400`;
         } else {
           torchBtn.textContent = '⚡ Flash: Tắt';
-          torchBtn.className = 'px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer whitespace-nowrap';
+          torchBtn.className = `${baseCls} bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200`;
         }
       };
 
@@ -1369,13 +1386,13 @@
       });
       autoHdBtn?.addEventListener('click', () => {
         this.camAutoEnhance = !this.camAutoEnhance;
-        autoHdBtn.className = `px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer whitespace-nowrap ${
+        autoHdBtn.className = `ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer ${
           this.camAutoEnhance ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-300'
         }`;
       });
       hdBtn?.addEventListener('click', () => {
         this.camHdEnabled = !this.camHdEnabled;
-        hdBtn.className = `px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer whitespace-nowrap ${
+        hdBtn.className = `ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer ${
           this.camHdEnabled ? 'bg-white text-black border-white' : 'bg-zinc-900 text-zinc-300 border-zinc-700'
         }`;
         this.toast(this.camHdEnabled ? '✨ Đã bật chế độ quét HD siêu nét (2200px + Làm nét chữ)' : '📄 Đã chuyển chế độ Tiêu chuẩn (nhẹ dung lượng)', 'info', 2000);
@@ -1383,7 +1400,7 @@
       gridBtn?.addEventListener('click', () => {
         this.camGridEnabled = !this.camGridEnabled;
         gridOverlay?.classList.toggle('hidden', !this.camGridEnabled);
-        gridBtn.className = `px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer whitespace-nowrap ${
+        gridBtn.className = `ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer ${
           this.camGridEnabled ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-300'
         }`;
       });
@@ -1401,8 +1418,8 @@
       const btnBatch = camModal.querySelector('#btn-ds-cam-mode-batch');
       const syncBatchToggleUi = () => {
         if (!btnSingle || !btnBatch) return;
-        btnSingle.className = `px-3.5 py-1 rounded-full text-xs font-bold cursor-pointer transition ${!isBatch ? 'bg-zinc-200 text-black shadow' : 'text-zinc-300 hover:text-white'}`;
-        btnBatch.className = `px-3.5 py-1 rounded-full text-xs font-bold cursor-pointer transition ${isBatch ? 'bg-zinc-200 text-black shadow' : 'text-zinc-300 hover:text-white'}`;
+        btnSingle.className = `ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-3.5 py-1 rounded-full text-xs font-bold cursor-pointer transition ${!isBatch ? 'bg-zinc-200 text-black shadow' : 'text-zinc-300 hover:text-white'}`;
+        btnBatch.className = `ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-3.5 py-1 rounded-full text-xs font-bold cursor-pointer transition ${isBatch ? 'bg-zinc-200 text-black shadow' : 'text-zinc-300 hover:text-white'}`;
       };
       btnSingle?.addEventListener('click', () => { isBatch = false; this.camBatchMode = false; syncBatchToggleUi(); });
       btnBatch?.addEventListener('click', () => { isBatch = true; this.camBatchMode = true; syncBatchToggleUi(); });
@@ -1416,7 +1433,7 @@
           camModal.querySelectorAll('[data-ds-cam-mode]').forEach((b) => {
             const isAct = b.getAttribute('data-ds-cam-mode') === activeCamMode;
             const info = CAMERA_MODES.find((x) => x.id === b.getAttribute('data-ds-cam-mode'));
-            b.className = `px-2 py-1 text-xs font-bold whitespace-nowrap cursor-pointer transition relative ${isAct ? 'text-emerald-400' : 'text-zinc-400 hover:text-zinc-200'}`;
+            b.className = `ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[34px] rounded-lg text-xs font-bold cursor-pointer transition relative ${isAct ? 'text-emerald-400 bg-emerald-950/40' : 'text-zinc-300 hover:text-white'}`;
             b.innerHTML = `${escHtml(info?.label || '')}${isAct ? '<span class="block mx-auto mt-0.5 w-1.5 h-1.5 rounded-full bg-emerald-400"></span>' : ''}`;
           });
           if (activeCamMode === 'timestamp_cam' && !liveGpsText && global.navigator?.geolocation) {
@@ -1783,36 +1800,38 @@
         document.getElementById('modal-mod52-inline-sig')?.remove();
         const m = document.createElement('div');
         m.id = 'modal-mod52-inline-sig';
-        m.className = 'fixed inset-0 z-[2147483642] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 text-white';
+        m.className = 'fixed inset-0 z-[2147483642] bg-black/85 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-3 overflow-hidden text-white';
         m.setAttribute('role', 'dialog');
         m.setAttribute('aria-modal', 'true');
         m.innerHTML = `
-          <div class="w-full max-w-lg rounded-2xl border border-emerald-500/50 bg-zinc-950 p-4 space-y-3 shadow-2xl">
-            <div class="flex items-center justify-between gap-2">
-              <div class="text-sm font-bold text-emerald-300">✒️ Ký tên trực tiếp lên Trang ${this.activePageIdx + 1}</div>
-              <button type="button" id="btn-isig-close" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold cursor-pointer">✕ Đóng</button>
+          <div class="w-full max-w-lg max-h-[92dvh] rounded-2xl border border-emerald-500/50 bg-zinc-950 shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-4 py-3 border-b border-zinc-800 flex items-center justify-between gap-2 shrink-0">
+              <div class="text-sm font-bold text-emerald-300 truncate">✒️ Ký tên trực tiếp lên Trang ${this.activePageIdx + 1}</div>
+              <button type="button" id="btn-isig-close" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
             </div>
-            <div class="rounded-xl bg-white overflow-hidden border-2 border-emerald-400/50">
-              <canvas id="cv-inline-sig" width="600" height="220" class="w-full h-[180px] touch-none cursor-crosshair block"></canvas>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div class="flex items-center gap-1.5">
-                <span class="text-zinc-400 font-bold">Mực:</span>
-                <button type="button" data-isig-ink="#0f172a" class="w-6 h-6 rounded-full bg-slate-900 border-2 border-emerald-400 cursor-pointer" title="Đen"></button>
-                <button type="button" data-isig-ink="#1d4ed8" class="w-6 h-6 rounded-full bg-blue-700 border-2 border-zinc-600 cursor-pointer" title="Xanh"></button>
-                <button type="button" data-isig-ink="#dc2626" class="w-6 h-6 rounded-full bg-red-600 border-2 border-zinc-600 cursor-pointer" title="Đỏ"></button>
+            <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 pb-6 space-y-3" style="-webkit-overflow-scrolling:touch;">
+              <div class="rounded-xl bg-white overflow-hidden border-2 border-emerald-400/50">
+                <canvas id="cv-inline-sig" width="600" height="220" class="w-full h-[180px] touch-none cursor-crosshair block"></canvas>
               </div>
-              <select id="sel-isig-pos" class="px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100 font-bold">
-                <option value="br">Góc dưới phải</option>
-                <option value="bl">Góc dưới trái</option>
-                <option value="bc">Giữa phía dưới</option>
-                <option value="tr">Góc trên phải</option>
-              </select>
-              <button type="button" id="btn-isig-clear" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer">🧹 Xóa nét</button>
-            </div>
-            <div class="flex items-center justify-end gap-2 pt-1">
-              ${pg.signatureOverlay ? '<button type="button" id="btn-isig-remove" class="px-3 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-600 text-rose-200 text-xs font-bold cursor-pointer">🗑️ Gỡ chữ ký</button>' : ''}
-              <button type="button" id="btn-isig-apply" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">✅ Gắn chữ ký vào trang</button>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-zinc-400 font-bold">Mực:</span>
+                  <button type="button" data-isig-ink="#0f172a" class="w-6 h-6 rounded-full bg-slate-900 border-2 border-emerald-400 cursor-pointer" title="Đen"></button>
+                  <button type="button" data-isig-ink="#1d4ed8" class="w-6 h-6 rounded-full bg-blue-700 border-2 border-zinc-600 cursor-pointer" title="Xanh"></button>
+                  <button type="button" data-isig-ink="#dc2626" class="w-6 h-6 rounded-full bg-red-600 border-2 border-zinc-600 cursor-pointer" title="Đỏ"></button>
+                </div>
+                <select id="sel-isig-pos" class="px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100 font-bold">
+                  <option value="br">Góc dưới phải</option>
+                  <option value="bl">Góc dưới trái</option>
+                  <option value="bc">Giữa phía dưới</option>
+                  <option value="tr">Góc trên phải</option>
+                </select>
+                <button type="button" id="btn-isig-clear" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer">🧹 Xóa nét</button>
+              </div>
+              <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+                ${pg.signatureOverlay ? '<button type="button" id="btn-isig-remove" class="px-3 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-600 text-rose-200 text-xs font-bold cursor-pointer">🗑️ Gỡ chữ ký</button>' : ''}
+                <button type="button" id="btn-isig-apply" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">✅ Gắn chữ ký vào trang</button>
+              </div>
             </div>
           </div>
         `;
@@ -1998,6 +2017,7 @@
                   <button type="button" id="btn-ds-export-pdf" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">⬇️ Xuất PDF</button>
                   <button type="button" id="btn-ds-export-long" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer">📜 Ảnh dài</button>
                 ` : ''}
+                <button type="button" id="btn-ds-qr-share" data-at-id="mod52-btn-qr-share" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold cursor-pointer">📱 Tạo mã QR</button>
               </div>
             </div>
 
@@ -2027,7 +2047,12 @@
 
                   ${cropMode
                     ? '<canvas id="ds-quad-canvas" class="max-w-full max-h-[50dvh] touch-none cursor-crosshair rounded-lg"></canvas>'
-                    : `<img id="ds-processed-preview" src="${compareOriginal ? pg.origDataUrl : pg.processedDataUrl}" alt="Bản scan HD" class="max-w-full max-h-[50dvh] object-contain rounded-lg shadow-2xl" />`}
+                    : `<img id="ds-processed-preview" src="${compareOriginal ? pg.origDataUrl : pg.processedDataUrl}" alt="Bản scan HD" class="max-w-full max-h-[50dvh] object-contain rounded-lg shadow-2xl cursor-grab touch-none" />
+                       <div class="absolute bottom-2 right-2 z-20 flex items-center gap-1 rounded-full bg-black/75 border border-zinc-700 px-1.5 py-0.5 text-[11px] font-bold">
+                         <button type="button" id="btn-ds-pz-out" class="px-1.5 py-0.5 text-zinc-200 hover:text-white cursor-pointer" title="Thu nhỏ">−</button>
+                         <button type="button" id="btn-ds-pz-reset" class="px-1.5 py-0.5 text-emerald-300 hover:text-white cursor-pointer" title="Khớp khung">100%</button>
+                         <button type="button" id="btn-ds-pz-in" class="px-1.5 py-0.5 text-zinc-200 hover:text-white cursor-pointer" title="Phóng to">+</button>
+                       </div>`}
                 </div>
 
                 <!-- Thanh chuyển trang ◀ 1/N ▶ + Nút So sánh (y hệt ảnh 3 CamScanner) -->
@@ -2086,50 +2111,38 @@
                   </div>
                 </div>
 
-                <!-- THANH HÀNH ĐỘNG ĐÁY CHUẨN CAMSCANNER (CHỤP LẠI · XOAY TRÁI · CẮT · TRÍCH XUẤT VĂN BẢN · KÝ TÊN · NHÃN THỜI GIAN · HOÀN THÀNH) -->
-                <div class="pt-2 border-t border-zinc-800 flex items-center gap-1.5 overflow-x-auto pb-1">
-                  <button type="button" id="btn-ds-bar-retake" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">
-                    <span class="text-base">📷</span><span>Chụp lại</span>
-                  </button>
-                  <button type="button" id="btn-ds-rotate-left" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">
-                    <span class="text-base">↺</span><span>Bên trái</span>
-                  </button>
-                  <button type="button" id="btn-ds-rotate-90" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">
-                    <span class="text-base">↻</span><span>Bên phải</span>
-                  </button>
-                  <button type="button" id="btn-ds-toggle-crop" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl border text-[11px] font-bold cursor-pointer ${cropMode ? 'bg-emerald-600 border-emerald-400 text-white' : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-800 text-zinc-200'}">
-                    <span class="text-base">✂️</span><span>${cropMode ? 'Xong cắt' : 'Cắt 4 góc'}</span>
-                  </button>
-                  <button type="button" id="btn-ds-cropperjs" data-at-id="mod52-btn-cropperjs" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl bg-teal-950/70 hover:bg-teal-600 border border-teal-500/45 text-[11px] font-bold text-teal-200 hover:text-white cursor-pointer">
-                    <span class="text-base">📐</span><span>Cropper.js</span>
-                  </button>
-                  <button type="button" id="btn-ds-opencv-auto" data-at-id="mod52-btn-opencv-auto" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl bg-cyan-950/70 hover:bg-cyan-600 border border-cyan-500/45 text-[11px] font-bold text-cyan-200 hover:text-white cursor-pointer">
-                    <span class="text-base">🤖</span><span>OpenCV 4 góc</span>
-                  </button>
-                  <button type="button" id="btn-ds-bar-ocr" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-sky-700 border border-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">
-                    <span class="text-base">🔤</span><span>Trích xuất chữ</span>
-                  </button>
-                  <button type="button" id="btn-ds-bar-sign" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-violet-700 border border-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">
-                    <span class="text-base">✒️</span><span>Ký tên</span>
-                  </button>
-                  <button type="button" id="btn-ds-bar-ts" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-amber-600 border border-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">
-                    <span class="text-base">🕒</span><span>Nhãn thời gian</span>
-                  </button>
-                  <button type="button" id="btn-ds-dl-cur-png" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">
-                    <span class="text-base">🖼️</span><span>Tải JPG</span>
-                  </button>
-                  <button type="button" id="btn-ds-print-cur" class="shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-teal-700 border border-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">
-                    <span class="text-base">🖨️</span><span>In A4</span>
-                  </button>
-                  <button type="button" id="btn-ds-bar-finish" class="shrink-0 ml-auto px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-sm font-bold cursor-pointer shadow-lg">✓ Lưu &amp; PDF</button>
+                <!-- THANH HÀNH ĐỘNG ĐÁY GỌN GÀNG (5 NÚT CỐT LÕI + TÙY CHỌN THÊM) -->
+                <div class="pt-2 border-t border-zinc-800 space-y-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" id="btn-ds-bar-retake" class="px-3 py-2 min-h-[42px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-bold text-zinc-200 cursor-pointer">📷 Chụp lại</button>
+                    <button type="button" id="btn-ds-toggle-crop" class="px-3 py-2 min-h-[42px] rounded-xl border text-xs font-bold cursor-pointer ${cropMode ? 'bg-emerald-600 border-emerald-400 text-white' : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-800 text-zinc-200'}">✂️ ${cropMode ? 'Xong cắt' : 'Cắt 4 góc'}</button>
+                    <button type="button" id="btn-ds-opencv-auto" data-at-id="mod52-btn-opencv-auto" class="px-3 py-2 min-h-[42px] rounded-xl bg-cyan-950/70 hover:bg-cyan-600 border border-cyan-500/45 text-xs font-bold text-cyan-200 hover:text-white cursor-pointer">🤖 Tự bắt 4 góc</button>
+                    <button type="button" id="btn-ds-bar-ocr" class="px-3 py-2 min-h-[42px] rounded-xl bg-zinc-900 hover:bg-sky-700 border border-zinc-800 text-xs font-bold text-zinc-200 cursor-pointer">🔤 Đọc chữ</button>
+                    <button type="button" id="btn-ds-bar-finish" class="ml-auto px-4 py-2 min-h-[42px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-lg">✓ Lưu &amp; PDF</button>
+                  </div>
+                  <details id="ds-review-more-actions" class="rounded-xl border border-zinc-800 bg-zinc-900/70">
+                    <summary class="cursor-pointer select-none px-3 py-2 min-h-[40px] flex items-center justify-between text-xs font-bold text-zinc-300 hover:text-white">
+                      <span>⚙️ Tùy chọn thêm ▾</span>
+                      <span class="text-[11px] text-zinc-400 font-normal">Xoay · Cắt mượt · Ký tên · In A4</span>
+                    </summary>
+                    <div class="p-2 pt-1 flex flex-wrap items-center gap-1.5 border-t border-zinc-800">
+                      <button type="button" id="btn-ds-rotate-left" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer">↺ Xoay trái</button>
+                      <button type="button" id="btn-ds-rotate-90" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer">↻ Xoay phải</button>
+                      <button type="button" id="btn-ds-cropperjs" data-at-id="mod52-btn-cropperjs" class="px-3 py-2 min-h-[40px] rounded-xl bg-teal-950/70 hover:bg-teal-600 border border-teal-500/45 text-xs font-bold text-teal-200 hover:text-white cursor-pointer">📐 Cắt khung mượt</button>
+                      <button type="button" id="btn-ds-bar-sign" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-900 hover:bg-violet-700 border border-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer">✒️ Ký tên</button>
+                      <button type="button" id="btn-ds-bar-ts" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-900 hover:bg-amber-600 border border-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer">🕒 Nhãn thời gian</button>
+                      <button type="button" id="btn-ds-dl-cur-png" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer">🖼️ Tải JPG</button>
+                      <button type="button" id="btn-ds-print-cur" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-900 hover:bg-teal-700 border border-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer">🖨️ In A4</button>
+                    </div>
+                  </details>
                 </div>
 
-                <!-- Dải trang thu nhỏ khi có nhiều hơn 1 trang -->
+                <!-- Dải trang thu nhỏ khi có nhiều hơn 1 trang (kéo-thả đổi thứ tự mượt trên cả Mobile & PC) -->
                 ${this.scanPages.length > 1 ? `
-                  <div class="flex items-center gap-2 overflow-x-auto pt-1">
+                  <div id="ds-pages-sortable-strip" class="flex items-center gap-2 overflow-x-auto pt-1">
                     ${this.scanPages.map((sp, i) => `
-                      <button type="button" data-ds-pick-pg="${i}" class="relative shrink-0 w-14 h-18 rounded-xl overflow-hidden border-2 cursor-pointer ${i === this.activePageIdx ? 'border-emerald-400 shadow-lg' : 'border-zinc-700 opacity-75 hover:opacity-100'}">
-                        <img src="${sp.thumbUrl || sp.processedDataUrl}" alt="" class="w-full h-full object-cover" />
+                      <button type="button" data-ds-pick-pg="${i}" data-ds-page-uid="${escHtml(sp.id || String(i))}" class="relative shrink-0 w-14 h-18 rounded-xl overflow-hidden border-2 cursor-grab active:cursor-grabbing ${i === this.activePageIdx ? 'border-emerald-400 shadow-lg' : 'border-zinc-700 opacity-75 hover:opacity-100'}">
+                        <img src="${sp.thumbUrl || sp.processedDataUrl}" alt="" class="w-full h-full object-cover pointer-events-none" />
                         <span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-black/80 text-[10px] font-bold text-white">${i + 1}</span>
                       </button>
                     `).join('')}
@@ -2273,7 +2286,7 @@
             filterThumbCacheKey = '';
             await reprocessActivePage();
             drawEditor();
-            this.toast('✅ Đã cắt khung mượt bằng Cropper.js!', 'success', 2400);
+            this.toast('✅ Đã cắt khung ảnh gọn đẹp!', 'success', 2400);
           }
         });
         body.querySelector('#btn-ds-opencv-auto')?.addEventListener('click', async () => {
@@ -2281,7 +2294,7 @@
           const st = this.getOssCluster3Status();
           const hasCv = (st.opencv_js?.installed || st.opencv_js?.loaded) && (st.jscanify?.installed || st.jscanify?.loaded);
           if (!hasCv) {
-            const up = await this.promptCluster3Upgrade('Nhận diện 4 góc chính xác (OpenCV.js + jscanify)', ['opencv_js', 'jscanify']);
+            const up = await this.promptCluster3Upgrade('tự động nhận diện 4 góc trang giấy chính xác hơn', ['opencv_js', 'jscanify']);
             if (up?.status !== 'installed' && up?.status !== 'already_installed') return;
           }
           const img = await this.core.loadImageFromUrl(pg.origDataUrl);
@@ -2290,13 +2303,13 @@
           const ossBridge = global.NoirOpenSourceOcrScanBridge || NS.openSourceOcrScan;
           const det = ossBridge?.detectQuadWithOpenCvJscanify
             ? await ossBridge.detectQuadWithOpenCvJscanify(cv, { force: true })
-            : { quad: this.core.detectDocumentQuad(cv), engineUsed: 'HD Native' };
+            : { quad: this.core.detectDocumentQuad(cv), engineUsed: 'Nội bộ' };
           pg.quad = det.quad;
           pg.filter = 'magic_pro';
           filterThumbCacheKey = '';
           await reprocessActivePage();
           drawEditor();
-          this.toast(`🤖 Đã nắn phẳng & lọc Magic Pro bằng ${det.engineUsed}!`, 'success', 2600);
+          this.toast('🤖 Đã tự bắt 4 góc & làm nét trang giấy xong!', 'success', 2600);
         });
         body.querySelector('#btn-ds-auto-quad')?.addEventListener('click', async () => {
           if (!pg?.origDataUrl) return;
@@ -2369,6 +2382,57 @@
         body.querySelector('#btn-ds-print-cur')?.addEventListener('click', () => {
           this.printPageDataUrls(this.scanPages.map((p) => p.processedDataUrl));
         });
+        body.querySelector('#btn-ds-qr-share')?.addEventListener('click', () => {
+          const docName = body.querySelector('#ds-doc-name-inp')?.value?.trim() || docNameDefault;
+          NS.ossEnhancements?.openQrShareModal?.({
+            title: '📱 Tạo Mã QR Chia Sẻ Nhanh',
+            text: `${docName} (${this.scanPages.length} trang scan)`,
+            filePrefix: docName || 'DangScammer_QR',
+          });
+        });
+        // Phóng to / kéo xem mượt trên ảnh scan HD
+        try { this._previewPanzoom?.destroy?.(); } catch (_ePz) {}
+        this._previewPanzoom = null;
+        const previewImg = body.querySelector('#ds-processed-preview');
+        if (previewImg && !cropMode && NS.ossEnhancements?.attachPanzoom) {
+          const resetBtn = body.querySelector('#btn-ds-pz-reset');
+          const pzHandle = NS.ossEnhancements.attachPanzoom(previewImg, {
+            wheelContainer: previewImg.parentElement,
+            minScale: 0.6,
+            maxScale: 4,
+            onScaleChange: (sc) => {
+              if (resetBtn) resetBtn.textContent = `${Math.round((sc || 1) * 100)}%`;
+            },
+          });
+          this._previewPanzoom = pzHandle;
+          body.querySelector('#btn-ds-pz-in')?.addEventListener('click', () => pzHandle?.zoomIn?.());
+          body.querySelector('#btn-ds-pz-out')?.addEventListener('click', () => pzHandle?.zoomOut?.());
+          resetBtn?.addEventListener('click', () => pzHandle?.reset?.());
+        }
+        // Kéo-thả đổi thứ tự trang scan trên cả điện thoại lẫn máy tính
+        const stripEl = body.querySelector('#ds-pages-sortable-strip');
+        if (stripEl && this.scanPages.length > 1) {
+          NS.ossEnhancements?.attachSortable?.(stripEl, {
+            draggable: '[data-ds-page-uid]',
+            filter: 'input, textarea, select',
+            onReorder: (_oldIdx, _newIdx, evt) => {
+              const uids = Array.from(stripEl.querySelectorAll('[data-ds-page-uid]'))
+                .map((el) => el.getAttribute('data-ds-page-uid'))
+                .filter(Boolean);
+              const activeUid = this.scanPages[this.activePageIdx]?.id || String(this.activePageIdx);
+              const movedUid = evt?.item?.getAttribute?.('data-ds-page-uid') || activeUid;
+              const byUid = new Map(this.scanPages.map((sp, i) => [String(sp.id || i), sp]));
+              const nextPages = uids.map((u) => byUid.get(u)).filter(Boolean);
+              if (nextPages.length === this.scanPages.length) {
+                this.scanPages = nextPages;
+                const nextActive = nextPages.findIndex((sp, i) => String(sp.id || i) === movedUid);
+                this.activePageIdx = nextActive >= 0 ? nextActive : 0;
+                drawEditor();
+                this.toast('↕️ Đã cập nhật thứ tự trang scan!', 'success', 1600);
+              }
+            },
+          });
+        }
         try { NS.i18n?.translateElement?.(body); } catch (_e) {}
       };
 
@@ -2912,21 +2976,21 @@
               <div class="pt-2 border-t border-zinc-800 space-y-2 text-left">
                 ${!isSolver ? `
                   <div class="p-2.5 rounded-xl bg-zinc-950 border border-emerald-500/35 space-y-2 text-xs">
-                    <div class="font-bold text-emerald-300">🧩 Công cụ Mã Nguồn Mở Offline (OCR / ICR):</div>
+                    <div class="font-bold text-emerald-300">🔤 Nhận diện chữ ngay trên máy (Không cần mạng):</div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                       <select id="sel-ofs-oss-engine" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-100 font-bold">
-                        <option value="tesseract_hd">🔤 Tesseract.js v5 + Tiền xử lý HD (Offline trình duyệt)</option>
-                        <option value="paddle_vietocr_local">🧠 PaddleOCR + VietOCR Bridge (ICR Tiếng Việt PC)</option>
+                        <option value="tesseract_hd">⚡ Đọc chữ nhanh ngay trên máy (Không cần mạng)</option>
+                        <option value="paddle_vietocr_local">🧠 Chế độ đọc chữ viết tay tiếng Việt chuyên sâu (Máy tính)</option>
                       </select>
                       <select id="sel-ofs-oss-lang" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-100 font-bold">
-                        <option value="vie+eng">🇻🇳 Tiếng Việt + Anh (vie+eng)</option>
-                        <option value="eng">🇬🇧 Tiếng Anh (eng)</option>
-                        <option value="chi_sim+eng">🇨🇳 Trung giản thể (chi_sim)</option>
-                        <option value="jpn+eng">🇯🇵 Tiếng Nhật (jpn)</option>
-                        <option value="kor+eng">🇰🇷 Tiếng Hàn (kor)</option>
+                        <option value="vie+eng">🇻🇳 Tiếng Việt + Anh</option>
+                        <option value="eng">🇬🇧 Tiếng Anh</option>
+                        <option value="chi_sim+eng">🇨🇳 Tiếng Trung giản thể</option>
+                        <option value="jpn+eng">🇯🇵 Tiếng Nhật</option>
+                        <option value="kor+eng">🇰🇷 Tiếng Hàn</option>
                       </select>
                     </div>
-                    <button type="button" id="btn-ofs-code-ocr" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">🚀 Chạy OCR Mã Nguồn Mở (0-Token · Offline)</button>
+                    <button type="button" id="btn-ofs-code-ocr" class="w-full py-2.5 min-h-[42px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">🚀 Đọc chữ từ ảnh ngay (Miễn phí · Không cần mạng)</button>
                   </div>
                 ` : ''}
                 <button type="button" id="btn-ofs-ai-fast" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white text-xs font-bold cursor-pointer">⚡ AI Siêu Tốc (${isSolver ? 'Giải bài ngay' : isFormula ? 'Đọc LaTeX chuẩn' : 'OCR/ICR siêu nét'} · Gemini API)</button>
@@ -2970,8 +3034,8 @@
           const engineId = body.querySelector('#sel-ofs-oss-engine')?.value || 'tesseract_hd';
           const lang = body.querySelector('#sel-ofs-oss-lang')?.value || 'vie+eng';
           const loader = gBridge?.showAiFullLoadingOverlay?.(
-            engineId === 'paddle_vietocr_local' ? '🧠 PaddleOCR + VietOCR Bridge (Offline)' : '🔤 Tesseract.js v5 HD (Mã Nguồn Mở Offline)',
-            'Đang tiền xử lý nền trắng chữ đen & trích xuất văn bản...'
+            engineId === 'paddle_vietocr_local' ? '🧠 Chế độ đọc chữ tiếng Việt chuyên sâu (Máy tính)' : '🔤 Đọc chữ trên ảnh ngay trên máy',
+            'Đang làm sạch nền giấy trắng chữ đen & đọc văn bản...'
           );
           try {
             let outRes;
@@ -2979,7 +3043,7 @@
               const ping = await oss.pingLocalPaddleVietOcr();
               if (!ping.ok) {
                 loader?.close?.();
-                this.toast('⚠️ Chưa bật máy chủ PaddleOCR/VietOCR cục bộ (chạy: python scripts/local_vietocr_paddle_server.py) — đang tự động chuyển sang Tesseract.js v5 HD!', 'warning', 4500);
+                this.toast('⚠️ Máy chủ đọc chữ trên máy tính chưa bật — đang tự chuyển sang chế độ đọc chữ có sẵn trên trình duyệt!', 'warning', 4500);
                 outRes = await oss.runTesseractHdOcr(imgUrl, { lang, signal: loader?.signal });
               } else {
                 outRes = await oss.runLocalPaddleVietOcr(imgUrl, {
@@ -2996,13 +3060,13 @@
             } else {
               const Tesseract = await this.core.ensureTesseractLocal();
               const res = await Tesseract.recognize(imgUrl, lang);
-              outRes = { text: String(res?.data?.text || '').trim(), engine: 'Tesseract.js v5' };
+              outRes = { text: String(res?.data?.text || '').trim(), engine: 'bộ đọc chữ trên máy' };
             }
             if (loader?.isCancelled?.()) return;
             resultText = String(outRes?.text || '').trim();
             loader?.close?.();
             render();
-            this.toast(`✅ Đã trích xuất xong bằng ${outRes?.engine || 'OCR Offline'}!`, 'success', 3000);
+            this.toast('✅ Đã đọc xong chữ từ ảnh!', 'success', 3000);
           } catch (err) {
             if (loader?.isCancelled?.() || err?.code === 'USER_CANCELLED' || err?.name === 'AbortError') return;
             loader?.close?.();
@@ -3157,7 +3221,7 @@
           if (!imgUrl && !srcText.trim()) return this.toast('⚠️ Hãy chụp ảnh hoặc nhập văn bản gốc!', 'warning');
           try {
             if (imgUrl && !srcText.trim()) {
-              this.toast('⏳ Đang quét chữ trên ảnh (Tesseract) rồi dịch...', 'info', 3500);
+              this.toast('⏳ Đang quét chữ trên ảnh rồi dịch...', 'info', 3500);
               const Tesseract = await this.core.ensureTesseractLocal();
               const ocr = await Tesseract.recognize(imgUrl, 'eng+vie');
               srcText = String(ocr?.data?.text || '').trim();
@@ -3652,12 +3716,8 @@
         body.innerHTML = `
           <div class="max-w-2xl mx-auto space-y-4 text-center">
             <div class="space-y-1">
-              <div class="text-sm sm:text-base font-bold text-emerald-300">📱 Quét Đa Chuẩn QR &amp; Barcode 1D (ZXing-js + jsQR)</div>
-              <div class="flex flex-wrap items-center justify-center gap-1.5 text-[10.5px]">
-                <span class="px-2 py-0.5 rounded-full border ${zxReady ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-400'} font-bold">${zxReady ? '✅ ZXing-js Đã bật' : '○ ZXing-js (EAN-13 · Code128 · UPC · PDF417)'}</span>
-                <span class="px-2 py-0.5 rounded-full border ${jsqrReady ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-400'} font-bold">${jsqrReady ? '✅ jsQR Sẵn sàng' : '○ jsQR (QR Code)'}</span>
-                ${!zxReady ? '<button type="button" id="btn-qr-upgrade-zxing" data-at-id="mod52-qr-upgrade-zxing" class="px-2.5 py-0.5 rounded-full bg-teal-600 hover:bg-teal-500 text-white font-bold cursor-pointer">⬇️ Cài ZXing Barcode 1D</button>' : ''}
-              </div>
+              <div class="text-sm sm:text-base font-bold text-emerald-300">📱 Quét Mã QR &amp; Mã Vạch Sản Phẩm</div>
+              <p class="text-xs text-zinc-400">Đưa camera lại gần mã QR hoặc chọn ảnh có sẵn để giải mã ngay trên máy.</p>
             </div>
             <div class="relative rounded-2xl border border-zinc-800 bg-black overflow-hidden min-h-[260px] flex items-center justify-center">
               <video id="ds-qr-video" autoplay playsinline muted class="max-h-[45dvh] object-contain"></video>
@@ -3670,7 +3730,7 @@
             </div>
             ${decoded ? `
               <div class="p-4 rounded-2xl border-2 border-emerald-400/70 bg-emerald-950/35 text-left space-y-2">
-                <div class="text-xs font-bold text-emerald-300">✅ Đã đọc mã (${escHtml(decoded.format)} · ${escHtml(decoded.engine)}):</div>
+                <div class="text-xs font-bold text-emerald-300">✅ Đã đọc mã (${escHtml(decoded.format)}):</div>
                 <div class="p-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-mono text-zinc-100 break-all">${escHtml(decoded.value)}</div>
                 <div class="flex flex-wrap gap-2">
                   <button type="button" id="btn-qr-copy" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">📋 Sao chép nội dung</button>
@@ -3682,7 +3742,7 @@
         `;
 
         body.querySelector('#btn-qr-upgrade-zxing')?.addEventListener('click', () => {
-          this.promptCluster3Upgrade('Quét đa chuẩn Barcode 1D (ZXing-js + jsQR)', ['zxing_js', 'jsqr'], () => render());
+          this.promptCluster3Upgrade('quét nhiều loại mã vạch hàng hóa hơn', ['zxing_js', 'jsqr'], () => render());
         });
         body.querySelector('#btn-qr-stop')?.addEventListener('click', () => {
           stopLoop();

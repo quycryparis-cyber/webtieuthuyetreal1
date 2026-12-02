@@ -269,7 +269,7 @@
     const cleanCv = await preprocessImageForOcrCanvas(imgDataUrl);
     checkAbort();
 
-    onProgress(24, `📦 Đang nạp lõi mã nguồn mở Tesseract.js v5 (${lang})...`);
+    onProgress(24, `📦 Đang chuẩn bị bộ đọc chữ (${lang})...`);
     const Tesseract = await core.ensureTesseractLocal();
     checkAbort();
 
@@ -278,9 +278,9 @@
       logger: (m) => {
         if (signal?.aborted) return;
         if (m?.status === 'recognizing text' && typeof m.progress === 'number') {
-          onProgress(35 + Math.round(m.progress * 62), `🔤 Tesseract.js đang đọc chữ (${Math.round(m.progress * 100)}%)...`);
+          onProgress(35 + Math.round(m.progress * 62), `🔤 Đang đọc chữ trên ảnh (${Math.round(m.progress * 100)}%)...`);
         } else if (m?.status) {
-          onProgress(28, `🔤 Tesseract.js: ${m.status}...`);
+          onProgress(28, `🔤 Đang xử lý đọc chữ...`);
         }
       },
     });

@@ -21,6 +21,8 @@ const EXCLUDED_DIRS = new Set([
   '.git',
   '.github',
   '.vscode',
+  '.cache',
+  '.backups',
   'node_modules',
   'dist-app',
   'release',

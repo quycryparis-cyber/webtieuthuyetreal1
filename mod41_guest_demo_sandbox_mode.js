@@ -1193,23 +1193,23 @@
             <button type="button" id="${ids.RESTRICTION_CLOSE_BTN}" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-100 font-extrabold transition shrink-0" aria-label="Đóng thông báo">✕</button>
           </div>
 
-          <div class="p-4 sm:p-5 space-y-3.5 leading-relaxed">
+          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-3.5 leading-relaxed" style="-webkit-overflow-scrolling:touch;">
             <div class="space-y-1">
               <div class="text-[11px] font-bold uppercase text-zinc-400">Tính năng vừa chọn:</div>
-              <h3 id="${ids.RESTRICTION_TITLE}" class="text-sm sm:text-base font-extrabold text-white"></h3>
+              <h3 id="${ids.RESTRICTION_TITLE}" class="text-sm sm:text-base font-bold text-white"></h3>
             </div>
 
             <div id="${ids.RESTRICTION_REASON}" class="p-3.5 rounded-xl border border-amber-400/45 bg-amber-500/10 text-amber-100 text-xs sm:text-[13px] font-semibold leading-relaxed"></div>
 
             <div id="${ids.RESTRICTION_STEPS}" class="p-3 rounded-xl border border-zinc-800 bg-zinc-950/90 space-y-1.5 text-[11px] text-zinc-300">
-              <div class="font-extrabold text-emerald-300 uppercase text-[10px] tracking-wider">⏱️ 3 BƯỚC MỞ KHÓA TRỌN VẸN (CHƯA ĐẦY 2 PHÚT):</div>
+              <div class="font-bold text-emerald-300 uppercase text-[10px] tracking-wider">⏱️ 3 BƯỚC MỞ KHÓA TRỌN VẸN (CHƯA ĐẦY 2 PHÚT):</div>
               <div>1. Bấm nút "🔄 Reload Lại Web Để Kết Nối" bên dưới để quay về màn hình chính.</div>
               <div>2. Lấy miễn phí rồi sao chép &amp; dán Gemini API Key tại Bước 1 (Google AI Studio).</div>
               <div>3. Chọn Thư mục làm việc trên máy tính / điện thoại tại Bước 2 — mọi dữ liệu của bạn sẽ được lưu an toàn 100%!</div>
             </div>
           </div>
 
-          <div class="px-4 sm:px-5 py-3.5 border-t border-zinc-800 bg-zinc-950/95 flex flex-wrap items-center justify-between gap-2">
+          <div class="px-4 sm:px-5 py-3.5 border-t border-zinc-800 bg-zinc-950/95 flex flex-wrap items-center justify-between gap-2 shrink-0">
             <button type="button" id="${ids.RESTRICTION_MATRIX_BTN}" class="px-3 py-2 rounded-xl border border-zinc-700 hover:bg-zinc-800 text-zinc-200 font-bold text-[11px] transition">
               🗺️ Xem Quyền Guest Mode
             </button>

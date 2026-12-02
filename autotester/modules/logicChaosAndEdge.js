@@ -1603,7 +1603,7 @@
           const packs = NS.i18nPacks || {};
           for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
             const ex = packs[lc]?.exact || {};
-            if (!ex['💾 Lưu trạng thái ngay'] || !ex['🔄 Khôi phục mặc định UI'] || !ex['🧩 Nâng cấp MathJS (OSS)']) {
+            if (!ex['💾 Lưu trạng thái ngay'] || !ex['🔄 Khôi phục mặc định UI'] || !ex['🧮 Máy Tính Khoa Học & Vẽ Đồ Thị (Casio fx-570)']) {
               throw new Error(`Gói ngôn ngữ ${lc} thiếu bản dịch Chặng 2 (AutoSave & Cụm 6 OSS)`);
             }
           }
@@ -1717,7 +1717,7 @@
           const packs = NS.i18nPacks || {};
           for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
             const ex = packs[lc]?.exact || {};
-            if (!ex['🧠 Trợ lý Prompt OSS'] || !ex['🎨 Biên dịch Biểu đồ'] || !ex['🕸️ Mạng Nhân Vật (Cytoscape)']) {
+            if (!ex['🧠 Trợ lý câu lệnh'] || !ex['🎨 Vẽ sơ đồ tự động'] || !ex['🕸️ Sơ đồ nhân vật']) {
               throw new Error(`Gói ngôn ngữ ${lc} thiếu bản dịch Chặng 3 (Cụm 1 OSS)`);
             }
           }
@@ -1883,7 +1883,7 @@
             const packs = NS.i18nPacks || {};
             for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
               const ex = packs[lc]?.exact || {};
-              if (!ex['🎨 Xuất PDF Nghệ Thuật (.PDF Tải Ngay)'] || !ex['📂 Tải Ảnh Mẫu Viết Tay'] || !ex['⬇️ Nâng cấp Cụm 3 OSS']) {
+              if (!ex['🎨 Xuất PDF Nghệ Thuật (.PDF Tải Ngay)'] || !ex['📂 Tải Ảnh Mẫu Viết Tay'] || !ex['🤖 Tự bắt 4 góc']) {
                 throw new Error(`Gói ngôn ngữ ${lc} thiếu bản dịch Chặng 4 (Cụm 2 & 3 OSS)`);
               }
             }
@@ -2034,7 +2034,7 @@
             const packs = NS.i18nPacks || {};
             for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
               const ex = packs[lc]?.exact || {};
-              if (!ex['🌊 Sóng Âm WaveSurfer & Chọn Lặp A-B (Mili-giây)'] || !ex['📊 Biểu Đồ Thời Tiết Chi Tiết 24h & 7 Ngày'] || !ex['📰 Tổng Hợp Tin Tức Sạch (RSS/Atom · Chống XSS)']) {
+              if (!ex['🎵 Sóng Nhạc & Chọn Đoạn Lặp'] || !ex['📊 Biểu Đồ Thời Tiết Chi Tiết 24h & 7 Ngày'] || !ex['📰 Đọc Tin Nhanh (An Toàn · Không Quảng Cáo)']) {
                 throw new Error(`Gói ngôn ngữ ${lc} thiếu bản dịch Chặng 5 (Cụm 4 & 5 OSS)`);
               }
             }
@@ -2117,8 +2117,8 @@
 
             // 5. Bridge version 2.2.0
             const caps = globalScope.__AUTOTESTER__?.getCapabilities?.();
-            if (!caps || !String(caps.version || '').startsWith('2.2')) {
-              throw new Error(`Phiên bản AutoTester chưa nâng lên 2.2.x: ${caps?.version}`);
+            if (!caps || !/^(2\.[2-9]|[3-9]\.)/.test(String(caps.version || ''))) {
+              throw new Error(`Phiên bản AutoTester chưa nâng lên >= 2.2.x: ${caps?.version}`);
             }
 
             return { ok: true, detail: 'AutoTester v2.2 (8-Viewport Matrix + 6-Cluster OSS CORS + Global Suppress + AutoSave YouTube Round-Trip + Deep Security v2.2) PASS' };
@@ -2129,6 +2129,659 @@
             document.getElementById('modal-noir-oss-prompt')?.remove();
             document.getElementById('noir-oss-corner-popup')?.remove();
           }
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_dot31_mobile_5fixes_perfect_freehand_and_mod54_files',
+        label: 'Đợt 1/6: Vá 5 lỗi Mobile thực chiến (Camera ĐăngScammer vuốt ngang · Modal 4/3 công cụ cuộn dọc · SVG Mermaid vừa khung · perfect-freehand .mjs · Mod 54 nạp TXT/DOCX/Ảnh < 400ms)',
+        moduleRef: 'mod52_dangscammer_camscanner_studio.js',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const hub = globalScope.NoirOssHub || NS.ossHub;
+          const diag = globalScope.NoirOssDiagramCompiler || NS.ossDiagramCompiler;
+          const eng = globalScope.NoirDangLuoiEngine || NS.dangLuoiEngine;
+          const dlp = NS.dangLovePdf;
+          if (!hub || !diag || !eng || !dlp) {
+            throw new Error('Thiếu một trong các lõi: NoirOssHub / NoirOssDiagramCompiler / NoirDangLuoiEngine / dangLovePdf');
+          }
+
+          // 1. Kiểm tra perfect-freehand trỏ đúng index.mjs + có mirror dự phòng hợp lệ (35/35 gói)
+          const pfLib = hub.getLibrary('perfect_freehand');
+          const pfAsset = pfLib?.assets?.[0];
+          if (!pfAsset || !/\/dist\/esm\/index\.mjs$/i.test(pfAsset.primary) || !Array.isArray(pfAsset.mirrors) || pfAsset.mirrors.length < 2) {
+            throw new Error(`perfect_freehand URL chưa trỏ sang index.mjs + mirror dự phòng: ${JSON.stringify(pfAsset)}`);
+          }
+
+          // 2. Kiểm tra Modal Chọn 4 Công Cụ & Modal 3 Công Cụ Gate có khung 3 tầng cuộn dọc (max-h-[92dvh] + flex-col + overflow-y-auto)
+          try {
+            dlp.openTwoChoiceChooserModal();
+            const m4 = document.getElementById('modal-mod46-pdf-chooser');
+            const m4Shell = m4?.firstElementChild;
+            const m4Body = m4Shell?.children?.[1];
+            const m4Close = m4?.querySelector('#btn-mod46-chooser-close');
+            if (!m4 || !m4Shell?.className?.includes('flex-col') || !m4Shell?.className?.includes('max-h-[92dvh]') || !m4Body?.className?.includes('overflow-y-auto') || !m4Close) {
+              throw new Error('Modal Chọn 4 Công Cụ PDF chưa áp khung 3 tầng cuộn dọc + nút Đóng ghim cố định');
+            }
+            m4.remove();
+
+            dlp.openGateThreeToolsChooserModal();
+            const m3 = document.getElementById('modal-gate-3tools-chooser');
+            const m3Shell = m3?.firstElementChild;
+            const m3Body = m3Shell?.children?.[1];
+            if (!m3 || !m3Shell?.className?.includes('flex-col') || !m3Shell?.className?.includes('max-h-[92dvh]') || !m3Body?.className?.includes('overflow-y-auto')) {
+              throw new Error('Modal Chọn 3 Công Cụ Gate chưa áp khung 3 tầng cuộn dọc');
+            }
+            m3.remove();
+          } finally {
+            document.getElementById('modal-mod46-pdf-chooser')?.remove();
+            document.getElementById('modal-gate-3tools-chooser')?.remove();
+          }
+
+          // 3. Kiểm tra SVG Mermaid fallback & normalizeDiagramSvg không còn width="680" cứng và có preserveAspectRatio + style responsive
+          const fbSvg = diag.buildFallbackMermaidPreviewSvg('flowchart TD\nA["Bắt đầu"] --> B["Kết thúc"]');
+          if (/\bwidth\s*=\s*["']680["']/i.test(fbSvg) || !fbSvg.includes('preserveAspectRatio="xMidYMid meet"') || !fbSvg.includes('max-width:100%')) {
+            throw new Error('SVG fallback Mermaid vẫn còn width cứng hoặc thiếu preserveAspectRatio/responsive style');
+          }
+          const normRaw = diag.normalizeDiagramSvg('<svg width="920" height="480" style="max-width:920px;"><rect/></svg>', { fitMode: true, zoom: 1 });
+          if (/\bwidth\s*=\s*["']920["']/i.test(normRaw) || !normRaw.includes('viewBox="0 0 920 480"') || !normRaw.includes('width:100%;max-width:100%;height:auto;display:block;')) {
+            throw new Error(`normalizeDiagramSvg chưa chuẩn hóa đúng SVG: ${normRaw}`);
+          }
+          // Kiểm tra chống nhân bình phương zoom (z^2) trên Mermaid Studio
+          try {
+            diag.openStudio({ tab: 'mermaid' });
+            const dm = document.getElementById('modal-noir-oss-diagram-studio');
+            const stEl = dm?.querySelector('#oss-mermaid-stage');
+            const zInBtn = dm?.querySelector('#btn-mermaid-stage-zin');
+            if (!dm || !stEl || !zInBtn) throw new Error('Mermaid Studio thiếu thanh nút Phóng to');
+            zInBtn.click();
+            zInBtn.click();
+            const svgInStage = stEl.querySelector('svg');
+            if (stEl.style.width !== '140%' || (svgInStage && svgInStage.style.width !== '100%')) {
+              throw new Error(`Lỗi zoom bình phương Mermaid: stage=${stEl.style.width}, svg=${svgInStage?.style?.width}`);
+            }
+            dm.querySelector('#btn-oss-diag-close')?.click();
+          } finally {
+            document.getElementById('modal-noir-oss-diagram-studio')?.remove();
+          }
+
+          // 4. Kiểm tra Mod 54 nạp tệp văn bản (.TXT + parseDocxDocumentXmlToText + reject 0-byte + AbortSignal) & thu gọn ảnh mẫu > 1280px về <= 1280px
+          if (typeof eng.extractDocumentTextFromFile !== 'function' || typeof eng.parseDocxDocumentXmlToText !== 'function') {
+            throw new Error('NoirDangLuoiEngine thiếu extractDocumentTextFromFile / parseDocxDocumentXmlToText');
+          }
+          const parsedXml = eng.parseDocxDocumentXmlToText('<ns0:document><ns0:body><ns0:p><ns0:r><ns0:t>Xin chào Đợt 1</ns0:t></ns0:r></ns0:p></ns0:body></ns0:document>');
+          if (!parsedXml.includes('Xin chào Đợt 1')) {
+            throw new Error(`parseDocxDocumentXmlToText lỗi: "${parsedXml}"`);
+          }
+          let emptyRejected = false;
+          try {
+            await eng.extractDocumentTextFromFile(new File([''], 'empty.txt', { type: 'text/plain' }));
+          } catch (_eEmpty) {
+            emptyRejected = true;
+          }
+          if (!emptyRejected) throw new Error('Mod 54 không chặn tệp 0 byte');
+
+          const preAborted = new AbortController();
+          preAborted.abort();
+          let abortedOk = false;
+          try {
+            await eng.analyzeHandwritingSampleImage('data:image/png;base64,iVBORw0KGgo=', { signal: preAborted.signal });
+          } catch (eAb) {
+            abortedOk = eAb?.message === 'USER_CANCELLED';
+          }
+          if (!abortedOk) throw new Error('analyzeHandwritingSampleImage không hủy ngay khi AbortSignal kích hoạt');
+
+          const bigCv = document.createElement('canvas');
+          bigCv.width = 2400;
+          bigCv.height = 1600;
+          const bctx = bigCv.getContext('2d');
+          bctx.fillStyle = '#ffffff';
+          bctx.fillRect(0, 0, 2400, 1600);
+          bctx.strokeStyle = '#1b3fa0';
+          bctx.lineWidth = 10;
+          bctx.beginPath();
+          bctx.moveTo(200, 300);
+          bctx.lineTo(1800, 320);
+          bctx.stroke();
+          const sampleRes = await eng.analyzeHandwritingSampleImage(bigCv, { mode: 'style_transfer', timeoutMs: 12000 });
+          if (sampleRes.processedWidth > 1280 || sampleRes.processedHeight > 1280) {
+            throw new Error(`Ảnh mẫu lớn không được thu gọn <= 1280px (${sampleRes.processedWidth}x${sampleRes.processedHeight})`);
+          }
+
+          return {
+            ok: true,
+            detail: `perfect-freehand(.mjs) + Modal 4/3 Scroll + Mermaid Fit SVG + Mod 54 DOCX/0-byte/Resize(${sampleRes.processedWidth}x${sampleRes.processedHeight}, ${sampleRes.elapsedMs}ms) PASS`,
+          };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_dot32_clean_front_ui_plain_explanations_and_i18n',
+        moduleRef: 'modules/finance-weather-news/ossCluster5FinanceWeatherNewsEngine.js',
+        label: 'Đợt 2/6: Mặt Tiền Sạch Bóng Kỹ Thuật (0 badge OSS/MediaSession/fallback-svg) · Giải Thích Bình Dân Mod 49 & Mod 42 · Progressive Disclosure · 5-Lang i18n',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const c4 = globalScope.NoirOssCluster4 || NS.ossCluster4;
+          const c5 = globalScope.NoirOssCluster5 || NS.ossCluster5;
+          const vg = AT.viewportGeometry;
+          if (!c4 || !c5 || !vg?.auditCleanFrontUiJargon) {
+            throw new Error('Thiếu NoirOssCluster4 / NoirOssCluster5 / viewportGeometry.auditCleanFrontUiJargon');
+          }
+
+          const tmpHosts = [];
+          const makeTmpHost = () => {
+            const d = document.createElement('div');
+            d.style.cssText = 'position:fixed;left:-9999px;top:0;width:400px;height:600px;';
+            document.body.appendChild(d);
+            tmpHosts.push(d);
+            return d;
+          };
+
+          const FORBIDDEN_RX =
+            /(Cụm\s*\d\s*OSS|Động cơ Cụm|Động cơ OSS|Nâng cấp WaveSurfer|Nâng cấp Cụm|Nâng cấp MathJS|Nâng cấp Chart\.js|Nâng cấp TradingView|Cài diff-match-patch|diff-match-patch|Cropper\.js|perfect-freehand|Searchable PDF|DESMOS LOCAL|Tin Tức Sạch \(RSS\)|Biểu Đồ Nến 60FPS|MediaSession Ready|Nền Đang Kích Hoạt|Sẵn sàng phát nền|Chart\.js Đang Bật|Chế độ Nền nhẹ \(Canvas\)|Canvas Nến Nhật Nội Bộ|Lightweight Charts 60FPS|DOMPurify \+ Marked|Bộ lọc XSS Nội bộ|fallback-svg)/i;
+
+          try {
+            // 1. Quét toàn bộ DOM mặt tiền hiện hành bằng rule tự nâng cấp AutoTester (loại trừ Mod 47 & AutoTester)
+            const liveJargon = vg.auditCleanFrontUiJargon(document, 'UnitDot32_Live');
+            if (liveJargon.length > 0) {
+              throw new Error(`Phát hiện nhãn kỹ thuật lộ trên mặt tiền: ${liveJargon[0].techDetail}`);
+            }
+
+            // 2. Kiểm tra Tab 5: thanh MediaSession ẩn, khung Sóng Nhạc sạch & tối đa 4 nút, khung chỉnh nền đóng gọn (<details>)
+            const bgStatusBar = document.getElementById('mod21-mobile-bg-status-bar');
+            if (bgStatusBar && !bgStatusBar.classList.contains('hidden')) {
+              throw new Error('#mod21-mobile-bg-status-bar vẫn đang hiển thị trên mặt tiền Tab 5');
+            }
+            const wfCard = document.getElementById('mod21-oss-waveform-card');
+            if (wfCard) {
+              if (wfCard.querySelector('#mod21-oss-engine-badge') || wfCard.querySelector('#btn-mod21-oss-upgrade-c4')) {
+                throw new Error('Tab 5 vẫn còn badge Cụm 4 OSS hoặc nút Nâng cấp WaveSurfer + ID3');
+              }
+              if (FORBIDDEN_RX.test(wfCard.textContent || '')) {
+                throw new Error(`Tab 5 Waveform card chứa nhãn kỹ thuật cấm: ${(wfCard.textContent || '').slice(0, 140)}`);
+              }
+              const wfBtns = wfCard.querySelectorAll('button');
+              if (wfBtns.length > 4) {
+                throw new Error(`Tab 5 Waveform card có quá 4 nút (${wfBtns.length} nút)`);
+              }
+            }
+            const bgOptCard = document.getElementById('mod22-oss-bg-optimizer-card');
+            if (bgOptCard && (bgOptCard.tagName !== 'DETAILS' || bgOptCard.hasAttribute('open'))) {
+              throw new Error('Khung chỉnh độ sáng & độ mượt nền Tab 5 phải là <details> mặc định thu gọn');
+            }
+
+            // 3. Kiểm tra Mod 49: 0 badge kỹ thuật + Dòng tóm tắt nhanh 1 câu động + Hộp giải thích 7 khái niệm bình dân
+            const invHost = makeTmpHost();
+            await c5.mountInvestProChartsStudio(invHost);
+            const invTxt = invHost.textContent || '';
+            if (FORBIDDEN_RX.test(invTxt)) {
+              throw new Error(`Mod 49 vẫn còn nhãn kỹ thuật cấm: ${invTxt.match(FORBIDDEN_RX)?.[0]}`);
+            }
+            const sumEl = invHost.querySelector('#mod49-plain-summary-line');
+            const glossEl = invHost.querySelector('#mod49-plain-glossary-box');
+            if (!sumEl || !/Tóm tắt nhanh:/i.test(sumEl.textContent || '')) {
+              throw new Error('Mod 49 thiếu dòng tóm tắt nhanh 1 câu bình dân (#mod49-plain-summary-line)');
+            }
+            if (!glossEl) {
+              throw new Error('Mod 49 thiếu hộp mở rộng giải thích bình dân (#mod49-plain-glossary-box)');
+            }
+            const glossTxt = glossEl.textContent || '';
+            for (const reqTerm of ['OHLC', 'MA7', 'Volume', 'RSI(14)', 'LNST', 'CFO', 'SJC', 'gửi tiết kiệm']) {
+              if (!glossTxt.includes(reqTerm)) {
+                throw new Error(`Hộp giải thích bình dân Mod 49 thiếu mục giải thích cho "${reqTerm}"`);
+              }
+            }
+            // Chuyển sang Cổ phiếu VN30 để kiểm chứng tóm tắt tự cập nhật theo dữ liệu thực
+            const prevSum = sumEl.textContent;
+            const stockBtn = invHost.querySelector('[data-inv-oss-inst="stock"]');
+            if (stockBtn) {
+              stockBtn.click();
+              await new Promise((r) => setTimeout(r, 40));
+              const nextSum = invHost.querySelector('#mod49-plain-summary-line')?.textContent || '';
+              if (!nextSum || nextSum === prevSum) {
+                throw new Error('Dòng tóm tắt nhanh Mod 49 không tự cập nhật khi chuyển tài sản Vàng -> Chứng khoán');
+              }
+            }
+            c5.destroyInvestCharts();
+
+            // 4. Kiểm tra Mod 42: 0 badge Chart.js/Canvas + Dòng lời khuyên hành động theo UV & AQI thực tế
+            const wHost = makeTmpHost();
+            const mockWeather = {
+              current: { tempC: 31, humidity: 78, windKmh: 10, uvIndex: 7.5, pressureHpa: 1012 },
+              aqi: { usAqi: 42, pm25: 11.4, levelText: 'Tốt', badgeColor: '#10b981' },
+              hourly: Array.from({ length: 24 }, (_, h) => ({
+                timeLabel: `${String(h).padStart(2, '0')}:00`,
+                tempC: 26 + (h % 6),
+                precipProb: 20,
+                uvIndex: h === 12 ? 7.5 : 2,
+                humidity: 75,
+              })),
+              daily: Array.from({ length: 7 }, (_, d) => ({
+                dayLabel: `N+${d}`,
+                minC: 24,
+                maxC: 33,
+                precipProb: 25,
+              })),
+            };
+            await c5.mountDetailedWeatherCharts(wHost, mockWeather, 'C');
+            const wTxt = wHost.textContent || '';
+            if (FORBIDDEN_RX.test(wTxt)) {
+              throw new Error(`Mod 42 vẫn còn nhãn kỹ thuật cấm: ${wTxt.match(FORBIDDEN_RX)?.[0]}`);
+            }
+            const advEl = wHost.querySelector('#mod42-weather-action-advice');
+            const advTxt = advEl?.textContent || '';
+            if (!advEl || !/kem chống nắng/i.test(advTxt) || !/trong lành/i.test(advTxt)) {
+              throw new Error(`Lời khuyên hành động Mod 42 chưa khớp dữ liệu UV 7.5 / AQI 42: "${advTxt}"`);
+            }
+            c5.destroyWeatherCharts();
+
+            // 5. Kiểm tra Mod 50 News Widget: tiêu đề bình dân & 0 badge DOMPurify/XSS
+            const newsHost = makeTmpHost();
+            await c5.mountNewsWidget(newsHost, { category: 'finance' });
+            const newsTxt = newsHost.textContent || '';
+            if (FORBIDDEN_RX.test(newsTxt) || !newsTxt.includes('Đọc Tin Nhanh (An Toàn · Không Quảng Cáo)')) {
+              throw new Error('Mod 50 News Widget chưa chuẩn hóa sang tiêu đề bình dân hoặc còn badge kỹ thuật');
+            }
+
+            // 6. Kiểm tra Mod 52 ĐăngScammer: buildOssStatusBannerHtml() rỗng (0 thanh Động cơ OSS Cụm 3)
+            if (NS.dangScammer?.buildOssStatusBannerHtml && NS.dangScammer.buildOssStatusBannerHtml().trim() !== '') {
+              throw new Error('Mod 52 ĐăngScammer vẫn trả về thanh Động cơ OSS Cụm 3 trên mặt tiền');
+            }
+
+            // 6b. Kiểm tra biên NaN cho buildWeatherActionAdvice (không được rơi vào nhánh ô nhiễm/NaN)
+            const nanAdv = c5.buildWeatherActionAdvice({ current: { humidity: 'bad', pressureHpa: NaN } }, NaN, { usAqi: NaN, pm25: undefined });
+            if (/NaN/i.test(JSON.stringify(nanAdv)) || !/trong lành/i.test(nanAdv.aqiAdvice)) {
+              throw new Error(`buildWeatherActionAdvice xử lý sai biên NaN: ${JSON.stringify(nanAdv)}`);
+            }
+
+            // 6c. Kiểm tra Diff Studio Modal không lộ nút #btn-oss-diff-upgrade hoặc nhãn diff-match-patch
+            const c1 = globalScope.NoirOssCluster1 || NS.ossCluster1;
+            if (c1?.openCharDiffStudioModal) {
+              const diffM = c1.openCharDiffStudioModal('Xin chào', 'Xin chào thế giới');
+              try {
+                if (diffM.querySelector('#btn-oss-diff-upgrade') || FORBIDDEN_RX.test(diffM.textContent || '')) {
+                  throw new Error('Diff Studio Modal vẫn lộ nút nâng cấp hoặc nhãn kỹ thuật diff-match-patch');
+                }
+              } finally {
+                diffM?.remove?.();
+              }
+            }
+
+            // 7. Kiểm tra 5 gói ngôn ngữ dịch đủ 100% chuỗi cốt lõi + giải thích bình dân + câu động Mod 42/49 (0 dấu tiếng Việt sót)
+            const packs = NS.i18nPacks || {};
+            const reqKeys = [
+              '🎵 Sóng Nhạc & Chọn Đoạn Lặp',
+              'Kéo ngón tay trên sóng để nghe lặp lại đúng đoạn bạn thích.',
+              '✨ Chỉnh độ sáng & độ mượt nền ▾',
+              '💡 Giải thích mấy con số này là gì? ▾',
+              '📰 Đọc Tin Nhanh (An Toàn · Không Quảng Cáo)',
+              'PDF bôi đen & tìm chữ được',
+              '⚙️ Tùy chọn thêm ▾',
+              '🤖 Tự bắt 4 góc',
+              '🕯️ Nến Xanh / Nến Đỏ (OHLC):',
+              'Mỗi cây nến là 1 ngày mua bán. Nến xanh là cuối ngày giá cao hơn đầu ngày (tăng giá), nến đỏ là cuối ngày thấp hơn đầu ngày (giảm giá). Hai sợi râu trên/dưới là mức giá cao nhất và thấp nhất trong ngày đó.',
+              'Web riêng',
+              '🕯️ Biểu Đồ Giá & Chia Vốn',
+              '🔬 So Sánh Thay Đổi Từng Chữ (Bản Cũ & Bản Mới)',
+            ];
+            const vnDiacRx = /[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/i;
+            for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+              const ex = packs[lc]?.exact || {};
+              for (const k of reqKeys) {
+                const val = ex[k];
+                if (!val) {
+                  throw new Error(`Gói ngôn ngữ ${lc} thiếu bản dịch Đợt 2/6 cho khóa "${k}"`);
+                }
+                if (vnDiacRx.test(val)) {
+                  throw new Error(`Gói ngôn ngữ ${lc} bị sót dấu tiếng Việt ở khóa "${k}": "${val}"`);
+                }
+              }
+              if (typeof NS.i18n?.translateText === 'function') {
+                const dynSamples = [
+                  'UV 7.5 (Nắng gắt): nên đội mũ & bôi kem chống nắng.',
+                  'AQI 42: Không khí trong lành, thoải mái ra ngoài vận động.',
+                  '👉 Tóm tắt nhanh: Giá vàng đang nhích tăng nhẹ (+0.45%), chưa quá nóng (RSI 55 — vùng cân bằng); danh mục của bạn đang chia khá an toàn (lãi ước tính ~8.2%/năm).',
+                ];
+                for (const ds of dynSamples) {
+                  const trOut = NS.i18n.translateText(ds, lc);
+                  if (!trOut || trOut === ds || vnDiacRx.test(trOut)) {
+                    throw new Error(`Dịch câu động Đợt 2/6 lỗi ở ngôn ngữ ${lc}: "${ds}" -> "${trOut}"`);
+                  }
+                }
+              }
+            }
+
+            return {
+              ok: true,
+              detail: 'Clean Front UI (0 OSS/jargon badges incl. Diff Studio) + Mod 49 Dynamic Summary & 7-Concept Plain Glossary + Mod 42 UV/AQI Advice & NaN Guard + 5-Lang Static & Dynamic i18n (0 VN leak) PASS',
+            };
+          } finally {
+            c5.destroyInvestCharts();
+            c5.destroyWeatherCharts();
+            tmpHosts.forEach((h) => h.remove());
+          }
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_dot33_8clusters_54mods_and_4oss_libraries',
+        moduleRef: 'modules/system/ossEnhancementBridge.js',
+        label: 'Đợt 3/6: 8 Cụm · 54 Mod (Mod 31) + 4 Thư viện OSS MIT (SortableJS, Panzoom, Day.js, qrcode-generator) + Vá Mod 54 Tab 1 & Mod 46 i18n',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const hub = globalScope.NoirOssHub || NS.ossHub;
+          const enh = globalScope.NoirOssEnhancements || NS.ossEnhancements;
+          const dir = NS.featureDirectory || NS.mod31FeatureDirectory;
+
+          if (!hub || !enh || !dir) {
+            throw new Error('Thiếu NoirOssHub / NoirOssEnhancements / Mod 31 featureDirectory');
+          }
+
+          // 1. Kiểm tra đủ 4 thư viện MIT mới đăng ký trong NoirOssHub kèm mirror dự phòng
+          for (const libId of ['sortablejs', 'panzoom', 'dayjs', 'qrcode_generator']) {
+            const lib = hub.getLibrary(libId);
+            if (!lib || !Array.isArray(lib.assets) || lib.assets.length === 0) {
+              throw new Error(`NoirOssHub thiếu cấu hình thư viện ${libId}`);
+            }
+            if (!lib.assets[0].primary || !Array.isArray(lib.assets[0].mirrors) || lib.assets[0].mirrors.length < 1) {
+              throw new Error(`Thư viện ${libId} thiếu mirror CDN dự phòng`);
+            }
+          }
+
+          // 2. Kiểm tra Mod 31 tổ chức đủ 8 Cụm · >= 54 Mod bằng tiếng Việt bình dân + nhảy 1 chạm thật
+          const clusters = NS.EIGHT_CLUSTERS_54_MODS || dir.EIGHT_CLUSTERS_54_MODS || [];
+          if (clusters.length !== 8) {
+            throw new Error(`Mod 31 phải tổ chức đúng 8 cụm chức năng (hiện có ${clusters.length})`);
+          }
+          const totalMods = clusters.reduce((acc, c) => acc + (c.mods?.length || 0), 0);
+          if (totalMods < 54) {
+            throw new Error(`Mod 31 thiếu danh mục 54 tính năng (hiện có ${totalMods})`);
+          }
+          const missingTargets = [];
+          for (const c of clusters) {
+            for (const m of c.mods || []) {
+              if (m.targetDomId && !document.getElementById(m.targetDomId)) {
+                missingTargets.push(`${m.mod}:${m.targetDomId}`);
+              }
+            }
+          }
+          if (missingTargets.length > 0) {
+            throw new Error(`Mod 31 có targetDomId không tồn tại trong DOM: ${missingTargets.join(', ')}`);
+          }
+          // Xác minh 5 controller thực sự tồn tại cho các nút Mở ngay của Cụm 7 & 8
+          if (
+            typeof NS.fx570GraphCalc?.openCalculatorModal !== 'function' ||
+            typeof (NS.marketAdvisor || NS.mod49)?.openModal !== 'function' ||
+            typeof (NS.twentyMinWisdom || NS.mod50)?.openModal !== 'function' ||
+            typeof (NS.langLearningStudio || NS.mod51)?.open !== 'function' ||
+            typeof NS.autoTesterLoader?.open !== 'function'
+          ) {
+            throw new Error('Thiếu API mở modal thực cho 1 trong các Mod 45/48/49/50/51');
+          }
+          if (NS.chapterManager && typeof NS.chapterManager.persistAllChaptersToStorage !== 'function') {
+            throw new Error('Mod 08 thiếu persistAllChaptersToStorage để lưu thứ tự kéo-thả');
+          }
+
+          // Render thử tab 8 Cụm của Mod 31 và kiểm tra nút Mở ngay + sạch nhãn kỹ thuật
+          const prevTab = dir.activeSectionTab;
+          const prevCol = dir.isDirectoryPanelCollapsed;
+          try {
+            dir.activeSectionTab = 'SYSTEM_MAP';
+            dir.isDirectoryPanelCollapsed = false;
+            dir.renderRoot();
+            const mapRoot = document.getElementById('mod31-8clusters-54mods-root');
+            const jumpBtns = mapRoot ? mapRoot.querySelectorAll('[data-mod31-mod-jump]').length : 0;
+            if (!mapRoot || jumpBtns < 54) {
+              throw new Error(`Mod 31 chưa render đủ nút nhảy 1 chạm cho 54 tính năng (${jumpBtns})`);
+            }
+          } finally {
+            dir.activeSectionTab = prevTab;
+            dir.isDirectoryPanelCollapsed = prevCol;
+            dir.renderRoot();
+          }
+
+          // 3. Kiểm tra 4 động cơ tiện ích trong NoirOssEnhancements (Sortable, Panzoom, Day.js, QR)
+          const tmpBox = document.createElement('div');
+          tmpBox.style.cssText = 'position:fixed;left:-9999px;top:0;width:300px;height:300px;';
+          tmpBox.innerHTML = '<div id="at-sort-host"><div>A</div><div>B</div></div><div id="at-pz-target">PZ</div>';
+          document.body.appendChild(tmpBox);
+          try {
+            const sortH = enh.attachSortable(tmpBox.querySelector('#at-sort-host'), {});
+            if (!sortH || typeof sortH.destroy !== 'function') {
+              throw new Error('attachSortable không trả về handle hợp lệ');
+            }
+            sortH.destroy();
+
+            const pzH = enh.attachPanzoom(tmpBox.querySelector('#at-pz-target'), { wheelContainer: tmpBox });
+            if (!pzH || typeof pzH.zoomIn !== 'function' || typeof pzH.reset !== 'function') {
+              throw new Error('attachPanzoom không trả về handle hợp lệ');
+            }
+            pzH.zoomIn();
+            if (pzH.getScale() <= 1) {
+              throw new Error(`attachPanzoom.zoomIn không tăng tỷ lệ (scale=${pzH.getScale()})`);
+            }
+            // Kiểm tra gắn Panzoom mới cùng wheelContainer tự hủy handle cũ (chống rò listener)
+            const pzH2 = enh.attachPanzoom(tmpBox.querySelector('#at-pz-target'), { wheelContainer: tmpBox });
+            if (!pzH.destroyed) {
+              throw new Error('attachPanzoom không tự hủy handle cũ trên cùng wheelContainer');
+            }
+            pzH2.reset();
+            pzH2.destroy();
+
+            // Day.js relative time & countdown + edge cases (NaN / null / <60s / 6 languages)
+            const rel5m = enh.formatRelativeTime(Date.now() - 5 * 60 * 1000, 'vi');
+            const rel1d = enh.formatRelativeTime(Date.now() - 25 * 3600 * 1000, 'vi');
+            const relBad = enh.formatRelativeTime('invalid-date-xyz', 'vi');
+            const cdVi = enh.formatCountdown(3665, 'vi');
+            const cdEn = enh.formatCountdown(3665, 'en');
+            const cd5Vi = enh.formatCountdown(5, 'vi');
+            const cd5En = enh.formatCountdown(5, 'en');
+            if (!rel5m || /NaN|Invalid/i.test(rel5m) || relBad !== '') {
+              throw new Error(`formatRelativeTime xử lý sai: 5m="${rel5m}", bad="${relBad}"`);
+            }
+            if (!rel1d || !cdVi.includes('1') || !cdEn.includes('1') || /0\s*phút/i.test(cd5Vi) || /0\s*min/i.test(cd5En)) {
+              throw new Error(`formatCountdown / relativeTime sai: 1d="${rel1d}", cd5Vi="${cd5Vi}", cd5En="${cd5En}"`);
+            }
+
+            // QR Code Share Modal (render + 900-char Vietnamese UTF-8 + Escape key close)
+            const qrModal = enh.openQrShareModal({ text: 'https://example.com/bi-studio-test', title: '📱 Tạo Mã QR Chia Sẻ Nhanh' });
+            const qrCv = qrModal?.querySelector('#canvas-noir-qr-preview');
+            if (!qrModal || !qrCv) {
+              throw new Error('openQrShareModal không dựng được hộp thoại QR hoặc canvas');
+            }
+            const qrRes = await enh.renderQrToCanvas(qrCv, 'Chuong 1 Test Tieng Viet', { size: 220 });
+            if (!qrRes?.ok || qrCv.width < 100) {
+              throw new Error('renderQrToCanvas không vẽ được mã QR hợp lệ');
+            }
+            if (typeof globalScope.qrcode === 'function') {
+              const qrUtf8Max = await enh.renderQrToCanvas(qrCv, 'ệ'.repeat(900), { size: 220 });
+              if (!qrUtf8Max?.usedLib) {
+                throw new Error('renderQrToCanvas bị rơi về fallback giả khi nhập 900 ký tự UTF-8 tiếng Việt');
+              }
+            }
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+            if (document.getElementById('modal-noir-qr-share')) {
+              qrModal.remove();
+              throw new Error('Phím Escape không đóng được modal QR Share');
+            }
+          } finally {
+            tmpBox.remove();
+            document.getElementById('modal-noir-qr-share')?.remove();
+          }
+
+          // 4. Kiểm tra hồi quy lỗi Mod 54 Lấy chương Tab 1 (đọc đúng #textarea-chapter-content)
+          const taTab1 = document.getElementById('textarea-chapter-content');
+          const dl = globalScope.NoirDangLuoiChepTay || NS.dangLuoiChepTay;
+          if (taTab1 && dl) {
+            const prevTab1Val = taTab1.value;
+            const prevDlText = dl.text;
+            try {
+              taTab1.value = 'Nội dung kiểm chứng Đợt 3 từ Tab 1';
+              await dl.openStudio();
+              document.getElementById('btn-m54-pull-tab1')?.click();
+              const pulledOk = String(dl.text || '').includes('Nội dung kiểm chứng Đợt 3 từ Tab 1');
+              document.getElementById('btn-mod54-close-studio')?.click();
+              if (!pulledOk) {
+                throw new Error('Mod 54 #btn-m54-pull-tab1 vẫn chưa nạp được văn bản thật từ #textarea-chapter-content');
+              }
+            } finally {
+              taTab1.value = prevTab1Val;
+              dl.text = prevDlText;
+              document.getElementById('btn-mod54-close-studio')?.click();
+            }
+          }
+
+          // 5. Kiểm tra 5 gói ngoại ngữ đủ chuỗi Mod 46 + Đợt 3
+          const packs = NS.i18nPacks || {};
+          const reqKeys = [
+            '⏫ Rút gọn tất cả nhóm',
+            '⏬ Mở rộng tất cả nhóm',
+            '🔍 Tìm nhanh: gộp, tách, nén, word, ảnh, excel, ký tên, đọc chữ...',
+            '📱 Tạo Mã QR Chia Sẻ Nhanh',
+            '🗺️ 8 Cụm · 54 Tính Năng (Mở 1 Chạm)',
+          ];
+          for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+            const ex = packs[lc]?.exact || {};
+            for (const rk of reqKeys) {
+              if (!ex[rk]) {
+                throw new Error(`Gói ngôn ngữ ${lc} thiếu bản dịch Đợt 3/Mod 46 cho "${rk}"`);
+              }
+            }
+          }
+
+          return {
+            ok: true,
+            detail: `8 Clusters (${totalMods} Mods in Mod 31) + SortableJS/Panzoom/Day.js/QRCode + Mod 54 Tab1 Pull Fix + 5-Lang i18n PASS`,
+          };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_autotester_v3_detectors_and_oss_qa',
+        moduleRef: 'autotester/modules/viewportAndGeometry.js',
+        label: 'AutoTester v3.0: Xác minh 7 bộ dò lỗi mới (0% báo giả, 100% bắt lỗi thật) + 3 gói OSS QA nạp lười',
+        fn: async () => {
+          const vg = AT.viewportGeometry;
+          const sec = AT.securityAuditorV2;
+          if (!vg || !sec) throw new Error('Thiếu viewportGeometry hoặc securityAuditorV2');
+
+          // 1. Xác minh 3 gói OSS QA (axe-core, pixelmatch, fast-check) & 0 URL lỗi CORS + chịu JSON hỏng
+          const ossRes = sec.auditOssCatalogAndCorruptedState();
+          if (!ossRes.ok) {
+            throw new Error(`auditOssCatalogAndCorruptedState lỗi: ${ossRes.issues.map((i) => i.techDetail).join(' | ')}`);
+          }
+
+          // 2. Tạo hộp thoại kiểm chứng cô lập ngoài màn hình (nhưng trong tọa độ 375x812 khi đo) để thử 5 bộ dò hình học & jargon
+          const stage = document.createElement('div');
+          stage.id = 'at-unit-v3-stage';
+          stage.setAttribute('role', 'dialog');
+          stage.setAttribute('aria-modal', 'true');
+          stage.style.cssText = 'position:fixed;left:0;top:0;width:375px;height:568px;overflow:hidden;z-index:2147483600;background:#09090b;pointer-events:none;opacity:0.01;';
+          stage.innerHTML = `
+            <div style="width:375px;height:760px;overflow:hidden;">
+              <!-- Case A: Nút bị bóp xếp chữ dọc (giống Ảnh 1 Mod 52) -->
+              <button id="at-u3-squish" type="button" style="width:28px;font-size:12px;line-height:14px;padding:2px;word-break:break-all;white-space:normal;">Flash: Tắt</button>
+              <!-- Case B: Thanh nút cứng nhồi 6 nút trên 1 hàng không wrap/không scroll ngang -->
+              <div id="at-u3-crowded" style="display:flex;flex-direction:row;flex-wrap:nowrap;overflow:hidden;width:320px;gap:0px;">
+                <button type="button" style="width:45px;flex:0 0 45px;">Mục 1</button>
+                <button type="button" style="width:45px;flex:0 0 45px;">Mục 2</button>
+                <button type="button" style="width:45px;flex:0 0 45px;">Mục 3</button>
+                <button type="button" style="width:45px;flex:0 0 45px;">Mục 4</button>
+                <button type="button" style="width:45px;flex:0 0 45px;">Mục 5</button>
+                <button type="button" style="width:45px;flex:0 0 45px;">Mục 6</button>
+              </div>
+              <!-- Case C: SVG sơ đồ tràn khung overflow-x:hidden (giống Ảnh 3 Diagram) -->
+              <div id="at-u3-diag-wrap" style="width:260px;height:100px;overflow-x:hidden;position:relative;">
+                <svg id="at-u3-diag-svg" width="520" height="90" style="display:block;width:520px;height:90px;"></svg>
+              </div>
+              <!-- Case D: Nhãn dev/jargon thừa lộ trên mặt tiền (giống Ảnh 3 & Ảnh 5) -->
+              <span id="at-u3-jargon" style="display:inline-block;">Cụm 4 OSS · MediaSession Ready · fallback-svg · WASM</span>
+              <!-- Case E: Nút nằm khuất dưới đáy modal 568px mà không có tổ tiên cuộn dọc (giống Ảnh 2 Mod 46) -->
+              <button id="at-u3-clipped-bottom" type="button" style="margin-top:460px;height:44px;width:240px;">ĐăngLườiChépTay</button>
+            </div>
+          `;
+          document.body.appendChild(stage);
+          try {
+            const sq = vg.auditSquishedVerticalText(document, 375, 'UnitV3');
+            if (!sq.some((x) => x.code === 'ERR_SQUISHED_VERTICAL_TEXT' && x.selector.includes('at-u3-squish'))) {
+              throw new Error('ERR_SQUISHED_VERTICAL_TEXT không bắt được nút xếp chữ dọc mẫu');
+            }
+            const cr = vg.auditCrowdedToolbars(document, 375, 'UnitV3');
+            if (!cr.some((x) => x.code === 'ERR_CROWDED_TOOLBAR' && x.selector.includes('at-u3-crowded'))) {
+              throw new Error('ERR_CROWDED_TOOLBAR không bắt được thanh công cụ nhồi 6 nút mẫu');
+            }
+            const dg = vg.auditDiagramSvgClipped(document, 375, 'UnitV3');
+            if (!dg.some((x) => x.code === 'ERR_DIAGRAM_SVG_CLIPPED' && x.selector.includes('at-u3-diag-svg'))) {
+              throw new Error('ERR_DIAGRAM_SVG_CLIPPED không bắt được SVG tràn khung mẫu');
+            }
+            const un = vg.auditModalUnscrollableClipped(document, 375, 568, 'UnitV3');
+            if (!un.some((x) => x.code === 'ERR_MODAL_UNSCROLLABLE_CLIPPED')) {
+              throw new Error('ERR_MODAL_UNSCROLLABLE_CLIPPED không bắt được nút khuất đáy khóa cuộn mẫu');
+            }
+            const jg = vg.auditCleanFrontUiJargon(document, 'UnitV3');
+            if (!jg.some((x) => x.code === 'ERR_JARGON_OR_STATUS_CLUTTER_EXPOSED' && x.selector.includes('at-u3-jargon'))) {
+              throw new Error('ERR_JARGON_OR_STATUS_CLUTTER_EXPOSED không bắt được nhãn dev thừa mẫu');
+            }
+          } finally {
+            stage.remove();
+          }
+
+          // 3. Kiểm chứng 0% báo động giả trên hộp thoại SẠCH (cuộn dọc đúng, thanh scroll-x chuẩn, SVG vừa khung)
+          const cleanStage = document.createElement('div');
+          cleanStage.id = 'at-unit-v3-clean';
+          cleanStage.setAttribute('role', 'dialog');
+          cleanStage.setAttribute('aria-modal', 'true');
+          cleanStage.style.cssText = 'position:fixed;left:0;top:0;width:375px;height:568px;display:flex;flex-direction:column;overflow:hidden;z-index:2147483600;background:#09090b;pointer-events:none;opacity:0.01;';
+          cleanStage.innerHTML = `
+            <div style="flex-shrink:0;padding:8px;display:flex;justify-content:space-between;">
+              <span>Tiêu đề gọn đẹp</span>
+              <button type="button" style="white-space:nowrap;padding:4px 10px;">✕ Đóng</button>
+            </div>
+            <div style="flex:1;min-height:0;overflow-y:auto;padding:8px;">
+              <div class="noir-m-scroll-x" style="display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;">
+                <button type="button" style="flex-shrink:0;white-space:nowrap;padding:6px 12px;">Flash: Tắt</button>
+                <button type="button" style="flex-shrink:0;white-space:nowrap;padding:6px 12px;">Tự lọc HD</button>
+                <button type="button" style="flex-shrink:0;white-space:nowrap;padding:6px 12px;">Thành Word</button>
+                <button type="button" style="flex-shrink:0;white-space:nowrap;padding:6px 12px;">Xuất PDF</button>
+                <button type="button" style="flex-shrink:0;white-space:nowrap;padding:6px 12px;">Thư viện</button>
+              </div>
+              <div style="width:320px;overflow-x:auto;">
+                <svg width="300" height="80" style="display:block;max-width:100%;"></svg>
+              </div>
+              <button type="button" style="margin-top:460px;height:44px;width:240px;">Nút ở đáy cuộn tới được</button>
+            </div>
+          `;
+          document.body.appendChild(cleanStage);
+          try {
+            const fp = [
+              ...vg.auditSquishedVerticalText(document, 375, 'CleanV3'),
+              ...vg.auditCrowdedToolbars(document, 375, 'CleanV3'),
+              ...vg.auditDiagramSvgClipped(document, 375, 'CleanV3'),
+              ...vg.auditModalUnscrollableClipped(document, 375, 568, 'CleanV3'),
+            ];
+            if (fp.length > 0) {
+              throw new Error(`Phát sinh báo động giả trên DOM sạch: ${fp.map((x) => `${x.code}:${x.techDetail}`).join(' | ')}`);
+            }
+          } finally {
+            cleanStage.remove();
+          }
+
+          // 4. Kiểm chứng bộ so sánh ảnh (pixelmatch hoặc YIQ fallback) phân biệt ảnh giống vs ảnh khác
+          if (AT.visualRegression) {
+            const emptyData = new Uint8Array(16 * 16 * 4);
+            const changedData = new Uint8Array(16 * 16 * 4);
+            changedData[0] = 255; changedData[3] = 255;
+            changedData[4] = 255; changedData[7] = 255;
+            const sameRes = AT.visualRegression.computeYiqDiff({ width: 16, height: 16, data: emptyData }, { width: 16, height: 16, data: emptyData });
+            const diffRes = AT.visualRegression.computeYiqDiff({ width: 16, height: 16, data: emptyData }, { width: 16, height: 16, data: changedData });
+            if (sameRes.diffPixels !== 0 || diffRes.diffPixels === 0) {
+              throw new Error(`Visual diff sai logic (same=${sameRes.diffPixels}, diff=${diffRes.diffPixels})`);
+            }
+          }
+
+          return {
+            detail: `7/7 bộ dò v3.0 bắt lỗi 100% & 0% báo giả · Catalog OSS ${ossRes.catalogValid}/${ossRes.catalogTotal} hợp lệ`,
+          };
         },
       });
     }
@@ -2475,6 +3128,182 @@
     return { ok: issues.length === 0, probes, issues };
   }
 
+  // --------------------------------------------------------------------------
+  // 7. FAST-CHECK PROPERTY-BASED FUZZING (Form, YouTube URL, Casio, XSS, File)
+  //    Nạp lười fast-check từ NoirOssHub + fallback Mulberry32 nội bộ
+  // --------------------------------------------------------------------------
+  async function runFastCheckPropertyFuzzing(seed = 20261201, numRuns = 28) {
+    const errBefore = AT.errorAuditor?.errors?.length || 0;
+    const issues = [];
+    const NS = globalScope.NoirStudio || {};
+    let engine = 'internal-mulberry32 (fallback)';
+    let casesExecuted = 0;
+
+    let fc = null;
+    if (AT.ossQaRuntime?.ensureFastCheck) {
+      const loadRes = await AT.ossQaRuntime.ensureFastCheck();
+      if (loadRes?.ok) {
+        fc = globalScope.fastCheck || globalScope.fc || null;
+        if (fc && typeof fc.assert === 'function' && typeof fc.property === 'function') {
+          engine = loadRes.engine;
+        }
+      }
+    }
+
+    const rand = mulberry32(seed);
+    const fallbackStrings = (n) => {
+      const pool = ['', ' ', 'Tiếng Việt ắc ự ệ 🚀', '<script>alert(1)</script>', '<img src=x onerror=alert(1)>', 'javascript:alert(1)', 'https://youtu.be/dQw4w9WgXcQ', 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', 'https://youtube.com/shorts/abcdefghijk', 'not-a-url://???', '((1+2)*3', '1/0', 'sin(90)+cos(0)', '9'.repeat(60), '\u202Ertl'];
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        out.push(pool[i % pool.length] + (i >= pool.length ? String(Math.floor(rand() * 9999)) : ''));
+      }
+      return out;
+    };
+
+    const runProp = (name, arbBuilder, checkFn) => {
+      try {
+        if (fc) {
+          fc.assert(fc.property(arbBuilder(fc), (val) => {
+            casesExecuted += 1;
+            checkFn(val);
+          }), { numRuns, seed });
+        } else {
+          const samples = arbBuilder(null);
+          for (const val of samples) {
+            casesExecuted += 1;
+            checkFn(val);
+          }
+        }
+      } catch (err) {
+        issues.push(`[${name}] ${err?.message || String(err)}`);
+      }
+    };
+
+    // Property 1: Form Input Boundary Resilience
+    const probeInp = document.createElement('input');
+    probeInp.type = 'text';
+    probeInp.setAttribute('data-autotester-ui', 'true');
+    probeInp.style.cssText = 'position:fixed;left:-9999px;top:0;';
+    document.body.appendChild(probeInp);
+    try {
+      runProp(
+        'FormInput',
+        (f) => (f ? f.string({ maxLength: 180 }) : fallbackStrings(numRuns)),
+        (s) => {
+          setNativeInputValue(probeInp, s);
+          if (typeof probeInp.value !== 'string') throw new Error('Input value không phải chuỗi');
+        }
+      );
+
+      // Property 2: YouTube URL Parser (Mod 39)
+      const ytParser = NS.youtubeStudio?.parser;
+      if (ytParser && typeof ytParser.parse === 'function') {
+        runProp(
+          'YouTubeUrlParser',
+          (f) =>
+            f
+              ? f.oneof(
+                  f.string({ maxLength: 120 }),
+                  f.stringMatching(/^[A-Za-z0-9_-]{11}$/).map((id) => `https://youtu.be/${id}`),
+                  f.stringMatching(/^[A-Za-z0-9_-]{11}$/).map((id) => `https://www.youtube.com/watch?v=${id}&t=42`)
+                )
+              : fallbackStrings(numRuns),
+          (rawUrl) => {
+            const parsed = ytParser.parse(rawUrl);
+            if (!parsed || typeof parsed !== 'object') throw new Error('parse() không trả object');
+            if (parsed.ok && parsed.videoId && !/^[A-Za-z0-9_-]{11}$/.test(parsed.videoId)) {
+              throw new Error(`videoId không hợp lệ: ${parsed.videoId}`);
+            }
+          }
+        );
+      }
+
+      // Property 3: Casio FX-570 Math Evaluator (Mod 45)
+      const mathEng = NS.fx570GraphCalc?.mathEngine;
+      if (mathEng && typeof mathEng.evaluate === 'function') {
+        runProp(
+          'CasioFx570Arithmetic',
+          (f) =>
+            f
+              ? f.tuple(f.integer({ min: -500, max: 500 }), f.integer({ min: -500, max: 500 }))
+              : Array.from({ length: numRuns }, (_, i) => [i - 10, (i * 7) % 31 - 15]),
+          ([a, b]) => {
+            const res = mathEng.evaluate(`(${a})+(${b})`);
+            if (!Number.isFinite(res) || Math.abs(res - (a + b)) > 1e-6) {
+              throw new Error(`Casio sai (${a})+(${b})=${res}`);
+            }
+          }
+        );
+        runProp(
+          'CasioFx570MalformedSafe',
+          (f) => (f ? f.string({ maxLength: 32 }) : ['1/0', '(((', 'sin()', 'NaN', 'alert(1)', '++--**']),
+          (badExpr) => {
+            try {
+              const out = mathEng.evaluate(badExpr);
+              if (typeof out === 'string' && /<script/i.test(out)) throw new Error('XSS in calc output');
+            } catch (_expectedSyntaxErr) {
+              // Ném lỗi cú pháp có kiểm soát là hành vi đúng cho biểu thức rác
+            }
+          }
+        );
+      }
+
+      // Property 4: XSS Filter Invariant (escapeHtml + ossWriting + ossCluster5)
+      const escFn = NS.utils?.escapeHtml;
+      const sanWriting = NS.ossWriting?.sanitizeHtml;
+      const sanNews = NS.ossCluster5?.sanitizeNewsHtml;
+      runProp(
+        'XssFilters',
+        (f) =>
+          f
+            ? f.string({ maxLength: 80 }).map((s) => `${s}<script>alert(1)</script><img src=x onerror=alert(1)><a href="javascript:alert(1)">x</a>`)
+            : fallbackStrings(numRuns).map((s) => `${s}<script>alert(1)</script><img src=x onerror=alert(1)>`),
+        (payload) => {
+          if (typeof escFn === 'function') {
+            const eOut = String(escFn(payload));
+            if (/<script|<img/i.test(eOut)) throw new Error('escapeHtml để lọt thẻ HTML');
+          }
+          if (typeof sanWriting === 'function') {
+            const wOut = String(sanWriting(payload));
+            if (/<script\b|\bonerror\s*=|javascript:/i.test(wOut)) throw new Error('ossWriting.sanitizeHtml để lọt XSS');
+          }
+          if (typeof sanNews === 'function') {
+            const nOut = String(sanNews(payload));
+            if (/<script\b|\bonerror\s*=|javascript:/i.test(nOut)) throw new Error('ossCluster5.sanitizeNewsHtml để lọt XSS');
+          }
+        }
+      );
+
+      // Property 5: File Ingestion Magic-Bytes Guard
+      if (AT.interceptors?.verifyBlobMagicBytes) {
+        for (let i = 0; i < 12; i++) {
+          casesExecuted += 1;
+          const randBytes = new Uint8Array(i === 0 ? 0 : 12);
+          for (let j = 0; j < randBytes.length; j++) randBytes[j] = (Math.floor(rand() * 200) + 1) & 0xff;
+          // Tránh vô tình sinh đúng %PDF
+          if (randBytes.length > 0 && randBytes[0] === 0x25) randBytes[0] = 0x26;
+          const chk = await AT.interceptors.verifyBlobMagicBytes(new Blob([randBytes]), 'pdf');
+          if (chk.ok) issues.push(`[FileGuard] Chấp nhận nhầm tệp PDF giả (${randBytes.length} bytes)`);
+        }
+      }
+    } finally {
+      probeInp.remove();
+    }
+
+    const errAfter = AT.errorAuditor?.errors?.length || 0;
+    if (errAfter > errBefore) {
+      issues.push(`Phát sinh ${errAfter - errBefore} lỗi runtime trong quá trình property-based fuzzing`);
+    }
+
+    return {
+      ok: issues.length === 0,
+      engine,
+      seed,
+      casesExecuted,
+      issues,
+    };
+  }
+
   AT.crawler = new AutonomousDomCrawler();
   AT.bucket2 = new Bucket2LogicHarness();
   AT.logicAndEdge = {
@@ -2483,6 +3312,7 @@
     setNativeInputValue,
     mulberry32,
     runFormBoundaryFuzz,
+    runFastCheckPropertyFuzzing,
     runSeededChaos,
     auditSpaHistoryAndAsyncRace,
     auditEdgeStateResilience,

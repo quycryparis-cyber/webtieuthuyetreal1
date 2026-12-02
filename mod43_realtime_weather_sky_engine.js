@@ -3129,15 +3129,15 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-zinc-300/60 dark:border-zinc-800">
-              <button type="button" id="mod43-btn-toggle-peek" class="flex-1 px-2.5 py-1.5 rounded-xl border ${
+              <button type="button" id="mod43-btn-toggle-peek" class="shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-xl border ${
                 isPeekMode
                   ? 'border-sky-500 bg-sky-600 text-white'
                   : 'border-zinc-300 dark:border-zinc-700 bg-white/80 dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200'
               } text-[11px] font-bold transition">${escapeHtml(trText(isPeekMode ? '👁️ Tắt Soi Nền' : '👁️ Soi Nền 100%'))}</button>
 
-              <button type="button" id="mod43-btn-disable-bg" ${isAnyBgActive ? '' : 'disabled'} class="px-2.5 py-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 disabled:opacity-45 text-rose-700 dark:text-rose-300 text-[11px] font-bold transition">${escapeHtml(trText('⏹️ Tắt Nền'))}</button>
+              <button type="button" id="mod43-btn-disable-bg" ${isAnyBgActive ? '' : 'disabled'} class="shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 disabled:opacity-45 text-rose-700 dark:text-rose-300 text-[11px] font-bold transition">${escapeHtml(trText('⏹️ Tắt Nền'))}</button>
 
-              <button type="button" id="mod43-btn-toggle-tuning" class="px-2.5 py-1.5 rounded-xl border border-indigo-500/40 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200 text-[11px] font-bold transition">${escapeHtml(trText(st.showTuningPanel ? '🔽 Ẩn Chỉnh Nền' : '🎛️ Độ Mờ / Rõ Nền'))}</button>
+              <button type="button" id="mod43-btn-toggle-tuning" class="shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-xl border border-indigo-500/40 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200 text-[11px] font-bold transition">${escapeHtml(trText(st.showTuningPanel ? '🔽 Ẩn Chỉnh Nền' : '🎛️ Độ Mờ / Rõ Nền'))}</button>
             </div>
           </div>
         </div>

@@ -395,7 +395,7 @@
               <div class="flex items-start justify-between gap-2">
                 <div class="flex items-center gap-1.5 min-w-0">
                   <span class="px-1.5 py-0.5 rounded-md border text-[10px] font-bold shrink-0 ${meta.badgeClass}">${meta.icon} ${esc(tr(meta.label))}</span>
-                  <span data-i18n-ignore="true" class="text-[10px] text-zinc-500 font-mono shrink-0">${esc(this.vault.utils.formatRelativeTimeVN(ver.createdAt))}</span>
+                  <span data-i18n-ignore="true" class="text-[10px] text-zinc-500 font-mono shrink-0">${esc(window.NoirStudio?.ossEnhancements?.formatRelativeTime?.(ver.createdAt) || this.vault.utils.formatRelativeTimeVN(ver.createdAt))}</span>
                 </div>
                 <button type="button" data-del-ver="${esc(ver.id)}" title="${esc(tr('Xóa mốc phiên bản này'))}" class="opacity-60 group-hover:opacity-100 text-[11px] text-zinc-400 hover:text-rose-400 px-1">✕</button>
               </div>

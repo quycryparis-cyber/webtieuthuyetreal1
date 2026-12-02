@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local i18n Dev Studio — Bi Novel Studio (54 Mod · 5 Ngôn Ngữ)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;600&family=Noto+Sans+KR:wght@400;600&family=Noto+Sans+SC:wght@400;600&family=Noto+Sans+TC:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0c1018;
+      --panel: #141b29;
+      --panel-2: #1b2436;
+      --border: #2a3650;
+      --text: #eef2ff;
+      --muted: #9aa7c2;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Be Vietnam Pro', 'Noto Sans SC', 'Noto Sans TC', 'Noto Sans JP', 'Noto Sans KR', system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .app-shell {
+      max-width: 1760px;
+      margin: 0 auto;
+      padding: 16px 20px 40px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+    .engine-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+    }
+    .pill.ok { border-color: rgba(34,197,94,.45); color: #86efac; }
+    .pill.warn { border-color: rgba(245,158,11,.45); color: #fcd34d; }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+    }
+    button, select, input[type="text"] {
+      font-family: inherit;
+      font-size: 13.5px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 13px;
+      outline: none;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform .1s ease, background .15s ease, border-color .15s ease;
+    }
+    button:hover:not(:disabled) { border-color: var(--accent); background: #22304a; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #0369a1; }
+    .btn-ai { background: #4f46e5; border-color: #818cf8; color: #fff; }
+    .btn-ai:hover:not(:disabled) { background: #4338ca; }
+    .btn-save { background: #15803d; border-color: #22c55e; color: #fff; }
+    .btn-save:hover:not(:disabled) { background: #166534; }
+    .btn-danger { background: #b91c1c; border-color: #f87171; color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: #991b1b; }
+    .btn-sm { padding: 4px 8px; font-size: 12px; border-radius: 7px; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .kpi .k-label { font-size: 12px; color: var(--muted); }
+    .kpi .k-val { font-size: 22px; font-weight: 700; margin-top: 2px; }
+    .kpi .k-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .progress-box {
+      display: none;
+      background: var(--panel);
+      border: 1px solid var(--accent-2);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+    }
+    .progress-box.active { display: block; }
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      transition: width .2s ease;
+    }
+
+    .tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tab-btn {
+      padding: 7px 12px;
+      border-radius: 9px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .tab-btn.active {
+      background: #1e2d48;
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .table-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: auto;
+      max-height: calc(100vh - 340px);
+      min-height: 360px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1240px;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #182235;
+      color: #cbd5e1;
+      text-align: left;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody td {
+      vertical-align: top;
+      padding: 8px;
+      border-bottom: 1px solid rgba(42,54,80,.65);
+    }
+    tbody tr.dirty { background: rgba(34,197,94,.07); }
+    tbody tr:hover { background: rgba(56,189,248,.05); }
+    .vi-text {
+      font-weight: 600;
+      word-break: break-word;
+      margin-bottom: 4px;
+    }
+    .meta-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      font-size: 11px;
+    }
+    .tag {
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--panel-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .tag.miss { color: #fca5a5; border-color: rgba(239,68,68,.4); }
+    .tag.dirty-tag { color: #86efac; border-color: rgba(34,197,94,.45); }
+    .cell-ta {
+      width: 100%;
+      min-height: 54px;
+      resize: vertical;
+      background: #0f1522;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .cell-ta:focus { border-color: var(--accent); outline: none; }
+    .cell-ta.empty { border-color: rgba(239,68,68,.55); background: rgba(127,29,29,.16); }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 50;
+      max-width: 460px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: #17233a;
+      border: 1px solid var(--accent);
+      color: #fff;
+      font-size: 13px;
+      box-shadow: 0 12px 32px rgba(0,0,0,.45);
+      display: none;
+    }
+    .toast.show { display: block; }
+    .empty-state {
+      padding: 46px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1>🌐 Local i18n Dev Studio — Bi Novel Studio (54 Mod · 5 Ngôn Ngữ)</h1>
+        <p>Công cụ độc lập trên máy tác giả (tăng <strong>0 KB</strong> vào bản build <code>dist-app/</code>) · AST + HTML Scanner · 2 Lõi Dịch Offline Miễn Phí Trọn Đời</p>
+      </div>
+      <div class="engine-pills" id="engine-pills">
+        <span class="pill">⏳ Đang kiểm tra 2 lõi dịch...</span>
+      </div>
+    </header>
+
+    <section class="controls-bar">
+      <button id="btn-scan" class="btn-primary">🔍 Quét 54 Mod ngay</button>
+
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);">
+        Lõi dịch:
+        <select id="sel-engine">
+          <option value="auto">Tự động (Ưu tiên Ollama → NLLB-200)</option>
+          <option value="ollama">Lõi 1: Ollama Local LLM (Qwen2.5 / Gemma3)</option>
+          <option value="nllb">Lõi 2: NLLB-200 ONNX (Node.js thuần)</option>
+        </select>
+      </label>
+
+      <select id="sel-ollama-model" title="Chọn model Ollama cục bộ" style="display:none;"></select>
+
+      <button id="btn-translate-selected" class="btn-ai" disabled>🤖 Dịch thô Offline (Các dòng đã chọn)</button>
+      <button id="btn-cancel-translate" class="btn-danger" style="display:none;">⏹ Hủy dịch</button>
+      <button id="btn-norm-tw" disabled>🇹🇼 Chuẩn hóa zh-TW (opencc twp)</button>
+
+      <div style="flex:1;"></div>
+
+      <button id="btn-save" class="btn-save" disabled>💾 Ghi vào 5 tệp &amp; node --check (<span id="dirty-count">0</span>)</button>
+    </section>
+
+    <section class="progress-box" id="progress-box">
+      <div class="progress-top">
+        <strong id="progress-title">🤖 Đang dịch thô Offline...</strong>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      <div id="progress-detail" style="font-size:12px;color:var(--muted);margin-top:6px;"></div>
+    </section>
+
+    <section class="kpi-grid" id="kpi-grid">
+      <div class="kpi"><div class="k-label">Số tệp đã quét</div><div class="k-val" id="kpi-files">—</div><div class="k-sub">HTML + 54 Mod + modules/*</div></div>
+      <div class="kpi"><div class="k-label">Chuỗi UI chưa dịch</div><div class="k-val" id="kpi-untranslated" style="color:#fca5a5;">—</div><div class="k-sub">Bấm tab bên dưới để xem &amp; dịch</div></div>
+      <div class="kpi"><div class="k-label">Lệch khóa giữa 5 tệp</div><div class="k-val" id="kpi-drift" style="color:#fcd34d;">—</div><div class="k-sub">Thiếu ở 1–4 ngôn ngữ</div></div>
+      <div class="kpi"><div class="k-label">Bản dịch nghi ngờ lỗi</div><div class="k-val" id="kpi-suspect" style="color:#fdba74;">—</div><div class="k-sub">franc + tập ký tự + Đài Loan</div></div>
+      <div class="kpi"><div class="k-label">Tổng khóa 5 gói (exact)</div><div class="k-val" id="kpi-packs" style="color:#86efac;">—</div><div class="k-sub" id="kpi-packs-sub">EN / zh-CN / zh-TW / KO / JA</div></div>
+    </section>
+
+    <section class="tabs-bar">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="untranslated">1. Chuỗi chưa dịch (<span id="cnt-untranslated">0</span>)</button>
+        <button class="tab-btn" data-tab="keyDrift">2. Lệch khóa 5 tệp (<span id="cnt-drift">0</span>)</button>
+        <button class="tab-btn" data-tab="suspectValues">3. Nghi ngờ sai ngôn ngữ (<span id="cnt-suspect">0</span>)</button>
+        <button class="tab-btn" data-tab="dynamicTemplates">4. Mẫu động ${...} (<span id="cnt-dynamic">0</span>)</button>
+      </div>
+      <div class="filters">
+        <select id="filter-file"><option value="">Tất cả tệp nguồn</option></select>
+        <select id="filter-lang">
+          <option value="">Tất cả ngôn ngữ</option>
+          <option value="en">Thiếu / Lỗi: EN</option>
+          <option value="zh-CN">Thiếu / Lỗi: zh-CN</option>
+          <option value="zh-TW">Thiếu / Lỗi: zh-TW</option>
+          <option value="ko">Thiếu / Lỗi: KO</option>
+          <option value="ja">Thiếu / Lỗi: JA</option>
+        </select>
+        <input id="filter-search" type="text" placeholder="Lọc từ khóa..." style="width:210px;" />
+        <button id="btn-select-visible" class="btn-sm">☑️ Chọn trang hiện tại</button>
+        <button id="btn-clear-select" class="btn-sm">☐ Bỏ chọn</button>
+      </div>
+    </section>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:36px;"><input type="checkbox" id="chk-all" title="Chọn tất cả đang hiển thị" /></th>
+            <th style="width:22%;">🇻🇳 VI (Nguồn · Tệp:Dòng)</th>
+            <th style="width:15%;">🇺🇸 EN</th>
+            <th style="width:15%;">🇨🇳 zh-CN</th>
+            <th style="width:15%;">🇹🇼 zh-TW</th>
+            <th style="width:15%;">🇰🇷 KO</th>
+            <th style="width:15%;">🇯🇵 JA</th>
+          </tr>
+        </thead>
+        <tbody id="grid-body">
+          <tr><td colspan="7" class="empty-state">Bấm <strong>🔍 Quét 54 Mod ngay</strong> để bắt đầu kiểm kê toàn bộ dự án.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const LANGS = ['en', 'zh-CN', 'zh-TW', 'ko', 'ja'];
+    const state = {
+      status: null,
+      report: null,
+      activeTab: 'untranslated',
+      rowsByKey: new Map(), // key -> { key, tab, occurrences, missingIn, reasons, translations: {en,...}, dirty }
+      selectedKeys: new Set(),
+      activeJobId: null,
+      activeEventSource: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg, isErr = false) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.style.borderColor = isErr ? '#ef4444' : '#38bdf8';
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 5200);
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function loadStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        state.status = data;
+
+        const pills = [];
+        const ol = data.engines.ollama;
+        if (ol.available) {
+          pills.push(`<span class="pill ok">🟢 Lõi 1 Ollama: ${escapeHtml(ol.recommendedModel)} (${ol.models.length} model)</span>`);
+          const sel = $('sel-ollama-model');
+          sel.innerHTML = ol.models.map((m) => `<option value="${escapeHtml(m)}" ${m === ol.recommendedModel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('');
+          sel.style.display = 'inline-block';
+        } else {
+          pills.push(`<span class="pill warn" title="${escapeHtml(ol.reason)}">🟡 Lõi 1 Ollama: Chưa bật</span>`);
+          $('sel-ollama-model').style.display = 'none';
+        }
+
+        const nl = data.engines.nllb;
+        pills.push(`<span class="pill ok">🟢 Lõi 2 NLLB-200 ONNX: ${nl.cachedLocally ? 'Đã tải Offline' : 'Sẵn sàng (tải lần đầu)'}</span>`);
+        pills.push(`<span class="pill ok">🇹🇼 OpenCC: cn→twp Bật</span>`);
+        $('engine-pills').innerHTML = pills.join('');
+
+        const ps = data.packStats;
+        $('kpi-packs').textContent = `${ps.en.exactCount}`;
+        $('kpi-packs-sub').textContent = LANGS.map((l) => `${l}:${ps[l].exactCount}`).join(' · ');
+      } catch (err) {
+        showToast('Không lấy được trạng thái máy chủ: ' + err.message, true);
+      }
+    }
+
+    function rebuildRowsFromReport(report) {
+      state.rowsByKey.clear();
+      state.selectedKeys.clear();
+
+      for (const item of report.untranslated || []) {
+        state.rowsByKey.set(`untranslated::${item.text}`, {
+          id: `untranslated::${item.text}`,
+          key: item.text,
+          tab: 'untranslated',
+          occurrences: item.occurrences || [],
+          missingIn: item.missingIn || LANGS.slice(),
+          reasons: [],
+          translations: { ...item.values },
+          dirty: false,
+        });
+      }
+
+      for (const item of report.keyDrift || []) {
+        state.rowsByKey.set(`keyDrift::${item.key}`, {
+          id: `keyDrift::${item.key}`,
+          key: item.key,
+          tab: 'keyDrift',
+          occurrences: [],
+          missingIn: item.missingIn || [],
+          reasons: ['key_drift'],
+          translations: { ...item.values },
+          dirty: false,
+        });
+      }
+
+      // Gom suspectValues theo key
+      const suspectByKey = new Map();
+      for (const s of report.suspectValues || []) {
+        if (!suspectByKey.has(s.key)) {
+          suspectByKey.set(s.key, {
+            id: `suspectValues::${s.key}`,
+            key: s.key,
+            tab: 'suspectValues',
+            occurrences: [],
+            missingIn: [],
+            reasons: [],
+            translations: { en: '', 'zh-CN': '', 'zh-TW': '', ko: '', ja: '' },
+            dirty: false,
+          });
+        }
+        const rec = suspectByKey.get(s.key);
+        rec.missingIn.push(s.lang);
+        rec.translations[s.lang] = s.value;
+        rec.reasons.push(`${s.lang}: ${s.reasons.join(', ')}`);
+      }
+      for (const rec of suspectByKey.values()) {
+        state.rowsByKey.set(rec.id, rec);
+      }
+
+      for (const item of report.dynamicTemplates || []) {
+        state.rowsByKey.set(`dynamicTemplates::${item.text}`, {
+          id: `dynamicTemplates::${item.text}`,
+          key: item.text,
+          tab: 'dynamicTemplates',
+          occurrences: item.occurrences || [],
+          missingIn: item.missingIn || LANGS.slice(),
+          reasons: ['dynamic_template_info_only'],
+          translations: { en: '', 'zh-CN': '', 'zh-TW': '', ko: '', ja: '' },
+          dirty: false,
+          readOnly: true,
+        });
+      }
+
+      // Nạp bộ lọc file
+      const fileSet = new Set();
+      for (const r of state.rowsByKey.values()) {
+        for (const o of r.occurrences) fileSet.add(o.file);
+      }
+      const fileSel = $('filter-file');
+      const sortedFiles = Array.from(fileSet).sort();
+      fileSel.innerHTML = `<option value="">Tất cả tệp nguồn (${sortedFiles.length})</option>` +
+        sortedFiles.map((f) => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join('');
+    }
+
+    function getFilteredRows() {
+      const fFile = $('filter-file').value;
+      const fLang = $('filter-lang').value;
+      const fQuery = $('filter-search').value.trim().toLowerCase();
+      const out = [];
+
+      for (const row of state.rowsByKey.values()) {
+        if (row.tab !== state.activeTab) continue;
+        if (fFile && !row.occurrences.some((o) => o.file === fFile)) continue;
+        if (fLang && !row.missingIn.includes(fLang)) continue;
+        if (fQuery) {
+          const hay = [row.key, ...LANGS.map((l) => row.translations[l] || ''), ...row.occurrences.map((o) => o.file)].join(' ').toLowerCase();
+          if (!hay.includes(fQuery)) continue;
+        }
+        out.push(row);
+      }
+      return out;
+    }
+
+    function updateActionButtons() {
+      let dirtyCnt = 0;
+      for (const r of state.rowsByKey.values()) {
+        if (r.dirty && !r.readOnly) dirtyCnt++;
+      }
+      $('dirty-count').textContent = String(dirtyCnt);
+      $('btn-save').disabled = dirtyCnt === 0 || Boolean(state.activeJobId);
+      $('btn-translate-selected').disabled = state.selectedKeys.size === 0 || Boolean(state.activeJobId);
+      $('btn-norm-tw').disabled = state.rowsByKey.size === 0 || Boolean(state.activeJobId);
+    }
+
+    function renderTable() {
+      const rows = getFilteredRows();
+      const tbody = $('grid-body');
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">🎉 Không có mục nào trong danh mục này!</td></tr>`;
+        updateActionButtons();
+        return;
+      }
+
+      const maxRender = 250;
+      const slice = rows.slice(0, maxRender);
+      tbody.innerHTML = slice.map((r) => {
+        const checked = state.selectedKeys.has(r.id) ? 'checked' : '';
+        const occHtml = r.occurrences.slice(0, 3).map((o) => `<span class="tag">${escapeHtml(o.file)}:${o.line}</span>`).join('');
+        const missHtml = r.missingIn.map((l) => `<span class="tag miss">Thiếu ${escapeHtml(l)}</span>`).join('');
+        const reasonHtml = r.reasons.slice(0, 2).map((rs) => `<span class="tag">${escapeHtml(rs)}</span>`).join('');
+        const dirtyTag = r.dirty ? `<span class="tag dirty-tag">✓ Đã sửa</span>` : '';
+
+        const cells = LANGS.map((lang) => {
+          const val = r.translations[lang] || '';
+          const isEmpty = !val.trim();
+          return `<td><textarea class="cell-ta ${isEmpty ? 'empty' : ''}" data-row-id="${escapeHtml(r.id)}" data-lang="${lang}" ${r.readOnly ? 'disabled placeholder="Mẫu động: dùng patterns regex"' : `placeholder="Bản dịch ${lang}..."`}>${escapeHtml(val)}</textarea></td>`;
+        }).join('');
+
+        return `<tr class="${r.dirty ? 'dirty' : ''}" data-row-id="${escapeHtml(r.id)}">
+          <td><input type="checkbox" class="row-chk" data-row-id="${escapeHtml(r.id)}" ${checked} ${r.readOnly ? 'disabled' : ''} /></td>
+          <td>
+            <div class="vi-text">${escapeHtml(r.key)}</div>
+            <div class="meta-tags">${occHtml}${missHtml}${reasonHtml}${dirtyTag}</div>
+          </td>
+          ${cells}
+        </tr>`;
+      }).join('');
+
+      if (rows.length > maxRender) {
+        tbody.innerHTML += `<tr><td colspan="7" class="empty-state">Đang hiển thị ${maxRender}/${rows.length} dòng đầu tiên. Hãy dùng ô tìm kiếm hoặc bộ lọc theo tệp để thu hẹp.</td></tr>`;
+      }
+
+      updateActionButtons();
+    }
+
+    async function runScan() {
+      $('btn-scan').disabled = true;
+      $('btn-scan').textContent = '⏳ Đang quét 54 Mod...';
+      try {
+        const res = await fetch('/api/scan', { method: 'POST' });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Quét thất bại');
+        state.report = data.report;
+        const s = data.report.summary;
+
+        $('kpi-files').textContent = String(s.filesScanned);
+        $('kpi-untranslated').textContent = String(s.untranslatedCount);
+        $('kpi-drift').textContent = String(s.keyDriftCount);
+        $('kpi-suspect').textContent = String(s.suspectValuesCount);
+        $('kpi-packs').textContent = String(s.packStats.en.exactCount);
+        $('kpi-packs-sub').textContent = LANGS.map((l) => `${l}:${s.packStats[l].exactCount}`).join(' · ');
+
+        $('cnt-untranslated').textContent = String(s.untranslatedCount);
+        $('cnt-drift').textContent = String(s.keyDriftCount);
+        $('cnt-suspect').textContent = String(s.suspectValuesCount);
+        $('cnt-dynamic').textContent = String(s.dynamicTemplatesCount);
+
+        rebuildRowsFromReport(data.report);
+        renderTable();
+        showToast(`✅ Quét xong ${s.filesScanned} tệp trong ${data.report.durationMs}ms! Phát hiện ${s.untranslatedCount} chưa dịch, ${s.keyDriftCount} lệch khóa, ${s.suspectValuesCount} nghi ngờ.`);
+      } catch (err) {
+        showToast('❌ Lỗi quét: ' + err.message, true);
+      } finally {
+        $('btn-scan').disabled = false;
+        $('btn-scan').textContent = '🔍 Quét 54 Mod ngay';
+      }
+    }
+
+    async function startOfflineTranslation() {
+      const selectedRows = [];
+      for (const id of state.selectedKeys) {
+        const r = state.rowsByKey.get(id);
+        if (r && !r.readOnly) selectedRows.push(r);
+      }
+      if (selectedRows.length === 0) return;
+
+      const engine = $('sel-engine').value;
+      const ollamaModel = $('sel-ollama-model').value || null;
+      const items = selectedRows.map((r) => ({
+        key: r.key,
+        context: r.occurrences[0] ? `${r.occurrences[0].file} (${r.occurrences[0].kind})` : 'UI label',
+      }));
+
+      $('progress-box').classList.add('active');
+      $('progress-fill').style.width = '2%';
+      $('progress-pct').textContent = '2%';
+      $('progress-title').textContent = '🤖 Đang khởi động động cơ dịch Offline...';
+      $('progress-detail').textContent = `Tổng số chuỗi cần dịch: ${items.length}`;
+      $('btn-cancel-translate').style.display = 'inline-flex';
+      $('btn-translate-selected').disabled = true;
+
+      try {
+        const res = await fetch('/api/translate/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items, targetLangs: LANGS, engine, ollamaModel }),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Không khởi chạy được tác vụ dịch');
+
+        state.activeJobId = data.jobId;
+        updateActionButtons();
+
+        const es = new EventSource(`/api/translate/stream?jobId=${encodeURIComponent(data.jobId)}`);
+        state.activeEventSource = es;
+
+        es.addEventListener('progress', (ev) => {
+          const p = JSON.parse(ev.data);
+          const pct = Math.max(0, Math.min(100, Number(p.percent || 0)));
+          $('progress-fill').style.width = `${pct}%`;
+          $('progress-pct').textContent = `${pct}%`;
+          $('progress-title').textContent = p.stage === 'loading_model'
+            ? `⬇️ Đang nạp mô hình ${p.model || ''}`
+            : `🤖 Đang dịch bằng ${p.engine === 'ollama' ? 'Lõi 1 (Ollama)' : 'Lõi 2 (NLLB-200 ONNX)'} · ${p.model || ''}`;
+          $('progress-detail').textContent = p.message || `(${p.current}/${p.total}) ${p.currentLang ? '[' + p.currentLang + '] ' : ''}${p.currentKey || ''}`;
+        });
+
+        const cleanup = () => {
+          es.close();
+          state.activeEventSource = null;
+          state.activeJobId = null;
+          $('btn-cancel-translate').style.display = 'none';
+          updateActionButtons();
+        };
+
+        es.addEventListener('done', (ev) => {
+          const payload = JSON.parse(ev.data);
+          let updated = 0;
+          for (const row of selectedRows) {
+            const hit = payload.results?.[row.key];
+            if (!hit) continue;
+            for (const lang of LANGS) {
+              if (hit.translations?.[lang] && (!row.translations[lang] || row.tab !== 'keyDrift')) {
+                row.translations[lang] = hit.translations[lang];
+                row.dirty = true;
+              }
+            }
+            updated++;
+          }
+          $('progress-fill').style.width = '100%';
+          $('progress-pct').textContent = '100%';
+          $('progress-title').textContent = `✅ Hoàn tất dịch Offline (${payload.engineUsed}: ${payload.modelUsed})`;
+          cleanup();
+          renderTable();
+          showToast(`✅ Đã dịch xong ${updated} chuỗi! Kiểm tra lại bảng 6 cột rồi bấm 💾 Ghi vào 5 tệp.`);
+        });
+
+        es.addEventListener('cancelled', (ev) => {
+          const payload = JSON.parse(ev.data);
+          $('progress-title').textContent = '⏹ Đã hủy tác vụ dịch';
+          $('progress-detail').textContent = payload.error || '';
+          cleanup();
+          showToast('⏹ Đã dừng tác vụ dịch.');
+        });
+
+        es.addEventListener('error', (ev) => {
+          let errMsg = 'Lỗi khi dịch Offline';
+          try { errMsg = JSON.parse(ev.data).error || errMsg; } catch (_e) {}
+          $('progress-title').textContent = '❌ Dịch thất bại';
+          $('progress-detail').textContent = errMsg;
+          cleanup();
+          showToast('❌ ' + errMsg, true);
+        });
+      } catch (err) {
+        state.activeJobId = null;
+        $('btn-cancel-translate').style.display = 'none';
+        updateActionButtons();
+        showToast('❌ ' + err.message, true);
+      }
+    }
+
+    async function cancelTranslation() {
+      if (!state.activeJobId) return;
+      await fetch('/api/translate/cancel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jobId: state.activeJobId }),
+      });
+    }
+
+    async function normalizeTaiwanVisible() {
+      const rows = getFilteredRows().filter((r) => !r.readOnly && (r.translations['zh-TW'] || r.translations['zh-CN']));
+      if (rows.length === 0) return;
+      const srcTexts = rows.map((r) => r.translations['zh-TW'] || r.translations['zh-CN'] || '');
+      const res = await fetch('/api/normalize-tw', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ texts: srcTexts }),
+      });
+      const data = await res.json();
+      if (!data.ok) return showToast('❌ Lỗi chuẩn hóa Đài Loan', true);
+      let changed = 0;
+      rows.forEach((r, idx) => {
+        const nextTw = data.normalized[idx];
+        if (nextTw && nextTw !== r.translations['zh-TW']) {
+          r.translations['zh-TW'] = nextTw;
+          r.dirty = true;
+          changed++;
+        }
+      });
+      renderTable();
+      showToast(`🇹🇼 Đã chuẩn hóa ${changed} ô zh-TW theo từ vựng Phồn thể Đài Loan chuẩn (opencc-js twp).`);
+    }
+
+    async function saveDirtyRows() {
+      const payloadRows = [];
+      for (const r of state.rowsByKey.values()) {
+        if (r.dirty && !r.readOnly) {
+          payloadRows.push({ key: r.key, translations: r.translations });
+        }
+      }
+      if (payloadRows.length === 0) return;
+
+      $('btn-save').disabled = true;
+      try {
+        const res = await fetch('/api/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rows: payloadRows }),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Ghi thất bại');
+        const r = data.result;
+        for (const row of state.rowsByKey.values()) row.dirty = false;
+        showToast(`💾 Đã ghi thành công (+${r.totalInserted} mới, ~${r.totalUpdated} cập nhật) & node --check 5/5 PASS! Sao lưu tại .backups/`);
+        await loadStatus();
+        await runScan();
+      } catch (err) {
+        showToast('❌ ' + err.message, true);
+      } finally {
+        updateActionButtons();
+      }
+    }
+
+    // Event bindings
+    $('btn-scan').addEventListener('click', runScan);
+    $('btn-translate-selected').addEventListener('click', startOfflineTranslation);
+    $('btn-cancel-translate').addEventListener('click', cancelTranslation);
+    $('btn-norm-tw').addEventListener('click', normalizeTaiwanVisible);
+    $('btn-save').addEventListener('click', saveDirtyRows);
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.activeTab = btn.dataset.tab;
+        renderTable();
+      });
+    });
+
+    $('filter-file').addEventListener('change', renderTable);
+    $('filter-lang').addEventListener('change', renderTable);
+    $('filter-search').addEventListener('input', renderTable);
+
+    $('btn-select-visible').addEventListener('click', () => {
+      getFilteredRows().slice(0, 250).forEach((r) => { if (!r.readOnly) state.selectedKeys.add(r.id); });
+      renderTable();
+    });
+    $('btn-clear-select').addEventListener('click', () => {
+      state.selectedKeys.clear();
+      renderTable();
+    });
+    $('chk-all').addEventListener('change', (e) => {
+      const rows = getFilteredRows().slice(0, 250);
+      if (e.target.checked) rows.forEach((r) => { if (!r.readOnly) state.selectedKeys.add(r.id); });
+      else rows.forEach((r) => state.selectedKeys.delete(r.id));
+      renderTable();
+    });
+
+    $('grid-body').addEventListener('change', (e) => {
+      if (e.target.classList.contains('row-chk')) {
+        const id = e.target.dataset.rowId;
+        if (e.target.checked) state.selectedKeys.add(id);
+        else state.selectedKeys.delete(id);
+        updateActionButtons();
+      }
+    });
+
+    $('grid-body').addEventListener('input', (e) => {
+      if (e.target.classList.contains('cell-ta')) {
+        const id = e.target.dataset.rowId;
+        const lang = e.target.dataset.lang;
+        const row = state.rowsByKey.get(id);
+        if (row) {
+          row.translations[lang] = e.target.value;
+          row.dirty = true;
+          e.target.classList.toggle('empty', !e.target.value.trim());
+          e.target.closest('tr')?.classList.add('dirty');
+          updateActionButtons();
+        }
+      }
+    });
+
+    loadStatus();
+  </script>
+</body>
+</html>

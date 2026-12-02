@@ -1842,13 +1842,146 @@
     },
   ]);
 
-  const SYSTEM_ARCHITECTURE_MAP = Object.freeze([
-    { group: 'Nhóm Lõi & Lưu Trữ (Mod 01–05)', modules: 'mod01 (Bootstrap), mod02 (Danh mục Model Gemini), mod03 (Hằng số Prompt 5 chế độ), mod04 (IndexedDB), mod05 (Đồng bộ Ổ cứng)' },
-    { group: 'Nhóm Chương & Lịch Sử (Mod 06–10)', modules: 'mod06 (Nạp DOCX/PDF/TXT), mod07 (Tìm kiếm BM25 0-Token), mod08 (Cây chương 2 chiều), mod09 (Lưu 3 tầng & Undo), mod10 (Time-Machine Preview)' },
-    { group: 'Nhóm AI & Story Bible (Mod 11–19)', modules: 'mod11 (Google Docs AI Diff), mod12 (Story Bible & NotebookLM), mod13 (Radar Anti-Cliché), mod14 (Soát logic), mod15 (API Vault & Quotas 5h/Tuần), mod16 (Prompt Tổng Hợp 2 Bước), mod17 (Đầu ra 5 Chế độ Tab 3), mod18 (Biểu đồ Mode 5), mod19 (Duyệt lũy tiến Ch.1..cuối)' },
-    { group: 'Nhóm Tập Trung, Soạn Thảo & Xuất Sách (Mod 20–26)', modules: 'mod20 (Pomodoro 2 chiều), mod21 (MP3 Lặp A-B & 7 Âm tự nhiên), mod22 (60FPS Mưa & 6 Tranh nền), mod23 (Bàn viết Tab 1 & Tìm/Thay), mod24 (Lore Whisper & Mục tiêu chữ), mod25 (Từ điển Ngũ quan & Lời tác giả), mod26 (Xuất OOXML .DOCX & .PDF 1-Trang Bìa)' },
-    { group: 'Nhóm Trợ Lý, Điều Hướng, Bảo Chứng & Tiện Ích Studio (Mod 27–48 + 5 Gói Ngôn Ngữ JS)', modules: 'mod09 (Lưu 3 tầng mỗi 2s & Sức Khỏe mở rộng kèm Chân dung Tác giả), mod27 (Bi Số 8 3D + Chat Kép 48 Module), mod28 (Video Hướng Dẫn 31 Mốc Đủ 48 Module + Nhật Ký), mod29 (6 Tab + Cài App PWA 4 thẻ 1-chạm), mod30 (Cổng Kết Nối + Bộ Điều Phối Đa Ngôn Ngữ NS.i18n), mod31 (Bách Khoa Toàn Thư 48 Module), mod32 (Sân khấu Hình nền & Cầu nối Argon 4), mod33 (Đồng bộ Key/Pro-Ultra & Giọng AI 6 Ngôn Ngữ Neural + Google Dịch TTS), mod34 (Báo lỗi, Góp ý & Kiểm thử Web/App), mod35 (Author Credits & VietQR Offline Fallback), mod36 (Khiên Chống Reload 7 tầng), mod37 (Đồng bộ .ZIP & Google Drive OAuth A–Z), mod38 (Điểm danh & Local Compute), mod39 (Desktop YouTube Trực Tiếp 0.25x–4x, Cửa Sổ Nổi đồng bộ Tua & Lặp A–B), mod40 (Nền Video Không Nút Che + Crop Vùng Khung Hình), mod41 (Guest Mode Nhảy Thẳng Tab 5 + Nhấp Nháy 4s), mod42 (Giờ Quốc Tế & Báo Thức MP3), mod43 (Thời Tiết Thực 24h Từng Giờ Cấp Phường + Bầu Trời 60FPS), mod44 (Thống Kê Truy Cập Toàn Cầu v3), mod45 (Máy Tính Casio fx-570VN PLUS & Đồ Thị Desmos 100% Local), mod46 (ĐăngLovePDF — 19 Công Cụ PDF & Đổi Định Dạng 100% Nội Bộ), mod47 (Quản Lý Hiệu Năng, Tự Ngủ Auto-Sleep & Tắt/Bật Chức Năng), mod48 (Autotester Nội Bộ "Bác Sĩ App" Zero-Overhead Laptop & Mobile), i18n_lang_en / zh_cn / zh_tw / ko / ja (5 Module Ngôn Ngữ Quốc Tế)' },
+  const EIGHT_CLUSTERS_54_MODS_DIRECTORY = Object.freeze([
+    {
+      id: 'cluster_1_system',
+      index: 1,
+      icon: '🛡️',
+      title: 'Cụm 1 — Hệ Thống, Lưu Trữ, Bộ Nhớ & An Toàn',
+      desc: 'Tự động lưu 4 giây, khôi phục phiên bản, sao lưu sang máy khác, chế độ khách và quản lý bộ nhớ.',
+      tone: 'emerald',
+      mods: [
+        { mod: '01', name: 'Nền tảng khởi động & kết nối nội bộ', desc: 'Giữ toàn bộ các tính năng giao tiếp trơn tru với nhau.', screenKey: 'SCREEN_6_SYSTEM', targetDomId: 'tab6-mod31-feature-directory-root' },
+        { mod: '03', name: 'Thông báo thân thiện & xử lý tiếng Việt', desc: 'Hiển thị thông báo ngắn gọn và đếm từ tiếng Việt chuẩn xác.', screenKey: 'SCREEN_1_WRITE', targetDomId: 'textarea-chapter-content' },
+        { mod: '04', name: 'Kho lưu trữ bền vững trên thiết bị', desc: 'Lưu trọn bộ chương truyện an toàn ngay trên trình duyệt, không sợ mất chữ.', screenKey: 'SCREEN_6_SYSTEM', targetDomId: 'tab6-version-history-vault' },
+        { mod: '05', name: 'Đồng bộ thư mục thật trên máy tính', desc: 'Gắn thẳng thư mục ổ cứng để lưu từng tệp bản thảo thật.', screenKey: 'SCREEN_6_SYSTEM', targetDomId: 'btn-connect-local-folder' },
+        { mod: '09', name: 'Tự động lưu 3 tầng & Hoàn tác (Undo/Redo)', desc: 'Lưu liên tục sau vài giây và khôi phục lại đoạn vừa gõ.', screenKey: 'SCREEN_1_WRITE', targetDomId: 'btn-s7-save-now' },
+        { mod: '30', name: 'Cổng vào an toàn & đổi 6 ngôn ngữ', desc: 'Kiểm tra kết nối đầu vào và chuyển đổi ngôn ngữ giao diện tức thì.', screenKey: 'SCREEN_6_SYSTEM', targetDomId: 'btn-s6-open-connection-gate' },
+        { mod: '33', name: 'Giọng đọc AI 6 ngôn ngữ & kiểm tra kết nối', desc: 'Đọc to bản thảo bằng giọng tự nhiên đa ngôn ngữ.', screenKey: 'SCREEN_1_WRITE', targetDomId: 'textarea-chapter-content' },
+        { mod: '36', name: 'Lá chắn chống mất trang khi bấm nhầm', desc: 'Chặn tải lại trang ngoài ý muốn khi bấm Backspace/Delete liên tục.', screenKey: 'SCREEN_6_SYSTEM', targetDomId: 'tab6-version-history-vault' },
+        { mod: '37', name: 'Sao lưu toàn bộ dự án (.ZIP/.JSON) & Google Drive', desc: 'Đóng gói dự án chuyển máy khác, đồng bộ Drive và tạo mã QR chia sẻ nhanh.', optionalOpenModal: 'sync' },
+        { mod: '41', name: 'Chế độ Dùng Thử Nhanh (Khách)', desc: 'Vào trải nghiệm ngay không cần tạo tài khoản hay nhập khóa.', screenKey: 'SCREEN_5_AMBIENCE', targetDomId: 's14-screen-5-ambience' },
+        { mod: '47', name: 'Quản lý Hiệu năng, Dung lượng & Bộ nhớ Máy', desc: 'Theo dõi độ mượt, quản lý gói tiện ích ngoại tuyến và xem dung lượng từng tệp.', optionalOpenModal: 'perf' },
+      ],
+    },
+    {
+      id: 'cluster_2_writing',
+      index: 2,
+      icon: '✍️',
+      title: 'Cụm 2 — Soạn Thảo, Bản Thảo & Story Bible',
+      desc: 'Nhập file Word/PDF/TXT, sắp xếp cây chương kéo-thả, so sánh bản nháp màu và giữ mạch truyện thống nhất.',
+      tone: 'sky',
+      mods: [
+        { mod: '06', name: 'Nhập bản thảo từ Word, PDF, TXT', desc: 'Đưa tài liệu có sẵn vào thẳng danh sách chương truyện.', screenKey: 'SCREEN_2_FILES', targetDomId: 'btn-toggle-tab2-filters' },
+        { mod: '07', name: 'Tìm kiếm nhanh toàn bộ bản thảo', desc: 'Tìm nhân vật, tình tiết gõ không dấu vẫn ra ngay lập tức.', screenKey: 'SCREEN_2_FILES', targetDomId: 'btn-toggle-tab2-rag' },
+        { mod: '08', name: 'Cây chương truyện (Kéo-thả sắp xếp)', desc: 'Thêm, đổi tên, gộp quyển và kéo-thả đổi thứ tự chương trên cả điện thoại lẫn máy tính.', screenKey: 'SCREEN_2_FILES', targetDomId: 'chapter-tree-container' },
+        { mod: '10', name: 'Cỗ máy thời gian & xem trước phiên bản', desc: 'Xem lại các mốc bản thảo cũ ("5 phút trước", "Hôm qua") và khôi phục 1 chạm.', screenKey: 'SCREEN_6_SYSTEM', targetDomId: 'tab6-version-history-vault' },
+        { mod: '11', name: 'So sánh bản nháp đánh dấu màu', desc: 'Đối chiếu câu cũ và câu mới sửa, chấp nhận hoặc từ chối từng đoạn.', screenKey: 'SCREEN_1_WRITE', targetDomId: 'textarea-chapter-content' },
+        { mod: '12', name: 'Sổ tay Nhân vật & Thế giới (Story Bible)', desc: 'Lưu hồ sơ nhân vật, bối cảnh, phục bút và quy tắc thế giới truyện.', screenKey: 'SCREEN_4_BIBLE', targetDomId: 'textarea-bible-template-frame' },
+        { mod: '13', name: 'Gợi ý chuyển cảnh & góc nhìn (POV)', desc: 'Thiết lập khung chuyển phân cảnh và điểm nhìn nhân vật mượt mà.', screenKey: 'SCREEN_3_AI', targetDomId: 'tab3-unified-output-topbar' },
+        { mod: '23', name: 'Chuẩn hóa lời thoại & công cụ biên tập', desc: 'Tự động căn chỉnh dấu gạch ngang hội thoại và tìm/thay thế hàng loạt.', screenKey: 'SCREEN_1_WRITE', targetDomId: 'textarea-chapter-content' },
+        { mod: '24', name: 'Quét cụm từ sáo rỗng & nhịp truyện', desc: 'Phát hiện từ lặp, câu sáo mòn và đo độ dài ngắn nhịp đoạn văn.', screenKey: 'SCREEN_4_BIBLE', targetDomId: 'textarea-anti-cliche-blacklist' },
+        { mod: '25', name: 'Gợi ý miêu tả ngũ quan & nhắc chi tiết', desc: 'Tra nhanh từ gợi tả cảm giác và nhắc thông tin nhân vật khi đang viết.', screenKey: 'SCREEN_1_WRITE', targetDomId: 'textarea-chapter-content' },
+      ],
+    },
+    {
+      id: 'cluster_3_ai',
+      index: 3,
+      icon: '✨',
+      title: 'Cụm 3 — AI, Prompt Studio & Sơ Đồ Cốt Truyện',
+      desc: '6 chế độ trợ lý sáng tác, sao chép đúng chữ sống, bảo vệ khóa cá nhân, vẽ sơ đồ cốt truyện và Trợ lý Bi Số 8.',
+      tone: 'indigo',
+      mods: [
+        { mod: '02', name: 'Chọn phiên bản AI & mức độ tư duy', desc: 'Tùy chỉnh mô hình nhanh hay suy luận sâu phù hợp từng chương.', screenKey: 'SCREEN_3_AI', targetDomId: 'select-gemini-model' },
+        { mod: '14', name: 'Kho mẫu lệnh viết 5 chế độ', desc: 'Tinh chỉnh phong cách hành văn riêng cho từng chế độ sáng tác.', screenKey: 'SCREEN_3_AI', targetDomId: 'btn-tab3-open-mode-prompts' },
+        { mod: '15', name: 'Két bảo vệ khóa API cá nhân', desc: 'Lưu khóa an toàn trên máy bạn và kiểm tra kết nối trước khi chạy.', screenKey: 'SCREEN_6_SYSTEM', targetDomId: 'btn-s6-open-connection-gate' },
+        { mod: '16', name: 'Trình tổng hợp câu lệnh thông minh', desc: 'Tự động ghép Story Bible, diễn biến và yêu cầu thành câu lệnh đầy đủ.', screenKey: 'SCREEN_3_AI', targetDomId: 'btn-open-fullscreen-ai-command' },
+        { mod: '17', name: 'Khung đầu ra 6 chế độ AI (Chọn hết & Sao chép)', desc: 'Hiển thị kết quả chuẩn Word có bảng biểu, ảnh và chèn thẳng sang Tab 1.', screenKey: 'SCREEN_3_AI', targetDomId: 'tab3-rich-output-editor' },
+        { mod: '18', name: 'Sơ đồ cốt truyện & dòng thời gian (Phóng to 2 ngón)', desc: 'Vẽ sơ đồ quan hệ nhân vật, tuyến sự kiện có kéo xem & chụm phóng to mượt.', optionalOpenModal: 'diagram' },
+        { mod: '19', name: 'Duyệt chương & tự trích xuất Story Bible', desc: 'Chốt bản thảo chương và tự cập nhật sự kiện mới vào sổ tay thế giới.', screenKey: 'SCREEN_1_WRITE', targetDomId: 'textarea-chapter-content' },
+        { mod: '27', name: 'Trợ lý Linh vật Bi Số 8', desc: 'Trò chuyện hỏi nhanh mọi chức năng hoặc bàn ý tưởng cốt truyện.', optionalOpenModal: 'chat' },
+      ],
+    },
+    {
+      id: 'cluster_4_export_pdf',
+      index: 4,
+      icon: '📚',
+      title: 'Cụm 4 — Xuất Sách & ĐăngLovePDF',
+      desc: 'Xuất sách PDF nghệ thuật, Word .DOCX, E-Book .EPUB, làm đẹp PDF 4 khung, đọc chữ ảnh và ký tên PDF.',
+      tone: 'cyan',
+      mods: [
+        { mod: '26', name: 'Xuất sách PDF Nghệ Thuật, Word .DOCX, .EPUB & QR', desc: 'Đóng gói sách hoàn chỉnh có bìa, mục lục, xem trước E-Book và mã QR chia sẻ.', optionalOpenModal: 'exporter' },
+        { mod: '46', name: 'ĐăngLovePDF — Bộ công cụ PDF & Chuyển đổi tệp', desc: 'Gộp, tách, kéo-thả sắp xếp trang PDF, nén nhẹ và chuyển đổi Word/Excel/Ảnh.', optionalOpenModal: 'danglovepdf' },
+        { mod: '46b', name: 'PDF Magic, Đọc chữ từ ảnh (6 ngôn ngữ) & Nén sắc nét', desc: 'Làm đẹp tài liệu tự động, nhận diện chữ in/viết tay tạo PDF tìm chữ được.', optionalOpenModal: 'danglovepdf' },
+        { mod: '46c', name: 'Trình xem, chỉnh sửa & ký tên trực tiếp trên PDF', desc: 'Đặt chữ ký tay, ghi chú và đánh dấu trực quan ngay trên từng trang PDF.', optionalOpenModal: 'danglovepdf' },
+      ],
+    },
+    {
+      id: 'cluster_5_scan_handwrite',
+      index: 5,
+      icon: '📸',
+      title: 'Cụm 5 — ĐăngScammer & ĐăngLườiChépTay',
+      desc: 'Quét giấy tờ tự bắt 4 góc, lọc sáng nét, thẻ ID 2 mặt, quét/tạo mã QR và biến văn bản thành trang viết tay.',
+      tone: 'amber',
+      mods: [
+        { mod: '52', name: 'ĐăngScammer — Quét tài liệu HD, Kéo-thả trang & Mã QR', desc: 'Quét 4 góc, lọc màu sáng nét, thẻ ID 2 mặt, phóng to xem ảnh, quét & tạo mã QR.', optionalOpenModal: 'dangscammer' },
+        { mod: '54', name: 'ĐăngLườiChépTay — Chuyển văn bản thành trang viết tay', desc: 'Nạp tệp/chương Tab 1, dùng font riêng/ảnh mẫu, phóng to xem trước và xuất PDF scan.', optionalOpenModal: 'dangluoicheptay' },
+      ],
+    },
+    {
+      id: 'cluster_6_entertainment',
+      index: 6,
+      icon: '🎵',
+      title: 'Cụm 6 — Giải Trí, Nhạc, YouTube & Không Gian',
+      desc: 'Đồng hồ tập trung Pomodoro, sóng nhạc MP3 lặp A-B, YouTube nền không quảng cáo và bầu trời thời gian thực.',
+      tone: 'violet',
+      mods: [
+        { mod: '20', name: 'Đồng hồ tập trung Pomodoro 2 chiều', desc: 'Chia phiên viết/học 25 phút đồng bộ thanh nổi trên mọi màn hình.', screenKey: 'SCREEN_5_AMBIENCE', targetDomId: 's14-screen-5-ambience' },
+        { mod: '21', name: 'Trình phát nhạc MP3, Sóng nhạc A-B & Âm thanh thư giãn', desc: 'Nghe nhạc từ máy, lặp đoạn học ngoại ngữ và trộn tiếng mưa, sóng não dễ ngủ.', screenKey: 'SCREEN_5_AMBIENCE', targetDomId: 's14-screen-5-ambience' },
+        { mod: '22', name: 'Phông chữ đọc êm mắt & hiệu ứng hạt nền mượt', desc: 'Tùy chỉnh cỡ chữ, khoảng dòng và độ mượt hiệu ứng tự thích ứng theo máy.', screenKey: 'SCREEN_5_AMBIENCE', targetDomId: 'mod22-typography-specimen-preview' },
+        { mod: '32', name: 'Kho hình nền nghệ thuật & ảnh cá nhân', desc: 'Đổi tranh nền, tải ảnh riêng và chỉnh độ mờ kính dễ đọc chữ.', screenKey: 'SCREEN_5_AMBIENCE', targetDomId: 's14-panel-background-box' },
+        { mod: '38', name: 'Bảng điểm danh & chuỗi ngày chăm chỉ', desc: 'Ghi nhận thói quen sáng tác và học tập mỗi ngày tại Tab 5.', screenKey: 'SCREEN_5_AMBIENCE', targetDomId: 's14-screen-5-ambience' },
+        { mod: '39', name: 'Trình phát YouTube gọn sạch & Cửa sổ nổi', desc: 'Xem YouTube không vướng nút che, lặp đoạn và đồng bộ không vọng tiếng.', screenKey: 'SCREEN_5_AMBIENCE', targetDomId: 's14-card-youtube-btn' },
+        { mod: '40', name: 'Video YouTube làm hình nền chuyển động', desc: 'Dùng video phong cảnh làm nền sống động và căn khung hình tùy thích.', screenKey: 'SCREEN_5_AMBIENCE', targetDomId: 's14-card-youtube-btn' },
+        { mod: '43', name: 'Bầu trời thời tiết trực tiếp theo vị trí thật', desc: 'Tái hiện nắng, mây, mưa và ngày đêm khớp thời tiết ngoài trời của bạn.', screenKey: 'SCREEN_5_AMBIENCE', targetDomId: 's14-screen-5-ambience' },
+      ],
+    },
+    {
+      id: 'cluster_7_learn_life',
+      index: 7,
+      icon: '🌍',
+      title: 'Cụm 7 — Học Tập, Ngoại Ngữ, Toán, Thời Tiết, Đầu Tư & Tin Tức',
+      desc: 'Đồng hồ quốc tế, báo thức, thời tiết 24h & 7 ngày, máy tính Casio & đồ thị, Đầu tư dễ hiểu, 30 phút thông thái và Ngoại ngữ.',
+      tone: 'orange',
+      mods: [
+        { mod: '42', name: 'Giờ quốc tế, Báo thức đếm ngược & Thời tiết 24h/7 ngày', desc: 'Xem giờ nhiều múi giờ, đặt báo thức nhạc riêng và biểu đồ thời tiết kèm lời khuyên.', optionalOpenModal: 'weather' },
+        { mod: '45', name: 'Máy tính khoa học Casio & Vẽ đồ thị hàm số', desc: 'Giải biểu thức khoa học, ma trận, công thức đẹp và vẽ đồ thị trực quan.', optionalOpenModal: 'calc' },
+        { mod: '49', name: 'Đầu Tư Hôm Nay — Biểu đồ nến, Danh mục & Giải thích bình dân', desc: 'Theo dõi Vàng/Cổ phiếu/BĐS, quản lý tỷ trọng vốn kèm giải thích dễ hiểu.', optionalOpenModal: 'invest' },
+        { mod: '50', name: '30 Phút Thông Thái & Đọc Tin Nhanh An Toàn', desc: 'Tóm tắt tin tức sạch không quảng cáo, gắn thời gian tương đối và lưu đọc sau.', optionalOpenModal: 'wisdom' },
+        { mod: '51', name: 'Học Ngoại Ngữ Đa Ngôn Ngữ (Anh · Trung · Nhật · Hàn)', desc: 'Luyện thẻ từ vựng, phát âm chuẩn và hiện phiên âm Romaji/Pinyin/Hangul.', optionalOpenModal: 'lang' },
+        { mod: '53', name: 'Dịch Ngôn Ngữ Thông Minh 3 Chế Độ', desc: 'Dịch nhanh miễn phí hoặc dịch sát ngữ cảnh, vai vế và văn phong tự nhiên.', optionalOpenModal: 'translator' },
+      ],
+    },
+    {
+      id: 'cluster_8_nav_community',
+      index: 8,
+      icon: '🧭',
+      title: 'Cụm 8 — Điều Hướng, Hướng Dẫn, Cộng Đồng & Tự Kiểm Thử',
+      desc: 'Điều hướng 6 màn hình gọn nhẹ, video hướng dẫn, danh mục 54 tính năng, góp ý báo lỗi và Bác Sĩ App.',
+      tone: 'pink',
+      mods: [
+        { mod: '28', name: 'Video hướng dẫn tương tác có phụ đề', desc: 'Xem minh họa trực quan từng thao tác từ cơ bản đến nâng cao.', optionalOpenModal: 'tutorial' },
+        { mod: '29', name: 'Điều hướng 6 Tab chuẩn điện thoại & cài ứng dụng', desc: 'Chuyển nhanh 6 không gian làm việc và cài lên màn hình chính như ứng dụng riêng.', screenKey: 'SCREEN_1_WRITE', targetDomId: 'textarea-chapter-content' },
+        { mod: '31', name: 'Bách Khoa & Danh Mục 8 Cụm · 54 Tính Năng', desc: 'Tra cứu nhanh mọi công cụ và nhảy thẳng tới đúng chỗ chỉ với 1 chạm.', screenKey: 'SCREEN_6_SYSTEM', targetDomId: 'tab6-mod31-feature-directory-root' },
+        { mod: '34', name: 'Gửi báo lỗi & góp ý cải tiến', desc: 'Gửi nhanh phản hồi sự cố hoặc đề xuất tính năng mới cho tác giả.', optionalOpenModal: 'bug' },
+        { mod: '35', name: 'Thông tin Tác giả & Kết nối cộng đồng', desc: 'Giới thiệu tác giả, kênh liên hệ và ủng hộ phát triển dự án.', optionalOpenModal: 'credits' },
+        { mod: '44', name: 'Hộp thống kê lượt ghé thăm trực tiếp', desc: 'Theo dõi lượt sử dụng trực quan ngay tại không gian hệ thống.', screenKey: 'SCREEN_6_SYSTEM', targetDomId: 's14-screen-6-system' },
+        { mod: '48', name: 'Bác Sĩ App — Tự kiểm tra sức khỏe toàn diện', desc: 'Quét lỗi giao diện, đa ngôn ngữ, độ mượt và độ bền dữ liệu tự động.', optionalOpenModal: 'autotester' },
+      ],
+    },
   ]);
+
+  const SYSTEM_ARCHITECTURE_MAP = EIGHT_CLUSTERS_54_MODS_DIRECTORY;
 
   const TONE_BADGE_CLASSES = Object.freeze({
     emerald: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
@@ -2181,6 +2314,85 @@
         NS.authorCredits?.openCreditsModal?.();
         return true;
       }
+      if (optionalOpenModal === 'danglovepdf') {
+        NS.dangLovePdf?.openStudio?.();
+        return true;
+      }
+      if (optionalOpenModal === 'dangscammer') {
+        (globalScope.NoirDangScammer || NS.dangScammer)?.openStudio?.();
+        return true;
+      }
+      if (optionalOpenModal === 'dangluoicheptay') {
+        (globalScope.NoirDangLuoiChepTay || NS.dangLuoiChepTay)?.openStudio?.();
+        return true;
+      }
+      if (optionalOpenModal === 'weather') {
+        NS.worldClockStudio?.openModal?.();
+        return true;
+      }
+      if (optionalOpenModal === 'calc') {
+        if (typeof NS.fx570GraphCalc?.openCalculatorModal === 'function') {
+          NS.fx570GraphCalc.openCalculatorModal(false);
+        } else {
+          (NS.scientificCalc || NS.fx570Calc)?.openModal?.();
+        }
+        return true;
+      }
+      if (optionalOpenModal === 'invest') {
+        if (typeof (NS.marketAdvisor || NS.mod49)?.openModal === 'function') {
+          (NS.marketAdvisor || NS.mod49).openModal();
+        } else if (typeof (globalScope.NoirInvestToday || NS.investToday)?.openModal === 'function') {
+          (globalScope.NoirInvestToday || NS.investToday).openModal();
+        } else {
+          NS.worldClockStudio?.openModal?.('market');
+        }
+        return true;
+      }
+      if (optionalOpenModal === 'wisdom') {
+        if (typeof (NS.twentyMinWisdom || NS.mod50)?.openModal === 'function') {
+          (NS.twentyMinWisdom || NS.mod50).openModal();
+        } else if (typeof (globalScope.NoirTwentyMinWisdom || globalScope.NoirWisdom20 || NS.wisdom20)?.openModal === 'function') {
+          (globalScope.NoirTwentyMinWisdom || globalScope.NoirWisdom20 || NS.wisdom20).openModal();
+        } else {
+          NS.worldClockStudio?.openModal?.('wisdom');
+        }
+        return true;
+      }
+      if (optionalOpenModal === 'lang') {
+        if (typeof (NS.langLearningStudio || NS.mod51)?.open === 'function') {
+          (NS.langLearningStudio || NS.mod51).open();
+        } else {
+          (globalScope.NoirLangLearning || NS.langLearning)?.open?.();
+        }
+        return true;
+      }
+      if (optionalOpenModal === 'translator') {
+        (globalScope.NoirSmartTranslator || NS.smartTranslator)?.open?.('instant');
+        return true;
+      }
+      if (optionalOpenModal === 'diagram') {
+        (globalScope.NoirOssDiagramCompiler || NS.ossDiagramCompiler)?.openStudio?.({ tab: 'mermaid' });
+        return true;
+      }
+      if (optionalOpenModal === 'perf') {
+        NS.navigator?.navigateToScreen?.('SCREEN_6_SYSTEM');
+        setTimeout(() => {
+          const b = document.getElementById('tab6-perf-ram-body');
+          if (b && b.classList.contains('hidden')) document.getElementById('btn-toggle-tab6-perf-ram')?.click();
+          document.getElementById('tab6-acc-perf-ram-manager')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+        }, 120);
+        return true;
+      }
+      if (optionalOpenModal === 'autotester') {
+        if (typeof NS.autoTesterLoader?.open === 'function') {
+          NS.autoTesterLoader.open();
+        } else if (typeof globalScope.NoirAutoTester?.open === 'function') {
+          globalScope.NoirAutoTester.open();
+        } else {
+          document.getElementById('btn-mod48-open-autotester')?.click();
+        }
+        return true;
+      }
 
       // 2. Chuyển Tab nếu tính năng nằm ở Tab cụ thể
       if (screenKey && NS.navigator && typeof NS.navigator.navigateToScreen === 'function') {
@@ -2272,7 +2484,7 @@
         },
         {
           id: 'SYSTEM_MAP',
-          label: '🏗️ Kiến Trúc 48 Module & Trạng Thái',
+          label: '🗺️ 8 Cụm · 54 Tính Năng (Mở 1 Chạm)',
         },
       ];
 
@@ -2361,7 +2573,7 @@
                       </button>
 
                       <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" data-mod31-goto="${item.id}" class="mod31-goto-feature-btn px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[11px] shadow transition flex items-center gap-1">
+                        <button type="button" data-mod31-goto="${item.id}" class="mod31-goto-feature-btn px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] shadow transition flex items-center gap-1">
                           <span>🎯</span>
                           <span>${escapeHtmlText(item.actionLabel || 'Đi tới & Làm nổi bật')}</span>
                         </button>
@@ -2507,21 +2719,60 @@
     }
 
     buildSystemMapSectionHtml() {
-      const blocksHtml = SYSTEM_ARCHITECTURE_MAP.map(
-        (grp) => `
-          <div class="p-3 rounded-xl border border-zinc-800 bg-zinc-950/75 space-y-1">
-            <div class="text-xs font-extrabold text-indigo-300">${escapeHtmlText(grp.group)}</div>
-            <p class="text-[11px] text-zinc-300 leading-relaxed font-monoCode">${escapeHtmlText(
-              grp.modules
-            )}</p>
-          </div>
-        `
-      ).join('');
+      const q = stripVietnameseToneMarks(this.clusterMapQuery || '');
+      const totalMods = EIGHT_CLUSTERS_54_MODS_DIRECTORY.reduce((acc, c) => acc + c.mods.length, 0);
+      const clustersHtml = EIGHT_CLUSTERS_54_MODS_DIRECTORY.map((cluster, idx) => {
+        const clsTone = TONE_BADGE_CLASSES[cluster.tone] || TONE_BADGE_CLASSES.emerald;
+        const matchedMods = q
+          ? cluster.mods.filter((m) =>
+              stripVietnameseToneMarks(`${m.mod} ${m.name} ${m.desc} ${cluster.title}`).includes(q)
+            )
+          : cluster.mods;
+        if (q && matchedMods.length === 0) return '';
+        const isOpen = Boolean(q) || idx < 2;
+        return `
+          <details data-mod31-cluster="${cluster.id}" ${isOpen ? 'open' : ''} class="rounded-2xl border border-zinc-800 bg-zinc-950/80 overflow-hidden">
+            <summary class="cursor-pointer select-none px-3.5 py-2.5 bg-zinc-900/80 hover:bg-zinc-900 flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${clsTone}">${cluster.icon} <span>Cụm</span> ${cluster.index}/8</span>
+                  <span class="text-xs sm:text-sm font-bold text-zinc-100">${escapeHtmlText(cluster.title)}</span>
+                </div>
+                <p class="text-[11px] text-zinc-400 mt-0.5">${escapeHtmlText(cluster.desc)}</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-lg bg-zinc-950 border border-zinc-700 text-[10.5px] font-bold text-emerald-300 shrink-0">${matchedMods.length} <span>tính năng</span></span>
+            </summary>
+            <div class="p-3 grid grid-cols-1 md:grid-cols-2 gap-2 border-t border-zinc-800/80">
+              ${matchedMods
+                .map(
+                  (m) => `
+                <div data-mod31-mod-card="${escapeHtmlText(m.mod)}" class="p-2.5 rounded-xl border border-zinc-800/90 bg-zinc-900/60 hover:border-emerald-500/45 flex items-start justify-between gap-2 transition">
+                  <div class="min-w-0 flex-1 space-y-0.5">
+                    <div class="text-xs font-bold text-zinc-100 leading-snug">${escapeHtmlText(m.name)}</div>
+                    <p class="text-[11px] text-zinc-400 leading-relaxed">${escapeHtmlText(m.desc)}</p>
+                  </div>
+                  <button type="button" data-mod31-mod-jump="${escapeHtmlText(cluster.id)}::${escapeHtmlText(m.mod)}" class="mod31-mod-jump-btn px-2.5 py-1.5 min-h-[34px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shrink-0 cursor-pointer transition">🎯 Mở ngay</button>
+                </div>
+              `
+                )
+                .join('')}
+            </div>
+          </details>
+        `;
+      }).join('');
 
       return `
-        <div class="space-y-3">
-          ${this.buildLiveDiagnosticsStripHtml()}
-          <div class="space-y-2">${blocksHtml}</div>
+        <div id="mod31-8clusters-54mods-root" class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl border border-emerald-500/35 bg-emerald-950/20">
+            <div>
+              <div class="text-xs sm:text-sm font-bold text-emerald-200"><span>🗺️ Danh Mục Trọn Bộ 8 Cụm</span> · ${totalMods} <span>tính năng</span></div>
+              <div class="text-[11px] text-zinc-300">Bấm nút <strong>🎯 Mở ngay</strong> ở bất kỳ tính năng nào để nhảy thẳng tới đúng chỗ chỉ với 1 chạm.</div>
+            </div>
+            <input id="mod31-cluster-search-input" type="text" value="${escapeHtmlText(this.clusterMapQuery || '')}" placeholder="🔍 Tìm nhanh trong 8 cụm tính năng..." class="w-full sm:w-64 px-3 py-1.5 min-h-[36px] rounded-xl border border-zinc-700 bg-zinc-950 text-xs text-zinc-100 focus:outline-none focus:border-emerald-400" />
+          </div>
+          <div class="space-y-2.5 max-h-[580px] overflow-y-auto pr-1">
+            ${clustersHtml || '<div class="p-6 text-center text-xs text-zinc-400">Không tìm thấy tính năng phù hợp với từ khóa vừa nhập.</div>'}
+          </div>
         </div>
       `;
     }
@@ -2719,10 +2970,42 @@
           });
         });
       });
+
+      const clusterSearchEl = document.getElementById('mod31-cluster-search-input');
+      if (clusterSearchEl) {
+        clusterSearchEl.addEventListener('input', () => {
+          const caret = clusterSearchEl.selectionStart || 0;
+          this.clusterMapQuery = clusterSearchEl.value || '';
+          this.renderRoot();
+          const reCluster = document.getElementById('mod31-cluster-search-input');
+          if (reCluster) {
+            reCluster.focus();
+            try { reCluster.setSelectionRange(caret, caret); } catch (_e) {}
+          }
+        });
+      }
+
+      rootEl.querySelectorAll('.mod31-mod-jump-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const raw = btn.getAttribute('data-mod31-mod-jump') || '';
+          const [cid, modKey] = raw.split('::');
+          const cl = EIGHT_CLUSTERS_54_MODS_DIRECTORY.find((c) => c.id === cid);
+          const item = cl?.mods?.find((m) => m.mod === modKey);
+          if (!item) return;
+          this.navigateAndSpotlightFeature({
+            screenKey: item.screenKey || null,
+            targetDomId: item.targetDomId || '',
+            optionalOpenModal: item.optionalOpenModal || '',
+            featureTitle: item.name,
+          });
+        });
+      });
     }
   }
 
   const featureDirectoryEngine = new FeatureDirectoryInspectorEngine();
+  featureDirectoryEngine.EIGHT_CLUSTERS_54_MODS = EIGHT_CLUSTERS_54_MODS_DIRECTORY;
+  NS.EIGHT_CLUSTERS_54_MODS = EIGHT_CLUSTERS_54_MODS_DIRECTORY;
   NS.FEATURE_ENCYCLOPEDIA_V39 = FULL_FEATURE_ENCYCLOPEDIA_CATALOG;
   NS.WORKFLOW_PLAYBOOKS_V39 = WORKFLOW_PLAYBOOKS_CATALOG;
   NS.FeatureDirectoryInspectorEngine = FeatureDirectoryInspectorEngine;

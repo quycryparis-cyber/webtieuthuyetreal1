@@ -2264,11 +2264,11 @@
               <span class="text-[10px] font-bold text-zinc-400">Hỗ trợ Offline 100%</span>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
               <button
                 type="button"
                 id="btn-mod37-export-zip"
-                class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-lg flex items-center justify-center gap-1.5 transition"
+                class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg flex items-center justify-center gap-1.5 transition"
               >
                 <span>📦 Tải Thư Mục Về Máy (.ZIP)</span>
               </button>
@@ -2287,6 +2287,15 @@
                 class="px-3.5 py-2.5 rounded-xl border border-sky-500/45 bg-sky-950/40 hover:bg-sky-900/50 text-sky-200 font-bold text-xs flex items-center justify-center gap-1.5 transition"
               >
                 <span>📥 Khôi Phục Từ .ZIP / .JSON</span>
+              </button>
+
+              <button
+                type="button"
+                id="btn-mod37-qr-share"
+                data-at-id="mod37-btn-qr-share"
+                class="px-3.5 py-2.5 min-h-[38px] rounded-xl border border-teal-500/45 bg-teal-950/40 hover:bg-teal-900/50 text-teal-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition"
+              >
+                <span>📱 Tạo Mã QR Chia Sẻ Nhanh</span>
               </button>
               <input id="mod37-input-import-file" type="file" accept=".zip,.json" class="hidden" />
             </div>
@@ -2546,6 +2555,16 @@
       const importFileEl = document.getElementById('mod37-input-import-file');
       document.getElementById('btn-mod37-import-trigger')?.addEventListener('click', () => {
         importFileEl?.click();
+      });
+      document.getElementById('btn-mod37-qr-share')?.addEventListener('click', () => {
+        const folderName = document.getElementById('mod37-input-folder-name')?.value?.trim() || 'Thu_Muc_Truyen';
+        const gdriveLink = document.getElementById('mod37-gdrive-link-input')?.value?.trim() || '';
+        const text = gdriveLink || `${folderName}\n${window.location?.href || ''}`.trim();
+        window.NoirStudio?.ossEnhancements?.openQrShareModal?.({
+          title: '📱 Tạo Mã QR Chia Sẻ Dự Án / Ghi Chú',
+          text,
+          filePrefix: folderName,
+        });
       });
       importFileEl?.addEventListener('change', async (e) => {
         const file = e?.target?.files?.[0];

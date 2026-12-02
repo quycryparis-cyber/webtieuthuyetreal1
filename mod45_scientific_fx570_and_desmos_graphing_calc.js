@@ -4455,9 +4455,9 @@
       return `
         <div class="desmos-shell ${this.graph.darkMode ? 'dark-graph' : ''}" data-desmos-shell>
           <div class="desmos-topbar">
-            <div class="flex items-center gap-2 font-extrabold text-xs sm:text-sm">
-              <span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] tracking-wider">DESMOS LOCAL</span>
-              <span>📈 Tạo Hàm Đồ Thị Tương Tác (100% Cục Bộ)</span>
+            <div class="flex items-center gap-2 font-bold text-xs sm:text-sm">
+              <span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] tracking-wider">ĐỒ THỊ</span>
+              <span>📈 Vẽ Đồ Thị Hàm Số Tương Tác (Dùng Offline)</span>
             </div>
             <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
               <button type="button" data-desmos-undo class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-bold" title="Hoàn tác">↩</button>
@@ -4672,22 +4672,22 @@
           <!-- Thanh công cụ phía trên: Nút "Tạo hàm đồ thị" ngay bên cạnh máy tính fx-570VN PLUS -->
           <div class="p-3 rounded-2xl border border-sky-500/40 bg-gradient-to-r from-slate-900/90 via-indigo-950/60 to-emerald-950/50 flex flex-wrap items-center justify-between gap-2.5">
             <div class="space-y-0.5 min-w-0">
-              <div class="font-extrabold text-sm text-sky-300 flex items-center gap-2 flex-wrap">
-                <span>🧮 Casio fx-570VN PLUS &amp; Đồ Thị Hàm Số (Desmos Local)</span>
-                <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px]">⚡ 100% Chạy Cục Bộ Trên Máy</span>
+              <div class="font-bold text-sm text-sky-300 flex items-center gap-2 flex-wrap">
+                <span>🧮 Casio fx-570VN PLUS &amp; Vẽ Đồ Thị Hàm Số</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px]">⚡ Dùng được khi không có mạng</span>
               </div>
               <div class="text-[11px] text-zinc-300">
-                Đầy đủ chế độ thi cử (COMP, CMPLX, STAT, BASE-N, EQN bậc 2/3 &amp; hệ 2–3 ẩn, INEQ, MATRIX, TABLE, VECTOR, SOLVE, ∫dx, d/dx, S⇔D) + vẽ đồ thị 60FPS không cần mạng.
+                Đầy đủ phím thi cử (Tính thường, Số phức, Thống kê, Giải phương trình/hệ, Bất phương trình, Ma trận, Bảng giá trị, Vectơ, Tích phân, Đạo hàm) + vẽ đồ thị mượt mà ngay trên máy.
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
-              <button type="button" id="btn-mod45-toggle-desmos" data-btn-toggle-desmos aria-expanded="${this.desmosOpen ? 'true' : 'false'}" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-xs shadow-lg transition inline-flex items-center gap-1.5">
+              <button type="button" id="btn-mod45-toggle-desmos" data-btn-toggle-desmos aria-expanded="${this.desmosOpen ? 'true' : 'false'}" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-lg transition inline-flex items-center gap-1.5">
                 <span>📈 Tạo hàm đồ thị</span>
               </button>
-              <button type="button" data-btn-send-to-desmos class="px-3 py-2 rounded-xl border border-sky-400/60 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 font-bold text-xs transition" title="Gửi biểu thức đang gõ trên màn hình fx-570 sang vẽ đồ thị Desmos ngay">
+              <button type="button" data-btn-send-to-desmos class="px-3 py-2 min-h-[40px] rounded-xl border border-sky-400/60 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 font-bold text-xs transition" title="Gửi biểu thức đang gõ trên màn hình fx-570 sang vẽ đồ thị ngay">
                 <span>🚀 Vẽ từ fx-570</span>
               </button>
-              <button type="button" data-btn-quick-mode-menu class="px-3 py-2 rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 font-bold text-xs transition">
+              <button type="button" data-btn-quick-mode-menu class="px-3 py-2 min-h-[40px] rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 font-bold text-xs transition">
                 <span>⚙️ Chọn MODE (1–9)</span>
               </button>
             </div>
@@ -4830,16 +4830,11 @@
       const hasMathOss = Boolean(NS.ossCluster6?.isMathOssInstalled?.());
       modal.innerHTML = `
         <div class="my-auto w-full max-w-6xl rounded-2xl border-2 border-sky-400/70 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[94dvh]">
-          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-slate-900 via-indigo-950 to-emerald-950 flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <h3 class="font-bold text-xs sm:text-sm text-sky-200 uppercase">
-              🧮 Máy tính đồ thị (Casio fx-570VN PLUS &amp; Desmos Local)
+          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-slate-900 via-indigo-950 to-emerald-950 flex items-center justify-between gap-2 shrink-0">
+            <h3 class="font-bold text-xs sm:text-sm text-sky-200 uppercase truncate">
+              🧮 Máy Tính Khoa Học &amp; Vẽ Đồ Thị (Casio fx-570)
             </h3>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" id="btn-mod45-mathjs-oss" class="px-2.5 py-1.5 min-h-[34px] rounded-lg border text-[11px] font-bold cursor-pointer ${hasMathOss ? 'bg-emerald-900/60 border-emerald-400/50 text-emerald-200' : 'bg-indigo-600 hover:bg-indigo-500 border-indigo-400/60 text-white'}">
-                ${hasMathOss ? '🟢 MathJS + KaTeX Offline' : '🧩 Nâng cấp MathJS (OSS)'}
-              </button>
-              <button type="button" id="btn-close-mod45-modal" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition cursor-pointer">✕ Đóng</button>
-            </div>
+            <button type="button" id="btn-close-mod45-modal" data-at-expect="closes:#${MOD45_MODAL_ID}" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition cursor-pointer shrink-0">✕ Đóng</button>
           </div>
           <div id="mod45-modal-mount-body" class="p-3 sm:p-4 overflow-y-auto flex-1"></div>
         </div>
@@ -4854,17 +4849,6 @@
 
       const close = () => this.closeCalculatorModal();
       modal.querySelector('#btn-close-mod45-modal')?.addEventListener('click', close);
-      modal.querySelector('#btn-mod45-mathjs-oss')?.addEventListener('click', async () => {
-        if (NS.ossCluster6?.isMathOssInstalled?.()) {
-          await NS.ossCluster6.ensureMathOssLoaded();
-          NS.ossHub?.showCornerIntegrationPopup?.('mathjs');
-        } else {
-          await NS.ossCluster6?.promptMathOssUpgrade?.(() => {
-            const b = modal.querySelector('#btn-mod45-mathjs-oss');
-            if (b) b.textContent = '🟢 MathJS + KaTeX Offline';
-          });
-        }
-      });
       modal.addEventListener('click', (ev) => {
         if (ev.target === modal) close();
       });

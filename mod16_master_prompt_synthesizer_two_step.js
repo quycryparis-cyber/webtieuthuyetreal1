@@ -3714,12 +3714,12 @@
         'fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto';
 
       modal.innerHTML = `
-        <div class="my-auto w-full max-w-lg rounded-2xl border-2 border-amber-400/75 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden text-xs">
-          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-amber-950/75 to-rose-950/50 flex items-center justify-between gap-2">
-            <div class="font-extrabold text-sm text-amber-300">⚠️ Phát Hiện Nội Dung Chương Truyện Vừa Thay Đổi</div>
-            <button type="button" id="btn-close-v105-m1-warn" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-rose-600 text-white font-bold">✕</button>
+        <div class="my-auto w-full max-w-lg max-h-[92dvh] rounded-2xl border-2 border-amber-400/75 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden text-xs">
+          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-amber-950/75 to-rose-950/50 flex items-center justify-between gap-2 shrink-0">
+            <div class="font-bold text-sm text-amber-300">⚠️ Phát Hiện Nội Dung Chương Truyện Vừa Thay Đổi</div>
+            <button type="button" id="btn-close-v105-m1-warn" class="px-2.5 py-1 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-rose-600 text-white font-bold shrink-0">✕</button>
           </div>
-          <div class="p-4 space-y-3.5">
+          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3.5" style="-webkit-overflow-scrolling:touch;">
             <p class="text-[12.5px] leading-relaxed text-zinc-100">
               Mình thấy chương truyện bạn viết đã thay đổi nội dung, điều này có thể dẫn tới story bible hoặc mạch truyện đổi, bạn có muốn cập nhật
               <button type="button" id="btn-v105-warn-jump-mode2" class="inline underline decoration-2 underline-offset-4 font-extrabold text-cyan-300 hover:text-white cursor-pointer bg-transparent border-0 px-0.5">Tham mưu cốt truyện</button>
@@ -3804,12 +3804,12 @@
         'fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto';
 
       modal.innerHTML = `
-        <div class="my-auto w-full max-w-md rounded-2xl border-2 border-amber-400/75 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden text-xs">
-          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-amber-950/75 to-zinc-950 flex items-center justify-between gap-2">
-            <div class="font-extrabold text-sm text-amber-300">⚠️ Story Bible Chưa Được Cập Nhật</div>
-            <button type="button" id="btn-close-v105-m2-warn" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-rose-600 text-white font-bold">✕</button>
+        <div class="my-auto w-full max-w-md max-h-[92dvh] rounded-2xl border-2 border-amber-400/75 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden text-xs">
+          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-amber-950/75 to-zinc-950 flex items-center justify-between gap-2 shrink-0">
+            <div class="font-bold text-sm text-amber-300">⚠️ Story Bible Chưa Được Cập Nhật</div>
+            <button type="button" id="btn-close-v105-m2-warn" class="px-2.5 py-1 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-rose-600 text-white font-bold shrink-0">✕</button>
           </div>
-          <div class="p-4 space-y-3.5">
+          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3.5" style="-webkit-overflow-scrolling:touch;">
             <p class="text-[12.5px] leading-relaxed text-zinc-100">
               Bạn chưa cập nhật <strong class="text-amber-300">story bible</strong>, bạn nên cập nhật nó, bạn có muốn cập nhật ngay bây giờ không?
             </p>
@@ -4732,12 +4732,12 @@
       modal.style.zIndex = '2147483100';
       modal.className = 'fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto';
       modal.innerHTML = `
-        <div class="my-auto w-full max-w-md rounded-2xl border-2 border-amber-400/80 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden text-xs">
-          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-amber-950/80 to-violet-950/60 flex items-center justify-between gap-2">
-            <div class="font-extrabold text-sm text-amber-300">🖼️ Bạn Đang Có Nhiều Ảnh (${count} ảnh)</div>
-            <button type="button" id="btn-close-v106-img-pdf" class="px-2 py-0.5 rounded-lg bg-zinc-800 hover:bg-rose-600 text-white font-bold">✕</button>
+        <div class="my-auto w-full max-w-md max-h-[92dvh] rounded-2xl border-2 border-amber-400/80 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden text-xs">
+          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-amber-950/80 to-violet-950/60 flex items-center justify-between gap-2 shrink-0">
+            <div class="font-bold text-sm text-amber-300">🖼️ Bạn Đang Có Nhiều Ảnh (${count} ảnh)</div>
+            <button type="button" id="btn-close-v106-img-pdf" class="px-2.5 py-1 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-rose-600 text-white font-bold shrink-0">✕</button>
           </div>
-          <div class="p-4 space-y-3.5">
+          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3.5" style="-webkit-overflow-scrolling:touch;">
             <p class="text-[12.5px] leading-relaxed text-zinc-100">
               Bạn đang có nhiều ảnh (<strong class="text-amber-300">${count} ảnh</strong> — vượt giới hạn <strong>10 ảnh/câu lệnh</strong> của Gemini). Bạn muốn mình <strong class="text-emerald-300">gộp &amp; convert mớ ảnh này thẳng qua 1 file PDF</strong> tải về máy để bạn gửi cho Gemini quét không?
             </p>

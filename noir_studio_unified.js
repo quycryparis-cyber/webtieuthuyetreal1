@@ -3967,7 +3967,7 @@
             </filter>
           </defs>
           <rect width="${width}" height="${height}" rx="16" fill="#09090b" />
-          <text x="26" y="34" fill="#10b981" font-size="14" font-family="Inter, sans-serif" font-weight="800">${this.utils.escapeHtml(
+          <text x="26" y="34" fill="#10b981" font-size="14" font-family="Inter, sans-serif" font-weight="700">${this.utils.escapeHtml(
             svgHeaderTitle
           )}</text>
           ${edgesSvg}

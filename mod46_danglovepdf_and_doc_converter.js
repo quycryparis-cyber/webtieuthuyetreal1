@@ -252,7 +252,7 @@
   }
 
   const WORD_FONT_OPTIONS = [
-    { label: 'Segoe UI / Hiện đại (Không chân)', value: '"Be Vietnam Pro", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", system-ui, sans-serif' },
+    { label: 'Be Vietnam Pro / Hiện đại (Không chân)', value: '"Be Vietnam Pro", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", system-ui, sans-serif' },
     { label: 'Times New Roman (Hành chính / Sách)', value: '"Times New Roman", Georgia, serif' },
     { label: 'Arial / Helvetica (Rõ nét)', value: 'Arial, Helvetica, sans-serif' },
     { label: 'Georgia (Văn học / Cổ điển)', value: 'Georgia, "Times New Roman", serif' },
@@ -637,26 +637,27 @@
       document.getElementById('modal-mod46-pdf-chooser')?.remove();
       const modal = document.createElement('div');
       modal.id = 'modal-mod46-pdf-chooser';
-      modal.className = 'fixed inset-0 z-[2147483580] bg-zinc-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5';
+      modal.className = 'fixed inset-0 z-[2147483580] bg-zinc-950/85 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-5 overflow-hidden';
+      modal.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
       modal.setAttribute('data-at-id', 'mod46-pdf-chooser-modal');
       modal.innerHTML = `
-        <div class="w-full max-w-5xl rounded-3xl border border-amber-400/50 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden">
-          <div class="px-5 py-4 border-b border-zinc-800 bg-gradient-to-r from-amber-950/60 via-zinc-900 to-emerald-950/60 flex items-center justify-between gap-3">
-            <div>
-              <h2 class="text-base font-bold text-amber-200">📕 Xuất Truyện PDF, ĐăngLovePDF, ĐăngScammer &amp; ĐăngLườiChépTay</h2>
-              <p class="text-xs text-zinc-300 mt-0.5">Chọn nhanh công cụ bạn muốn dùng ngay bên dưới:</p>
+        <div class="w-full max-w-5xl max-h-[92dvh] rounded-3xl border border-amber-400/50 bg-zinc-900 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
+          <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-zinc-800 bg-gradient-to-r from-amber-950/60 via-zinc-900 to-emerald-950/60 flex items-center justify-between gap-2.5 shrink-0">
+            <div class="min-w-0">
+              <h2 class="text-sm sm:text-base font-bold text-amber-200 leading-snug">📕 Xuất Truyện PDF, ĐăngLovePDF, ĐăngScammer &amp; ĐăngLườiChépTay</h2>
+              <p class="text-[11.5px] sm:text-xs text-zinc-300 mt-0.5">Chọn nhanh công cụ bạn muốn dùng ngay bên dưới:</p>
             </div>
-            <button type="button" id="btn-mod46-chooser-close" data-at-id="mod46-chooser-close" data-at-expect="closes:#modal-mod46-pdf-chooser" aria-label="Đóng hộp thoại chọn công cụ" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-bold transition cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
+            <button type="button" id="btn-mod46-chooser-close" data-at-id="mod46-chooser-close" data-at-expect="closes:#modal-mod46-pdf-chooser" aria-label="Đóng hộp thoại chọn công cụ" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
           </div>
-          <div class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <button type="button" id="btn-mod46-choice-export-novel" data-at-id="mod46-choice-export-novel" class="group text-left p-4 rounded-2xl border-2 border-amber-500/50 hover:border-amber-300 bg-gradient-to-br from-amber-950/50 to-zinc-900 hover:from-amber-900/50 transition space-y-2 cursor-pointer shadow-lg flex flex-col">
+          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 pb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 content-start" style="-webkit-overflow-scrolling:touch;">
+            <button type="button" id="btn-mod46-choice-export-novel" data-at-id="mod46-choice-export-novel" class="group text-left p-4 rounded-2xl border-2 border-amber-500/50 hover:border-amber-300 bg-gradient-to-br from-amber-950/50 to-zinc-900 hover:from-amber-900/50 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
               <div class="text-3xl">📖</div>
               <div class="text-sm font-bold text-amber-200 group-hover:text-white">Xuất truyện đã viết qua PDF</div>
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Mở cửa sổ xuất truyện PDF &amp; Bản in (tùy chỉnh font sách in, bìa sách, mục lục, .DOCX / .TXT).</p>
             </button>
-            <button type="button" id="btn-mod46-choice-danglovepdf" data-at-id="mod46-choice-danglovepdf" class="group text-left p-4 rounded-2xl border-2 border-rose-500/60 hover:border-rose-300 bg-gradient-to-br from-rose-950/60 to-zinc-900 hover:from-rose-900/50 transition space-y-2 cursor-pointer shadow-lg flex flex-col">
+            <button type="button" id="btn-mod46-choice-danglovepdf" data-at-id="mod46-choice-danglovepdf" class="group text-left p-4 rounded-2xl border-2 border-rose-500/60 hover:border-rose-300 bg-gradient-to-br from-rose-950/60 to-zinc-900 hover:from-rose-900/50 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
               <div class="flex items-center justify-between gap-2">
                 <img src="assets/app-icon-192.png" alt="Logo ĐăngLovePDF" class="w-11 h-11 rounded-xl object-cover border-2 border-rose-300/80 shadow-md" />
                 <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold">49 Công Cụ · Trên Máy</span>
@@ -664,7 +665,7 @@
               <div class="text-sm font-bold text-rose-200 group-hover:text-white">ĐăngLovePDF ( ͡° ͜ʖ ͡°)</div>
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Đủ mọi tính năng Premium: Gộp, tách, nén, dàn trang sách, OCR 2 lớp, che đen vĩnh viễn, so sánh PDF &amp; đổi mọi định dạng!</p>
             </button>
-            <button type="button" id="btn-mod46-choice-dangscammer" data-at-id="mod46-choice-dangscammer" class="group text-left p-4 rounded-2xl border-2 border-emerald-500/65 hover:border-emerald-300 bg-gradient-to-br from-emerald-950/65 via-zinc-900 to-teal-950/60 hover:from-emerald-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col">
+            <button type="button" id="btn-mod46-choice-dangscammer" data-at-id="mod46-choice-dangscammer" class="group text-left p-4 rounded-2xl border-2 border-emerald-500/65 hover:border-emerald-300 bg-gradient-to-br from-emerald-950/65 via-zinc-900 to-teal-950/60 hover:from-emerald-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
               <div class="flex items-center justify-between gap-2">
                 <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 border-2 border-emerald-300/80 shadow-md flex items-center justify-center text-2xl shrink-0">📸</span>
                 <span class="px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-bold shadow">📱 Hiệu quả nhất ở điện thoại</span>
@@ -672,7 +673,7 @@
               <div class="text-sm font-bold text-emerald-200 group-hover:text-white">ĐăngScammer - Camscanner siêu vip pro</div>
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Quét tài liệu 4 góc, Thẻ ID 2 mặt, Ảnh thẻ 3×4, Xóa dấu, Xóa thông minh, CountCam, Dịch ảnh, Quét QR, Ảnh dài &amp; Kho Tập Tin!</p>
             </button>
-            <button type="button" id="btn-mod46-choice-dangluoicheptay" data-at-id="mod46-choice-dangluoicheptay" class="group text-left p-4 rounded-2xl border-2 border-indigo-400/65 hover:border-indigo-300 bg-gradient-to-br from-indigo-950/65 via-zinc-900 to-amber-950/55 hover:from-indigo-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col">
+            <button type="button" id="btn-mod46-choice-dangluoicheptay" data-at-id="mod46-choice-dangluoicheptay" class="group text-left p-4 rounded-2xl border-2 border-indigo-400/65 hover:border-indigo-300 bg-gradient-to-br from-indigo-950/65 via-zinc-900 to-amber-950/55 hover:from-indigo-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
               <div class="flex items-center justify-between gap-2">
                 <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-rose-600 border-2 border-amber-300/80 shadow-md flex items-center justify-center text-2xl shrink-0">✍️</span>
                 <span class="px-2 py-0.5 rounded-full bg-indigo-500/25 border border-indigo-300/60 text-indigo-200 text-[10px] font-bold">Font Riêng &amp; Scan Thật</span>
@@ -726,21 +727,22 @@
       document.getElementById('modal-gate-3tools-chooser')?.remove();
       const modal = document.createElement('div');
       modal.id = 'modal-gate-3tools-chooser';
-      modal.className = 'fixed inset-0 z-[2147483585] bg-zinc-950/88 backdrop-blur-md flex items-center justify-center p-3 sm:p-5';
+      modal.className = 'fixed inset-0 z-[2147483585] bg-zinc-950/88 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-5 overflow-hidden';
+      modal.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
       modal.setAttribute('data-at-id', 'gate-3tools-chooser-modal');
       modal.innerHTML = `
-        <div class="w-full max-w-4xl rounded-3xl border border-amber-400/55 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden">
-          <div class="px-5 py-4 border-b border-zinc-800 bg-gradient-to-r from-rose-950/65 via-zinc-900 to-emerald-950/65 flex items-center justify-between gap-3">
-            <div>
-              <h2 class="text-base font-bold text-amber-200">🚀 Chọn Công Cụ Mở Nhanh (100% Nội Bộ Trên Máy)</h2>
-              <p class="text-xs text-zinc-300 mt-0.5">Chọn 1 trong 3 bộ công cụ bên dưới để vào thẳng không cần API Key:</p>
+        <div class="w-full max-w-4xl max-h-[92dvh] rounded-3xl border border-amber-400/55 bg-zinc-900 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
+          <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-zinc-800 bg-gradient-to-r from-rose-950/65 via-zinc-900 to-emerald-950/65 flex items-center justify-between gap-2.5 shrink-0">
+            <div class="min-w-0">
+              <h2 class="text-sm sm:text-base font-bold text-amber-200 leading-snug">🚀 Chọn Công Cụ Mở Nhanh (100% Nội Bộ Trên Máy)</h2>
+              <p class="text-[11.5px] sm:text-xs text-zinc-300 mt-0.5">Chọn 1 trong 3 bộ công cụ bên dưới để vào thẳng không cần API Key:</p>
             </div>
-            <button type="button" id="btn-gate-3choice-close" data-at-id="gate-3choice-close" data-at-expect="closes:#modal-gate-3tools-chooser" aria-label="Đóng bảng chọn 3 công cụ" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-bold transition cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
+            <button type="button" id="btn-gate-3choice-close" data-at-id="gate-3choice-close" data-at-expect="closes:#modal-gate-3tools-chooser" aria-label="Đóng bảng chọn 3 công cụ" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
           </div>
-          <div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-3">
-            <button type="button" id="btn-gate-3choice-danglovepdf" data-at-id="gate-3choice-danglovepdf" class="group text-left p-4 rounded-2xl border-2 border-rose-500/60 hover:border-rose-300 bg-gradient-to-br from-rose-950/60 to-zinc-900 hover:from-rose-900/50 transition space-y-2 cursor-pointer shadow-lg flex flex-col">
+          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 pb-6 grid grid-cols-1 md:grid-cols-3 gap-3 content-start" style="-webkit-overflow-scrolling:touch;">
+            <button type="button" id="btn-gate-3choice-danglovepdf" data-at-id="gate-3choice-danglovepdf" class="group text-left p-4 rounded-2xl border-2 border-rose-500/60 hover:border-rose-300 bg-gradient-to-br from-rose-950/60 to-zinc-900 hover:from-rose-900/50 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
               <div class="flex items-center justify-between gap-2">
                 <img src="assets/app-icon-192.png" alt="Logo ĐăngLovePDF" class="w-11 h-11 rounded-xl object-cover border-2 border-rose-300/80 shadow-md" />
                 <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold">49 Công Cụ</span>
@@ -748,7 +750,7 @@
               <div class="text-sm font-bold text-rose-200 group-hover:text-white">ĐăngLovePDF ( ͡° ͜ʖ ͡°)</div>
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Xử lý PDF, Word, Excel, Ảnh, OCR 2 lớp, gộp/tách/nén &amp; phối màu 10 Theme 100% trên máy.</p>
             </button>
-            <button type="button" id="btn-gate-3choice-dangscammer" data-at-id="gate-3choice-dangscammer" class="group text-left p-4 rounded-2xl border-2 border-emerald-500/65 hover:border-emerald-300 bg-gradient-to-br from-emerald-950/65 via-zinc-900 to-teal-950/60 hover:from-emerald-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col">
+            <button type="button" id="btn-gate-3choice-dangscammer" data-at-id="gate-3choice-dangscammer" class="group text-left p-4 rounded-2xl border-2 border-emerald-500/65 hover:border-emerald-300 bg-gradient-to-br from-emerald-950/65 via-zinc-900 to-teal-950/60 hover:from-emerald-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
               <div class="flex items-center justify-between gap-2">
                 <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 border-2 border-emerald-300/80 shadow-md flex items-center justify-center text-2xl shrink-0">📸</span>
                 <span class="px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-bold shadow">📱 Hiệu quả nhất ở điện thoại</span>
@@ -756,7 +758,7 @@
               <div class="text-sm font-bold text-emerald-200 group-hover:text-white">ĐăngScammer - Camscanner siêu vip pro</div>
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Quét tài liệu 4 góc, Thẻ ID 2 mặt, Ảnh thẻ 3×4, Xóa dấu, CountCam, Dịch ảnh, Quét QR &amp; Kho Tập Tin.</p>
             </button>
-            <button type="button" id="btn-gate-3choice-dangluoi" data-at-id="gate-3choice-dangluoi" class="group text-left p-4 rounded-2xl border-2 border-indigo-400/65 hover:border-indigo-300 bg-gradient-to-br from-indigo-950/65 via-zinc-900 to-amber-950/55 hover:from-indigo-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col">
+            <button type="button" id="btn-gate-3choice-dangluoi" data-at-id="gate-3choice-dangluoi" class="group text-left p-4 rounded-2xl border-2 border-indigo-400/65 hover:border-indigo-300 bg-gradient-to-br from-indigo-950/65 via-zinc-900 to-amber-950/55 hover:from-indigo-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
               <div class="flex items-center justify-between gap-2">
                 <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-rose-600 border-2 border-amber-300/80 shadow-md flex items-center justify-center text-2xl shrink-0">✍️</span>
                 <span class="px-2 py-0.5 rounded-full bg-indigo-500/25 border border-indigo-300/60 text-indigo-200 text-[10px] font-bold">Font Riêng &amp; Scan</span>
@@ -810,31 +812,31 @@
           <div class="${isStandalone ? 'w-full h-[100dvh] rounded-none border-0' : 'w-full max-w-[1440px] h-[96dvh] sm:h-[94dvh] mx-auto rounded-2xl border border-zinc-700/80'} bg-zinc-950/98 shadow-2xl flex flex-col overflow-hidden">
             <!-- Header gọn gàng căn giữa đầy đủ (relative z-20 chống bị che phủ nút Đóng!) -->
             <div class="relative z-20 w-full px-3 sm:px-6 py-2.5 border-b border-zinc-800 bg-zinc-900/95 flex items-center justify-between gap-2 shrink-0">
-              <div class="flex items-center gap-2 min-w-0 shrink-0 sm:shrink">
+              <div class="flex items-center gap-2 min-w-0 shrink">
                 <img src="assets/app-icon-192.png" alt="Logo ĐăngLovePDF" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-cover border-2 border-rose-400/80 shadow-md shrink-0" />
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <h2 class="text-sm sm:text-base font-bold text-rose-300 tracking-tight whitespace-nowrap">ĐăngLovePDF <span class="whitespace-nowrap">( ͡° ͜ʖ ͡°)</span></h2>
-                    <span class="hidden md:inline-block px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold">🔒 49 Công cụ Premium · Xử lý 100% trên máy</span>
+                    <h2 class="text-sm sm:text-base font-bold text-rose-300 tracking-tight whitespace-nowrap truncate">ĐăngLovePDF <span class="hidden sm:inline whitespace-nowrap">( ͡° ͜ʖ ͡°)</span></h2>
+                    <span class="hidden md:inline-block px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold">🔒 49 Công cụ PDF · Xử lý ngay trên máy</span>
                     ${isStandalone ? '<span class="hidden md:inline-block px-2 py-0.5 rounded-full bg-teal-500/15 border border-teal-400/50 text-teal-200 text-[10px] font-bold">🌐 Web Riêng · Tự động đồng bộ Web Gốc</span>' : ''}
                   </div>
                 </div>
               </div>
-              <div class="flex items-center gap-1.5 min-w-0 flex-1 justify-end">
-                <div class="noir-m-scroll-x flex items-center gap-1.5 overflow-x-auto flex-nowrap min-w-0">
-                  <button type="button" id="btn-mod46-back-hub" class="hidden shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer">← Danh mục công cụ</button>
-                  <button type="button" id="btn-mod46-header-new-file" class="hidden shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl border border-emerald-500/60 bg-emerald-500/15 hover:bg-emerald-600 text-emerald-200 hover:text-white text-xs font-bold cursor-pointer">🔄 Làm tệp mới</button>
+              <div class="flex items-center gap-2 min-w-0 flex-1 justify-end">
+                <div class="noir-m-scroll-x flex items-center gap-1.5 overflow-x-auto flex-nowrap min-w-0 max-w-full">
+                  <button type="button" id="btn-mod46-back-hub" class="hidden shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer">← Danh mục</button>
+                  <button type="button" id="btn-mod46-header-new-file" class="hidden shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl border border-emerald-500/60 bg-emerald-500/15 hover:bg-emerald-600 text-emerald-200 hover:text-white text-xs font-bold cursor-pointer">🔄 Tệp mới</button>
                   ${
                     isStandalone
-                      ? `<button type="button" id="btn-mod46-copy-standalone-link" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl border border-sky-500/50 bg-sky-500/15 hover:bg-sky-600 text-sky-200 hover:text-white text-xs font-bold cursor-pointer">🔗 Chép Link</button>
-                         <a href="index.html" data-noir-internal-nav="1" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-600 text-amber-200 hover:text-white text-xs font-bold">📖 Web Tiểu Thuyết</a>`
-                      : `<a href="danglovepdf.html" target="_blank" rel="noopener noreferrer" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl border border-teal-500/50 bg-teal-500/15 hover:bg-teal-600 text-teal-200 hover:text-white text-xs font-bold" title="Mở trang web riêng chỉ dành cho ĐăngLovePDF (tự đồng bộ cập nhật)">🌐 Mở Web Riêng</a>`
+                      ? `<button type="button" id="btn-mod46-copy-standalone-link" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 min-h-[36px] rounded-xl border border-sky-500/50 bg-sky-500/15 hover:bg-sky-600 text-sky-200 hover:text-white text-xs font-bold cursor-pointer">🔗 Chép Link</button>
+                         <a href="index.html" data-noir-internal-nav="1" class="shrink-0 whitespace-nowrap inline-flex items-center px-2.5 sm:px-3 py-1.5 min-h-[36px] rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-600 text-amber-200 hover:text-white text-xs font-bold">📖 Web Truyện</a>`
+                      : `<a href="danglovepdf.html" target="_blank" rel="noopener noreferrer" class="shrink-0 whitespace-nowrap inline-flex items-center px-2.5 sm:px-3 py-1.5 min-h-[36px] rounded-xl border border-teal-500/50 bg-teal-500/15 hover:bg-teal-600 text-teal-200 hover:text-white text-xs font-bold" title="Mở trang web riêng chỉ dành cho ĐăngLovePDF (tự đồng bộ cập nhật)">🌐 <span class="hidden sm:inline ml-1">Mở Web Riêng</span><span class="sm:hidden ml-1">Web riêng</span></a>`
                   }
                 </div>
                 ${
                   isStandalone
-                    ? `<button type="button" data-noir-exit-trigger="1" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">🚪 Thoát</button>`
-                    : `<button type="button" id="btn-mod46-close-studio" data-at-id="mod46-studio-close" data-at-expect="closes:#modal-mod46-danglovepdf-studio" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>`
+                    ? `<button type="button" data-noir-exit-trigger="1" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">🚪 Thoát</button>`
+                    : `<button type="button" id="btn-mod46-close-studio" data-at-id="mod46-studio-close" data-at-expect="closes:#modal-mod46-danglovepdf-studio" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>`
                 }
               </div>
             </div>
@@ -998,34 +1000,15 @@
         `;
       }).join('');
 
-      const c2Status = (global.NoirOssCluster2Pdf || NS.ossCluster2Pdf)?.getCluster2Status?.() || null;
-      const c2InstalledCount = c2Status
-        ? ['pdf_lib', 'pdf_js', 'docx_js', 'upng_js', 'pica_js', 'tesseract_js'].filter((k) => c2Status[k]?.installed || c2Status[k]?.loaded).length
-        : 0;
-
       body.innerHTML = `
         <div class="max-w-6xl mx-auto space-y-3.5">
-          <!-- Thanh trạng thái Động cơ Cụm 2 OSS (pdf-lib + fontkit, docx, Pica + UPNG, OCR) -->
-          <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl border border-cyan-500/35 bg-cyan-950/20 text-[11px]">
-            <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-              <span class="font-bold text-cyan-200">🧩 Động cơ Cụm 2 OSS (${c2InstalledCount}/6):</span>
-              <span class="px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-200">pdf-lib + fontkit</span>
-              <span class="px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-200">docx OOXML</span>
-              <span class="px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-200">Pica + UPNG</span>
-              <span class="px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-200">OCR 6 Ngôn ngữ</span>
-            </div>
-            <button type="button" id="btn-mod46-upgrade-c2-oss" data-at-id="mod46-upgrade-c2-oss" class="shrink-0 px-3 py-1.5 min-h-[32px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer">
-              ⬇️ Nâng cấp / Cài Offline Cụm 2
-            </button>
-          </div>
-
           <!-- Thanh tìm kiếm & Nút rút gọn tổng -->
           <div class="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-2xl border border-zinc-800 bg-zinc-900/80">
             <div class="flex-1 min-w-0 w-full sm:w-auto sm:min-w-[220px] flex items-center gap-2">
-              <input id="input-mod46-search" type="text" value="${escHtml(searchQuery)}" placeholder="🔍 Tìm nhanh: gộp, tách, nén, word, ảnh, excel, ký tên, ocr..." class="w-full px-3.5 py-2 rounded-xl border border-zinc-700 bg-zinc-950 text-xs sm:text-sm text-zinc-100 focus:outline-none focus:border-rose-400" />
+              <input id="input-mod46-search" type="text" value="${escHtml(searchQuery)}" placeholder="🔍 Tìm nhanh: gộp, tách, nén, word, ảnh, excel, ký tên, đọc chữ..." class="w-full px-3.5 py-2 rounded-xl border border-zinc-700 bg-zinc-950 text-xs sm:text-sm text-zinc-100 focus:outline-none focus:border-rose-400" />
             </div>
-            <button type="button" id="btn-mod46-toggle-all-groups" class="px-3.5 py-2 rounded-xl border border-amber-400/60 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 text-xs font-extrabold whitespace-nowrap cursor-pointer">
-              ${this.allGroupsCollapsed ? '⏬ Mở rộng tất cả cụm' : '⏫ Rút gọn tất cả cụm'}
+            <button type="button" id="btn-mod46-toggle-all-groups" class="px-3.5 py-2 min-h-[40px] rounded-xl border border-amber-400/60 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 text-xs font-bold whitespace-nowrap cursor-pointer">
+              ${this.allGroupsCollapsed ? '⏬ Mở rộng tất cả nhóm' : '⏫ Rút gọn tất cả nhóm'}
             </button>
           </div>
 
@@ -1034,14 +1017,6 @@
           </div>
         </div>
       `;
-
-      body.querySelector('#btn-mod46-upgrade-c2-oss')?.addEventListener('click', () => {
-        (global.NoirOssCluster2Pdf || NS.ossCluster2Pdf)?.promptCluster2Upgrade?.(
-          'ĐăngLovePDF & PDF Magic (Cụm 2 OSS)',
-          ['pdf_lib', 'pdf_js', 'docx_js', 'upng_js', 'pica_js', 'tesseract_js'],
-          () => this.renderHubScreen(searchInput?.value || '')
-        );
-      });
 
       const searchInput = body.querySelector('#input-mod46-search');
       searchInput?.addEventListener('input', (ev) => {
@@ -1772,11 +1747,11 @@
       if (tool.id === 'organize') {
         const visiblePages = this.pagesState.filter((p) => !p.isDeleted);
         return `
-          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+          <div id="mod46-organize-sortable-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
             ${visiblePages
               .map(
                 (pg, idx) => `
-              <div class="rounded-xl border border-zinc-700 bg-zinc-950 p-2 flex flex-col gap-1.5">
+              <div data-pg-card="${pg.uid}" class="rounded-xl border border-zinc-700 bg-zinc-950 p-2 flex flex-col gap-1.5 cursor-grab active:cursor-grabbing">
                 <div class="relative aspect-[3/4] rounded-lg bg-zinc-900 overflow-hidden flex items-center justify-center">
                   ${pg.isBlank
                     ? '<div class="text-[11px] text-zinc-400 font-bold">Trang trắng</div>'
@@ -1933,11 +1908,11 @@
 
       // Danh sách thẻ tệp mặc định (hỗ trợ xem trước + đổi thứ tự + xóa)
       return `
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+        <div id="mod46-files-sortable-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
           ${this.files
             .map(
               (f, idx) => `
-            <div class="rounded-xl border border-zinc-700 bg-zinc-950 p-2.5 flex flex-col gap-2">
+            <div data-file-card="${f.id}" class="rounded-xl border border-zinc-700 bg-zinc-950 p-2.5 flex flex-col gap-2 cursor-grab active:cursor-grabbing">
               <div class="relative aspect-[4/3] rounded-lg bg-zinc-900 overflow-hidden flex items-center justify-center">
                 ${f.thumbUrl || /\.pdf$/i.test(f.name)
                   ? `<img data-mod46-file-thumb="${f.id}" src="${f.thumbUrl || ''}" alt="" class="max-w-full max-h-full object-contain" />`
@@ -2195,25 +2170,25 @@
               ${langOpts.map((lo) => `<option value="${escHtml(lo.code)}">${escHtml(lo.label)}</option>`).join('')}
             </select>
           </label>
-          <label class="block space-y-1"><span class="font-bold">Động cơ OCR mã nguồn mở:</span>
+          <label class="block space-y-1"><span class="font-bold">Chế độ nhận diện chữ:</span>
             <select id="opt-ocr-engine-mode" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700">
-              <option value="tesseract_wasm">🧩 Tesseract.js v5 WASM (100% Trình duyệt Offline)</option>
-              <option value="paddle_vietocr">🚀 PaddleOCR / VietOCR Local Bridge (Chuyên tiếng Việt có dấu)</option>
+              <option value="tesseract_wasm">⚡ Đọc chữ ngay trên máy (Không cần mạng)</option>
+              <option value="paddle_vietocr">🚀 Chế độ chuyên sâu tiếng Việt (Máy chủ nội bộ)</option>
             </select>
           </label>
-          <label class="block space-y-1"><span class="font-bold">Định dạng kết quả OCR 5 bước:</span>
+          <label class="block space-y-1"><span class="font-bold">Định dạng tệp kết quả:</span>
             <select id="opt-ocr-out-fmt" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700">
-              <option value="searchable_pdf">PDF 2 lớp tìm &amp; copy được (Searchable PDF · pdf-lib + fontkit)</option>
-              <option value="docx">Word (.DOCX — Chuẩn OOXML bằng docx)</option>
-              <option value="md">Markdown (.MD — Sạch gọn)</option>
+              <option value="searchable_pdf">PDF bôi đen &amp; tìm chữ được</option>
+              <option value="docx">Tệp Word (.DOCX — Mở chỉnh sửa ngay)</option>
+              <option value="md">Văn bản định dạng gọn (.MD)</option>
               <option value="txt">Văn bản thuần (.TXT)</option>
             </select>
           </label>
-          <label class="flex items-center gap-2"><input id="opt-ocr-smart-skip" type="checkbox" checked class="accent-teal-400" /><span>Smart Skip: Tự lấy chữ gốc với trang đã có lớp văn bản</span></label>
-          <label class="flex items-center gap-2"><input id="opt-ocr-denoise" type="checkbox" checked class="accent-teal-400" /><span>✨ Tiền nhận diện ảnh thông minh (Cắt viền, tẩy nền ố vàng, khử bóng, tự nắn nghiêng &amp; làm nét chữ)</span></label>
-          <label class="flex items-center gap-2"><input id="opt-ocr-pica-compress" type="checkbox" checked class="accent-cyan-400" /><span>🗜️ Nén ảnh Searchable PDF sắc nét bằng Pica + UPNG.js</span></label>
-          <label class="flex items-center gap-2"><input id="opt-ocr-ai-polish" type="checkbox" ${hasG ? 'checked' : ''} class="accent-emerald-400" /><span>🤖 Hậu kiểm OCR bằng Gemini 3.8 Flash (sửa lỗi dấu tiếng Việt &amp; tách từ sau khi Code quét xong)</span></label>
-          <p class="text-[11px] text-zinc-400">Bấm nút đỏ <strong>🚀 Chạy OCR 5 bước ngay</strong> để chạy thuần Code trên CPU máy bạn, hoặc dùng <strong>⚡ OCR Siêu Tốc bằng AI</strong> / <strong>📋 AI Thủ công</strong> ngay bên dưới.</p>`;
+          <label class="flex items-center gap-2"><input id="opt-ocr-smart-skip" type="checkbox" checked class="accent-teal-400" /><span>Tự động giữ nguyên chữ gốc với trang đã bôi đen được</span></label>
+          <label class="flex items-center gap-2"><input id="opt-ocr-denoise" type="checkbox" checked class="accent-teal-400" /><span>✨ Làm sạch ảnh trước khi đọc (Cắt viền, tẩy nền ố vàng, khử bóng &amp; làm nét chữ)</span></label>
+          <label class="flex items-center gap-2"><input id="opt-ocr-pica-compress" type="checkbox" checked class="accent-cyan-400" /><span>🗜️ Nén nhẹ ảnh nhưng vẫn giữ chữ sắc nét</span></label>
+          <label class="flex items-center gap-2"><input id="opt-ocr-ai-polish" type="checkbox" ${hasG ? 'checked' : ''} class="accent-emerald-400" /><span>🤖 Sửa lỗi dấu tiếng Việt tự động bằng Gemini sau khi đọc xong</span></label>
+          <p class="text-[11px] text-zinc-400">Bấm nút đỏ <strong>🚀 Chạy đọc chữ ngay</strong> để xử lý trực tiếp trên máy bạn, hoặc dùng <strong>⚡ Đọc chữ nhanh bằng AI</strong> / <strong>📋 AI Thủ công</strong> ngay bên dưới.</p>`;
       }
       const proOpt = NS.dangLovePdfPro?.buildProOptionsHtml?.(this, id);
       if (proOpt) return proOpt;
@@ -2926,6 +2901,45 @@
           this.renderUploadOrWorkspaceScreen();
         });
       });
+
+      // Kéo-thả sắp xếp tệp & trang PDF mượt trên cả Mobile & PC
+      const filesGrid = body.querySelector('#mod46-files-sortable-grid');
+      if (filesGrid && this.files.length > 1) {
+        NS.ossEnhancements?.attachSortable?.(filesGrid, {
+          draggable: '[data-file-card]',
+          onReorder: () => {
+            const ids = Array.from(filesGrid.querySelectorAll('[data-file-card]'))
+              .map((el) => el.getAttribute('data-file-card'))
+              .filter(Boolean);
+            const map = new Map(this.files.map((f) => [f.id, f]));
+            const next = ids.map((id) => map.get(id)).filter(Boolean);
+            if (next.length === this.files.length) {
+              this.files = next;
+              this.renderUploadOrWorkspaceScreen();
+              this.toast('↕️ Đã cập nhật thứ tự tệp!', 'success', 1600);
+            }
+          },
+        });
+      }
+      const orgGrid = body.querySelector('#mod46-organize-sortable-grid');
+      if (orgGrid && this.pagesState.length > 1) {
+        NS.ossEnhancements?.attachSortable?.(orgGrid, {
+          draggable: '[data-pg-card]',
+          onReorder: () => {
+            const uids = Array.from(orgGrid.querySelectorAll('[data-pg-card]'))
+              .map((el) => el.getAttribute('data-pg-card'))
+              .filter(Boolean);
+            const deleted = this.pagesState.filter((p) => p.isDeleted);
+            const map = new Map(this.pagesState.map((p) => [p.uid, p]));
+            const nextVisible = uids.map((uid) => map.get(uid)).filter(Boolean);
+            if (nextVisible.length > 0) {
+              this.pagesState = [...nextVisible, ...deleted];
+              this.renderUploadOrWorkspaceScreen();
+              this.toast('↕️ Đã cập nhật thứ tự trang PDF!', 'success', 1600);
+            }
+          },
+        });
+      }
 
       // Gắn True Interactive Visual PDF Editor (Mod 46C) nếu đang mở annotate_edit
       const trueEdMount = body.querySelector('#mod46-true-editor-mount');
@@ -4436,7 +4450,7 @@
           const outDoc = await PDFDocument.create();
           for (let i = 1; i <= pdf.numPages; i++) {
             if (this.cancelled) return;
-            prog(12 + (i / pdf.numPages) * 80, `🗜️ Đang nén sắc nét (Pica + UPNG) trang ${i}/${pdf.numPages}...`);
+            prog(12 + (i / pdf.numPages) * 80, `🗜️ Đang nén sắc nét trang ${i}/${pdf.numPages}...`);
             const page = await pdf.getPage(i);
             const baseVp = page.getViewport({ scale: 1 });
             const renderVp = page.getViewport({ scale });
@@ -4997,7 +5011,7 @@
             } catch (_eOcrAi) {}
           }
           if (wantSearchablePdf && searchablePages.length) {
-            prog(92, '📄 Đang nhúng lớp văn bản ẩn Searchable PDF (pdf-lib + fontkit)...');
+            prog(92, '📄 Đang gắn lớp chữ bôi đen & tìm kiếm được vào PDF...');
             if (c2Pdf?.buildSearchablePdfFromPages) {
               const spRes = await c2Pdf.buildSearchablePdfFromPages(searchablePages, {
                 title: `${baseName}_OCR_Searchable`,

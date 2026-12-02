@@ -161,11 +161,75 @@
     };
   }
 
+  function validateFontBinaryHeader(arrayBuffer, fileName = '') {
+    if (!arrayBuffer || arrayBuffer.byteLength < 12) {
+      throw new Error('Tệp font trống hoặc bị hỏng (kích thước quá nhỏ).');
+    }
+    if (arrayBuffer.byteLength > 25 * 1024 * 1024) {
+      throw new Error('Tệp font quá lớn (> 25 MB). Vui lòng chọn tệp .TTF / .OTF / .WOFF / .WOFF2 nhẹ hơn.');
+    }
+    const dv = new DataView(arrayBuffer, 0, Math.min(12, arrayBuffer.byteLength));
+    const sig = dv.getUint32(0, false);
+    const validSigs = new Set([
+      0x00010000, // TrueType TTF
+      0x74727565, // 'true' Apple TrueType
+      0x4f54544f, // 'OTTO' OpenType CFF/OTF
+      0x774f4646, // 'wOFF' WOFF
+      0x774f4632, // 'wOF2' WOFF2
+      0x74746366, // 'ttcf' TrueType Collection
+    ]);
+    if (!validSigs.has(sig)) {
+      const extOk = /\.(ttf|otf|woff2?)$/i.test(String(fileName || ''));
+      throw new Error(
+        extOk
+          ? 'Tệp font không đúng cấu trúc chuẩn hoặc bị hỏng (không nhận diện được header TTF/OTF/WOFF/WOFF2).'
+          : 'Định dạng không được hỗ trợ. Vui lòng chọn tệp font .TTF, .OTF, .WOFF hoặc .WOFF2.'
+      );
+    }
+    return sig;
+  }
+
+  function withTimeout(promise, ms, timeoutMessage = 'Thao tác vượt quá thời gian cho phép (12 giây).') {
+    let timerId = null;
+    const timeoutPromise = new Promise((_resolve, reject) => {
+      timerId = setTimeout(() => reject(new Error(timeoutMessage)), Math.max(1000, Number(ms) || 12000));
+    });
+    return Promise.race([promise, timeoutPromise]).finally(() => {
+      if (timerId) clearTimeout(timerId);
+    });
+  }
+
+  function raceWithAbort(promise, signal, onAbortCleanup = null) {
+    if (!signal) return promise;
+    if (signal.aborted) {
+      try { onAbortCleanup?.(); } catch (_eC) {}
+      return Promise.reject(new Error('USER_CANCELLED'));
+    }
+    let onAbort = null;
+    const abortPromise = new Promise((_resolve, reject) => {
+      onAbort = () => {
+        try { onAbortCleanup?.(); } catch (_eC) {}
+        reject(new Error('USER_CANCELLED'));
+      };
+      signal.addEventListener('abort', onAbort, { once: true });
+    });
+    return Promise.race([promise, abortPromise]).finally(() => {
+      if (onAbort) {
+        try { signal.removeEventListener('abort', onAbort); } catch (_eR) {}
+      }
+    });
+  }
+
   async function registerFontFaceFromBuffer(familyName, arrayBuffer) {
     if (registeredCustomFaces.has(familyName)) return true;
     if (typeof global.FontFace !== 'function' || !global.document?.fonts) return false;
     const face = new global.FontFace(familyName, arrayBuffer.slice(0));
-    const loaded = await face.load();
+    let loaded;
+    try {
+      loaded = await withTimeout(face.load(), 10000, 'Tải tệp font quá lâu (hơn 10 giây) — tệp có thể bị lỗi.');
+    } catch (err) {
+      throw new Error(`Trình duyệt không giải mã được tệp font này (${err?.message || 'tệp font hỏng'}).`);
+    }
     global.document.fonts.add(loaded);
     registeredCustomFaces.add(familyName);
     analyzeCustomFontBuffer(arrayBuffer, familyName).catch(() => {});
@@ -196,14 +260,22 @@
       });
     },
 
-    async addFontFile(file) {
+    async addFontFile(file, opts = {}) {
+      const signal = opts?.signal || null;
       if (!file) throw new Error('Chưa chọn tệp font.');
+      if (signal?.aborted) throw new Error('USER_CANCELLED');
+      if (Number(file.size) === 0) throw new Error('Tệp font trống (0 byte).');
       const cleanBase = String(file.name || 'MyHandwriting').replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9À-ỹ _-]/g, '').trim() || 'MyHandwriting';
       const id = `cf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
       const family = `DangLuoiCustom_${id}`;
-      const buffer = await file.arrayBuffer();
-      await registerFontFaceFromBuffer(family, buffer);
-      const fontMetrics = await analyzeCustomFontBuffer(buffer, family);
+      const buffer = await raceWithAbort(file.arrayBuffer(), signal);
+      validateFontBinaryHeader(buffer, file.name);
+      await raceWithAbort(registerFontFaceFromBuffer(family, buffer), signal);
+      const fontMetrics = await raceWithAbort(analyzeCustomFontBuffer(buffer, family), signal).catch((e) => {
+        if (e?.message === 'USER_CANCELLED') throw e;
+        return null;
+      });
+      if (signal?.aborted) throw new Error('USER_CANCELLED');
       const record = { id, family, label: `✨ Font riêng: ${cleanBase}`, fileName: file.name, buffer, fontMetrics, createdAt: Date.now() };
       const db = await openFontDb();
       if (db) {
@@ -286,7 +358,7 @@
 
   const PEN_STYLES = Object.freeze([
     { id: 'ballpoint', label: '🖊️ Bút bi chuẩn (Nét tròn đều, thanh gọn)', thinning: 0.25, smoothing: 0.55, streamline: 0.5, alphaBase: 0.91 },
-    { id: 'fountain', label: '🖋️ Bút máy thanh đậm (perfect-freehand áp lực rõ)', thinning: 0.72, smoothing: 0.65, streamline: 0.55, alphaBase: 0.94 },
+    { id: 'fountain', label: '🖋️ Bút máy thanh đậm (nhấn đậm – nhạt tự nhiên)', thinning: 0.72, smoothing: 0.65, streamline: 0.55, alphaBase: 0.94 },
     { id: 'gel', label: '✒️ Bút gel đậm mượt (Mực dày, vuốt cuối mềm)', thinning: 0.42, smoothing: 0.6, streamline: 0.45, alphaBase: 0.96 },
     { id: 'pencil', label: '✏️ Bút chì 2B (Nét hạt mờ mềm tự nhiên)', thinning: 0.35, smoothing: 0.4, streamline: 0.35, alphaBase: 0.78 },
   ]);
@@ -424,341 +496,916 @@
   }
 
   // --------------------------------------------------------------------------
+  // 4A. TRÍCH XUẤT VĂN BẢN TỪ TỆP NGƯỜI DÙNG (.TXT / .MD / .DOCX / .PDF)
+  //     CÓ FALLBACK ĐỌC DOCX KHÔNG CẦN MAMMOTH (fflate / JSZip / Native Deflate)
+  //     VÀ TIMEOUT + TIẾN ĐỘ % THẬT KHÔNG BAO GIỜ TREO MÁY
+  // --------------------------------------------------------------------------
+  function yieldUiFrame() {
+    return new Promise((resolve) => setTimeout(resolve, 0));
+  }
+
+  function decodeXmlEntities(str) {
+    return String(str || '')
+      .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex) => {
+        try { return String.fromCodePoint(parseInt(hex, 16)); } catch (_e) { return ''; }
+      })
+      .replace(/&#(\d+);/g, (_m, dec) => {
+        try { return String.fromCodePoint(parseInt(dec, 10)); } catch (_e) { return ''; }
+      })
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&apos;/g, "'");
+  }
+
+  function parseDocxDocumentXmlToText(xmlText) {
+    const raw = String(xmlText || '');
+    if (!raw.trim()) return '';
+    if (typeof global.DOMParser === 'function') {
+      try {
+        const doc = new global.DOMParser().parseFromString(raw, 'application/xml');
+        if (!doc.querySelector('parsererror')) {
+          const body = doc.getElementsByTagNameNS('*', 'body')[0] || doc.documentElement;
+          const outLines = [];
+          const extractPara = (pNode) => {
+            let s = '';
+            const walker = (node) => {
+              if (!node) return;
+              const ln = node.localName || node.nodeName || '';
+              if (ln === 't') {
+                s += node.textContent || '';
+                return;
+              }
+              if (ln === 'tab') {
+                s += '    ';
+                return;
+              }
+              if (ln === 'br' || ln === 'cr') {
+                s += '\n';
+                return;
+              }
+              const children = node.childNodes || [];
+              for (let i = 0; i < children.length; i++) walker(children[i]);
+            };
+            walker(pNode);
+            return s;
+          };
+          const children = body?.childNodes || [];
+          for (let i = 0; i < children.length; i++) {
+            const ch = children[i];
+            const ln = ch.localName || ch.nodeName || '';
+            if (ln === 'p') {
+              outLines.push(extractPara(ch));
+            } else if (ln === 'tbl') {
+              const rows = [];
+              const trList = ch.getElementsByTagNameNS('*', 'tr');
+              for (let r = 0; r < trList.length; r++) {
+                const cells = [];
+                const tcList = trList[r].childNodes || [];
+                for (let c = 0; c < tcList.length; c++) {
+                  const tc = tcList[c];
+                  if ((tc.localName || tc.nodeName) !== 'tc') continue;
+                  const pNodes = tc.getElementsByTagNameNS('*', 'p');
+                  const cParts = [];
+                  for (let k = 0; k < pNodes.length; k++) {
+                    const pt = extractPara(pNodes[k]).trim();
+                    if (pt) cParts.push(pt);
+                  }
+                  cells.push(cParts.join(' ').replace(/\|/g, '/'));
+                }
+                if (cells.length) rows.push(cells);
+              }
+              if (rows.length) {
+                const colN = Math.max(...rows.map((r) => r.length));
+                const normRow = (r) => {
+                  const arr = Array.from({ length: colN }, (_, idx) => r[idx] || '');
+                  return `| ${arr.join(' | ')} |`;
+                };
+                outLines.push('');
+                outLines.push(normRow(rows[0]));
+                outLines.push(`| ${Array.from({ length: colN }, () => '---').join(' | ')} |`);
+                for (let r = 1; r < rows.length; r++) outLines.push(normRow(rows[r]));
+                outLines.push('');
+              }
+            }
+          }
+          const joined = outLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+          if (joined) return joined;
+        }
+      } catch (_eDom) {}
+    }
+    // Fallback regex thuần (chạy được cả trong Node/môi trường không có DOMParser & hỗ trợ mọi tiền tố namespace XML)
+    const paras = raw.split(/<\/(?:[a-z0-9_-]+:)?p>/i).map((chunk) => {
+      const withBreaks = chunk
+        .replace(/<(?:[a-z0-9_-]+:)?tab\b[^>]*\/>/gi, '    ')
+        .replace(/<(?:[a-z0-9_-]+:)?(?:br|cr)\b[^>]*\/>/gi, '\n');
+      const parts = [];
+      const re = /<(?:[a-z0-9_-]+:)?t\b[^>]*>([\s\S]*?)<\/(?:[a-z0-9_-]+:)?t>/gi;
+      let m;
+      while ((m = re.exec(withBreaks)) !== null) {
+        parts.push(decodeXmlEntities(m[1]));
+      }
+      return parts.join('');
+    });
+    return paras.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  async function extractEntryFromZipNative(uint8, targetEntryName) {
+    const dv = new DataView(uint8.buffer, uint8.byteOffset, uint8.byteLength);
+    // Tìm End of Central Directory (EOCD 0x06054b50) từ cuối file
+    const maxBack = Math.min(uint8.byteLength, 65557);
+    let eocdPos = -1;
+    for (let i = uint8.byteLength - 22; i >= uint8.byteLength - maxBack; i--) {
+      if (i >= 0 && dv.getUint32(i, true) === 0x06054b50) {
+        eocdPos = i;
+        break;
+      }
+    }
+    if (eocdPos < 0) throw new Error('Tệp .DOCX không phải gói ZIP hợp lệ.');
+    const cdSize = dv.getUint32(eocdPos + 12, true);
+    const cdOffset = dv.getUint32(eocdPos + 16, true);
+    if (cdOffset >= uint8.byteLength) throw new Error('Cấu trúc thư mục nén bên trong tệp .DOCX bị hỏng.');
+    const dec = new TextDecoder('utf-8');
+    const normTarget = String(targetEntryName || '').replace(/\\/g, '/').replace(/^\/+/, '').toLowerCase();
+
+    let pos = cdOffset;
+    const end = Math.min(uint8.byteLength, cdOffset + cdSize);
+    while (pos + 46 <= end) {
+      if (dv.getUint32(pos, true) !== 0x02014b50) break;
+      const compMethod = dv.getUint16(pos + 10, true);
+      const compSize = dv.getUint32(pos + 20, true);
+      const nameLen = dv.getUint16(pos + 28, true);
+      const extraLen = dv.getUint16(pos + 30, true);
+      const commentLen = dv.getUint16(pos + 32, true);
+      const localHeaderOff = dv.getUint32(pos + 42, true);
+      if (pos + 46 + nameLen > uint8.byteLength) break;
+      const entryName = dec
+        .decode(uint8.subarray(pos + 46, pos + 46 + nameLen))
+        .replace(/\\/g, '/')
+        .replace(/^\/+/, '')
+        .toLowerCase();
+
+      if (entryName === normTarget) {
+        if (localHeaderOff + 30 > uint8.byteLength || dv.getUint32(localHeaderOff, true) !== 0x04034b50) {
+          throw new Error('Header nội bộ tệp .DOCX bị lỗi.');
+        }
+        const lNameLen = dv.getUint16(localHeaderOff + 26, true);
+        const lExtraLen = dv.getUint16(localHeaderOff + 28, true);
+        const dataStart = localHeaderOff + 30 + lNameLen + lExtraLen;
+        if (dataStart < 0 || dataStart + compSize > uint8.byteLength) {
+          throw new Error('Dữ liệu nén bên trong tệp .DOCX bị cắt cụt hoặc hỏng.');
+        }
+        const slice = uint8.subarray(dataStart, dataStart + compSize);
+        if (compMethod === 0) {
+          return dec.decode(slice);
+        }
+        if (compMethod === 8 && typeof global.DecompressionStream === 'function') {
+          const ds = new global.DecompressionStream('deflate-raw');
+          const writer = ds.writable.getWriter();
+          const writeP = writer.write(slice).then(() => writer.close());
+          const resp = new Response(ds.readable);
+          const outBuf = await resp.arrayBuffer();
+          await writeP.catch(() => {});
+          return dec.decode(new Uint8Array(outBuf));
+        }
+        throw new Error(`Phương thức nén ZIP (${compMethod}) chưa được giải nén nội bộ.`);
+      }
+      pos += 46 + nameLen + extraLen + commentLen;
+    }
+    throw new Error(`Không tìm thấy ${targetEntryName} bên trong tệp .DOCX.`);
+  }
+
+  async function extractDocxTextSafe(arrayBuffer, { signal, onProgress } = {}) {
+    if (signal?.aborted) throw new Error('USER_CANCELLED');
+    const u8 = new Uint8Array(arrayBuffer);
+    if (u8.byteLength >= 4 && u8[0] === 0xd0 && u8[1] === 0xcf && u8[2] === 0x11 && u8[3] === 0xe0) {
+      throw new Error('Tệp .DOC định dạng Word cũ (97–2003) chưa hỗ trợ đọc trực tiếp. Hãy lưu lại thành .DOCX hoặc dán văn bản.');
+    }
+    if (u8.byteLength < 4 || u8[0] !== 0x50 || u8[1] !== 0x4b) {
+      throw new Error('Tệp .DOCX bị hỏng hoặc không đúng định dạng Word OOXML.');
+    }
+
+    onProgress?.(35, 'Đang giải nén cấu trúc Word (.DOCX)...');
+
+    // Đường 1: Mammoth.js (nếu đã có sẵn trong RAM hoặc đã cài Offline)
+    const hub = getOssHub();
+    if (!global.mammoth && hub?.isInstalled?.('mammoth')) {
+      await withTimeout(hub.ensureLoaded('mammoth'), 3500, 'Mammoth timeout').catch(() => {});
+    }
+    if (global.mammoth?.extractRawText) {
+      try {
+        const res = await withTimeout(
+          global.mammoth.extractRawText({ arrayBuffer: arrayBuffer.slice(0) }),
+          8000,
+          'Đọc .DOCX bằng Mammoth quá lâu.'
+        );
+        const txt = String(res?.value || '').trim();
+        if (txt) {
+          onProgress?.(92, 'Đã trích xuất văn bản Word (.DOCX) bằng Mammoth...');
+          return { text: txt, engineUsed: 'Mammoth.js' };
+        }
+      } catch (_eMam) {}
+    }
+
+    if (signal?.aborted) throw new Error('USER_CANCELLED');
+
+    // Đường 2: fflate (siêu tốc, thường đã cài sẵn trong Cụm 6 OSS)
+    if (!global.fflate && hub?.isInstalled?.('fflate')) {
+      await withTimeout(hub.ensureLoaded('fflate'), 2500, 'fflate timeout').catch(() => {});
+    }
+    if (global.fflate?.unzipSync) {
+      try {
+        onProgress?.(55, 'Đang đọc word/document.xml qua fflate...');
+        const files = global.fflate.unzipSync(u8);
+        const xmlBytes = files['word/document.xml'];
+        if (xmlBytes) {
+          const xmlStr = new TextDecoder('utf-8').decode(xmlBytes);
+          const txt = parseDocxDocumentXmlToText(xmlStr);
+          if (txt) return { text: txt, engineUsed: 'fflate (word/document.xml)' };
+        }
+      } catch (_eFf) {}
+    }
+
+    if (signal?.aborted) throw new Error('USER_CANCELLED');
+
+    // Đường 3: JSZip (nếu đã nạp hoặc tải nhanh từ ĐăngScammer Core)
+    const scamCore = global.NoirDangScammerCore || NS.dangScammerCore;
+    let JSZipCtor = global.JSZip;
+    if (!JSZipCtor && scamCore?.ensureJsZipLocal) {
+      JSZipCtor = await withTimeout(scamCore.ensureJsZipLocal(), 4500, 'JSZip timeout').catch(() => null);
+    }
+    if (JSZipCtor?.loadAsync) {
+      try {
+        onProgress?.(65, 'Đang đọc word/document.xml qua JSZip...');
+        const zip = await JSZipCtor.loadAsync(arrayBuffer.slice(0));
+        const docEntry = zip.file('word/document.xml');
+        if (docEntry) {
+          const xmlStr = await docEntry.async('string');
+          const txt = parseDocxDocumentXmlToText(xmlStr);
+          if (txt) return { text: txt, engineUsed: 'JSZip (word/document.xml)' };
+        }
+      } catch (_eJz) {}
+    }
+
+    if (signal?.aborted) throw new Error('USER_CANCELLED');
+
+    // Đường 4: Pure-JS ZIP + Native DecompressionStream('deflate-raw') (0 phụ thuộc ngoài, chạy 100% Offline!)
+    onProgress?.(75, 'Đang giải nén word/document.xml nội bộ (0 phụ thuộc)...');
+    const xmlStr = await extractEntryFromZipNative(u8, 'word/document.xml');
+    const txt = parseDocxDocumentXmlToText(xmlStr);
+    if (!txt) {
+      throw new Error('Không tìm thấy đoạn văn bản nào trong tệp .DOCX (có thể tệp chỉ chứa ảnh).');
+    }
+    return { text: txt, engineUsed: 'Native ZIP + word/document.xml' };
+  }
+
+  async function extractPdfTextSafe(arrayBuffer, { signal, onProgress } = {}) {
+    if (signal?.aborted) throw new Error('USER_CANCELLED');
+    const u8 = new Uint8Array(arrayBuffer);
+    const head = new TextDecoder('ascii').decode(u8.subarray(0, Math.min(16, u8.byteLength)));
+    if (!head.includes('%PDF')) {
+      throw new Error('Tệp không đúng định dạng PDF chuẩn (%PDF).');
+    }
+
+    onProgress?.(25, 'Đang nạp bộ đọc PDF.js...');
+    const scamCore = global.NoirDangScammerCore || NS.dangScammerCore;
+    let pdfjsLib = global.pdfjsLib;
+    if (!pdfjsLib && scamCore?.ensurePdfJsLocal) {
+      pdfjsLib = await withTimeout(
+        scamCore.ensurePdfJsLocal(),
+        9000,
+        'Không tải được PDF.js (mạng chậm hoặc đang ngoại tuyến). Bạn có thể cài gói PDF.js trong Kho OSS (Tab 6) hoặc dán chữ trực tiếp.'
+      );
+    }
+    if (!pdfjsLib || typeof pdfjsLib.getDocument !== 'function') {
+      throw new Error('Chưa nạp được bộ đọc PDF.js. Hãy kiểm tra mạng hoặc cài gói PDF.js trong Kho OSS (Tab 6).');
+    }
+
+    if (signal?.aborted) throw new Error('USER_CANCELLED');
+    onProgress?.(40, 'Đang phân tích các trang PDF...');
+
+    const loadingTask = pdfjsLib.getDocument({ data: u8.slice(), disableCreateObjectURL: true });
+    let pdfDoc;
+    try {
+      pdfDoc = await withTimeout(loadingTask.promise, 9000, 'Tệp PDF quá phức tạp hoặc bị khóa mật khẩu.');
+    } catch (err) {
+      const msg = String(err?.message || err || '');
+      if (/password/i.test(msg)) {
+        throw new Error('Tệp PDF này đang bị khóa mật khẩu. Vui lòng mở khóa trước khi nạp.');
+      }
+      throw new Error(`Không đọc được tệp PDF: ${msg}`);
+    }
+
+    const totalPages = Math.min(pdfDoc.numPages || 0, 40);
+    if (totalPages === 0) throw new Error('Tệp PDF không có trang nào.');
+
+    const pageTexts = [];
+    for (let p = 1; p <= totalPages; p++) {
+      if (signal?.aborted) {
+        try { await pdfDoc.destroy?.(); } catch (_eD) {}
+        throw new Error('USER_CANCELLED');
+      }
+      const pct = 40 + Math.round((p / totalPages) * 52);
+      onProgress?.(pct, `Đang bóc chữ trang PDF ${p}/${totalPages}...`);
+      const page = await pdfDoc.getPage(p);
+      const tc = await page.getTextContent();
+      const lines = [];
+      let curLine = '';
+      let lastY = null;
+      for (const it of tc.items || []) {
+        const str = String(it.str || '');
+        const y = Array.isArray(it.transform) ? it.transform[5] : null;
+        if (lastY !== null && y !== null && Math.abs(y - lastY) > 6) {
+          if (curLine.trim()) lines.push(curLine.trim());
+          curLine = str;
+        } else {
+          curLine += (curLine && str && !curLine.endsWith(' ') && !str.startsWith(' ') ? ' ' : '') + str;
+        }
+        if (it.hasEOL) {
+          if (curLine.trim()) lines.push(curLine.trim());
+          curLine = '';
+          lastY = null;
+        } else if (y !== null) {
+          lastY = y;
+        }
+      }
+      if (curLine.trim()) lines.push(curLine.trim());
+      if (lines.length) pageTexts.push(lines.join('\n'));
+      await yieldUiFrame();
+    }
+    try { await pdfDoc.destroy?.(); } catch (_eD2) {}
+
+    const fullText = pageTexts.join('\n\n').trim();
+    if (!fullText) {
+      throw new Error('PDF này là bản scan dạng ảnh (không có lớp chữ). Hãy dùng OCR trong ĐăngScammer hoặc chụp ảnh ở mục Mẫu chữ viết tay!');
+    }
+    return { text: fullText, pageCount: totalPages, engineUsed: 'PDF.js' };
+  }
+
+  async function extractDocumentTextFromFile(file, opts = {}) {
+    const signal = opts.signal || null;
+    const onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : () => {};
+    const timeoutMs = Math.max(3000, Number(opts.timeoutMs) || 12000);
+    if (!file) throw new Error('Chưa chọn tệp tài liệu.');
+    if (signal?.aborted) throw new Error('USER_CANCELLED');
+
+    const name = String(file.name || 'Tai_Lieu.txt');
+    const size = Number(file.size || 0);
+    if (size <= 0) {
+      throw new Error(`Tệp "${name}" đang trống (0 byte). Vui lòng chọn tệp có nội dung.`);
+    }
+    if (size > 30 * 1024 * 1024) {
+      throw new Error(`Tệp "${name}" vượt quá 30 MB. Hãy tách nhỏ tệp trước khi nạp.`);
+    }
+
+    const work = (async () => {
+      onProgress(10, `Đang kiểm tra tệp "${name}"...`);
+      await yieldUiFrame();
+
+      const lower = name.toLowerCase();
+      let res;
+      if (lower.endsWith('.docx') || file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+        const buf = await file.arrayBuffer();
+        res = await extractDocxTextSafe(buf, { signal, onProgress });
+      } else if (lower.endsWith('.pdf') || file.type === 'application/pdf') {
+        const buf = await file.arrayBuffer();
+        res = await extractPdfTextSafe(buf, { signal, onProgress });
+      } else if (lower.endsWith('.txt') || lower.endsWith('.md') || lower.endsWith('.markdown') || lower.endsWith('.csv') || /^text\//i.test(file.type || '')) {
+        onProgress(45, `Đang đọc văn bản "${name}"...`);
+        const raw = await file.text();
+        const cleaned = String(raw || '').replace(/^\uFEFF/, '').trim();
+        if (!cleaned) throw new Error(`Tệp "${name}" không có nội dung chữ nào.`);
+        res = { text: cleaned, engineUsed: 'Text/Markdown UTF-8' };
+      } else {
+        throw new Error(`Định dạng "${name}" chưa hỗ trợ cho ô văn bản. Chỉ nhận .TXT, .MD, .DOCX và .PDF.`);
+      }
+
+      if (signal?.aborted) throw new Error('USER_CANCELLED');
+      const MAX_CHARS = 150000;
+      let text = String(res.text || '').trim();
+      let truncated = false;
+      if (text.length > MAX_CHARS) {
+        text = text.slice(0, MAX_CHARS);
+        truncated = true;
+      }
+      onProgress(100, `Đã nạp xong "${name}"!`);
+      return {
+        text,
+        title: name.replace(/\.[^.]+$/, '') || 'Bai_Viet_Tay',
+        fileName: name,
+        engineUsed: res.engineUsed || 'Native',
+        truncated,
+      };
+    })();
+
+    return raceWithAbort(
+      withTimeout(
+        work,
+        timeoutMs,
+        `Đọc tệp "${name}" vượt quá ${Math.round(timeoutMs / 1000)} giây — tệp quá nặng hoặc bị lỗi. Hãy thử tệp nhẹ hơn.`
+      ),
+      signal
+    );
+  }
+
+  // --------------------------------------------------------------------------
   // 4B. PHÂN TÍCH ẢNH MẪU CHỮ VIẾT TAY (PNG/JPG/WEBP/PDF) — TÁCH NỀN, ĐO NGHIÊNG,
   //     ĐỘ DÀY NÉT, MÀU MỰC, CẮT Ô BẢNG CHỮ MẪU & TÁCH CHỮ KÝ (OPENCV + CANVAS)
   // --------------------------------------------------------------------------
+  const MAX_SAMPLE_IMAGE_DIM = 1280;
+
   function rgbToHex(r, g, b) {
     const c = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
     return `#${c(r)}${c(g)}${c(b)}`;
   }
 
-  async function resolveSampleImageToCanvas(inputSource, signal) {
+  function downscaleSourceToCanvas(source, srcW, srcH, maxDim = MAX_SAMPLE_IMAGE_DIM) {
+    const nw = Math.max(1, Number(srcW) || 600);
+    const nh = Math.max(1, Number(srcH) || 400);
+    const sc = Math.min(1, maxDim / Math.max(nw, nh));
+    const dw = Math.max(48, Math.round(nw * sc));
+    const dh = Math.max(48, Math.round(nh * sc));
+    const cv = document.createElement('canvas');
+    cv.width = dw;
+    cv.height = dh;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, dw, dh);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(source, 0, 0, dw, dh);
+    return { canvas: cv, sourceWidth: nw, sourceHeight: nh };
+  }
+
+  async function resolveSampleImageToCanvas(inputSource, signal, onProgress) {
     if (signal?.aborted) throw new Error('USER_CANCELLED');
-    if (inputSource instanceof HTMLCanvasElement) return inputSource;
+    if (typeof HTMLCanvasElement !== 'undefined' && inputSource instanceof HTMLCanvasElement) {
+      if (Math.max(inputSource.width, inputSource.height) <= MAX_SAMPLE_IMAGE_DIM) {
+        return { canvas: inputSource, sourceWidth: inputSource.width, sourceHeight: inputSource.height };
+      }
+      onProgress?.(25, `Đang thu gọn ảnh (${inputSource.width}×${inputSource.height} → ≤${MAX_SAMPLE_IMAGE_DIM}px)...`);
+      return downscaleSourceToCanvas(inputSource, inputSource.width, inputSource.height, MAX_SAMPLE_IMAGE_DIM);
+    }
 
     const scamCore = global.NoirDangScammerCore || NS.dangScammerCore;
-    if (typeof File !== 'undefined' && inputSource instanceof File) {
-      if (/\.pdf$/i.test(inputSource.name) || inputSource.type === 'application/pdf') {
+    const isBlobLike = (typeof File !== 'undefined' && inputSource instanceof File) || (typeof Blob !== 'undefined' && inputSource instanceof Blob);
+    if (isBlobLike) {
+      const fName = String(inputSource.name || 'sample');
+      if (Number(inputSource.size) === 0) {
+        throw new Error('Tệp ảnh/PDF mẫu đang trống (0 byte). Vui lòng chọn tệp hợp lệ.');
+      }
+      if (Number(inputSource.size) > 40 * 1024 * 1024) {
+        throw new Error('Tệp ảnh/PDF mẫu quá lớn (> 40 MB). Hãy chọn ảnh nhẹ hơn.');
+      }
+      if (/\.pdf$/i.test(fName) || inputSource.type === 'application/pdf') {
+        onProgress?.(18, 'Đang mở trang đầu tệp PDF mẫu...');
         if (!scamCore?.renderPdfBytesToPageCanvases) {
           throw new Error('Không tìm thấy bộ đọc PDF.js để tách trang mẫu PDF.');
         }
-        const bytes = new Uint8Array(await inputSource.arrayBuffer());
+        const bytes = new Uint8Array(await raceWithAbort(inputSource.arrayBuffer(), signal));
         if (signal?.aborted) throw new Error('USER_CANCELLED');
-        const pages = await scamCore.renderPdfBytesToPageCanvases(bytes, { scale: 2.0, maxPages: 1 });
+        const pages = await raceWithAbort(
+          withTimeout(
+            scamCore.renderPdfBytesToPageCanvases(bytes, { scale: 1.5, maxPages: 1 }),
+            9000,
+            'Không thể dựng trang PDF mẫu trong 9 giây (PDF bị khóa hoặc mạng chậm).'
+          ),
+          signal
+        );
         if (!pages.length) throw new Error('Tệp PDF mẫu không có trang nào.');
-        return pages[0];
+        onProgress?.(32, `Đang chuẩn hóa kích thước trang PDF (≤ ${MAX_SAMPLE_IMAGE_DIM}px)...`);
+        return downscaleSourceToCanvas(pages[0], pages[0].width, pages[0].height, MAX_SAMPLE_IMAGE_DIM);
       }
-      const dataUrl = await new Promise((resolve, reject) => {
-        const fr = new FileReader();
-        fr.onload = () => resolve(String(fr.result || ''));
-        fr.onerror = () => reject(new Error('Không đọc được tệp ảnh mẫu.'));
-        fr.readAsDataURL(inputSource);
-      });
+
+      // Ưu tiên createImageBitmap (giải mã phần cứng siêu nhanh, không ngốn RAM Base64 trên điện thoại!)
+      onProgress?.(18, 'Đang giải mã ảnh mẫu (tối ưu điện thoại)...');
+      if (typeof global.createImageBitmap === 'function') {
+        try {
+          let bmp = null;
+          try {
+            bmp = await raceWithAbort(global.createImageBitmap(inputSource, { imageOrientation: 'from-image' }), signal);
+          } catch (eOri) {
+            if (eOri?.message === 'USER_CANCELLED') throw eOri;
+            bmp = await raceWithAbort(global.createImageBitmap(inputSource), signal);
+          }
+          if (signal?.aborted) {
+            try { bmp?.close?.(); } catch (_eCl) {}
+            throw new Error('USER_CANCELLED');
+          }
+          if (bmp && bmp.width > 0 && bmp.height > 0) {
+            onProgress?.(32, `Đang thu gọn ảnh ${bmp.width}×${bmp.height} → ≤${MAX_SAMPLE_IMAGE_DIM}px...`);
+            const scaled = downscaleSourceToCanvas(bmp, bmp.width, bmp.height, MAX_SAMPLE_IMAGE_DIM);
+            try { bmp.close?.(); } catch (_eCl2) {}
+            return scaled;
+          }
+        } catch (errBmp) {
+          if (errBmp?.message === 'USER_CANCELLED') throw errBmp;
+          // Fallback sang ObjectURL / FileReader nếu ảnh có định dạng đặc biệt
+        }
+      }
+
+      // Fallback 1: URL.createObjectURL + Image() (nhẹ RAM hơn FileReader base64 nhiều lần)
+      if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+        const objUrl = URL.createObjectURL(inputSource);
+        let elRef = null;
+        try {
+          const img = await raceWithAbort(
+            new Promise((resolve, reject) => {
+              const el = new Image();
+              elRef = el;
+              el.onload = () => resolve(el);
+              el.onerror = () => reject(new Error('Tệp ảnh mẫu bị hỏng hoặc trình duyệt không hỗ trợ định dạng này (hãy dùng PNG/JPG/WEBP).'));
+              el.src = objUrl;
+            }),
+            signal,
+            () => {
+              if (elRef) {
+                elRef.onload = null;
+                elRef.onerror = null;
+                elRef.src = '';
+              }
+            }
+          );
+          if (signal?.aborted) throw new Error('USER_CANCELLED');
+          const nw = img.naturalWidth || img.width || 600;
+          const nh = img.naturalHeight || img.height || 400;
+          onProgress?.(32, `Đang thu gọn ảnh ${nw}×${nh} → ≤${MAX_SAMPLE_IMAGE_DIM}px...`);
+          return downscaleSourceToCanvas(img, nw, nh, MAX_SAMPLE_IMAGE_DIM);
+        } finally {
+          try { URL.revokeObjectURL(objUrl); } catch (_eRev) {}
+        }
+      }
+
+      // Fallback 2: FileReader DataURL
+      let frRef = null;
+      const dataUrl = await raceWithAbort(
+        new Promise((resolve, reject) => {
+          const fr = new FileReader();
+          frRef = fr;
+          fr.onload = () => resolve(String(fr.result || ''));
+          fr.onerror = () => reject(new Error('Không đọc được tệp ảnh mẫu.'));
+          fr.readAsDataURL(inputSource);
+        }),
+        signal,
+        () => {
+          try { frRef?.abort?.(); } catch (_eFr) {}
+        }
+      );
       inputSource = dataUrl;
     }
 
     if (typeof inputSource === 'string') {
-      const img = await new Promise((resolve, reject) => {
-        const el = new Image();
-        el.crossOrigin = 'anonymous';
-        el.onload = () => resolve(el);
-        el.onerror = () => reject(new Error('Không tải được ảnh mẫu chữ viết tay.'));
-        el.src = inputSource;
-      });
+      let elRef = null;
+      const img = await raceWithAbort(
+        new Promise((resolve, reject) => {
+          const el = new Image();
+          elRef = el;
+          el.crossOrigin = 'anonymous';
+          el.onload = () => resolve(el);
+          el.onerror = () => reject(new Error('Không tải được ảnh mẫu chữ viết tay (tệp hỏng hoặc URL lỗi).'));
+          el.src = inputSource;
+        }),
+        signal,
+        () => {
+          if (elRef) {
+            elRef.onload = null;
+            elRef.onerror = null;
+            elRef.src = '';
+          }
+        }
+      );
       if (signal?.aborted) throw new Error('USER_CANCELLED');
       const nw = img.naturalWidth || img.width || 600;
       const nh = img.naturalHeight || img.height || 400;
-      const sc = Math.min(1, 1400 / Math.max(nw, nh));
-      const cv = document.createElement('canvas');
-      cv.width = Math.max(48, Math.round(nw * sc));
-      cv.height = Math.max(48, Math.round(nh * sc));
-      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-      return cv;
+      onProgress?.(32, `Đang thu gọn ảnh ${nw}×${nh} → ≤${MAX_SAMPLE_IMAGE_DIM}px...`);
+      return downscaleSourceToCanvas(img, nw, nh, MAX_SAMPLE_IMAGE_DIM);
     }
 
     if (inputSource && inputSource.width && inputSource.height) {
-      const cv = document.createElement('canvas');
-      cv.width = inputSource.width;
-      cv.height = inputSource.height;
-      cv.getContext('2d').drawImage(inputSource, 0, 0);
-      return cv;
+      return downscaleSourceToCanvas(inputSource, inputSource.width, inputSource.height, MAX_SAMPLE_IMAGE_DIM);
     }
 
-    throw new Error('Định dạng ảnh mẫu chữ viết tay không hợp lệ.');
+    throw new Error('Định dạng ảnh mẫu chữ viết tay không hợp lệ (hỗ trợ PNG, JPG, WEBP, PDF).');
   }
 
   /**
    * Tách sạch nền giấy & phân tích phong cách chữ viết tay từ ảnh chụp trang vở / bảng chữ mẫu / chữ ký.
    * Hỗ trợ 3 chế độ: 'style_transfer' | 'glyph_grid' | 'signature_stamp'.
+   * Bảo vệ: luôn thu gọn ảnh > 1280px về <= 1280px, timeout 12s, cập nhật tiến độ % thật & hỗ trợ hủy tức thì.
    */
   async function analyzeHandwritingSampleImage(inputSource, opts = {}) {
-    const signal = opts.signal || null;
+    const extSignal = opts.signal || null;
+    const onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : () => {};
+    const timeoutMs = Math.max(3000, Number(opts.timeoutMs) || 12000);
     const mode = opts.mode || 'style_transfer';
     const charset = String(opts.charset || 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789');
-    if (signal?.aborted) throw new Error('USER_CANCELLED');
+    if (extSignal?.aborted) throw new Error('USER_CANCELLED');
 
-    const srcCv = await resolveSampleImageToCanvas(inputSource, signal);
-    const W = srcCv.width;
-    const H = srcCv.height;
-    const sctx = srcCv.getContext('2d', { willReadFrequently: true });
-    const srcImg = sctx.getImageData(0, 0, W, H);
-    const d = srcImg.data;
-
-    // Bước 1: Tách ngưỡng thích nghi (OpenCV.js adaptiveThreshold nếu đã cài, hoặc Integral-Image Sauvola nội bộ!)
-    let segmentationEngine = 'Adaptive Local-Mean Threshold (Canvas)';
-    const inkMask = new Uint8Array(W * H);
-
-    const hub = getOssHub();
-    if (!global.cv && hub?.isInstalled?.('opencv_js')) {
-      try { await hub.ensureLoaded('opencv_js'); } catch (_eCv) {}
+    const localCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    let timedOut = false;
+    let timerId = null;
+    const onExtAbort = () => { try { localCtrl?.abort(); } catch (_e) {} };
+    if (extSignal && localCtrl) {
+      extSignal.addEventListener('abort', onExtAbort, { once: true });
+    }
+    const signal = localCtrl ? localCtrl.signal : extSignal;
+    if (localCtrl) {
+      timerId = setTimeout(() => {
+        timedOut = true;
+        try { localCtrl.abort(); } catch (_e) {}
+      }, timeoutMs);
     }
 
-    let usedOpenCv = false;
-    if (global.cv && typeof global.cv.Mat === 'function' && typeof global.cv.adaptiveThreshold === 'function') {
-      try {
-        const cv = global.cv;
-        const srcMat = cv.imread(srcCv);
-        const gray = new cv.Mat();
-        const bin = new cv.Mat();
+    const tStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    try {
+      onProgress(8, 'Đang kiểm tra tệp ảnh mẫu chữ viết tay...');
+      await yieldUiFrame();
+
+      const { canvas: srcCv, sourceWidth, sourceHeight } = await resolveSampleImageToCanvas(inputSource, signal, onProgress);
+      if (signal?.aborted) throw new Error(timedOut ? 'TIMEOUT_EXCEEDED' : 'USER_CANCELLED');
+
+      const W = srcCv.width;
+      const H = srcCv.height;
+      onProgress(42, `Đang tách nền giấy (${W}×${H}px)...`);
+      await yieldUiFrame();
+
+      const sctx = srcCv.getContext('2d', { willReadFrequently: true });
+      const srcImg = sctx.getImageData(0, 0, W, H);
+      const d = srcImg.data;
+
+      // Bước 1: Tách ngưỡng thích nghi (chỉ dùng OpenCV.js nếu ĐÃ sẵn sàng trong RAM — tuyệt đối không chặn chờ tải WASM 8.4MB!)
+      let segmentationEngine = 'Adaptive Local-Mean Threshold (Canvas)';
+      const inkMask = new Uint8Array(W * H);
+
+      let usedOpenCv = false;
+      if (global.cv && typeof global.cv.Mat === 'function' && typeof global.cv.adaptiveThreshold === 'function') {
         try {
-          cv.cvtColor(srcMat, gray, cv.COLOR_RGBA2GRAY);
-          cv.adaptiveThreshold(gray, bin, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 25, 14);
-          const bd = bin.data;
-          for (let i = 0; i < inkMask.length; i++) {
-            inkMask[i] = bd[i] > 127 ? 1 : 0;
+          const cv = global.cv;
+          const srcMat = cv.imread(srcCv);
+          const gray = new cv.Mat();
+          const bin = new cv.Mat();
+          try {
+            cv.cvtColor(srcMat, gray, cv.COLOR_RGBA2GRAY);
+            cv.adaptiveThreshold(gray, bin, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 25, 14);
+            const bd = bin.data;
+            for (let i = 0; i < inkMask.length; i++) {
+              inkMask[i] = bd[i] > 127 ? 1 : 0;
+            }
+            usedOpenCv = true;
+            segmentationEngine = 'OpenCV.js AdaptiveThreshold (Cụm 3 OSS)';
+          } finally {
+            srcMat.delete();
+            gray.delete();
+            bin.delete();
           }
-          usedOpenCv = true;
-          segmentationEngine = 'OpenCV.js AdaptiveThreshold (Cụm 3 OSS)';
-        } finally {
-          srcMat.delete();
-          gray.delete();
-          bin.delete();
-        }
-      } catch (_eCvRun) {}
-    }
-
-    if (!usedOpenCv) {
-      // Integral image để tính ngưỡng sáng cục bộ O(1) cực nhanh trên mọi thiết bị
-      const gray = new Float32Array(W * H);
-      const integral = new Float64Array((W + 1) * (H + 1));
-      for (let y = 0; y < H; y++) {
-        let rowSum = 0;
-        for (let x = 0; x < W; x++) {
-          const p = (y * W + x) * 4;
-          const lum = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
-          gray[y * W + x] = lum;
-          rowSum += lum;
-          integral[(y + 1) * (W + 1) + (x + 1)] = integral[y * (W + 1) + (x + 1)] + rowSum;
-        }
+        } catch (_eCvRun) {}
       }
-      const winR = Math.max(8, Math.min(24, Math.round(Math.min(W, H) * 0.03)));
-      for (let y = 0; y < H; y++) {
-        const y0 = Math.max(0, y - winR);
-        const y1 = Math.min(H - 1, y + winR);
-        for (let x = 0; x < W; x++) {
-          const x0 = Math.max(0, x - winR);
-          const x1 = Math.min(W - 1, x + winR);
-          const area = (x1 - x0 + 1) * (y1 - y0 + 1);
-          const sum =
-            integral[(y1 + 1) * (W + 1) + (x1 + 1)] -
-            integral[y0 * (W + 1) + (x1 + 1)] -
-            integral[(y1 + 1) * (W + 1) + x0] +
-            integral[y0 * (W + 1) + x0];
-          const localMean = sum / Math.max(1, area);
-          const lum = gray[y * W + x];
-          if (lum < localMean - 18 && lum < 215) {
-            inkMask[y * W + x] = 1;
+
+      if (!usedOpenCv) {
+        // Integral image để tính ngưỡng sáng cục bộ O(1) cực nhanh (< 150 ms trên ảnh <= 1280px)
+        const gray = new Float32Array(W * H);
+        const stride = W + 1;
+        const integral = new Float64Array(stride * (H + 1));
+        for (let y = 0; y < H; y++) {
+          let rowSum = 0;
+          const rowOff = y * W;
+          const intRow = (y + 1) * stride;
+          const intPrev = y * stride;
+          for (let x = 0; x < W; x++) {
+            const p = (rowOff + x) * 4;
+            const lum = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+            gray[rowOff + x] = lum;
+            rowSum += lum;
+            integral[intRow + x + 1] = integral[intPrev + x + 1] + rowSum;
           }
         }
-      }
-    }
-
-    if (signal?.aborted) throw new Error('USER_CANCELLED');
-
-    // Bước 2: Dựng ảnh tách nền sạch (transparent PNG) & thống kê màu mực, độ dày nét, độ nghiêng
-    const cleanCv = document.createElement('canvas');
-    cleanCv.width = W;
-    cleanCv.height = H;
-    const cctx = cleanCv.getContext('2d');
-    const cleanImg = cctx.createImageData(W, H);
-    const cd = cleanImg.data;
-
-    let inkCount = 0;
-    let boundaryCount = 0;
-    let sumR = 0, sumG = 0, sumB = 0;
-    let minX = W, maxX = 0, minY = H, maxY = 0;
-    const rowProj = new Uint32Array(H);
-
-    // Đo độ nghiêng trung bình bằng gradient trên mặt nạ mực
-    let slantSinSum = 0;
-    let slantCosSum = 0;
-    let slantSamples = 0;
-
-    for (let y = 1; y < H - 1; y++) {
-      for (let x = 1; x < W - 1; x++) {
-        const idx = y * W + x;
-        if (!inkMask[idx]) continue;
-        const p = idx * 4;
-        const r = d[p], g = d[p + 1], b = d[p + 2];
-        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-        const alpha = Math.max(85, Math.min(255, Math.round((235 - lum) * 1.45)));
-        cd[p] = r;
-        cd[p + 1] = g;
-        cd[p + 2] = b;
-        cd[p + 3] = alpha;
-
-        inkCount++;
-        sumR += r;
-        sumG += g;
-        sumB += b;
-        rowProj[y]++;
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
-
-        const isEdge = !inkMask[idx - 1] || !inkMask[idx + 1] || !inkMask[idx - W] || !inkMask[idx + W];
-        if (isEdge) {
-          boundaryCount++;
-          // Sobel trên inkMask để ước lượng góc nghiêng nét dọc (slant)
-          const gx =
-            inkMask[idx - W + 1] + 2 * inkMask[idx + 1] + inkMask[idx + W + 1] -
-            (inkMask[idx - W - 1] + 2 * inkMask[idx - 1] + inkMask[idx + W - 1]);
-          const gy =
-            inkMask[idx + W - 1] + 2 * inkMask[idx + W] + inkMask[idx + W + 1] -
-            (inkMask[idx - W - 1] + 2 * inkMask[idx - W] + inkMask[idx - W + 1]);
-          if (Math.abs(gx) > 0.5 && Math.abs(gx) >= Math.abs(gy) * 0.6) {
-            // Tiếp tuyến dọc có hướng (-gy, gx) -> góc nghiêng so với trục thẳng đứng
-            const strokeAngle = Math.atan2(-gy, gx);
-            if (Math.abs(strokeAngle) < 0.65) {
-              slantSinSum += Math.sin(strokeAngle);
-              slantCosSum += Math.cos(strokeAngle);
-              slantSamples++;
+        const winR = Math.max(8, Math.min(22, Math.round(Math.min(W, H) * 0.028)));
+        for (let y = 0; y < H; y++) {
+          const y0 = y > winR ? y - winR : 0;
+          const y1 = y + winR < H ? y + winR : H - 1;
+          const rY1 = (y1 + 1) * stride;
+          const rY0 = y0 * stride;
+          const rowOff = y * W;
+          const hSpan = y1 - y0 + 1;
+          for (let x = 0; x < W; x++) {
+            const x0 = x > winR ? x - winR : 0;
+            const x1 = x + winR < W ? x + winR : W - 1;
+            const area = (x1 - x0 + 1) * hSpan;
+            const sum = integral[rY1 + x1 + 1] - integral[rY0 + x1 + 1] - integral[rY1 + x0] + integral[rY0 + x0];
+            const lum = gray[rowOff + x];
+            if (lum * area < sum - 18 * area && lum < 215) {
+              inkMask[rowOff + x] = 1;
             }
           }
         }
       }
-    }
-    cctx.putImageData(cleanImg, 0, 0);
 
-    const avgR = inkCount > 0 ? Math.min(180, Math.round(sumR / inkCount)) : 27;
-    const avgG = inkCount > 0 ? Math.min(180, Math.round(sumG / inkCount)) : 63;
-    const avgB = inkCount > 0 ? Math.min(200, Math.round(sumB / inkCount)) : 160;
-    const inkHex = rgbToHex(avgR, avgG, avgB);
+      if (signal?.aborted) throw new Error(timedOut ? 'TIMEOUT_EXCEEDED' : 'USER_CANCELLED');
+      onProgress(70, 'Đang đo góc nghiêng, độ dày nét & tông màu mực...');
+      await yieldUiFrame();
 
-    const rawSlantRad = slantSamples > 20 ? Math.atan2(slantSinSum, slantCosSum) : 0.05;
-    const slantDeg = Number(Math.max(-18, Math.min(22, (rawSlantRad * 180) / Math.PI)).toFixed(1));
+      // Bước 2: Dựng ảnh tách nền sạch (transparent PNG) & thống kê màu mực, độ dày nét, độ nghiêng
+      const cleanCv = document.createElement('canvas');
+      cleanCv.width = W;
+      cleanCv.height = H;
+      const cctx = cleanCv.getContext('2d');
+      const cleanImg = cctx.createImageData(W, H);
+      const cd = cleanImg.data;
 
-    // Độ dày nét ước lượng từ tỷ lệ diện tích / chu vi mực
-    const strokeRadiusPx = boundaryCount > 0 ? (inkCount / boundaryCount) : 1.8;
-    const strokeThickness = Number(Math.max(0.7, Math.min(2.0, strokeRadiusPx * 0.52)).toFixed(2));
+      let inkCount = 0;
+      let boundaryCount = 0;
+      let sumR = 0, sumG = 0, sumB = 0;
+      let minX = W, maxX = 0, minY = H, maxY = 0;
+      const rowProj = new Uint32Array(H);
 
-    // Ước lượng chiều cao dòng chữ từ rowProj
-    let activeBands = 0;
-    let inBand = false;
-    let totalBandH = 0;
-    const rowThresh = Math.max(3, Math.round(W * 0.008));
-    for (let y = 0; y < H; y++) {
-      if (rowProj[y] >= rowThresh) {
-        if (!inBand) {
-          inBand = true;
-          activeBands++;
-        }
-        totalBandH++;
-      } else {
-        inBand = false;
-      }
-    }
-    const avgBandH = activeBands > 0 ? totalBandH / activeBands : 28;
-    const recommendedLineSpacing = Math.max(36, Math.min(60, Math.round(avgBandH * 1.55)));
-    const recommendedFontSize = Math.max(22, Math.min(40, Math.round(recommendedLineSpacing * 0.66)));
+      // Đo độ nghiêng trung bình bằng gradient trên mặt nạ mực
+      let slantSinSum = 0;
+      let slantCosSum = 0;
+      let slantSamples = 0;
 
-    // Chọn font nền tiếng Việt gần nhất với đặc trưng ảnh mẫu
-    let recommendedFontFamily = 'Patrick Hand';
-    let recommendedPenStyle = 'ballpoint';
-    if (slantDeg >= 8) {
-      recommendedFontFamily = strokeThickness > 1.25 ? 'Charm' : 'Dancing Script';
-      recommendedPenStyle = 'fountain';
-    } else if (strokeThickness >= 1.45) {
-      recommendedFontFamily = 'Sriracha';
-      recommendedPenStyle = 'gel';
-    } else if (slantDeg >= 3) {
-      recommendedFontFamily = 'Kalam';
-      recommendedPenStyle = 'ballpoint';
-    } else if (strokeThickness <= 0.92) {
-      recommendedFontFamily = 'Mali';
-      recommendedPenStyle = 'pencil';
-    }
+      for (let y = 1; y < H - 1; y++) {
+        for (let x = 1; x < W - 1; x++) {
+          const idx = y * W + x;
+          if (!inkMask[idx]) continue;
+          const p = idx * 4;
+          const r = d[p], g = d[p + 1], b = d[p + 2];
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          const alpha = Math.max(85, Math.min(255, Math.round((235 - lum) * 1.45)));
+          cd[p] = r;
+          cd[p + 1] = g;
+          cd[p + 2] = b;
+          cd[p + 3] = alpha;
 
-    // Cắt gọn vùng có mực cho bản xem trước & chữ ký
-    const cropW = Math.max(16, (maxX > minX ? maxX - minX + 12 : W));
-    const cropH = Math.max(16, (maxY > minY ? maxY - minY + 12 : H));
-    const trimCv = document.createElement('canvas');
-    trimCv.width = Math.min(W, cropW);
-    trimCv.height = Math.min(H, cropH);
-    trimCv.getContext('2d').drawImage(
-      cleanCv,
-      Math.max(0, minX - 6),
-      Math.max(0, minY - 6),
-      trimCv.width,
-      trimCv.height,
-      0,
-      0,
-      trimCv.width,
-      trimCv.height
-    );
-    const cleanInkPreviewUrl = trimCv.toDataURL('image/png');
+          inkCount++;
+          sumR += r;
+          sumG += g;
+          sumB += b;
+          rowProj[y]++;
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
 
-    // Bước 3 (Chế độ glyph_grid): Cắt từng ô ký tự từ bảng mẫu A-Z / 0-9 thành sprite chữ viết tay thật
-    const glyphSprites = {};
-    let extractedGlyphCount = 0;
-    if (mode === 'glyph_grid' && inkCount > 0) {
-      const cols = Math.max(2, Math.min(12, Number(opts.gridCols) || 6));
-      const rows = Math.max(1, Math.min(10, Number(opts.gridRows) || Math.ceil(charset.length / cols)));
-      const cellW = trimCv.width / cols;
-      const cellH = trimCv.height / rows;
-      for (let idx = 0; idx < charset.length; idx++) {
-        const ch = charset[idx];
-        const r = Math.floor(idx / cols);
-        const c = idx % cols;
-        if (r >= rows) break;
-        const gx = Math.floor(c * cellW + cellW * 0.08);
-        const gy = Math.floor(r * cellH + cellH * 0.08);
-        const gw = Math.max(8, Math.floor(cellW * 0.84));
-        const gh = Math.max(8, Math.floor(cellH * 0.84));
-        const cellCv = document.createElement('canvas');
-        cellCv.width = gw;
-        cellCv.height = gh;
-        const gctx = cellCv.getContext('2d', { willReadFrequently: true });
-        gctx.drawImage(trimCv, gx, gy, gw, gh, 0, 0, gw, gh);
-        const gImg = gctx.getImageData(0, 0, gw, gh).data;
-        let nonEmpty = 0;
-        for (let k = 3; k < gImg.length; k += 4) if (gImg[k] > 50) nonEmpty++;
-        if (nonEmpty >= 8) {
-          glyphSprites[ch] = cellCv;
-          glyphSprites[ch.toLowerCase()] = cellCv;
-          extractedGlyphCount++;
+          const isEdge = !inkMask[idx - 1] || !inkMask[idx + 1] || !inkMask[idx - W] || !inkMask[idx + W];
+          if (isEdge) {
+            boundaryCount++;
+            const gx =
+              inkMask[idx - W + 1] + 2 * inkMask[idx + 1] + inkMask[idx + W + 1] -
+              (inkMask[idx - W - 1] + 2 * inkMask[idx - 1] + inkMask[idx + W - 1]);
+            const gy =
+              inkMask[idx + W - 1] + 2 * inkMask[idx + W] + inkMask[idx + W + 1] -
+              (inkMask[idx - W - 1] + 2 * inkMask[idx - W] + inkMask[idx - W + 1]);
+            if (Math.abs(gx) > 0.5 && Math.abs(gx) >= Math.abs(gy) * 0.6) {
+              const strokeAngle = Math.atan2(-gy, gx);
+              if (Math.abs(strokeAngle) < 0.65) {
+                slantSinSum += Math.sin(strokeAngle);
+                slantCosSum += Math.cos(strokeAngle);
+                slantSamples++;
+              }
+            }
+          }
         }
       }
-    }
+      cctx.putImageData(cleanImg, 0, 0);
 
-    return {
-      mode,
-      segmentationEngine,
-      inkPixelCount: inkCount,
-      inkHex,
-      slantDeg,
-      strokeThickness,
-      recommendedLineSpacing,
-      recommendedFontSize,
-      recommendedFontFamily,
-      recommendedPenStyle,
-      cleanInkPreviewUrl,
-      signatureStampDataUrl: mode === 'signature_stamp' ? cleanInkPreviewUrl : null,
-      glyphSprites: extractedGlyphCount > 0 ? glyphSprites : null,
-      extractedGlyphCount,
-      analyzedAt: Date.now(),
-    };
+      if (signal?.aborted) throw new Error(timedOut ? 'TIMEOUT_EXCEEDED' : 'USER_CANCELLED');
+      onProgress(88, 'Đang hoàn thiện bản xem trước nét chữ mẫu...');
+      await yieldUiFrame();
+
+      const avgR = inkCount > 0 ? Math.min(180, Math.round(sumR / inkCount)) : 27;
+      const avgG = inkCount > 0 ? Math.min(180, Math.round(sumG / inkCount)) : 63;
+      const avgB = inkCount > 0 ? Math.min(200, Math.round(sumB / inkCount)) : 160;
+      const inkHex = rgbToHex(avgR, avgG, avgB);
+
+      const rawSlantRad = slantSamples > 20 ? Math.atan2(slantSinSum, slantCosSum) : 0.05;
+      const slantDeg = Number(Math.max(-18, Math.min(22, (rawSlantRad * 180) / Math.PI)).toFixed(1));
+
+      const strokeRadiusPx = boundaryCount > 0 ? (inkCount / boundaryCount) : 1.8;
+      const strokeThickness = Number(Math.max(0.7, Math.min(2.0, strokeRadiusPx * 0.52)).toFixed(2));
+
+      let activeBands = 0;
+      let inBand = false;
+      let totalBandH = 0;
+      const rowThresh = Math.max(3, Math.round(W * 0.008));
+      for (let y = 0; y < H; y++) {
+        if (rowProj[y] >= rowThresh) {
+          if (!inBand) {
+            inBand = true;
+            activeBands++;
+          }
+          totalBandH++;
+        } else {
+          inBand = false;
+        }
+      }
+      const avgBandH = activeBands > 0 ? totalBandH / activeBands : 28;
+      const recommendedLineSpacing = Math.max(36, Math.min(60, Math.round(avgBandH * 1.55)));
+      const recommendedFontSize = Math.max(22, Math.min(40, Math.round(recommendedLineSpacing * 0.66)));
+
+      let recommendedFontFamily = 'Patrick Hand';
+      let recommendedPenStyle = 'ballpoint';
+      if (slantDeg >= 8) {
+        recommendedFontFamily = strokeThickness > 1.25 ? 'Charm' : 'Dancing Script';
+        recommendedPenStyle = 'fountain';
+      } else if (strokeThickness >= 1.45) {
+        recommendedFontFamily = 'Sriracha';
+        recommendedPenStyle = 'gel';
+      } else if (slantDeg >= 3) {
+        recommendedFontFamily = 'Kalam';
+        recommendedPenStyle = 'ballpoint';
+      } else if (strokeThickness <= 0.92) {
+        recommendedFontFamily = 'Mali';
+        recommendedPenStyle = 'pencil';
+      }
+
+      const cropW = Math.max(16, (maxX > minX ? maxX - minX + 12 : W));
+      const cropH = Math.max(16, (maxY > minY ? maxY - minY + 12 : H));
+      const trimCv = document.createElement('canvas');
+      trimCv.width = Math.min(W, cropW);
+      trimCv.height = Math.min(H, cropH);
+      trimCv.getContext('2d').drawImage(
+        cleanCv,
+        Math.max(0, minX - 6),
+        Math.max(0, minY - 6),
+        trimCv.width,
+        trimCv.height,
+        0,
+        0,
+        trimCv.width,
+        trimCv.height
+      );
+      const cleanInkPreviewUrl = trimCv.toDataURL('image/png');
+
+      // Bước 3 (Chế độ glyph_grid): Cắt từng ô ký tự từ bảng mẫu A-Z / 0-9 thành sprite chữ viết tay thật
+      const glyphSprites = {};
+      let extractedGlyphCount = 0;
+      if (mode === 'glyph_grid' && inkCount > 0) {
+        const cols = Math.max(2, Math.min(12, Number(opts.gridCols) || 6));
+        const rows = Math.max(1, Math.min(10, Number(opts.gridRows) || Math.ceil(charset.length / cols)));
+        const cellW = trimCv.width / cols;
+        const cellH = trimCv.height / rows;
+        for (let idx = 0; idx < charset.length; idx++) {
+          const ch = charset[idx];
+          const r = Math.floor(idx / cols);
+          const c = idx % cols;
+          if (r >= rows) break;
+          const gx = Math.floor(c * cellW + cellW * 0.08);
+          const gy = Math.floor(r * cellH + cellH * 0.08);
+          const gw = Math.max(8, Math.floor(cellW * 0.84));
+          const gh = Math.max(8, Math.floor(cellH * 0.84));
+          const cellCv = document.createElement('canvas');
+          cellCv.width = gw;
+          cellCv.height = gh;
+          const gctx = cellCv.getContext('2d', { willReadFrequently: true });
+          gctx.drawImage(trimCv, gx, gy, gw, gh, 0, 0, gw, gh);
+          const gImg = gctx.getImageData(0, 0, gw, gh).data;
+          let nonEmpty = 0;
+          for (let k = 3; k < gImg.length; k += 4) if (gImg[k] > 50) nonEmpty++;
+          if (nonEmpty >= 8) {
+            glyphSprites[ch] = cellCv;
+            glyphSprites[ch.toLowerCase()] = cellCv;
+            extractedGlyphCount++;
+          }
+        }
+      }
+
+      const elapsedMs = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - tStart);
+      onProgress(100, `Hoàn tất phân tích nét chữ mẫu (${elapsedMs} ms)!`);
+
+      return {
+        mode,
+        segmentationEngine,
+        inkPixelCount: inkCount,
+        inkHex,
+        slantDeg,
+        strokeThickness,
+        recommendedLineSpacing,
+        recommendedFontSize,
+        recommendedFontFamily,
+        recommendedPenStyle,
+        cleanInkPreviewUrl,
+        signatureStampDataUrl: mode === 'signature_stamp' ? cleanInkPreviewUrl : null,
+        glyphSprites: extractedGlyphCount > 0 ? glyphSprites : null,
+        extractedGlyphCount,
+        sourceWidth,
+        sourceHeight,
+        processedWidth: W,
+        processedHeight: H,
+        elapsedMs,
+        analyzedAt: Date.now(),
+      };
+    } catch (err) {
+      if (timedOut || err?.message === 'TIMEOUT_EXCEEDED') {
+        throw new Error(`Xử lý ảnh mẫu vượt quá ${Math.round(timeoutMs / 1000)} giây. Hãy chụp ảnh sáng rõ hơn hoặc chọn tệp nhẹ hơn.`);
+      }
+      throw err;
+    } finally {
+      if (timerId) clearTimeout(timerId);
+      if (extSignal && localCtrl) {
+        try { extSignal.removeEventListener('abort', onExtAbort); } catch (_eR) {}
+      }
+    }
   }
 
   function hexToRgb(hex) {
@@ -1489,11 +2136,16 @@
     INK_PRESETS,
     SCAN_MODES,
     DEFAULT_CONFIG,
+    MAX_SAMPLE_IMAGE_DIM,
     ensureBuiltinHandwritingFontsLoaded,
     getHandwritingOssStatus,
     ensureFreehandLoaded,
     ensureOpentypeLoaded,
     analyzeCustomFontBuffer,
+    validateFontBinaryHeader,
+    parseDocxDocumentXmlToText,
+    extractDocxTextSafe,
+    extractDocumentTextFromFile,
     getFreehandStrokePolygon,
     analyzeHandwritingSampleImage,
     customFontVault,

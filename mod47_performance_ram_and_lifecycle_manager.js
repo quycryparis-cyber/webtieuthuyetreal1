@@ -1468,12 +1468,18 @@
       document.body.appendChild(modal);
       NS.i18n?.translateElement?.(modal);
 
+      const onKeyEsc = (ev) => {
+        if (ev.key === 'Escape') closeInsp();
+      };
       const closeInsp = () => {
+        document.removeEventListener('keydown', onKeyEsc);
         if (blobUrlToRevoke) {
           try { URL.revokeObjectURL(blobUrlToRevoke); } catch (_e) {}
         }
         modal.remove();
       };
+      document.addEventListener('keydown', onKeyEsc);
+      modal.addEventListener('click', (ev) => { if (ev.target === modal) closeInsp(); });
       modal.querySelector('#btn-mod47-insp-close')?.addEventListener('click', closeInsp);
       modal.querySelector('#btn-mod47-insp-dl')?.addEventListener('click', () => this.downloadSingleFile(f.id));
       modal.querySelector('#btn-mod47-insp-del')?.addEventListener('click', async () => {
@@ -1661,7 +1667,7 @@
                                 </button>
                                 <span class="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-[10px] font-bold text-amber-300 shrink-0">${escHtml(lib.license)}</span>
                               </div>
-                              <div class="text-[10.5px] text-cyan-300 truncate">${escHtml(lib.mods)}${lib.core ? ' · ⭐ Lõi hệ thống' : ''}</div>
+                              <div class="text-[10.5px] text-cyan-300 truncate">${escHtml(lib.mods)}${lib.core ? ' · ⭐ Lõi hệ thống' : ''}${lib.group === 'testing_qa' ? ' · 🩺 Nạp lười 0 KB' : ''}</div>
                               <div class="text-[11px] text-zinc-400 leading-snug">${escHtml(lib.desc)}</div>
                             </div>
                             <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-zinc-800/70">

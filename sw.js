@@ -6,7 +6,7 @@
  * (Windows / macOS / Linux) ngay cả khi mất kết nối mạng.
  * ============================================================================
  */
-const CACHE_NAME = 'bi-novel-studio-pwa-v174';
+const CACHE_NAME = 'bi-novel-studio-pwa-v179';
 const OSS_LIB_CACHE_NAME = 'noir-oss-libs-v1';
 const OFFLINE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -115,6 +115,7 @@ const CORE_ASSETS = [
   './mod46b_danglovepdf_pro_engines.js',
   './mod46_danglovepdf_and_doc_converter.js',
   './modules/oss-hub/ossRuntimeHub.js',
+  './modules/system/ossEnhancementBridge.js',
   './modules/pdf/ossCluster2PdfAndBookEngine.js',
   './modules/system/fullStateAutoSave.js',
   './modules/system/ossCluster6Helper.js',

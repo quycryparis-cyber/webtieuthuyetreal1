@@ -153,17 +153,22 @@
       );
     }
 
-    // Strict DOM sanitizer fallback (loại sạch script/iframe/on*/javascript:)
+    // Strict DOM sanitizer fallback (strict allowlist thẻ & thuộc tính chống XSS)
     if (typeof document !== 'undefined') {
+      const SAFE_NEWS_TAG_RE = /^(P|BR|DIV|SPAN|B|STRONG|I|EM|U|S|DEL|CODE|PRE|BLOCKQUOTE|UL|OL|LI|H[1-6]|A|HR|MARK|SUB|SUP)$/i;
       const tpl = document.createElement('template');
       tpl.innerHTML = html;
       const blocked = tpl.content.querySelectorAll('script,style,iframe,object,embed,svg,math,form,input,button,meta,link');
       blocked.forEach((n) => n.remove());
-      tpl.content.querySelectorAll('*').forEach((el) => {
+      Array.from(tpl.content.querySelectorAll('*')).forEach((el) => {
+        if (!SAFE_NEWS_TAG_RE.test(el.tagName)) {
+          el.remove();
+          return;
+        }
         Array.from(el.attributes || []).forEach((attr) => {
           const name = attr.name.toLowerCase();
           const val = String(attr.value || '').trim();
-          if (name.startsWith('on') || name === 'style' || name === 'srcdoc') {
+          if (!/^[a-z][a-z0-9_-]*$/i.test(name) || name.startsWith('on') || name === 'style' || name === 'srcdoc') {
             el.removeAttribute(attr.name);
           } else if ((name === 'href' || name === 'src') && /^(?:javascript|vbscript|data:text\/html):/i.test(val)) {
             el.removeAttribute(attr.name);
@@ -220,6 +225,8 @@
         const cleanDate = (() => {
           const d = new Date(pub);
           if (!Number.isNaN(d.getTime())) {
+            const rel = NS.ossEnhancements?.formatRelativeTime?.(d.getTime());
+            if (rel) return rel;
             return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
           }
           return String(pub).slice(0, 22);
@@ -483,11 +490,11 @@
 
       return hub.promptFeatureUpgrade({
         featureId: 'mod42_weather_detailed_charts',
-        featureName: 'Thời tiết Chi tiết Nhất (Chart.js)',
+        featureName: 'Biểu đồ thời tiết chi tiết 24h & 7 ngày',
         libIds: ['chart_js'],
-        headline: '🌦️ Bạn muốn xem thời tiết chi tiết nhất (biểu đồ nhiệt độ 24h, xác suất mưa, UV, độ ẩm & dự báo 7 ngày trực quan) không?',
+        headline: '🌦️ Tải gói hỗ trợ để xem biểu đồ thời tiết 24h & 7 ngày trực quan hơn?',
         benefit:
-          'Cài đặt thư viện Chart.js (MIT, miễn phí trọn đời ~215 KB) để nâng cấp bảng thời tiết Open-Meteo lên biểu đồ tương tác 24h (nhiệt độ, mưa, UV, độ ẩm, gió, AQI) và dự báo 7 ngày đồng bộ cùng bầu trời Mod 43.',
+          'Hiển thị biểu đồ nhiệt độ, khả năng mưa, tia UV, độ ẩm, gió và chất lượng không khí theo từng giờ và dự báo 7 ngày rõ nét hơn ngay trên máy.',
         force,
         onInstalled: async () => {
           await hub.ensureLoaded('chart_js').catch(() => {});
@@ -496,6 +503,60 @@
           }
         },
       });
+    }
+
+    buildWeatherActionAdvice(weatherSnap, maxUvToday, aqiSnap) {
+      const safeNum = (v, fb) => {
+        if (v === null || v === undefined || v === '') return fb;
+        const n = Number(v);
+        return Number.isFinite(n) ? n : fb;
+      };
+      const uv = Math.max(0, safeNum(maxUvToday, 0));
+      const aqi = Math.max(0, Math.round(safeNum(aqiSnap?.usAqi, 42)));
+      const pm25 = Math.max(0, safeNum(aqiSnap?.pm25, 11.4));
+      const hum = Math.max(0, Math.min(100, safeNum(weatherSnap?.current?.humidity, 70)));
+      const press = safeNum(weatherSnap?.current?.pressureHpa, 1012);
+
+      const uvAdvice =
+        uv >= 8
+          ? `UV ${uv.toFixed(1)} (Nắng rất gắt): hạn chế ra nắng 11h–15h, đội mũ & bôi kem chống nắng.`
+          : uv >= 6
+            ? `UV ${uv.toFixed(1)} (Nắng gắt): nên đội mũ & bôi kem chống nắng.`
+            : uv >= 3
+              ? `UV ${uv.toFixed(1)} (Nắng vừa): nên đeo kính râm hoặc mặc áo chống nắng mỏng.`
+              : `UV ${uv.toFixed(1)} (Dịu nhẹ): nắng an toàn, không lo hại da.`;
+
+      const aqiAdvice =
+        aqi <= 50
+          ? `AQI ${aqi}: Không khí trong lành, thoải mái ra ngoài vận động.`
+          : aqi <= 100
+            ? `AQI ${aqi}: Không khí ở mức trung bình, người nhạy cảm nên hạn chế chạy bộ ngoài trời.`
+            : aqi <= 150
+              ? `AQI ${aqi}: Không khí hơi bụi, nên đeo khẩu trang khi ra đường.`
+              : `AQI ${aqi}: Không khí ô nhiễm, nên đóng kín cửa và đeo khẩu trang lọc bụi mịn.`;
+
+      const pm25Advice =
+        pm25 <= 15
+          ? `Bụi mịn ${pm25} µg/m³: Mức thấp, dễ thở.`
+          : pm25 <= 35
+            ? `Bụi mịn ${pm25} µg/m³: Mức vừa, nên đeo khẩu trang nếu đi đường đông.`
+            : `Bụi mịn ${pm25} µg/m³: Bụi cao, hạn chế hoạt động mạnh ngoài trời.`;
+
+      const humAdvice =
+        hum >= 82
+          ? `Độ ẩm ${Math.round(hum)}%: Trời ẩm nồm, dễ bí bách — nên mặc đồ thoáng mát.`
+          : hum <= 45
+            ? `Độ ẩm ${Math.round(hum)}%: Không khí hơi khô — nhớ uống thêm nước.`
+            : `Độ ẩm ${Math.round(hum)}%: Dễ chịu, cân bằng.`;
+
+      const pressAdvice =
+        press < 1005
+          ? `Áp suất ${Math.round(press)} hPa (Thấp): Trời dễ chuyển mây mưa hoặc có gió mạnh.`
+          : press > 1020
+            ? `Áp suất ${Math.round(press)} hPa (Cao): Trời thường khô ráo, ít mưa.`
+            : `Áp suất ${Math.round(press)} hPa (Ổn định): Thời tiết khá êm, ít biến động đột ngột.`;
+
+      return { uvAdvice, aqiAdvice, pm25Advice, humAdvice, pressAdvice };
     }
 
     async mountDetailedWeatherCharts(hostEl, weatherSnap, tempUnit = 'C') {
@@ -524,40 +585,43 @@
         ...hourly.map((h) => Number(h.uvIndex ?? 0)),
         Number(weatherSnap.current?.uvIndex ?? 0)
       );
+      const advice = this.buildWeatherActionAdvice(weatherSnap, maxUvToday, aqiSnap);
 
       hostEl.innerHTML = `
         <div class="p-3 sm:p-3.5 rounded-2xl border border-cyan-500/35 bg-zinc-950/80 text-zinc-100 space-y-3 min-w-0 max-w-full overflow-hidden">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-              <span class="text-xs font-bold text-cyan-300">📊 Biểu Đồ Thời Tiết Chi Tiết 24h &amp; 7 Ngày</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${hasChartJs ? 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-200' : 'bg-amber-500/20 border border-amber-400/50 text-amber-200'}">
-                ${hasChartJs ? '✅ Chart.js Đang Bật' : '📈 Chế độ Nền nhẹ (Canvas)'}
-              </span>
-            </div>
-            ${
-              hasChartJs
-                ? '<span class="text-[10.5px] text-emerald-300 font-bold">☁️ Đồng bộ Bầu trời Mod 43</span>'
-                : '<button type="button" id="btn-mod42-upgrade-chartjs-weather" data-at-id="mod42-upgrade-chartjs" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold cursor-pointer">⬇️ Nâng cấp Chart.js Chi Tiết</button>'
-            }
+            <span class="text-xs sm:text-sm font-bold text-cyan-300">📊 Biểu Đồ Thời Tiết Chi Tiết 24h &amp; 7 Ngày</span>
+            <span class="text-[11px] text-zinc-400">Dự báo ${daily.length} ngày · 24 giờ tới</span>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-            <div class="p-2 rounded-xl bg-zinc-900/90 border border-zinc-800">
-              <div class="text-[10px] text-zinc-400">☀️ Chỉ số UV đỉnh</div>
-              <div class="font-bold text-amber-300">${maxUvToday.toFixed(1)} · ${maxUvToday >= 8 ? 'Rất cao' : maxUvToday >= 6 ? 'Cao' : maxUvToday >= 3 ? 'Trung bình' : 'Thấp'}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+            <div class="p-2.5 rounded-xl bg-zinc-900/90 border border-zinc-800 space-y-1">
+              <div class="text-[10px] text-zinc-400">☀️ Tia nắng (UV cao nhất)</div>
+              <div class="font-bold text-amber-300">${maxUvToday.toFixed(1)} · ${maxUvToday >= 8 ? 'Rất gắt' : maxUvToday >= 6 ? 'Nắng gắt' : maxUvToday >= 3 ? 'Nắng vừa' : 'Dịu nhẹ'}</div>
+              <div class="text-[10.5px] text-zinc-300 leading-snug">${escHtml(advice.uvAdvice)}</div>
             </div>
-            <div class="p-2 rounded-xl bg-zinc-900/90 border border-zinc-800">
-              <div class="text-[10px] text-zinc-400">🍃 Chất lượng khí (AQI)</div>
+            <div class="p-2.5 rounded-xl bg-zinc-900/90 border border-zinc-800 space-y-1">
+              <div class="text-[10px] text-zinc-400">🍃 Chất lượng không khí (AQI)</div>
               <div class="font-bold" style="color:${escHtml(aqiSnap.badgeColor)}">AQI ${aqiSnap.usAqi} · ${escHtml(aqiSnap.levelText)}</div>
+              <div class="text-[10.5px] text-zinc-300 leading-snug">${escHtml(advice.aqiAdvice)}</div>
             </div>
-            <div class="p-2 rounded-xl bg-zinc-900/90 border border-zinc-800">
+            <div class="p-2.5 rounded-xl bg-zinc-900/90 border border-zinc-800 space-y-1">
               <div class="text-[10px] text-zinc-400">🌫️ Bụi mịn PM2.5</div>
               <div class="font-bold text-cyan-200">${aqiSnap.pm25} µg/m³</div>
+              <div class="text-[10.5px] text-zinc-300 leading-snug">${escHtml(advice.pm25Advice)}</div>
             </div>
-            <div class="p-2 rounded-xl bg-zinc-900/90 border border-zinc-800">
-              <div class="text-[10px] text-zinc-400">📅 Chu kỳ dự báo</div>
-              <div class="font-bold text-emerald-300">${daily.length} ngày · 24h</div>
+            <div class="p-2.5 rounded-xl bg-zinc-900/90 border border-zinc-800 space-y-1">
+              <div class="text-[10px] text-zinc-400">💧 Độ ẩm &amp; 🧭 Áp suất</div>
+              <div class="font-bold text-emerald-300">${Math.round(Number(weatherSnap.current?.humidity ?? 70))}% · ${Math.round(Number(weatherSnap.current?.pressureHpa ?? 1012))} hPa</div>
+              <div class="text-[10.5px] text-zinc-300 leading-snug">${escHtml(advice.humAdvice)}</div>
             </div>
+          </div>
+
+          <div id="mod42-weather-action-advice" data-at-id="mod42-weather-action-advice" class="p-2.5 rounded-xl border border-emerald-500/35 bg-emerald-950/30 text-[11.5px] text-emerald-100 leading-relaxed space-y-1">
+            <div class="font-bold text-emerald-300">💡 Lời khuyên nhanh khi ra ngoài hôm nay:</div>
+            <div>• ${escHtml(advice.uvAdvice)}</div>
+            <div>• ${escHtml(advice.aqiAdvice)}</div>
+            <div>• ${escHtml(advice.pressAdvice)}</div>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
@@ -804,16 +868,84 @@
       } catch (_e) {}
     }
 
+    computeRsi14(candles) {
+      if (!Array.isArray(candles) || candles.length < 3) return 50;
+      const period = Math.min(14, candles.length - 1);
+      let gains = 0;
+      let losses = 0;
+      const startIdx = candles.length - period;
+      for (let i = startIdx; i < candles.length; i++) {
+        const diff = Number(candles[i].close) - Number(candles[i - 1].close);
+        if (diff > 0) gains += diff;
+        else losses += Math.abs(diff);
+      }
+      if (losses === 0) return gains === 0 ? 50 : 82;
+      const rs = gains / period / (losses / period);
+      return Math.round(100 - 100 / (1 + rs));
+    }
+
+    buildInvestPlainSummary(instrument, seriesData, portfolio) {
+      const candles = seriesData?.candles || [];
+      const lastC = candles[candles.length - 1] || { close: 0, open: 0 };
+      const prevC = candles[candles.length - 2] || lastC;
+      const pctNum = prevC?.close ? ((lastC.close - prevC.close) / prevC.close) * 100 : 0;
+      const rsi14 = this.computeRsi14(candles);
+
+      const instLabel =
+        instrument === 'stock'
+          ? 'Thị trường chứng khoán'
+          : instrument === 'realestate'
+            ? 'Chỉ số nhà đất'
+            : 'Giá vàng';
+
+      const trendText =
+        pctNum >= 1.2
+          ? 'đang tăng khá rõ'
+          : pctNum > 0.15
+            ? 'đang nhích tăng nhẹ'
+            : pctNum <= -1.2
+              ? 'đang giảm đáng kể'
+              : pctNum < -0.15
+                ? 'đang điều chỉnh nhẹ'
+                : 'đang đi ngang khá êm';
+
+      const heatText =
+        rsi14 >= 70
+          ? `đang hơi nóng (RSI ${rsi14} — không nên mua đuổi vội)`
+          : rsi14 <= 30
+            ? `đang ở vùng thấp (RSI ${rsi14} — có thể theo dõi mua dần)`
+            : `chưa quá nóng (RSI ${rsi14} — vùng cân bằng)`;
+
+      const items = Array.isArray(portfolio) ? portfolio : [];
+      const totalPct = Math.max(1, items.reduce((s, p) => s + Math.max(0, Number(p.pct) || 0), 0));
+      const maxWeight = Math.max(0, ...items.map((p) => ((Math.max(0, Number(p.pct) || 0) / totalPct) * 100)));
+      const weightedReturn = items.reduce(
+        (s, p) => s + ((Math.max(0, Number(p.pct) || 0) / totalPct) * (Number(p.expectedReturnPct) || 0)),
+        0
+      );
+      const balanceText =
+        maxWeight >= 65
+          ? 'danh mục đang dồn khá nhiều vào 1 kênh (nên chia bớt cho đỡ rủi ro)'
+          : 'danh mục của bạn đang chia khá an toàn';
+
+      return {
+        rsi14,
+        pctNum,
+        weightedReturn: Number(weightedReturn.toFixed(1)),
+        sentence: `👉 Tóm tắt nhanh: ${instLabel} ${trendText} (${pctNum >= 0 ? '+' : ''}${pctNum.toFixed(2)}%), ${heatText}; ${balanceText} (lãi ước tính ~${weightedReturn.toFixed(1)}%/năm).`,
+      };
+    }
+
     promptInvestChartsUpgrade(force = false) {
       const hub = this.getHub();
       if (!hub?.promptFeatureUpgrade) return Promise.resolve({ status: 'no_hub' });
       return hub.promptFeatureUpgrade({
         featureId: 'mod49_invest_charts',
-        featureName: 'Đồ thị Nến Nhật 60FPS & Biểu đồ Danh mục',
+        featureName: 'Biểu đồ giá nến Nhật & Phân bổ danh mục tương tác',
         libIds: ['lightweight_charts', 'chart_js'],
-        headline: '📈 Nâng cấp Đồ thị Nến Nhật TradingView 60FPS & Biểu đồ Danh mục Chart.js?',
+        headline: '📈 Tải gói hỗ trợ để xem biểu đồ nến & danh mục đầu tư mượt hơn?',
         benefit:
-          'Dựng biểu đồ nến Nhật OHLC, khối lượng giao dịch, đường trung bình MA/EMA có zoom/crosshair chuẩn sàn cùng biểu đồ phân bổ & tỷ suất lợi nhuận danh mục đầu tư trực quan.',
+          'Hiển thị biểu đồ nến Nhật kéo phóng to/thu nhỏ mượt mà, soi từng phiên giao dịch và biểu đồ phân bổ vốn trực quan ngay trên máy.',
         force,
         onInstalled: async () => {
           await hub.ensureLoaded('lightweight_charts').catch(() => {});
@@ -826,6 +958,10 @@
 
     async mountInvestProChartsStudio(hostEl, opts = {}) {
       if (!hostEl) return false;
+      if (this._lastInvestHostEl !== hostEl && !opts.keepInstrument) {
+        this._investInstrument = opts.instrument || 'gold';
+      }
+      this._lastInvestHostEl = hostEl;
       this.destroyInvestCharts();
 
       const hub = this.getHub();
@@ -843,37 +979,26 @@
       const lastC = seriesData.candles[seriesData.candles.length - 1];
       const prevC = seriesData.candles[seriesData.candles.length - 2] || lastC;
       const pctDelta = prevC?.close ? (((lastC.close - prevC.close) / prevC.close) * 100).toFixed(2) : '0.00';
+      const plainSummary = this.buildInvestPlainSummary(this._investInstrument, seriesData, portfolio);
 
       hostEl.innerHTML = `
         <div id="mod49-oss-pro-charts-studio" class="p-3 sm:p-4 rounded-2xl border border-emerald-500/40 bg-zinc-950/90 text-zinc-100 space-y-3.5 min-w-0 max-w-full overflow-hidden">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-              <span class="text-xs sm:text-sm font-bold text-emerald-300">🕯️ Biểu Đồ Nến Nhật 60FPS (OHLC · MA/EMA · Volume)</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${hasLw ? 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-200' : 'bg-amber-500/20 border border-amber-400/50 text-amber-200'}">
-                ${hasLw ? '✅ Lightweight Charts 60FPS' : '🕯️ Canvas Nến Nhật Nội Bộ'}
-              </span>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5">
-              ${
-                !hasLw || !hasCj
-                  ? '<button type="button" id="btn-mod49-oss-upgrade-c5" data-at-id="mod49-upgrade-c5" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold cursor-pointer">⬇️ Nâng cấp TradingView + Chart.js</button>'
-                  : ''
-              }
-            </div>
+            <span class="text-xs sm:text-sm font-bold text-emerald-300">🕯️ Biểu Đồ Giá &amp; Xu Hướng Nến Nhật</span>
+            <span id="mod49-oss-crosshair-readout" class="font-monoCode font-bold text-[11px] ${Number(pctDelta) >= 0 ? 'text-emerald-300' : 'text-rose-300'}">
+              Mở:${lastC.open} · Cao:${lastC.high} · Thấp:${lastC.low} · Đóng:${lastC.close} (${Number(pctDelta) >= 0 ? '+' : ''}${pctDelta}%)
+            </span>
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" data-inv-oss-inst="gold" class="px-2.5 py-1.5 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer ${this._investInstrument === 'gold' ? 'bg-amber-500 text-black' : 'bg-zinc-800 text-zinc-200'}">🥇 Vàng XAU</button>
-              <button type="button" data-inv-oss-inst="stock" class="px-2.5 py-1.5 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer ${this._investInstrument === 'stock' ? 'bg-emerald-500 text-black' : 'bg-zinc-800 text-zinc-200'}">📊 Cổ phiếu VN30</button>
-              <button type="button" data-inv-oss-inst="realestate" class="px-2.5 py-1.5 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer ${this._investInstrument === 'realestate' ? 'bg-sky-500 text-black' : 'bg-zinc-800 text-zinc-200'}">🏘️ Chỉ số Nhà đất</button>
+              <button type="button" data-inv-oss-inst="gold" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer ${this._investInstrument === 'gold' ? 'bg-amber-500 text-black' : 'bg-zinc-800 text-zinc-200'}">🥇 Vàng</button>
+              <button type="button" data-inv-oss-inst="stock" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer ${this._investInstrument === 'stock' ? 'bg-emerald-500 text-black' : 'bg-zinc-800 text-zinc-200'}">📊 Chứng khoán VN30</button>
+              <button type="button" data-inv-oss-inst="realestate" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer ${this._investInstrument === 'realestate' ? 'bg-sky-500 text-black' : 'bg-zinc-800 text-zinc-200'}">🏘️ Nhà đất</button>
             </div>
-            <div class="flex flex-wrap items-center gap-2 text-[11px]">
-              <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" id="chk-inv-oss-ma" ${this._investShowMa ? 'checked' : ''} class="accent-sky-400" /> <span>MA7/MA20</span></label>
-              <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" id="chk-inv-oss-ema" ${this._investShowEma ? 'checked' : ''} class="accent-amber-400" /> <span>EMA12</span></label>
-              <span id="mod49-oss-crosshair-readout" class="font-monoCode font-bold ${Number(pctDelta) >= 0 ? 'text-emerald-300' : 'text-rose-300'}">
-                O:${lastC.open} H:${lastC.high} L:${lastC.low} C:${lastC.close} (${Number(pctDelta) >= 0 ? '+' : ''}${pctDelta}%)
-              </span>
+            <div class="flex flex-wrap items-center gap-2.5 text-[11px]">
+              <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" id="chk-inv-oss-ma" ${this._investShowMa ? 'checked' : ''} class="accent-sky-400" /> <span>Đường TB 7 &amp; 20 ngày (MA)</span></label>
+              <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" id="chk-inv-oss-ema" ${this._investShowEma ? 'checked' : ''} class="accent-amber-400" /> <span>Xu hướng nhanh (EMA12)</span></label>
             </div>
           </div>
 
@@ -881,11 +1006,32 @@
             <canvas id="mod49-oss-ohlc-fallback-canvas" class="w-full h-full block"></canvas>
           </div>
 
-          <!-- Phân bổ danh mục đầu tư & So sánh tỷ suất (Chart.js) -->
+          <!-- Dòng kết luận nhanh 1 câu bình dân + Hộp giải thích dễ hiểu cho học sinh cấp 2-3 -->
+          <div id="mod49-plain-summary-line" data-at-id="mod49-plain-summary-line" class="p-3 rounded-xl border border-emerald-500/40 bg-emerald-950/35 text-xs text-emerald-100 leading-relaxed font-semibold">
+            ${escHtml(plainSummary.sentence)}
+          </div>
+
+          <details id="mod49-plain-glossary-box" data-at-id="mod49-plain-glossary-box" class="rounded-xl border border-amber-500/35 bg-zinc-900/90 text-xs overflow-hidden">
+            <summary class="cursor-pointer select-none px-3.5 py-2.5 min-h-[40px] flex items-center justify-between gap-2 font-bold text-amber-300 hover:bg-amber-500/10">
+              <span>💡 Giải thích mấy con số này là gì? ▾</span>
+              <span class="text-[10.5px] text-zinc-400 font-normal">Đọc 10 giây hiểu ngay</span>
+            </summary>
+            <div class="p-3.5 pt-2 border-t border-zinc-800 space-y-2 text-[11.5px] text-zinc-200 leading-relaxed">
+              <div><strong class="text-emerald-300">🕯️ Nến Xanh / Nến Đỏ (OHLC):</strong> <span>Mỗi cây nến là 1 ngày mua bán. Nến xanh là cuối ngày giá cao hơn đầu ngày (tăng giá), nến đỏ là cuối ngày thấp hơn đầu ngày (giảm giá). Hai sợi râu trên/dưới là mức giá cao nhất và thấp nhất trong ngày đó.</span></div>
+              <div><strong class="text-sky-300">〰️ Đường trung bình MA7 / MA20 / EMA12:</strong> <span>Là đường vẽ giá trung bình của 7, 12 hoặc 20 ngày gần nhất để nhìn xu hướng cho đỡ rối. Giá nằm trên các đường này nghĩa là đang có đà tăng; nằm dưới là đang yếu dần.</span></div>
+              <div><strong class="text-cyan-300">📊 Cột Khối lượng (Volume):</strong> <span>Các cột mờ dưới đáy biểu đồ cho biết hôm đó có nhiều người mua bán không. Cột càng cao nghĩa là dòng tiền vào/ra càng sôi động.</span></div>
+              <div><strong class="text-amber-300">🌡️ Chỉ số nóng/lạnh RSI(14):</strong> <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 font-bold">RSI ${plainSummary.rsi14}</span> <span>Giống nhiệt kế đo độ nóng thị trường từ 0 đến 100. Trên 70 là mua quá nóng, dễ tụt giá; dưới 30 là bán tháo quá đà, giá đang rẻ; từ 40–60 là êm đẹp, cân bằng.</span></div>
+              <div><strong class="text-violet-300">💵 Lãi trên giấy (LNST) vs Tiền mặt thực thu (CFO):</strong> <span>Khi xem cổ phiếu, LNST là tiền lãi ghi trên sổ sách, còn CFO là tiền mặt thật công ty đã thu về két. Công ty khỏe thì tiền thật (CFO) phải xấp xỉ hoặc cao hơn lãi trên sổ (LNST).</span></div>
+              <div><strong class="text-amber-200">🥇 Chênh lệch giá Vàng Thế giới vs SJC:</strong> <span>Vàng SJC trong nước thường đắt hơn vàng thế giới quy đổi. Khoảng chênh càng nhỏ (dưới 3–5%) thì mua đỡ thiệt; chênh quá cao dễ lỗ nếu giá trong nước hạ nhiệt.</span></div>
+              <div><strong class="text-teal-300">🏘️ Lợi suất cho thuê nhà so với gửi tiết kiệm:</strong> <span>Lấy tiền cho thuê cả năm chia cho giá mua nhà. Ví dụ nhà 3 tỷ cho thuê 10 triệu/tháng (120 triệu/năm) thì lợi suất là 4%/năm. So với lãi gửi ngân hàng (~5–6%/năm) để biết mua nhà này lãi từ tiền thuê có đáng không, hay đang kỳ vọng đất tăng giá.</span></div>
+            </div>
+          </details>
+
+          <!-- Phân bổ danh mục đầu tư & So sánh tỷ suất -->
           <div class="pt-3 border-t border-zinc-800 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-bold text-cyan-300">🥧 Phân Bổ Danh Mục Đầu Tư &amp; Tỷ Suất Lợi Nhuận Kỳ Vọng</span>
-              <span class="text-[10.5px] text-zinc-400">${hasCj ? '✅ Chart.js' : '📊 Biểu đồ nội bộ'} · Kéo thanh trượt để mô phỏng tỷ trọng</span>
+              <span class="text-xs font-bold text-cyan-300">🥧 Chia Vốn Đầu Tư &amp; Mức Lãi Ước Tính</span>
+              <span class="text-[11px] text-zinc-400">Kéo thanh trượt để thử chia tỷ lệ tiền của bạn</span>
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1020,6 +1166,11 @@
           if (lbl) lbl.textContent = `${portfolio[idx].pct}%`;
           this.savePortfolioAlloc(portfolio);
           this._renderPortfolioCharts(hostEl, portfolio, typeof globalScope.Chart === 'function');
+          const sumEl = hostEl.querySelector('#mod49-plain-summary-line');
+          if (sumEl) {
+            const rawSum = this.buildInvestPlainSummary(this._investInstrument, seriesData, portfolio).sentence;
+            sumEl.textContent = NS.i18n?.translateText ? NS.i18n.translateText(rawSum) : rawSum;
+          }
         });
       });
 
@@ -1339,28 +1490,25 @@
           <div id="mod49-oss-clean-news-widget" class="p-3 sm:p-4 rounded-2xl border border-sky-500/35 bg-zinc-950/90 text-zinc-100 space-y-3 min-w-0 max-w-full overflow-hidden">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-                <span class="text-xs sm:text-sm font-bold text-sky-300">📰 Tổng Hợp Tin Tức Sạch (RSS/Atom · Chống XSS)</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${hasPurify ? 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-200' : 'bg-cyan-500/20 border border-cyan-400/50 text-cyan-200'}">
-                  ${hasPurify ? '🛡️ DOMPurify + Marked' : '🛡️ Bộ lọc XSS Nội bộ'}
-                </span>
+                <span class="text-xs sm:text-sm font-bold text-sky-300">📰 Đọc Tin Nhanh (An Toàn · Không Quảng Cáo)</span>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" id="btn-oss-news-fetch-live" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer">
-                  ${loading ? '⏳ Đang tải RSS...' : '🔄 Tải tin RSS mới'}
+                <button type="button" id="btn-oss-news-fetch-live" class="px-3 py-1.5 min-h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">
+                  ${loading ? '⏳ Đang cập nhật...' : '🔄 Cập nhật tin mới'}
                 </button>
                 ${
                   loading
-                    ? '<button type="button" id="btn-oss-news-cancel" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-amber-500 text-black text-[11px] font-bold cursor-pointer">✕ Hủy</button>'
+                    ? '<button type="button" id="btn-oss-news-cancel" class="px-3 py-1.5 min-h-[38px] rounded-xl bg-amber-500 text-black text-xs font-bold cursor-pointer">✕ Hủy</button>'
                     : ''
                 }
               </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" data-oss-news-cat="finance" class="px-2.5 py-1.5 min-h-[34px] rounded-lg text-[11px] font-bold cursor-pointer ${this._newsActiveCat === 'finance' ? 'bg-emerald-600 text-white' : 'bg-zinc-800 text-zinc-200'}">💹 Tài chính &amp; Đầu tư</button>
-              <button type="button" data-oss-news-cat="tech" class="px-2.5 py-1.5 min-h-[34px] rounded-lg text-[11px] font-bold cursor-pointer ${this._newsActiveCat === 'tech' ? 'bg-cyan-600 text-white' : 'bg-zinc-800 text-zinc-200'}">💻 Công nghệ &amp; AI</button>
-              <button type="button" data-oss-news-cat="literature" class="px-2.5 py-1.5 min-h-[34px] rounded-lg text-[11px] font-bold cursor-pointer ${this._newsActiveCat === 'literature' ? 'bg-indigo-600 text-white' : 'bg-zinc-800 text-zinc-200'}">📚 Văn học &amp; Sáng tác</button>
-              <button type="button" data-oss-news-cat="saved" class="px-2.5 py-1.5 min-h-[34px] rounded-lg text-[11px] font-bold cursor-pointer ${this._newsActiveCat === 'saved' ? 'bg-amber-500 text-black' : 'bg-zinc-800 text-zinc-200'}">🔖 Đã lưu đọc sau (${savedList.length})</button>
+              <button type="button" data-oss-news-cat="finance" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer ${this._newsActiveCat === 'finance' ? 'bg-emerald-600 text-white' : 'bg-zinc-800 text-zinc-200'}">💹 Tài chính &amp; Đầu tư</button>
+              <button type="button" data-oss-news-cat="tech" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer ${this._newsActiveCat === 'tech' ? 'bg-cyan-600 text-white' : 'bg-zinc-800 text-zinc-200'}">💻 Công nghệ &amp; AI</button>
+              <button type="button" data-oss-news-cat="literature" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer ${this._newsActiveCat === 'literature' ? 'bg-indigo-600 text-white' : 'bg-zinc-800 text-zinc-200'}">📚 Văn học &amp; Sáng tác</button>
+              <button type="button" data-oss-news-cat="saved" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer ${this._newsActiveCat === 'saved' ? 'bg-amber-500 text-black' : 'bg-zinc-800 text-zinc-200'}">🔖 Đã lưu đọc sau (${savedList.length})</button>
             </div>
 
             ${statusMsg ? `<div class="text-[11px] text-cyan-300 font-bold">${escHtml(statusMsg)}</div>` : ''}
@@ -1383,22 +1531,22 @@
                             <div class="text-xs text-zinc-300 leading-relaxed break-words">${safeBodyHtml}</div>
                             <div id="oss-news-qsum-${idx}" class="hidden p-2.5 rounded-lg bg-emerald-950/40 border border-emerald-500/35 text-[11.5px] text-emerald-100 space-y-1"></div>
                             <div class="flex flex-wrap items-center gap-1.5 pt-1">
-                              <button type="button" data-oss-news-save="${idx}" class="px-2.5 py-1.5 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer ${isSaved ? 'bg-amber-500 text-black' : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-200'}">
+                              <button type="button" data-oss-news-save="${idx}" class="px-2.5 py-1.5 min-h-[36px] rounded-lg text-[11px] font-bold cursor-pointer ${isSaved ? 'bg-amber-500 text-black' : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-200'}">
                                 ${isSaved ? '🔖 Đã lưu đọc sau' : '🔖 Lưu đọc sau'}
                               </button>
-                              <button type="button" data-oss-news-sum="${idx}" class="px-2.5 py-1.5 min-h-[32px] rounded-lg bg-indigo-600/80 hover:bg-indigo-500 text-white text-[11px] font-bold cursor-pointer">
+                              <button type="button" data-oss-news-sum="${idx}" class="px-2.5 py-1.5 min-h-[36px] rounded-lg bg-indigo-600/80 hover:bg-indigo-500 text-white text-[11px] font-bold cursor-pointer">
                                 ⚡ Tóm tắt nhanh
                               </button>
                               ${
                                 art.link && art.link !== '#'
-                                  ? `<a href="${escHtml(art.link)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 min-h-[32px] inline-flex items-center rounded-lg bg-zinc-800 hover:bg-zinc-700 text-sky-300 text-[11px] font-bold">🔗 Đọc bài gốc</a>`
+                                  ? `<a href="${escHtml(art.link)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 min-h-[36px] inline-flex items-center rounded-lg bg-zinc-800 hover:bg-zinc-700 text-sky-300 text-[11px] font-bold">🔗 Đọc bài gốc</a>`
                                   : ''
                               }
                             </div>
                           </article>`;
                       })
                       .join('')
-                  : '<div class="p-4 rounded-xl bg-zinc-900/70 border border-zinc-800 text-center text-xs text-zinc-400">Chưa có bài viết nào được lưu. Bấm "🔖 Lưu đọc sau" ở bất kỳ bài nào để đồng bộ AutoSave!</div>'
+                  : '<div class="p-4 rounded-xl bg-zinc-900/70 border border-zinc-800 text-center text-xs text-zinc-400">Chưa có bài viết nào được lưu. Bấm "🔖 Lưu đọc sau" ở bất kỳ bài nào để lưu lại xem sau!</div>'
               }
             </div>
           </div>
@@ -1413,19 +1561,19 @@
 
         hostEl.querySelector('#btn-oss-news-fetch-live')?.addEventListener('click', async () => {
           if (this._newsActiveCat === 'saved') this._newsActiveCat = 'finance';
-          render('⏳ Đang tải nguồn RSS/Atom công khai...', true);
+          render('⏳ Đang tải bản tin mới nhất...', true);
           const res = await this.fetchLiveNewsCategory(this._newsActiveCat);
           render(
             res.live
-              ? `✅ Đã cập nhật ${res.count} tin mới nhất & lọc sạch XSS!`
-              : 'ℹ️ Đang hiển thị bản tin tuyển chọn ngoại tuyến (không lỗi khi chặn mạng).',
+              ? `✅ Đã cập nhật ${res.count} tin mới nhất!`
+              : 'ℹ️ Đang hiển thị bản tin tuyển chọn có sẵn trên máy.',
             false
           );
         });
 
         hostEl.querySelector('#btn-oss-news-cancel')?.addEventListener('click', () => {
           this.cancelNewsFetch();
-          render('🛑 Đã hủy tải tin RSS.', false);
+          render('🛑 Đã dừng cập nhật tin.', false);
         });
 
         hostEl.querySelectorAll('[data-oss-news-save]').forEach((btn) => {
@@ -1472,7 +1620,7 @@
       modal.innerHTML = `
         <div class="w-full max-w-3xl max-h-[92dvh] rounded-2xl border border-sky-400/50 bg-zinc-950 shadow-2xl flex flex-col overflow-hidden">
           <div class="px-4 py-3 border-b border-zinc-800 bg-zinc-900 flex items-center justify-between gap-2 shrink-0">
-            <h3 class="text-sm sm:text-base font-bold text-sky-200 truncate">📰 Trình Tổng Hợp Tin Tức Sạch (Mod 49/50)</h3>
+            <h3 class="text-sm sm:text-base font-bold text-sky-200 truncate">📰 Đọc Tin Nhanh (An Toàn · Không Quảng Cáo)</h3>
             <button type="button" id="btn-close-oss-news-modal" data-at-expect="closes:#modal-oss-clean-news" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shrink-0 cursor-pointer">✕ Đóng</button>
           </div>
           <div id="oss-news-modal-body" class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4"></div>

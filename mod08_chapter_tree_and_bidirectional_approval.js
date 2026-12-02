@@ -2190,12 +2190,12 @@
       modal.style.zIndex = '2147483200';
       modal.className = 'fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
       modal.innerHTML = `
-        <div class="w-full max-w-md rounded-2xl border-2 border-emerald-500/65 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden text-xs">
-          <div class="px-4 py-3 border-b border-zinc-800 bg-emerald-950/60 flex items-center justify-between gap-2">
-            <div class="font-extrabold text-sm text-emerald-300">${esc(title)}</div>
-            <button type="button" id="btn-mod08-rename-close" class="px-2 py-0.5 rounded-lg bg-zinc-800 hover:bg-rose-600 text-white font-bold">✕</button>
+        <div class="w-full max-w-md max-h-[92dvh] rounded-2xl border-2 border-emerald-500/65 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden text-xs">
+          <div class="px-4 py-3 border-b border-zinc-800 bg-emerald-950/60 flex items-center justify-between gap-2 shrink-0">
+            <div class="font-bold text-sm text-emerald-300 truncate">${esc(title)}</div>
+            <button type="button" id="btn-mod08-rename-close" class="px-2.5 py-1 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-rose-600 text-white font-bold shrink-0">✕</button>
           </div>
-          <div class="p-4 space-y-3">
+          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3" style="-webkit-overflow-scrolling:touch;">
             <p class="text-[11.5px] text-zinc-300 leading-relaxed">${esc(subtitle)}</p>
             <input id="input-mod08-rename-value" type="text" value="${esc(initialValue)}" class="w-full px-3 py-2.5 rounded-xl border-2 border-emerald-500/50 bg-zinc-900 text-sm font-bold text-white focus:outline-none focus:border-emerald-400 select-text" />
             <div class="flex items-center justify-end gap-2 pt-1">
@@ -2472,7 +2472,7 @@
                   ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200'
                   : 'border-amber-400/50 bg-amber-500/15 text-amber-200';
             const gIcon = hLevel === 'volume' ? '📚 Quyển' : hLevel === 'chapter' ? '📖 Chương' : '🎬 Cảnh';
-            groupHeaderHtml = `<div data-action="dblclick-rename-group" data-group-level="${esc(hLevel)}" data-group-name="${esc(hGroup)}" title="Double-click hoặc bấm ✏️ để đổi tên ${gIcon} (đồng bộ tên thư mục)" class="mt-2 mb-1 px-2.5 py-1 rounded-lg border ${gBadgeCls} text-[10.5px] font-extrabold flex items-center justify-between gap-2 cursor-pointer select-none"><span class="truncate">${gIcon}: ${esc(hGroup)}</span><button type="button" data-action="rename-group" data-group-level="${esc(hLevel)}" data-group-name="${esc(hGroup)}" title="Đổi tên ${gIcon}" class="px-1.5 py-0.5 rounded bg-black/25 hover:bg-black/50 text-[10px] font-bold shrink-0">✏️ Sửa tên</button></div>`;
+            groupHeaderHtml = `<div data-action="dblclick-rename-group" data-group-level="${esc(hLevel)}" data-group-name="${esc(hGroup)}" title="Double-click hoặc bấm ✏️ để đổi tên ${gIcon} (đồng bộ tên thư mục)" class="mt-2 mb-1 px-2.5 py-1 rounded-lg border ${gBadgeCls} text-[10.5px] font-bold flex items-center justify-between gap-2 cursor-pointer select-none"><span class="truncate">${gIcon}: ${esc(hGroup)}</span><button type="button" data-action="rename-group" data-group-level="${esc(hLevel)}" data-group-name="${esc(hGroup)}" title="Đổi tên ${gIcon}" class="px-1.5 py-0.5 rounded bg-black/25 hover:bg-black/50 text-[10px] font-bold shrink-0">✏️ Sửa tên</button></div>`;
           }
           lastRenderedGroupKey = groupKey;
 
@@ -2556,10 +2556,11 @@
         });
       });
 
-      // Drag & Drop sắp xếp thứ tự chương cực nhanh
+      // Drag & Drop dự phòng HTML5 (chỉ kích hoạt khi SortableJS chưa nạp, tránh xung đột kéo-thả kép)
       let draggingChapId = '';
       treeContainer.querySelectorAll('[data-chap-card]').forEach((card) => {
         card.addEventListener('dragstart', (e) => {
+          if (treeContainer.__noirSortableHandle?.isSortableLib) return;
           draggingChapId = card.getAttribute('data-chap-card') || '';
           card.classList.add('opacity-50');
           try {
@@ -2568,18 +2569,22 @@
           } catch (_eDt) {}
         });
         card.addEventListener('dragend', () => {
+          if (treeContainer.__noirSortableHandle?.isSortableLib) return;
           card.classList.remove('opacity-50');
           treeContainer.querySelectorAll('[data-chap-card]').forEach((c) => c.classList.remove('ring-2', 'ring-emerald-400'));
           draggingChapId = '';
         });
         card.addEventListener('dragover', (e) => {
+          if (treeContainer.__noirSortableHandle?.isSortableLib) return;
           e.preventDefault();
           card.classList.add('ring-2', 'ring-emerald-400');
         });
         card.addEventListener('dragleave', () => {
+          if (treeContainer.__noirSortableHandle?.isSortableLib) return;
           card.classList.remove('ring-2', 'ring-emerald-400');
         });
         card.addEventListener('drop', (e) => {
+          if (treeContainer.__noirSortableHandle?.isSortableLib) return;
           e.preventDefault();
           card.classList.remove('ring-2', 'ring-emerald-400');
           const targetId = card.getAttribute('data-chap-card') || '';
@@ -2588,6 +2593,35 @@
             this.surgery?.reorderChapterByDrop?.(srcId, targetId);
           }
         });
+      });
+
+      // Kéo-thả cảm ứng + chuột mượt mà cho danh sách chương (hỗ trợ cả Mobile & PC)
+      window.NoirStudio?.ossEnhancements?.attachSortable?.(treeContainer, {
+        draggable: '[data-chap-card]',
+        filter: 'button, input, textarea, select, a, #mod08-hierarchy-toolbar, [data-action="dblclick-rename-group"]',
+        onReorder: async (_oldIdx, _newIdx, evt) => {
+          const movedId = evt?.item?.getAttribute?.('data-chap-card') || '';
+          if (!movedId) return;
+          const orderedIds = Array.from(treeContainer.querySelectorAll('[data-chap-card]'))
+            .map((el) => el.getAttribute('data-chap-card'))
+            .filter(Boolean);
+          if (orderedIds.length < 2) return;
+          this.syncEditorToActiveChapter?.();
+          const byId = new Map(this.chapters.map((c) => [c.id, c]));
+          const idSet = new Set(orderedIds);
+          const reorderedFiltered = orderedIds.map((id) => byId.get(id)).filter(Boolean);
+          if (reorderedFiltered.length === orderedIds.length) {
+            // Giữ nguyên vị trí tương đối của các chương đang bị ẩn bởi bộ lọc DRAFT/APPROVED
+            let ptr = 0;
+            this.chapters = this.chapters.map((c) => (idSet.has(c.id) ? reorderedFiltered[ptr++] : c));
+            this.chapters.forEach((c, idx) => { c.order = idx; });
+            this.surgery?.renumberAllChaptersSequential?.(false);
+            await this.persistAllChaptersToStorage?.();
+            this.rag?.rebuildIndexFromChapters?.(this.chapters);
+            this.renderChapterTreeAndQuickSwitcher();
+            this.utils?.showToast?.('↕️ Đã cập nhật thứ tự chương!', 'success', 1800);
+          }
+        },
       });
 
       treeContainer.querySelectorAll('[data-action="select-chap"]').forEach((el) => {

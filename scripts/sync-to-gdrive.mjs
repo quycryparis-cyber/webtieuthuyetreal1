@@ -55,6 +55,8 @@ const ACTIVE_TARGETS = [
 const EXCLUDE_SEGMENTS = new Set([
   '.git',
   'node_modules',
+  '.cache',
+  '.backups',
   'release',
   'android',
   'ios',

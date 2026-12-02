@@ -10,3 +10,8 @@ _studio_workspace_state.json
 *.drive-conflict-*
 *.tmp
 *.log
+.cache/
+.backups/
+scripts/local-i18n-studio/node_modules/
+scripts/local-i18n-studio/.cache/
+scripts/local-i18n-studio/.backups/

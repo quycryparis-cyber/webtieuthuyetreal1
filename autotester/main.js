@@ -51,6 +51,7 @@
       this._aborted = true;
       this.isRunning = false;
       window.__NOIR_AUTOTESTER_RUNNING__ = false;
+      window.__AUTOTESTER_RUNNING__ = false;
       this._open = false;
       try { AT.recorder.cancel(); } catch (_e) {}
       try { AT.errorAuditor.stop(); } catch (_e) {}
@@ -72,7 +73,15 @@
       if (this.isRunning) return;
       this.isRunning = true;
       window.__NOIR_AUTOTESTER_RUNNING__ = true;
+      window.__AUTOTESTER_RUNNING__ = true;
       try { document.getElementById('noir-welcome-api-upsell-modal')?.remove(); } catch (_eUpRm) {}
+      try {
+        const ossPrompt = document.getElementById('modal-noir-oss-prompt');
+        if (ossPrompt) {
+          ossPrompt.querySelector('#btn-oss-prompt-close-top')?.click?.();
+          ossPrompt.remove();
+        }
+      } catch (_eOssRm) {}
       this._aborted = false;
       this.progress = { pct: 4, text: `Đang khởi động: ${runLabel}...` };
       this.shell.activeTab = 'results';
@@ -201,6 +210,7 @@
         }
         this.isRunning = false;
         window.__NOIR_AUTOTESTER_RUNNING__ = false;
+        window.__AUTOTESTER_RUNNING__ = false;
         this.progress = {
           pct: 100,
           text: this._aborted

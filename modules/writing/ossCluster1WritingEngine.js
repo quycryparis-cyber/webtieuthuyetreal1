@@ -123,8 +123,8 @@
     },
     json_graph: {
       id: 'json_graph',
-      label: '🕸️ Mạng Quan Hệ Nhân Vật (JSON Graph → Cytoscape)',
-      desc: 'Xuất JSON chuẩn để Cytoscape.js dựng bản đồ mạng nhân vật – phe phái tương tác kéo thả.',
+      label: '🕸️ Mạng Quan Hệ Nhân Vật (Kéo Thả Tương Tác)',
+      desc: 'Tự trích xuất danh sách nhân vật, phe phái và quan hệ để dựng bản đồ kéo thả trực quan.',
       template: [
         '### YÊU CẦU XUẤT JSON MẠNG QUAN HỆ NHÂN VẬT CHUẨN CYTOSCAPE',
         'Hãy trích xuất toàn bộ nhân vật, phe phái và quan hệ giữa họ từ Story Bible / chương truyện dưới đây vào đúng 1 khối ```json theo đúng cấu trúc:',
@@ -260,10 +260,11 @@
       if (promptIfMissing) {
         const res = await hub.promptFeatureUpgrade({
           featureId: 'cluster1_diff_match_patch',
-          featureName: 'So sánh bản nháp cấp ký tự & Patch nén (diff-match-patch)',
+          featureName: 'So sánh bản nháp chi tiết từng chữ',
           libIds: ['diff_match_patch'],
+          headline: '🔬 Tải gói hỗ trợ so sánh thay đổi chi tiết từng ký tự?',
           benefit:
-            'Cài gói diff-match-patch (chỉ ~24 KB, Apache-2.0) giúp đối chiếu bản nháp AI và Cỗ máy thời gian chi tiết từng ký tự, đồng thời nén lịch sử phiên bản gọn nhẹ hơn 5–10 lần.',
+            'Giúp đối chiếu bản nháp cũ và mới chính xác từng ký tự, đồng thời nén lịch sử phiên bản gọn nhẹ hơn nhiều lần ngay trên máy.',
         });
         if (res && res.status === 'installed') {
           try {
@@ -439,10 +440,11 @@
       if (promptIfMissing) {
         const res = await hub.promptFeatureUpgrade({
           featureId: 'cluster1_minisearch',
-          featureName: 'Tìm kiếm mờ MiniSearch < 5ms (Mod 07 & Mod 12)',
+          featureName: 'Tìm nhanh nhân vật & chi tiết truyện không cần gõ dấu',
           libIds: ['minisearch'],
+          headline: '🔍 Tải gói hỗ trợ tìm kiếm siêu nhanh không cần gõ dấu?',
           benefit:
-            'Cài gói MiniSearch (~36 KB, MIT) giúp tìm kiếm Story Bible và toàn bộ chương truyện dưới 5 ms, hỗ trợ gõ sai dấu tiếng Việt và tự gợi ý ngữ cảnh nạp vào Prompt.',
+            'Giúp tìm kiếm Story Bible và toàn bộ chương truyện tức thì, hỗ trợ gõ không dấu hoặc sai chính tả nhẹ và tự gợi ý chi tiết liên quan.',
         });
         if (res && res.status === 'installed') {
           try {
@@ -749,10 +751,11 @@
       } else if (promptIfMissing) {
         const res = await hub.promptFeatureUpgrade({
           featureId: 'cluster1_markdown_xss',
-          featureName: 'Chuyển đổi Markdown ⇄ HTML sạch chống XSS (Marked + Turndown + DOMPurify)',
+          featureName: 'Dọn định dạng chữ dán từ AI an toàn',
           libIds: missing,
+          headline: '🛡️ Tải gói hỗ trợ làm sạch định dạng văn bản dán từ AI?',
           benefit:
-            'Cài Marked + Turndown + DOMPurify (~116 KB, MIT/Apache-2.0) giúp dán kết quả AI sạch định dạng, chuyển đổi 2 chiều Markdown ⇄ HTML chuẩn xác và khóa chặt mã độc XSS.',
+            'Giúp dán kết quả từ AI giữ đúng in đậm/tiêu đề sạch đẹp và tự động loại bỏ các đoạn mã lạ có hại ngay trên máy.',
         });
         if (res && res.status === 'installed') {
           try {
@@ -774,15 +777,20 @@
           FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onfocus'],
         });
       }
-      // Fallback DOM sanitizer an toàn chống XSS
+      // Fallback DOM sanitizer an toàn chống XSS (strict allowlist thẻ & thuộc tính)
+      const SAFE_TAG_RE = /^(P|BR|DIV|SPAN|B|STRONG|I|EM|U|S|DEL|CODE|PRE|BLOCKQUOTE|UL|OL|LI|H[1-6]|A|IMG|HR|TABLE|THEAD|TBODY|TR|TH|TD|MARK|SUB|SUP)$/i;
       const tpl = document.createElement('template');
       tpl.innerHTML = raw;
       tpl.content.querySelectorAll('script,iframe,object,embed,style,link,meta,base,form').forEach((n) => n.remove());
-      tpl.content.querySelectorAll('*').forEach((el) => {
+      Array.from(tpl.content.querySelectorAll('*')).forEach((el) => {
+        if (!SAFE_TAG_RE.test(el.tagName)) {
+          el.remove();
+          return;
+        }
         Array.from(el.attributes).forEach((attr) => {
           const name = attr.name.toLowerCase();
           const val = String(attr.value || '').trim().toLowerCase();
-          if (name.startsWith('on') || val.startsWith('javascript:') || val.startsWith('data:text/html')) {
+          if (!/^[a-z][a-z0-9_-]*$/i.test(name) || name.startsWith('on') || val.startsWith('javascript:') || val.startsWith('data:text/html')) {
             el.removeAttribute(attr.name);
           }
         });
@@ -1025,8 +1033,8 @@
           <!-- Header ghim nút Đóng -->
           <div class="px-3.5 sm:px-4 py-3 border-b border-zinc-800 bg-zinc-900 flex items-center justify-between gap-2 shrink-0 min-w-0">
             <div class="min-w-0">
-              <h3 class="text-sm sm:text-base font-bold text-emerald-300 truncate">🧠 Trợ Lý Prompt, Tìm Mờ RAG &amp; Markdown OSS</h3>
-              <p class="text-[11px] text-zinc-400 truncate">Cụm 1 · Bảo toàn 100% khung Prompt Mod 14/16/18 · Hỗ trợ MiniSearch, diff-match-patch &amp; DOMPurify</p>
+              <h3 class="text-sm sm:text-base font-bold text-emerald-300 truncate">🧠 Trợ Lý Câu Lệnh, Tìm Nhanh &amp; Dọn Định Dạng</h3>
+              <p class="text-[11px] text-zinc-400 truncate">Gợi ý cải thiện câu lệnh AI, tìm chi tiết truyện không dấu và làm sạch định dạng văn bản</p>
             </div>
             <button type="button" id="btn-oss-pa-close" data-at-expect="closes:#modal-noir-oss-prompt-assistant" class="px-3 py-1.5 min-h-[38px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shrink-0 cursor-pointer">✕ Đóng</button>
           </div>
@@ -1034,11 +1042,11 @@
           <!-- Thanh Tab cuộn ngang mượt Mobile 320–414px -->
           <div class="px-3 py-2 border-b border-zinc-800 bg-zinc-900/70 shrink-0 min-w-0 overflow-hidden">
             <div class="noir-m-scroll-x w-full max-w-full min-w-0 flex items-center gap-1.5">
-              <button type="button" data-pa-tab="prompt" class="px-3 py-2 min-h-[36px] rounded-xl text-xs font-bold shrink-0 whitespace-nowrap cursor-pointer">✨ Kiểm chuẩn Prompt &amp; Diff</button>
-              <button type="button" data-pa-tab="diagram_prompt" class="px-3 py-2 min-h-[36px] rounded-xl text-xs font-bold shrink-0 whitespace-nowrap cursor-pointer">📐 Khung Prompt Vẽ Biểu Đồ</button>
-              <button type="button" data-pa-tab="minisearch" class="px-3 py-2 min-h-[36px] rounded-xl text-xs font-bold shrink-0 whitespace-nowrap cursor-pointer">🔍 Tìm mờ Story Bible (${msReady ? 'MiniSearch' : 'Cơ bản'})</button>
-              <button type="button" data-pa-tab="markdown" class="px-3 py-2 min-h-[36px] rounded-xl text-xs font-bold shrink-0 whitespace-nowrap cursor-pointer">🛡️ Markdown ⇄ HTML (${mdReady ? 'OSS' : 'Cơ bản'})</button>
-              <button type="button" id="btn-pa-open-diagram-studio" class="px-3 py-2 min-h-[36px] rounded-xl bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-bold shrink-0 whitespace-nowrap cursor-pointer">🎨 Mở Studio Biểu Đồ</button>
+              <button type="button" data-pa-tab="prompt" class="px-3 py-2 min-h-[38px] rounded-xl text-xs font-bold shrink-0 whitespace-nowrap cursor-pointer">✨ Tối ưu câu lệnh</button>
+              <button type="button" data-pa-tab="diagram_prompt" class="px-3 py-2 min-h-[38px] rounded-xl text-xs font-bold shrink-0 whitespace-nowrap cursor-pointer">📐 Mẫu câu lệnh vẽ sơ đồ</button>
+              <button type="button" data-pa-tab="minisearch" class="px-3 py-2 min-h-[38px] rounded-xl text-xs font-bold shrink-0 whitespace-nowrap cursor-pointer">🔍 Tìm nhanh Story Bible</button>
+              <button type="button" data-pa-tab="markdown" class="px-3 py-2 min-h-[38px] rounded-xl text-xs font-bold shrink-0 whitespace-nowrap cursor-pointer">🛡️ Dọn định dạng văn bản</button>
+              <button type="button" id="btn-pa-open-diagram-studio" class="px-3 py-2 min-h-[38px] rounded-xl bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-bold shrink-0 whitespace-nowrap cursor-pointer">🎨 Mở Studio Sơ Đồ</button>
             </div>
           </div>
 
@@ -1052,36 +1060,35 @@
                   <select id="select-oss-pa-goal" class="px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-zinc-100 text-xs font-bold">
                     <option value="draft_chapter">✍️ Viết bản nháp chương mới</option>
                     <option value="brainstorm_twist">🧭 Gỡ bí &amp; Tạo bước ngoặt cốt truyện</option>
-                    <option value="audit_logic">🔍 Kiểm toán logic &amp; Chống mâu thuẫn</option>
-                    <option value="diagram_mermaid">📐 Tạo sơ đồ Mermaid từ cốt truyện</option>
+                    <option value="audit_logic">🔍 Soi lỗi logic &amp; Chống mâu thuẫn</option>
+                    <option value="diagram_mermaid">📐 Vẽ sơ đồ từ cốt truyện</option>
                   </select>
                 </div>
                 <div class="noir-m-scroll-x w-full sm:w-auto max-w-full min-w-0 flex items-center gap-1.5">
-                  <button type="button" id="btn-oss-pa-analyze" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shrink-0 whitespace-nowrap cursor-pointer">⚡ Phân tích &amp; Tối ưu Prompt</button>
-                  <button type="button" id="btn-oss-pa-upgrade-dmp" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-amber-300 font-bold shrink-0 whitespace-nowrap cursor-pointer">${dmpReady ? '✅ Diff OSS sẵn sàng' : '⬇️ Cài Diff OSS (24 KB)'}</button>
+                  <button type="button" id="btn-oss-pa-analyze" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shrink-0 whitespace-nowrap cursor-pointer">⚡ Phân tích &amp; Tối ưu câu lệnh</button>
                 </div>
               </div>
 
               <div class="space-y-1.5">
-                <label class="font-bold text-zinc-300">📝 Prompt gốc của bạn (tự nạp từ Ô lệnh AI / Dàn ý chương):</label>
-                <textarea id="ta-oss-pa-original" rows="4" class="w-full p-3 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100 text-xs leading-relaxed focus:outline-none focus:border-emerald-400" placeholder="Nhập hoặc dán câu lệnh AI bạn muốn kiểm chuẩn và bổ sung ngữ cảnh Story Bible...">${escHtml(initialPrompt)}</textarea>
+                <label class="font-bold text-zinc-300">📝 Câu lệnh gốc của bạn (tự nạp từ Ô lệnh AI / Dàn ý chương):</label>
+                <textarea id="ta-oss-pa-original" rows="4" class="w-full p-3 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100 text-xs leading-relaxed focus:outline-none focus:border-emerald-400" placeholder="Nhập hoặc dán câu lệnh AI bạn muốn kiểm tra và bổ sung thông tin Story Bible...">${escHtml(initialPrompt)}</textarea>
               </div>
 
               <div id="oss-pa-audit-summary" class="p-3 rounded-xl bg-zinc-900/90 border border-emerald-500/35 space-y-2">
-                <div class="text-zinc-400">Bấm "⚡ Phân tích &amp; Tối ưu Prompt" để quét ngữ cảnh Story Bible và xem bảng đối chiếu Diff.</div>
+                <div class="text-zinc-400">Bấm "⚡ Phân tích &amp; Tối ưu câu lệnh" để tự kiểm tra chi tiết truyện và xem phần khác biệt.</div>
               </div>
 
               <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 min-w-0">
                 <div class="p-3 rounded-xl bg-zinc-900 border border-zinc-800 space-y-2 min-w-0">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="font-bold text-cyan-300">🔬 Đối chiếu Diff (Gốc vs Tối ưu)</span>
+                    <span class="font-bold text-cyan-300">🔬 So sánh câu lệnh (Trước &amp; Sau)</span>
                     <span id="oss-pa-diff-badge" class="text-[10.5px] text-zinc-400">Chưa chạy</span>
                   </div>
                   <div id="oss-pa-diff-preview" class="max-h-56 overflow-y-auto p-2.5 rounded-lg bg-zinc-950 border border-zinc-800 text-[11.5px] leading-relaxed whitespace-pre-wrap break-words"></div>
                 </div>
                 <div class="p-3 rounded-xl bg-zinc-900 border border-zinc-800 space-y-2 min-w-0">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="font-bold text-emerald-300">✅ Prompt hoàn chỉnh sau tối ưu</span>
+                    <span class="font-bold text-emerald-300">✅ Câu lệnh hoàn chỉnh sau tối ưu</span>
                     <div class="flex items-center gap-1.5">
                       <button type="button" id="btn-oss-pa-copy-opt" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-[11px] cursor-pointer">📋 Chép</button>
                       <button type="button" id="btn-oss-pa-apply-cmd" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] cursor-pointer">🚀 Nạp vào Ô lệnh AI</button>
@@ -1095,13 +1102,13 @@
             <!-- TAB 2: KHUNG DÀN PROMPT VẼ BIỂU ĐỒ CHUẨN HÓA -->
             <div data-pa-panel="diagram_prompt" class="hidden space-y-3 min-w-0">
               <div class="p-3 rounded-xl bg-cyan-950/30 border border-cyan-500/40 space-y-2">
-                <div class="font-bold text-cyan-200">📐 Khung Dàn Prompt Vẽ Biểu Đồ Chuẩn Hóa (Markdown + Mermaid / JSON Graph)</div>
-                <p class="text-[11px] text-zinc-300">Chọn loại sơ đồ muốn AI vẽ, hệ thống tự nhúng quy tắc xuất mã chuẩn và ngữ cảnh Story Bible để Trình Biên Dịch Biểu Đồ (Mermaid.js / Cytoscape.js) quét &amp; vẽ ngay lập tức.</p>
+                <div class="font-bold text-cyan-200">📐 Mẫu Câu Lệnh Vẽ Sơ Đồ Chuẩn Sẵn</div>
+                <p class="text-[11px] text-zinc-300">Chọn kiểu sơ đồ muốn AI vẽ, hệ thống tự gắn thông tin Story Bible để vẽ thành sơ đồ cốt truyện &amp; mạng nhân vật ngay lập tức.</p>
                 <div class="noir-m-scroll-x w-full max-w-full min-w-0 flex items-center gap-1.5 pt-1">
                   ${Object.values(DIAGRAM_PROMPT_PRESETS)
                     .map(
                       (p) =>
-                        `<button type="button" data-diagram-preset="${escHtml(p.id)}" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-zinc-900 hover:bg-cyan-700 border border-cyan-500/40 text-cyan-200 font-bold text-[11px] shrink-0 whitespace-nowrap cursor-pointer">${escHtml(p.label)}</button>`
+                        `<button type="button" data-diagram-preset="${escHtml(p.id)}" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 hover:bg-cyan-700 border border-cyan-500/40 text-cyan-200 font-bold text-[11px] shrink-0 whitespace-nowrap cursor-pointer">${escHtml(p.label)}</button>`
                     )
                     .join('')}
                 </div>
@@ -1114,46 +1121,44 @@
 
               <div class="space-y-1.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="font-bold text-emerald-300">📄 Prompt Vẽ Biểu Đồ sẵn sàng gửi AI:</span>
+                  <span class="font-bold text-emerald-300">📄 Câu lệnh vẽ sơ đồ sẵn sàng gửi AI:</span>
                   <div class="noir-m-scroll-x w-full sm:w-auto max-w-full min-w-0 flex items-center gap-1.5">
-                    <button type="button" id="btn-oss-dp-copy" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold text-[11px] shrink-0 whitespace-nowrap cursor-pointer">📋 Sao chép Prompt</button>
-                    <button type="button" id="btn-oss-dp-apply" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] shrink-0 whitespace-nowrap cursor-pointer">🚀 Nạp vào Ô lệnh AI</button>
-                    <button type="button" id="btn-oss-dp-test-compile" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px] shrink-0 whitespace-nowrap cursor-pointer">🎨 Chạy thử mẫu trên Studio Biểu Đồ</button>
+                    <button type="button" id="btn-oss-dp-copy" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold text-[11px] shrink-0 whitespace-nowrap cursor-pointer">📋 Sao chép câu lệnh</button>
+                    <button type="button" id="btn-oss-dp-apply" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] shrink-0 whitespace-nowrap cursor-pointer">🚀 Nạp vào Ô lệnh AI</button>
+                    <button type="button" id="btn-oss-dp-test-compile" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px] shrink-0 whitespace-nowrap cursor-pointer">🎨 Chạy thử trên Studio Sơ Đồ</button>
                   </div>
                 </div>
                 <textarea id="ta-oss-diagram-prompt-out" rows="11" class="w-full p-3 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100 font-monoCode text-[11.5px] leading-relaxed focus:outline-none focus:border-cyan-400"></textarea>
               </div>
             </div>
 
-            <!-- TAB 3: TÌM MỜ STORY BIBLE & RAG < 5MS (MINISEARCH) -->
+            <!-- TAB 3: TÌM NHANH STORY BIBLE & CHƯƠNG -->
             <div data-pa-panel="minisearch" class="hidden space-y-3 min-w-0">
               <div class="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-zinc-900 border border-zinc-800">
                 <input type="text" id="input-oss-ms-query" class="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100 text-xs focus:outline-none focus:border-emerald-400" placeholder="Gõ từ khóa (kể cả gõ không dấu tiếng Việt, ví dụ: 'phuc but', 'nhan vat')..." />
-                <button type="button" id="btn-oss-ms-search" class="px-3 py-2 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shrink-0 cursor-pointer">🔍 Tìm tức thì</button>
-                <button type="button" id="btn-oss-ms-upgrade" class="px-3 py-2 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-amber-300 font-bold shrink-0 cursor-pointer">${msReady ? '✅ MiniSearch sẵn sàng' : '⬇️ Cài MiniSearch (36 KB)'}</button>
+                <button type="button" id="btn-oss-ms-search" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shrink-0 cursor-pointer">🔍 Tìm tức thì</button>
               </div>
               <div id="oss-ms-meta" class="text-[11px] text-zinc-400 px-1"></div>
               <div id="oss-ms-results" class="space-y-2 max-h-[48vh] overflow-y-auto pr-1"></div>
             </div>
 
-            <!-- TAB 4: MARKDOWN <-> HTML SẠCH CHỐNG XSS -->
+            <!-- TAB 4: DỌN ĐỊNH DẠNG VĂN BẢN AN TOÀN -->
             <div data-pa-panel="markdown" class="hidden space-y-3 min-w-0">
               <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-zinc-900 border border-zinc-800">
-                <div class="text-[11.5px] text-zinc-300 font-bold">🛡️ Chuyển đổi 2 chiều Markdown ⇄ HTML sạch sẽ &amp; lọc mã độc XSS</div>
+                <div class="text-[11.5px] text-zinc-300 font-bold">🛡️ Chuyển đổi &amp; làm sạch định dạng chữ dán từ AI</div>
                 <div class="noir-m-scroll-x w-full sm:w-auto max-w-full min-w-0 flex items-center gap-1.5">
-                  <button type="button" id="btn-oss-md-to-html" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] shrink-0 whitespace-nowrap cursor-pointer">Markdown → HTML sạch</button>
-                  <button type="button" id="btn-oss-html-to-md" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px] shrink-0 whitespace-nowrap cursor-pointer">HTML → Markdown gọn</button>
-                  <button type="button" id="btn-oss-md-upgrade" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-amber-300 font-bold text-[11px] shrink-0 whitespace-nowrap cursor-pointer">${mdReady ? '✅ OSS Markdown+XSS' : '⬇️ Cài Marked+DOMPurify'}</button>
+                  <button type="button" id="btn-oss-md-to-html" class="px-3 py-1.5 min-h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] shrink-0 whitespace-nowrap cursor-pointer">Chữ ký hiệu → Định dạng đẹp</button>
+                  <button type="button" id="btn-oss-html-to-md" class="px-3 py-1.5 min-h-[38px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px] shrink-0 whitespace-nowrap cursor-pointer">Định dạng → Văn bản gọn</button>
                 </div>
               </div>
               <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 min-w-0">
                 <div class="space-y-1.5">
-                  <label class="font-bold text-zinc-300">📝 Đầu vào (Markdown hoặc HTML dán từ AI):</label>
-                  <textarea id="ta-oss-md-input" rows="8" class="w-full p-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100 font-monoCode text-[11.5px] leading-relaxed" placeholder="Dán văn bản Markdown (## Tiêu đề, **in đậm**, - danh sách) hoặc HTML chứa thẻ lạ vào đây..."></textarea>
+                  <label class="font-bold text-zinc-300">📝 Nội dung gốc dán từ AI hoặc trang web:</label>
+                  <textarea id="ta-oss-md-input" rows="8" class="w-full p-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100 font-monoCode text-[11.5px] leading-relaxed" placeholder="Dán đoạn văn có dấu ##, **in đậm** hoặc dán từ trang web vào đây để làm sạch..."></textarea>
                 </div>
                 <div class="space-y-1.5">
                   <div class="flex items-center justify-between gap-2">
-                    <label class="font-bold text-emerald-300">✨ Kết quả đã làm sạch chống XSS:</label>
+                    <label class="font-bold text-emerald-300">✨ Kết quả đã làm sạch an toàn:</label>
                     <button type="button" id="btn-oss-md-insert-chapter" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] cursor-pointer">📥 Chèn vào Bàn viết</button>
                   </div>
                   <textarea id="ta-oss-md-output" rows="4" class="w-full p-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-emerald-200 font-monoCode text-[11.5px] leading-relaxed"></textarea>
@@ -1404,23 +1409,21 @@
         'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
 
       const hub = getHub();
-      const dmpReady = !!(getDmpCtor() || hub?.isInstalled('diff_match_patch'));
 
       modal.innerHTML = `
         <div class="w-full max-w-4xl max-h-[94dvh] rounded-2xl border border-indigo-500/50 bg-zinc-950 shadow-2xl flex flex-col overflow-hidden min-w-0">
           <div class="px-3.5 sm:px-4 py-3 border-b border-zinc-800 bg-zinc-900 flex items-center justify-between gap-2 shrink-0 min-w-0">
             <div class="min-w-0">
-              <h3 class="text-sm sm:text-base font-bold text-indigo-300 truncate">🔬 Đối Chiếu Bản Nháp Cấp Ký Tự &amp; Bản Vá Nén (Mod 10/11)</h3>
-              <p class="text-[11px] text-zinc-400 truncate">Động cơ diff-match-patch (Apache-2.0) · Tiết kiệm dung lượng lưu lịch sử 5–10 lần</p>
+              <h3 class="text-sm sm:text-base font-bold text-indigo-300 truncate">🔬 So Sánh Thay Đổi Từng Chữ (Bản Cũ &amp; Bản Mới)</h3>
+              <p class="text-[11px] text-zinc-400 truncate">Tô màu rõ từng đoạn thêm mới hoặc đã xóa để bạn kiểm duyệt nhanh bản thảo</p>
             </div>
             <button type="button" id="btn-oss-diff-close" data-at-expect="closes:#modal-noir-oss-diff-studio" class="px-3 py-1.5 min-h-[38px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shrink-0 cursor-pointer">✕ Đóng</button>
           </div>
 
           <div class="px-3 py-2 border-b border-zinc-800 bg-zinc-900/70 shrink-0 min-w-0 overflow-hidden">
             <div class="noir-m-scroll-x w-full max-w-full min-w-0 flex items-center gap-1.5">
-              <button type="button" id="btn-oss-diff-run" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shrink-0 whitespace-nowrap cursor-pointer">⚡ So sánh &amp; Tạo Patch</button>
-              <button type="button" id="btn-oss-diff-upgrade" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-amber-300 text-xs font-bold shrink-0 whitespace-nowrap cursor-pointer">${dmpReady ? '✅ diff-match-patch sẵn sàng' : '⬇️ Cài diff-match-patch (24 KB)'}</button>
-              <button type="button" id="btn-oss-diff-copy-patch" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold shrink-0 whitespace-nowrap cursor-pointer">📋 Chép Bản Vá (Patch)</button>
+              <button type="button" id="btn-oss-diff-run" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shrink-0 whitespace-nowrap cursor-pointer">⚡ So sánh ngay</button>
+              <button type="button" id="btn-oss-diff-copy-patch" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold shrink-0 whitespace-nowrap cursor-pointer">📋 Sao chép mã thay đổi</button>
             </div>
           </div>
 
@@ -1443,10 +1446,14 @@
               <div id="oss-diff-stage" class="p-3 rounded-xl bg-zinc-900 border border-zinc-800 max-h-56 overflow-y-auto text-xs leading-relaxed whitespace-pre-wrap break-words"></div>
             </div>
 
-            <div class="space-y-1">
-              <div class="font-bold text-amber-300">🗜️ Mã Bản Vá Nén (Compact Patch cho Cỗ máy thời gian Mod 10):</div>
-              <textarea id="ta-oss-diff-patch" rows="3" readonly class="w-full p-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-amber-200 font-monoCode text-[11px]"></textarea>
-            </div>
+            <details class="rounded-xl border border-zinc-800 bg-zinc-900/60 overflow-hidden">
+              <summary class="cursor-pointer select-none px-3 py-2 min-h-[38px] flex items-center justify-between text-xs font-bold text-amber-300">
+                <span>🗜️ Dữ liệu thay đổi gọn (Dành cho lưu phiên bản) ▾</span>
+              </summary>
+              <div class="p-2.5 pt-1">
+                <textarea id="ta-oss-diff-patch" rows="3" readonly class="w-full p-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-amber-200 font-monoCode text-[11px]"></textarea>
+              </div>
+            </details>
           </div>
         </div>
       `;
@@ -1469,7 +1476,7 @@
 
         const metrics = modal.querySelector('#oss-diff-metrics');
         if (metrics) {
-          metrics.textContent = `Động cơ: ${diff.engine} · Thêm +${diff.stats.addedChars} ký tự · Xóa -${diff.stats.deletedChars} ký tự · Khác biệt ${diff.stats.changeRatio}% · Patch gọn hơn ${patch.compressionFactor}x (${patch.patchBytes}/${patch.rawBytes} byte)`;
+          metrics.textContent = `Thêm +${diff.stats.addedChars} ký tự · Xóa -${diff.stats.deletedChars} ký tự · Mức thay đổi ${diff.stats.changeRatio}%`;
         }
         const stage = modal.querySelector('#oss-diff-stage');
         if (stage) stage.innerHTML = diff.html;
@@ -1478,14 +1485,10 @@
       };
 
       modal.querySelector('#btn-oss-diff-run')?.addEventListener('click', runDiff);
-      modal.querySelector('#btn-oss-diff-upgrade')?.addEventListener('click', async () => {
-        const ok = await this.ensureDiffMatchPatch(true);
-        if (ok) runDiff();
-      });
       modal.querySelector('#btn-oss-diff-copy-patch')?.addEventListener('click', () => {
         const val = modal.querySelector('#ta-oss-diff-patch')?.value || '';
         navigator.clipboard?.writeText?.(val).catch(() => {});
-        showToast('Đã sao chép bản vá nén Patch!', 'success');
+        showToast('Đã sao chép mã thay đổi!', 'success');
       });
 
       runDiff();
@@ -1511,35 +1514,34 @@
     }
 
     injectWorkspaceEntryButtons() {
-      // 1) Thanh Đầu Ra AI Tab 3 (#tab3-unified-output-topbar): nút Sơ đồ Mermaid & Trợ lý Prompt OSS
-      const tab3Topbar = document.getElementById('tab3-unified-output-topbar');
-      if (tab3Topbar && !document.getElementById('btn-tab3-oss-prompt-assistant')) {
-        const btnWrap = tab3Topbar.lastElementChild;
-        if (btnWrap) {
-          const btnPrompt = document.createElement('button');
-          btnPrompt.type = 'button';
-          btnPrompt.id = 'btn-tab3-oss-prompt-assistant';
-          btnPrompt.setAttribute('data-at-id', 'tab3-oss-prompt-assistant');
-          btnPrompt.className =
-            'px-2.5 py-1.5 rounded-xl border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 font-bold text-xs transition cursor-pointer';
-          btnPrompt.textContent = '🧠 Trợ lý Prompt OSS';
-          btnPrompt.addEventListener('click', () => this.openPromptAssistantModal('prompt'));
+      // 1) Thanh Đầu Ra AI Tab 3 (#tab3-output-extra-tools): gom gọn Trợ lý câu lệnh & Vẽ sơ đồ vào Tùy chọn thêm
+      const tab3ExtraHost =
+        document.getElementById('tab3-output-extra-tools') ||
+        document.getElementById('tab3-unified-output-topbar')?.lastElementChild;
+      if (tab3ExtraHost && !document.getElementById('btn-tab3-oss-prompt-assistant')) {
+        const btnPrompt = document.createElement('button');
+        btnPrompt.type = 'button';
+        btnPrompt.id = 'btn-tab3-oss-prompt-assistant';
+        btnPrompt.setAttribute('data-at-id', 'tab3-oss-prompt-assistant');
+        btnPrompt.className =
+          'px-2.5 py-1.5 min-h-[38px] rounded-xl border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 font-bold text-xs transition cursor-pointer';
+        btnPrompt.textContent = '🧠 Trợ lý câu lệnh';
+        btnPrompt.addEventListener('click', () => this.openPromptAssistantModal('prompt'));
 
-          const btnDiagram = document.createElement('button');
-          btnDiagram.type = 'button';
-          btnDiagram.id = 'btn-tab3-oss-diagram-studio';
-          btnDiagram.setAttribute('data-at-id', 'tab3-oss-diagram-studio');
-          btnDiagram.className =
-            'px-2.5 py-1.5 rounded-xl border border-cyan-500/45 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 font-bold text-xs transition cursor-pointer';
-          btnDiagram.textContent = '🎨 Biên dịch Biểu đồ';
-          btnDiagram.addEventListener('click', () => {
-            NS.ossDiagramCompiler?.openStudio?.({ tab: 'mermaid', autoScanTab3: true });
-          });
+        const btnDiagram = document.createElement('button');
+        btnDiagram.type = 'button';
+        btnDiagram.id = 'btn-tab3-oss-diagram-studio';
+        btnDiagram.setAttribute('data-at-id', 'tab3-oss-diagram-studio');
+        btnDiagram.className =
+          'px-2.5 py-1.5 min-h-[38px] rounded-xl border border-cyan-500/45 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 font-bold text-xs transition cursor-pointer';
+        btnDiagram.textContent = '🎨 Vẽ sơ đồ tự động';
+        btnDiagram.addEventListener('click', () => {
+          NS.ossDiagramCompiler?.openStudio?.({ tab: 'mermaid', autoScanTab3: true });
+        });
 
-          btnWrap.appendChild(btnPrompt);
-          btnWrap.appendChild(btnDiagram);
-          NS.i18n?.translateElement?.(btnWrap);
-        }
+        tab3ExtraHost.appendChild(btnPrompt);
+        tab3ExtraHost.appendChild(btnDiagram);
+        NS.i18n?.translateElement?.(tab3ExtraHost);
       }
 
       // 2) Thanh soạn thảo Câu lệnh AI (#cmd-rich-editor-toolbar)
@@ -1553,7 +1555,7 @@
           btn.setAttribute('data-at-id', 'cmd-oss-prompt-helper');
           btn.className =
             'px-2 py-0.5 rounded-lg border border-cyan-500/45 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 font-bold text-[10px] cursor-pointer';
-          btn.textContent = '🧠 Trợ lý Prompt & Sơ đồ';
+          btn.textContent = '🧠 Trợ lý câu lệnh & sơ đồ';
           btn.addEventListener('click', () => this.openPromptAssistantModal('prompt'));
           rightGroup.appendChild(btn);
           NS.i18n?.translateElement?.(btn);
@@ -1571,14 +1573,14 @@
           btn.setAttribute('data-at-id', 'tab1-oss-char-diff');
           btn.className =
             'px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow transition cursor-pointer';
-          btn.textContent = '🔬 Diff Ký Tự OSS';
+          btn.textContent = '🔬 So sánh từng chữ';
           btn.addEventListener('click', () => this.openCharDiffStudioModal());
           actionBox.appendChild(btn);
           NS.i18n?.translateElement?.(btn);
         }
       }
 
-      // 4) Đầu trang Story Bible Tab 4: Thanh Tìm Mờ MiniSearch & Nút Bản Đồ Quan Hệ Cytoscape
+      // 4) Đầu trang Story Bible Tab 4: Thanh Tìm Nhanh & Sơ Đồ Nhân Vật
       const bibleView = document.getElementById('s10-story-bible-main-view');
       if (bibleView && !document.getElementById('tab4-oss-cluster1-bar')) {
         const bar = document.createElement('div');
@@ -1587,12 +1589,12 @@
           'w-full max-w-full min-w-0 overflow-hidden p-3 rounded-2xl border border-emerald-500/40 bg-zinc-900/90 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5';
         bar.innerHTML = `
           <div class="flex items-center gap-2 flex-1 min-w-0">
-            <input type="text" id="input-tab4-oss-minisearch" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100 text-xs focus:outline-none focus:border-emerald-400" placeholder="🔍 Tìm mờ Story Bible & Chương (MiniSearch < 5ms, gõ không dấu vẫn ra)..." />
+            <input type="text" id="input-tab4-oss-minisearch" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100 text-xs focus:outline-none focus:border-emerald-400" placeholder="🔍 Tìm nhanh nhân vật, chi tiết truyện (gõ không dấu vẫn ra)..." />
           </div>
           <div class="w-full sm:w-auto max-w-full min-w-0 flex flex-wrap items-center gap-1.5 shrink-0">
-            <button type="button" id="btn-tab4-oss-minisearch-go" data-at-id="tab4-oss-minisearch-go" class="px-3 py-2 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shrink-0 cursor-pointer">🔍 Tìm mờ</button>
-            <button type="button" id="btn-tab4-oss-cytoscape" data-at-id="tab4-oss-cytoscape" class="px-3 py-2 min-h-[36px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shrink-0 cursor-pointer">🕸️ Mạng Nhân Vật (Cytoscape)</button>
-            <button type="button" id="btn-tab4-oss-prompt-assist" data-at-id="tab4-oss-prompt-assist" class="px-3 py-2 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-cyan-300 font-bold text-xs shrink-0 cursor-pointer">🧠 Trợ lý Prompt</button>
+            <button type="button" id="btn-tab4-oss-minisearch-go" data-at-id="tab4-oss-minisearch-go" class="px-3 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shrink-0 cursor-pointer">🔍 Tìm nhanh</button>
+            <button type="button" id="btn-tab4-oss-cytoscape" data-at-id="tab4-oss-cytoscape" class="px-3 py-2 min-h-[40px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shrink-0 cursor-pointer">🕸️ Sơ đồ nhân vật</button>
+            <button type="button" id="btn-tab4-oss-prompt-assist" data-at-id="tab4-oss-prompt-assist" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-cyan-300 font-bold text-xs shrink-0 cursor-pointer">🧠 Trợ lý câu lệnh</button>
           </div>
         `;
         const firstChild = bibleView.firstElementChild;
@@ -1626,7 +1628,7 @@
         });
       }
 
-      // 5) Mode 5 Vẽ Biểu Đồ (#mode5-plot-diagram-studio): Thẻ kích hoạt Mermaid + Cytoscape OSS
+      // 5) Mode 5 Vẽ Biểu Đồ (#mode5-plot-diagram-studio): Khung Dựng Sơ Đồ Cốt Truyện & Nhân Vật
       const mode5 = document.getElementById('mode5-plot-diagram-studio');
       if (mode5 && !document.getElementById('mode5-oss-diagram-compiler-banner')) {
         const banner = document.createElement('div');
@@ -1635,13 +1637,13 @@
           'w-full max-w-full min-w-0 overflow-hidden p-3.5 rounded-2xl border-2 border-indigo-500/50 bg-gradient-to-r from-indigo-950/60 via-zinc-900 to-cyan-950/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 shadow-lg';
         banner.innerHTML = `
           <div class="min-w-0 space-y-0.5">
-            <div class="text-xs sm:text-sm font-bold text-indigo-200">🧩 Trình Biên Dịch Biểu Đồ OSS (Mermaid.js &amp; Cytoscape.js)</div>
-            <p class="text-[11px] text-zinc-300">Tự quét khối mã Markdown/Mermaid và JSON quan hệ từ đầu ra AI để dựng Flowchart, Timeline, Mindmap, State &amp; Mạng Nhân Vật kéo thả xuất SVG/PNG nét cao.</p>
+            <div class="text-xs sm:text-sm font-bold text-indigo-200">🎨 Dựng Sơ Đồ Cốt Truyện &amp; Quan Hệ Nhân Vật Tự Động</div>
+            <p class="text-[11px] text-zinc-300">Tự đọc kết quả AI để vẽ lưu đồ diễn biến, trục thời gian, bản đồ tư duy &amp; mạng quan hệ nhân vật lưu thành ảnh sắc nét.</p>
           </div>
           <div class="w-full sm:w-auto max-w-full min-w-0 flex flex-wrap items-center gap-1.5 shrink-0">
-            <button type="button" id="btn-mode5-open-oss-mermaid" data-at-id="mode5-oss-mermaid" class="px-3 py-2 min-h-[36px] rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shrink-0 cursor-pointer">🎨 Biên dịch Mermaid</button>
-            <button type="button" id="btn-mode5-open-oss-cytoscape" data-at-id="mode5-oss-cytoscape" class="px-3 py-2 min-h-[36px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shrink-0 cursor-pointer">🕸️ Mạng Nhân Vật</button>
-            <button type="button" id="btn-mode5-open-diagram-prompt" data-at-id="mode5-oss-diagram-prompt" class="px-3 py-2 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-emerald-300 font-bold text-xs shrink-0 cursor-pointer">📐 Khung Prompt Biểu Đồ</button>
+            <button type="button" id="btn-mode5-open-oss-mermaid" data-at-id="mode5-oss-mermaid" class="px-3 py-2 min-h-[40px] rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shrink-0 cursor-pointer">🎨 Vẽ sơ đồ tự động</button>
+            <button type="button" id="btn-mode5-open-oss-cytoscape" data-at-id="mode5-oss-cytoscape" class="px-3 py-2 min-h-[40px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shrink-0 cursor-pointer">🕸️ Mạng nhân vật</button>
+            <button type="button" id="btn-mode5-open-diagram-prompt" data-at-id="mode5-oss-diagram-prompt" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-emerald-300 font-bold text-xs shrink-0 cursor-pointer">📐 Mẫu câu lệnh sơ đồ</button>
           </div>
         `;
         mode5.insertBefore(banner, mode5.firstElementChild);

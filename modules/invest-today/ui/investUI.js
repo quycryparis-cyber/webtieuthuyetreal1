@@ -510,14 +510,14 @@
           </summary>
           <div class="mt-3 space-y-3 text-xs">
             <div class="space-y-2">
-              <div class="font-bold">🌐 Trạng thái kết nối dữ liệu: ${
+              <div class="font-bold">🌐 Trạng thái cập nhật dữ liệu: ${
                 INV.networkAdapter.isDesktopElectron()
-                  ? '<span class="text-emerald-600 dark:text-emerald-400">Bản Desktop Electron (Gọi trực tiếp RSS / SJC / SSI / Chợ Tốt không bị chặn CORS)</span>'
-                  : '<span>Bản Web trình duyệt (10+ API CORS=* chạy thẳng; gắn thêm Cloudflare Worker miễn phí để mở khóa thêm RSS/SJC/SSI)</span>'
+                  ? '<span class="text-emerald-600 dark:text-emerald-400">Bản Ứng dụng Máy tính (Cập nhật trực tiếp bảng giá &amp; tin tức)</span>'
+                  : '<span>Bản Trình duyệt Web (Tự động tổng hợp dữ liệu thị trường công khai ngay trên máy)</span>'
               }</div>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <label class="space-y-1">
-                  <span class="text-[11px] text-zinc-500">Cloudflare Worker URL (tùy chọn bản Web):</span>
+                  <span class="text-[11px] text-zinc-500">Đường dẫn máy chủ trung gian (tùy chọn nâng cao):</span>
                   <input type="url" id="inv-inp-proxy-url" value="${esc(prefs.proxyUrl || '')}" placeholder="https://your-worker.workers.dev" class="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs" />
                 </label>
                 <label class="space-y-1">
@@ -572,7 +572,7 @@
                           )
                           .join('')
                       : '<div class="text-zinc-500">Chưa có bản ghi nhật ký nào. Sau khi chạy đánh giá, bấm "Lưu vào nhật ký theo dõi" để lưu lại đối chiếu sau 6–12 tháng.</div>'
-                    : '<div class="text-zinc-500">Bấm "Tải danh sách" để mở lịch sử (chỉ đọc IndexedDB khi bạn cần).</div>'
+                    : '<div class="text-zinc-500">Bấm "Tải danh sách" để xem lịch sử đã lưu trên máy khi bạn cần.</div>'
                 }
               </div>
             </div>
@@ -687,8 +687,8 @@
 
           <!-- Chỉnh nhanh số tiệm vàng thực tế (khi cần so sánh giá SJC/DOJI/PNJ/BTMC ngay tại tiệm) -->
           <details class="inv-details inv-card-soft">
-            <summary class="flex items-center justify-between text-xs font-extrabold">
-              <span>🧮 Tự nhập giá tiệm vàng gần bạn để tính độ đắt &amp; mức lỗ tức thì (và xem công thức Landed Parity)</span>
+            <summary class="flex items-center justify-between text-xs font-bold">
+              <span>🧮 Tự nhập giá tiệm vàng gần bạn để xem độ chênh lệch &amp; mức lỗ nếu bán lại ngay</span>
               <span class="text-emerald-600 dark:text-emerald-400">▼ Mở rộng</span>
             </summary>
             <div class="mt-3 space-y-3 text-xs">
@@ -711,7 +711,7 @@
                 </label>
               </div>
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-[11px] text-zinc-500">Giá nhập khẩu ước tính (Landed Parity gồm VC+BH $1, thuế 1%, gia công 40k): <strong class="inv-num">${fmtM(g.landedParityVnd)}/lượng</strong></span>
+                <span class="text-[11px] text-zinc-500">Giá vàng thế giới quy đổi kèm phí nhập khẩu ước tính: <strong class="inv-num">${fmtM(g.landedParityVnd)}/lượng</strong></span>
                 <button type="button" id="inv-btn-recalc-gold" class="inv-primary-btn py-1.5 px-3 text-xs">Tính lại ngay</button>
               </div>
               <div class="flex flex-wrap gap-2 pt-1 text-[11px]">
@@ -725,6 +725,31 @@
 
           <!-- Biểu đồ Trực quan Vàng 30 ngày + So sánh Thế giới quy đổi vs Nội địa -->
           ${INV.charts?.renderGoldChartsHtml ? INV.charts.renderGoldChartsHtml(g, uiState.goldHistory30d) : ''}
+
+          <!-- Tóm tắt 1 câu bình dân & Giải thích Vàng SJC vs Thế giới -->
+          ${(() => {
+            const diffPct = Number(g.sjc?.diffRawPercent ?? 0);
+            const spreadPct = Number(g.sjc?.spreadPercent ?? 0);
+            const goldQuickLine =
+              diffPct > 8
+                ? `👉 Tóm tắt nhanh: Vàng SJC trong nước đang đắt hơn thế giới khá nhiều (+${diffPct.toFixed(1)}%), chênh mua–bán ${spreadPct.toFixed(1)}% — nên cân nhắc kỹ hoặc chia nhỏ tiền mua dần.`
+                : diffPct > 3
+                  ? `👉 Tóm tắt nhanh: Vàng SJC đang cao hơn thế giới ở mức vừa phải (+${diffPct.toFixed(1)}%), chênh mua–bán ${spreadPct.toFixed(1)}% — phù hợp giữ dài hạn hơn là lướt sóng ngắn ngày.`
+                  : `👉 Tóm tắt nhanh: Giá vàng SJC đang bám khá sát giá thế giới (+${diffPct.toFixed(1)}%), ít rủi ro bị mua hớ vì chênh lệch nội–ngoại.`;
+            return `
+              <div class="p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-xs font-semibold leading-relaxed">${esc(goldQuickLine)}</div>
+              <details class="inv-details inv-card-soft">
+                <summary class="flex items-center justify-between text-xs font-bold text-amber-600 dark:text-amber-300">
+                  <span>💡 Giải thích mấy con số giá Vàng này là gì? ▾</span>
+                  <span class="text-[11px] opacity-80">Đọc 10 giây hiểu ngay</span>
+                </summary>
+                <div class="mt-2.5 space-y-1.5 text-xs leading-relaxed">
+                  <div><strong>🥇 Giá Thế giới quy đổi vs SJC:</strong> 1 lượng vàng = 1.205 ounce. Lấy giá thế giới nhân tỷ giá ngân hàng ra giá gốc; phần SJC cao hơn chính là độ đắt trong nước — chênh càng thấp càng đỡ thiệt khi mua.</div>
+                  <div><strong>⚖️ Chênh lệch Mua – Bán:</strong> Là khoảng chênh giữa giá tiệm bán cho bạn và giá tiệm mua lại ngay lúc đó. Khoảng chênh càng rộng (trên 2–3%) thì mua xong bán ngay sẽ lỗ càng nhiều.</div>
+                </div>
+              </details>
+            `;
+          })()}
 
           <!-- Bộ nguồn đối chiếu 30 năm kinh nghiệm cho Vàng (Tầng C) -->
           <div class="inv-card space-y-2">
@@ -925,6 +950,32 @@
                       </details>`
                     : ''
                 }
+
+                <!-- Tóm tắt 1 câu bình dân & Giải thích Chứng khoán (LNST vs CFO, RSI, P/E) -->
+                ${(() => {
+                  const ni = Number(uiState.forensicInputs?.netIncome);
+                  const cfo = Number(uiState.forensicInputs?.cfo);
+                  const stockQuickLine =
+                    Number.isFinite(ni) && Number.isFinite(cfo) && ni > 0
+                      ? cfo >= ni
+                        ? `👉 Tóm tắt nhanh: Tiền mặt thực thu (CFO) lớn hơn hoặc bằng lãi trên sổ (LNST) — doanh nghiệp thu được tiền thật, khá đáng tin cậy.`
+                        : `👉 Tóm tắt nhanh: Tiền mặt thực thu (CFO) đang thấp hơn lãi trên giấy (LNST) — cần xem kỹ công ty có đang bị khách nợ nhiều hoặc tồn kho cao không.`
+                      : `👉 Tóm tắt nhanh: Hãy xem đồng thời Lãi trên sổ (LNST) và Tiền mặt thực thu (CFO) để tránh mua nhầm cổ phiếu chỉ đẹp trên giấy tờ.`;
+                  return `
+                    <div class="p-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-xs font-semibold leading-relaxed">${esc(stockQuickLine)}</div>
+                    <details class="inv-details inv-card-soft">
+                      <summary class="flex items-center justify-between text-xs font-bold text-emerald-600 dark:text-emerald-300">
+                        <span>💡 Giải thích mấy con số Chứng khoán này là gì? ▾</span>
+                        <span class="text-[11px] opacity-80">Đọc 10 giây hiểu ngay</span>
+                      </summary>
+                      <div class="mt-2.5 space-y-1.5 text-xs leading-relaxed">
+                        <div><strong>💵 Lãi trên giấy (LNST) vs Tiền mặt thực thu (CFO):</strong> <span>LNST là số lãi ghi trên báo cáo sổ sách (có thể là tiền khách hứa trả sau). CFO là tiền tươi thóc thật đã chảy vào két công ty. Công ty khỏe thì CFO nên lớn hơn hoặc gần bằng LNST.</span></div>
+                        <div><strong>🌡️ Chỉ số nóng/lạnh RSI(14):</strong> <span>Thang 0–100 đo sức nóng mua bán. Trên 70 là giá đã tăng nóng dễ điều chỉnh; dưới 30 là bán mạnh quá đà; 40–60 là ổn định.</span></div>
+                        <div><strong>📊 P/E &amp; ROE:</strong> <span>P/E là số năm dự kiến hoàn vốn nếu công ty giữ nguyên mức lãi hiện tại (thường 8–15 là vừa phải). ROE cho biết cứ bỏ 100 đồng vốn thì công ty làm ra bao nhiêu đồng lãi mỗi năm (trên 15% là giỏi).</span></div>
+                      </div>
+                    </details>
+                  `;
+                })()}
 
                 <!-- Đẩy đúng mã sang Gemini chia đôi màn hình (kèm tùy chọn ẩn danh Glasserman–Lin) -->
                 <div class="pt-2 border-t border-zinc-200/80 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
@@ -1138,8 +1189,24 @@
           const estYield = re?.benchmark?.aptYield || (mIn.priceBillion > 0 ? ((mIn.grossRentMillion * 12) / (mIn.priceBillion * 1000)) * 100 : 3.3);
           const chartsHtml = INV.charts?.renderRealEstateChartsHtml ? INV.charts.renderRealEstateChartsHtml(estYield, mIn.ratePct, surveys) : '';
           const sd = uiState.surveyDraft;
+          const bankSavingsRef = 5.5;
+          const reQuickLine =
+            estYield >= bankSavingsRef
+              ? `👉 Tóm tắt nhanh: Lợi suất cho thuê (~${estYield.toFixed(1)}%/năm) đang ngang hoặc cao hơn gửi tiết kiệm (~${bankSavingsRef}%/năm) — dòng tiền cho thuê khá tốt.`
+              : `👉 Tóm tắt nhanh: Lợi suất cho thuê (~${estYield.toFixed(1)}%/năm) đang thấp hơn gửi tiết kiệm (~${bankSavingsRef}%/năm) và lãi vay (${Number(mIn.ratePct || 9.5).toFixed(1)}%/năm) — nếu mua chủ yếu để kỳ vọng tăng giá đất lâu dài, tránh vay quá sức.`;
           return `
             ${chartsHtml}
+            <div class="p-3 rounded-xl border border-sky-500/40 bg-sky-500/10 text-xs font-semibold leading-relaxed">${esc(reQuickLine)}</div>
+            <details class="inv-details inv-card-soft">
+              <summary class="flex items-center justify-between text-xs font-bold text-sky-600 dark:text-sky-300">
+                <span>💡 Giải thích Lợi suất cho thuê vs Gửi tiết kiệm là gì? ▾</span>
+                <span class="text-[11px] opacity-80">Đọc 10 giây hiểu ngay</span>
+              </summary>
+              <div class="mt-2.5 space-y-1.5 text-xs leading-relaxed">
+                <div><strong>🏘️ Lợi suất cho thuê nhà (%/năm):</strong> <span>Lấy tổng tiền cho thuê thu được trong 12 tháng chia cho giá mua căn nhà. Ví dụ nhà 3 tỷ cho thuê 10 triệu/tháng (120 triệu/năm) thì lợi suất là 4%/năm.</span></div>
+                <div><strong>🏦 So với gửi tiết kiệm &amp; lãi vay ngân hàng:</strong> <span>Nếu gửi tiết kiệm được 5.5%/năm còn cho thuê chỉ được 3–4%/năm, nghĩa là mua nhà này không giàu nhanh bằng tiền thuê mà phải chờ giá đất tăng. Nếu phải vay ngân hàng lãi 9–11%/năm thì tiền thuê không đủ trả lãi, cần dự phòng dòng tiền thật chắc.</span></div>
+              </div>
+            </details>
             <details class="inv-details inv-card">
               <summary class="flex items-center justify-between text-sm font-extrabold">
                 <span>📝 Khảo sát Thực địa 6 chỉ số &amp; Lưu lịch sử giá khu vực (${surveys.length} mốc đã lưu)</span>
@@ -1400,18 +1467,18 @@
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.innerHTML = `
-      <div class="w-full max-w-md rounded-2xl border-2 border-amber-400/70 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden">
-        <div class="px-4 py-3 border-b border-zinc-800 bg-amber-500/15 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 text-sm font-black text-amber-300">
+      <div class="w-full max-w-md max-h-[92dvh] rounded-2xl border-2 border-amber-400/70 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
+        <div class="px-4 py-3 border-b border-zinc-800 bg-amber-500/15 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2 text-sm font-bold text-amber-300">
             <span>⚠️</span>
             <span>${tr('Xác nhận đổi vị trí đầu tư')}</span>
           </div>
-          <button type="button" id="inv-chg-loc-x" class="w-8 h-8 rounded-xl bg-zinc-800 hover:bg-rose-600 text-zinc-100 font-black cursor-pointer" title="${tr('Đóng')}">✕</button>
+          <button type="button" id="inv-chg-loc-x" class="w-8 h-8 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-zinc-100 font-bold cursor-pointer shrink-0" title="${tr('Đóng')}">✕</button>
         </div>
-        <div class="p-4 space-y-3 text-xs sm:text-sm leading-relaxed text-zinc-200">
+        <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3 text-xs sm:text-sm leading-relaxed text-zinc-200" style="-webkit-overflow-scrolling:touch;">
           <p>${tr('Nếu bạn đổi vị trí (Thủ công hoặc tự động qua GPS) thì đều cần phân tích lại để có số liệu chính xác nhất, bạn chắc chứ?')}</p>
         </div>
-        <div class="px-4 py-3 border-t border-zinc-800 bg-zinc-900/90 flex items-center justify-end gap-2">
+        <div class="px-4 py-3 border-t border-zinc-800 bg-zinc-900/90 flex items-center justify-end gap-2 shrink-0">
           <button type="button" id="inv-chg-loc-no" class="px-4 py-2 rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-bold cursor-pointer">❌ ${tr('Không')}</button>
           <button type="button" id="inv-chg-loc-yes" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-black shadow-lg cursor-pointer">✅ ${tr('Có, đổi vị trí & phân tích lại')}</button>
         </div>
@@ -1482,8 +1549,8 @@
                </div>`;
         })()}
         <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-          <button type="button" id="inv-gate-btn-oss-candlestick" class="px-3 py-2 min-h-[36px] rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">🕯️ Biểu Đồ Nến 60FPS &amp; Danh Mục</button>
-          <button type="button" id="inv-gate-btn-oss-clean-news" class="px-3 py-2 min-h-[36px] rounded-xl bg-sky-600/90 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">📰 Tổng Hợp Tin Tức Sạch (RSS)</button>
+          <button type="button" id="inv-gate-btn-oss-candlestick" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">🕯️ Biểu Đồ Giá &amp; Chia Vốn</button>
+          <button type="button" id="inv-gate-btn-oss-clean-news" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-sky-600/90 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">📰 Đọc Tin Nhanh</button>
         </div>
         <div id="inv-gate-oss-inline-host" class="w-full text-left"></div>
         <button type="button" id="inv-gate-btn-gps" class="inv-primary-btn" ${uiState.gateLoading ? 'disabled' : ''}>
@@ -1797,7 +1864,7 @@
     xxl: { label: 'Cực đại', px: 23 },
   });
   const INV_FONTS = Object.freeze({
-    sans: { label: 'Hiện đại (Sans)', css: '"Segoe UI", system-ui, -apple-system, sans-serif' },
+    sans: { label: 'Hiện đại (Sans)', css: '"Be Vietnam Pro", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", system-ui, -apple-system, sans-serif' },
     serif: { label: 'Báo chí (Serif)', css: 'Georgia, "Times New Roman", serif' },
     classic: { label: 'Sách in (Classic)', css: '"Palatino Linotype", "Book Antiqua", Palatino, serif' },
     mono: { label: 'Kỹ thuật (Mono)', css: '"Cascadia Mono", Consolas, monospace' },
@@ -2834,7 +2901,7 @@
         scores: rep.channel_scores,
       });
       uiState.auditLogs = await INV.storageAdapter.getAuditLogs();
-      NS.utils?.showToast?.('💾 Đã lưu bản đánh giá vào Nhật ký Kiểm toán cục bộ (IndexedDB).', 'success', 3500);
+      NS.utils?.showToast?.('💾 Đã lưu bản đánh giá vào Nhật ký ngay trên máy.', 'success', 3500);
       render();
     });
 

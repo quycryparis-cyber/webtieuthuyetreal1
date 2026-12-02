@@ -283,6 +283,7 @@
             <div class="at-brand">
               <span>🩺</span>
               <span>Bác sĩ App</span>
+              <span style="font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(16,185,129,0.2);border:1px solid rgba(52,211,153,0.45);color:#6ee7b7;font-weight:700;">v3.0</span>
               ${report && this.mobileSnap === 'mini' ? `<span style="font-size:12px;color:#fbbf24;">(${report.totalScore}/100)</span>` : ''}
             </div>
             <div class="at-header-actions">
@@ -523,15 +524,100 @@ Chi tiết: ${escHtml(it.techDetail || '')}
           ${
             bridgeSnap
               ? `<details id="at-bridge-json-details" style="margin-top:8px;font-size:11px;color:#cbd5e1;">
-                  <summary style="cursor:pointer;font-weight:700;color:#67e8f9;">📦 Xem JSON Phối Hợp Antigravity (~${bridgeSnap.estimatedTokens || 0} token · ${bridgeSnap.hardBugs?.length || 0} lỗi cứng · ${b3Count} Rổ 3 · ${syncReqCount} Sync Rổ 2)</summary>
+                  <summary style="cursor:pointer;font-weight:700;color:#67e8f9;">📦 Xem JSON Phối Hợp Antigravity v3.0 (~${bridgeSnap.estimatedTokens || 0} token · ${bridgeSnap.hardBugs?.length || 0} lỗi cứng · ${b3Count} Rổ 3 · ${syncReqCount} Sync Rổ 2)</summary>
                   <pre id="at-bridge-json-preview" style="margin-top:6px;padding:8px;border-radius:10px;background:#09090b;border:1px solid #27272a;color:#a7f3d0;font-size:10px;line-height:1.4;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word;">${escHtml(JSON.stringify(bridgeSnap, null, 2))}</pre>
                 </details>`
               : ''
           }
+          ${this._renderV3ReportTablesHtml()}
         </div>
         ${issuesHtml}
         ${passedHtml}
         ${crumbsHtml}
+      `;
+    }
+
+    _renderV3ReportTablesHtml() {
+      const v3 = AT.v3ReportData || {};
+      const vpRows = Array.isArray(v3.viewportMatrix) ? v3.viewportMatrix : [];
+      const defects = Array.isArray(v3.layoutDefects) ? v3.layoutDefects : [];
+      const langRows = Array.isArray(v3.i18nPopupSweep) ? v3.i18nPopupSweep : [];
+      const sec = v3.securityAndOss || {};
+      const eng = sec.ossEngines || {};
+
+      const vpTable = vpRows.length
+        ? `<div class="at-v3-table-wrap"><table class="at-v3-table">
+            <thead><tr><th>Mốc thiết bị</th><th>Tràn</th><th>Cắt nút</th><th>Chữ dọc</th><th>Nhồi nút</th><th>SVG</th></tr></thead>
+            <tbody>
+              ${vpRows.map((r) => `<tr>
+                <td>${escHtml(r.label)}</td>
+                <td class="${r.overflowIssues ? 'at-v3-badge-err' : 'at-v3-badge-ok'}">${r.overflowIssues || 0}</td>
+                <td class="${r.modalControlIssues ? 'at-v3-badge-err' : 'at-v3-badge-ok'}">${r.modalControlIssues || 0}</td>
+                <td class="${r.squishedIssues ? 'at-v3-badge-err' : 'at-v3-badge-ok'}">${r.squishedIssues || 0}</td>
+                <td class="${r.crowdedToolbarIssues ? 'at-v3-badge-err' : 'at-v3-badge-ok'}">${r.crowdedToolbarIssues || 0}</td>
+                <td class="${r.diagramClipIssues ? 'at-v3-badge-err' : 'at-v3-badge-ok'}">${r.diagramClipIssues || 0}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table></div>`
+        : '<div style="margin-top:4px;color:#a1a1aa;">Chưa chạy quét 8 mốc thiết bị.</div>';
+
+      const defectsTable = defects.length
+        ? `<div class="at-v3-table-wrap"><table class="at-v3-table">
+            <thead><tr><th>Mã lỗi</th><th>Mốc</th><th>Phần tử</th></tr></thead>
+            <tbody>
+              ${defects.slice(0, 12).map((d) => `<tr>
+                <td class="at-v3-badge-err">${escHtml(d.code)}</td>
+                <td>${escHtml(d.viewport || '')}</td>
+                <td title="${escHtml(d.techDetail || '')}">${escHtml(String(d.selector || '').slice(0, 28))}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table></div>`
+        : '<div style="margin-top:4px;" class="at-v3-badge-ok">✅ 0 khung nhồi nút · 0 chữ xếp dọc · 0 hộp thoại khóa cuộn · 0 SVG cắt mép.</div>';
+
+      const langTable = langRows.length
+        ? `<div class="at-v3-table-wrap"><table class="at-v3-table">
+            <thead><tr><th>Ngôn ngữ</th><th>Pop-up</th><th>Sót Việt</th><th>Tràn nút</th></tr></thead>
+            <tbody>
+              ${langRows.map((l) => `<tr>
+                <td class="at-v3-badge-info">${escHtml(String(l.lang || '').toUpperCase())}</td>
+                <td>${l.popupsChecked || 0}/9</td>
+                <td class="${l.leaks ? 'at-v3-badge-err' : 'at-v3-badge-ok'}">${l.leaks || 0}</td>
+                <td class="${l.overflows ? 'at-v3-badge-err' : 'at-v3-badge-ok'}">${l.overflows || 0}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table></div>`
+        : '<div style="margin-top:4px;color:#a1a1aa;">Chưa chạy quét sâu 5 ngôn ngữ & 9 Pop-up.</div>';
+
+      const secTable = `<div class="at-v3-table-wrap"><table class="at-v3-table">
+        <thead><tr><th>Hạng mục Bảo mật &amp; OSS v3.0</th><th>Trạng thái</th></tr></thead>
+        <tbody>
+          <tr><td>WCAG / A11y (axe-core)</td><td class="at-v3-badge-info">${escHtml(eng.axe || 'chưa chạy')} (${sec.axeViolations || 0} cảnh báo)</td></tr>
+          <tr><td>Visual Diff (pixelmatch)</td><td class="at-v3-badge-info">${escHtml(eng.pixelmatch || 'chưa chạy')}</td></tr>
+          <tr><td>Fuzzing biên (fast-check)</td><td class="at-v3-badge-info">${escHtml(eng.fastCheck || 'chưa chạy')}</td></tr>
+          <tr><td>Catalog OSS CORS &amp; JSON hỏng</td><td class="${sec.corruptedStateOk !== false && !(sec.badUrls || []).length ? 'at-v3-badge-ok' : 'at-v3-badge-err'}">${sec.catalogValid || 0}/${sec.catalogTotal || 0} hợp lệ · JSON hỏng: ${sec.corruptedStateOk !== false ? 'OK' : 'LỖI'}</td></tr>
+          <tr><td>Nhãn dev thừa mặt tiền</td><td class="${sec.jargonCount ? 'at-v3-badge-err' : 'at-v3-badge-ok'}">${sec.jargonCount || 0} lỗi lọt</td></tr>
+        </tbody>
+      </table></div>`;
+
+      return `
+        <div id="at-v3-report-tables" class="at-v3-sections">
+          <details class="at-v3-details">
+            <summary><span>📐 8 Mốc thiết bị (320–1920px)</span><span class="at-v3-badge-info">${vpRows.length}/8 mốc</span></summary>
+            ${vpTable}
+          </details>
+          <details class="at-v3-details">
+            <summary><span>🚨 Khung nhồi nút / Tràn chữ / Khóa cuộn</span><span class="${defects.length ? 'at-v3-badge-err' : 'at-v3-badge-ok'}">${defects.length} lỗi</span></summary>
+            ${defectsTable}
+          </details>
+          <details class="at-v3-details">
+            <summary><span>🌐 Kiểm tra 5 ngôn ngữ &amp; Pop-up</span><span class="at-v3-badge-info">${langRows.length}/5 ngôn ngữ</span></summary>
+            ${langTable}
+          </details>
+          <details class="at-v3-details">
+            <summary><span>🔐 Bảo mật &amp; OSS (v3.0)</span><span class="${(sec.badUrls || []).length || sec.jargonCount ? 'at-v3-badge-err' : 'at-v3-badge-ok'}">${sec.catalogValid || 0}/${sec.catalogTotal || 0} OSS</span></summary>
+            ${secTable}
+          </details>
+        </div>
       `;
     }
 

@@ -195,7 +195,7 @@
 
     ctx.fillStyle = 'rgba(255,255,255,0.82)';
     ctx.font = `600 20px ${ff}`;
-    ctx.fillText(`Ngày xuất: ${new Date().toLocaleDateString('vi-VN')} · Sổ Tay Tiểu Thuyết Của Bi — Đầu Tư Hôm Nay (v153)`, 84, H - 94);
+    ctx.fillText(`Ngày xuất: ${new Date().toLocaleDateString('vi-VN')} · Sổ Tay Tiểu Thuyết Của Bi — Đầu Tư Hôm Nay (v179)`, 84, H - 94);
     return canvas;
   }
 

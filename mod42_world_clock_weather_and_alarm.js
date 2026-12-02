@@ -1478,17 +1478,19 @@
     const hrs = Math.floor(diffSec / 3600);
     const mins = Math.floor((diffSec % 3600) / 60);
     const secs = diffSec % 60;
+    const enhLabel = diffSec > 0 ? NS.ossEnhancements?.formatCountdown?.(diffSec) : '';
     const rawLabel =
       diffSec === 0
         ? 'Ngay bây giờ!'
-        : hrs > 0
-          ? `Còn ${hrs} giờ ${mins} phút ${pad2(secs)} giây`
-          : mins > 0
-            ? `Còn ${mins} phút ${pad2(secs)} giây`
-            : `Còn ${secs} giây`;
+        : enhLabel ||
+          (hrs > 0
+            ? `Còn ${hrs} giờ ${mins} phút ${pad2(secs)} giây`
+            : mins > 0
+              ? `Còn ${mins} phút ${pad2(secs)} giây`
+              : `Còn ${secs} giây`);
     return {
       diffSec,
-      label: NS.i18n?.translateText?.(rawLabel) || rawLabel,
+      label: enhLabel || NS.i18n?.translateText?.(rawLabel) || rawLabel,
     };
   }
 
@@ -2329,19 +2331,23 @@
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 pt-3 border-t border-zinc-300/60 dark:border-zinc-800/80 text-xs">
             <div class="p-2 rounded-xl bg-white/60 dark:bg-zinc-900/60">
               <div class="text-[10px] text-zinc-500 dark:text-zinc-400">💧 Độ ẩm</div>
-              <div class="font-extrabold text-zinc-800 dark:text-zinc-100">${Math.round(snap.current.humidity)}%</div>
+              <div class="font-bold text-zinc-800 dark:text-zinc-100">${Math.round(snap.current.humidity)}%</div>
+              <div class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">${Math.round(snap.current.humidity) >= 82 ? 'Trời ẩm, hơi nồm' : Math.round(snap.current.humidity) <= 45 ? 'Hơi khô, nhớ uống nước' : 'Dễ chịu, cân bằng'}</div>
             </div>
             <div class="p-2 rounded-xl bg-white/60 dark:bg-zinc-900/60">
               <div class="text-[10px] text-zinc-500 dark:text-zinc-400">💨 Sức gió</div>
-              <div class="font-extrabold text-zinc-800 dark:text-zinc-100">${Number(snap.current.windKmh).toFixed(1)} km/h</div>
+              <div class="font-bold text-zinc-800 dark:text-zinc-100">${Number(snap.current.windKmh).toFixed(1)} km/h</div>
+              <div class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">${Number(snap.current.windKmh) >= 28 ? 'Gió khá mạnh' : Number(snap.current.windKmh) >= 12 ? 'Gió thoáng mát' : 'Gió nhẹ êm'}</div>
             </div>
             <div class="p-2 rounded-xl bg-white/60 dark:bg-zinc-900/60">
               <div class="text-[10px] text-zinc-500 dark:text-zinc-400">☁️ Mây che phủ</div>
-              <div class="font-extrabold text-zinc-800 dark:text-zinc-100">${Math.round(snap.current.cloudCover)}%</div>
+              <div class="font-bold text-zinc-800 dark:text-zinc-100">${Math.round(snap.current.cloudCover)}%</div>
+              <div class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">${Math.round(snap.current.cloudCover) >= 75 ? 'Nhiều mây, dịu nắng' : Math.round(snap.current.cloudCover) >= 35 ? 'Mây rải rác' : 'Trời quang ít mây'}</div>
             </div>
             <div class="p-2 rounded-xl bg-white/60 dark:bg-zinc-900/60">
               <div class="text-[10px] text-zinc-500 dark:text-zinc-400">🧭 Áp suất</div>
-              <div class="font-extrabold text-zinc-800 dark:text-zinc-100">${Math.round(snap.current.pressureHpa)} hPa</div>
+              <div class="font-bold text-zinc-800 dark:text-zinc-100">${Math.round(snap.current.pressureHpa)} hPa</div>
+              <div class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">${Math.round(snap.current.pressureHpa) < 1005 ? 'Thấp · dễ chuyển mưa' : Math.round(snap.current.pressureHpa) > 1020 ? 'Cao · trời khô ráo' : 'Ổn định · trời êm'}</div>
             </div>
           </div>
         </div>
@@ -2351,18 +2357,18 @@
 
         <!-- Theo giờ: 24 tiếng gần nhất mỗi 1 tiếng (Có nút Thu gọn / Mở rộng) -->
         <div class="p-3 rounded-2xl border border-zinc-300/80 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-950/50 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <h4 class="text-xs font-extrabold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">⏱️ Dự Báo Ngắn Hạn 24 Giờ Tới (Mỗi 1 Tiếng)</h4>
-            <button type="button" id="btn-mod42-toggle-weather-hourly" class="px-2.5 py-1 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white/80 dark:bg-zinc-900 text-[10.5px] font-bold text-zinc-700 dark:text-zinc-200 hover:border-sky-500 transition">${controller.showWeatherHourly ? '▲ Thu gọn' : '▼ Mở rộng'}</button>
+          <div class="flex items-center justify-between gap-2 min-w-0">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300 min-w-0">⏱️ Dự Báo Ngắn Hạn 24 Giờ Tới (Mỗi 1 Tiếng)</h4>
+            <button type="button" id="btn-mod42-toggle-weather-hourly" class="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white/80 dark:bg-zinc-900 text-[10.5px] font-bold text-zinc-700 dark:text-zinc-200 hover:border-sky-500 transition">${controller.showWeatherHourly ? '▲ Thu gọn' : '▼ Mở rộng'}</button>
           </div>
           <div id="mod42-weather-hourly-body" class="${controller.showWeatherHourly ? '' : 'hidden '}flex gap-2 overflow-x-auto pb-1">${hourlyHtml}</div>
         </div>
 
         <!-- 7 ngày tới (Có nút Thu gọn / Mở rộng) -->
         <div class="p-3 rounded-2xl border border-zinc-300/80 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-950/50 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <h4 class="text-xs font-extrabold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">📆 Xu Hướng 7 Ngày Tới</h4>
-            <button type="button" id="btn-mod42-toggle-weather-daily" class="px-2.5 py-1 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white/80 dark:bg-zinc-900 text-[10.5px] font-bold text-zinc-700 dark:text-zinc-200 hover:border-sky-500 transition">${controller.showWeatherDaily ? '▲ Thu gọn' : '▼ Mở rộng'}</button>
+          <div class="flex items-center justify-between gap-2 min-w-0">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300 min-w-0">📆 Xu Hướng 7 Ngày Tới</h4>
+            <button type="button" id="btn-mod42-toggle-weather-daily" class="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white/80 dark:bg-zinc-900 text-[10.5px] font-bold text-zinc-700 dark:text-zinc-200 hover:border-sky-500 transition">${controller.showWeatherDaily ? '▲ Thu gọn' : '▼ Mở rộng'}</button>
           </div>
           <div id="mod42-weather-daily-body" class="${controller.showWeatherDaily ? '' : 'hidden '}grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${dailyHtml}</div>
         </div>

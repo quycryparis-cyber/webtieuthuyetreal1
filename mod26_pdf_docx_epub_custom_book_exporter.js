@@ -563,10 +563,10 @@
             <label class="flex items-start gap-2 cursor-pointer select-none flex-1 min-w-0">
               <input type="checkbox" id="chk-export-use-custom-cover" class="accent-amber-400 w-4 h-4 mt-0.5 rounded shrink-0" />
               <span class="space-y-1">
-                <span class="block text-xs font-black text-amber-200">🖼️ Áp dụng ảnh bìa mà bạn đã có</span>
+                <span class="block text-xs font-bold text-amber-200">🖼️ Áp dụng ảnh bìa mà bạn đã có</span>
                 <span class="block text-[11px] text-zinc-200 leading-relaxed">
                   (Nếu ở khung cửa sổ đầu ra Chế độ 6 Tab 3 chưa có thì bạn paste vào,
-                  <button type="button" id="btn-export-jump-mode6-cover" class="inline font-extrabold text-cyan-300 hover:text-white underline decoration-2 underline-offset-2 cursor-pointer bg-transparent border-0 p-0">bấm vào đây</button>
+                  <button type="button" id="btn-export-jump-mode6-cover" class="inline-flex items-center min-h-[24px] px-1 py-0.5 font-bold text-cyan-300 hover:text-white underline decoration-2 underline-offset-2 cursor-pointer bg-transparent border-0">bấm vào đây</button>
                   để dán ảnh bìa tiểu thuyết vào nè)
                 </span>
               </span>
@@ -622,10 +622,7 @@
         <!-- Khung OSS Cụm 2: Xuất PDF Nghệ Thuật theo 5 Khung + Real .DOCX + Xem thử EPUB -->
         <div id="exporter-artistic-pdf-oss-panel" class="p-3 rounded-xl border border-cyan-500/40 bg-cyan-950/20 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="font-bold text-cyan-200 text-[11px]">🎨 Xuất Truyện PDF Nghệ Thuật theo Khung (pdf-lib + fontkit · Cụm 2 OSS)</span>
-            <button type="button" id="btn-export-oss-upgrade-c2" data-at-id="mod26-oss-upgrade-c2" class="px-2.5 py-1 min-h-[30px] rounded-lg border border-emerald-400/50 bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-200 text-[10.5px] font-bold cursor-pointer">
-              🧩 Cài / Nâng cấp Cụm 2 OSS
-            </button>
+            <span class="font-bold text-cyan-200 text-xs">🎨 Xuất Truyện PDF Nghệ Thuật theo Khung</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
@@ -660,7 +657,7 @@
               🎨 Xuất PDF Nghệ Thuật (.PDF Tải Ngay)
             </button>
             <button type="button" id="btn-export-epub-preview-oss" data-at-id="mod26-preview-epub" class="px-2.5 py-1.5 min-h-[34px] rounded-xl border border-indigo-400/50 bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-200 font-bold text-[11px] cursor-pointer transition">
-              👁️ Xem thử .EPUB (epub.js)
+              👁️ Xem thử .EPUB
             </button>
           </div>
         </div>
@@ -673,6 +670,9 @@
             </button>
             <button type="button" id="btn-export-markdown-now" class="px-2.5 py-1 rounded-lg border border-teal-500/40 bg-teal-500/10 hover:bg-teal-500/20 text-teal-300 font-bold text-[11px] transition">
               📝 Xuất Markdown (.MD)
+            </button>
+            <button type="button" id="btn-mod26-qr-share" data-at-id="mod26-btn-qr-share" class="px-2.5 py-1.5 min-h-[34px] rounded-lg border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 font-bold text-[11px] cursor-pointer transition">
+              📱 Tạo mã QR chia sẻ
             </button>
           </div>
         </div>
@@ -844,15 +844,17 @@
       if (existing) existing.remove();
       const modal = document.createElement('div');
       modal.id = 'modal-v109-missing-cover-warning';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
       modal.className =
         'fixed inset-0 z-[10080] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3';
       modal.innerHTML = `
-        <div class="w-full max-w-md rounded-2xl border-2 border-amber-400/80 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden">
-          <div class="px-4 py-3 border-b border-amber-500/35 bg-amber-950/60 flex items-center justify-between gap-2">
-            <h3 class="text-sm font-black text-amber-300">🖼️ Chưa Có Ảnh Bìa Tiểu Thuyết</h3>
-            <button type="button" id="btn-close-v109-missing-cover" class="px-2 py-0.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">✕</button>
+        <div class="w-full max-w-md max-h-[92dvh] rounded-2xl border-2 border-amber-400/80 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
+          <div class="px-4 py-3 border-b border-amber-500/35 bg-amber-950/60 flex items-center justify-between gap-2 shrink-0">
+            <h3 class="text-sm font-bold text-amber-300">🖼️ Chưa Có Ảnh Bìa Tiểu Thuyết</h3>
+            <button type="button" id="btn-close-v109-missing-cover" class="px-2.5 py-1 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-rose-600 text-xs font-bold shrink-0">✕</button>
           </div>
-          <div class="p-4 space-y-4 text-sm leading-relaxed">
+          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-4 text-sm leading-relaxed" style="-webkit-overflow-scrolling:touch;">
             <p class="text-zinc-100 font-semibold">
               Hệ thống chưa thấy bạn có ảnh bìa nè, bạn
               <button type="button" id="btn-v109-missing-cover-jump" class="inline font-black text-cyan-300 hover:text-white underline decoration-2 underline-offset-4 cursor-pointer bg-transparent border-0 p-0">qua đấy</button>
@@ -1137,6 +1139,21 @@
           window.NoirStudio?.ossCluster2Pdf?.openEpubPreviewModal?.({
             title: this.prefs.bookTitle || 'Xem trước Sách Điện Tử',
             htmlContent,
+          });
+        });
+      }
+
+      const btnMod26Qr = document.getElementById('btn-mod26-qr-share');
+      if (btnMod26Qr && !btnMod26Qr.dataset.mod26Bound) {
+        btnMod26Qr.dataset.mod26Bound = '1';
+        btnMod26Qr.addEventListener('click', () => {
+          this.readPrefsFromDOMControls();
+          const chapters = this.getChaptersForExportScope();
+          const summary = `${this.prefs.bookTitle || 'Tác phẩm của tôi'} — ${this.prefs.authorName || 'Tác giả'} (${chapters.length} chương)\n${String(chapters[0]?.content || '').slice(0, 260)}`;
+          window.NoirStudio?.ossEnhancements?.openQrShareModal?.({
+            title: '📱 Tạo Mã QR Chia Sẻ Tóm Tắt Sách',
+            text: summary.trim(),
+            filePrefix: this.prefs.bookTitle || 'Sach_QR',
           });
         });
       }
@@ -2410,7 +2427,7 @@
       this._artisticPdfAbortCtrl = ctrl;
 
       if (progBox) progBox.classList.remove('hidden');
-      if (progMsg) progMsg.textContent = '⏳ Đang khởi tạo PDF Nghệ Thuật (pdf-lib + fontkit)...';
+      if (progMsg) progMsg.textContent = '⏳ Đang tạo sách PDF Nghệ Thuật...';
       if (progBar) progBar.style.width = '10%';
 
       try {

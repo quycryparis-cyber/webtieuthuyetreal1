@@ -95,7 +95,7 @@
           <svg viewBox="0 0 180 180" class="w-36 h-36 sm:w-40 sm:h-40 shrink-0" role="img" aria-label="Biểu đồ phân bổ 30 phút đọc">
             <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(113,113,122,0.18)" stroke-width="22" />
             ${slices}
-            <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="currentColor" font-size="24" font-weight="900">${total}p</text>
+            <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="currentColor" font-size="24" font-weight="700">${total}p</text>
             <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="currentColor" opacity="0.65" font-size="10" font-weight="700">MỖI NGÀY</text>
           </svg>
           <div class="flex-1 min-w-0 w-full space-y-2">${legend}</div>

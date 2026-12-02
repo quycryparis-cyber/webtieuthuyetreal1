@@ -2700,17 +2700,19 @@
 
       const modal = document.createElement('div');
       modal.id = 'modal-v109-ascii-to-image';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
       modal.className =
         'fixed inset-0 z-[10060] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4';
       modal.innerHTML = `
-        <div class="w-full max-w-lg rounded-2xl border-2 border-amber-400/70 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden">
-          <div class="px-4 py-3 border-b border-amber-500/35 bg-gradient-to-r from-amber-950/70 via-zinc-900 to-rose-950/60 flex items-center justify-between gap-2">
-            <h3 class="text-sm font-black text-amber-300 flex items-center gap-1.5">
+        <div class="w-full max-w-lg max-h-[92dvh] rounded-2xl border-2 border-amber-400/70 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
+          <div class="px-4 py-3 border-b border-amber-500/35 bg-gradient-to-r from-amber-950/70 via-zinc-900 to-rose-950/60 flex items-center justify-between gap-2 shrink-0">
+            <h3 class="text-sm font-bold text-amber-300 flex items-center gap-1.5">
               <span>✨ Chuyển Mã ASCII Sang Ảnh Sơ Đồ Đẹp</span>
             </h3>
-            <button type="button" id="btn-close-v109-ascii-modal" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs">✕</button>
+            <button type="button" id="btn-close-v109-ascii-modal" class="px-2.5 py-1 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-100 font-bold text-xs shrink-0">✕</button>
           </div>
-          <div class="p-4 space-y-3 text-xs leading-relaxed">
+          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3 text-xs leading-relaxed" style="-webkit-overflow-scrolling:touch;">
             <div class="p-3 rounded-xl border border-emerald-500/45 bg-emerald-950/40 text-emerald-100 font-bold text-[12.5px]">
               ✅ Câu lệnh chuyển mã ASCII của bạn đã hoàn tất (và đã tự động sao chép sẵn vào bộ nhớ tạm), bạn chỉ cần tải file này về và đưa lên Gemini, dán câu lệnh là có sơ đồ đẹp!
             </div>

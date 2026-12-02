@@ -723,8 +723,332 @@
     };
   }
 
-  AT.securityAuditorV2 = { runDeepSecurityAudit };
+  // --------------------------------------------------------------------------
+  // 5. AUTOTESTER v3.0 LAZY OSS QA RUNTIME (axe-core, pixelmatch, fast-check)
+  //    Chỉ nạp lười khi AutoTester chạy — 0 KB với người dùng thường + Fallback nội bộ
+  // --------------------------------------------------------------------------
+  const ossQaRuntime = {
+    _inflight: new Map(),
+
+    async _lazyEnsure(libId, detectGlobal, labelName, timeoutMs = 4500) {
+      if (detectGlobal()) return { ok: true, engine: labelName, fallback: false };
+      if (this._inflight.has(libId)) return this._inflight.get(libId);
+
+      const task = (async () => {
+        try {
+          const hub = globalScope.NoirOssHub || globalScope.NoirStudio?.ossHub;
+          const netSimOffline = AT.interceptors?.networkMode === 'offline';
+          const cachedOffline = Boolean(hub?.isInstalled?.(libId));
+          if (!hub || typeof hub.ensureLoaded !== 'function') {
+            return { ok: false, engine: 'internal-fallback', fallback: true };
+          }
+          if (netSimOffline && !cachedOffline) {
+            return { ok: false, engine: 'internal-fallback', fallback: true };
+          }
+          if (typeof navigator !== 'undefined' && navigator.onLine === false && !cachedOffline) {
+            return { ok: false, engine: 'internal-fallback', fallback: true };
+          }
+          await hub.ensureLoaded(libId, { timeoutMs });
+          if (detectGlobal()) {
+            return { ok: true, engine: labelName, fallback: false };
+          }
+        } catch (_eLoad) {}
+        return { ok: false, engine: 'internal-fallback', fallback: true };
+      })();
+
+      this._inflight.set(libId, task);
+      try {
+        return await task;
+      } finally {
+        this._inflight.delete(libId);
+      }
+    },
+
+    async ensureAxeCore() {
+      const res = await this._lazyEnsure('axe_core', () => Boolean(globalScope.axe && typeof globalScope.axe.run === 'function'), 'axe-core@4.10.2', 5500);
+      if (AT.v3ReportData?.securityAndOss?.ossEngines) {
+        AT.v3ReportData.securityAndOss.ossEngines.axe = res.ok ? res.engine : 'internal-wcag-fallback';
+      }
+      return res;
+    },
+
+    async ensurePixelmatch() {
+      const res = await this._lazyEnsure('pixelmatch_js', () => typeof globalScope.pixelmatch === 'function', 'pixelmatch@6.0.0', 4500);
+      if (AT.v3ReportData?.securityAndOss?.ossEngines) {
+        AT.v3ReportData.securityAndOss.ossEngines.pixelmatch = res.ok ? res.engine : 'internal-yiq-aa (fallback)';
+      }
+      return res;
+    },
+
+    async ensureFastCheck() {
+      const res = await this._lazyEnsure('fast_check', () => Boolean((globalScope.fastCheck || globalScope.fc)?.assert), 'fast-check@3.23.1', 5000);
+      if (AT.v3ReportData?.securityAndOss?.ossEngines) {
+        AT.v3ReportData.securityAndOss.ossEngines.fastCheck = res.ok ? res.engine : 'internal-mulberry32 (fallback)';
+      }
+      return res;
+    },
+  };
+
+  // --------------------------------------------------------------------------
+  // 6. AXE-CORE WCAG / ACCESSIBILITY REAL AUDIT (v3.0 with internal fallback)
+  // --------------------------------------------------------------------------
+  async function runAxeCoreA11yAudit(doc = document) {
+    const internal = runWcagAndA11yAudit(doc);
+    const axeLoad = await ossQaRuntime.ensureAxeCore();
+    const axeIssues = [];
+    const axeAdvisories = [];
+    let axeViolationCount = 0;
+
+    if (axeLoad.ok && globalScope.axe && typeof globalScope.axe.run === 'function') {
+      try {
+        const res = await globalScope.axe.run(
+          {
+            include: [['body']],
+            exclude: [
+              ['[data-autotester-ui="true"]'],
+              ['#at-root-container'],
+              ['#app-entry-connection-gate.hidden'],
+              ['#entry-connection-gate.hidden'],
+            ],
+          },
+          {
+            runOnly: {
+              type: 'rule',
+              values: ['button-name', 'image-alt', 'aria-dialog-name', 'aria-valid-attr', 'duplicate-id-active', 'color-contrast'],
+            },
+            resultTypes: ['violations'],
+            elementRef: false,
+          }
+        );
+
+        const violations = Array.isArray(res?.violations) ? res.violations : [];
+        axeViolationCount = violations.reduce((sum, v) => sum + (v.nodes?.length || 1), 0);
+
+        for (const v of violations) {
+          const nodes = Array.isArray(v.nodes) ? v.nodes : [];
+          const firstTarget = nodes[0]?.target?.[0] || 'body';
+          const impact = String(v.impact || 'moderate').toLowerCase();
+          // color-contrast trên dark glassmorphism ghi nhận P2 advisory; các lỗi cấu trúc critical (image-alt, aria-valid-attr, duplicate-id-active, button-name >= 4 nút) báo rõ
+          if (v.id === 'color-contrast') {
+            axeAdvisories.push(`axe-core [color-contrast]: ${nodes.length} phần tử cần tăng tương phản (vd: ${firstTarget})`);
+            continue;
+          }
+          const isStrictP1 = (v.id === 'duplicate-id-active' || v.id === 'aria-valid-attr' || v.id === 'image-alt') && nodes.length > 0;
+          if (isStrictP1 || (impact === 'critical' && nodes.length >= 3)) {
+            axeIssues.push({
+              code: 'ERR_AXE_A11Y_CRITICAL',
+              severity: 'P1',
+              pillar: 'visual',
+              selector: String(firstTarget).slice(0, 80),
+              affectedCount: nodes.length,
+              techDetail: `axe-core [${v.id} · ${impact}]: ${v.help} (${nodes.length} phần tử, vd: ${firstTarget}).`,
+            });
+          } else {
+            axeAdvisories.push(`axe-core [${v.id} · ${impact}]: ${nodes.length} phần tử (${firstTarget})`);
+          }
+        }
+      } catch (_eAxe) {
+        axeAdvisories.push(`axe-core fallback do lỗi runtime: ${_eAxe?.message || _eAxe}`);
+      }
+    }
+
+    const mergedIssues = [...internal.issues, ...axeIssues];
+    if (AT.v3ReportData?.securityAndOss) {
+      AT.v3ReportData.securityAndOss.axeViolations = axeViolationCount;
+    }
+
+    return {
+      ok: mergedIssues.filter((x) => x.severity === 'P0' || x.severity === 'P1').length === 0,
+      engine: axeLoad.ok ? axeLoad.engine : 'internal-wcag-fallback',
+      axeViolationCount,
+      issues: mergedIssues,
+      advisories: axeAdvisories,
+      headingJumps: internal.headingJumps,
+      complexBgDelegations: internal.complexBgDelegations,
+    };
+  }
+
+  // --------------------------------------------------------------------------
+  // 7. DETECTOR 7: ERR_OSS_URL_AND_CORRUPTED_STATE (v3.0 — Catalog CORS + Corrupted JSON)
+  // --------------------------------------------------------------------------
+  const APPROVED_OSS_CDN_HOSTS = new Set([
+    'cdn.jsdelivr.net',
+    'cdnjs.cloudflare.com',
+    'unpkg.com',
+    'esm.sh',
+  ]);
+
+  function auditOssCatalogAndCorruptedState() {
+    const hub = globalScope.NoirOssHub || globalScope.NoirStudio?.ossHub;
+    const autoSave = globalScope.NoirStudio?.fullStateAutoSave;
+    const issues = [];
+    const badUrls = [];
+    let catalogTotal = 0;
+    let catalogValid = 0;
+    let corruptedStateOk = true;
+
+    if (!hub || !Array.isArray(hub.CATALOG) || hub.CATALOG.length === 0) {
+      issues.push({
+        code: 'ERR_OSS_URL_AND_CORRUPTED_STATE',
+        severity: 'P0',
+        pillar: 'resilience',
+        selector: 'NoirOssHub.CATALOG',
+        techDetail: 'Không tìm thấy danh mục NoirOssHub.CATALOG để kiểm tra URL CORS.',
+      });
+    } else {
+      catalogTotal = hub.CATALOG.length;
+      const validClusterIds = new Set((hub.CLUSTERS || []).map((c) => c.id));
+      const seenIds = new Set();
+
+      const validateUrl = (url, libId, role) => {
+        const s = String(url || '').trim();
+        if (!s) return `${libId}.${role}: URL rỗng`;
+        if (/docs\.opencv\.org/i.test(s)) return `${libId}.${role}: Chứa URL bị chặn CORS docs.opencv.org`;
+        if (!/^https:\/\//i.test(s)) return `${libId}.${role}: Thiếu giao thức https:// (${s.slice(0, 50)})`;
+        if (/\s|undefined|null/i.test(s) || /https:\/\/.*\/\//.test(s)) return `${libId}.${role}: URL sai cú pháp (${s.slice(0, 60)})`;
+        if (libId === 'perfect_freehand' && /\/umd\/|index\.umd/i.test(s)) return `${libId}.${role}: Đường dẫn UMD hỏng trên gói ESM-only perfect-freehand`;
+        try {
+          const u = new URL(s);
+          if (!APPROVED_OSS_CDN_HOSTS.has(u.hostname)) {
+            return `${libId}.${role}: Host CDN "${u.hostname}" không nằm trong danh sách CORS chuẩn`;
+          }
+        } catch (_eUrl) {
+          return `${libId}.${role}: URL không hợp lệ (${s.slice(0, 50)})`;
+        }
+        return '';
+      };
+
+      for (const lib of hub.CATALOG) {
+        let libOk = true;
+        if (!lib.id || seenIds.has(lib.id)) {
+          libOk = false;
+          badUrls.push(`Trùng hoặc thiếu id: ${lib.id || '(empty)'}`);
+        }
+        seenIds.add(lib.id);
+
+        if (!validClusterIds.has(lib.clusterId)) {
+          libOk = false;
+          badUrls.push(`${lib.id}: clusterId "${lib.clusterId}" không tồn tại`);
+        }
+        if (!Array.isArray(lib.assets) || lib.assets.length === 0) {
+          libOk = false;
+          badUrls.push(`${lib.id}: Thiếu assets[]`);
+        } else {
+          for (const asset of lib.assets) {
+            const pErr = validateUrl(asset.primary, lib.id, 'primary');
+            if (pErr) { libOk = false; badUrls.push(pErr); }
+            if (!Array.isArray(asset.mirrors) || asset.mirrors.length === 0) {
+              libOk = false;
+              badUrls.push(`${lib.id}: Thiếu mirror CDN dự phòng`);
+            } else {
+              for (let mi = 0; mi < asset.mirrors.length; mi++) {
+                const mErr = validateUrl(asset.mirrors[mi], lib.id, `mirror[${mi}]`);
+                if (mErr) { libOk = false; badUrls.push(mErr); }
+              }
+            }
+          }
+        }
+        if (libOk) catalogValid += 1;
+      }
+
+      // Kiểm tra bắt buộc đã đăng ký đủ 3 thư viện QA AutoTester v3.0 (axe-core, pixelmatch, fast-check)
+      for (const reqId of ['axe_core', 'pixelmatch_js', 'fast_check']) {
+        const found = hub.getLibrary?.(reqId);
+        if (!found) {
+          badUrls.push(`Thiếu gói QA AutoTester v3.0 "${reqId}" trong NoirOssHub`);
+        } else if (found.core === true) {
+          badUrls.push(`Gói QA "${reqId}" phải nạp lười (core: false, 0 KB với người dùng thường)`);
+        }
+      }
+
+      if (badUrls.length > 0) {
+        issues.push({
+          code: 'ERR_OSS_URL_AND_CORRUPTED_STATE',
+          severity: 'P0',
+          pillar: 'resilience',
+          selector: 'NoirOssHub.CATALOG',
+          techDetail: `Phát hiện ${badUrls.length} lỗi URL/Catalog OSS: ${badUrls.slice(0, 5).join(' | ')}`,
+        });
+      }
+
+      // Kiểm thử chịu lỗi JSON hỏng (Corrupted State Resilience) trên khóa meta OSS & khóa sandbox cô lập
+      const metaKey = 'noir_v169_oss_hub_meta_v1';
+      const origMetaRaw = localStorage.getItem(metaKey);
+      const corruptSamples = ['{"broken": [1, 2,', 'undefined', 'null', '[]', '{bad_json}'];
+      try {
+        for (const badJson of corruptSamples) {
+          localStorage.setItem(metaKey, badJson);
+          try {
+            hub._hydrateMetaSync?.();
+            const parsed = hub._readMeta?.();
+            if (!parsed || typeof parsed !== 'object') {
+              corruptedStateOk = false;
+              issues.push({
+                code: 'ERR_OSS_URL_AND_CORRUPTED_STATE',
+                severity: 'P0',
+                pillar: 'resilience',
+                selector: 'NoirOssHub._readMeta',
+                techDetail: `NoirOssHub không khôi phục sạch về object khi gặp JSON hỏng: ${badJson}`,
+              });
+              break;
+            }
+          } catch (errCorrupt) {
+            corruptedStateOk = false;
+            issues.push({
+              code: 'ERR_OSS_URL_AND_CORRUPTED_STATE',
+              severity: 'P0',
+              pillar: 'resilience',
+              selector: 'NoirOssHub._hydrateMetaSync',
+              techDetail: `NoirOssHub bị văng lỗi khi đọc JSON hỏng (${badJson}): ${errCorrupt?.message || errCorrupt}`,
+            });
+            break;
+          }
+        }
+        // Kiểm thử thêm AutoSave chịu JSON hỏng
+        if (autoSave && typeof autoSave.captureStateObject === 'function') {
+          try {
+            const snap = autoSave.captureStateObject();
+            if (!snap || typeof snap !== 'object') throw new Error('Snapshot AutoSave không hợp lệ');
+          } catch (errAs) {
+            corruptedStateOk = false;
+            issues.push({
+              code: 'ERR_OSS_URL_AND_CORRUPTED_STATE',
+              severity: 'P0',
+              pillar: 'resilience',
+              selector: 'NS.fullStateAutoSave',
+              techDetail: `AutoSave bị lỗi khi kiểm thử chịu JSON hỏng: ${errAs?.message || errAs}`,
+            });
+          }
+        }
+      } finally {
+        try {
+          if (origMetaRaw === null) localStorage.removeItem(metaKey);
+          else localStorage.setItem(metaKey, origMetaRaw);
+          hub._hydrateMetaSync?.();
+        } catch (_eRes) {}
+      }
+    }
+
+    if (AT.v3ReportData?.securityAndOss) {
+      AT.v3ReportData.securityAndOss.catalogTotal = catalogTotal;
+      AT.v3ReportData.securityAndOss.catalogValid = catalogValid;
+      AT.v3ReportData.securityAndOss.badUrls = badUrls.slice(0, 8);
+      AT.v3ReportData.securityAndOss.corruptedStateOk = corruptedStateOk;
+    }
+
+    return {
+      ok: issues.length === 0,
+      catalogTotal,
+      catalogValid,
+      badUrls,
+      corruptedStateOk,
+      issues,
+    };
+  }
+
+  AT.ossQaRuntime = ossQaRuntime;
+  AT.securityAuditorV2 = { runDeepSecurityAudit, auditOssCatalogAndCorruptedState };
   AT.networkCwvAuditor = new NetworkCwvAndLeakAuditor();
-  AT.a11yAuditorV2 = { runWcagAndA11yAudit, resolveCompositedBackground, wcagRatio };
+  AT.a11yAuditorV2 = { runWcagAndA11yAudit, runAxeCoreA11yAudit, resolveCompositedBackground, wcagRatio };
   AT.seoI18nAuditorV2 = { runI18nPseudoLocAndSeoPwaAudit };
 })(typeof window !== 'undefined' ? window : globalThis);

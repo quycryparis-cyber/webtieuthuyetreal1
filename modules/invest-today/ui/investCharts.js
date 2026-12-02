@@ -49,13 +49,13 @@
         ma7Coords.push(`${ma7Coords.length === 0 ? 'M' : 'L'}${xOf(i).toFixed(1)},${yOf(avg).toFixed(1)}`);
       }
       const chgPct = ind.changePeriodPct;
-      const rsiTxt = Number.isFinite(ind.rsi14) ? `RSI(14): ${ind.rsi14.toFixed(0)} ${ind.rsi14 > 70 ? '(Quá mua!)' : ind.rsi14 < 30 ? '(Quá bán)' : '(Cân bằng)'}` : '';
+      const rsiTxt = Number.isFinite(ind.rsi14) ? `RSI(14): ${ind.rsi14.toFixed(0)} ${ind.rsi14 > 70 ? '(Đang tăng nóng!)' : ind.rsi14 < 30 ? '(Đang giảm mạnh)' : '(Cân bằng)'}` : '';
 
       parts.push(`
         <div class="inv-card" style="padding:12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-            <strong style="font-size:12.5px;">📈 Diễn biến Vàng thế giới 30 ngày gần nhất (Live XAU/PAXG)</strong>
-            <span style="font-size:11px;font-weight:800;color:${chgPct >= 0 ? '#10b981' : '#f43f5e'};">
+            <strong style="font-size:12.5px;">📈 Diễn biến Vàng thế giới 30 ngày gần nhất</strong>
+            <span style="font-size:11px;font-weight:700;color:${chgPct >= 0 ? '#10b981' : '#f43f5e'};">
               30 ngày: ${Number.isFinite(chgPct) ? `${chgPct >= 0 ? '+' : ''}${chgPct.toFixed(2)}%` : '—'} · ${esc(rsiTxt)}
             </span>
           </div>
@@ -91,7 +91,7 @@
     if (goldSnap && Number.isFinite(goldSnap.worldRawVnd)) {
       const bars = [
         { label: 'Thế giới quy đổi (thuần)', val: goldSnap.worldRawVnd / 1e6, color: '#38bdf8' },
-        { label: 'Thế giới + thuế/phí (Parity)', val: (goldSnap.worldLandedVnd || goldSnap.worldRawVnd) / 1e6, color: '#0ea5e9' },
+        { label: 'Thế giới quy đổi (gồm thuế & phí)', val: (goldSnap.worldLandedVnd || goldSnap.worldRawVnd) / 1e6, color: '#0ea5e9' },
         { label: 'Vàng nhẫn 9999 (bán ra)', val: (goldSnap.ring9999?.sellVnd || 0) / 1e6, color: '#f59e0b' },
         { label: 'Vàng miếng SJC (bán ra)', val: (goldSnap.sjc?.sellVnd || 0) / 1e6, color: '#f43f5e' },
       ].filter((b) => b.val > 0);
@@ -99,7 +99,7 @@
 
       parts.push(`
         <div class="inv-card" style="padding:12px;">
-          <div style="font-size:12.5px;font-weight:800;margin-bottom:8px;">⚖️ So sánh trực quan Giá Vàng Thế giới quy đổi vs Nội địa (triệu đồng / lượng)</div>
+          <div style="font-size:12.5px;font-weight:700;margin-bottom:8px;">⚖️ So sánh trực quan Giá Vàng Thế giới quy đổi vs Nội địa (triệu đồng / lượng)</div>
           <div style="display:flex;flex-direction:column;gap:8px;">
             ${bars
               .map(
@@ -134,7 +134,7 @@
     const maxR = Math.max(safeYield, savingsRate, safeMortgage, 15);
 
     const bars = [
-      { label: 'Tỷ suất cho thuê nhà thực tế (Rental Yield)', val: safeYield, color: safeYield >= savingsRate ? '#10b981' : '#f59e0b' },
+      { label: 'Tỷ suất cho thuê nhà thực tế (%/năm)', val: safeYield, color: safeYield >= savingsRate ? '#10b981' : '#f59e0b' },
       { label: 'Lãi suất gửi tiết kiệm ngân hàng 12 tháng', val: savingsRate, color: '#38bdf8' },
       { label: 'Lãi suất vay mua nhà thả nổi (hết ưu đãi)', val: safeMortgage, color: '#f43f5e' },
     ];
@@ -158,7 +158,7 @@
         const path = ordered.map((s, i) => `${i === 0 ? 'M' : 'L'}${xOf(i).toFixed(1)},${yOf(s.pricePerM2).toFixed(1)}`).join(' ');
         historyHtml = `
           <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.2);">
-            <div style="font-size:12px;font-weight:800;margin-bottom:4px;">📈 Lịch sử Giá rao/m² từ các lần bạn khảo sát thực địa (${ordered.length} mốc)</div>
+            <div style="font-size:12px;font-weight:700;margin-bottom:4px;">📈 Lịch sử Giá rao/m² từ các lần bạn khảo sát thực địa (${ordered.length} mốc)</div>
             <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">
               <path d="${path}" fill="none" stroke="#10b981" stroke-width="2.4" />
               ${ordered
@@ -177,7 +177,7 @@
 
     return `
       <div class="inv-card" style="padding:12px;">
-        <div style="font-size:12.5px;font-weight:800;margin-bottom:8px;">📊 So sánh Lợi suất Cho thuê Nhà vs Gửi Tiết kiệm vs Vay Ngân hàng (%/năm)</div>
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:8px;">📊 So sánh Lợi suất Cho thuê Nhà vs Gửi Tiết kiệm vs Vay Ngân hàng (%/năm)</div>
         <div style="display:flex;flex-direction:column;gap:8px;">
           ${bars
             .map(
@@ -218,7 +218,7 @@
     const maxAbs = Math.max(...items.map((x) => Math.abs(x.val)), 1);
     return `
       <div class="inv-card" style="padding:12px;margin-top:10px;">
-        <div style="font-size:12.5px;font-weight:800;margin-bottom:8px;">💰 Biểu đồ Soi "Lãi Thật hay Lãi Trên Giấy" (Doanh thu · LNST · Tiền mặt CFO)</div>
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:8px;">💰 Biểu đồ Soi "Lãi Thật hay Lãi Trên Giấy" (Doanh thu · LNST · Tiền mặt CFO)</div>
         <div style="display:flex;flex-direction:column;gap:8px;">
           ${items
             .map(
@@ -272,7 +272,7 @@
         <svg viewBox="0 0 150 150" style="width:142px;height:142px;flex-shrink:0;" role="img" aria-label="Biểu đồ tròn phân bổ vốn">
           <circle cx="75" cy="75" r="${R}" fill="none" stroke="currentColor" stroke-opacity="0.12" stroke-width="22" />
           ${circles}
-          <text x="75" y="72" text-anchor="middle" font-size="13" font-weight="900" fill="currentColor">100%</text>
+          <text x="75" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">100%</text>
           <text x="75" y="87" text-anchor="middle" font-size="9" fill="currentColor" opacity="0.72">Tỷ trọng vốn</text>
         </svg>
         <div style="flex:1;min-width:170px;display:flex;flex-direction:column;gap:6px;">
@@ -343,9 +343,9 @@
         }
         const adjY = y < cy - 55 ? y - 6 : y > cy + 55 ? y + 10 : y;
         if (l2) {
-          return `<text x="${x.toFixed(1)}" y="${(adjY - 5).toFixed(1)}" text-anchor="${anchor}" font-size="10.2" font-weight="800" fill="currentColor" opacity="0.92"><tspan x="${x.toFixed(1)}" dy="0">${esc(l1)}</tspan><tspan x="${x.toFixed(1)}" dy="12.5">${esc(l2)}</tspan></text>`;
+          return `<text x="${x.toFixed(1)}" y="${(adjY - 5).toFixed(1)}" text-anchor="${anchor}" font-size="10.2" font-weight="700" fill="currentColor" opacity="0.92"><tspan x="${x.toFixed(1)}" dy="0">${esc(l1)}</tspan><tspan x="${x.toFixed(1)}" dy="12.5">${esc(l2)}</tspan></text>`;
         }
-        return `<text x="${x.toFixed(1)}" y="${adjY.toFixed(1)}" text-anchor="${anchor}" font-size="10.2" font-weight="800" fill="currentColor" opacity="0.92">${esc(l1)}</text>`;
+        return `<text x="${x.toFixed(1)}" y="${adjY.toFixed(1)}" text-anchor="${anchor}" font-size="10.2" font-weight="700" fill="currentColor" opacity="0.92">${esc(l1)}</text>`;
       })
       .join('');
 
@@ -427,8 +427,8 @@
     ];
     const originBadge =
       unified.origin === 'gemini_synced'
-        ? '<span class="inv-pill inv-sig-positive">🤖 Đã đồng bộ từ phân tích Gemini (INVEST_INTEL_SYNC_V2)</span>'
-        : '<span class="inv-pill inv-sig-neutral">⚙️ Tự tổng hợp từ Code &amp; API sống (Bước 1)</span>';
+        ? '<span class="inv-pill inv-sig-positive">🤖 Đã đồng bộ từ phân tích Gemini</span>'
+        : '<span class="inv-pill inv-sig-neutral">⚙️ Tự tổng hợp từ số liệu mới nhất (Bước 1)</span>';
 
     const sigColor = (sig) =>
       sig === 'positive' ? 'inv-sig-positive' : sig === 'danger' ? 'inv-sig-danger' : sig === 'caution' ? 'inv-sig-caution' : 'inv-sig-neutral';
