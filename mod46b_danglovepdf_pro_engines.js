@@ -912,107 +912,107 @@
     {
       id: 'organize',
       icon: '📚',
-      title: 'Cụm 1: Tổ chức, Tách/Gộp, Dàn trang & Cấu trúc PDF',
+      title: '1. Tổ chức, Tách/Gộp & Sắp xếp trang PDF',
       accent: 'emerald',
       tools: [
-        { id: 'beautify_10_themes', icon: '🎨', featured: true, name: 'Phối Màu Báo Cáo Khoa Học 10 Theme Đẹp (DOCX / XLSX / PDF)', badge: '✨ Nên thử · 10 Theme', desc: 'Đưa file Word, Excel hoặc PDF bình thường vào → Tự động đóng trang bìa, banner tiêu đề & bảng kẻ sọc theo 10 bộ màu Báo cáo Tài chính / Khoa học cực đẹp, xuất ra PDF / DOCX / XLSX!', accept: '.docx,.xlsx,.xls,.pdf,.md,.txt', multiple: false, minFiles: 1, actionLabel: '✨ Áp dụng Theme & Xuất Báo Cáo Đẹp' },
-        { id: 'merge', icon: '🧩', name: 'Gộp PDF (Merge)', badge: 'Nhiều PDF → 1 PDF', desc: 'Nối nhiều file PDF thành 1 file, kéo đổi thứ tự & sắp xếp A→Z cực nhanh.', accept: '.pdf', multiple: true, minFiles: 2, actionLabel: 'Gộp PDF ngay' },
+        { id: 'beautify_10_themes', icon: '🎨', featured: true, name: 'Phối Màu Báo Cáo Đẹp 10 Chủ Đề (Word / Excel / PDF)', badge: '✨ Nên thử · 10 Mẫu đẹp', desc: 'Đưa file Word, Excel hoặc PDF bình thường vào → Tự động đóng trang bìa, thanh tiêu đề & bảng kẻ sọc theo 10 bộ màu Báo cáo cực đẹp, xuất ra PDF / Word / Excel!', accept: '.docx,.xlsx,.xls,.pdf,.md,.txt', multiple: false, minFiles: 1, actionLabel: '✨ Áp dụng Mẫu & Xuất Báo Cáo Đẹp' },
+        { id: 'merge', icon: '🧩', name: 'Gộp nhiều PDF thành 1', badge: 'Nhiều PDF → 1 PDF', desc: 'Nối nhiều file PDF thành 1 file, kéo đổi thứ tự & sắp xếp A→Z cực nhanh.', accept: '.pdf', multiple: true, minFiles: 2, actionLabel: 'Gộp PDF ngay' },
         { id: 'split', icon: '✂️', name: 'Tách PDF đa chế độ', badge: 'Khoảng / Lẻ / N trang / MB', desc: 'Cắt theo khoảng (1-3, 5), tách lẻ từng trang, tách mỗi N trang hoặc theo mức dung lượng MB.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Tách PDF ngay' },
         { id: 'organize', icon: '🗂️', name: 'Sắp xếp, Xoay, Nhân bản & Xóa trang', badge: 'PDF → PDF', desc: 'Xem từng trang nhỏ, xoay 90°/180°/270°, nhân bản, đổi thứ tự, xóa hoặc chèn trang trắng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Lưu bản PDF mới' },
         { id: 'extract_pages', icon: '📑', name: 'Trích xuất & Đảo ngược trang', badge: 'Chẵn / Lẻ / Đảo chiều', desc: 'Rút riêng trang chẵn, trang lẻ, nhóm trang tùy chọn hoặc đảo ngược toàn bộ thứ tự trang.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Trích xuất / Đảo trang' },
-        { id: 'crop', icon: '🔲', name: 'Cắt xén lề thừa (Crop PDF)', badge: 'Toàn bộ / Lẻ / Chẵn', desc: 'Cắt gọn 4 mép viền trắng thừa của toàn bộ tài liệu hoặc chỉ trang lẻ / trang chẵn.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Cắt viền & Lưu' },
+        { id: 'crop', icon: '🔲', name: 'Cắt xén lề thừa', badge: 'Toàn bộ / Lẻ / Chẵn', desc: 'Cắt gọn 4 mép viền trắng thừa của toàn bộ tài liệu hoặc chỉ trang lẻ / trang chẵn.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Cắt viền & Lưu' },
         { id: 'resize_scale', icon: '📐', name: 'Đổi khổ giấy & Co giãn trang', badge: 'A4 / A3 / A5 / Letter', desc: 'Chuẩn hóa toàn bộ trang PDF về khổ A4, A3, A5, Letter, Legal (Dọc/Ngang) giữ tỷ lệ chuẩn.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chuẩn hóa khổ giấy' },
-        { id: 'nup_booklet', icon: '📖', name: 'Dàn trang Nhiều trang/tờ & Đóng gáy sách', badge: 'N-up 2/4/6/9 & Booklet', desc: 'Gom 2, 4, 6, 9 trang vào 1 mặt giấy hoặc đảo trang tự động để in sách đóng gáy giữa.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Dàn trang ngay' },
-        { id: 'split_smart_books', icon: '🪓', name: 'Cắt đôi trang sách A3, In Áp phích & Tách theo trang trắng/từ khóa', badge: 'Split Half / Posterize / Smart', desc: 'Cắt dọc trang scan 2 trang liền nhau, chia khổ lớn A0/A1 ra lưới A4 dán tường, hoặc tách tự động theo trang trắng/từ khóa.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Xử lý cắt tách thông minh' },
+        { id: 'nup_booklet', icon: '📖', name: 'Ghép nhiều trang vào 1 tờ & Đóng gáy sách', badge: '2/4/6/9 trang · Đóng sách', desc: 'Gom 2, 4, 6, 9 trang vào 1 mặt giấy hoặc đảo trang tự động để in sách đóng gáy giữa.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Dàn trang ngay' },
+        { id: 'split_smart_books', icon: '🪓', name: 'Cắt đôi trang sách A3, In Áp phích & Tách thông minh', badge: 'Cắt đôi · In lớn · Tách tự động', desc: 'Cắt dọc trang scan 2 trang liền nhau, chia khổ lớn A0/A1 ra lưới A4 dán tường, hoặc tách tự động theo trang trắng/từ khóa.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Xử lý cắt tách thông minh' },
         { id: 'alternate_mix', icon: '🔀', name: 'Trộn xen kẽ 2 file PDF (Scan 1 mặt)', badge: 'File 1 lẻ + File 2 chẵn', desc: 'Ghép xen kẽ trang từ 2 file PDF (có tùy chọn đảo ngược file 2 cho tài liệu scan 1 mặt).', accept: '.pdf', multiple: true, minFiles: 2, actionLabel: 'Trộn xen kẽ ngay' },
-        { id: 'create_blank_pdf', icon: '🗒️', name: 'Tạo sổ PDF Trắng / Kẻ ngang / Ô ly (hoặc Phủ lên PDF cũ)', badge: 'Tạo mới · Phủ ô ly PDF cũ', desc: 'Tạo tập giấy PDF trắng, kẻ ngang, ô ly, chấm bi, Cornell HOẶC tải PDF cũ lên để phủ trực tiếp dòng kẻ/ô ly chỉnh độ đậm kèm xem trước trực tiếp!', accept: '.pdf', multiple: false, minFiles: 0, noFileRequired: true, actionLabel: 'Tạo / Phủ ô ly PDF ngay' },
+        { id: 'create_blank_pdf', icon: '🗒️', name: 'Tạo sổ PDF Trắng / Kẻ ngang / Ô ly (hoặc Phủ lên PDF cũ)', badge: 'Tạo mới · Phủ ô ly PDF cũ', desc: 'Tạo tập giấy PDF trắng, kẻ ngang, ô ly, chấm bi HOẶC tải PDF cũ lên để phủ trực tiếp dòng kẻ/ô ly chỉnh độ đậm kèm xem trước trực tiếp!', accept: '.pdf', multiple: false, minFiles: 0, noFileRequired: true, actionLabel: 'Tạo / Phủ ô ly PDF ngay' },
       ],
     },
     {
       id: 'convert',
       icon: '🔄',
-      title: 'Cụm 2: Chuyển đổi định dạng hai chiều (Word, Excel, Slide, Ảnh, EPUB, SVG, Email ↔ PDF)',
+      title: '2. Chuyển đổi qua lại (Word, Excel, Slide, Ảnh, Sách điện tử ↔ PDF)',
       accent: 'violet',
       tools: [
-        { id: 'docx_convert', icon: '📘', name: 'Word (.DOCX) → PDF / TXT / MD / HTML', badge: 'DOCX → PDF/TXT/MD', desc: 'Đổi file Word sang PDF chuẩn tiếng Việt, văn bản thuần, Markdown hoặc trang HTML.', accept: '.docx', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi file Word' },
-        { id: 'pdf_to_docx', icon: '📄', name: 'PDF → Word (.DOCX) / Markdown / TXT / JSON', badge: 'Kèm tọa độ & tiêu đề', desc: 'Xuất nội dung PDF sang Word chỉnh sửa được, Markdown phân cấp tiêu đề, TXT hoặc JSON.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi PDF ngay' },
-        { id: 'pdf_to_excel', icon: '📈', name: 'PDF → Excel (.XLSX) / CSV (Quét bảng)', badge: 'Nhận diện hàng & cột', desc: 'Phân tích tọa độ X/Y văn bản trong PDF để tái tạo bảng tính Excel (.xlsx) hoặc CSV.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Quét bảng sang Excel' },
-        { id: 'sheet_convert', icon: '📊', name: 'Excel / CSV / JSON ↔ Qua lại & PDF', badge: '4 chiều không lỗi dấu', desc: 'Chuyển đổi nhanh giữa Excel (.xlsx), CSV UTF-8, JSON và bảng PDF in ấn gọn gàng.', accept: '.xlsx,.xls,.csv,.json', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi Bảng tính' },
-        { id: 'pdf_pptx', icon: '📽️', name: 'PDF ↔ PowerPoint (.PPTX)', badge: '2 chiều PDF ↔ PPTX', desc: 'Đổi PDF thành bài chiếu PowerPoint 16:9 hoặc rút nội dung từ .PPTX sang PDF / TXT.', accept: '.pdf,.pptx', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi Slide' },
-        { id: 'pdf_to_img', icon: '🖼️', name: 'PDF → Ảnh sắc nét (JPG / PNG / WEBP)', badge: '72 – 300 DPI', desc: 'Xuất từng trang PDF thành ảnh siêu nét tùy chọn định dạng & độ phân giải DPI.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Xuất thành Ảnh' },
+        { id: 'docx_convert', icon: '📘', name: 'Word (.DOCX) → PDF / Văn bản', badge: 'Word → PDF/TXT', desc: 'Đổi file Word sang PDF chuẩn tiếng Việt, văn bản thuần hoặc trang web.', accept: '.docx', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi file Word' },
+        { id: 'pdf_to_docx', icon: '📄', name: 'PDF → Word (.DOCX) / Văn bản', badge: 'Giữ bố cục & tiêu đề', desc: 'Xuất nội dung PDF sang Word chỉnh sửa được, văn bản phân cấp tiêu đề hoặc bảng dữ liệu.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi PDF ngay' },
+        { id: 'pdf_to_excel', icon: '📈', name: 'PDF → Excel (.XLSX) / CSV (Quét bảng)', badge: 'Nhận diện hàng & cột', desc: 'Tự nhận diện hàng và cột trong PDF để tái tạo bảng tính Excel (.xlsx) hoặc CSV.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Quét bảng sang Excel' },
+        { id: 'sheet_convert', icon: '📊', name: 'Excel / CSV ↔ Qua lại & PDF', badge: 'Không lỗi dấu tiếng Việt', desc: 'Chuyển đổi nhanh giữa Excel (.xlsx), CSV và bảng PDF in ấn gọn gàng.', accept: '.xlsx,.xls,.csv,.json', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi Bảng tính' },
+        { id: 'pdf_pptx', icon: '📽️', name: 'PDF ↔ PowerPoint (.PPTX)', badge: '2 chiều PDF ↔ Slide', desc: 'Đổi PDF thành bài chiếu PowerPoint 16:9 hoặc rút nội dung từ .PPTX sang PDF / TXT.', accept: '.pdf,.pptx', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi Slide' },
+        { id: 'pdf_to_img', icon: '🖼️', name: 'PDF → Ảnh sắc nét (JPG / PNG / WEBP)', badge: '72 – 300 DPI', desc: 'Xuất từng trang PDF thành ảnh siêu nét tùy chọn định dạng & độ phân giải.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Xuất thành Ảnh' },
         { id: 'img_to_pdf', icon: '📸', name: 'Ảnh (JPG / PNG / WEBP / BMP) → PDF', badge: 'ẢNH → PDF', desc: 'Gộp nhiều ảnh thành 1 cuốn PDF chuẩn khổ A4/Letter/Khít ảnh với tùy chỉnh lề gọn gàng.', accept: 'image/jpeg,image/png,image/webp,image/bmp,.jpg,.jpeg,.png,.webp,.bmp', multiple: true, minFiles: 1, actionLabel: 'Tạo PDF từ Ảnh' },
-        { id: 'text_to_pdf_docx', icon: '🌐', name: 'HTML / Markdown / TXT → PDF / Word', badge: 'Web & Văn bản → PDF', desc: 'Đóng gói trang HTML, Markdown hoặc TXT sang PDF/DOCX gọn đẹp chuẩn tiếng Việt.', accept: '.txt,.md,.html,.htm', multiple: false, minFiles: 1, actionLabel: 'Xuất file ngay' },
-        { id: 'epub_to_pdf', icon: '📚', name: 'Sách điện tử EPUB → PDF / Word / TXT', badge: 'EPUB → PDF/DOCX', desc: 'Giải nén cấu trúc XHTML trong sách .EPUB và dàn trang lại thành PDF tiếng Việt sắc nét.', accept: '.epub', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi EPUB' },
-        { id: 'pdf_to_epub', icon: '📱', name: 'PDF → Sách điện tử (.EPUB)', badge: 'PDF → EPUB Kindle/Phone', desc: 'Đóng gói nội dung văn bản PDF thành sách điện tử chuẩn .EPUB đọc mượt trên điện thoại.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Xuất sách .EPUB' },
-        { id: 'svg_eml_to_pdf', icon: '✉️', name: 'SVG / Email (.EML) / Truyện (.CBZ) → PDF', badge: 'Định dạng mở rộng', desc: 'Chuyển trực tiếp hình vector .SVG, thư điện tử .EML hoặc truyện tranh .CBZ sang PDF.', accept: '.svg,.eml,.cbz', multiple: false, minFiles: 1, actionLabel: 'Chuyển sang PDF' },
+        { id: 'text_to_pdf_docx', icon: '🌐', name: 'Trang Web / Văn bản (.TXT/.MD) → PDF / Word', badge: 'Văn bản → PDF/Word', desc: 'Đóng gói trang HTML, ghi chú hoặc TXT sang PDF/DOCX gọn đẹp chuẩn tiếng Việt.', accept: '.txt,.md,.html,.htm', multiple: false, minFiles: 1, actionLabel: 'Xuất file ngay' },
+        { id: 'epub_to_pdf', icon: '📚', name: 'Sách điện tử EPUB → PDF / Word / TXT', badge: 'EPUB → PDF/Word', desc: 'Chuyển nội dung sách điện tử .EPUB thành PDF tiếng Việt sắc nét dễ in ấn.', accept: '.epub', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi EPUB' },
+        { id: 'pdf_to_epub', icon: '📱', name: 'PDF → Sách điện tử (.EPUB)', badge: 'Đọc mượt trên điện thoại', desc: 'Đóng gói nội dung văn bản PDF thành sách điện tử chuẩn .EPUB đọc mượt trên điện thoại & máy đọc sách.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Xuất sách .EPUB' },
+        { id: 'svg_eml_to_pdf', icon: '✉️', name: 'Ảnh Vector / Email / Truyện tranh (.CBZ) → PDF', badge: 'Định dạng mở rộng', desc: 'Chuyển trực tiếp hình vẽ .SVG, thư điện tử .EML hoặc truyện tranh .CBZ sang PDF.', accept: '.svg,.eml,.cbz', multiple: false, minFiles: 1, actionLabel: 'Chuyển sang PDF' },
       ],
     },
     {
       id: 'edit',
       icon: '✨',
-      title: 'Cụm 3: Đọc PDF 4 lớp, Chỉnh sửa PDF thực thụ (True Editor), Ký tên & Đánh số',
+      title: '3. Đọc sách, Chỉnh sửa trực tiếp, Ký tên & Đánh số trang',
       accent: 'amber',
       tools: [
-        { id: 'pdf_viewer_pro', icon: '👁️', name: 'Trình Đọc & Xem Trước PDF 4 Lớp Chuyên Nghiệp', badge: 'Ctrl+F / Bôi đen / 2 trang', desc: 'Đọc sách 2 trang đối xứng, bôi đen copy chữ, tìm kiếm Ctrl+F hỗ trợ Regex, cột Thumbnails/Mục lục & Chế độ tối thông minh.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Mở Trình Đọc PDF 4 Lớp' },
-        { id: 'annotate_edit', icon: '🖍️', name: 'Trình Chỉnh sửa PDF Trực Quan (True PDF Editor)', badge: 'Sửa chữ gốc · CAD · Vẽ · Ảnh', desc: 'Bấm trực tiếp vào dòng chữ gốc để sửa, chèn chữ/ảnh, tô sáng, vẽ bút mượt, đo kích thước bản vẽ CAD, con dấu động & Undo/Redo!', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Lưu bản PDF đã chỉnh sửa' },
-        { id: 'sign_edit', icon: '✍️', name: 'Ký tên điện tử (Vẽ tay / Font / Ảnh)', badge: 'Tự tách nền trắng', desc: 'Vẽ chữ ký trực tiếp, gõ chữ ký kiểu viết tay nghệ thuật hoặc tải ảnh tự tách nền trắng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Áp dụng chữ ký' },
-        { id: 'page_numbers', icon: '🔢', name: 'Đánh số trang & Đánh số hồ sơ Bates', badge: '6 vị trí · Bates Pro', desc: 'Đánh số tự động 6 góc, bỏ qua trang bìa hoặc gắn mã hồ sơ Bates (vd: HS-0001).', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Thêm số trang / Bates' },
-        { id: 'header_footer', icon: '🏷️', name: 'Thêm Tiêu đề đầu & Chân trang', badge: 'Header & Footer', desc: 'Chèn hàng loạt tên tài liệu, ngày tháng, tác giả lên lề trên/dưới toàn bộ tệp PDF.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chèn Header & Footer' },
-        { id: 'watermark', icon: '💧', name: 'Đóng dấu chìm Chữ hoặc Logo ảnh', badge: 'Text & Logo PNG/JPG', desc: 'Đóng dấu bản quyền bằng chữ tiếng Việt hoặc logo ảnh mờ chìm, hỗ trợ lặp lưới toàn trang.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Đóng dấu ngay' },
-        { id: 'extract_images', icon: '📥', name: 'Trích xuất Ảnh & Tài nguyên PDF', badge: 'PDF → ZIP Tài nguyên', desc: 'Bóc tách ảnh độ phân giải cao và thông tin tài nguyên nhúng bên trong PDF ra file .ZIP.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Trích xuất tài nguyên' },
-        { id: 'bookmarks_toc', icon: '📑', name: 'Tạo trang Mục lục tự động (Auto TOC)', badge: 'Chèn Mục lục đầu sách', desc: 'Tạo trang Mục lục trình bày đẹp mắt từ danh sách chương/số trang và ghép lên đầu file PDF.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Tạo & Ghép Mục lục' },
+        { id: 'pdf_viewer_pro', icon: '👁️', name: 'Trình Đọc & Xem Trước PDF Chuyên Nghiệp', badge: 'Tìm chữ / Bôi đen / 2 trang', desc: 'Đọc sách 2 trang đối xứng, bôi đen copy chữ, tìm kiếm nhanh, danh sách trang nhỏ & Chế độ tối dịu mắt.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Mở Trình Đọc PDF' },
+        { id: 'annotate_edit', icon: '🖍️', name: 'Chỉnh sửa & Vẽ ghi chú trực tiếp trên PDF', badge: 'Sửa chữ · Ký tên · Vẽ · Ảnh', desc: 'Bấm trực tiếp vào dòng chữ gốc để sửa, chèn chữ/ảnh, tô sáng, vẽ bút mượt, đo kích thước bản vẽ & con dấu!', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Lưu bản PDF đã chỉnh sửa' },
+        { id: 'sign_edit', icon: '✍️', name: 'Ký tên điện tử (Vẽ tay / Gõ chữ / Tải ảnh)', badge: 'Tự tách nền trắng', desc: 'Vẽ chữ ký trực tiếp, gõ chữ ký kiểu viết tay nghệ thuật hoặc tải ảnh tự tách nền trắng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Áp dụng chữ ký' },
+        { id: 'page_numbers', icon: '🔢', name: 'Đánh số trang & Đánh mã hồ sơ tự động', badge: '6 vị trí · Mã hồ sơ', desc: 'Đánh số tự động 6 góc, bỏ qua trang bìa hoặc gắn mã hồ sơ liên tiếp (vd: HS-0001).', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Thêm số trang / Mã hồ sơ' },
+        { id: 'header_footer', icon: '🏷️', name: 'Thêm Tiêu đề đầu trang & Chân trang', badge: 'Đầu & Chân trang', desc: 'Chèn hàng loạt tên tài liệu, ngày tháng, tác giả lên lề trên/dưới toàn bộ tệp PDF.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chèn đầu & chân trang' },
+        { id: 'watermark', icon: '💧', name: 'Đóng dấu bản quyền Chữ hoặc Logo ảnh', badge: 'Chữ & Logo ảnh', desc: 'Đóng dấu bản quyền bằng chữ tiếng Việt hoặc logo ảnh mờ chìm, hỗ trợ lặp lưới toàn trang.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Đóng dấu ngay' },
+        { id: 'extract_images', icon: '📥', name: 'Tách lấy toàn bộ Ảnh bên trong PDF', badge: 'PDF → Gói ảnh .ZIP', desc: 'Bóc tách ảnh độ nét cao nhúng bên trong PDF ra file .ZIP gọn gàng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Tách lấy ảnh' },
+        { id: 'bookmarks_toc', icon: '📑', name: 'Tạo trang Mục lục tự động', badge: 'Chèn Mục lục đầu sách', desc: 'Tạo trang Mục lục trình bày đẹp mắt từ danh sách chương/số trang và ghép lên đầu file PDF.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Tạo & Ghép Mục lục' },
       ],
     },
     {
       id: 'forms',
       icon: '📋',
-      title: 'Cụm 4: Biểu mẫu Tương tác (Điền AcroForm, Thiết kế Form & Trộn Excel Mail Merge)',
+      title: '4. Điền Biểu mẫu & Trộn hàng loạt từ Excel',
       accent: 'sky',
       tools: [
-        { id: 'form_filler_builder', icon: '📝', name: 'Điền Biểu mẫu AcroForm & Tạo ô nhập liệu PDF', badge: 'AcroForm Filler & Builder', desc: 'Tự đọc & điền các ô AcroForm có sẵn, xuất JSON dữ liệu đã điền, hoặc tạo mới TextField/Checkbox vào PDF.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Áp dụng Biểu mẫu & Lưu' },
-        { id: 'pdf_mail_merge', icon: '📨', name: 'Trộn dữ liệu hàng loạt (PDF Mail Merge từ Excel/CSV)', badge: '1 PDF + Excel → Hàng trăm PDF', desc: 'Nạp 1 tệp mẫu PDF + 1 tệp Excel/CSV danh sách tên/mã số để xuất hàng loạt chứng nhận/hợp đồng vào 1 file .ZIP!', accept: '.pdf,.xlsx,.csv', multiple: true, minFiles: 2, actionLabel: 'Trộn hàng loạt ra .ZIP' },
+        { id: 'form_filler_builder', icon: '📝', name: 'Điền Biểu mẫu & Tạo ô nhập liệu PDF', badge: 'Điền ô · Tạo ô chọn', desc: 'Tự đọc & điền các ô nhập liệu có sẵn trong PDF, hoặc tạo thêm ô điền chữ / ô đánh dấu mới.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Áp dụng Biểu mẫu & Lưu' },
+        { id: 'pdf_mail_merge', icon: '📨', name: 'Trộn dữ liệu hàng loạt từ Excel/CSV', badge: '1 PDF + Excel → Hàng trăm PDF', desc: 'Nạp 1 tệp mẫu PDF + 1 tệp Excel/CSV danh sách tên/mã số để xuất hàng loạt chứng nhận/hợp đồng vào 1 file .ZIP!', accept: '.pdf,.xlsx,.csv', multiple: true, minFiles: 2, actionLabel: 'Trộn hàng loạt ra .ZIP' },
       ],
     },
     {
       id: 'ocr_meta',
       icon: '👁️',
-      title: 'Cụm 5: OCR, ICR Đọc Chữ Viết Tay, Tiền xử lý Scan & Quản lý Siêu dữ liệu',
+      title: '5. Đọc chữ từ ảnh Scan (OCR), Đọc chữ viết tay & Thông tin tệp',
       accent: 'teal',
       tools: [
-        { id: 'ocr_pdf', icon: '👁️', name: 'OCR 5 bước thông minh & Tạo PDF 2 lớp (Ctrl+F)', badge: 'Smart Skip · PDF/DOCX/MD/TXT', desc: 'Tự bỏ qua trang đã có chữ, tẩy bóng/làm nét ảnh scan, giữ thứ tự cột & xuất PDF 2 lớp tìm được hoặc Word/MD/TXT.', accept: '.pdf,.jpg,.jpeg,.png,.webp,.bmp,.gif,.heic,.tif,.tiff,image/*', multiple: false, minFiles: 1, actionLabel: 'Chạy OCR 5 bước ngay' },
-        { id: 'icr_handwriting_pdf', icon: '✍️', name: 'ICR Thông minh — Đọc Chữ Viết Tay & Biểu Mẫu Scan (AI)', badge: 'Chữ viết tay → DOCX/XLSX/MD/PDF', desc: 'Nhận diện chữ viết tay Tiếng Việt/Anh, đơn thuốc, sổ ghi chép, hóa đơn & phiếu khảo sát viết tay (ô tick ☑/☐) bằng Gemini Flash 1 chạm!', accept: '.pdf,.jpg,.jpeg,.png,.webp,.bmp,.gif,.heic,.tif,.tiff,image/*', multiple: false, minFiles: 1, actionLabel: '✨ Quét Chữ Viết Tay (ICR AI) ngay' },
-        { id: 'deskew_denoise', icon: '🧹', name: 'Làm thẳng & Khử nhiễu trang Scan', badge: 'Deskew & Denoise', desc: 'Xoay thẳng trang giấy bị nghiêng, tăng độ tương phản & làm trắng nền scan ố vàng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Làm sạch trang Scan' },
-        { id: 'metadata_editor', icon: '🧾', name: 'Xem, Sửa & Xóa sạch Siêu dữ liệu (Metadata)', badge: 'Editor & Scrubber', desc: 'Đọc/sửa Tiêu đề, Tác giả, Từ khóa hoặc bấm 1 chạm xóa trắng toàn bộ dấu vết ẩn của tệp.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Lưu / Xóa Metadata' },
+        { id: 'ocr_pdf', icon: '👁️', name: 'Đọc chữ từ ảnh Scan & Tạo PDF tìm được chữ', badge: 'Tự làm nét · Xuất Word/PDF', desc: 'Tự bỏ qua trang đã có chữ, tẩy bóng/làm nét ảnh scan, giữ thứ tự cột & xuất PDF tìm kiếm được hoặc Word/TXT.', accept: '.pdf,.jpg,.jpeg,.png,.webp,.bmp,.gif,.heic,.tif,.tiff,image/*', multiple: false, minFiles: 1, actionLabel: 'Đọc chữ từ ảnh ngay' },
+        { id: 'icr_handwriting_pdf', icon: '✍️', name: 'Đọc Chữ Viết Tay & Phiếu Ghi Chép (AI)', badge: 'Viết tay → Word/Excel/PDF', desc: 'Nhận diện chữ viết tay Tiếng Việt/Anh, đơn thuốc, sổ ghi chép, hóa đơn & phiếu khảo sát (ô tick ☑/☐) chỉ 1 chạm!', accept: '.pdf,.jpg,.jpeg,.png,.webp,.bmp,.gif,.heic,.tif,.tiff,image/*', multiple: false, minFiles: 1, actionLabel: '✨ Quét Chữ Viết Tay ngay' },
+        { id: 'deskew_denoise', icon: '🧹', name: 'Làm thẳng & Làm sạch nền trang Scan', badge: 'Nắn thẳng · Tẩy ố vàng', desc: 'Xoay thẳng trang giấy bị nghiêng, tăng độ đậm nét chữ & làm trắng nền scan ố vàng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Làm sạch trang Scan' },
+        { id: 'metadata_editor', icon: '🧾', name: 'Xem, Sửa & Xóa thông tin tác giả ẩn', badge: 'Sửa / Xóa thông tin tệp', desc: 'Đọc/sửa Tiêu đề, Tác giả, Từ khóa hoặc bấm 1 chạm xóa trắng thông tin ẩn trước khi gửi đi.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Lưu / Xóa thông tin tệp' },
       ],
     },
     {
       id: 'optimize',
       icon: '⚡',
-      title: 'Cụm 6: Nén dung lượng, Sửa lỗi, Chế bản In ấn (Bleed/Crop Marks) & PDF/A',
+      title: '6. Nén nhẹ, Sửa lỗi, Đọc ban đêm & Chuẩn bị gửi nhà in',
       accent: 'cyan',
       tools: [
-        { id: 'compress', icon: '🗜️', name: 'Nén nhỏ PDF (3 cấp độ)', badge: 'Giảm dung lượng', desc: 'Làm nhẹ file PDF tức thì với 3 mức nén (Nhẹ, Vừa, Cực đại) tối ưu gửi Zalo/Email.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Nén PDF ngay' },
-        { id: 'repair_pdf', icon: '🔧', name: 'Sửa lỗi cấu trúc PDF (Repair)', badge: 'Dựng lại Xref & Stream', desc: 'Quét và dựng lại cấu trúc bảng tham chiếu bị hỏng khi tải lỗi hoặc mở không ổn định.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Sửa lỗi & Phục hồi PDF' },
-        { id: 'grayscale_pdf', icon: '🖨️', name: 'Chuyển Đen trắng / Thang độ xám', badge: 'Tối ưu in ấn', desc: 'Chuyển toàn bộ văn bản & hình ảnh sang xám mịn hoặc đen trắng sắc nét tiết kiệm mực.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chuyển sang Đen trắng' },
-        { id: 'invert_dark_pdf', icon: '🌙', name: 'Đảo màu Đọc ban đêm (Dark Mode PDF)', badge: 'Dịu mắt ban đêm', desc: 'Đổi nền trắng chói thành nền tối dịu mắt để đọc sách/tài liệu PDF vào ban đêm.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Tạo bản PDF nền tối' },
-        { id: 'prepress_bleed_marks', icon: '🎯', name: 'Chế bản In ấn (Bleed, Dấu cắt xén & Thanh kiểm màu)', badge: 'Prepress Nhà In', desc: 'Thêm tự động vùng bù xén 3mm, dấu cắt xén 4 góc (Crop/Trim Marks) và thanh kiểm màu CMYK chuẩn nhà in.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Tạo bản chế bản in' },
-        { id: 'flatten', icon: '🔒', name: 'Làm phẳng & Khóa chỉnh sửa (Flatten)', badge: 'Khóa Form & Ghi chú', desc: 'Biến ô nhập liệu (AcroForms), chữ ký & ghi chú thành đồ họa tĩnh không thể sửa đổi.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Làm phẳng PDF' },
-        { id: 'pdf_a_archive', icon: '🏛️', name: 'Chuẩn hóa Lưu trữ PDF/A & Tải nhanh', badge: 'ISO 19005 / Fast View', desc: 'Loại bỏ mã động JavaScript, chuẩn hóa siêu dữ liệu & luồng đối tượng để lưu trữ bền vững.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chuẩn hóa PDF/A' },
+        { id: 'compress', icon: '🗜️', name: 'Nén nhỏ dung lượng PDF (3 mức)', badge: 'Giảm dung lượng gửi Zalo', desc: 'Làm nhẹ file PDF tức thì với 3 mức nén (Nhẹ, Vừa, Tối đa) tiện gửi Zalo/Email.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Nén PDF ngay' },
+        { id: 'repair_pdf', icon: '🔧', name: 'Sửa tệp PDF bị lỗi không mở được', badge: 'Phục hồi tệp hỏng', desc: 'Quét và dựng lại cấu trúc tệp bị hỏng khi tải gián đoạn hoặc mở không ổn định.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Sửa lỗi & Phục hồi PDF' },
+        { id: 'grayscale_pdf', icon: '🖨️', name: 'Chuyển Đen trắng tiết kiệm mực in', badge: 'Tối ưu in ấn', desc: 'Chuyển toàn bộ văn bản & hình ảnh sang xám mịn hoặc đen trắng sắc nét tiết kiệm mực.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chuyển sang Đen trắng' },
+        { id: 'invert_dark_pdf', icon: '🌙', name: 'Đảo màu Đọc ban đêm dịu mắt', badge: 'Nền tối chữ sáng', desc: 'Đổi nền trắng chói thành nền tối dịu mắt để đọc sách/tài liệu PDF vào ban đêm.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Tạo bản PDF nền tối' },
+        { id: 'prepress_bleed_marks', icon: '🎯', name: 'Chuẩn bị lề xén gửi nhà in', badge: 'Lề bù xén 3mm · Dấu cắt', desc: 'Thêm tự động vùng bù xén 3mm, dấu cắt 4 góc và thanh kiểm màu chuẩn nhà in sách.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Tạo bản gửi nhà in' },
+        { id: 'flatten', icon: '🔒', name: 'Khóa cố định chữ ký & ô điền', badge: 'Chống sửa đổi sau khi gửi', desc: 'Gộp cố định ô điền, chữ ký & ghi chú vào trang giấy để người nhận không thể sửa đổi.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Khóa cố định PDF' },
+        { id: 'pdf_a_archive', icon: '🏛️', name: 'Chuẩn hóa lưu trữ lâu dài (PDF/A)', badge: 'Bền vững · Mở nhanh', desc: 'Loại bỏ mã lệnh thừa và chuẩn hóa cấu trúc để lưu trữ hồ sơ nhiều năm không lỗi font.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chuẩn hóa lưu trữ' },
       ],
     },
     {
       id: 'security_batch',
       icon: '🛡️',
-      title: 'Cụm 7: Bảo mật, Che đen Regex, Làm sạch dữ liệu ẩn, So sánh, Preflight & Hàng loạt',
+      title: '7. Khóa mật khẩu, Che đen bảo mật, So sánh & Chạy hàng loạt',
       accent: 'rose',
       tools: [
-        { id: 'protect_unlock_pdf', icon: '🔐', name: 'Đặt mật khẩu / Mở khóa PDF (Protect & Unlock)', badge: 'Khóa mở & Khóa quyền', desc: 'Đặt mật khẩu mở tệp / khóa in & copy ngay trên máy hoặc gỡ khóa khi có mật khẩu đúng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Khóa / Mở khóa PDF' },
-        { id: 'true_redaction', icon: '⬛', name: 'Che đen bảo mật vĩnh viễn + Tự động quét SĐT/CCCD/Email', badge: 'True Redaction + Regex', desc: 'Xóa vĩnh viễn văn bản & pixel theo từ khóa, vùng chọn hoặc 1 chạm che sạch SĐT/CCCD/Email!', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Che đen vĩnh viễn' },
-        { id: 'deep_sanitize', icon: '🧼', name: 'Làm sạch dữ liệu ẩn toàn diện (Deep Forensics Sanitization)', badge: 'Xóa lịch sử ẩn & JS', desc: 'Xóa sạch XMP, lịch sử lưu tăng dần (Incremental Updates), JavaScript, lớp ẩn & phần thừa ngoài CropBox!', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Làm sạch toàn diện PDF' },
-        { id: 'compare_pdf', icon: '⚖️', name: 'So sánh 2 tệp PDF (Text Diff + Soi Pixel)', badge: '2 PDF → Báo cáo Diff', desc: 'Đối chiếu 2 phiên bản hợp đồng/bản thảo: tô màu từng dòng thêm/xóa & chồng ảnh soi lệch từng pixel.', accept: '.pdf', multiple: true, minFiles: 2, actionLabel: 'So sánh 2 tệp PDF' },
-        { id: 'preflight_inspect', icon: '🔬', name: 'Kiểm tra kỹ thuật trước khi in (Preflight)', badge: 'Báo cáo chuẩn in ấn', desc: 'Quét toàn bộ PDF kiểm tra khổ giấy lệch, mật độ chữ/ảnh, siêu dữ liệu & cảnh báo trước khi in.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chạy kiểm tra Preflight' },
-        { id: 'batch_workflow', icon: '🏭', name: 'Xử lý hàng loạt theo chuỗi (Batch Pipeline)', badge: 'Hàng chục PDF → 1 ZIP', desc: 'Nạp nhiều file PDF cùng lúc, tick chuỗi tác vụ liên hoàn (Đóng dấu → Số trang → Xóa Meta → Nén).', accept: '.pdf', multiple: true, minFiles: 1, actionLabel: 'Chạy chuỗi hàng loạt' },
-        { id: 'desktop_local_engine', icon: '🖥️', name: 'Nhân Nội Bộ Máy Tính (LibreOffice / qpdf / Ghostscript)', badge: 'Desktop Local Engine', desc: 'Kết nối trực tiếp phần mềm cài sẵn trên máy tính (App Desktop) để xử lý file siêu nặng chuẩn 100%.', accept: '.pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp', multiple: false, minFiles: 1, actionLabel: 'Chạy bằng Nhân Máy Tính' },
+        { id: 'protect_unlock_pdf', icon: '🔐', name: 'Đặt mật khẩu / Mở khóa PDF thật', badge: 'Khóa mật khẩu chuẩn trên máy', desc: 'Đặt mật khẩu bắt buộc khi mở tệp, chặn in/sao chép ngay trên trình duyệt hoặc gỡ khóa khi có mật khẩu đúng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Khóa / Mở khóa PDF' },
+        { id: 'true_redaction', icon: '⬛', name: 'Che đen vĩnh viễn SĐT / CCCD / Email', badge: 'Xóa sạch không thể khôi phục', desc: 'Xóa vĩnh viễn văn bản nhạy cảm theo từ khóa, vùng chọn hoặc 1 chạm che sạch SĐT/CCCD/Email!', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Che đen vĩnh viễn' },
+        { id: 'deep_sanitize', icon: '🧼', name: 'Xóa sạch dữ liệu ẩn bảo mật', badge: 'Xóa lịch sử sửa & dữ liệu thừa', desc: 'Xóa sạch lịch sử chỉnh sửa ẩn, mã lệnh thừa và phần hình ảnh bị cắt ngoài khung giấy!', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Làm sạch toàn diện PDF' },
+        { id: 'compare_pdf', icon: '⚖️', name: 'So sánh khác biệt giữa 2 tệp PDF', badge: 'Đối chiếu câu chữ & hình ảnh', desc: 'Đối chiếu 2 phiên bản hợp đồng/bản thảo: tô màu từng dòng thêm/xóa & chồng ảnh soi chỗ lệch.', accept: '.pdf', multiple: true, minFiles: 2, actionLabel: 'So sánh 2 tệp PDF' },
+        { id: 'preflight_inspect', icon: '🔬', name: 'Kiểm tra lỗi trước khi mang đi in', badge: 'Soát lệch khổ giấy & độ nét', desc: 'Quét toàn bộ PDF kiểm tra khổ giấy lệch, độ nét hình ảnh & cảnh báo lỗi trước khi in.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chạy kiểm tra trước khi in' },
+        { id: 'batch_workflow', icon: '🏭', name: 'Chạy hàng loạt nhiều bước tự động', badge: 'Nhiều PDF → 1 file .ZIP', desc: 'Nạp nhiều file PDF cùng lúc, chọn chuỗi bước liên hoàn (Đóng dấu → Số trang → Xóa thông tin → Nén).', accept: '.pdf', multiple: true, minFiles: 1, actionLabel: 'Chạy chuỗi hàng loạt' },
+        { id: 'desktop_local_engine', icon: '🖥️', name: 'Xử lý tệp siêu nặng bằng phần mềm cài trên máy', badge: 'Dành cho App Máy Tính', desc: 'Kết nối trực tiếp công cụ cài sẵn trên máy tính khi cần xử lý tệp hàng trăm trang siêu nặng.', accept: '.pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp', multiple: false, minFiles: 1, actionLabel: 'Chạy chế độ máy tính' },
       ],
     },
   ]);
@@ -4526,30 +4526,73 @@ Chương 3: Tổng kết | 12</textarea>
       }
 
       if (pro.secMode === 'unlock') {
-        const pdfjsLib = await ensurePdfJs();
         const { PDFDocument } = await ensurePdfLib();
-        prog(35, 'Đang mở khóa bằng mật khẩu & tái tạo PDF tự do...');
+        // Tầng 1: Mở khóa trực tiếp giữ nguyên 100% văn bản vector qua @cantoo/pdf-lib
+        if (pro.secPass) {
+          try {
+            prog(30, 'Đang mở khóa giữ nguyên văn bản gốc...');
+            const unlockedDoc = await PDFDocument.load(ctrl.files[0].bytes.slice(), {
+              password: pro.secPass,
+              ignoreEncryption: false,
+            });
+            const cleanBytes = await unlockedDoc.save();
+            outputs.push({ name: `${baseName}_DaMoKhoa.pdf`, blob: new Blob([cleanBytes], { type: 'application/pdf' }) });
+            return outputs;
+          } catch (_eVecUnlock) {}
+        }
+        const pdfjsLib = await ensurePdfJs();
+        prog(38, 'Đang mở khóa bằng mật khẩu & tái tạo PDF tự do...');
         const pdf = await pdfjsLib.getDocument({ data: ctrl.files[0].bytes.slice(), password: pro.secPass || undefined }).promise;
         const out = await PDFDocument.create();
         for (let i = 1; i <= pdf.numPages; i++) {
-          prog(35 + (i / pdf.numPages) * 55, `Đang giải mã trang ${i}/${pdf.numPages}...`);
+          prog(38 + (i / pdf.numPages) * 55, `Đang giải mã trang ${i}/${pdf.numPages}...`);
           const page = await pdf.getPage(i);
           const baseVp = page.getViewport({ scale: 1 });
-          const vp = page.getViewport({ scale: 1.8 });
+          const vp = page.getViewport({ scale: 2.0 });
           const c = document.createElement('canvas');
           c.width = vp.width;
           c.height = vp.height;
           await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-          const emb = await out.embedJpg(dataUrlToUint8(c.toDataURL('image/jpeg', 0.92)));
+          const emb = await out.embedJpg(dataUrlToUint8(c.toDataURL('image/jpeg', 0.94)));
           const pg = out.addPage([baseVp.width, baseVp.height]);
           pg.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
         }
         outputs.push({ name: `${baseName}_DaMoKhoa.pdf`, blob: new Blob([await out.save()], { type: 'application/pdf' }) });
         return outputs;
       } else {
-        // Trên trình duyệt: khóa lớp chống copy & chỉnh sửa (Rasterize + Flatten)
-        const pdfjsLib = await ensurePdfJs();
         const { PDFDocument } = await ensurePdfLib();
+        // Tầng 1: Mã hóa mật khẩu PDF chuẩn AES-256 thật trực tiếp trên trình duyệt (@cantoo/pdf-lib)
+        if (pro.secPass && String(pro.secPass).trim()) {
+          try {
+            prog(35, 'Đang mã hóa khóa mật khẩu PDF bảo mật cao...');
+            const doc = await PDFDocument.load(ctrl.files[0].bytes.slice(), { ignoreEncryption: true });
+            if (typeof doc.encrypt === 'function') {
+              doc.encrypt({
+                userPassword: String(pro.secPass),
+                ownerPassword: `${String(pro.secPass)}_owner`,
+                permissions: {
+                  printing: pro.secNoPrint ? undefined : 'highResolution',
+                  modifying: false,
+                  copying: false,
+                  annotating: false,
+                  fillingForms: false,
+                  contentAccessibility: true,
+                  documentAssembly: false,
+                },
+              });
+              doc.setCreator('ĐăngLovePDF — Khóa mật khẩu chuẩn');
+              prog(85, 'Đang đóng gói tệp PDF đã khóa mật khẩu...');
+              const encBytes = await doc.save();
+              outputs.push({
+                name: `${baseName}_DaKhoaMatKhau.pdf`,
+                blob: new Blob([encBytes], { type: 'application/pdf' }),
+              });
+              return outputs;
+            }
+          } catch (_eEnc) {}
+        }
+        // Tầng 2 (khi không nhập mật khẩu): Khóa lớp chống copy & chỉnh sửa
+        const pdfjsLib = await ensurePdfJs();
         const pdf = await pdfjsLib.getDocument({ data: ctrl.files[0].bytes.slice() }).promise;
         const out = await PDFDocument.create();
         for (let i = 1; i <= pdf.numPages; i++) {

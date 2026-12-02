@@ -17,7 +17,7 @@
   const NS = (global.NoirStudio = global.NoirStudio || {});
 
   const CDN_URLS = Object.freeze({
-    pdfLib: 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',
+    pdfLib: 'https://cdn.jsdelivr.net/npm/@cantoo/pdf-lib@2.5.2/dist/pdf-lib.min.js',
     pdfJs: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
     pdfJsWorker: (typeof global.location !== 'undefined' && /^https?:$/i.test(global.location.protocol))
       ? './assets/pdf.worker.shim.js'

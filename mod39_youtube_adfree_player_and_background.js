@@ -10520,21 +10520,22 @@
                     <button
                       type="button"
                       id="btn-mod39-system-pip"
-                      class="hidden px-2.5 py-2 rounded-xl border border-violet-500/45 bg-violet-500/15 hover:bg-violet-500/25 text-violet-200 text-xs font-extrabold shrink-0 whitespace-nowrap inline-flex items-center justify-center"
-                      title="Mở cửa sổ nổi xem video (hỗ trợ cả Desktop &amp; Mobile)"
+                      data-at-id="mod39-btn-pip"
+                      class="px-2.5 py-2 rounded-xl border border-violet-500/55 bg-violet-500/20 hover:bg-violet-500/35 text-violet-100 text-xs font-extrabold shrink-0 whitespace-nowrap inline-flex items-center justify-center cursor-pointer"
+                      title="Mở cửa sổ nổi xem video trên mọi cửa sổ"
                     >🖼️ Cửa sổ nổi</button>
                     <button
                       type="button"
                       id="btn-mod39-yt-fullscreen"
                       class="px-3 py-2 rounded-xl border border-sky-500/45 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 text-xs font-extrabold shrink-0 whitespace-nowrap inline-flex items-center justify-center"
-                      title="Toàn màn hình chuẩn (tự động dùng Pseudo-Fullscreen dự phòng nếu trình duyệt hạn chế)"
+                      title="Mở rộng toàn màn hình"
                     >⛶ Toàn Màn Hình</button>
                     <button
                       type="button"
                       id="btn-mod39-download-ytsave"
                       class="px-3 py-2 rounded-xl border border-amber-400/60 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 text-xs font-extrabold shrink-0 whitespace-nowrap inline-flex items-center justify-center shadow-sm transition cursor-pointer"
-                      title="Tự động sao chép link video YouTube đang xem và mở trang tải video ytsave"
-                    >📥 Tải video Youtube về máy ( ͡° ͜ʖ ͡°)</button>
+                      title="Sao chép liên kết video YouTube đang xem để tải về máy"
+                    >📥 Tải video YouTube</button>
                   </div>
                 </div>
 
@@ -12197,7 +12198,7 @@
         const metaEl = document.getElementById('mod39-active-video-meta');
         if (metaEl) {
           metaEl.textContent = trText(
-            'youtube-nocookie.com • Toàn màn hình & Pseudo-Fullscreen • Repeat • A–B Loop • Phủ Background Web 16:9'
+            'Xem mượt không quảng cáo · Toàn màn hình · Lặp đoạn A–B · Cửa sổ nổi · Hình nền 16:9'
           );
         }
 

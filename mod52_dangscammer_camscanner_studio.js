@@ -335,16 +335,16 @@
         modal.setAttribute('data-at-id', 'mod52-dangscammer-studio');
         modal.innerHTML = `
           <div class="w-full max-w-[1380px] h-[100dvh] sm:h-[94dvh] mx-auto rounded-none sm:rounded-2xl border-0 sm:border border-emerald-500/45 bg-zinc-950 shadow-2xl flex flex-col overflow-hidden relative">
-            <!-- HEADER GHIM CỐ ĐỊNH + NÚT ĐÓNG LUÔN KHẢ KIẾN TRÊN MỌI MÀN HÌNH -->
+            <!-- HEADER GHIM CỐ ĐỊNH + NÚT ĐÓNG LUÔN KHẢ KIẾN TRÊN MỌI MÀN HÌNH (0% CHỒNG ĐÈ MOBILE) -->
             <div class="relative z-20 w-full px-3 sm:px-5 py-2.5 border-b border-zinc-800 bg-gradient-to-r from-emerald-950/85 via-zinc-900 to-teal-950/80 flex items-center justify-between gap-2 shrink-0">
-              <div class="flex items-center gap-2 min-w-0 flex-1">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-lg shadow-md border border-emerald-300/60 shrink-0">📸</div>
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <h2 class="text-sm sm:text-base font-bold text-emerald-200 truncate">ĐăngScammer - Camscanner siêu vip pro</h2>
-                    <span class="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-[10px] font-bold whitespace-nowrap">📱 Hiệu quả nhất ở điện thoại</span>
+              <div class="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-base sm:text-lg shadow-md border border-emerald-300/60 shrink-0">📸</div>
+                <div class="min-w-0 flex-1 overflow-hidden">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <h2 id="mod52-header-title" class="text-sm sm:text-base font-bold text-emerald-200 truncate">ĐăngScammer</h2>
+                    <span id="mod52-header-mobile-tip" class="hidden sm:inline-flex px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-[10px] font-bold whitespace-nowrap shrink-0">📱 Hiệu quả nhất ở điện thoại</span>
                   </div>
-                  <div class="text-[10.5px] text-zinc-400 truncate hidden sm:block">100% nội bộ trên phần cứng máy bạn · 30 công cụ quét, cắt 4 góc, lọc màu, xóa dấu, CountCam &amp; Kho Tập Tin</div>
+                  <div class="text-[10.5px] text-zinc-400 truncate hidden sm:block">30 công cụ quét giấy tờ, cắt 4 góc, lọc màu đậm nét, xóa dấu, đếm vật thể &amp; Kho tập tin trên máy</div>
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
@@ -420,12 +420,21 @@
       const modal = document.getElementById('modal-mod52-dangscammer-studio');
       if (!modal) return;
       const backBtn = modal.querySelector('#btn-mod52-back');
+      const quickCamBtn = modal.querySelector('#btn-mod52-quick-cam');
+      const titleEl = modal.querySelector('#mod52-header-title');
+      const mobileTip = modal.querySelector('#mod52-header-mobile-tip');
       const bottomNav = modal.querySelector('#mod52-bottom-nav');
       if (this.activeTool) {
         backBtn?.classList.remove('hidden');
+        quickCamBtn?.classList.add('hidden');
+        mobileTip?.classList.add('hidden');
+        if (titleEl) titleEl.textContent = this.activeTool.name || 'ĐăngScammer';
         bottomNav?.classList.add('hidden');
       } else {
         backBtn?.classList.add('hidden');
+        quickCamBtn?.classList.remove('hidden');
+        mobileTip?.classList.remove('hidden');
+        if (titleEl) titleEl.textContent = 'ĐăngScammer';
         bottomNav?.classList.remove('hidden');
       }
       modal.querySelectorAll('.ds-nav-btn').forEach((b) => {
@@ -919,7 +928,7 @@
         this.activeDoc = null;
         this.scanPages = [];
         this.activePageIdx = 0;
-        const defaultFilter = toolId === 'whiteboard' ? 'whiteboard' : 'magic_pro';
+        const defaultFilter = toolId === 'whiteboard' ? 'whiteboard' : 'magic_color';
         const forcedAspect = toolId === 'slide_scan' ? 16 / 9 : null;
         this.renderScanEditorWorkspace({ defaultFilter, forcedAspect, isBookSplit: toolId === 'book_split', openCameraImmediately: Boolean(opts.openCameraImmediately) });
       } else if (toolId === 'import_file') {
@@ -1635,7 +1644,7 @@
     renderScanEditorWorkspace(cfg = {}) {
       const body = document.getElementById('mod52-studio-body');
       if (!body) return;
-      const defaultFilter = cfg.defaultFilter || 'magic_pro';
+      const defaultFilter = cfg.defaultFilter || 'magic_color';
       const forcedAspect = cfg.forcedAspect || null;
       const isBookSplitDefault = Boolean(cfg.isBookSplit);
       const docNameDefault = this.activeDoc?.name || `DangScammer ${this.core.formatDateShort(Date.now()).replace(/\//g, '-')}`;
@@ -1669,8 +1678,8 @@
 
       const addImagePage = async (dataUrl, captureMeta = {}) => {
         const useHd = captureMeta.hd !== undefined ? Boolean(captureMeta.hd) : this.camHdEnabled;
-        const maxDim = useHd ? 2200 : 1500;
-        const jpegQ = useHd ? 0.94 : 0.87;
+        const maxDim = useHd ? 2400 : 1600;
+        const jpegQ = useHd ? 0.95 : 0.89;
         const orientDeg = Number(captureMeta.orientationDeg || 0);
         const mode = captureMeta.camMode || this.activeTool?.id || 'scan_doc';
         const isBook = isBookSplitDefault || mode === 'book_split';
@@ -1763,8 +1772,8 @@
       const reprocessPage = async (pg) => {
         if (!pg?.origDataUrl) return;
         const useHd = pg.hd !== false;
-        const maxDim = useHd ? 2200 : 1500;
-        const jpegQ = useHd ? 0.94 : 0.87;
+        const maxDim = useHd ? 2400 : 1600;
+        const jpegQ = useHd ? 0.95 : 0.89;
         const img = await this.core.loadImageFromUrl(pg.origDataUrl);
         let cv = this.core.imageToCanvas(img, maxDim);
         if (pg.rotation) cv = this.core.rotateCanvas90(cv, pg.rotation);
@@ -2035,19 +2044,18 @@
                 </div>
               </div>
             ` : `
-              <!-- KHUNG HIỂN THỊ BẢN SCAN HD GIỐNG ẢNH 3 CAMSCANNER -->
-              <div class="rounded-2xl border border-zinc-800 bg-zinc-950 p-2.5 sm:p-4 space-y-3">
-                <div class="relative w-full min-h-[300px] max-h-[54dvh] rounded-xl bg-zinc-900/80 border border-zinc-800 flex items-center justify-center overflow-hidden p-2">
-                  <!-- Nút xóa trang nổi góc trên trái giống ảnh 3 CamScanner -->
-                  <button type="button" id="btn-ds-del-page" title="Xóa trang hiện tại" class="absolute top-2.5 left-2.5 z-20 w-9 h-9 rounded-full bg-black/70 hover:bg-rose-600 border border-white/25 text-white flex items-center justify-center text-sm cursor-pointer shadow">🗑️</button>
-                  <!-- Nhãn HD / So sánh góc trên phải -->
-                  <span class="absolute top-2.5 right-2.5 z-20 px-2.5 py-1 rounded-full bg-black/75 border border-emerald-400/50 text-[11px] font-bold text-emerald-200">
-                    ${cropMode ? '✂️ Kéo 4 chốt xanh sát mép giấy' : (compareOriginal ? '📷 Ảnh gốc chưa lọc' : `✨ ${pg.hd !== false ? 'HD Siêu Nét' : 'Tiêu chuẩn'} · ${escHtml(FILTER_PRESETS.find((f) => f.id === (pg.filter || 'magic_color'))?.label || 'Màu thần kỳ')}`)}
+              <!-- KHUNG HIỂN THỊ BẢN SCAN HD (KHÔNG ĐÈ CHỮ LÊN TRANG TÀI LIỆU) -->
+              <div class="rounded-2xl border border-zinc-800 bg-zinc-950 p-2.5 sm:p-4 space-y-2.5">
+                <div class="flex items-center justify-between gap-2 px-1">
+                  <span class="text-[11.5px] font-bold text-emerald-300 truncate">
+                    ${cropMode ? '✂️ Kéo 4 chốt xanh sát mép giấy' : (compareOriginal ? '📷 Đang xem ảnh gốc chưa lọc' : `✨ ${escHtml(FILTER_PRESETS.find((f) => f.id === (pg.filter || 'magic_color'))?.label || 'Màu thần kỳ')}`)}
                   </span>
-
+                  <button type="button" id="btn-ds-del-page" title="Xóa trang hiện tại" class="px-2.5 py-1 min-h-[30px] rounded-lg bg-zinc-900 hover:bg-rose-600 border border-zinc-700 text-zinc-200 hover:text-white text-[11px] font-bold cursor-pointer shrink-0">🗑️ Xóa trang</button>
+                </div>
+                <div class="relative w-full min-h-[300px] max-h-[56dvh] rounded-xl bg-zinc-900/80 border border-zinc-800 flex items-center justify-center overflow-hidden p-2">
                   ${cropMode
-                    ? '<canvas id="ds-quad-canvas" class="max-w-full max-h-[50dvh] touch-none cursor-crosshair rounded-lg"></canvas>'
-                    : `<img id="ds-processed-preview" src="${compareOriginal ? pg.origDataUrl : pg.processedDataUrl}" alt="Bản scan HD" class="max-w-full max-h-[50dvh] object-contain rounded-lg shadow-2xl cursor-grab touch-none" />
+                    ? '<canvas id="ds-quad-canvas" class="max-w-full max-h-[52dvh] touch-none cursor-crosshair rounded-lg"></canvas>'
+                    : `<img id="ds-processed-preview" src="${compareOriginal ? pg.origDataUrl : pg.processedDataUrl}" alt="Bản scan rõ nét" class="max-w-full max-h-[52dvh] object-contain rounded-lg shadow-2xl cursor-grab touch-none" />
                        <div class="absolute bottom-2 right-2 z-20 flex items-center gap-1 rounded-full bg-black/75 border border-zinc-700 px-1.5 py-0.5 text-[11px] font-bold">
                          <button type="button" id="btn-ds-pz-out" class="px-1.5 py-0.5 text-zinc-200 hover:text-white cursor-pointer" title="Thu nhỏ">−</button>
                          <button type="button" id="btn-ds-pz-reset" class="px-1.5 py-0.5 text-emerald-300 hover:text-white cursor-pointer" title="Khớp khung">100%</button>
@@ -2128,6 +2136,7 @@
                     <div class="p-2 pt-1 flex flex-wrap items-center gap-1.5 border-t border-zinc-800">
                       <button type="button" id="btn-ds-rotate-left" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer">↺ Xoay trái</button>
                       <button type="button" id="btn-ds-rotate-90" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer">↻ Xoay phải</button>
+                      <button type="button" id="btn-ds-auto-deskew" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-900 hover:bg-emerald-700 border border-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer">📏 Tự nắn thẳng</button>
                       <button type="button" id="btn-ds-cropperjs" data-at-id="mod52-btn-cropperjs" class="px-3 py-2 min-h-[40px] rounded-xl bg-teal-950/70 hover:bg-teal-600 border border-teal-500/45 text-xs font-bold text-teal-200 hover:text-white cursor-pointer">📐 Cắt khung mượt</button>
                       <button type="button" id="btn-ds-bar-sign" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-900 hover:bg-violet-700 border border-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer">✒️ Ký tên</button>
                       <button type="button" id="btn-ds-bar-ts" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-900 hover:bg-amber-600 border border-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer">🕒 Nhãn thời gian</button>
@@ -2252,6 +2261,21 @@
           filterThumbCacheKey = '';
           await reprocessActivePage();
           drawEditor();
+        });
+        body.querySelector('#btn-ds-auto-deskew')?.addEventListener('click', async () => {
+          if (!pg?.origDataUrl) return;
+          const img = await this.core.loadImageFromUrl(pg.origDataUrl);
+          const cv = this.core.imageToCanvas(img, pg.hd !== false ? 2400 : 1600);
+          const res = global.NoirOpenSourceOcrScanBridge?.autoDeskewCanvas?.(cv);
+          if (res && Math.abs(res.angleDeg || 0) >= 0.45 && res.canvas) {
+            pg.origDataUrl = res.canvas.toDataURL('image/jpeg', 0.95);
+            filterThumbCacheKey = '';
+            await reprocessActivePage();
+            drawEditor();
+            this.toast(`📏 Đã tự động nắn thẳng góc nghiêng (${res.angleDeg}°)!`, 'success', 2400);
+          } else {
+            this.toast('✅ Trang tài liệu đã ngay ngắn rồi!', 'info', 2000);
+          }
         });
         body.querySelector('#btn-ds-del-page')?.addEventListener('click', () => {
           if (!this.scanPages.length) return;

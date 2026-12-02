@@ -798,6 +798,7 @@
       if (typeof document === 'undefined') return;
       this._mountMod21WaveformCard();
       this._mountSmartBgOptimizerCard();
+      this._mountProVideoPipAndHlsCard();
       this._bindAudioAndYouTubeHooks();
       this.applySmartBackdropSettings();
 
@@ -990,6 +991,240 @@
       card.querySelector('#mod22-oss-bg-blur-slider')?.addEventListener('input', (e) => {
         this.applySmartBackdropSettings({ blurPx: Number(e.target.value) });
       });
+
+      NS.i18n?.translateElement?.(card);
+    }
+
+    /**
+     * Trình phát Video cục bộ / Luồng HLS (.m3u8) tích hợp Plyr + hls.js + NoSleep.js
+     * kèm nút Cửa sổ nổi (PiP) 1 chạm, Giữ sáng màn hình & Thanh kéo Lặp đoạn A–B trực quan!
+     */
+    async toggleWakeLockNoSleep(forceState = null) {
+      const target = forceState === null ? !this._wakeLockActive : Boolean(forceState);
+      if (target) {
+        try {
+          if (globalScope.navigator?.wakeLock?.request) {
+            this._screenWakeLock = await globalScope.navigator.wakeLock.request('screen');
+          }
+        } catch (_eWl) {}
+        try {
+          const hub = this.getHub();
+          if (!globalScope.NoSleep && hub?.ensureLoaded) {
+            await hub.ensureLoaded('nosleep_js', { timeoutMs: 8000 });
+          }
+          if (typeof globalScope.NoSleep === 'function') {
+            if (!this._noSleepInstance) this._noSleepInstance = new globalScope.NoSleep();
+            await this._noSleepInstance.enable();
+          }
+        } catch (_eNs) {}
+        this._wakeLockActive = true;
+      } else {
+        try { await this._screenWakeLock?.release?.(); } catch (_eR) {}
+        this._screenWakeLock = null;
+        try { this._noSleepInstance?.disable?.(); } catch (_eD) {}
+        this._wakeLockActive = false;
+      }
+      const btn = document.getElementById('btn-c4-nosleep-toggle');
+      if (btn) {
+        btn.textContent = this._wakeLockActive ? '🔋 Đang giữ sáng & phát nền' : '🔋 Giữ sáng & phát nền';
+        btn.className = this._wakeLockActive
+          ? 'px-3 py-2 min-h-[38px] rounded-xl bg-emerald-600 text-white border border-emerald-400 text-xs font-bold cursor-pointer'
+          : 'px-3 py-2 min-h-[38px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer';
+      }
+      return this._wakeLockActive;
+    }
+
+    async triggerUniversalPiP() {
+      const localVid = document.getElementById('c4-local-hls-video');
+      if (localVid && localVid.readyState >= 1 && !localVid.paused) {
+        try {
+          if (document.pictureInPictureElement === localVid) {
+            await document.exitPictureInPicture();
+            return { ok: true, mode: 'exited-video-pip' };
+          }
+          if (typeof localVid.requestPictureInPicture === 'function') {
+            await localVid.requestPictureInPicture();
+            return { ok: true, mode: 'native-video-pip' };
+          }
+        } catch (_eVp) {}
+      }
+      if (NS.youtubePlayer?.bgManager?.openDesktopFloatingWindow) {
+        return NS.youtubePlayer.bgManager.openDesktopFloatingWindow();
+      }
+      const btn = document.getElementById('btn-mod39-system-pip');
+      if (btn) {
+        btn.click();
+        return { ok: true, mode: 'mod39-pip-btn' };
+      }
+      NS.utils?.showToast?.('💡 Hãy mở 1 video YouTube hoặc chọn tệp video trên máy trước khi bật Cửa sổ nổi!', 'info', 2800);
+      return { ok: false };
+    }
+
+    _mountProVideoPipAndHlsCard() {
+      const stageWrap = document.getElementById('mod39-player-stage-wrapper');
+      const anchor = stageWrap?.closest?.('.space-y-3, .space-y-4, section, div.rounded-2xl') || stageWrap;
+      if (!anchor || document.getElementById('mod39-oss-video-toolkit-card')) return;
+
+      const card = document.createElement('div');
+      card.id = 'mod39-oss-video-toolkit-card';
+      card.setAttribute('data-at-id', 'mod39-oss-video-toolkit-card');
+      card.className = 'mt-3 p-3 rounded-2xl border border-violet-500/35 bg-zinc-950/90 space-y-2.5 text-xs min-w-0 max-w-full overflow-hidden';
+      card.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-bold text-violet-200 text-xs sm:text-sm">🎬 Cửa Sổ Nổi, Phát Nền &amp; Video Trên Máy</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="btn-c4-video-pip" data-at-id="c4-video-pip" class="px-3 py-2 min-h-[38px] rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer shadow">🖼️ Cửa sổ nổi (PiP)</button>
+            <button type="button" id="btn-c4-nosleep-toggle" data-at-id="c4-nosleep-toggle" class="px-3 py-2 min-h-[38px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer">🔋 Giữ sáng &amp; phát nền</button>
+          </div>
+        </div>
+
+        <details id="c4-local-hls-accordion" class="rounded-xl border border-zinc-800 bg-zinc-900/70">
+          <summary class="cursor-pointer select-none px-3 py-2 min-h-[38px] flex items-center justify-between gap-2 font-bold text-zinc-200 hover:text-white">
+            <span>🎞️ Xem Video từ máy (.MP4/.WebM) hoặc Link luồng (.m3u8) có Lặp A–B ▾</span>
+          </summary>
+          <div class="p-3 pt-2 border-t border-zinc-800 space-y-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="px-3 py-2 min-h-[38px] inline-flex items-center rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">
+                📂 Chọn Video từ máy
+                <input id="inp-c4-local-video-file" type="file" accept="video/*,.mp4,.webm,.mkv,.mov" class="hidden" />
+              </label>
+              <input id="inp-c4-hls-url" type="url" placeholder="Hoặc dán link video .mp4 / .m3u8 trực tiếp..." class="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100 text-xs" />
+              <button type="button" id="btn-c4-load-hls" class="px-3 py-2 min-h-[38px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold cursor-pointer">▶ Phát ngay</button>
+            </div>
+            <div id="c4-video-stage" class="hidden space-y-2">
+              <video id="c4-local-hls-video" controls playsinline class="w-full max-h-[340px] rounded-xl bg-black"></video>
+              <div class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-800 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <span class="font-bold text-emerald-300">🔁 Thanh kéo Lặp đoạn A–B trực quan</span>
+                  <span id="c4-vid-ab-readout" class="font-monoCode text-zinc-300">A: 00:00 ➔ B: 00:30</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <label class="flex items-center gap-2 text-[11px] text-zinc-300">
+                    <span class="font-bold text-emerald-300">Đầu A</span>
+                    <input id="c4-vid-ab-a" type="range" min="0" max="100" step="0.5" value="0" class="flex-1 accent-emerald-500" />
+                  </label>
+                  <label class="flex items-center gap-2 text-[11px] text-zinc-300">
+                    <span class="font-bold text-amber-300">Cuối B</span>
+                    <input id="c4-vid-ab-b" type="range" min="0" max="100" step="0.5" value="30" class="flex-1 accent-amber-500" />
+                  </label>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" id="btn-c4-vid-mark-a" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 text-emerald-200 font-bold cursor-pointer">📍 Đặt A tại đây</button>
+                  <button type="button" id="btn-c4-vid-mark-b" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 text-amber-200 font-bold cursor-pointer">📍 Đặt B tại đây</button>
+                  <button type="button" id="btn-c4-vid-loop-toggle" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">🔁 Lặp A–B: Tắt</button>
+                  <button type="button" id="btn-c4-vid-native-pip" class="ml-auto px-3 py-1.5 min-h-[34px] rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-bold cursor-pointer">🖼️ Cửa sổ nổi</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+      `;
+
+      anchor.insertAdjacentElement('afterend', card);
+
+      let vidAbA = 0, vidAbB = 30, vidAbOn = false;
+      const vidEl = card.querySelector('#c4-local-hls-video');
+      const stageEl = card.querySelector('#c4-video-stage');
+      const slA = card.querySelector('#c4-vid-ab-a');
+      const slB = card.querySelector('#c4-vid-ab-b');
+      const readout = card.querySelector('#c4-vid-ab-readout');
+      const loopBtn = card.querySelector('#btn-c4-vid-loop-toggle');
+
+      const fmtClk = (sec) => {
+        const s = Math.max(0, Math.floor(sec || 0));
+        return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      };
+      const syncVidAbUi = () => {
+        if (slA) slA.value = String(vidAbA);
+        if (slB) slB.value = String(vidAbB);
+        if (readout) readout.textContent = `A: ${fmtClk(vidAbA)} ➔ B: ${fmtClk(vidAbB)}`;
+        if (loopBtn) {
+          loopBtn.textContent = vidAbOn ? '🔁 Lặp A–B: Bật' : '🔁 Lặp A–B: Tắt';
+          loopBtn.className = vidAbOn
+            ? 'px-2.5 py-1.5 min-h-[34px] rounded-lg bg-emerald-600 text-white font-bold cursor-pointer'
+            : 'px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer';
+        }
+      };
+
+      const attachPlyrIfReady = async () => {
+        if (!vidEl || this._c4PlyrInstance) return;
+        try {
+          const hub = this.getHub();
+          if (!globalScope.Plyr && hub?.ensureLoaded) {
+            await hub.ensureLoaded('plyr_js', { timeoutMs: 8000 });
+          }
+          if (typeof globalScope.Plyr === 'function') {
+            this._c4PlyrInstance = new globalScope.Plyr(vidEl, {
+              controls: ['play-large', 'play', 'progress', 'current-time', 'mute', 'volume', 'settings', 'pip', 'fullscreen'],
+              speed: { selected: 1, options: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] },
+            });
+          }
+        } catch (_ePl) {}
+      };
+
+      const loadVideoSource = async (srcUrl, isHls = false) => {
+        if (!vidEl || !srcUrl) return;
+        stageEl?.classList.remove('hidden');
+        try { this._c4HlsInstance?.destroy?.(); } catch (_eDh) {}
+        this._c4HlsInstance = null;
+        if (isHls || /\.m3u8(\?|$)/i.test(srcUrl)) {
+          try {
+            const hub = this.getHub();
+            if (!globalScope.Hls && hub?.ensureLoaded) {
+              await hub.ensureLoaded('hls_js', { timeoutMs: 10000 });
+            }
+            if (globalScope.Hls?.isSupported?.()) {
+              const hls = new globalScope.Hls({ enableWorker: true, lowLatencyMode: true });
+              hls.loadSource(srcUrl);
+              hls.attachMedia(vidEl);
+              this._c4HlsInstance = hls;
+            } else {
+              vidEl.src = srcUrl;
+            }
+          } catch (_eH) {
+            vidEl.src = srcUrl;
+          }
+        } else {
+          vidEl.src = srcUrl;
+        }
+        await attachPlyrIfReady();
+        try { await vidEl.play(); } catch (_ePlay) {}
+      };
+
+      vidEl?.addEventListener('loadedmetadata', () => {
+        const dur = Number.isFinite(vidEl.duration) && vidEl.duration > 1 ? Math.floor(vidEl.duration) : 100;
+        if (slA) slA.max = String(dur);
+        if (slB) slB.max = String(dur);
+        vidAbA = 0;
+        vidAbB = Math.min(dur, Math.max(10, Math.round(dur * 0.25)));
+        syncVidAbUi();
+      });
+      vidEl?.addEventListener('timeupdate', () => {
+        if (vidAbOn && vidAbB > vidAbA + 0.5 && vidEl.currentTime >= vidAbB) {
+          vidEl.currentTime = vidAbA;
+        }
+      });
+
+      card.querySelector('#inp-c4-local-video-file')?.addEventListener('change', (ev) => {
+        const f = ev.target?.files?.[0];
+        if (!f) return;
+        if (this._c4ObjUrl) { try { URL.revokeObjectURL(this._c4ObjUrl); } catch (_e) {} }
+        this._c4ObjUrl = URL.createObjectURL(f);
+        loadVideoSource(this._c4ObjUrl, false);
+      });
+      card.querySelector('#btn-c4-load-hls')?.addEventListener('click', () => {
+        const u = String(card.querySelector('#inp-c4-hls-url')?.value || '').trim();
+        if (!u) return NS.utils?.showToast?.('💡 Hãy dán đường dẫn video (.mp4 / .m3u8) trước.', 'info');
+        loadVideoSource(u, /\.m3u8/i.test(u));
+      });
+      slA?.addEventListener('input', () => { vidAbA = Number(slA.value); if (vidAbB <= vidAbA + 1) vidAbB = vidAbA + 1; syncVidAbUi(); });
+      slB?.addEventListener('input', () => { vidAbB = Number(slB.value); if (vidAbA >= vidAbB - 1) vidAbA = Math.max(0, vidAbB - 1); syncVidAbUi(); });
+      card.querySelector('#btn-c4-vid-mark-a')?.addEventListener('click', () => { vidAbA = Number(vidEl?.currentTime || 0); if (vidAbB <= vidAbA + 1) vidAbB = vidAbA + 5; syncVidAbUi(); });
+      card.querySelector('#btn-c4-vid-mark-b')?.addEventListener('click', () => { vidAbB = Number(vidEl?.currentTime || vidAbA + 5); if (vidAbB <= vidAbA + 1) vidAbA = Math.max(0, vidAbB - 5); syncVidAbUi(); });
+      loopBtn?.addEventListener('click', () => { vidAbOn = !vidAbOn; if (vidAbOn && vidEl) vidEl.currentTime = vidAbA; syncVidAbUi(); });
+      card.querySelector('#btn-c4-vid-native-pip')?.addEventListener('click', () => this.triggerUniversalPiP());
+      card.querySelector('#btn-c4-video-pip')?.addEventListener('click', () => this.triggerUniversalPiP());
+      card.querySelector('#btn-c4-nosleep-toggle')?.addEventListener('click', () => this.toggleWakeLockNoSleep());
 
       NS.i18n?.translateElement?.(card);
     }

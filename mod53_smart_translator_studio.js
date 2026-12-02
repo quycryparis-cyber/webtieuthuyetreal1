@@ -577,7 +577,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span class="font-bold text-emerald-300">✨ Kết quả dịch ${this.lastEngine ? `<span class="text-[10.5px] font-normal text-zinc-400">(${escHtml(this.lastEngine)})</span>` : ''}</span>
                 <div class="flex flex-wrap items-center gap-1">
-                  <button type="button" id="btn-mod53-oss-phonetics" class="px-2 py-1 rounded-lg border text-[10.5px] font-bold cursor-pointer ${NS.ossCluster6?.isAnyCjkPhoneticInstalled?.() ? 'bg-emerald-950/70 border-emerald-500/45 text-emerald-200' : 'bg-indigo-600 hover:bg-indigo-500 border-indigo-400/50 text-white'}">${NS.ossCluster6?.isAnyCjkPhoneticInstalled?.() ? '🟢 Phiên âm OSS' : '🧩 Phiên âm Nhật/Trung/Hàn'}</button>
+                  <button type="button" id="btn-mod53-oss-phonetics" class="px-2 py-1 rounded-lg border text-[10.5px] font-bold cursor-pointer ${NS.ossCluster6?.isAnyCjkPhoneticInstalled?.() ? 'bg-emerald-950/70 border-emerald-500/45 text-emerald-200' : 'bg-indigo-600 hover:bg-indigo-500 border-indigo-400/50 text-white'}">${NS.ossCluster6?.isAnyCjkPhoneticInstalled?.() ? '🟢 Đã bật phiên âm' : '🧩 Phiên âm Nhật/Trung/Hàn'}</button>
                   <button type="button" id="btn-mod53-speak-dst" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-emerald-600 text-[11px] font-bold cursor-pointer">🔊 Nghe phát âm</button>
                   <button type="button" id="btn-mod53-copy-dst" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-bold cursor-pointer">📋 Chép</button>
                 </div>

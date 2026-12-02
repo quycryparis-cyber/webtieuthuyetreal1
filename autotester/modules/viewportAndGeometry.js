@@ -988,7 +988,62 @@
   }
 
   const FORBIDDEN_FRONT_UI_JARGON_RX =
-    /(Cụm\s*\d+\s*OSS|Động cơ Cụm|Động cơ OSS|Nâng cấp WaveSurfer|Nâng cấp Cụm|Nâng cấp MathJS|Nâng cấp Chart\.js|Nâng cấp TradingView|Cài diff-match-patch|diff-match-patch|Cropper\.js|perfect-freehand|Searchable PDF|DESMOS LOCAL|Tin Tức Sạch \(RSS\)|Biểu Đồ Nến 60FPS|Trợ lý Prompt OSS|Diff Ký Tự OSS|Mạng Nhân Vật \(Cytoscape\)|MediaSession\s*Ready|Nền Đang Kích Hoạt|Sẵn sàng phát nền|Chart\.js Đang Bật|Chế độ Nền nhẹ \(Canvas\)|Canvas Nến Nhật Nội Bộ|Lightweight Charts 60FPS|DOMPurify \+ Marked|Bộ lọc XSS Nội bộ|fallback-svg|\bWASM\b)/i;
+    /(Cụm\s*\d+\s*OSS|Động cơ Cụm|Động cơ OSS|Nâng cấp WaveSurfer|Nâng cấp Cụm|Nâng cấp MathJS|Nâng cấp Chart\.js|Nâng cấp TradingView|Cài diff-match-patch|diff-match-patch|Cropper\.js|perfect-freehand|Searchable PDF|DESMOS LOCAL|Tin Tức Sạch \(RSS\)|Biểu Đồ Nến 60FPS|Trợ lý Prompt OSS|Diff Ký Tự OSS|Mạng Nhân Vật \(Cytoscape\)|MediaSession\s*Ready|Nền Đang Kích Hoạt|Sẵn sàng phát nền|Chart\.js Đang Bật|Chế độ Nền nhẹ \(Canvas\)|Canvas Nến Nhật Nội Bộ|Lightweight Charts 60FPS|DOMPurify \+ Marked|Bộ lọc XSS Nội bộ|fallback-svg|\bWASM\b|INVEST_INTEL_SYNC_V2|WISDOM_20MIN_SYNC_V1|Khóa 0% bịa đặt SHA-256|Phiên âm OSS|Human Jitter|Pseudo-Fullscreen|Glass UI|\bONIST\b|\bOSINT\b|Đã đồng bộ [A-Z0-9_]{3,})/i;
+
+  function auditHeaderButtonOverlap(rootDoc = document, vw = 375, label = 'header_overlap') {
+    const doc = rootDoc || document;
+    const win = doc.defaultView || window;
+    const issues = [];
+    try {
+      const dialogs = doc.querySelectorAll('[role="dialog"]');
+      for (const dlg of dialogs) {
+        if (!dlg || !dlg.isConnected) continue;
+        if (dlg.closest?.('#at-root, #at-root-container, [data-autotester-ui="true"]')) continue;
+        const st = win.getComputedStyle(dlg);
+        if (!st || st.display === 'none' || st.visibility === 'hidden') continue;
+        const dr = dlg.getBoundingClientRect();
+        if (dr.width < 120 || dr.height < 120) continue;
+        const hdr = dlg.querySelector('header, [class*="border-b"]');
+        if (!hdr) continue;
+        const hr = hdr.getBoundingClientRect();
+        if (hr.height < 24 || hr.height > 140) continue;
+        const btns = Array.from(hdr.querySelectorAll('button')).filter((b) => {
+          const bs = win.getComputedStyle(b);
+          if (!bs || bs.display === 'none' || bs.visibility === 'hidden') return false;
+          const r = b.getBoundingClientRect();
+          return r.width >= 20 && r.height >= 20;
+        });
+        const badges = Array.from(hdr.querySelectorAll('h2, h3, span[class*="rounded-full"]')).filter((t) => {
+          if (t.closest('button')) return false;
+          const ts = win.getComputedStyle(t);
+          if (!ts || ts.display === 'none' || ts.visibility === 'hidden') return false;
+          const r = t.getBoundingClientRect();
+          return r.width >= 16 && r.height >= 12;
+        });
+        for (const b of btns) {
+          const br = b.getBoundingClientRect();
+          for (const t of badges) {
+            const tr = t.getBoundingClientRect();
+            const ox = Math.min(br.right, tr.right) - Math.max(br.left, tr.left);
+            const oy = Math.min(br.bottom, tr.bottom) - Math.max(br.top, tr.top);
+            if (ox > 8 && oy > 8) {
+              issues.push({
+                code: 'ERR_HEADER_BUTTON_OVERLAP',
+                severity: 'P1',
+                pillar: 'visual',
+                selector: selectorOf(b),
+                viewport: label,
+                techDetail: `${label}: Nút "${String(b.textContent || '').trim().slice(0, 24)}" đè lên tiêu đề/badge "${String(t.textContent || '').trim().slice(0, 32)}" (${Math.round(ox)}×${Math.round(oy)}px) tại ${vw}px`,
+              });
+              break;
+            }
+          }
+          if (issues.length >= 4) break;
+        }
+      }
+    } catch (_eHov) {}
+    return issues;
+  }
 
   function auditCleanFrontUiJargon(rootDoc = document, label = 'front_ui') {
     const doc = rootDoc || document;
@@ -1061,6 +1116,7 @@
         const unscrollIssues = auditModalUnscrollableClipped(document, bp.width, bp.height, bp.label);
         const crowdedIssues = auditCrowdedToolbars(document, bp.width, bp.label);
         const diagramIssues = auditDiagramSvgClipped(document, bp.width, bp.label);
+        const headerOverlapIssues = auditHeaderButtonOverlap(document, bp.width, bp.label);
         const collisions = sweepAndPruneCollisions(document, bp.width, bp.height);
 
         const bpIssues = [
@@ -1069,11 +1125,12 @@
           ...unscrollIssues,
           ...crowdedIssues,
           ...diagramIssues,
+          ...headerOverlapIssues,
           ...railFontIssues,
           ...collisions,
           ...visualFindings.map((f) => ({ ...f, viewport: bp.label })),
         ];
-        layoutDefects.push(...squishedIssues, ...unscrollIssues, ...crowdedIssues, ...diagramIssues);
+        layoutDefects.push(...squishedIssues, ...unscrollIssues, ...crowdedIssues, ...diagramIssues, ...headerOverlapIssues);
 
         report.push({
           id: bp.id,

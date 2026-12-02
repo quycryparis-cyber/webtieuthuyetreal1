@@ -347,6 +347,317 @@
     };
   }
 
+  /**
+   * Động cơ làm nét & khử bóng chuẩn CamScanner chạy trực tiếp trên OpenCV.js WASM:
+   *  1. Morphological Dilation + Median Blur ước lượng ánh sáng nền giấy
+   *  2. Chia chuẩn hóa nổi (cv.divide) khử sạch bóng tay / bóng đèn / ố vàng
+   *  3. Tăng tương phản cục bộ CLAHE (2.4, 8×8) trên kênh L (CIELAB) giữ trọn màu mực & kẻ ô ly
+   *  4. Kéo điểm tối mực thích ứng + Multi-Scale Unsharp Masking (cv.GaussianBlur + cv.addWeighted)
+   */
+  function enhanceDocumentWithOpenCv(srcCanvas, filterId = 'magic_color', opts = {}) {
+    const cv = global.cv;
+    if (!cv || typeof cv.Mat !== 'function' || !srcCanvas?.width || !srcCanvas?.height) return null;
+    const isPro = filterId === 'magic_pro';
+    const isWb = filterId === 'whiteboard';
+    const isNoShadow = filterId === 'no_shadow';
+    const hdEnabled = opts.hd !== false;
+    const brightness = Number(opts.brightness || 0);
+    const contrast = Number(opts.contrast || 0);
+
+    const mats = [];
+    const track = (m) => { mats.push(m); return m; };
+    try {
+      const srcRgba = track(cv.imread(srcCanvas));
+      const rgb = track(new cv.Mat());
+      cv.cvtColor(srcRgba, rgb, cv.COLOR_RGBA2RGB);
+
+      // 1. Ước lượng nền sáng cục bộ bằng Dilate + MedianBlur trên từng kênh màu
+      const planes = track(new cv.MatVector());
+      cv.split(rgb, planes);
+      const resPlanes = track(new cv.MatVector());
+      const kSize = Math.max(7, Math.min(19, Math.round(Math.max(srcCanvas.width, srcCanvas.height) / 140) | 1));
+      const kernel = track(cv.getStructuringElement(cv.MORPH_ELLIPSE, new cv.Size(kSize, kSize)));
+
+      for (let i = 0; i < 3; i++) {
+        const ch = track(planes.get(i));
+        const dil = track(new cv.Mat());
+        const bg = track(new cv.Mat());
+        const chF = track(new cv.Mat());
+        const bgF = track(new cv.Mat());
+        const divF = track(new cv.Mat());
+        const divU8 = track(new cv.Mat());
+
+        cv.dilate(ch, dil, kernel);
+        cv.medianBlur(dil, bg, 21);
+        ch.convertTo(chF, cv.CV_32F);
+        bg.convertTo(bgF, cv.CV_32F);
+        cv.add(bgF, track(new cv.Mat(bgF.rows, bgF.cols, bgF.type(), new cv.Scalar(1.0))), bgF);
+        cv.divide(chF, bgF, divF, 255.0);
+        divF.convertTo(divU8, cv.CV_8U);
+        resPlanes.push_back(divU8);
+      }
+
+      const normRgb = track(new cv.Mat());
+      cv.merge(resPlanes, normRgb);
+
+      let enhancedRgb = normRgb;
+      if (!isNoShadow) {
+        // 2. CIELAB + CLAHE kênh L làm bật rõ nét bút bi mảnh & kẻ ô ly mà không bạc màu mực
+        const lab = track(new cv.Mat());
+        cv.cvtColor(normRgb, lab, cv.COLOR_RGB2Lab);
+        const labPlanes = track(new cv.MatVector());
+        cv.split(lab, labPlanes);
+        const lCh = track(labPlanes.get(0));
+        const claheL = track(new cv.Mat());
+        const clahe = new cv.CLAHE(isPro ? 2.6 : 2.1, new cv.Size(8, 8));
+        try {
+          clahe.apply(lCh, claheL);
+        } finally {
+          try { clahe.delete(); } catch (_eCl) {}
+        }
+        labPlanes.set(0, claheL);
+        cv.merge(labPlanes, lab);
+        enhancedRgb = track(new cv.Mat());
+        cv.cvtColor(lab, enhancedRgb, cv.COLOR_Lab2RGB);
+      }
+
+      // 3. Multi-Scale Unsharp Masking (làm sắc cạnh chữ & dày nét mực tự nhiên)
+      let finalRgb = enhancedRgb;
+      if (hdEnabled) {
+        const blur1 = track(new cv.Mat());
+        const sharp1 = track(new cv.Mat());
+        cv.GaussianBlur(enhancedRgb, blur1, new cv.Size(0, 0), 1.4);
+        const w1 = isPro ? 1.62 : (isNoShadow ? 1.25 : 1.48);
+        cv.addWeighted(enhancedRgb, w1, blur1, 1 - w1, 0, sharp1);
+        finalRgb = sharp1;
+      }
+
+      const outCv = document.createElement('canvas');
+      outCv.width = srcCanvas.width;
+      outCv.height = srcCanvas.height;
+      cv.imshow(outCv, finalRgb);
+
+      // 4. Tinh chỉnh điểm tối mực thích ứng + bão hòa màu mực + thanh kéo Sáng/Tương phản
+      if (!isNoShadow || brightness !== 0 || contrast !== 0) {
+        const octx = outCv.getContext('2d', { willReadFrequently: true });
+        const img = octx.getImageData(0, 0, outCv.width, outCv.height);
+        const d = img.data;
+        const hist = new Uint32Array(256);
+        let sampled = 0;
+        for (let i = 0; i < d.length; i += 16) {
+          const lum = Math.min(255, Math.max(0, Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2])));
+          hist[lum] += 1;
+          sampled += 1;
+        }
+        let acc = 0, p2 = 70, p90 = 244;
+        for (let h = 0; h < 256; h++) {
+          acc += hist[h];
+          if (acc >= Math.max(1, sampled * 0.015) && p2 === 70) p2 = h;
+          if (acc >= Math.max(1, sampled * 0.90)) { p90 = h; break; }
+        }
+        const blackFloor = isPro ? Math.max(24, Math.min(148, p2 - 4)) : Math.max(18, Math.min(132, p2 - 8));
+        const whiteCeil = isPro ? Math.max(228, Math.min(244, p90 - 2)) : Math.max(236, Math.min(250, p90));
+        const span = Math.max(48, whiteCeil - blackFloor);
+        const gamma = isPro ? 1.52 : (isWb ? 1.42 : 1.32);
+        const satBoost = isWb ? 1.42 : (isPro ? 1.30 : 1.35);
+        const contrastFactor = (259 * (contrast * 2.2 + 255)) / (255 * (259 - contrast * 2.2));
+        const brightAdd = brightness * 2.2;
+
+        for (let i = 0; i < d.length; i += 4) {
+          let r = d[i], g = d[i + 1], b = d[i + 2];
+          if (!isNoShadow) {
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+            if (lum >= (isPro ? 236 : 244) && chroma < 16) {
+              r = g = b = 255;
+            } else {
+              const t = Math.max(0, Math.min(1, (lum - blackFloor) / span));
+              const tLum = Math.pow(t, gamma) * 255;
+              const sc = lum > 1 ? tLum / lum : 0;
+              r *= sc; g *= sc; b *= sc;
+              const avg = (r + g + b) / 3;
+              r = avg + (r - avg) * satBoost;
+              g = avg + (g - avg) * satBoost;
+              b = avg + (b - avg) * satBoost;
+            }
+          }
+          d[i] = Math.max(0, Math.min(255, contrastFactor * (r - 128) + 128 + brightAdd));
+          d[i + 1] = Math.max(0, Math.min(255, contrastFactor * (g - 128) + 128 + brightAdd));
+          d[i + 2] = Math.max(0, Math.min(255, contrastFactor * (b - 128) + 128 + brightAdd));
+        }
+        octx.putImageData(img, 0, 0);
+      }
+      return outCv;
+    } catch (_eCv) {
+      return null;
+    } finally {
+      mats.forEach((m) => { try { m?.delete?.(); } catch (_eD) {} });
+    }
+  }
+
+  /**
+   * Xóa thông minh (Smart Erase) bằng cv.inpaint (thuật toán Telea) giữ trọn vân giấy & dòng kẻ.
+   */
+  function inpaintSmartEraseWithOpenCv(srcCanvas, maskCanvas) {
+    const cv = global.cv;
+    if (!cv || typeof cv.inpaint !== 'function' || !srcCanvas?.width || !maskCanvas?.width) return null;
+    const mats = [];
+    const track = (m) => { mats.push(m); return m; };
+    try {
+      const mResized = document.createElement('canvas');
+      mResized.width = srcCanvas.width;
+      mResized.height = srcCanvas.height;
+      mResized.getContext('2d').drawImage(maskCanvas, 0, 0, srcCanvas.width, srcCanvas.height);
+
+      const srcRgba = track(cv.imread(srcCanvas));
+      const srcRgb = track(new cv.Mat());
+      cv.cvtColor(srcRgba, srcRgb, cv.COLOR_RGBA2RGB);
+
+      const mRgba = track(cv.imread(mResized));
+      const mChannels = track(new cv.MatVector());
+      cv.split(mRgba, mChannels);
+      const alphaCh = track(mChannels.get(3));
+      const binMask = track(new cv.Mat());
+      cv.threshold(alphaCh, binMask, 20, 255, cv.THRESH_BINARY);
+
+      const dstRgb = track(new cv.Mat());
+      cv.inpaint(srcRgb, binMask, dstRgb, 5, cv.INPAINT_TELEA);
+
+      const out = document.createElement('canvas');
+      out.width = srcCanvas.width;
+      out.height = srcCanvas.height;
+      cv.imshow(out, dstRgb);
+      return out;
+    } catch (_eInp) {
+      return null;
+    } finally {
+      mats.forEach((m) => { try { m?.delete?.(); } catch (_eD) {} });
+    }
+  }
+
+  /**
+   * Tự động nắn thẳng trang tài liệu bị nghiêng nhẹ (-15°..+15°) bằng OpenCV.js / phân tích góc dòng chữ.
+   */
+  function autoDeskewCanvas(srcCanvas) {
+    if (!srcCanvas?.width || !srcCanvas?.height) return { canvas: srcCanvas, angleDeg: 0 };
+    const cv = global.cv;
+    let bestAngle = 0;
+
+    if (cv && typeof cv.Mat === 'function') {
+      const mats = [];
+      const track = (m) => { mats.push(m); return m; };
+      try {
+        const sc = Math.min(1, 520 / Math.max(srcCanvas.width, srcCanvas.height));
+        const probe = document.createElement('canvas');
+        probe.width = Math.max(64, Math.round(srcCanvas.width * sc));
+        probe.height = Math.max(64, Math.round(srcCanvas.height * sc));
+        probe.getContext('2d').drawImage(srcCanvas, 0, 0, probe.width, probe.height);
+
+        const rgba = track(cv.imread(probe));
+        const gray = track(new cv.Mat());
+        const edges = track(new cv.Mat());
+        const lines = track(new cv.Mat());
+        cv.cvtColor(rgba, gray, cv.COLOR_RGBA2GRAY);
+        cv.Canny(gray, edges, 50, 150, 3);
+        cv.HoughLinesP(edges, lines, 1, Math.PI / 180, 40, Math.round(probe.width * 0.16), 12);
+
+        const angles = [];
+        for (let i = 0; i < lines.rows; i++) {
+          const x1 = lines.data32S[i * 4];
+          const y1 = lines.data32S[i * 4 + 1];
+          const x2 = lines.data32S[i * 4 + 2];
+          const y2 = lines.data32S[i * 4 + 3];
+          const deg = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+          if (Math.abs(deg) <= 14 && Math.abs(deg) >= 0.35) {
+            angles.push(deg);
+          }
+        }
+        if (angles.length >= 3) {
+          angles.sort((a, b) => a - b);
+          bestAngle = angles[Math.floor(angles.length / 2)];
+        }
+      } catch (_eDk) {} finally {
+        mats.forEach((m) => { try { m?.delete?.(); } catch (_eD) {} });
+      }
+    }
+
+    if (Math.abs(bestAngle) < 0.45) {
+      return { canvas: srcCanvas, angleDeg: 0 };
+    }
+    const out = document.createElement('canvas');
+    out.width = srcCanvas.width;
+    out.height = srcCanvas.height;
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.translate(out.width / 2, out.height / 2);
+    ctx.rotate((-bestAngle * Math.PI) / 180);
+    ctx.drawImage(srcCanvas, -srcCanvas.width / 2, -srcCanvas.height / 2);
+    return { canvas: out, angleDeg: Number((-bestAngle).toFixed(2)) };
+  }
+
+  /**
+   * Đếm vật thể (CountCam) tăng cường bằng OpenCV.js connectedComponentsWithStats + Morphological Opening.
+   */
+  function detectCountableObjectsWithOpenCv(srcCanvas, opts = {}) {
+    const cv = global.cv;
+    if (!cv || typeof cv.connectedComponentsWithStats !== 'function' || !srcCanvas?.width) return null;
+    const sensitivity = Math.max(5, Math.min(95, Number(opts.sensitivity ?? 55)));
+    const mode = opts.mode || 'auto';
+    const mats = [];
+    const track = (m) => { mats.push(m); return m; };
+    try {
+      const sc = Math.min(1, 360 / Math.max(srcCanvas.width, srcCanvas.height));
+      const pw = Math.max(48, Math.round(srcCanvas.width * sc));
+      const ph = Math.max(48, Math.round(srcCanvas.height * sc));
+      const probe = document.createElement('canvas');
+      probe.width = pw;
+      probe.height = ph;
+      probe.getContext('2d').drawImage(srcCanvas, 0, 0, pw, ph);
+
+      const rgba = track(cv.imread(probe));
+      const gray = track(new cv.Mat());
+      const blurred = track(new cv.Mat());
+      const bin = track(new cv.Mat());
+      cv.cvtColor(rgba, gray, cv.COLOR_RGBA2GRAY);
+      cv.GaussianBlur(gray, blurred, new cv.Size(5, 5), 0);
+
+      const blockSize = Math.max(11, Math.round(Math.min(pw, ph) * 0.08) | 1);
+      const cVal = Math.round(14 - (sensitivity / 100) * 11);
+      const tType = mode === 'bright' ? cv.THRESH_BINARY : cv.THRESH_BINARY_INV;
+      cv.adaptiveThreshold(blurred, bin, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, tType, blockSize, cVal);
+
+      const kernel = track(cv.getStructuringElement(cv.MORPH_ELLIPSE, new cv.Size(3, 3)));
+      const opened = track(new cv.Mat());
+      cv.morphologyEx(bin, opened, cv.MORPH_OPEN, kernel);
+
+      const labels = track(new cv.Mat());
+      const stats = track(new cv.Mat());
+      const centroids = track(new cv.Mat());
+      const count = cv.connectedComponentsWithStats(opened, labels, stats, centroids, 8, cv.CV_32S);
+
+      const minArea = Math.max(10, Math.round(pw * ph * 0.0003));
+      const maxArea = Math.round(pw * ph * 0.16);
+      const markers = [];
+      for (let i = 1; i < count; i++) {
+        const area = stats.intAt(i, cv.CC_STAT_AREA);
+        if (area < minArea || area > maxArea) continue;
+        const cx = centroids.doubleAt(i, 0) / pw;
+        const cy = centroids.doubleAt(i, 1) / ph;
+        if (!markers.some((m) => Math.hypot(m.xPct - cx, m.yPct - cy) < 0.025)) {
+          markers.push({ xPct: cx, yPct: cy, area });
+        }
+        if (markers.length >= 250) break;
+      }
+      markers.sort((a, b) => (Math.abs(a.yPct - b.yPct) > 0.05 ? a.yPct - b.yPct : a.xPct - b.xPct));
+      return markers.map((m, idx) => ({ id: idx + 1, xPct: m.xPct, yPct: m.yPct }));
+    } catch (_eCc) {
+      return null;
+    } finally {
+      mats.forEach((m) => { try { m?.delete?.(); } catch (_eD) {} });
+    }
+  }
+
   const api = Object.freeze({
     OPEN_SOURCE_ENGINES,
     DEFAULT_BRIDGE_URL,
@@ -354,6 +665,10 @@
     preprocessImageForOcrCanvas,
     detectQuadWithOpenCvJscanify,
     scanDocumentWithOpenSource,
+    enhanceDocumentWithOpenCv,
+    inpaintSmartEraseWithOpenCv,
+    autoDeskewCanvas,
+    detectCountableObjectsWithOpenCv,
     runTesseractHdOcr,
     getLocalBridgeUrl,
     setLocalBridgeUrl,

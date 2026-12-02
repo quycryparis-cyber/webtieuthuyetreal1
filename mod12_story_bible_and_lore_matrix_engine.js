@@ -1485,7 +1485,7 @@
       this.saveAllBibleData(false);
 
       if (statusPill) {
-        statusPill.textContent = usedGeminiFlash ? '✅ Flash đồng bộ xong' : '✅ Đã đồng bộ cấu trúc';
+        statusPill.textContent = usedGeminiFlash ? '✅ Đã cập nhật xong' : '✅ Đã cập nhật hồ sơ';
         statusPill.className =
           'px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold';
       }

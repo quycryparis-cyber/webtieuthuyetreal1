@@ -273,7 +273,7 @@
                     <div class="text-xs font-extrabold text-sky-700 dark:text-sky-300">🌐 Tin nóng Địa chính trị, Lãnh đạo, Thuế quan &amp; Vĩ mô Nguyên bản (${report.live_headlines.filter((x) => x.selected_for_prompt !== false).length}/${report.live_headlines.length} tin đang đưa vào Prompt)</div>
                     ${
                       report.guardrail_stats
-                        ? `<span class="text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400">🛡️ Khóa 0% bịa đặt SHA-256: Hợp lệ ${report.guardrail_stats.acceptedCount}/${report.guardrail_stats.scanned} · Loại ${report.guardrail_stats.rejectedCount} tin trùng/lỗi</span>`
+                        ? `<span class="text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400">🛡️ Số liệu đối chiếu trực tiếp: Hợp lệ ${report.guardrail_stats.acceptedCount}/${report.guardrail_stats.scanned} · Đã lọc ${report.guardrail_stats.rejectedCount} tin trùng/lỗi</span>`
                         : '<span class="text-[10.5px] text-zinc-500">Tick chọn bài báo muốn AI đọc kỹ</span>'
                     }
                   </div>
@@ -353,18 +353,18 @@
                       ${rows
                         .map(
                           (it) => `
-                        <div class="p-2.5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/60 text-xs space-y-1">
+                        <div class="p-2.5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/60 text-xs space-y-1 min-w-0 overflow-hidden">
                           <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-bold">${esc(it.plain_label)}</span>
+                            <span class="font-bold break-words">${esc(it.plain_label)}</span>
                             ${signalBadgeHtml(it.signal, it.status === 'DATA_MISSING' ? 'Thiếu nguồn live' : undefined)}
                           </div>
-                          <div class="inv-num font-extrabold text-zinc-900 dark:text-white">
+                          <div class="inv-num font-extrabold text-zinc-900 dark:text-white break-words">
                             ${it.value ? esc(it.value) : '<span class="text-amber-600 dark:text-amber-300">Chưa có nguồn live trực tiếp (DATA_MISSING)</span>'}
                           </div>
-                          <div class="text-[11.5px] text-zinc-600 dark:text-zinc-300">${esc(it.plain_explanation)}</div>
-                          <div class="flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-zinc-500">
-                            <span>Ngày: ${esc(it.as_of_date)}</span>
-                            <a href="${esc(it.source_url)}" target="_blank" rel="noopener noreferrer" class="text-emerald-600 dark:text-emerald-400 font-bold underline">🔗 ${esc(it.source_name)}</a>
+                          <div class="text-[11.5px] text-zinc-600 dark:text-zinc-300 break-words">${esc(it.plain_explanation)}</div>
+                          <div class="flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-zinc-500 min-w-0">
+                            <span class="shrink-0">Ngày: ${esc(it.as_of_date)}</span>
+                            <a href="${esc(it.source_url)}" target="_blank" rel="noopener noreferrer" class="text-emerald-600 dark:text-emerald-400 font-bold underline inline-block max-w-full truncate">🔗 ${esc(it.source_name)}</a>
                           </div>
                         </div>`
                         )
@@ -408,7 +408,7 @@
           <!-- BƯỚC 1 -->
           <div class="space-y-2">
             <div class="flex flex-wrap items-center justify-center gap-2">
-              <span class="inv-step-badge">⚡ BƯỚC 1: TRA CỨU THÔNG TIN TOÀN DIỆN (0% BỊA ĐẶT · KHÓA NGUỒN SHA-256)</span>
+              <span class="inv-step-badge">⚡ BƯỚC 1: TRA CỨU DỮ LIỆU THỊ TRƯỜNG HÔM NAY (ĐỐI CHIẾU TRỰC TIẾP)</span>
             </div>
             <div class="flex flex-wrap items-center justify-center gap-3 text-xs">
               <span class="text-zinc-500 dark:text-zinc-400 font-semibold">Mức độ quét tin:</span>
@@ -473,7 +473,7 @@
               </button>
             </div>
             <span class="text-[11px] text-zinc-500 dark:text-zinc-400 max-w-xl">
-              100% miễn phí — câu lệnh yêu cầu Gemini trả lời dễ hiểu kèm khối cấu trúc chuẩn <code>INVEST_INTEL_SYNC_V2</code> để Web đọc hiểu &amp; vẽ trọn bộ 6 biểu đồ chuyên nghiệp!
+              100% miễn phí — câu lệnh yêu cầu AI trả lời thật dễ hiểu kèm bảng số liệu chuẩn để Web tự vẽ trọn bộ 6 biểu đồ trực quan!
             </span>
             <div class="p-2 rounded-lg border border-amber-500/40 bg-amber-500/10 text-[11px] text-amber-900 dark:text-amber-200 max-w-xl text-left">
               📱 <b>Mẹo riêng trên Điện thoại (Mobile):</b> Khi dán văn bản dài sang Gemini hoặc dán lại vào Bước 3, hãy <b>CHẠM GIỮ ngón tay 1–2 giây vào khung nhập → bấm nút "Dán"</b> hiện ra <i>(tránh bấm vào gợi ý nhanh trên bàn phím điện thoại vì dễ cắt thiếu dòng!)</i>.
@@ -492,7 +492,7 @@
               </div>
               <textarea id="inv-inp-gemini-paste-ov" rows="4" placeholder="PC: nhấn Ctrl + V | Mobile: CHẠM GIỮ 1–2 giây vào ô này rồi bấm nút 'Dán'..." class="w-full p-2.5 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white/90 dark:bg-zinc-950 text-xs font-mono"></textarea>
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-[11px] text-zinc-500">Web chỉ đọc đúng cấu trúc chuẩn <code>INVEST_INTEL_SYNC_V2</code> — an toàn, không làm sai lệch số liệu.</span>
+                <span class="text-[11px] text-zinc-500">Hệ thống tự lọc đúng bảng số liệu — an toàn, không làm sai lệch số liệu gốc.</span>
                 <button type="button" id="inv-btn-sync-gemini-ov" class="inv-primary-btn py-1.5 px-3.5 text-xs">⚡ Đồng bộ dữ liệu &amp; Mở Biểu đồ chuyên nghiệp</button>
               </div>
             </div>
@@ -551,9 +551,9 @@
             </div>
 
             <div class="pt-2 border-t border-zinc-200 dark:border-zinc-800 space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="font-bold">📒 Nhật ký Kiểm toán Quyết định (tối đa 30 bản lưu trên máy)</span>
-                <button type="button" id="inv-btn-load-logs" class="text-emerald-600 dark:text-emerald-400 font-bold underline">Tải danh sách</button>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-bold min-w-0">📒 Nhật ký Kiểm toán Quyết định (tối đa 30 bản lưu trên máy)</span>
+                <button type="button" id="inv-btn-load-logs" class="text-emerald-600 dark:text-emerald-400 font-bold underline whitespace-nowrap shrink-0">Tải danh sách</button>
               </div>
               <div id="inv-audit-logs-box" class="space-y-1.5">
                 ${
@@ -1615,7 +1615,7 @@
               ${uiState.loadingDone ? 'Tra cứu & Tổng hợp thông tin toàn diện thành công!' : 'Đang tra cứu thông tin toàn diện & chuẩn bị câu lệnh Gemini...'}
             </h3>
             <p class="text-xs text-zinc-600 dark:text-zinc-300">
-              Khu vực: <strong>${esc(reg?.areaLabel || 'Việt Nam')} (${esc(reg?.countryName || 'Việt Nam')})</strong> · Tự động quét 34 chỉ tiêu, lọc 5 chốt 0% bịa đặt SHA-256 &amp; tổng hợp sẵn câu lệnh.
+              Khu vực: <strong>${esc(reg?.areaLabel || 'Việt Nam')} (${esc(reg?.countryName || 'Việt Nam')})</strong> · Tự động quét 34 chỉ tiêu thực tế &amp; lọc tin trùng lặp hôm nay.
             </p>
           </div>
           <div class="max-w-md mx-auto space-y-1.5">
@@ -1844,7 +1844,7 @@
 
           <div class="pt-2 text-center">
             <button type="button" id="inv-w2-btn-skip-to-dashboard" class="text-[11px] text-zinc-500 hover:text-emerald-500 underline cursor-pointer">
-              Hoặc bỏ qua Gemini — xem ngay phân tích &amp; 6 biểu đồ từ dữ liệu Code vừa quét →
+              📊 Xem ngay phân tích &amp; 6 biểu đồ tức thì (không cần mở AI) →
             </button>
           </div>
         </div>
@@ -2163,6 +2163,7 @@
     bindEvents(host);
     bindInvReaderEvents(host);
     applyInvReaderStyles(host);
+    NS.i18n?.translateElement?.(host);
     if (tab === 'charts') {
       const cHost = host.querySelector('#inv-oss-pro-charts-mount');
       if (cHost && NS.ossCluster5?.mountInvestProChartsStudio) {
@@ -3183,7 +3184,7 @@
       };
       if (jumpToCharts) INV.stateManager.activeTab = 'charts';
       uiState.highlightExportPdfCta = true;
-      NS.utils?.showToast?.('✅ Đã đồng bộ cấu trúc Gemini (INVEST_INTEL_SYNC_V2) vào toàn bộ bảng dữ liệu & 6 biểu đồ chuyên nghiệp!', 'success', 4200);
+      NS.utils?.showToast?.('✅ Đã cập nhật kết quả phân tích vào toàn bộ bảng dữ liệu & 6 biểu đồ!', 'success', 4200);
       render();
       requestAnimationFrame(() => {
         const pdfBtn = host.querySelector('#inv-btn-open-pdf-export-modal');

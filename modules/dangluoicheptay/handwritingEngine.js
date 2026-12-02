@@ -470,6 +470,20 @@
   }
 
   function drawRoughLine(ctx, x1, y1, x2, y2, rng, roughness = 1.6, penStyle = 'ballpoint') {
+    // Ưu tiên thư viện Rough.js (MIT) tạo nét kẻ bảng/gạch chân rung tay tự nhiên như bút thật
+    if (global.rough && typeof global.rough.canvas === 'function' && ctx?.canvas) {
+      try {
+        const rc = global.rough.canvas(ctx.canvas);
+        rc.line(x1, y1, x2, y2, {
+          stroke: ctx.strokeStyle || '#1b3fa0',
+          strokeWidth: Math.max(1.1, Number(ctx.lineWidth || 1.5)),
+          roughness: Math.max(0.5, Math.min(2.6, roughness * 0.85)),
+          bowing: 1.25,
+          seed: Math.max(1, Math.floor((rng ? rng() : Math.random()) * 99999)),
+        });
+        return;
+      } catch (_eRough) {}
+    }
     const dist = Math.hypot(x2 - x1, y2 - y1);
     const steps = Math.max(3, Math.min(28, Math.round(dist / 28)));
     const pts = [];

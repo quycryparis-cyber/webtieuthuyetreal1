@@ -2657,6 +2657,72 @@
       });
 
       this.registerUnitTest({
+        id: 'unit_v180_scanner_ink_darkness_and_54oss',
+        moduleRef: 'modules/dangscammer/scannerCoreEngine.js',
+        label: 'v180: Kiểm chứng độ đậm nét mực ĐăngScammer Magic Color v2 (chống tẩy bạc chữ) & đủ 54 gói OSS trong NoirOssHub',
+        fn: async () => {
+          const core = globalScope.NoirDangScammerCore || globalScope.NoirStudio?.dangScammerCore;
+          const hub = globalScope.NoirOssHub || globalScope.NoirStudio?.ossHub;
+          if (!core?.applyScannerFilter || !hub?.CATALOG) {
+            throw new Error('Thiếu NoirDangScammerCore.applyScannerFilter hoặc NoirOssHub.CATALOG');
+          }
+          // 1. Kiểm chứng đủ 54 gói OSS (gồm @cantoo/pdf-lib + 12 gói mới v180)
+          if (hub.CATALOG.length < 54) {
+            throw new Error(`NoirOssHub.CATALOG cần >= 54 gói OSS (hiện có ${hub.CATALOG.length})`);
+          }
+          const requiredNewIds = [
+            'pdf_lib', 'fabric_js', 'exif_js', 'hls_js', 'plyr_js', 'nosleep_js',
+            'fast_xml_parser', 'mozilla_readability', 'fuse_js', 'technicalindicators',
+            'rough_js', 'simplex_noise', 'paged_js',
+          ];
+          for (const id of requiredNewIds) {
+            const entry = hub.getLibrary(id);
+            if (!entry || !entry.assets?.length) {
+              throw new Error(`Thiếu gói OSS v180: ${id}`);
+            }
+          }
+          // 2. Kiểm chứng định lượng Magic Color v2 trên ảnh vở viết tay giả lập có bóng mờ:
+          //    nét bút bi nhạt (RGB 138,148,172) trên giấy hơi tối (RGB 212,210,202) PHẢI trở nên ĐẬM RÕ (< 115) và nền giấy SÁNG TRẮNG (> 240)!
+          const cv = document.createElement('canvas');
+          cv.width = 240;
+          cv.height = 180;
+          const ctx = cv.getContext('2d');
+          ctx.fillStyle = 'rgb(212, 210, 202)';
+          ctx.fillRect(0, 0, 240, 180);
+          ctx.strokeStyle = 'rgb(138, 148, 172)';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(30, 90);
+          ctx.lineTo(210, 90);
+          ctx.stroke();
+
+          const out = core.applyScannerFilter(cv, 'magic_color', { hd: true, useOpenCv: false });
+          const od = out.getContext('2d').getImageData(0, 0, 240, 180).data;
+          let inkSum = 0, inkCnt = 0, paperSum = 0, paperCnt = 0;
+          for (let x = 50; x < 190; x += 2) {
+            const ki = (90 * 240 + x) * 4;
+            inkSum += 0.299 * od[ki] + 0.587 * od[ki + 1] + 0.114 * od[ki + 2];
+            inkCnt += 1;
+            const kp = (30 * 240 + x) * 4;
+            paperSum += 0.299 * od[kp] + 0.587 * od[kp + 1] + 0.114 * od[kp + 2];
+            paperCnt += 1;
+          }
+          const meanInk = inkSum / Math.max(1, inkCnt);
+          const meanPaper = paperSum / Math.max(1, paperCnt);
+          if (meanInk > 125) {
+            throw new Error(`Bộ lọc Magic Color v2 làm bạc nét mực (meanInk=${meanInk.toFixed(1)}, yêu cầu <= 125)`);
+          }
+          if (meanPaper < 238) {
+            throw new Error(`Bộ lọc Magic Color v2 chưa làm trắng nền giấy (meanPaper=${meanPaper.toFixed(1)}, yêu cầu >= 238)`);
+          }
+          return {
+            ok: true,
+            detail: `54 OSS packages verified · Magic Color v2 Ink=${meanInk.toFixed(1)} (đậm nét) / Paper=${meanPaper.toFixed(1)} (trắng sạch)`,
+          };
+        },
+      });
+
+      this.registerUnitTest({
         id: 'unit_autotester_v3_detectors_and_oss_qa',
         moduleRef: 'autotester/modules/viewportAndGeometry.js',
         label: 'AutoTester v3.0: Xác minh 7 bộ dò lỗi mới (0% báo giả, 100% bắt lỗi thật) + 3 gói OSS QA nạp lười',

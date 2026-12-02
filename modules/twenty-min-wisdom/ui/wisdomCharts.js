@@ -271,7 +271,7 @@
           </div>
         ` : `
           <div class="p-3 rounded-xl border border-emerald-500/45 bg-emerald-500/10 text-xs text-emerald-800 dark:text-emerald-200 font-semibold">
-            ✅ Đã đồng bộ thành công chuẩn <b>WISDOM_20MIN_SYNC_V1</b> từ Gemini: <b>${esc(data.headline || '')}</b>
+            ✅ Đã cập nhật kết quả phân tích mới nhất: <b>${esc(data.headline || '')}</b>
           </div>
         `}
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">

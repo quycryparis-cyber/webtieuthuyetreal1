@@ -869,13 +869,21 @@
     }
 
     computeRsi14(candles) {
-      if (!Array.isArray(candles) || candles.length < 3) return 50;
-      const period = Math.min(14, candles.length - 1);
+      const closes = (Array.isArray(candles) ? candles : []).map((c) => Number(c.close)).filter(Number.isFinite);
+      if (closes.length < 3) return 50;
+      const ti = globalScope.technicalindicators || globalScope;
+      if (closes.length >= 15 && typeof ti?.RSI?.calculate === 'function') {
+        try {
+          const arr = ti.RSI.calculate({ values: closes, period: 14 });
+          if (Array.isArray(arr) && arr.length) return Math.round(arr[arr.length - 1]);
+        } catch (_eTi) {}
+      }
+      const period = Math.min(14, closes.length - 1);
       let gains = 0;
       let losses = 0;
-      const startIdx = candles.length - period;
-      for (let i = startIdx; i < candles.length; i++) {
-        const diff = Number(candles[i].close) - Number(candles[i - 1].close);
+      const startIdx = closes.length - period;
+      for (let i = startIdx; i < closes.length; i++) {
+        const diff = closes[i] - closes[i - 1];
         if (diff > 0) gains += diff;
         else losses += Math.abs(diff);
       }
@@ -884,12 +892,43 @@
       return Math.round(100 - 100 / (1 + rs));
     }
 
+    computeTechnicalIndicators(candles) {
+      const closes = (Array.isArray(candles) ? candles : []).map((c) => Number(c.close)).filter(Number.isFinite);
+      const rsi14 = this.computeRsi14(candles);
+      let bbStatus = '';
+      let macdTrend = '';
+      const ti = globalScope.technicalindicators || globalScope;
+      if (closes.length >= 21) {
+        try {
+          if (typeof ti?.BollingerBands?.calculate === 'function') {
+            const bbs = ti.BollingerBands.calculate({ period: 20, values: closes, stdDev: 2 });
+            const lastBb = bbs?.[bbs.length - 1];
+            const lastP = closes[closes.length - 1];
+            if (lastBb) {
+              if (lastP >= lastBb.upper * 0.995) bbStatus = 'chạm biên trên dải dao động (dễ rung lắc nhẹ)';
+              else if (lastP <= lastBb.lower * 1.005) bbStatus = 'chạm biên dưới dải dao động (vùng giá chiết khấu)';
+              else bbStatus = 'nằm gọn trong vùng giá ổn định';
+            }
+          }
+          if (typeof ti?.MACD?.calculate === 'function' && closes.length >= 26) {
+            const macds = ti.MACD.calculate({ values: closes, fastPeriod: 12, slowPeriod: 26, signalPeriod: 9, SimpleMAOscillator: false, SimpleMASignal: false });
+            const lastM = macds?.[macds.length - 1];
+            if (lastM && Number.isFinite(lastM.histogram)) {
+              macdTrend = lastM.histogram > 0 ? 'động lực tăng đang nhỉnh hơn' : 'động lực điều chỉnh nhẹ';
+            }
+          }
+        } catch (_eInd) {}
+      }
+      return { rsi14, bbStatus, macdTrend };
+    }
+
     buildInvestPlainSummary(instrument, seriesData, portfolio) {
       const candles = seriesData?.candles || [];
       const lastC = candles[candles.length - 1] || { close: 0, open: 0 };
       const prevC = candles[candles.length - 2] || lastC;
       const pctNum = prevC?.close ? ((lastC.close - prevC.close) / prevC.close) * 100 : 0;
-      const rsi14 = this.computeRsi14(candles);
+      const tech = this.computeTechnicalIndicators(candles);
+      const rsi14 = tech.rsi14;
 
       const instLabel =
         instrument === 'stock'
@@ -916,6 +955,8 @@
             ? `đang ở vùng thấp (RSI ${rsi14} — có thể theo dõi mua dần)`
             : `chưa quá nóng (RSI ${rsi14} — vùng cân bằng)`;
 
+      const extraTech = [tech.bbStatus, tech.macdTrend].filter(Boolean).join(', ');
+
       const items = Array.isArray(portfolio) ? portfolio : [];
       const totalPct = Math.max(1, items.reduce((s, p) => s + Math.max(0, Number(p.pct) || 0), 0));
       const maxWeight = Math.max(0, ...items.map((p) => ((Math.max(0, Number(p.pct) || 0) / totalPct) * 100)));
@@ -932,7 +973,7 @@
         rsi14,
         pctNum,
         weightedReturn: Number(weightedReturn.toFixed(1)),
-        sentence: `👉 Tóm tắt nhanh: ${instLabel} ${trendText} (${pctNum >= 0 ? '+' : ''}${pctNum.toFixed(2)}%), ${heatText}; ${balanceText} (lãi ước tính ~${weightedReturn.toFixed(1)}%/năm).`,
+        sentence: `👉 Tóm tắt nhanh: ${instLabel} ${trendText} (${pctNum >= 0 ? '+' : ''}${pctNum.toFixed(2)}%), ${heatText}${extraTech ? `, ${extraTech}` : ''}; ${balanceText} (lãi ước tính ~${weightedReturn.toFixed(1)}%/năm).`,
       };
     }
 
@@ -1426,18 +1467,64 @@
       this._newsAbortCtrl = ctrl;
       const timer = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
 
+      const hub = this.getHub();
+      if (hub?.isInstalled?.('fast_xml_parser') && !globalScope.FastXmlParser) {
+        try { await hub.ensureLoaded('fast_xml_parser', { timeoutMs: 6000 }); } catch (_eFx) {}
+      }
+
+      const parseXmlItems = (xmlText, src) => {
+        const out = [];
+        try {
+          const XMLParserCtor = globalScope.FastXmlParser?.XMLParser;
+          if (typeof XMLParserCtor === 'function') {
+            const parser = new XMLParserCtor({ ignoreAttributes: false, trimValues: true });
+            const parsed = parser.parse(xmlText);
+            const rawItems = parsed?.rss?.channel?.item || parsed?.feed?.entry || [];
+            const arr = Array.isArray(rawItems) ? rawItems : [rawItems];
+            arr.slice(0, 7).forEach((it, idx) => {
+              const title = String(it?.title?.['#text'] || it?.title || '').trim();
+              const linkRaw = it?.link?.['@_href'] || it?.link || '#';
+              const descRaw = it?.description || it?.summary || it?.content || title;
+              const pub = String(it?.pubDate || it?.updated || it?.published || 'Mới cập nhật').slice(0, 16);
+              if (title) {
+                out.push({
+                  id: `xml_${src.id}_${idx}_${title.slice(0, 14).replace(/\W+/g, '')}`,
+                  category: cat,
+                  source: src.name,
+                  title,
+                  publishedAt: pub,
+                  link: /^https?:\/\//i.test(String(linkRaw)) ? String(linkRaw) : '#',
+                  summaryMd: stripHtmlToPlain(String(descRaw)).slice(0, 420),
+                });
+              }
+            });
+            if (out.length) return out;
+          }
+        } catch (_eFxp) {}
+        return parseRssOrAtomXml(xmlText, src.name, cat);
+      };
+
       const fetched = [];
+      const seenTitles = new Set();
+      const pushUnique = (item) => {
+        const norm = String(item?.title || '').toLowerCase().replace(/[^a-z0-9àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]+/gi, '').slice(0, 42);
+        if (!norm || seenTitles.has(norm)) return;
+        seenTitles.add(norm);
+        fetched.push(item);
+      };
+
       for (const src of sources) {
         if (ctrl?.signal?.aborted) break;
+        let gotSrc = false;
         try {
-          // Thử qua RSS2JSON công khai không cần API Key trước (hỗ trợ CORS)
+          // Cổng 1: RSS2JSON công khai (hỗ trợ CORS)
           const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(src.url)}`;
           const r = await fetch(apiUrl, { signal: ctrl?.signal });
           if (r.ok) {
             const js = await r.json();
             if (js?.status === 'ok' && Array.isArray(js.items) && js.items.length) {
               js.items.slice(0, 6).forEach((it, idx) => {
-                fetched.push({
+                pushUnique({
                   id: `live_${src.id}_${idx}_${String(it.title || '').slice(0, 14).replace(/\W+/g, '')}`,
                   category: cat,
                   source: src.name,
@@ -1447,10 +1534,32 @@
                   summaryMd: stripHtmlToPlain(it.description || it.content || it.title || '').slice(0, 420),
                 });
               });
-              continue;
+              gotSrc = true;
             }
           }
         } catch (_eR2j) {}
+
+        // Cổng 2: Proxy XML trực tiếp + fast-xml-parser khi RSS2JSON bị giới hạn tốc độ
+        if (!gotSrc && !ctrl?.signal?.aborted) {
+          const xmlProxies = [
+            `https://api.allorigins.win/raw?url=${encodeURIComponent(src.url)}`,
+            `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(src.url)}`,
+          ];
+          for (const px of xmlProxies) {
+            if (ctrl?.signal?.aborted) break;
+            try {
+              const rx = await fetch(px, { signal: ctrl?.signal });
+              if (rx.ok) {
+                const xmlTxt = await rx.text();
+                if (xmlTxt && /<(?:rss|feed|channel|item|entry)\b/i.test(xmlTxt)) {
+                  parseXmlItems(xmlTxt, src).forEach(pushUnique);
+                  gotSrc = true;
+                  break;
+                }
+              }
+            } catch (_ePx) {}
+          }
+        }
       }
 
       if (timer) clearTimeout(timer);
@@ -1463,6 +1572,86 @@
       return { live: false, items: this._newsCache[cat] || CURATED_OFFLINE_NEWS[cat] || [], count: (this._newsCache[cat] || []).length };
     }
 
+    async openCleanArticleReader(article) {
+      if (!article?.link || article.link === '#') {
+        return NS.utils?.showToast?.('💡 Bài viết này đang ở chế độ tóm tắt ngoại tuyến.', 'info');
+      }
+      document.getElementById('modal-oss-clean-article-reader')?.remove();
+      const modal = document.createElement('div');
+      modal.id = 'modal-oss-clean-article-reader';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.className = 'fixed inset-0 z-[2147483625] bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 text-zinc-100';
+      modal.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
+      modal.innerHTML = `
+        <div class="w-full max-w-2xl max-h-[90dvh] rounded-2xl border border-emerald-400/50 bg-zinc-950 shadow-2xl flex flex-col overflow-hidden">
+          <div class="px-4 py-3 border-b border-zinc-800 bg-zinc-900 flex items-center justify-between gap-2 shrink-0">
+            <h3 class="text-xs sm:text-sm font-bold text-emerald-200 truncate">📖 Đọc Sạch Không Quảng Cáo</h3>
+            <button type="button" id="btn-close-clean-reader" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shrink-0 cursor-pointer">✕ Đóng</button>
+          </div>
+          <div id="clean-reader-body" class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-3 text-sm leading-relaxed">
+            <div class="text-xs text-zinc-400">${escHtml(article.source || '')} · ${escHtml(article.publishedAt || '')}</div>
+            <h2 class="text-base sm:text-lg font-bold text-white">${escHtml(article.title || '')}</h2>
+            <div id="clean-reader-content" class="text-zinc-200 space-y-3">⏳ Đang tách sạch nội dung bài báo không quảng cáo...</div>
+            <div class="pt-3 border-t border-zinc-800 flex flex-wrap gap-2">
+              <a href="${escHtml(article.link)}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">🔗 Mở trang báo gốc</a>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      modal.querySelector('#btn-close-clean-reader')?.addEventListener('click', () => modal.remove());
+
+      const contentEl = modal.querySelector('#clean-reader-content');
+      try {
+        const hub = this.getHub();
+        if (typeof globalScope.Readability !== 'function' && hub?.ensureLoaded) {
+          try { await hub.ensureLoaded('mozilla_readability', { timeoutMs: 8000 }); } catch (_eR) {}
+        }
+        if (typeof globalScope.DOMPurify?.sanitize !== 'function' && hub?.ensureLoaded) {
+          try { await hub.ensureLoaded('dompurify', { timeoutMs: 6000 }); } catch (_eDp) {}
+        }
+        const proxies = [
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(article.link)}`,
+          `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(article.link)}`,
+        ];
+        let htmlText = '';
+        for (const px of proxies) {
+          try {
+            const ctrl = new AbortController();
+            const tm = setTimeout(() => ctrl.abort(), 7000);
+            const r = await fetch(px, { signal: ctrl.signal });
+            clearTimeout(tm);
+            if (r.ok) {
+              const t = await r.text();
+              if (t && t.length > 400) { htmlText = t; break; }
+            }
+          } catch (_ePx) {}
+        }
+        if (htmlText && typeof DOMParser !== 'undefined') {
+          const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+          if (typeof globalScope.Readability === 'function') {
+            const parsed = new globalScope.Readability(doc).parse();
+            if (parsed?.content) {
+              contentEl.innerHTML = sanitizeNewsHtml(parsed.content);
+              return;
+            }
+          }
+          const paras = Array.from(doc.querySelectorAll('article p, main p, p'))
+            .map((p) => String(p.textContent || '').trim())
+            .filter((t) => t.length > 40)
+            .slice(0, 20);
+          if (paras.length) {
+            contentEl.innerHTML = paras.map((p) => `<p>${escHtml(p)}</p>`).join('');
+            return;
+          }
+        }
+        contentEl.innerHTML = `<p>${escHtml(article.summaryMd || 'Trang báo gốc chặn đọc nhúng trực tiếp — mời bạn bấm nút Mở trang báo gốc bên dưới.')}</p>`;
+      } catch (_eRd) {
+        contentEl.innerHTML = `<p>${escHtml(article.summaryMd || 'Không tải được toàn văn lúc này — bạn hãy bấm Mở trang báo gốc bên dưới.')}</p>`;
+      }
+    }
+
     async mountNewsWidget(hostEl, opts = {}) {
       if (!hostEl) return false;
       const hub = this.getHub();
@@ -1472,19 +1661,34 @@
       if (hub?.isInstalled?.('marked_turndown') && typeof globalScope.marked?.parse !== 'function') {
         try { await hub.ensureLoaded('marked_turndown'); } catch (_e) {}
       }
+      if (hub?.isInstalled?.('fuse_js') && typeof globalScope.Fuse !== 'function') {
+        try { await hub.ensureLoaded('fuse_js'); } catch (_e) {}
+      }
 
       if (opts.category && ['finance', 'tech', 'literature', 'saved'].includes(opts.category)) {
         this._newsActiveCat = opts.category;
       }
+      this._newsSearchQuery = this._newsSearchQuery || '';
 
       const render = (statusMsg = '', loading = false) => {
         const savedList = this.getSavedArticles();
         const savedIds = new Set(savedList.map((x) => x.id));
-        const activeList =
+        const rawList =
           this._newsActiveCat === 'saved'
             ? savedList
             : this._newsCache[this._newsActiveCat] || CURATED_OFFLINE_NEWS[this._newsActiveCat] || [];
-        const hasPurify = typeof globalScope.DOMPurify?.sanitize === 'function';
+
+        const q = String(this._newsSearchQuery || '').trim();
+        let activeList = rawList;
+        if (q) {
+          if (typeof globalScope.Fuse === 'function') {
+            const fuse = new globalScope.Fuse(rawList, { keys: ['title', 'summaryMd', 'source'], threshold: 0.42 });
+            activeList = fuse.search(q).map((r) => r.item);
+          } else {
+            const ql = q.toLowerCase();
+            activeList = rawList.filter((a) => `${a.title} ${a.summaryMd} ${a.source}`.toLowerCase().includes(ql));
+          }
+        }
 
         hostEl.innerHTML = `
           <div id="mod49-oss-clean-news-widget" class="p-3 sm:p-4 rounded-2xl border border-sky-500/35 bg-zinc-950/90 text-zinc-100 space-y-3 min-w-0 max-w-full overflow-hidden">
@@ -1509,6 +1713,11 @@
               <button type="button" data-oss-news-cat="tech" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer ${this._newsActiveCat === 'tech' ? 'bg-cyan-600 text-white' : 'bg-zinc-800 text-zinc-200'}">💻 Công nghệ &amp; AI</button>
               <button type="button" data-oss-news-cat="literature" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer ${this._newsActiveCat === 'literature' ? 'bg-indigo-600 text-white' : 'bg-zinc-800 text-zinc-200'}">📚 Văn học &amp; Sáng tác</button>
               <button type="button" data-oss-news-cat="saved" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer ${this._newsActiveCat === 'saved' ? 'bg-amber-500 text-black' : 'bg-zinc-800 text-zinc-200'}">🔖 Đã lưu đọc sau (${savedList.length})</button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input id="inp-oss-news-search" type="search" value="${escHtml(this._newsSearchQuery)}" placeholder="🔍 Tìm nhanh tin tức (VD: vàng, lãi suất, chứng khoán, AI...)" class="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-zinc-100" />
+              ${q ? '<button type="button" id="btn-oss-news-clear-q" class="px-2.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-bold cursor-pointer">✕</button>' : ''}
             </div>
 
             ${statusMsg ? `<div class="text-[11px] text-cyan-300 font-bold">${escHtml(statusMsg)}</div>` : ''}
@@ -1539,18 +1748,38 @@
                               </button>
                               ${
                                 art.link && art.link !== '#'
-                                  ? `<a href="${escHtml(art.link)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 min-h-[36px] inline-flex items-center rounded-lg bg-zinc-800 hover:bg-zinc-700 text-sky-300 text-[11px] font-bold">🔗 Đọc bài gốc</a>`
+                                  ? `<button type="button" data-oss-news-reader="${idx}" class="px-2.5 py-1.5 min-h-[36px] rounded-lg bg-emerald-700/85 hover:bg-emerald-600 text-white text-[11px] font-bold cursor-pointer">📖 Đọc gọn</button>
+                                     <a href="${escHtml(art.link)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 min-h-[36px] inline-flex items-center rounded-lg bg-zinc-800 hover:bg-zinc-700 text-sky-300 text-[11px] font-bold">🔗 Bài gốc</a>`
                                   : ''
                               }
                             </div>
                           </article>`;
                       })
                       .join('')
-                  : '<div class="p-4 rounded-xl bg-zinc-900/70 border border-zinc-800 text-center text-xs text-zinc-400">Chưa có bài viết nào được lưu. Bấm "🔖 Lưu đọc sau" ở bất kỳ bài nào để lưu lại xem sau!</div>'
+                  : '<div class="p-4 rounded-xl bg-zinc-900/70 border border-zinc-800 text-center text-xs text-zinc-400">Không tìm thấy bản tin phù hợp. Hãy thử từ khóa khác hoặc bấm "🔄 Cập nhật tin mới"!</div>'
               }
             </div>
           </div>
         `;
+
+        const searchInp = hostEl.querySelector('#inp-oss-news-search');
+        searchInp?.addEventListener('input', (ev) => {
+          this._newsSearchQuery = ev.target.value || '';
+          render(statusMsg, loading);
+          const nextInp = hostEl.querySelector('#inp-oss-news-search');
+          if (nextInp) { nextInp.focus(); nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length); }
+        });
+        hostEl.querySelector('#btn-oss-news-clear-q')?.addEventListener('click', () => {
+          this._newsSearchQuery = '';
+          render(statusMsg, loading);
+        });
+        hostEl.querySelectorAll('[data-oss-news-reader]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-oss-news-reader'));
+            const item = activeList[idx];
+            if (item) this.openCleanArticleReader(item);
+          });
+        });
 
         hostEl.querySelectorAll('[data-oss-news-cat]').forEach((btn) => {
           btn.addEventListener('click', () => {

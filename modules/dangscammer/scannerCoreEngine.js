@@ -765,18 +765,16 @@
   }
 
   /**
-   * Ước lượng bản đồ ánh sáng nền giấy chuẩn CamScanner HD (Tile 88th-Percentile Paper Envelope):
-   * Thay vì lấy trung bình làm tối vầng quanh nét chữ, chia ảnh thành lưới ô và lấy
-   * mức sáng phân vị thứ 88 (màu giấy trắng thật cục bộ) -> nội suy song tuyến mượt.
-   * Giúp khử sạch 100% bóng đổ đèn, bóng tay, nếp gấp & ngả vàng mà nét chữ vẫn đen nét căng!
+   * Ước lượng bản đồ ánh sáng nền giấy chuẩn CamScanner v2 (Tile 90th-Percentile Paper Envelope):
+   * Lấy phân vị thứ 90 ở độ phân giải thăm dò 320px (lưới 20×28) + làm mượt Gaussian 3×3
+   * để khử 100% bóng tay, bóng đèn, ngả vàng mà giữ trọn nét bút bi mảnh và lưới kẻ ô ly.
    */
-  function estimatePaperWhiteEnvelope(srcCanvas, gridCols = 16, gridRows = 22) {
+  function estimatePaperWhiteEnvelope(srcCanvas, gridCols = 20, gridRows = 28) {
     const sw = srcCanvas.width || 1;
     const sh = srcCanvas.height || 1;
-    const cols = Math.max(6, Math.min(28, gridCols));
-    const rows = Math.max(6, Math.min(36, gridRows));
-    // Giảm xuống độ phân giải thăm dò ~240px để trích phân vị cực nhanh (<5ms)
-    const pScale = Math.min(1, 240 / Math.max(sw, sh));
+    const cols = Math.max(8, Math.min(32, gridCols));
+    const rows = Math.max(8, Math.min(40, gridRows));
+    const pScale = Math.min(1, 320 / Math.max(sw, sh));
     const pw = Math.max(cols * 3, Math.round(sw * pScale));
     const ph = Math.max(rows * 3, Math.round(sh * pScale));
     const probe = document.createElement('canvas');
@@ -814,16 +812,16 @@
           }
         }
         samples.sort((a, b) => a.lum - b.lum);
-        const pickIdx = Math.min(samples.length - 1, Math.floor(samples.length * 0.88));
+        const pickIdx = Math.min(samples.length - 1, Math.floor(samples.length * 0.90));
         const p = samples[pickIdx] || { r: 245, g: 245, b: 245 };
         const ti = gy * cols + gx;
-        rArr[ti] = Math.max(55, p.r);
-        gArr[ti] = Math.max(55, p.g);
-        bArr[ti] = Math.max(55, p.b);
+        rArr[ti] = Math.max(50, p.r);
+        gArr[ti] = Math.max(50, p.g);
+        bArr[ti] = Math.max(50, p.b);
       }
     }
 
-    // Làm mượt 3x3 nhẹ trên lưới ô để chuyển ánh sáng không bị bậc thang
+    // Làm mượt Gaussian 3x3 trên lưới ô để chuyển ánh sáng không bị bậc thang hay vầng halo
     for (let gy = 0; gy < rows; gy++) {
       for (let gx = 0; gx < cols; gx++) {
         let sr = 0, sg = 0, sb = 0, cnt = 0;
@@ -833,7 +831,7 @@
           for (let dx = -1; dx <= 1; dx++) {
             const nx = gx + dx;
             if (nx < 0 || nx >= cols) continue;
-            const w = (dx === 0 && dy === 0) ? 2 : 1;
+            const w = (dx === 0 && dy === 0) ? 4 : (dx === 0 || dy === 0 ? 2 : 1);
             const ni = ny * cols + nx;
             sr += rArr[ni] * w;
             sg += gArr[ni] * w;
@@ -861,32 +859,199 @@
   }
 
   function estimateLocalBackgroundCanvas(srcCanvas, downDiv = 22) {
-    const cols = Math.max(10, Math.min(24, Math.round((srcCanvas.width || 400) / Math.max(16, downDiv * 2.2))));
-    const rows = Math.max(12, Math.min(30, Math.round((srcCanvas.height || 500) / Math.max(16, downDiv * 2.2))));
+    const cols = Math.max(12, Math.min(28, Math.round((srcCanvas.width || 400) / Math.max(16, downDiv * 2.0))));
+    const rows = Math.max(14, Math.min(34, Math.round((srcCanvas.height || 500) / Math.max(16, downDiv * 2.0))));
     return estimatePaperWhiteEnvelope(srcCanvas, cols, rows);
   }
 
   /**
-   * Bộ tăng nét HD 5-điểm (Fast Laplacian Micro-Sharpen) giúp nét chữ viết tay
-   * & chữ in sắc nét căng như bản quét CamScanner HD mà không gây nhiễu hạt.
+   * Box blur tách trục O(W*H) cực nhanh cho Unsharp Mask đa tỷ lệ (chống mờ trên ảnh 2400px).
    */
-  function applyHdSharpenInPlace(d, sw, sh, amount = 0.45) {
-    if (amount <= 0.01 || sw < 6 || sh < 6) return;
+  function fastSeparableBoxBlurRgb(src, sw, sh, radius) {
+    const r = Math.max(1, Math.min(8, radius | 0));
+    const tmp = new Float32Array(sw * sh * 3);
+    const out = new Float32Array(sw * sh * 3);
+    const win = r * 2 + 1;
+
+    for (let y = 0; y < sh; y++) {
+      const rowS = y * sw * 4;
+      const rowT = y * sw * 3;
+      let sr = 0, sg = 0, sb = 0;
+      for (let dx = -r; dx <= r; dx++) {
+        const cx = dx < 0 ? 0 : (dx >= sw ? sw - 1 : dx);
+        const idx = rowS + cx * 4;
+        sr += src[idx];
+        sg += src[idx + 1];
+        sb += src[idx + 2];
+      }
+      for (let x = 0; x < sw; x++) {
+        const ti = rowT + x * 3;
+        tmp[ti] = sr / win;
+        tmp[ti + 1] = sg / win;
+        tmp[ti + 2] = sb / win;
+        const xOut = x - r;
+        const xIn = x + r + 1;
+        const idxOut = rowS + (xOut < 0 ? 0 : xOut) * 4;
+        const idxIn = rowS + (xIn >= sw ? sw - 1 : xIn) * 4;
+        sr += src[idxIn] - src[idxOut];
+        sg += src[idxIn + 1] - src[idxOut + 1];
+        sb += src[idxIn + 2] - src[idxOut + 2];
+      }
+    }
+
+    for (let x = 0; x < sw; x++) {
+      let sr = 0, sg = 0, sb = 0;
+      for (let dy = -r; dy <= r; dy++) {
+        const cy = dy < 0 ? 0 : (dy >= sh ? sh - 1 : dy);
+        const ti = (cy * sw + x) * 3;
+        sr += tmp[ti];
+        sg += tmp[ti + 1];
+        sb += tmp[ti + 2];
+      }
+      for (let y = 0; y < sh; y++) {
+        const oi = (y * sw + x) * 3;
+        out[oi] = sr / win;
+        out[oi + 1] = sg / win;
+        out[oi + 2] = sb / win;
+        const yOut = y - r;
+        const yIn = y + r + 1;
+        const idxOut = ((yOut < 0 ? 0 : yOut) * sw + x) * 3;
+        const idxIn = ((yIn >= sh ? sh - 1 : yIn) * sw + x) * 3;
+        sr += tmp[idxIn] - tmp[idxOut];
+        sg += tmp[idxIn + 1] - tmp[idxOut + 1];
+        sb += tmp[idxIn + 2] - tmp[idxOut + 2];
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Làm đậm & nối liền nét bút mảnh chọn lọc (Ink-Selective Soft Erosion) kiểu CamScanner:
+   * Chỉ làm đậm những điểm ảnh sát viền nét mực, tuyệt đối không làm bẩn nền giấy trắng!
+   */
+  function applyInkBoldeningInPlace(d, sw, sh, strength = 0.22) {
+    if (strength <= 0.01 || sw < 6 || sh < 6) return;
     const copy = new Uint8ClampedArray(d);
-    const rowStride = sw * 4;
+    const stride = sw * 4;
     for (let y = 1; y < sh - 1; y++) {
-      const yOff = y * rowStride;
+      const yOff = y * stride;
       for (let x = 1; x < sw - 1; x++) {
         const i = yOff + x * 4;
-        for (let c = 0; c < 3; c++) {
-          const center = copy[i + c];
-          const avgNb = (copy[i - 4 + c] + copy[i + 4 + c] + copy[i - rowStride + c] + copy[i + rowStride + c]) * 0.25;
-          const diff = center - avgNb;
-          // Ngưỡng chống khuếch đại nhiễu hạt mịn ở nền giấy trắng
-          if (Math.abs(diff) > 3.5) {
-            d[i + c] = clamp255(center + diff * amount);
+        const cLum = 0.299 * copy[i] + 0.587 * copy[i + 1] + 0.114 * copy[i + 2];
+        // Chỉ xử lý vùng có nét chữ/kẻ (tránh chạm vào nền giấy trắng tinh > 246)
+        if (cLum >= 244) continue;
+        let minLum = cLum;
+        let minIdx = i;
+        const nbs = [i - 4, i + 4, i - stride, i + stride];
+        for (let k = 0; k < 4; k++) {
+          const ni = nbs[k];
+          const nLum = 0.299 * copy[ni] + 0.587 * copy[ni + 1] + 0.114 * copy[ni + 2];
+          if (nLum < minLum) {
+            minLum = nLum;
+            minIdx = ni;
           }
         }
+        const drop = cLum - minLum;
+        if (drop > 12) {
+          const w = Math.min(strength, strength * (drop / 70));
+          d[i] = clamp255(copy[i] * (1 - w) + copy[minIdx] * w);
+          d[i + 1] = clamp255(copy[i + 1] * (1 - w) + copy[minIdx + 1] * w);
+          d[i + 2] = clamp255(copy[i + 2] * (1 - w) + copy[minIdx + 2] * w);
+        }
+      }
+    }
+  }
+
+  /**
+   * Bộ tăng nét đa tỷ lệ (Multi-Scale Unsharp Mask: bán kính 1px + 3px)
+   * giúp nét bút bi, chữ viết tay & chữ in trên ảnh 2400px sắc căng, nổi khối rõ rệt
+   * mà nền giấy trắng vẫn mịn tuyệt đối không nhiễu hạt.
+   */
+  function applyHdSharpenInPlace(d, sw, sh, amount = 0.65) {
+    if (amount <= 0.01 || sw < 8 || sh < 8) return;
+    const blurFine = fastSeparableBoxBlurRgb(d, sw, sh, 1);
+    const blurWide = fastSeparableBoxBlurRgb(d, sw, sh, 3);
+    const fineGain = amount * 0.78;
+    const wideGain = amount * 0.44;
+    const totalPx = sw * sh;
+    for (let p = 0; p < totalPx; p++) {
+      const i = p * 4;
+      const b = p * 3;
+      const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      // Nền giấy trắng tinh không tăng nét để chống nhiễu hạt
+      if (lum > 249) continue;
+      for (let c = 0; c < 3; c++) {
+        const v = d[i + c];
+        const df = v - blurFine[b + c];
+        const dw = v - blurWide[b + c];
+        let delta = 0;
+        if (Math.abs(df) > 3.5) delta += df * fineGain;
+        if (Math.abs(dw) > 5.0) delta += dw * wideGain;
+        if (delta !== 0) {
+          // Ưu tiên làm đậm thêm nét mực tối (asymmetric dark boost giống máy scan)
+          if (delta < 0) delta *= 1.18;
+          d[i + c] = clamp255(v + delta);
+        }
+      }
+    }
+  }
+
+  /**
+   * Ngưỡng thích ứng Sauvola O(W*H) bằng ảnh tích phân cho chế độ Đen & Trắng Sắc Nét.
+   */
+  function applySauvolaBwInPlace(d, sw, sh, contrast = 0, brightness = 0) {
+    const n = sw * sh;
+    const gray = new Float32Array(n);
+    for (let p = 0; p < n; p++) {
+      const i = p * 4;
+      gray[p] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    }
+    const w1 = sw + 1;
+    const intSum = new Float64Array(w1 * (sh + 1));
+    const intSq = new Float64Array(w1 * (sh + 1));
+    for (let y = 1; y <= sh; y++) {
+      let rowS = 0, rowSq = 0;
+      const yOff = y * w1;
+      const prevOff = (y - 1) * w1;
+      const gOff = (y - 1) * sw;
+      for (let x = 1; x <= sw; x++) {
+        const v = gray[gOff + x - 1];
+        rowS += v;
+        rowSq += v * v;
+        intSum[yOff + x] = intSum[prevOff + x] + rowS;
+        intSq[yOff + x] = intSq[prevOff + x] + rowSq;
+      }
+    }
+    const winR = Math.max(10, Math.min(24, Math.round(Math.min(sw, sh) * 0.016)));
+    const kSauvola = Math.max(0.08, Math.min(0.42, 0.20 - contrast * 0.002 + brightness * 0.0015));
+    for (let y = 0; y < sh; y++) {
+      const y0 = Math.max(0, y - winR);
+      const y1 = Math.min(sh - 1, y + winR);
+      for (let x = 0; x < sw; x++) {
+        const x0 = Math.max(0, x - winR);
+        const x1 = Math.min(sw - 1, x + winR);
+        const area = (x1 - x0 + 1) * (y1 - y0 + 1);
+        const a = y0 * w1 + x0;
+        const b = y0 * w1 + (x1 + 1);
+        const c = (y1 + 1) * w1 + x0;
+        const e = (y1 + 1) * w1 + (x1 + 1);
+        const s1 = intSum[e] - intSum[b] - intSum[c] + intSum[a];
+        const s2 = intSq[e] - intSq[b] - intSq[c] + intSq[a];
+        const mean = s1 / area;
+        const variance = Math.max(0, s2 / area - mean * mean);
+        const std = Math.sqrt(variance);
+        const thresh = mean * (1 + kSauvola * (std / 128 - 1));
+        const gVal = gray[y * sw + x];
+        let outV;
+        if (gVal >= thresh + 4) {
+          outV = 255;
+        } else if (gVal >= thresh - 18) {
+          outV = clamp255(((gVal - (thresh - 18)) / 22) * 238 + 12);
+        } else {
+          outV = clamp255(Math.max(6, (gVal / Math.max(1, thresh - 18)) * 42));
+        }
+        const i = (y * sw + x) * 4;
+        d[i] = d[i + 1] = d[i + 2] = outV;
       }
     }
   }
@@ -899,6 +1064,20 @@
     const hdEnabled = opts.hd !== false;
     const stampColor = opts.stampColor || 'red'; // 'red' | 'blue' | 'both'
     const stampStrength = Number(opts.stampStrength ?? 65) / 100; // 0..1
+
+    // Ưu tiên tăng tốc OpenCV.js WASM (CLAHE trong không gian CIELAB + Morphology Divide + USM) nếu đã sẵn sàng
+    if (
+      opts.useOpenCv !== false &&
+      (filterId === 'magic_color' || filterId === 'magic_pro' || filterId === 'no_shadow' || filterId === 'whiteboard') &&
+      global.NoirOpenSourceOcrScanBridge?.enhanceDocumentWithOpenCv &&
+      global.cv &&
+      typeof global.cv.Mat === 'function'
+    ) {
+      try {
+        const cvOut = global.NoirOpenSourceOcrScanBridge.enhanceDocumentWithOpenCv(srcCanvas, filterId, opts);
+        if (cvOut && cvOut.width > 0 && cvOut.height > 0) return cvOut;
+      } catch (_eCvEnh) {}
+    }
 
     const out = document.createElement('canvas');
     out.width = sw;
@@ -917,84 +1096,139 @@
     const brightAdd = brightness * 2.2;
 
     if (filterId === 'magic_color' || filterId === 'magic_pro' || filterId === 'no_shadow' || filterId === 'whiteboard' || filterId === 'bw_sharp') {
-      const bg = estimatePaperWhiteEnvelope(srcCanvas, filterId === 'whiteboard' ? 14 : 18, filterId === 'whiteboard' ? 18 : 24);
+      const bg = estimatePaperWhiteEnvelope(srcCanvas, filterId === 'whiteboard' ? 16 : 20, filterId === 'whiteboard' ? 20 : 28);
       const isWb = filterId === 'whiteboard';
       const isBw = filterId === 'bw_sharp';
       const isPro = filterId === 'magic_pro';
       const isNoShadow = filterId === 'no_shadow';
 
-      for (let i = 0; i < len; i += 4) {
+      // Bước 1: Chia chuẩn hóa nền sáng cục bộ + thu thập biểu đồ phân vị mực (P2) & nền giấy (P90)
+      const normBuf = new Float32Array((len / 4) * 3);
+      const hist = new Uint32Array(256);
+      let sampled = 0;
+
+      for (let i = 0, p = 0; i < len; i += 4, p += 3) {
         const bgR = Math.max(45, bg[i]);
         const bgG = Math.max(45, bg[i + 1]);
         const bgB = Math.max(45, bg[i + 2]);
-        // Chia chuẩn hóa theo lớp giấy trắng cục bộ -> khử bóng, tẩy ố vàng, giữ nét mực nguyên vẹn!
-        let r = (d[i] / bgR) * 255;
-        let g = (d[i + 1] / bgG) * 255;
-        let b = (d[i + 2] / bgB) * 255;
-        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        const r = Math.min(265, (d[i] / bgR) * 255);
+        const g = Math.min(265, (d[i + 1] / bgG) * 255);
+        const b = Math.min(265, (d[i + 2] / bgB) * 255);
+        normBuf[p] = r;
+        normBuf[p + 1] = g;
+        normBuf[p + 2] = b;
+        if ((i & 12) === 0) {
+          const lum = clamp255(0.299 * r + 0.587 * g + 0.114 * b);
+          hist[lum] += 1;
+          sampled += 1;
+        }
+      }
 
-        if (isBw) {
-          const thresh = 206 - contrast * 0.9 + brightness * 0.7;
-          let sharpV;
-          if (lum >= thresh) {
-            sharpV = 255;
-          } else if (lum >= thresh - 26) {
-            // Chuyển biên chữ mượt khử răng cưa (anti-aliased text edge)
-            sharpV = clamp255(((lum - (thresh - 26)) / 26) * 235 + 15);
-          } else {
-            sharpV = clamp255(Math.max(8, (lum / Math.max(1, thresh - 26)) * 55));
-          }
-          d[i] = d[i + 1] = d[i + 2] = sharpV;
-        } else if (isNoShadow) {
-          // Không có bóng: phẳng hóa ánh sáng sạch sẽ, giữ màu tự nhiên không gắt
-          if (lum > 238 && Math.max(r, g, b) - Math.min(r, g, b) < 22) {
+      if (isBw) {
+        for (let i = 0, p = 0; i < len; i += 4, p += 3) {
+          d[i] = clamp255(normBuf[p]);
+          d[i + 1] = clamp255(normBuf[p + 1]);
+          d[i + 2] = clamp255(normBuf[p + 2]);
+        }
+        applySauvolaBwInPlace(d, sw, sh, contrast, brightness);
+        if (hdEnabled) {
+          applyHdSharpenInPlace(d, sw, sh, 0.36);
+        }
+      } else if (isNoShadow) {
+        for (let i = 0, p = 0; i < len; i += 4, p += 3) {
+          let r = normBuf[p];
+          let g = normBuf[p + 1];
+          let b = normBuf[p + 2];
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (lum > 240 && Math.max(r, g, b) - Math.min(r, g, b) < 18) {
             r = g = b = 255;
-          }
-          d[i] = clamp255(contrastFactor * (r - 128) + 128 + brightAdd);
-          d[i + 1] = clamp255(contrastFactor * (g - 128) + 128 + brightAdd);
-          d[i + 2] = clamp255(contrastFactor * (b - 128) + 128 + brightAdd);
-        } else {
-          // Magic Color / Magic Pro / Whiteboard CHUẨN MÁY SCAN CAMSCANNER:
-          // Kéo nền giấy sáng trắng tinh (#FFFFFF) + Kéo sâu đường cong mực (Power Curve) để chữ đậm đen rõ nét căng!
-          const relR = r / 255;
-          const relG = g / 255;
-          const relB = b / 255;
-          const relLum = lum / 255;
-          const chroma = Math.max(r, g, b) - Math.min(r, g, b);
-          const whiteSnap = isPro ? 0.81 : (isWb ? 0.80 : 0.86);
-          const chromaLimit = isPro ? 38 : 30;
-
-          if (relLum >= whiteSnap && chroma < chromaLimit) {
-            r = g = b = 255;
-          } else {
-            const gamma = isPro ? 1.88 : (isWb ? 1.72 : 1.44);
-            const normDenom = Math.max(0.55, whiteSnap + 0.04);
-            const nr = Math.min(1, Math.max(0, relR / normDenom));
-            const ng = Math.min(1, Math.max(0, relG / normDenom));
-            const nb = Math.min(1, Math.max(0, relB / normDenom));
-            r = Math.pow(nr, gamma) * 255;
-            g = Math.pow(ng, gamma) * 255;
-            b = Math.pow(nb, gamma) * 255;
-
-            const avg = (r + g + b) / 3;
-            const sat = isWb ? 1.38 : (isPro ? 1.32 : 1.24);
-            r = avg + (r - avg) * sat;
-            g = avg + (g - avg) * sat;
-            b = avg + (b - avg) * sat;
-
-            if (avg < 165 && isPro) {
-              r *= 0.80;
-              g *= 0.80;
-              b *= 0.80;
-            }
           }
           d[i] = clamp255(contrastFactor * (r - 128) + 128 + brightAdd);
           d[i + 1] = clamp255(contrastFactor * (g - 128) + 128 + brightAdd);
           d[i + 2] = clamp255(contrastFactor * (b - 128) + 128 + brightAdd);
         }
-      }
-      if (hdEnabled) {
-        applyHdSharpenInPlace(d, sw, sh, isPro ? 0.72 : (isBw ? 0.38 : (isNoShadow ? 0.30 : 0.54)));
+        if (hdEnabled) applyHdSharpenInPlace(d, sw, sh, 0.35);
+      } else {
+        // CAMSCANNER MAGIC COLOR v2 / MAGIC PRO v2 / WHITEBOARD:
+        // Tìm điểm tối mực tự thích ứng P1.5 và nền giấy P90 -> kéo đậm chữ viết tay mảnh mà giữ trọn kẻ ô ly & mực màu!
+        let acc = 0;
+        let p2 = 75;
+        let p90 = 244;
+        const targetLow = Math.max(1, Math.floor(sampled * 0.015));
+        const targetHigh = Math.max(1, Math.floor(sampled * 0.90));
+        let foundLow = false;
+        let foundHigh = false;
+        for (let h = 0; h < 256; h++) {
+          acc += hist[h];
+          if (!foundLow && acc >= targetLow) { p2 = h; foundLow = true; }
+          if (!foundHigh && acc >= targetHigh) { p90 = h; foundHigh = true; break; }
+        }
+
+        // Điểm sàn đen thích ứng (kéo mực bút bi nhạt ở ~130-160 về đậm sâu ~20-45!)
+        const blackFloor = isPro
+          ? Math.max(30, Math.min(155, p2 - 4))
+          : (isWb ? Math.max(25, Math.min(145, p2 - 6)) : Math.max(20, Math.min(138, p2 - 10)));
+        // Điểm trần giấy trắng êm (không cắt gắt ở 0.81 để bảo toàn kẻ ô ly & biên nét mảnh!)
+        const whiteCeil = isPro
+          ? Math.max(226, Math.min(242, p90 - 4))
+          : (isWb ? Math.max(228, Math.min(244, p90 - 3)) : Math.max(236, Math.min(250, p90)));
+        const span = Math.max(48, whiteCeil - blackFloor);
+        const inkGamma = isPro ? 1.88 : (isWb ? 1.65 : 1.56);
+        const satBoost = isWb ? 1.50 : (isPro ? 1.38 : 1.42);
+        const whiteSoftThreshold = isPro ? 236 : (isWb ? 238 : 244);
+
+        for (let i = 0, p = 0; i < len; i += 4, p += 3) {
+          const r0 = normBuf[p];
+          const g0 = normBuf[p + 1];
+          const b0 = normBuf[p + 2];
+          const lum = 0.299 * r0 + 0.587 * g0 + 0.114 * b0;
+          const chroma = Math.max(r0, g0, b0) - Math.min(r0, g0, b0);
+
+          let r, g, b;
+          if (lum >= whiteSoftThreshold && chroma < 16) {
+            // Chuyển êm sang trắng giấy tinh khiết, không tạo viền răng cưa
+            const blend = Math.min(1, (lum - whiteSoftThreshold) / Math.max(4, 255 - whiteSoftThreshold));
+            r = r0 + (255 - r0) * (0.65 + 0.35 * blend);
+            g = g0 + (255 - g0) * (0.65 + 0.35 * blend);
+            b = b0 + (255 - b0) * (0.65 + 0.35 * blend);
+          } else {
+            // Kéo tương phản theo đường cong độ sáng trên trục L để giữ chuẩn sắc màu mực (đỏ/xanh/đen)
+            const tLum = Math.max(0, Math.min(1, (lum - blackFloor) / span));
+            // Đường cong chữ S giữ trung tính kẻ ô ly mảnh nhưng kéo đậm nét bút bi rõ rệt
+            const targetLum = Math.pow(tLum, inkGamma) * 255;
+            const scale = lum > 1 ? targetLum / lum : 0;
+
+            r = r0 * scale;
+            g = g0 * scale;
+            b = b0 * scale;
+
+            // Tăng độ rực sắc màu mực (mực bi xanh, lề đỏ, dấu đỏ, chữ đánh dấu)
+            const avg = (r + g + b) / 3;
+            r = avg + (r - avg) * satBoost;
+            g = avg + (g - avg) * satBoost;
+            b = avg + (b - avg) * satBoost;
+
+            // Đẩy đậm thêm lõi mực (deep ink punch chuẩn CamScanner)
+            if (avg < 185) {
+              const darkBoost = isPro ? 0.80 : 0.86;
+              const mix = Math.min(1, (185 - avg) / 110);
+              const mult = 1 - (1 - darkBoost) * mix;
+              r *= mult;
+              g *= mult;
+              b *= mult;
+            }
+          }
+
+          d[i] = clamp255(contrastFactor * (r - 128) + 128 + brightAdd);
+          d[i + 1] = clamp255(contrastFactor * (g - 128) + 128 + brightAdd);
+          d[i + 2] = clamp255(contrastFactor * (b - 128) + 128 + brightAdd);
+        }
+
+        if (hdEnabled) {
+          // Làm đầy nhẹ nét bút mảnh rồi tăng nét đa tỷ lệ (1px + 3px)
+          applyInkBoldeningInPlace(d, sw, sh, isPro ? 0.28 : (isWb ? 0.20 : 0.16));
+          applyHdSharpenInPlace(d, sw, sh, isPro ? 0.82 : (isWb ? 0.65 : 0.72));
+        }
       }
     } else if (filterId === 'remove_handwriting') {
       // KHÔNG CÓ CHỮ VIẾT TAY: Chuẩn hóa nền giấy trắng + tách bỏ nét bút bi xanh/đỏ/tím và bút chì nhạt, giữ chữ in đen!
@@ -1115,9 +1349,13 @@
   }
 
   // --------------------------------------------------------------------------
-  // 5. XÓA THÔNG MINH (SMART ERASE — LOCAL PAPER INPAINTING)
+  // 5. XÓA THÔNG MINH (SMART ERASE — OPENCV INPAINT TELEA + LOCAL PAPER FALLBACK)
   // --------------------------------------------------------------------------
   function applySmartEraseMask(srcCanvas, maskCanvas) {
+    if (global.NoirOpenSourceOcrScanBridge?.inpaintSmartEraseWithOpenCv && global.cv && typeof global.cv.inpaint === 'function') {
+      const cvRes = global.NoirOpenSourceOcrScanBridge.inpaintSmartEraseWithOpenCv(srcCanvas, maskCanvas);
+      if (cvRes && cvRes.width > 0) return cvRes;
+    }
     const sw = srcCanvas.width;
     const sh = srcCanvas.height;
     const out = document.createElement('canvas');
@@ -1497,9 +1735,13 @@
   }
 
   // --------------------------------------------------------------------------
-  // 8. COUNTCAM — ĐẾM VẬT THỂ TỰ ĐỘNG TỪ ẢNH CHỤP (CONNECTED-COMPONENT BLOBS)
+  // 8. COUNTCAM — ĐẾM VẬT THỂ TỰ ĐỘNG TỪ ẢNH CHỤP (OPENCV CONNECTED COMPONENTS + JS BFS)
   // --------------------------------------------------------------------------
   function detectCountableObjects(srcCanvas, opts = {}) {
+    if (global.NoirOpenSourceOcrScanBridge?.detectCountableObjectsWithOpenCv && global.cv && typeof global.cv.connectedComponentsWithStats === 'function') {
+      const cvHits = global.NoirOpenSourceOcrScanBridge.detectCountableObjectsWithOpenCv(srcCanvas, opts);
+      if (Array.isArray(cvHits) && cvHits.length > 0) return cvHits;
+    }
     const sw = srcCanvas.width || 1;
     const sh = srcCanvas.height || 1;
     const sensitivity = Math.max(5, Math.min(95, Number(opts.sensitivity ?? 55)));

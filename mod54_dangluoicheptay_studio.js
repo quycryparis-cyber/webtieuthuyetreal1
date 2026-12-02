@@ -489,17 +489,17 @@
       const allClusterIds = ['content', 'font', 'ink_jitter', 'paper', 'lighting_scan', 'export'];
       const allExpanded = allClusterIds.every((id) => this.openClusters.has(id));
 
-      // CỤM 1: Nội dung, Bảng biểu & Nhập tệp (Dải nút trượt ngang mượt trên Mobile)
+      // NHÓM 1: Nội dung, Bảng biểu & Nhập tệp (Tự xuống dòng gọn đẹp không bao giờ bị cắt chữ)
       const c1Html = `
         <div class="space-y-2.5">
-          <div class="noir-m-scroll-x flex items-center gap-1.5 overflow-x-auto flex-nowrap pb-1">
-            <button type="button" id="btn-m54-ins-table" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-emerald-950/70 hover:bg-emerald-700 border border-emerald-500/45 text-emerald-200 font-bold cursor-pointer">+ Bảng vẽ tay</button>
-            <button type="button" id="btn-m54-ins-head" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">+ Tiêu đề</button>
-            <button type="button" id="btn-m54-ins-hl" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-amber-950/70 hover:bg-amber-700 border border-amber-400/45 text-amber-200 font-bold cursor-pointer">+ Dạ quang ==...==</button>
-            <button type="button" id="btn-m54-ins-strike" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-rose-950/60 hover:bg-rose-700 border border-rose-500/40 text-rose-200 font-bold cursor-pointer">+ Gạch sửa ~~...~~</button>
-            <button type="button" id="btn-m54-pull-tab1" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-sky-950/70 hover:bg-sky-700 border border-sky-400/45 text-sky-200 font-bold cursor-pointer">📖 Lấy chương Tab 1</button>
-            <label data-at-id="mod54-import-doc-btn" class="shrink-0 whitespace-nowrap inline-flex items-center px-3 py-1.5 min-h-[34px] rounded-xl bg-indigo-950/70 hover:bg-indigo-700 border border-indigo-400/45 text-indigo-200 font-bold cursor-pointer">
-              📂 Nhập .TXT/.MD/.DOCX/.PDF
+          <div class="flex flex-wrap items-center gap-1.5 pb-1">
+            <button type="button" id="btn-m54-ins-table" class="whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-xl bg-emerald-950/70 hover:bg-emerald-700 border border-emerald-500/45 text-emerald-200 font-bold cursor-pointer">+ Bảng vẽ tay</button>
+            <button type="button" id="btn-m54-ins-head" class="whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">+ Tiêu đề</button>
+            <button type="button" id="btn-m54-ins-hl" class="whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-xl bg-amber-950/70 hover:bg-amber-700 border border-amber-400/45 text-amber-200 font-bold cursor-pointer">+ Dạ quang ==...==</button>
+            <button type="button" id="btn-m54-ins-strike" class="whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-xl bg-rose-950/60 hover:bg-rose-700 border border-rose-500/40 text-rose-200 font-bold cursor-pointer">+ Gạch sửa ~~...~~</button>
+            <button type="button" id="btn-m54-pull-tab1" class="whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-xl bg-sky-950/70 hover:bg-sky-700 border border-sky-400/45 text-sky-200 font-bold cursor-pointer">📖 Lấy chương đang viết</button>
+            <label data-at-id="mod54-import-doc-btn" class="whitespace-nowrap inline-flex items-center px-2.5 py-1.5 min-h-[34px] rounded-xl bg-indigo-950/70 hover:bg-indigo-700 border border-indigo-400/45 text-indigo-200 font-bold cursor-pointer">
+              📂 Nhập Word / PDF / TXT
               <input id="inp-m54-import-doc" type="file" accept=".txt,.md,.docx,.pdf,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" />
             </label>
           </div>
@@ -716,16 +716,16 @@
             <!-- CỘT TRÁI: 6 CỤM ĐIỀU KHIỂN THU GỌN/MỞ RỘNG CUỘN DỌC TỰ DO -->
             <div class="${isMobileMode ? (showEditorCol ? 'block' : 'hidden') : 'lg:col-span-6'} space-y-2.5">
               <div class="flex items-center justify-between gap-2 pb-1">
-                <span class="text-xs font-bold text-amber-200">🧩 6 Cụm Điều Chỉnh (chạm để mở / thu gọn)</span>
+                <span class="text-xs font-bold text-amber-200">🧩 6 Nhóm Tùy Chỉnh (chạm để mở / thu gọn)</span>
                 <button type="button" id="btn-m54-toggle-all" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-zinc-900 border border-zinc-700 hover:bg-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">
-                  ${allExpanded ? '▲ Thu gọn 6 cụm' : '▼ Mở 6 cụm'}
+                  ${allExpanded ? '▲ Thu gọn tất cả' : '▼ Mở tất cả'}
                 </button>
               </div>
-              ${this.renderClusterCard('content', '📝 1. Nội dung, Bảng biểu & Nhập tệp', 'Gõ trực tiếp, chèn bảng vẽ tay, tô dạ quang, lấy chương Tab 1 hoặc nhập .TXT/.MD/.DOCX/.PDF', 'border-amber-500/40 bg-amber-950/10', c1Html)}
-              ${this.renderClusterCard('font', '🖋️ 2. Font Chữ Viết Tay & Nạp Font Của Riêng Bạn', '7 font tiếng Việt sẵn có + Nạp .TTF/.OTF riêng, chỉnh cỡ chữ, ngòi bút & khớp dòng kẻ', 'border-emerald-500/40 bg-emerald-950/10', c2Html)}
-              ${this.renderClusterCard('ink_jitter', '🎨 3. Màu Mực, Dạ Quang & Độ Tự Nhiên Tay Người', 'Bút bi xanh/tím/đen/chì, màu tiêu đề riêng & động cơ Human Jitter chống cứng máy', 'border-sky-500/40 bg-sky-950/10', c3Html)}
-              ${this.renderClusterCard('paper', '📄 4. Kiểu Trang Giấy, Ô Ly & Độ Ngả Vàng', 'Vở kẻ ngang, ô ly 4/5 ô, giấy thi phách, Dot-Grid, độ ngả vàng & khoảng cách dòng', 'border-violet-500/40 bg-violet-950/10', c4Html)}
-              ${this.renderClusterCard('lighting_scan', '📸 5. Ánh Sáng, Bóng Gáy & Giả Lập File Scan Thật', 'Đèn bàn chiếu chéo, bóng gáy vở, độ nghiêng chụp, nhiễu hạt & bộ lọc CamScanner', 'border-teal-500/40 bg-teal-950/10', c5Html)}
+              ${this.renderClusterCard('content', '📝 1. Nội dung, Bảng biểu & Nhập tệp', 'Gõ trực tiếp, chèn bảng vẽ tay, tô dạ quang, lấy chương đang viết hoặc nhập Word / PDF / TXT', 'border-amber-500/40 bg-amber-950/10', c1Html)}
+              ${this.renderClusterCard('font', '🖋️ 2. Font Chữ Viết Tay & Nạp Font Của Riêng Bạn', '7 font tiếng Việt sẵn có + Nạp font riêng, chỉnh cỡ chữ, ngòi bút & khớp dòng kẻ', 'border-emerald-500/40 bg-emerald-950/10', c2Html)}
+              ${this.renderClusterCard('ink_jitter', '🎨 3. Màu Mực, Dạ Quang & Độ Tự Nhiên Tay Người', 'Bút bi xanh/tím/đen/chì, màu tiêu đề riêng & tạo độ tự nhiên như tay người viết', 'border-sky-500/40 bg-sky-950/10', c3Html)}
+              ${this.renderClusterCard('paper', '📄 4. Kiểu Trang Giấy, Ô Ly & Độ Ngả Vàng', 'Vở kẻ ngang, ô ly 4/5 ô, giấy thi phách, giấy chấm bi, độ ngả vàng & khoảng cách dòng', 'border-violet-500/40 bg-violet-950/10', c4Html)}
+              ${this.renderClusterCard('lighting_scan', '📸 5. Ánh Sáng, Bóng Gáy & Giả Lập Bản Scan Thật', 'Đèn bàn chiếu chéo, bóng gáy vở, độ nghiêng chụp, nhiễu hạt & bộ lọc màu scan thật', 'border-teal-500/40 bg-teal-950/10', c5Html)}
               ${this.renderClusterCard('export', '🚀 6. Xuất Tệp & Kết Nối ĐăngScammer', 'Xuất PDF nhiều trang, ảnh lẻ/ZIP, ảnh dài liền mạch, lưu Kho ĐăngScammer & In A4', 'border-rose-500/40 bg-rose-950/10', c6Html)}
             </div>
 

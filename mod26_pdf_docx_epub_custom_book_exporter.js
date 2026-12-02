@@ -1287,7 +1287,7 @@
       let totalCharactersCount = 0;
 
       list.forEach((chap) => {
-        const text = String(chap.content || '');
+        const text = String(chap.content || chap.approvedContent || chap.draftContent || '');
         totalWords += utils.countVietnameseWords(text);
         totalParagraphs += utils.countParagraphs(text);
         totalCharactersCount += text.length;
@@ -1298,6 +1298,17 @@
           }
         });
       });
+
+      // Đồng bộ fallback từ ô soạn thảo đang mở nếu chương mẫu Chế độ Khách chưa nạp content vào object
+      if (totalWords === 0 && typeof document !== 'undefined') {
+        const liveEd = document.getElementById('editor-textarea') || document.getElementById('story-editor-textarea');
+        const liveTxt = String(liveEd?.value || '').trim();
+        if (liveTxt) {
+          totalWords = utils.countVietnameseWords(liveTxt);
+          totalParagraphs = Math.max(1, utils.countParagraphs(liveTxt));
+          totalCharactersCount = liveTxt.length;
+        }
+      }
 
       const fontSizePt = parseInt(this.prefs.fontSize, 10) || 13;
       const lineHeightNum = parseFloat(this.prefs.lineHeight) || 1.75;

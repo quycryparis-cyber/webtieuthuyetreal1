@@ -45,38 +45,38 @@
     {
       key: 'ambient_particles',
       icon: '✨',
-      name: 'Hạt ánh sáng, Mưa rơi & Lấp lánh nền 60FPS (Mod 22 & 32)',
-      desc: 'Tắt nếu muốn tiết kiệm GPU/PIN tối đa khi viết truyện dài trên máy yếu hoặc điện thoại.',
+      name: 'Hạt ánh sáng, Mưa rơi & Lấp lánh nền',
+      desc: 'Tắt nếu muốn tiết kiệm pin tối đa khi viết truyện dài trên máy yếu hoặc điện thoại.',
     },
     {
       key: 'weather_sky_3d',
       icon: '🌤️',
-      name: 'Bầu trời Thời tiết 3D 60FPS theo giờ thực (Mod 43)',
-      desc: 'Tắt hiệu ứng mây, mưa, sao trời phủ nền để giảm tải vẽ lại khung hình.',
+      name: 'Bầu trời Thời tiết theo giờ thực',
+      desc: 'Tắt hiệu ứng mây, mưa, sao trời phủ nền để máy chạy nhẹ hơn.',
     },
     {
       key: 'yt_motion_bg',
       icon: '🎬',
-      name: 'Nền Video YouTube Chuyển Động 16:9 (Mod 40)',
+      name: 'Nền Video YouTube Chuyển Động 16:9',
       desc: 'Tắt lớp video YouTube chạy phủ phía sau chữ (không ảnh hưởng khung phát nhạc YouTube chính).',
     },
     {
       key: 'mascot_bi8',
       icon: '🎱',
-      name: 'Linh vật Viên Bi Số 8 nổi góc màn hình (Mod 27)',
+      name: 'Linh vật Viên Bi Số 8 nổi góc màn hình',
       desc: 'Ẩn bong bóng Viên Bi Số 8 khi không dùng để giao diện thoáng sạch hơn.',
     },
     {
       key: 'traffic_analytics',
       icon: '📊',
-      name: 'Bộ đếm lượt truy cập & nhịp tim thống kê (Mod 44)',
-      desc: 'Ngừng gửi nhịp tim thống kê định kỳ để tiết kiệm kết nối mạng và CPU nền.',
+      name: 'Bộ đếm lượt truy cập & thống kê',
+      desc: 'Ngừng gửi nhịp đếm định kỳ để tiết kiệm kết nối mạng và pin nền.',
     },
     {
       key: 'keyboard_asmr',
       icon: '⌨️',
-      name: 'Âm thanh gõ phím cơ ASMR khi soạn thảo (Mod 21)',
-      desc: 'Tắt bộ tổng hợp âm gõ phím để giảm thao tác WebAudio trên từng phím bấm.',
+      name: 'Âm thanh gõ phím cơ thư giãn khi viết',
+      desc: 'Tắt âm gõ phím khi soạn thảo nếu bạn thích không gian yên tĩnh tuyệt đối.',
     },
   ]);
 
@@ -473,7 +473,7 @@
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
               <span class="px-2.5 py-0.5 rounded-full bg-cyan-400 text-zinc-950 font-black text-[10px] tracking-wide">⚡ HIỆU NĂNG · DUNG LƯỢNG · MẠNG</span>
-              <h3 class="text-sm sm:text-base font-black text-cyan-200 uppercase">Quản lý hiệu năng, dung lượng app và test tốc độ mạng (Mod 47)</h3>
+              <h3 class="text-sm sm:text-base font-black text-cyan-200 uppercase">Quản lý hiệu năng, dung lượng app và kiểm tra tốc độ mạng</h3>
             </div>
             <p class="text-[11px] text-zinc-300 mt-1">Theo dõi RAM &amp; Tự ngủ thông minh, kiểm tra tốc độ mạng thực tế (Ping/Download) và quản lý dung lượng tệp hệ thống / dữ liệu người dùng.</p>
           </div>
@@ -1938,7 +1938,7 @@
           </div>
           <div class="noir-m-scroll-x w-full max-w-full min-w-0 flex items-center gap-1.5 overflow-x-auto flex-nowrap">
             <button type="button" id="btn-mod47-autosave-now" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[32px] rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer">💾 Lưu trạng thái ngay</button>
-            ${!(autoSaveSt.hasFflate && autoSaveSt.hasDexie) ? '<button type="button" id="btn-mod47-autosave-oss-upgrade" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[32px] rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold cursor-pointer">🧩 Nâng cấp fflate + Dexie (OSS)</button>' : ''}
+            ${!(autoSaveSt.hasFflate && autoSaveSt.hasDexie) ? '<button type="button" id="btn-mod47-autosave-oss-upgrade" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[32px] rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold cursor-pointer">⚡ Tăng tốc lưu tự động</button>' : ''}
             <button type="button" id="btn-mod47-autosave-reset-ui" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[32px] rounded-lg bg-zinc-800 hover:bg-rose-700 border border-zinc-700 text-zinc-200 text-[11px] font-bold cursor-pointer">🔄 Khôi phục mặc định UI</button>
           </div>
         </div>
