@@ -10361,109 +10361,9 @@
                 >✕ Thu Nhỏ Màn Hình</button>
               </div>
 
-              <!-- 2 Nút Sáng Rõ Nổi Bật (chỉ hiện trên Mobile) đặt GỌN DƯỚI KHUNG VIDEO -->
-              <div
-                id="mod39-auto-probe-disabled-bar"
-                class="flex lg:hidden flex-col gap-2 p-2.5 rounded-xl bg-zinc-900/90 border border-amber-400/55 text-[11.5px] text-zinc-200 shadow-lg"
-              >
-                <button
-                  type="button"
-                  id="btn-mod39-reenable-auto-probe"
-                  style="width:100%;padding:10px 14px;border-radius:12px;background:linear-gradient(135deg,#f59e0b,#f97316,#e11d48);color:#ffffff;border:2px solid #fde047;font-weight: 700;font-size:12.5px;box-shadow:0 0 18px rgba(251,191,36,0.65);cursor:pointer;text-shadow:0 1px 2px rgba(0,0,0,0.45);"
-                >🎧 Luồng phát nền, video mini</button>
-                <button
-                  type="button"
-                  id="btn-mod39-mobile-mini-launch"
-                  disabled
-                  style="width:100%;padding:9px 14px;border-radius:12px;background:rgba(39,39,42,0.92);color:#a1a1aa;border:1px solid rgba(113,113,122,0.5);font-weight: 700;font-size:12px;cursor:not-allowed;"
-                >📺 Xem video mini và phát nền: Tắt</button>
-                <span id="mod39-mobile-bg-mode-hint" class="text-[11px] text-zinc-300 leading-snug">📺 Đang xem <strong>YouTube No-Cookie</strong> mặc định — Bấm nút sáng trên nếu muốn bật luồng phát nền &amp; video mini.</span>
-              </div>
-              <div
-                id="mod39-probing-top-pill"
-                class="hidden p-2.5 rounded-xl bg-zinc-950/90 border border-emerald-400/45 text-[11.5px] text-zinc-100 shadow space-y-2"
-              >
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="inline-block w-3.5 h-3.5 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin shrink-0"></span>
-                  <span id="mod39-probing-pill-text" class="font-bold text-emerald-200 leading-snug">Đang tìm luồng phát có thể phát trong nền, tìm xong tự động chuyển</span>
-                </div>
-                <div>
-                  <button
-                    type="button"
-                    id="btn-mod39-stop-probing-pill"
-                    class="w-full sm:w-auto px-3 py-1.5 rounded-lg bg-amber-500/90 hover:bg-amber-400 text-zinc-950 font-extrabold text-[11px] transition cursor-pointer"
-                    title="Hủy dò luồng nền và tiếp tục xem YouTube No-Cookie không quảng cáo"
-                  >⏹️ Hủy dò (Giữ YouTube No-Cookie)</button>
-                </div>
-              </div>
-
-              <!-- Cảnh báo dự phòng trung thực nếu gặp Error 101/150/153 hoặc file:// -->
-              <div id="mod39-embed-fallback-banner" class="hidden p-3 rounded-xl border border-amber-500/50 bg-amber-950/35 text-xs space-y-2">
-                <div class="font-bold text-amber-300 flex items-center gap-1.5">
-                  <span>⚠️</span>
-                  <span id="mod39-embed-error-title">Lưu ý phát nhúng video</span>
-                </div>
-                <p id="mod39-embed-error-detail" class="text-[11px] text-zinc-200 leading-relaxed"></p>
-                <div class="flex flex-wrap gap-2">
-                  <a
-                    id="link-mod39-fallback-watch"
-                    href="${MOD39_CONSTANTS.YOUTUBE_HOME_URL}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold transition"
-                  >▶ Mở Video Trực Tiếp Trên YouTube ↗</a>
-                  <button
-                    type="button"
-                    id="btn-mod39-retry-embed"
-                    class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-[11px] font-bold transition"
-                  >🔄 Tải Lại Khung Phát</button>
-                </div>
-                <details id="mod39-stream-config-drawer" class="pt-2 border-t border-amber-500/30 text-[11px] space-y-2">
-                  <summary class="cursor-pointer font-bold text-amber-300 select-none">⚙️ Server Luồng Riêng</summary>
-                  <div class="pt-1.5 space-y-2">
-                    <div class="font-bold text-amber-200">⚡ Cloudflare Worker Riêng (Chống YouTube chặn IP máy chủ công cộng LOGIN_REQUIRED)</div>
-                    <p class="text-zinc-300 leading-relaxed">Nếu các server công cộng tạm bị YouTube giới hạn, bạn có thể tạo Cloudflare Worker miễn phí, dán code có sẵn rồi nhập URL *.workers.dev vào ô dưới đây:</p>
-                    <div class="flex flex-wrap gap-1.5">
-                      <input type="url" id="input-mod39-custom-stream-host" value="${escapeHtml(NS.streamFetcher?.getCustomInstanceUrl?.() || '')}" placeholder="https://yt-proxy.tenban.workers.dev" class="flex-1 min-w-[180px] px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-xs text-white placeholder-zinc-500" />
-                      <button type="button" id="btn-mod39-save-stream-host" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">💾 Lưu</button>
-                      <button type="button" id="btn-mod39-copy-worker-code" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold">📋 Copy Code Worker</button>
-                      <button type="button" id="btn-mod39-reset-stream-host" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 font-bold">🔄 Mặc Định</button>
-                    </div>
-                  </div>
-                </details>
-              </div>
-
-              <!-- Tiêu đề & nút Lưu Yêu Thích / Mở tab gốc -->
-              <div class="p-3 rounded-xl bg-zinc-950/75 border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div id="mod39-active-video-title" class="text-xs sm:text-sm font-extrabold text-white leading-snug break-words">
-                    Video YouTube
-                  </div>
-                  <div id="mod39-active-video-meta" class="text-[11px] text-zinc-400 leading-snug break-words mt-0.5"></div>
-                </div>
-                <div class="w-full sm:w-auto flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
-                  <button
-                    type="button"
-                    id="btn-mod39-toggle-favorite"
-                    class="px-2.5 py-1.5 rounded-lg border border-amber-500/45 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-[11px] font-bold transition"
-                  >☆ Lưu Yêu Thích</button>
-                  <button
-                    type="button"
-                    id="btn-mod39-stop-clear-video"
-                    class="hidden px-2.5 py-1.5 rounded-lg border border-rose-500/45 bg-rose-500/15 hover:bg-rose-500/30 text-rose-200 text-[11px] font-bold transition"
-                  >⏹️ Tắt Video</button>
-                  <a
-                    id="link-mod39-open-original"
-                    href="${MOD39_CONSTANTS.YOUTUBE_HOME_URL}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="px-2.5 py-1.5 rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-[11px] font-bold transition"
-                  >↗ YouTube</a>
-                </div>
-              </div>
-
-              <!-- Thanh Tua Thời Gian & Bộ Đếm -->
-              <div class="p-3.5 rounded-xl bg-zinc-950/80 border border-zinc-800 space-y-3">
+              <!-- v185: BỘ ĐIỀU KHIỂN PHÁT + CỬA SỔ NỔI + PHÁT NHẠC NỀN NẰM NGAY SÁT DƯỚI KHUNG VIDEO (MỞ SẴN CẢ MOBILE & DESKTOP) -->
+              <div class="p-3 rounded-xl bg-zinc-950/90 border border-zinc-700/80 space-y-2.5 shadow-lg">
+                <!-- Hàng 1: Thanh Tua Thời Gian & Bộ Đếm -->
                 <div class="flex items-center gap-2.5">
                   <input
                     type="range"
@@ -10479,41 +10379,30 @@
                   </span>
                 </div>
 
-                <!-- Thanh Thu gọn / Mở rộng cụm điều khiển phát, tua ±10s, lặp & tải video -->
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-zinc-800/80">
-                  <span class="text-[11px] font-extrabold text-zinc-300">🎛️ Bộ Điều Khiển Phát, Tua ±10s, Lặp &amp; Tải Video</span>
-                  <button
-                    type="button"
-                    id="btn-mod39-toggle-controls-deck"
-                    class="px-2.5 py-1 rounded-lg border border-zinc-700 bg-zinc-800/90 hover:bg-zinc-700 text-[10.5px] font-bold text-zinc-200 transition shrink-0"
-                  >▼ Mở rộng</button>
-                </div>
-
-                <div id="mod39-controls-collapsible-body" class="hidden space-y-2.5">
-                <!-- Hàng nút điều khiển chính -->
+                <!-- Hàng 2: Nút Phát/Dừng, Tua ±10s, Lặp, Cửa Sổ Nổi & Toàn Màn Hình LUÔN HIỆN NGAY DƯỚI VIDEO -->
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       id="btn-mod39-seek-back10"
-                      class="px-2.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs font-extrabold shrink-0 whitespace-nowrap inline-flex items-center justify-center"
+                      class="px-2.5 py-2 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs font-bold shrink-0 whitespace-nowrap inline-flex items-center justify-center cursor-pointer"
                       title="Tua lùi 10 giây"
                     >⏪ -10s</button>
                     <button
                       type="button"
                       id="btn-mod39-play-pause"
-                      class="px-3.5 py-2 min-w-[126px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow shrink-0 whitespace-nowrap inline-flex items-center justify-center"
+                      class="px-3.5 py-2 min-h-[36px] min-w-[126px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow shrink-0 whitespace-nowrap inline-flex items-center justify-center cursor-pointer"
                     >▶ / ⏸ Phát - Dừng</button>
                     <button
                       type="button"
                       id="btn-mod39-seek-fwd10"
-                      class="px-2.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs font-extrabold shrink-0 whitespace-nowrap inline-flex items-center justify-center"
+                      class="px-2.5 py-2 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs font-bold shrink-0 whitespace-nowrap inline-flex items-center justify-center cursor-pointer"
                       title="Tua tới 10 giây"
                     >+10s ⏩</button>
                     <button
                       type="button"
                       id="btn-mod39-yt-repeat"
-                      class="px-2.5 py-2 rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold shrink-0 whitespace-nowrap inline-flex items-center justify-center"
+                      class="px-2.5 py-2 min-h-[36px] rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold shrink-0 whitespace-nowrap inline-flex items-center justify-center cursor-pointer"
                     >🔁 Lặp: Tắt</button>
                   </div>
 
@@ -10522,24 +10411,74 @@
                       type="button"
                       id="btn-mod39-system-pip"
                       data-at-id="mod39-btn-pip"
-                      class="px-2.5 py-2 rounded-xl border border-violet-500/55 bg-violet-500/20 hover:bg-violet-500/35 text-violet-100 text-xs font-extrabold shrink-0 whitespace-nowrap inline-flex items-center justify-center cursor-pointer"
+                      class="px-3 py-2 min-h-[36px] rounded-xl border-2 border-violet-400/80 bg-gradient-to-r from-violet-600/85 to-indigo-600/85 hover:from-violet-500 hover:to-indigo-500 text-white text-xs font-bold shrink-0 whitespace-nowrap inline-flex items-center justify-center cursor-pointer shadow"
                       title="Mở cửa sổ nổi xem video trên mọi cửa sổ"
                     >🖼️ Cửa sổ nổi</button>
                     <button
                       type="button"
                       id="btn-mod39-yt-fullscreen"
-                      class="px-3 py-2 rounded-xl border border-sky-500/45 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 text-xs font-extrabold shrink-0 whitespace-nowrap inline-flex items-center justify-center"
+                      class="px-3 py-2 min-h-[36px] rounded-xl border border-sky-500/45 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 text-xs font-bold shrink-0 whitespace-nowrap inline-flex items-center justify-center cursor-pointer"
                       title="Mở rộng toàn màn hình"
                     >⛶ Toàn Màn Hình</button>
                     <button
                       type="button"
                       id="btn-mod39-download-ytsave"
-                      class="px-3 py-2 rounded-xl border border-amber-400/60 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 text-xs font-extrabold shrink-0 whitespace-nowrap inline-flex items-center justify-center shadow-sm transition cursor-pointer"
+                      class="px-2.5 py-2 min-h-[36px] rounded-xl border border-amber-400/60 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 text-xs font-bold shrink-0 whitespace-nowrap inline-flex items-center justify-center shadow-sm transition cursor-pointer"
                       title="Sao chép liên kết video YouTube đang xem để tải về máy"
-                    >📥 Tải video YouTube</button>
+                    >📥 Tải video</button>
                   </div>
                 </div>
 
+                <!-- Hàng 3: 2 Nút Sáng Rõ Nổi Bật (Phát Nhạc Nền & Video Mini Nổi — hiện cho CẢ Mobile & Desktop ngay dưới video) -->
+                <div
+                  id="mod39-auto-probe-disabled-bar"
+                  class="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-zinc-800/90 text-[11.5px] text-zinc-200"
+                >
+                  <button
+                    type="button"
+                    id="btn-mod39-reenable-auto-probe"
+                    class="flex-1 min-h-[38px]"
+                    style="padding:9px 14px;border-radius:12px;background:linear-gradient(135deg,#f59e0b,#f97316,#e11d48);color:#ffffff;border:2px solid #fde047;font-weight: 700;font-size:12px;box-shadow:0 0 14px rgba(251,191,36,0.45);cursor:pointer;text-shadow:0 1px 2px rgba(0,0,0,0.45);"
+                  >🎧 Bật Phát Nhạc Nền &amp; Video Mini</button>
+                  <button
+                    type="button"
+                    id="btn-mod39-mobile-mini-launch"
+                    disabled
+                    class="flex-1 min-h-[38px]"
+                    style="padding:9px 14px;border-radius:12px;background:rgba(39,39,42,0.92);color:#a1a1aa;border:1px solid rgba(113,113,122,0.5);font-weight: 700;font-size:12px;cursor:not-allowed;"
+                  >📺 Cửa sổ nổi &amp; Phát nền: Tắt</button>
+                </div>
+                <div id="mod39-mobile-bg-mode-hint" class="text-[11px] text-zinc-400 leading-snug">📺 Đang xem <strong>YouTube No-Cookie</strong> mặc định — Bấm nút cam sáng trên để bật phát nhạc nền (tắt màn hình) &amp; cửa sổ nổi.</div>
+
+                <div
+                  id="mod39-probing-top-pill"
+                  class="hidden p-2.5 rounded-xl bg-zinc-900/90 border border-emerald-400/45 text-[11.5px] text-zinc-100 shadow space-y-2"
+                >
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="inline-block w-3.5 h-3.5 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin shrink-0"></span>
+                    <span id="mod39-probing-pill-text" class="font-bold text-emerald-200 leading-snug">Đang tìm luồng phát có thể phát trong nền, tìm xong tự động chuyển</span>
+                  </div>
+                  <div>
+                    <button
+                      type="button"
+                      id="btn-mod39-stop-probing-pill"
+                      class="w-full sm:w-auto px-3 py-1.5 rounded-lg bg-amber-500/90 hover:bg-amber-400 text-zinc-950 font-bold text-[11px] transition cursor-pointer"
+                      title="Hủy dò luồng nền và tiếp tục xem YouTube No-Cookie không quảng cáo"
+                    >⏹️ Hủy dò (Giữ YouTube No-Cookie)</button>
+                  </div>
+                </div>
+
+                <!-- Thanh Mở rộng Tùy chọn nâng cao (Tốc độ, Âm lượng, Lặp A-B) -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-zinc-800/80">
+                  <span class="text-[11px] font-bold text-zinc-300">🎛️ Tốc độ phát, Âm lượng &amp; Lặp đoạn A–B</span>
+                  <button
+                    type="button"
+                    id="btn-mod39-toggle-controls-deck"
+                    class="px-2.5 py-1 rounded-lg border border-zinc-700 bg-zinc-800/90 hover:bg-zinc-700 text-[10.5px] font-bold text-zinc-200 transition shrink-0 cursor-pointer"
+                  >▼ Mở rộng</button>
+                </div>
+
+                <div id="mod39-controls-collapsible-body" class="hidden space-y-2.5">
                 <div
                   id="mod39-live-loop-lock-notice"
                   role="status"
@@ -10588,6 +10527,71 @@
                     </div>
                   </div>
                 </div>
+                </div>
+              </div>
+
+              <!-- Cảnh báo dự phòng trung thực nếu gặp Error 101/150/153 hoặc file:// -->
+              <div id="mod39-embed-fallback-banner" class="hidden p-3 rounded-xl border border-amber-500/50 bg-amber-950/35 text-xs space-y-2">
+                <div class="font-bold text-amber-300 flex items-center gap-1.5">
+                  <span>⚠️</span>
+                  <span id="mod39-embed-error-title">Lưu ý phát nhúng video</span>
+                </div>
+                <p id="mod39-embed-error-detail" class="text-[11px] text-zinc-200 leading-relaxed"></p>
+                <div class="flex flex-wrap gap-2">
+                  <a
+                    id="link-mod39-fallback-watch"
+                    href="${MOD39_CONSTANTS.YOUTUBE_HOME_URL}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold transition"
+                  >▶ Mở Video Trực Tiếp Trên YouTube ↗</a>
+                  <button
+                    type="button"
+                    id="btn-mod39-retry-embed"
+                    class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-[11px] font-bold transition"
+                  >🔄 Tải Lại Khung Phát</button>
+                </div>
+                <details id="mod39-stream-config-drawer" class="pt-2 border-t border-amber-500/30 text-[11px] space-y-2">
+                  <summary class="cursor-pointer font-bold text-amber-300 select-none">⚙️ Server Luồng Riêng</summary>
+                  <div class="pt-1.5 space-y-2">
+                    <div class="font-bold text-amber-200">⚡ Cloudflare Worker Riêng (Chống YouTube chặn IP máy chủ công cộng LOGIN_REQUIRED)</div>
+                    <p class="text-zinc-300 leading-relaxed">Nếu các server công cộng tạm bị YouTube giới hạn, bạn có thể tạo Cloudflare Worker miễn phí, dán code có sẵn rồi nhập URL *.workers.dev vào ô dưới đây:</p>
+                    <div class="flex flex-wrap gap-1.5">
+                      <input type="url" id="input-mod39-custom-stream-host" value="${escapeHtml(NS.streamFetcher?.getCustomInstanceUrl?.() || '')}" placeholder="https://yt-proxy.tenban.workers.dev" class="flex-1 min-w-[180px] px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-xs text-white placeholder-zinc-500" />
+                      <button type="button" id="btn-mod39-save-stream-host" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">💾 Lưu</button>
+                      <button type="button" id="btn-mod39-copy-worker-code" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold">📋 Copy Code Worker</button>
+                      <button type="button" id="btn-mod39-reset-stream-host" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 font-bold">🔄 Mặc Định</button>
+                    </div>
+                  </div>
+                </details>
+              </div>
+
+              <!-- Tiêu đề & nút Lưu Yêu Thích / Mở tab gốc -->
+              <div class="p-3 rounded-xl bg-zinc-950/75 border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div id="mod39-active-video-title" class="text-xs sm:text-sm font-bold text-white leading-snug break-words">
+                    Video YouTube
+                  </div>
+                  <div id="mod39-active-video-meta" class="text-[11px] text-zinc-400 leading-snug break-words mt-0.5"></div>
+                </div>
+                <div class="w-full sm:w-auto flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
+                  <button
+                    type="button"
+                    id="btn-mod39-toggle-favorite"
+                    class="px-2.5 py-1.5 rounded-lg border border-amber-500/45 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-[11px] font-bold transition cursor-pointer"
+                  >☆ Lưu Yêu Thích</button>
+                  <button
+                    type="button"
+                    id="btn-mod39-stop-clear-video"
+                    class="hidden px-2.5 py-1.5 rounded-lg border border-rose-500/45 bg-rose-500/15 hover:bg-rose-500/30 text-rose-200 text-[11px] font-bold transition cursor-pointer"
+                  >⏹️ Tắt Video</button>
+                  <a
+                    id="link-mod39-open-original"
+                    href="${MOD39_CONSTANTS.YOUTUBE_HOME_URL}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-2.5 py-1.5 rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-[11px] font-bold transition"
+                  >↗ YouTube</a>
                 </div>
               </div>
 

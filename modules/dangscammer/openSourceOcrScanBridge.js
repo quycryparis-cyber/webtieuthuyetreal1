@@ -265,31 +265,39 @@
     };
 
     checkAbort();
-    onProgress(12, '✨ Đang tiền xử lý nền giấy trắng & tăng nét chữ HD...');
-    const cleanCv = await preprocessImageForOcrCanvas(imgDataUrl);
+    onProgress(12, '✨ Đang tiền xử lý nền giấy trắng, xóa dòng kẻ ô ly & tăng nét chữ HD...');
+    let cleanCv = await preprocessImageForOcrCanvas(imgDataUrl);
+    try {
+      const forge = global.NoirHandwritingFontForge || NS.handwritingFontForge;
+      if (forge?.removeNotebookGridAndLines && opts.removeGrid !== false) {
+        const gRes = forge.removeNotebookGridAndLines(cleanCv);
+        if (gRes?.cleanWhiteCanvas) cleanCv = gRes.cleanWhiteCanvas;
+      }
+    } catch (_eGrid) {}
     checkAbort();
 
-    onProgress(24, `📦 Đang chuẩn bị bộ đọc chữ (${lang})...`);
+    onProgress(24, `📦 Đang nạp mô hình độ chính xác cao Tesseract Best (${lang})...`);
     const Tesseract = await core.ensureTesseractLocal();
     checkAbort();
 
     const cleanUrl = cleanCv.toDataURL('image/png');
     const res = await Tesseract.recognize(cleanUrl, lang, {
+      langPath: 'https://tessdata.projectnaptha.com/4.0.0_best',
       logger: (m) => {
         if (signal?.aborted) return;
         if (m?.status === 'recognizing text' && typeof m.progress === 'number') {
-          onProgress(35 + Math.round(m.progress * 62), `🔤 Đang đọc chữ trên ảnh (${Math.round(m.progress * 100)}%)...`);
+          onProgress(35 + Math.round(m.progress * 62), `🔤 Đang đọc chữ bằng Tesseract Best (${Math.round(m.progress * 100)}%)...`);
         } else if (m?.status) {
-          onProgress(28, `🔤 Đang xử lý đọc chữ...`);
+          onProgress(28, `🔤 Đang xử lý mô hình Tesseract Best...`);
         }
       },
     });
     checkAbort();
-    onProgress(100, '✅ Hoàn tất trích xuất OCR!');
+    onProgress(100, '✅ Hoàn tất trích xuất OCR độ chính xác cao!');
     return {
       text: String(res?.data?.text || '').trim(),
       confidence: Number(res?.data?.confidence || 0),
-      engine: `Tesseract.js v5 HD (${lang})`,
+      engine: `Tesseract.js v5 Best + Xóa Ô Ly (${lang})`,
     };
   }
 

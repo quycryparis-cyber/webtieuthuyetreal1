@@ -1187,6 +1187,70 @@
       });
 
       this.registerUnitTest({
+        id: 'unit_v185a_3tabs_focus_chapters_pdf_yt_oss_banner',
+        moduleRef: 'mod29_responsive_mobile_pwa_and_six_screens_nav.js',
+        label: 'v185-A: Điều hướng 3 Tab + Chọn 2 Chế Độ Viết + Sửa kẹt Story Bible + Cửa sổ Chương + Xuất PDF duyệt tại chỗ + YouTube sát video + Thanh báo thiếu OSS',
+        fn: () => {
+          const NS = globalScope.NoirStudio || {};
+          if (typeof document !== 'undefined') {
+            const deskTabs = document.querySelectorAll('#desktop-six-tabs-nav .s14-nav-tab');
+            const mobTabs = document.querySelectorAll('#mobile-bottom-nav .s14-nav-tab');
+            if (deskTabs.length !== 3 || mobTabs.length !== 3) {
+              throw new Error(`Thanh điều hướng chính phải có đúng 3 Tab (Desktop=${deskTabs.length}, Mobile=${mobTabs.length})`);
+            }
+            if (!document.getElementById('modal-writing-mode-chooser') || !document.getElementById('tab1-detail-4tabs-subnav')) {
+              throw new Error('Thiếu hộp chọn 2 chế độ viết (#modal-writing-mode-chooser) hoặc thanh 4 tab Chi Tiết (#tab1-detail-4tabs-subnav)');
+            }
+            if (!document.getElementById('btn-focus-open-chapters') || !document.getElementById('modal-focus-chapter-drawer')) {
+              throw new Error('Chế độ Viết Tập Trung thiếu nút 📚 Chương hoặc cửa sổ #modal-focus-chapter-drawer');
+            }
+            if (!document.getElementById('noir-oss-missing-banner-slot')) {
+              throw new Error('Thiếu vị trí thanh thông báo thiếu OSS #noir-oss-missing-banner-slot');
+            }
+            // Kiểm tra sửa lỗi kẹt Story Bible trong Chế độ Viết Tập Trung
+            document.body.classList.add('noir-focus-writing-mode', 'noir-focus-bible-open');
+            NS.navigator?.navigateToScreen?.('SCREEN_1_WRITE');
+            const stuck = document.body.classList.contains('noir-focus-bible-open');
+            document.body.classList.remove('noir-focus-writing-mode', 'noir-focus-bible-open');
+            if (stuck) {
+              throw new Error('Vẫn bị kẹt noir-focus-bible-open khi quay lại Bàn Viết!');
+            }
+          }
+          const hub = globalScope.NoirOssHub || NS.ossHub;
+          if (!hub || typeof hub.getMissingLibrariesSummary !== 'function' || typeof hub.renderMainScreenMissingOssBanner !== 'function') {
+            throw new Error('NoirOssHub thiếu getMissingLibrariesSummary / renderMainScreenMissingOssBanner');
+          }
+          return { ok: true, detail: 'v185-A 3-Tab Nav + Focus Bible Fix + Focus Chapters + PDF Inline Approve + YT Controls + OSS Missing Banner PASS' };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_v185b_browser_voice_transfer_wizard_scanner_ocr',
+        moduleRef: 'modules/giongdang/giongDangBrowserVoiceTransfer.js',
+        label: 'v185-B: Chuyển màu giọng trình duyệt (0 cần .bat), Wizard 10 bước + Popup 3 chọn, ĐăngScammer Bo góc thủ công & Xóa ngón tay, OCR Tesseract Best',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const bt = NS.giongDangBrowserTransfer;
+          if (!bt || typeof bt.extractTimbreProfileFromClips !== 'function' || typeof bt.transferAudioToUserTimbre !== 'function') {
+            throw new Error('Thiếu NS.giongDangBrowserTransfer (lõi chuyển màu giọng trình duyệt)');
+          }
+          const shifted = bt.pitchShiftPreserveDuration(new Float32Array(2400).fill(0.1), 24000, 2.0);
+          if (!shifted || shifted.length !== 2400) {
+            throw new Error('pitchShiftPreserveDuration sai độ dài mẫu đầu ra');
+          }
+          const core = globalScope.NoirDangScammerCore || NS.dangScammerCore;
+          if (!core || typeof core.autoRemoveFingersFromCanvas !== 'function') {
+            throw new Error('NoirDangScammerCore thiếu autoRemoveFingersFromCanvas');
+          }
+          const hub = globalScope.NoirOssHub || NS.ossHub;
+          if (!hub || !hub.getLibrary?.('tesseract_best_vie')) {
+            throw new Error('NoirOssHub thiếu gói tesseract_best_vie trong Cụm 3');
+          }
+          return { ok: true, detail: 'v185-B Browser Voice Transfer + Auto Finger Removal + Tesseract Best 4.0 PASS' };
+        },
+      });
+
+      this.registerUnitTest({
         id: 'unit_dot22_dangscammer_hd_live_camera_and_review',
         moduleRef: 'mod52_dangscammer_camscanner_studio.js',
         label: 'Đợt 22: ĐăngScammer Camera HD trực tiếp (bo 4 góc xanh real-time, Flash, HD, Lưới, Hướng, Đơn/Hàng loạt, Badge đỏ + Sửa đổi, Magic Pro, So sánh)',

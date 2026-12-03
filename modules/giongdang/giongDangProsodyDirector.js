@@ -689,14 +689,57 @@
         sidecarFailureReason = 'Chưa cấu hình địa chỉ máy chủ Tạo Giọng Local.';
       }
 
-      // LÁ CHẮN CHỐNG PHÁT LÉN GIỌNG AI HỆ THỐNG!
+      // === TẦNG 2 (v185-B — CHẠY NGAY TRÊN TRÌNH DUYỆT MOBILE & PC, KHÔNG CẦN .BAT!):
+      // CHUYỂN MÀU GIỌNG THẬT (F0 PITCH + 10-BAND FORMANT SPECTRAL ENVELOPE TRANSFER) ===
+      const bt = NS.giongDangBrowserTransfer;
+      let timbreProfile = profile?.timbreProfile || null;
+      if (!timbreProfile && clips.length > 0 && bt?.extractTimbreProfileFromClips) {
+        try {
+          onProgress({ pct: 8, label: '🔬 Đang trích xuất hồ sơ âm sắc từ mẫu giọng của bạn...' });
+          timbreProfile = await bt.extractTimbreProfileFromClips(clips);
+          if (profile) profile.timbreProfile = timbreProfile;
+        } catch (_eTp) {}
+      }
+      if (!timbreProfile && profile?.fingerprint?.medianF0Hz) {
+        timbreProfile = {
+          version: 'v185_fingerprint_fallback',
+          medianF0Hz: Number(profile.fingerprint.medianF0Hz) || 155,
+          spectralBandsDb: null,
+        };
+      }
+
+      if (timbreProfile && bt?.transferAudioToUserTimbre && myToken === this.activeToken) {
+        const okBrowser = await this._runViaBrowserTimbreTransfer(plan, {
+          lang,
+          profile,
+          timbreProfile,
+          baseSpeed,
+          myToken,
+          onProgress,
+          onSentenceActive,
+        });
+        if (okBrowser && myToken === this.activeToken) {
+          this.isPlaying = false;
+          onComplete({
+            engine: 'browser_timbre_transfer',
+            isCloned: true,
+            hasDownloadableAudio: Boolean(this.lastRenderedWavBlob),
+          });
+          return { ok: true, engine: 'browser_timbre_transfer', isCloned: true };
+        }
+      }
+
+      // LÁ CHẮN CHỐNG PHÁT LÉN GIỌNG AI HỆ THỐNG (chỉ chặn khi người dùng CHƯA có hồ sơ giọng hoặc offline hoàn toàn không lấy được âm dẫn!)
       if (strictRealVoiceOnly && !options.allowSystemAiFallback) {
         this.isPlaying = false;
+        const friendlyReason = !timbreProfile
+          ? 'Bạn chưa tạo hoặc chưa nhập gói giọng (.zip) của mình.'
+          : 'Không lấy được luồng âm thanh dẫn ngữ điệu (kiểm tra kết nối mạng hoặc bật máy chủ Local).';
         onComplete({
           engine: 'blocked_no_real_clone',
           isCloned: false,
           blocked: true,
-          reason: sidecarFailureReason,
+          reason: friendlyReason,
           hasDownloadableAudio: false,
         });
         return {
@@ -704,7 +747,7 @@
           engine: 'blocked_no_real_clone',
           isCloned: false,
           blocked: true,
-          reason: sidecarFailureReason,
+          reason: friendlyReason,
         };
       }
 
@@ -794,6 +837,111 @@
       } catch (err) {
         return { ok: false, reason: err?.message || 'Lỗi kết nối máy chủ Tạo Giọng Local.' };
       }
+    }
+
+    async _runViaBrowserTimbreTransfer(plan, ctx) {
+      const bt = NS.giongDangBrowserTransfer;
+      if (!bt) return false;
+      const apiKey =
+        NS.geminiRouter?.getEffectiveActiveKey?.() ||
+        NS.geminiRouter?.getApiKey?.() ||
+        '';
+      const lockedVoice =
+        ctx.profile?.lockedGeminiVoice ||
+        ctx.profile?.fingerprint?.lockedGeminiVoice ||
+        (Number(ctx.timbreProfile?.medianF0Hz) < 165 ? 'Charon' : 'Aoede');
+      const endpoint = apiKey
+        ? `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`
+        : '';
+
+      const chunks = [];
+      let sampleRate = 24000;
+
+      for (let i = 0; i < plan.length; i += 1) {
+        if (ctx.myToken !== this.activeToken) return false;
+        const item = plan[i];
+        ctx.onProgress({
+          pct: Math.round(12 + ((i + 0.3) / plan.length) * 76),
+          label: `🎙️ Đang chuyển màu giọng của bạn (${i + 1}/${plan.length} · ${item.emotionLabel})...`,
+        });
+
+        let guideSamples = null;
+        let guideSr = 24000;
+
+        // Ưu tiên 1: Lấy âm thanh giàu ngữ khí từ Gemini TTS (nếu có Key) rồi chuyển sang màu giọng người dùng
+        if (endpoint) {
+          try {
+            const promptText = `[Delivery style: ${item.styleInstruction} Keep speaker identity steady. Language: ${ctx.lang}.]\n${item.text}`;
+            const res = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: promptText }] }],
+                generationConfig: {
+                  responseModalities: ['AUDIO'],
+                  speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: lockedVoice } } },
+                },
+              }),
+            });
+            if (res.ok) {
+              const data = await res.json();
+              const part = data?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData?.data);
+              if (part?.inlineData?.data) {
+                const mime = String(part.inlineData.mimeType || 'audio/L16;rate=24000');
+                const mRate = mime.match(/rate=(\d+)/i);
+                guideSr = mRate ? Number(mRate[1]) || 24000 : 24000;
+                if (/audio\/(?:L16|pcm)/i.test(mime)) {
+                  guideSamples = decodePcm16Base64ToFloat32(part.inlineData.data);
+                } else {
+                  const bin = atob(part.inlineData.data);
+                  const bytes = new Uint8Array(bin.length);
+                  for (let k = 0; k < bin.length; k += 1) bytes[k] = bin.charCodeAt(k);
+                  const dec = await bt.decodeAudioBlobToMono(new Blob([bytes], { type: mime }));
+                  if (dec) {
+                    guideSamples = dec.samples;
+                    guideSr = dec.sampleRate;
+                  }
+                }
+              }
+            }
+          } catch (_eGem) {}
+        }
+
+        // Ưu tiên 2: Nếu không có Gemini Key → dùng miễn phí Neural Cloud TTS 6 ngôn ngữ rồi chuyển màu giọng người dùng!
+        if (!guideSamples) {
+          const freeDec = await bt.fetchFreeMultilangGuideAudio(item.text, ctx.lang);
+          if (freeDec) {
+            guideSamples = freeDec.samples;
+            guideSr = freeDec.sampleRate;
+          }
+        }
+
+        if (!guideSamples || guideSamples.length < 256) return false;
+        sampleRate = guideSr;
+
+        // Áp chuyển đổi cao độ F0 + 10-band Formant Spectral Envelope của NGƯỜI DÙNG
+        const conv = await bt.transferAudioToUserTimbre(guideSamples, guideSr, ctx.timbreProfile);
+        chunks.push({ samples: conv.samples, pauseAfterMs: item.pauseAfterMs });
+      }
+
+      if (!chunks.length || ctx.myToken !== this.activeToken) return false;
+      ctx.onProgress({ pct: 93, label: '🎚️ Đang ghép & hậu kỳ chuẩn Podcast (-16 LUFS)...' });
+      const stitched = stitchSegmentsWithCrossfade(chunks, sampleRate, 36);
+      const mastered = await masterAudioWithWebAudio(stitched, sampleRate);
+      if (ctx.myToken !== this.activeToken) return false;
+
+      const wavBlob = NS.giongDangAudio?.encodeFloat32ToWavBlob
+        ? NS.giongDangAudio.encodeFloat32ToWavBlob(mastered.samples, mastered.sampleRate)
+        : null;
+      this.lastRenderedSamples = mastered.samples;
+      this.lastRenderedRate = mastered.sampleRate;
+      this.lastRenderedWavBlob = wavBlob;
+      if (!wavBlob) return false;
+
+      ctx.onProgress({ pct: 100, label: '🎧 Đang phát bằng giọng của bạn...' });
+      ctx.onSentenceActive(0);
+      await this._playAudioBlob(wavBlob, ctx.baseSpeed, ctx.myToken);
+      return true;
     }
 
     async _runViaLockedGeminiExpressive(plan, ctx) {

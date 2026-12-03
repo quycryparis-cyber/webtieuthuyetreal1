@@ -381,6 +381,7 @@
         createdAt: profile.createdAt || Date.now(),
         updatedAt: Date.now(),
         fingerprint: profile.fingerprint || null,
+        timbreProfile: profile.timbreProfile || null,
         lockedGeminiVoice: profile.lockedGeminiVoice || null,
         customPrompts: Array.isArray(profile.customPrompts) ? profile.customPrompts : [],
         trained: Boolean(profile.trained),

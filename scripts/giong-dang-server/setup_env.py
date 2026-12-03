@@ -18,9 +18,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from config import BASE_DIR, detect_hardware_profile
+from config import BASE_DIR, LOCAL_AI_HOME, detect_hardware_profile
 
-VENV_DIR = BASE_DIR / ".venv"
+VENV_DIR = LOCAL_AI_HOME / ".venv"
 VENV_PYTHON = VENV_DIR / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 
 

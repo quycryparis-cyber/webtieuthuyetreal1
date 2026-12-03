@@ -48,22 +48,27 @@ def ensure_openvoice_v2_weights() -> Tuple[Path, Path]:
         return OV2_CONFIG_PATH, OV2_CKPT_PATH
 
     from huggingface_hub import hf_hub_download  # type: ignore
+    import shutil
 
-    cfg_local = hf_hub_download(
-        repo_id=HF_REPO_ID,
-        filename="converter/config.json",
-        local_dir=str(OV2_DIR.parent / "_hf_ov2_tmp"),
-    )
-    ckpt_local = hf_hub_download(
-        repo_id=HF_REPO_ID,
-        filename="converter/checkpoint.pth",
-        local_dir=str(OV2_DIR.parent / "_hf_ov2_tmp"),
-    )
-    Path(cfg_local).replace(OV2_CONFIG_PATH) if not OV2_CONFIG_PATH.exists() else None
-    if not OV2_CONFIG_PATH.exists():
-        OV2_CONFIG_PATH.write_bytes(Path(cfg_local).read_bytes())
-    if not OV2_CKPT_PATH.exists():
-        OV2_CKPT_PATH.write_bytes(Path(ckpt_local).read_bytes())
+    tmp_dir = OV2_DIR.parent / "_hf_ov2_tmp"
+    try:
+        cfg_local = hf_hub_download(
+            repo_id=HF_REPO_ID,
+            filename="converter/config.json",
+            local_dir=str(tmp_dir),
+        )
+        ckpt_local = hf_hub_download(
+            repo_id=HF_REPO_ID,
+            filename="converter/checkpoint.pth",
+            local_dir=str(tmp_dir),
+        )
+        if not OV2_CONFIG_PATH.exists():
+            shutil.move(str(cfg_local), str(OV2_CONFIG_PATH))
+        if not OV2_CKPT_PATH.exists():
+            shutil.move(str(ckpt_local), str(OV2_CKPT_PATH))
+    finally:
+        # Tự động dọn sạch bản tạm _hf_ov2_tmp để không bao giờ nhân đôi 125 MB rác!
+        shutil.rmtree(tmp_dir, ignore_errors=True)
     return OV2_CONFIG_PATH, OV2_CKPT_PATH
 
 

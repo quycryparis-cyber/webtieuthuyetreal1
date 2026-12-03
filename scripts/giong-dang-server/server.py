@@ -32,9 +32,11 @@ from config import (
     detect_hardware_profile,
 )
 from engines import VoiceEngineOrchestrator
+from ocr_icr_engine import LocalVietnameseIcrEngine
 
 hw_profile = detect_hardware_profile()
 orchestrator = VoiceEngineOrchestrator(hw_profile)
+ocr_icr_engine = LocalVietnameseIcrEngine(hw_profile.device)
 
 app = FastAPI(
     title="Giọng Đăng Local GPU Sidecar",
@@ -77,12 +79,15 @@ async def broadcast_progress(payload: Dict) -> None:
 @app.get("/health")
 async def health_check():
     engines = orchestrator.get_available_engines()
+    ocr_st = ocr_icr_engine.get_status()
     lan_urls = [f"http://{ip}:{DEFAULT_PORT}" for ip in hw_profile.lan_ips]
     return JSONResponse(
         {
             "ok": True,
             "version": SERVER_VERSION,
             "gpu": hw_profile.gpu_name,
+            "ocr_ready": bool(ocr_st.get("ready")),
+            "ocr_details": ocr_st,
             "vram_total_mb": hw_profile.vram_total_mb,
             "driver_version": hw_profile.driver_version,
             "driver_cuda_max": hw_profile.driver_cuda_max,
@@ -289,6 +294,20 @@ async def synthesize_voice(
             "Cache-Control": "no-store",
         },
     )
+
+
+@app.post("/api/v1/ocr/vietnamese-icr")
+async def recognize_vietnamese_icr(
+    image: UploadFile = File(...),
+    lang: str = Form(default="vi"),
+):
+    raw = await image.read()
+    if not raw or len(raw) < 64:
+        raise HTTPException(status_code=400, detail="Ảnh đầu vào rỗng hoặc không hợp lệ.")
+    res = ocr_icr_engine.recognize_image_bytes(raw, lang=lang)
+    if not res.get("ok"):
+        raise HTTPException(status_code=503, detail=res.get("detail") or "Chưa sẵn sàng lõi VietOCR/RapidOCR.")
+    return JSONResponse(res)
 
 
 @app.websocket("/ws/progress")

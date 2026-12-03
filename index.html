@@ -22,7 +22,7 @@
   <meta name="msapplication-TileColor" content="#09090b" />
   <meta name="msapplication-TileImage" content="assets/app-icon-144.png?v=4402" />
   <link rel="manifest" href="manifest.json?v=4402" />
-  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v184)</title>
+  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v185)</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -954,7 +954,9 @@
     body.noir-focus-writing-mode #mobile-writer-quickbar,
     body.noir-focus-writing-mode #btn-toggle-tab1-toolbar,
     body.noir-focus-writing-mode #tab1-collapsible-tools-body,
-    body.noir-focus-writing-mode #daily-goal-progress-pill {
+    body.noir-focus-writing-mode #daily-goal-progress-pill,
+    body.noir-focus-writing-mode #tab1-detail-4tabs-subnav,
+    body.noir-focus-writing-mode #noir-oss-missing-banner-slot {
       display: none !important;
     }
     body.noir-focus-writing-mode #tab1-focus-writing-topbar {
@@ -1282,7 +1284,7 @@
         }, true);
       } catch (_eSub) {}
       try {
-        var TARGET_SW_CACHE = 'bi-novel-studio-pwa-v184';
+        var TARGET_SW_CACHE = 'bi-novel-studio-pwa-v185';
         var KEEP_OSS_CACHE = 'noir-oss-libs-v1';
         window.__noirAppUserEntered = false;
         if (typeof window !== 'undefined' && 'caches' in window && window.caches && typeof window.caches.keys === 'function') {
@@ -1333,9 +1335,9 @@
     <div style="text-align:center;max-width:360px;">
       <div style="display:inline-flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;">
         <span style="font-size:15px;font-weight:700;color:#ecfdf5;letter-spacing:0.01em;">Sổ Tay Tiểu Thuyết Của Bi</span>
-        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v184</span>
+        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v185</span>
       </div>
-      <div id="app-boot-splash-status" style="margin-top:6px;font-size:12px;font-weight:600;color:#a7f3d0;">⏳ Đang tải toàn bộ tài nguyên &amp; 55 module Studio (v184)...</div>
+      <div id="app-boot-splash-status" style="margin-top:6px;font-size:12px;font-weight:600;color:#a7f3d0;">⏳ Đang tải toàn bộ tài nguyên &amp; 55 module Studio (v185)...</div>
     </div>
   </div>
   <script>
@@ -1439,7 +1441,7 @@
             <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-[10px] uppercase tracking-wider">
               <span>🔐 Cổng Kết Nối An Toàn Trước Khi Sáng Tác</span>
             </div>
-            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v184</span>
+            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v185</span>
           </div>
           <div class="flex items-center gap-3 min-w-0">
             <img id="gate-brand-app-logo" src="assets/app-icon-144.png" alt="Logo Studio Tiểu Thuyết Của Bi" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border-2 border-emerald-400/75 shadow-lg shadow-emerald-950/60 shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
@@ -1675,7 +1677,7 @@
           <span id="fs-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981] transition-colors shrink-0"></span>
           <img id="header-brand-app-logo" src="assets/app-icon-48.png" alt="Icon Web Viết Tiểu Thuyết Của Bi" class="w-4 h-4 sm:w-5 sm:h-5 rounded-md object-cover border border-emerald-400/75 shadow-sm shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
           <span id="brand-title-text" class="font-extrabold text-[11px] sm:text-xs leading-tight tracking-tight text-emerald-600 dark:text-emerald-400 whitespace-normal break-words lg:whitespace-nowrap">Web viết tiểu thuyết của Bi</span>
-          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v184</span>
+          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v185</span>
           <span id="fs-status-text" class="hidden sm:inline-block text-[9.5px] leading-tight font-monoCode text-zinc-500 dark:text-zinc-400 border-l border-zinc-700 pl-1.5 truncate">Đã lưu tự động</span>
         </div>
         <div id="mod42-header-clock-dock" class="flex flex-col items-start pl-3.5 min-w-0 max-w-full leading-tight">
@@ -1685,25 +1687,16 @@
       </div>
     </div>
 
-    <!-- 6 Tab điều hướng trên máy tính / màn hình ngang -->
-    <nav id="desktop-six-tabs-nav" class="hidden lg:flex items-center justify-center gap-1 py-0.5 min-w-0 max-w-full">
-      <button type="button" data-s14-tab="SCREEN_1_WRITE" class="s14-nav-tab studio-main-tab active-tab">
-        <span>✍️ 1. Bàn Viết Truyện</span>
+    <!-- 3 Tab điều hướng chính trên máy tính / màn hình ngang (v185: Gộp Tab 1-4 thành Tab 1 Viết Tiểu Thuyết) -->
+    <nav id="desktop-six-tabs-nav" class="hidden lg:flex items-center justify-center gap-1.5 py-0.5 min-w-0 max-w-full">
+      <button type="button" data-s14-tab="SCREEN_1_WRITE" data-writing-hub-tab="true" data-at-id="nav-tab1-writing-hub" class="s14-nav-tab studio-main-tab active-tab">
+        <span>✍️ 1. Viết Tiểu Thuyết</span>
       </button>
-      <button type="button" data-s14-tab="SCREEN_2_FILES" class="s14-nav-tab studio-main-tab">
-        <span>📂 2. Chương & File Nguồn</span>
+      <button type="button" data-s14-tab="SCREEN_5_AMBIENCE" data-at-id="nav-tab2-entertainment" class="s14-nav-tab studio-main-tab">
+        <span>🎵 2. Giải Trí &amp; Tri Thức</span>
       </button>
-      <button type="button" data-s14-tab="SCREEN_3_AI" class="s14-nav-tab studio-main-tab">
-        <span>🤖 3. Trợ Lý AI & 5 Chế Độ</span>
-      </button>
-      <button type="button" data-s14-tab="SCREEN_4_BIBLE" class="s14-nav-tab studio-main-tab">
-        <span>🏛️ 4. Story Bible & Nhân Vật</span>
-      </button>
-      <button type="button" data-s14-tab="SCREEN_5_AMBIENCE" class="s14-nav-tab studio-main-tab">
-        <span>🎵 5. Nhạc, Pomodoro & Chữ</span>
-      </button>
-      <button type="button" data-s14-tab="SCREEN_6_SYSTEM" class="s14-nav-tab studio-main-tab">
-        <span>⚙️ 6. Phiên Bản, Xuất File & Cài Đặt</span>
+      <button type="button" data-s14-tab="SCREEN_6_SYSTEM" data-at-id="nav-tab3-system" class="s14-nav-tab studio-main-tab">
+        <span>⚙️ 3. Hệ Thống &amp; Công Cụ</span>
       </button>
     </nav>
 
@@ -1766,6 +1759,77 @@
     </div>
     </div>
   </header>
+
+  <!-- ===================================================================== -->
+  <!-- THANH NHẮC THIẾU GÓI OSS MÃ NGUỒN MỞ (v185) + THANH 4 TAB CHI TIẾT    -->
+  <!-- ===================================================================== -->
+  <div id="noir-oss-missing-banner-slot" class="relative z-30 w-full shrink-0"></div>
+
+  <div id="tab1-detail-4tabs-subnav" class="hidden relative z-30 w-full px-2.5 sm:px-4 py-1.5 border-b border-emerald-500/35 bg-zinc-950/92 backdrop-blur-md flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs">
+    <div class="flex items-center gap-1 sm:gap-1.5 flex-wrap min-w-0">
+      <span class="px-2 py-0.5 rounded-lg bg-indigo-500/20 border border-indigo-400/50 text-indigo-200 font-bold text-[10.5px] shrink-0">🧰 Chế Độ Chi Tiết</span>
+      <button type="button" data-s14-tab="SCREEN_1_WRITE" data-detail-subtab="true" class="s14-nav-tab px-2.5 py-1.5 min-h-[34px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-[11px] transition cursor-pointer">✍️ 1. Bàn Viết</button>
+      <button type="button" data-s14-tab="SCREEN_2_FILES" data-detail-subtab="true" class="s14-nav-tab px-2.5 py-1.5 min-h-[34px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-[11px] transition cursor-pointer">📂 2. Chương &amp; Nguồn</button>
+      <button type="button" data-s14-tab="SCREEN_3_AI" data-detail-subtab="true" class="s14-nav-tab px-2.5 py-1.5 min-h-[34px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-[11px] transition cursor-pointer">🤖 3. Trợ Lý AI</button>
+      <button type="button" data-s14-tab="SCREEN_4_BIBLE" data-detail-subtab="true" class="s14-nav-tab px-2.5 py-1.5 min-h-[34px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-[11px] transition cursor-pointer">🏛️ 4. Story Bible</button>
+    </div>
+    <button type="button" id="btn-close-detail-writing-mode" data-at-id="btn-close-detail-writing-mode" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-[11px] transition cursor-pointer shrink-0 shadow">✕ Đóng / Đổi Chế Độ</button>
+  </div>
+
+  <!-- CỬA SỔ CHỌN 2 CHẾ ĐỘ VIẾT TIỂU THUYẾT (v185: TẬP TRUNG vs CHI TIẾT 4 TAB) -->
+  <div id="modal-writing-mode-chooser" class="hidden fixed inset-0 z-[105] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="writing-mode-chooser-title" data-at-id="modal-writing-mode-chooser">
+    <div class="my-auto w-full max-w-2xl rounded-2xl border-2 border-emerald-500/60 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]">
+      <div class="px-4 sm:px-5 py-3 border-b border-zinc-800 bg-gradient-to-r from-emerald-950/75 via-zinc-900 to-indigo-950/65 flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h3 id="writing-mode-chooser-title" class="text-sm sm:text-base font-bold text-emerald-300">✍️ Chọn Chế Độ Viết Tiểu Thuyết</h3>
+          <p class="text-[11px] text-zinc-400 mt-0.5">Bạn có thể chuyển đổi qua lại giữa 2 chế độ bất cứ lúc nào bằng nút Đóng.</p>
+        </div>
+        <button type="button" id="btn-close-writing-mode-chooser" data-at-id="btn-close-writing-mode-chooser" data-at-expect="closes:#modal-writing-mode-chooser" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-zinc-100 font-bold text-xs cursor-pointer shrink-0">✕ Đóng</button>
+      </div>
+      <div class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5 overflow-y-auto">
+        <button type="button" id="btn-choose-writing-mode-focus" data-at-id="btn-choose-writing-mode-focus" class="text-left p-4 rounded-2xl border-2 border-emerald-400/70 bg-gradient-to-br from-emerald-950/75 via-zinc-900 to-teal-950/55 hover:border-emerald-300 hover:scale-[1.01] transition cursor-pointer flex flex-col justify-between gap-3 shadow-lg">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-2xl">🎯</span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold">Khuyên dùng khi viết</span>
+            </div>
+            <div class="text-sm sm:text-base font-bold text-emerald-200">Chế Độ Viết Tập Trung</div>
+            <p class="text-xs text-zinc-300 leading-relaxed">Giữ lại đúng những nút quan trọng nhất cho tiểu thuyết gia dùng AI: <strong>Danh sách Chương</strong>, <strong>Story Bible</strong>, <strong>Trợ Lý AI</strong>, <strong>Tìm &amp; Thay</strong>, <strong>Nghe đọc soát lỗi</strong> &amp; <strong>Cỡ chữ</strong>. Không gian sạch đẹp, không rối mắt.</p>
+          </div>
+          <div class="w-full py-2 rounded-xl bg-emerald-600 text-white text-center text-xs font-bold">🚀 Vào Viết Tập Trung</div>
+        </button>
+
+        <button type="button" id="btn-choose-writing-mode-detail" data-at-id="btn-choose-writing-mode-detail" class="text-left p-4 rounded-2xl border-2 border-indigo-400/65 bg-gradient-to-br from-indigo-950/70 via-zinc-900 to-violet-950/45 hover:border-indigo-300 hover:scale-[1.01] transition cursor-pointer flex flex-col justify-between gap-3 shadow-lg">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-2xl">🧰</span>
+              <span class="px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/50 text-indigo-200 text-[10px] font-bold">Đầy đủ 4 Tab</span>
+            </div>
+            <div class="text-sm sm:text-base font-bold text-indigo-200">Chế Độ Chi Tiết (4 Tab)</div>
+            <p class="text-xs text-zinc-300 leading-relaxed">Hiện đầy đủ <strong>4 Tab sáng tác chuyên sâu</strong>: 1. Bàn Viết · 2. Chương &amp; File Nguồn · 3. Trợ Lý AI 5 Chế Độ · 4. Story Bible &amp; Nhân Vật — có nút Đóng ở góc phải để thoát bất cứ lúc nào.</p>
+          </div>
+          <div class="w-full py-2 rounded-xl bg-indigo-600 text-white text-center text-xs font-bold">🧰 Mở Chế Độ Chi Tiết</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CỬA SỔ DANH SÁCH CHƯƠNG TRONG CHẾ ĐỘ VIẾT TẬP TRUNG (v185) -->
+  <div id="modal-focus-chapter-drawer" class="hidden fixed inset-0 z-[102] bg-black/80 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="focus-chapter-drawer-title" data-at-id="modal-focus-chapter-drawer">
+    <div class="my-auto w-full max-w-2xl rounded-2xl border-2 border-teal-400/65 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]">
+      <div class="px-4 py-3 border-b border-zinc-800 bg-teal-950/60 flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h3 id="focus-chapter-drawer-title" class="text-xs sm:text-sm font-bold text-teal-200">📚 Danh Sách Chương (Đã Duyệt &amp; Chưa Duyệt)</h3>
+          <p class="text-[11px] text-zinc-400">Chạm bất kỳ chương nào để chuyển ngay sang viết, hoặc duyệt nhanh tại chỗ.</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="btn-focus-create-new-chapter" class="px-2.5 py-1.5 min-h-[34px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer">+ Tạo chương</button>
+          <button type="button" id="btn-close-focus-chapter-drawer" data-at-id="btn-close-focus-chapter-drawer" data-at-expect="closes:#modal-focus-chapter-drawer" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer">✕ Đóng</button>
+        </div>
+      </div>
+      <div id="focus-chapter-drawer-list" class="p-3 sm:p-4 overflow-y-auto flex-1 space-y-2 text-xs"></div>
+    </div>
+  </div>
 
   <!-- ===================================================================== -->
   <!-- KHÔNG GIAN LÀM VIỆC CHÍNH (CHỨA CẢ 6 MÀN HÌNH ĐỘC LẬP, KHÔNG XUNG ĐỘT) -->
@@ -2250,21 +2314,24 @@
         <!-- =============================================================== -->
         <div id="pane-right-manuscript" class="lg:col-span-12 flex flex-col min-h-0 overflow-y-auto overflow-x-hidden min-w-0 bg-studioLightBg dark:bg-noirBg">
 
-          <!-- Thanh điều khiển tối giản khi bật Chế Độ Viết Tập Trung Hoàn Toàn -->
-          <div id="tab1-focus-writing-topbar" class="hidden px-3 lg:px-5 py-1.5 border-b border-emerald-500/35 bg-zinc-950/95 text-xs flex-wrap items-center justify-between gap-2 shrink-0">
+          <!-- Thanh điều khiển tối giản khi bật Chế Độ Viết Tập Trung Hoàn Toàn (v185: Tiểu Thuyết Gia AI Kỳ Cựu) -->
+          <div id="tab1-focus-writing-topbar" class="hidden px-2.5 sm:px-4 lg:px-5 py-1.5 border-b border-emerald-500/40 bg-zinc-950/95 text-xs flex-wrap items-center justify-between gap-1.5 shrink-0">
             <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="px-2 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-extrabold text-[10.5px]">🎯 Viết Tập Trung</span>
-              <button type="button" id="btn-focus-open-ai-cmd" class="px-2.5 py-1 rounded-lg border border-indigo-400/50 bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 font-bold text-[11px] transition">🤖 Mô hình &amp; Lệnh AI</button>
-              <button type="button" id="btn-focus-open-bible" class="px-2.5 py-1 rounded-lg border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 font-bold text-[11px] transition">🏛️ Story Bible</button>
-              <button type="button" id="btn-focus-toggle-split" class="px-2.5 py-1 rounded-lg border border-cyan-400/50 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 font-bold text-[11px] transition">⚡ Split Bible &amp; Lệnh</button>
+              <span class="px-2 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold text-[10.5px]">🎯 Viết Tập Trung</span>
+              <button type="button" id="btn-focus-open-chapters" data-at-id="btn-focus-open-chapters" class="px-2.5 py-1 min-h-[32px] rounded-lg border border-teal-400/60 bg-teal-500/20 hover:bg-teal-500/35 text-teal-100 font-bold text-[11px] transition cursor-pointer" title="Xem tất cả các chương (Đã duyệt & Chưa duyệt), chuyển chương nhanh hoặc tạo mới">📚 Chương</button>
+              <button type="button" id="btn-focus-open-bible" data-at-id="btn-focus-open-bible" class="px-2.5 py-1 min-h-[32px] rounded-lg border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 font-bold text-[11px] transition cursor-pointer">🏛️ Story Bible</button>
+              <button type="button" id="btn-focus-open-ai-cmd" data-at-id="btn-focus-open-ai-cmd" class="px-2.5 py-1 min-h-[32px] rounded-lg border border-indigo-400/50 bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 font-bold text-[11px] transition cursor-pointer">🤖 Trợ Lý AI</button>
+              <button type="button" id="btn-focus-toggle-split" class="px-2.5 py-1 min-h-[32px] rounded-lg border border-cyan-400/50 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 font-bold text-[11px] transition cursor-pointer">⚡ Song song</button>
+              <button type="button" id="btn-focus-open-find-replace" class="px-2.5 py-1 min-h-[32px] rounded-lg border border-zinc-600 bg-zinc-800/80 hover:bg-zinc-700 text-zinc-100 font-bold text-[11px] transition cursor-pointer" title="Tìm & Thay thế nhanh trong chương">🔍 Tìm &amp; Thay</button>
+              <button type="button" id="btn-focus-read-aloud" class="px-2.5 py-1 min-h-[32px] rounded-lg border border-fuchsia-400/50 bg-fuchsia-500/15 hover:bg-fuchsia-500/30 text-fuchsia-200 font-bold text-[11px] transition cursor-pointer" title="Nghe đọc to đoạn đang viết để soát lỗi nhịp văn">🔊 Đọc soát lỗi</button>
               <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-emerald-500/40 bg-zinc-900/90 text-emerald-200 font-bold text-[10.5px]" title="Chỉnh nhanh cỡ chữ văn bản ngay trong Chế độ Viết Tập Trung">
-                <span>🔤 Cỡ chữ:</span>
-                <button type="button" id="btn-focus-font-dec" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-emerald-600/40 text-white font-black text-[10.5px]">A−</button>
-                <span id="label-focus-font-size" class="font-monoCode text-emerald-300 min-w-[34px] text-center">16px</span>
-                <button type="button" id="btn-focus-font-inc" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-emerald-600/40 text-white font-black text-[10.5px]">A+</button>
+                <span>Aa</span>
+                <button type="button" id="btn-focus-font-dec" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-emerald-600/40 text-white font-bold text-[10.5px] cursor-pointer">A−</button>
+                <span id="label-focus-font-size" class="font-monoCode text-emerald-300 min-w-[32px] text-center">16px</span>
+                <button type="button" id="btn-focus-font-inc" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-emerald-600/40 text-white font-bold text-[10.5px] cursor-pointer">A+</button>
               </div>
             </div>
-            <button type="button" id="btn-exit-focus-writing-mode" class="px-2.5 py-1 rounded-lg bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-[11px] transition shrink-0">✕ Thoát Tập Trung</button>
+            <button type="button" id="btn-exit-focus-writing-mode" data-at-id="btn-exit-focus-writing-mode" class="px-3 py-1 min-h-[32px] rounded-lg bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-[11px] transition shrink-0 cursor-pointer shadow">✕ Đóng / Đổi Chế Độ</button>
           </div>
 
           <!-- Thanh công cụ Bàn viết Tab 1 (Mặc định rút gọn sẵn khi đăng nhập lần đầu, bấm để bung đầy đủ) -->
@@ -2509,9 +2576,9 @@
     <!-- MÀN HÌNH 4 (TAB 4): STORY BIBLE, HỒ SƠ NHÂN VẬT, AI BIẾT GÌ & PHỤC BÚT-->
     <!-- =================================================================== -->
     <section id="right-bible-pane" class="hidden flex-1 min-h-0 overflow-y-auto overflow-x-hidden min-w-0 p-3 sm:p-4 lg:p-6 pb-28 lg:pb-8 bg-studioLightBg/95 dark:bg-noirBg/95 z-10">
-      <div id="tab4-focus-bible-close-bar" class="hidden fixed top-0 left-0 right-0 z-[80] px-4 py-2.5 bg-zinc-950/95 border-b border-amber-500/40 items-center justify-between gap-2 text-xs shadow-lg">
-        <span class="font-extrabold text-amber-300">🏛️ Story Bible (Chế Độ Viết Tập Trung — Nhân vật, Manh mối, Phục bút &amp; Mô hình)</span>
-        <button type="button" id="btn-close-focus-bible-overlay" class="px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs">← Quay lại Bàn Viết Tab 1</button>
+      <div id="tab4-focus-bible-close-bar" class="hidden fixed top-0 left-0 right-0 z-[95] px-4 py-2.5 bg-zinc-950/95 border-b border-amber-500/50 items-center justify-between gap-2 text-xs shadow-xl">
+        <span class="font-bold text-amber-300 truncate">🏛️ Story Bible (Chế Độ Viết Tập Trung)</span>
+        <button type="button" id="btn-close-focus-bible-overlay" data-at-id="btn-close-focus-bible-overlay" class="px-3.5 py-1.5 min-h-[34px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow">✕ Đóng — Về Bàn Viết</button>
       </div>
       <div id="s10-story-bible-main-view" class="max-w-6xl mx-auto space-y-5 text-xs min-w-0 overflow-x-hidden">
         <!-- Đầu trang Story Bible -->
@@ -3486,32 +3553,20 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- THANH ĐIỀU HƯỚNG DƯỚI CÙNG CHO ĐIỆN THOẠI & MÁY TÍNH BẢNG (MOBILE NAV)-->
+  <!-- THANH ĐIỀU HƯỚNG DƯỚI CÙNG CHO ĐIỆN THOẠI & MÁY TÍNH BẢNG (3 TAB MỚI) -->
   <!-- ===================================================================== -->
-  <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-40 min-h-14 h-auto border-t border-studioLightBorder dark:border-zinc-800 bg-studioLightPanel/95 dark:bg-zinc-950/95 backdrop-blur-md grid grid-cols-6 items-center px-1 pt-1 pb-[max(4px,var(--safe-bottom))]">
-    <button type="button" data-s14-tab="SCREEN_1_WRITE" class="s14-nav-tab flex flex-col items-center justify-center py-1 rounded-xl active-tab">
+  <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-40 min-h-14 h-auto border-t border-studioLightBorder dark:border-zinc-800 bg-studioLightPanel/95 dark:bg-zinc-950/95 backdrop-blur-md grid grid-cols-3 items-center px-1.5 pt-1 pb-[max(4px,var(--safe-bottom))]">
+    <button type="button" data-s14-tab="SCREEN_1_WRITE" data-writing-hub-tab="true" class="s14-nav-tab flex flex-col items-center justify-center py-1 rounded-xl active-tab">
       <span class="text-base leading-none">✍️</span>
-      <span class="text-[10px] font-bold mt-0.5">1. Viết</span>
-    </button>
-    <button type="button" data-s14-tab="SCREEN_2_FILES" class="s14-nav-tab flex flex-col items-center justify-center py-1 rounded-xl">
-      <span class="text-base leading-none">📂</span>
-      <span class="text-[10px] font-bold mt-0.5">2. Chương</span>
-    </button>
-    <button type="button" data-s14-tab="SCREEN_3_AI" class="s14-nav-tab flex flex-col items-center justify-center py-1 rounded-xl">
-      <span class="text-base leading-none">🤖</span>
-      <span class="text-[10px] font-bold mt-0.5">3. AI</span>
-    </button>
-    <button type="button" data-s14-tab="SCREEN_4_BIBLE" class="s14-nav-tab flex flex-col items-center justify-center py-1 rounded-xl">
-      <span class="text-base leading-none">🏛️</span>
-      <span class="text-[10px] font-bold mt-0.5">4. Bible</span>
+      <span class="text-[10.5px] font-bold mt-0.5">1. Viết Truyện</span>
     </button>
     <button type="button" data-s14-tab="SCREEN_5_AMBIENCE" class="s14-nav-tab flex flex-col items-center justify-center py-1 rounded-xl">
       <span class="text-base leading-none">🎵</span>
-      <span class="text-[10px] font-bold mt-0.5">5. Nhạc</span>
+      <span class="text-[10.5px] font-bold mt-0.5">2. Giải Trí</span>
     </button>
     <button type="button" data-s14-tab="SCREEN_6_SYSTEM" class="s14-nav-tab flex flex-col items-center justify-center py-1 rounded-xl">
       <span class="text-base leading-none">⚙️</span>
-      <span class="text-[10px] font-bold mt-0.5">6. Hệ thống</span>
+      <span class="text-[10.5px] font-bold mt-0.5">3. Hệ Thống</span>
     </button>
   </nav>
 
@@ -4707,6 +4762,7 @@
   <script src="modules/session/unifiedSessionPersistence.js"></script>
   <script src="modules/giongdang/giongDangScripts6Lang.js"></script>
   <script src="modules/giongdang/giongDangAudioAnalyzer.js"></script>
+  <script src="modules/giongdang/giongDangBrowserVoiceTransfer.js"></script>
   <script src="modules/giongdang/giongDangVoicePackCodec.js"></script>
   <script src="modules/giongdang/giongDangProsodyDirector.js"></script>
   <script src="modules/giongdang/giongDangPodcastStudio.js"></script>

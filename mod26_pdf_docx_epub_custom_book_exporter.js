@@ -501,7 +501,7 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
-              <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Chọn chương cụ thể từ Tab 2 (tạo hoặc tải lên):</label>
+              <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Chọn chương cụ thể từ danh sách (tạo hoặc tải lên):</label>
               <select id="export-chapter-picker-select" class="w-full px-2.5 py-1.5 rounded-xl border border-zinc-700 bg-zinc-900 font-semibold text-[11px] text-sky-300">
                 <option value="__SCOPE_CURRENT__">📖 Chương đang mở tại bàn viết</option>
               </select>
@@ -512,6 +512,19 @@
                 this.prefs.chapterExportLabel || ''
               )}" placeholder="VD: Chương 3 hoặc Tập 1 (Chương 1 - 5)..." class="w-full px-2.5 py-1.5 rounded-xl border border-zinc-700 bg-zinc-900 text-xs font-semibold text-sky-200 select-text focus:outline-none focus:border-sky-500" />
             </div>
+          </div>
+
+          <!-- Bảng Danh Sách Chương Trực Quan Trước Khi Xuất PDF (v185: Hiện cả chương Chưa Duyệt màu nhạt + Duyệt tại chỗ) -->
+          <div id="export-pdf-chapter-checklist-shell" class="mt-2.5 p-2.5 rounded-xl border border-emerald-500/35 bg-zinc-950/80 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-[11px] font-bold text-emerald-300">
+                📚 Danh sách chương xuất PDF <span id="export-pdf-checklist-summary" class="text-zinc-400 font-normal"></span>
+              </div>
+              <button type="button" id="btn-export-approve-all-drafts" class="px-2.5 py-1 min-h-[28px] rounded-lg bg-emerald-600/85 hover:bg-emerald-500 text-white font-bold text-[10.5px] transition cursor-pointer">
+                ✅ Duyệt tất cả chương chưa duyệt
+              </button>
+            </div>
+            <div id="export-pdf-chapter-checklist" class="max-h-48 overflow-y-auto space-y-1.5 pr-1"></div>
           </div>
         </div>
 
@@ -746,7 +759,165 @@
         }
       }
 
+      this.renderExportChapterChecklist();
       this.updateAuthorCopyrightNotice();
+    }
+
+    approveChapterInlineForExport(chapterId) {
+      const chapMgr = this.getChapterManager();
+      const allChaps = Array.isArray(chapMgr?.chapters) ? chapMgr.chapters : [];
+      const ch = allChaps.find((c) => c.id === chapterId);
+      if (!ch) return false;
+      if (ch.status !== 'APPROVED') {
+        if (typeof chapMgr?.toggleChapterApproval === 'function') {
+          chapMgr.toggleChapterApproval(chapterId);
+        } else {
+          ch.status = 'APPROVED';
+          if (!ch.approvedContent && ch.content) ch.approvedContent = ch.content;
+          chapMgr?.renderChapterList?.();
+          window.NoirStudio?.eventBus?.emit?.('chapters:changed', { chapterId });
+        }
+      }
+      if (!(this.customCheckedChapterIds instanceof Set)) {
+        this.customCheckedChapterIds = new Set(
+          allChaps.filter((c) => c.status === 'APPROVED').map((c) => c.id)
+        );
+      }
+      this.customCheckedChapterIds.add(chapterId);
+      this.refreshWorkTitleAndChapterPickers();
+      this.updateLivePreview();
+      window.NoirStudio?.uiUtils?.showToast?.(
+        `✅ Đã duyệt "${ch.displayTitle || ch.title}" và thêm sẵn vào danh sách xuất PDF!`,
+        'success',
+        2600
+      );
+      return true;
+    }
+
+    renderExportChapterChecklist() {
+      const listEl = document.getElementById('export-pdf-chapter-checklist');
+      const sumEl = document.getElementById('export-pdf-checklist-summary');
+      const approveAllBtn = document.getElementById('btn-export-approve-all-drafts');
+      if (!listEl) return;
+
+      const utils = this.getUtils();
+      const chapMgr = this.getChapterManager();
+      const allChaps = Array.isArray(chapMgr?.chapters) ? chapMgr.chapters : [];
+      const approvedChaps = allChaps.filter((c) => c.status === 'APPROVED');
+      const draftChaps = allChaps.filter((c) => c.status !== 'APPROVED');
+
+      if (!(this.customCheckedChapterIds instanceof Set)) {
+        this.customCheckedChapterIds = new Set(approvedChaps.map((c) => c.id));
+      } else {
+        // Loại bỏ id chương không còn tồn tại hoặc chưa duyệt
+        const approvedSet = new Set(approvedChaps.map((c) => c.id));
+        Array.from(this.customCheckedChapterIds).forEach((id) => {
+          if (!approvedSet.has(id)) this.customCheckedChapterIds.delete(id);
+        });
+      }
+
+      if (approveAllBtn) {
+        approveAllBtn.classList.toggle('hidden', draftChaps.length === 0);
+        if (!approveAllBtn.dataset.mod26Bound) {
+          approveAllBtn.dataset.mod26Bound = '1';
+          approveAllBtn.addEventListener('click', () => {
+            const mgr = this.getChapterManager();
+            const list = Array.isArray(mgr?.chapters) ? mgr.chapters : [];
+            let count = 0;
+            list.forEach((c) => {
+              if (c.status !== 'APPROVED') {
+                if (typeof mgr?.toggleChapterApproval === 'function') {
+                  mgr.toggleChapterApproval(c.id);
+                } else {
+                  c.status = 'APPROVED';
+                }
+                if (!(this.customCheckedChapterIds instanceof Set)) {
+                  this.customCheckedChapterIds = new Set();
+                }
+                this.customCheckedChapterIds.add(c.id);
+                count += 1;
+              }
+            });
+            if (count > 0) {
+              this.refreshWorkTitleAndChapterPickers();
+              this.updateLivePreview();
+              window.NoirStudio?.uiUtils?.showToast?.(
+                `✅ Đã duyệt nhanh toàn bộ ${count} chương chưa duyệt để sẵn sàng xuất PDF!`,
+                'success',
+                3000
+              );
+            }
+          });
+        }
+      }
+
+      if (sumEl) {
+        sumEl.textContent = `(${approvedChaps.length} đã duyệt · ${draftChaps.length} chưa duyệt · đang chọn ${this.customCheckedChapterIds.size})`;
+      }
+
+      if (!allChaps.length) {
+        listEl.innerHTML = '<div class="text-[11px] text-zinc-400 italic py-2 text-center">Chưa có chương nào trong danh sách. Chương đang gõ ở Bàn Viết sẽ được dùng để xuất.</div>';
+        return;
+      }
+
+      listEl.innerHTML = allChaps
+        .map((ch, idx) => {
+          const isApproved = ch.status === 'APPROVED';
+          const isChecked = isApproved && this.customCheckedChapterIds.has(ch.id);
+          const title = ch.displayTitle || ch.title || `Chương ${idx + 1}`;
+          const words = utils.countVietnameseWords(ch.content || ch.approvedContent || '');
+          return `
+            <div class="px-2.5 py-2 rounded-lg border flex flex-wrap items-center justify-between gap-2 transition ${
+              isApproved
+                ? 'border-emerald-500/35 bg-zinc-900/90 text-zinc-100'
+                : 'border-zinc-800 bg-zinc-900/40 text-zinc-400 opacity-60 hover:opacity-95'
+            }">
+              <label class="flex items-center gap-2 min-w-0 flex-1 ${isApproved ? 'cursor-pointer' : 'cursor-not-allowed'}">
+                <input
+                  type="checkbox"
+                  data-export-check-chap="${utils.escapeHtml(ch.id)}"
+                  ${isChecked ? 'checked' : ''}
+                  ${isApproved ? '' : 'disabled'}
+                  class="rounded accent-emerald-500 shrink-0"
+                />
+                <span class="truncate font-semibold text-[11.5px] ${isApproved ? 'text-zinc-100' : 'text-zinc-400'}">
+                  #${idx + 1}: ${utils.escapeHtml(title)}
+                </span>
+                <span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold shrink-0 ${
+                  isApproved
+                    ? 'bg-emerald-500/15 border border-emerald-500/35 text-emerald-300'
+                    : 'bg-amber-500/15 border border-amber-500/35 text-amber-300'
+                }">${isApproved ? '✅ Đã duyệt' : '📝 Chưa duyệt (Cần duyệt)'}</span>
+                <span class="text-[10px] text-zinc-500 shrink-0">${words.toLocaleString('vi-VN')} từ</span>
+              </label>
+              ${
+                !isApproved
+                  ? `<button type="button" data-export-approve-chap="${utils.escapeHtml(ch.id)}" class="px-2.5 py-1 min-h-[28px] rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10.5px] cursor-pointer shrink-0 shadow">✅ Duyệt ngay</button>`
+                  : ''
+              }
+            </div>`;
+        })
+        .join('');
+
+      listEl.querySelectorAll('[data-export-check-chap]').forEach((chk) => {
+        chk.addEventListener('change', () => {
+          const cid = chk.getAttribute('data-export-check-chap');
+          if (!cid) return;
+          if (chk.checked) this.customCheckedChapterIds.add(cid);
+          else this.customCheckedChapterIds.delete(cid);
+          if (sumEl) {
+            sumEl.textContent = `(${approvedChaps.length} đã duyệt · ${draftChaps.length} chưa duyệt · đang chọn ${this.customCheckedChapterIds.size})`;
+          }
+          this.updateLivePreview();
+        });
+      });
+
+      listEl.querySelectorAll('[data-export-approve-chap]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cid = btn.getAttribute('data-export-approve-chap');
+          if (cid) this.approveChapterInlineForExport(cid);
+        });
+      });
     }
 
     updateAuthorCopyrightNotice() {
@@ -1255,6 +1426,19 @@
       if (this.prefs.selectedChapterId && allChapters.length > 0) {
         const picked = allChapters.find((c) => c.id === this.prefs.selectedChapterId);
         if (picked) return [picked];
+      }
+
+      // v185: Tôn trọng danh sách các chương Đã Duyệt đã được tích chọn trong bảng trực quan
+      if (
+        scope === 'ALL_APPROVED' &&
+        this.customCheckedChapterIds instanceof Set &&
+        this.customCheckedChapterIds.size > 0 &&
+        allChapters.length > 0
+      ) {
+        const checkedApproved = allChapters.filter(
+          (c) => c.status === 'APPROVED' && this.customCheckedChapterIds.has(c.id)
+        );
+        if (checkedApproved.length > 0) return checkedApproved;
       }
 
       if (scope === 'CURRENT') {

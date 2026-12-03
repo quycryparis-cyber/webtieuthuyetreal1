@@ -907,10 +907,95 @@
         }
       }
 
+      /**
+       * v185-B: Bộ chống bo nhầm sang trang vở bên cạnh (Book Spine Valley Guard)
+       * & Bảo vệ không cắt cụt vùng chứa chữ viết/công thức (Ink Bounding Guard).
+       */
+      const refineQuadWithSpineAndInkGuard = (rawQuad) => {
+        if (!Array.isArray(rawQuad) || rawQuad.length !== 4 || isWhiteboard) return rawQuad;
+        const q = rawQuad.map((p) => ({ x: p.x, y: p.y }));
+        const leftX = Math.max(0, Math.min(pw - 1, Math.round(Math.min(q[0].x, q[3].x) * pw)));
+        const rightX = Math.max(leftX + 10, Math.min(pw - 1, Math.round(Math.max(q[1].x, q[2].x) * pw)));
+        const topY = Math.max(0, Math.min(ph - 1, Math.round(Math.min(q[0].y, q[1].y) * ph)));
+        const botY = Math.max(topY + 10, Math.min(ph - 1, Math.round(Math.max(q[2].y, q[3].y) * ph)));
+        const qW = rightX - leftX;
+        const qH = botY - topY;
+        if (qW < pw * 0.35 || qH < ph * 0.35) return rawQuad;
+
+        // Tính độ sáng trung bình theo từng cột dọc bên trong tứ giác để tìm rãnh tối gáy vở
+        const colLuma = new Float32Array(qW);
+        const colInk = new Float32Array(qW);
+        for (let dx = 0; dx < qW; dx++) {
+          let sumL = 0;
+          let inkCnt = 0;
+          const x = leftX + dx;
+          for (let y = topY + Math.floor(qH * 0.12); y < botY - Math.floor(qH * 0.12); y++) {
+            const v = gray[y * pw + x];
+            sumL += v;
+            if (v < 150) inkCnt += 1;
+          }
+          const span = Math.max(1, Math.floor(qH * 0.76));
+          colLuma[dx] = sumL / span;
+          colInk[dx] = inkCnt / span;
+        }
+
+        // Quét rãnh tối dọc rõ rệt ở vùng biên trái (8%..34% bề rộng) hoặc biên phải (66%..92% bề rộng)
+        // — đây là vị trí kinh điển của gáy vở khi chụp 1 trang nhưng lọt mép trang đối diện (như ảnh vở ô ly!)
+        let bestSpineDx = -1;
+        let bestSpineDip = 0;
+        const win = Math.max(3, Math.round(qW * 0.04));
+        for (let dx = Math.floor(qW * 0.08); dx < Math.floor(qW * 0.35); dx++) {
+          const leftNb = colLuma[Math.max(0, dx - win)];
+          const rightNb = colLuma[Math.min(qW - 1, dx + win)];
+          const dip = Math.min(leftNb, rightNb) - colLuma[dx];
+          if (dip > 16 && dip > bestSpineDip && colLuma[dx] < 175) {
+            bestSpineDip = dip;
+            bestSpineDx = dx;
+          }
+        }
+        if (bestSpineDx > 0) {
+          // Kiểm tra vùng chính (bên phải rãnh) có nhiều mực chữ hơn vùng rìa trái
+          let inkRight = 0;
+          for (let dx = bestSpineDx + 2; dx < qW; dx++) inkRight += colInk[dx];
+          if (inkRight > 0.8) {
+            const snapNormX = Math.max(0.01, Math.min(0.42, (leftX + bestSpineDx + 1) / pw));
+            if (snapNormX > q[0].x && snapNormX > q[3].x) {
+              q[0].x = snapNormX;
+              q[3].x = snapNormX;
+            }
+          }
+        } else {
+          // Kiểm tra tương tự nếu trang đối diện lọt vào rìa phải (65%..92%)
+          for (let dx = Math.floor(qW * 0.65); dx < Math.floor(qW * 0.92); dx++) {
+            const leftNb = colLuma[Math.max(0, dx - win)];
+            const rightNb = colLuma[Math.min(qW - 1, dx + win)];
+            const dip = Math.min(leftNb, rightNb) - colLuma[dx];
+            if (dip > 16 && dip > bestSpineDip && colLuma[dx] < 175) {
+              bestSpineDip = dip;
+              bestSpineDx = dx;
+            }
+          }
+          if (bestSpineDx > 0) {
+            let inkLeft = 0;
+            for (let dx = 0; dx < bestSpineDx - 2; dx++) inkLeft += colInk[dx];
+            if (inkLeft > 0.8) {
+              const snapNormX = Math.max(0.58, Math.min(0.99, (leftX + bestSpineDx - 1) / pw));
+              if (snapNormX < q[1].x && snapNormX < q[2].x) {
+                q[1].x = snapNormX;
+                q[2].x = snapNormX;
+              }
+            }
+          }
+        }
+
+        return isQuadValidConvex(q, 0.16, 0.96) ? q : rawQuad;
+      };
+
       if (candidates.length) {
         candidates.sort((a, b) => b.score - a.score);
         const best = candidates[0];
-        return pack(best.quad, best.confidence, best.engine);
+        const refined = refineQuadWithSpineAndInkGuard(best.quad);
+        return pack(refined, best.confidence, `${best.engine}+SpineGuard`);
       }
 
       // PHA 2: DỰ PHÒNG SOBEL GRADIENT CHẾ ĐỘ BẢNG TRẮNG / GIẤY GẦN ĐẦY KHUNG
@@ -1365,7 +1450,116 @@
     }
   }
 
+  /**
+   * v185-B: Tự động phát hiện & xóa ngón tay dính vào 4 mép ảnh quét (Auto Finger Removal)
+   * Chỉ xóa vùng màu da (YCbCr) nối liền với rìa ngoài (<= 18% mép giấy) -> tuyệt đối không xóa nhầm mực đỏ/vàng giữa trang!
+   */
+  function autoRemoveFingersFromCanvas(srcCanvas, opts = {}) {
+    const w = srcCanvas?.width || 1;
+    const h = srcCanvas?.height || 1;
+    const out = document.createElement('canvas');
+    out.width = w;
+    out.height = h;
+    const ctx = out.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(srcCanvas, 0, 0);
+    if (w < 32 || h < 32) return { canvas: out, removedPixels: 0 };
+
+    const img = ctx.getImageData(0, 0, w, h);
+    const data = img.data;
+    const n = w * h;
+    const borderX = Math.max(8, Math.floor(w * (Number(opts.borderRatio) || 0.18)));
+    const borderY = Math.max(8, Math.floor(h * (Number(opts.borderRatio) || 0.18)));
+
+    let paperR = 242, paperG = 242, paperB = 240, paperCnt = 0;
+    let sumR = 0, sumG = 0, sumB = 0;
+    const step = Math.max(2, Math.floor(Math.min(w, h) / 60));
+    for (let y = borderY; y < h - borderY; y += step) {
+      for (let x = borderX; x < w - borderX; x += step) {
+        const k = (y * w + x) * 4;
+        const r = data[k], g = data[k + 1], b = data[k + 2];
+        if (0.299 * r + 0.587 * g + 0.114 * b > 165) {
+          sumR += r; sumG += g; sumB += b; paperCnt += 1;
+        }
+      }
+    }
+    if (paperCnt > 12) {
+      paperR = Math.round(sumR / paperCnt);
+      paperG = Math.round(sumG / paperCnt);
+      paperB = Math.round(sumB / paperCnt);
+    }
+
+    const isSkinPixel = (r, g, b) => {
+      if (r < 75 || g < 40 || b < 20) return false;
+      if (r <= g || r <= b || (r - Math.min(g, b)) < 15) return false;
+      const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+      const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+      return cb >= 77 && cb <= 127 && cr >= 133 && cr <= 176;
+    };
+
+    const skinMask = new Uint8Array(n);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (x >= borderX && x < w - borderX && y >= borderY && y < h - borderY) continue;
+        const idx = y * w + x;
+        const k = idx * 4;
+        if (isSkinPixel(data[k], data[k + 1], data[k + 2])) skinMask[idx] = 1;
+      }
+    }
+
+    const fingerMask = new Uint8Array(n);
+    const queue = new Int32Array(n);
+    let qHead = 0, qTail = 0;
+    const pushSeed = (x, y) => {
+      const idx = y * w + x;
+      if (skinMask[idx] === 1 && !fingerMask[idx]) {
+        fingerMask[idx] = 1;
+        queue[qTail++] = idx;
+      }
+    };
+    for (let x = 0; x < w; x++) { pushSeed(x, 0); pushSeed(x, 1); pushSeed(x, h - 1); pushSeed(x, h - 2); }
+    for (let y = 0; y < h; y++) { pushSeed(0, y); pushSeed(1, y); pushSeed(w - 1, y); pushSeed(w - 2, y); }
+
+    while (qHead < qTail) {
+      const cur = queue[qHead++];
+      const cx = cur % w;
+      const cy = (cur - cx) / w;
+      if (cx > 0 && skinMask[cur - 1] === 1 && !fingerMask[cur - 1]) { fingerMask[cur - 1] = 1; queue[qTail++] = cur - 1; }
+      if (cx < w - 1 && skinMask[cur + 1] === 1 && !fingerMask[cur + 1]) { fingerMask[cur + 1] = 1; queue[qTail++] = cur + 1; }
+      if (cy > 0 && skinMask[cur - w] === 1 && !fingerMask[cur - w]) { fingerMask[cur - w] = 1; queue[qTail++] = cur - w; }
+      if (cy < h - 1 && skinMask[cur + w] === 1 && !fingerMask[cur + w]) { fingerMask[cur + w] = 1; queue[qTail++] = cur + w; }
+    }
+
+    if (qTail < Math.max(40, Math.round(n * 0.0005))) {
+      return { canvas: out, removedPixels: 0 };
+    }
+
+    const dilated = new Uint8Array(fingerMask);
+    const pad = 3;
+    for (let y = pad; y < h - pad; y++) {
+      for (let x = pad; x < w - pad; x++) {
+        if (!fingerMask[y * w + x]) continue;
+        for (let dy = -pad; dy <= pad; dy++) {
+          for (let dx = -pad; dx <= pad; dx++) dilated[(y + dy) * w + (x + dx)] = 1;
+        }
+      }
+    }
+
+    let removedPixels = 0;
+    for (let i = 0; i < n; i++) {
+      if (!dilated[i]) continue;
+      const k = i * 4;
+      data[k] = paperR; data[k + 1] = paperG; data[k + 2] = paperB;
+      removedPixels += 1;
+    }
+    ctx.putImageData(img, 0, 0);
+    return { canvas: out, removedPixels };
+  }
+
   function applyScannerFilter(srcCanvas, filterId = 'magic_color', opts = {}) {
+    if (opts && opts.removeFingers) {
+      const cleaned = autoRemoveFingersFromCanvas(srcCanvas, opts);
+      srcCanvas = cleaned.canvas || srcCanvas;
+    }
     const sw = srcCanvas.width || 1;
     const sh = srcCanvas.height || 1;
     const brightness = Number(opts.brightness || 0); // -50..50
@@ -2584,6 +2778,7 @@
     quadNeedsPerspectiveWarp,
     estimatePaperWhiteEnvelope,
     perspectiveWarpCanvas,
+    autoRemoveFingersFromCanvas,
     applyScannerFilter,
     applySmartEraseMask,
     composeIdPhoto,

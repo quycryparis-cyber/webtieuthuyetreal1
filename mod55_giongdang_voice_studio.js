@@ -236,13 +236,12 @@
               </div>
             </div>
 
-            <!-- Thanh 5 Tab gọn cuộn ngang trên Mobile -->
+            <!-- Thanh 4 Tab gọn sạch cuộn ngang trên Mobile (v185-B: gộp cầu nối RTX GPU vào mục Nâng Cao của Tab 4) -->
             <div class="px-3 sm:px-5 py-2 border-b border-zinc-800/90 bg-zinc-900/90 flex items-center gap-1.5 overflow-x-auto flex-nowrap shrink-0">
-              <button type="button" data-gd-tab="record" data-at-id="mod55-tab-record" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🎙️ 1. Thu Giọng Mẫu (9 Ngữ Khí)</button>
+              <button type="button" data-gd-tab="record" data-at-id="mod55-tab-record" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🎙️ 1. Hồ Sơ &amp; Tạo Giọng</button>
               <button type="button" data-gd-tab="reader" data-at-id="mod55-tab-reader" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">📖 2. Đọc Văn Bản &amp; Tệp</button>
               <button type="button" data-gd-tab="podcast" data-at-id="mod55-tab-podcast" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🎧 3. Podcast 2 Giọng</button>
-              <button type="button" data-gd-tab="integrate" data-at-id="mod55-tab-integrate" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🔗 4. Dùng Toàn Ứng Dụng</button>
-              <button type="button" data-gd-tab="gpu" data-at-id="mod55-tab-gpu" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">⚡ 5. Giọng Thật RTX GPU</button>
+              <button type="button" data-gd-tab="integrate" data-at-id="mod55-tab-integrate" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🔗 4. Dùng Toàn Ứng Dụng &amp; Nâng Cao</button>
             </div>
 
             <!-- Thân nội dung cuộn mượt -->
@@ -274,6 +273,242 @@
       modal.style.display = 'flex';
       try { NS.sessionVault?.setActiveModal?.('giongdang', this.activeTab); } catch (_eSv) {}
       this.renderActiveTab();
+
+      // v185-B: Khi vào Giọng Đăng mà CHƯA nhập gói giọng / chưa tạo giọng → hiện Pop-up 3 lựa chọn rõ ràng!
+      const activeProf = this.getActiveProfile();
+      const hasVoiceReady = Boolean(activeProf?.trained || activeProf?.timbreProfile || this.clips.length >= 3);
+      if (!hasVoiceReady && !this._entryPromptDismissed && !global.__AUTOTESTER_RUNNING__) {
+        setTimeout(() => this.showMissingVoicePackEntryModal(), 160);
+      }
+    }
+
+    showMissingVoicePackEntryModal() {
+      document.getElementById('modal-mod55-missing-voice-entry')?.remove();
+      const pop = document.createElement('div');
+      pop.id = 'modal-mod55-missing-voice-entry';
+      pop.setAttribute('role', 'dialog');
+      pop.setAttribute('aria-modal', 'true');
+      pop.setAttribute('data-at-id', 'mod55-missing-voice-entry-modal');
+      pop.className = 'fixed inset-0 z-[2147483610] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5';
+      pop.innerHTML = `
+        <div class="w-full max-w-lg rounded-2xl border-2 border-violet-400/75 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
+          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-violet-950/85 to-fuchsia-950/65 flex items-center justify-between gap-2">
+            <h3 class="text-sm sm:text-base font-bold text-violet-200">🎙️ Chưa Có Dữ Liệu Giọng Của Bạn</h3>
+            <button type="button" id="btn-mod55-entry-x" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-zinc-800 hover:bg-rose-600 text-white text-xs font-bold cursor-pointer">✕</button>
+          </div>
+          <div class="p-4 sm:p-5 space-y-3.5 overflow-y-auto text-xs">
+            <p class="text-sm text-zinc-100 leading-relaxed font-semibold">
+              Bạn chưa nhập dữ liệu đầu vào là gói giọng của bạn, bạn có muốn tải lên chứ?
+            </p>
+            <div class="space-y-2.5">
+              <label class="w-full p-3.5 rounded-xl border-2 border-sky-400/70 bg-sky-950/45 hover:bg-sky-900/55 transition cursor-pointer flex items-start gap-3">
+                <span class="text-xl shrink-0">📂</span>
+                <div class="space-y-0.5 min-w-0">
+                  <div class="text-xs sm:text-sm font-bold text-sky-200">1. Tải lên bằng file (.zip)</div>
+                  <div class="text-[11px] text-zinc-300 leading-snug">Nhận file đuôi <strong>.zip</strong> — Được tạo và tải về trực tiếp khi bạn bấm nút "Lưu, tạo và tải gói giọng".</div>
+                </div>
+                <input type="file" id="inp-mod55-entry-import-zip" accept=".zip,.giongdang.zip" class="hidden" />
+              </label>
+
+              <button type="button" id="btn-mod55-entry-create-now" class="w-full text-left p-3.5 rounded-xl border-2 border-emerald-400/75 bg-emerald-950/50 hover:bg-emerald-900/55 transition cursor-pointer flex items-start gap-3">
+                <span class="text-xl shrink-0">🎙️</span>
+                <div class="space-y-0.5 min-w-0">
+                  <div class="text-xs sm:text-sm font-bold text-emerald-200">2. Chưa có và tạo giọng thật, lưu giọng ngay bằng file .zip</div>
+                  <div class="text-[11px] text-zinc-300 leading-snug">Mở hướng dẫn 10 bước (9 bước thu ngữ khí + 1 bước tự chọn) rồi tự động lưu &amp; tải sẵn file <strong>.zip</strong> về nơi bạn chọn.</div>
+                </div>
+              </button>
+
+              <button type="button" id="btn-mod55-entry-close" class="w-full py-2.5 min-h-[38px] rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer">
+                3. Đóng
+              </button>
+            </div>
+          </div>
+        </div>`;
+      document.body.appendChild(pop);
+
+      const dismiss = () => {
+        this._entryPromptDismissed = true;
+        pop.remove();
+      };
+      pop.querySelector('#btn-mod55-entry-x')?.addEventListener('click', dismiss);
+      pop.querySelector('#btn-mod55-entry-close')?.addEventListener('click', dismiss);
+      pop.querySelector('#btn-mod55-entry-create-now')?.addEventListener('click', () => {
+        this._entryPromptDismissed = true;
+        pop.remove();
+        this.openTenStepVoiceWizard(0);
+      });
+      pop.querySelector('#inp-mod55-entry-import-zip')?.addEventListener('change', async (ev) => {
+        const file = ev.target.files?.[0];
+        if (!file) return;
+        this._entryPromptDismissed = true;
+        pop.remove();
+        await this.importVoicePackZipFromUser(file);
+      });
+      try { NS.i18n?.translateElement?.(pop); } catch (_e) {}
+    }
+
+    openTenStepVoiceWizard(startStepIdx = 0) {
+      this._wizardStep = Math.max(0, Math.min(9, Number(startStepIdx) || 0));
+      document.getElementById('modal-mod55-wizard-10steps')?.remove();
+      const wiz = document.createElement('div');
+      wiz.id = 'modal-mod55-wizard-10steps';
+      wiz.setAttribute('role', 'dialog');
+      wiz.setAttribute('aria-modal', 'true');
+      wiz.setAttribute('data-at-id', 'mod55-wizard-10steps');
+      wiz.className = 'fixed inset-0 z-[2147483615] bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto';
+      document.body.appendChild(wiz);
+      this.renderTenStepVoiceWizard();
+    }
+
+    renderTenStepVoiceWizard() {
+      const wiz = document.getElementById('modal-mod55-wizard-10steps');
+      if (!wiz) return;
+      const scripts = NS.giongDangScripts?.getScriptsForLang?.(this.activeRecordLang) || [];
+      const clipMap = new Map();
+      this.clips.filter((c) => c.lang === this.activeRecordLang).forEach((c) => clipMap.set(c.anchorId, c));
+      const stepIdx = Math.max(0, Math.min(9, Number(this._wizardStep) || 0));
+      const isStep10 = stepIdx === 9;
+      const curScript = !isStep10 ? scripts[stepIdx] : null;
+      const existingClip = curScript ? clipMap.get(curScript.id) : null;
+      const isRecordingThis = Boolean(curScript && this.recordingAnchorId === curScript.id);
+      const doneCoreCount = scripts.filter((s) => clipMap.has(s.id)).length;
+      const pct = Math.round(((stepIdx + 1) / 10) * 100);
+
+      wiz.innerHTML = `
+        <div class="my-auto w-full max-w-2xl rounded-2xl border-2 border-emerald-400/70 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]">
+          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-violet-950/85 via-zinc-900 to-emerald-950/75 flex items-center justify-between gap-2 shrink-0">
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-bold text-emerald-300">🎙️ Trình Tạo Giọng Thật — Bước ${stepIdx + 1} / 10 (${isStep10 ? 'Tùy chọn' : 'Bắt buộc'})</div>
+              <div class="w-full h-1.5 mt-1.5 rounded-full bg-zinc-800 overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-violet-500 to-emerald-400 transition-all" style="width:${pct}%"></div>
+              </div>
+            </div>
+            <button type="button" id="btn-mod55-wiz-close" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0">✕ Đóng</button>
+          </div>
+
+          <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-3.5 text-xs">
+            <!-- Nhắc nhở chất lượng thu âm chuẩn -->
+            <div class="p-2.5 rounded-xl border border-amber-500/45 bg-amber-950/35 text-[11.5px] text-amber-100 leading-relaxed">
+              💡 <strong>Lưu ý để giọng giống thật nhất:</strong> Thu ở nơi yên tĩnh (không quạt/tiếng ồn), giữ <strong>đúng chất giọng tự nhiên của bạn — không đổi giọng giữa các bước</strong>, và nhấn nhá lên xuống rõ theo hướng dẫn bên dưới!
+            </div>
+
+            ${!isStep10 && curScript ? `
+              <div class="p-4 rounded-2xl border border-violet-500/45 bg-zinc-950/90 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="text-sm font-bold text-violet-200">${curScript.icon} Bước ${stepIdx + 1}/9: ${escHtml(curScript.name)}</div>
+                  <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold ${existingClip ? 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-200' : 'bg-amber-500/20 border border-amber-400/45 text-amber-200'}">
+                    ${existingClip ? `✅ Đã thu (${existingClip.durationSec}s)` : '🔴 Bắt buộc thu bước này'}
+                  </span>
+                </div>
+                <div class="p-3.5 rounded-xl bg-zinc-900 border border-zinc-700 text-sm sm:text-base text-white leading-relaxed font-medium">
+                  ${NS.giongDangScripts?.renderHighlightedScriptHtml ? NS.giongDangScripts.renderHighlightedScriptHtml(curScript.text) : escHtml(curScript.text)}
+                </div>
+                <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11.5px] text-amber-200 leading-relaxed">
+                  🎯 <strong>Hướng dẫn nhấn nhá:</strong> ${escHtml(curScript.coach)}
+                </div>
+
+                ${isRecordingThis ? `
+                  <div class="p-2.5 rounded-xl border border-rose-500/60 bg-rose-950/40 flex items-center justify-between gap-2 text-rose-200 font-bold animate-pulse">
+                    <span>🔴 Đang ghi âm bước ${stepIdx + 1}... Đọc hết câu rồi bấm Dừng!</span>
+                    <span id="mod55-live-timer" class="font-mono text-amber-300">0.0s</span>
+                  </div>
+                ` : ''}
+
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                  <button type="button" id="btn-mod55-wiz-rec" class="px-4 py-2 min-h-[40px] rounded-xl ${isRecordingThis ? 'bg-rose-600 hover:bg-rose-500' : 'bg-violet-600 hover:bg-violet-500'} text-white text-xs sm:text-sm font-bold cursor-pointer shadow">
+                    ${isRecordingThis ? '⏹️ Dừng & Lưu bước này' : existingClip ? '🎙️ Thu lại bước này' : '🎙️ Bắt đầu ghi âm'}
+                  </button>
+                  <label class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer inline-flex items-center gap-1">
+                    <span>📁 Nạp file âm thanh</span>
+                    <input type="file" id="inp-mod55-wiz-upload" accept="audio/*" class="hidden" />
+                  </label>
+                  ${existingClip ? `
+                    <button type="button" id="btn-mod55-wiz-play" class="px-3 py-2 min-h-[40px] rounded-xl bg-emerald-600/25 hover:bg-emerald-600/45 border border-emerald-400/50 text-emerald-200 text-xs font-bold cursor-pointer">▶️ Nghe lại</button>
+                  ` : ''}
+                </div>
+              </div>
+            ` : `
+              <div class="p-4 rounded-2xl border border-emerald-500/50 bg-zinc-950/90 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="text-sm font-bold text-emerald-200">✨ Bước 10/10: Thêm Ngữ Khí Riêng (Tùy Chọn · Không Bắt Buộc)</div>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10.5px] font-bold">Đã hoàn thành ${doneCoreCount}/9 bước cốt lõi</span>
+                </div>
+                <p class="text-xs text-zinc-300 leading-relaxed">Nếu muốn, bạn có thể nhập thêm 1 câu đặc trưng riêng (câu cửa miệng, giọng nhân vật yêu thích) rồi bấm <strong>+ Thêm</strong> — hoặc bấm thẳng nút xanh bên dưới để <strong>Lưu, tạo giọng thật &amp; tải file .zip ngay</strong>!</p>
+                <input type="text" id="mod55-wiz-custom-title" placeholder="Tên ngữ khí riêng (VD: Giọng thì thầm kinh dị)..." class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white" />
+                <textarea id="mod55-wiz-custom-text" rows="2" placeholder="Nội dung câu đọc riêng (tùy chọn)..." class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white"></textarea>
+                <button type="button" id="btn-mod55-wiz-add-custom" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-bold cursor-pointer">+ Lưu câu ngữ khí riêng này</button>
+              </div>
+            `}
+          </div>
+
+          <div class="px-4 py-3 border-t border-zinc-800 bg-zinc-950/95 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <button type="button" id="btn-mod55-wiz-prev" ${stepIdx === 0 ? 'disabled' : ''} class="px-3.5 py-2 min-h-[38px] rounded-xl bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 text-zinc-200 text-xs font-bold cursor-pointer">← Bước trước</button>
+            <div class="flex items-center gap-2">
+              ${!isStep10 ? `
+                <button type="button" id="btn-mod55-wiz-next" ${!existingClip ? 'disabled' : ''} class="px-4 py-2 min-h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-bold cursor-pointer shadow">
+                  ${stepIdx === 8 ? 'Sang Bước 10 (Tùy chọn) →' : 'Tiếp theo →'}
+                </button>
+              ` : `
+                <button type="button" id="btn-mod55-wiz-finish-save-zip" class="px-4 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-zinc-950 text-xs sm:text-sm font-bold cursor-pointer shadow-lg">
+                  ✨ Lưu, tạo và tải gói giọng (Đuôi .zip)
+                </button>
+              `}
+            </div>
+          </div>
+        </div>`;
+
+      wiz.querySelector('#btn-mod55-wiz-close')?.addEventListener('click', () => {
+        if (this.recordingAnchorId) {
+          try { NS.giongDangAudio?.recorder?.cleanup?.(); } catch (_e) {}
+          this.recordingAnchorId = null;
+        }
+        wiz.remove();
+        this.renderActiveTab();
+      });
+      wiz.querySelector('#btn-mod55-wiz-prev')?.addEventListener('click', () => {
+        if (this._wizardStep > 0) {
+          this._wizardStep -= 1;
+          this.renderTenStepVoiceWizard();
+        }
+      });
+      wiz.querySelector('#btn-mod55-wiz-next')?.addEventListener('click', () => {
+        if (this._wizardStep < 9) {
+          this._wizardStep += 1;
+          this.renderTenStepVoiceWizard();
+        }
+      });
+      wiz.querySelector('#btn-mod55-wiz-rec')?.addEventListener('click', async () => {
+        if (!curScript) return;
+        await this.toggleRecordForAnchor(curScript.id, curScript.text);
+        this.renderTenStepVoiceWizard();
+      });
+      wiz.querySelector('#inp-mod55-wiz-upload')?.addEventListener('change', async (ev) => {
+        const f = ev.target.files?.[0];
+        if (!f || !curScript) return;
+        await this.ingestAudioFileForAnchor(f, curScript.id, curScript.text);
+        this.renderTenStepVoiceWizard();
+      });
+      wiz.querySelector('#btn-mod55-wiz-play')?.addEventListener('click', () => {
+        if (existingClip?.wavBlob) this.playPreviewBlob(existingClip.wavBlob);
+      });
+      wiz.querySelector('#btn-mod55-wiz-add-custom')?.addEventListener('click', async () => {
+        const t = String(wiz.querySelector('#mod55-wiz-custom-title')?.value || '').trim();
+        const txt = String(wiz.querySelector('#mod55-wiz-custom-text')?.value || '').trim();
+        if (!txt) return this.toast('ℹ️ Nhập câu ngữ khí riêng trước hoặc bấm Lưu & Tải luôn bên dưới.', 'info');
+        const prof = this.getActiveProfile();
+        if (prof) {
+          prof.customPrompts = Array.isArray(prof.customPrompts) ? prof.customPrompts : [];
+          prof.customPrompts.push({ id: `custom_${Date.now()}`, lang: this.activeRecordLang, title: t || 'Ngữ khí riêng', text: txt, coach: 'Ngữ khí tùy chọn của bạn.' });
+          await NS.giongDangAudio.vault.saveProfile(prof);
+          this.profiles = await NS.giongDangAudio.vault.listProfiles();
+          this.toast('✅ Đã thêm câu ngữ khí riêng!', 'success');
+        }
+      });
+      wiz.querySelector('#btn-mod55-wiz-finish-save-zip')?.addEventListener('click', async () => {
+        wiz.remove();
+        await this.saveAndCreateRealVoiceNow(true);
+      });
+      try { NS.i18n?.translateElement?.(wiz); } catch (_e) {}
     }
 
     closeStudio() {
@@ -426,32 +661,35 @@
             </div>
           </div>
 
-          <!-- BANNER QUY TRÌNH: THU ĐỦ 9/9 -> LƯU VÀ TẠO GIỌNG THẬT -> TẢI GÓI .GIONGDANG.ZIP -->
+          <!-- NÚT LỚN TẠO GIỌNG 10 BƯỚC (NGAY DƯỚI KHUNG HỒ SƠ GIỌNG) -->
+          <div class="pt-1">
+            <button type="button" id="btn-mod55-open-wizard-10steps" data-at-id="mod55-open-wizard-10steps" class="w-full py-3.5 px-4 min-h-[48px] rounded-2xl bg-gradient-to-r from-violet-600 via-fuchsia-600 to-emerald-600 hover:from-violet-500 hover:via-fuchsia-500 hover:to-emerald-500 text-white text-sm sm:text-base font-bold shadow-xl cursor-pointer transition flex items-center justify-center gap-2">
+              <span>🎙️</span>
+              <span>Bấm vào đây để tạo giọng (Hướng dẫn 10 bước chuẩn)</span>
+            </button>
+          </div>
+
+          <!-- BANNER QUY TRÌNH: LƯU, TẠO VÀ TẢI GÓI GIỌNG (.ZIP) -->
           <div id="mod55-train-save-banner" class="p-3.5 rounded-2xl border-2 ${doneCoreCount >= 9 ? 'border-emerald-400 bg-gradient-to-r from-emerald-950/75 via-zinc-900 to-violet-950/70' : profile?.trained ? 'border-violet-400/70 bg-violet-950/40' : 'border-amber-500/45 bg-amber-950/25'} space-y-2.5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div class="space-y-0.5 min-w-0">
                 <div class="text-xs sm:text-sm font-bold ${doneCoreCount >= 9 ? 'text-emerald-200' : 'text-amber-200'}">
                   ${doneCoreCount >= 9
-                    ? '🎉 Chúc mừng! Bạn đã thu âm đủ 9/9 ngữ khí — Bấm "✨ Lưu và Tạo Giọng" để tạo giọng thật ngay!'
+                    ? '🎉 Bạn đã thu đủ 9/9 ngữ khí — Bấm "Lưu, tạo và tải gói giọng (Đuôi .zip)" ngay!'
                     : profile?.trained
-                      ? `✅ Giọng thật "${escHtml(profile.name)}" đã được xử lý & lưu bền vững (AutoSave + 08_Ho_So_Giong_Dang)!`
-                      : `🎙️ Đã thu ${doneCoreCount}/9 ngữ khí — Thu đủ 9/9 (hoặc từ 3 mẫu trở lên) rồi bấm "✨ Lưu và Tạo Giọng" để chuyển sang giọng thật của bạn!`}
+                      ? `✅ Giọng của bạn ("${escHtml(profile.name)}") đã sẵn sàng phát ngay trên cả Điện thoại & Máy tính!`
+                      : `🎙️ Đã thu ${doneCoreCount}/9 ngữ khí — Bấm nút lớn ở trên để thu đủ 10 bước rồi lưu thành gói .zip!`}
                 </div>
                 <p id="mod55-train-status-line" class="text-[11px] text-zinc-300">
                   ${profile?.trained
-                    ? `Lõi giọng thật: ${escHtml(profile.trainedEngine || 'OpenVoice v2 · Đủ 6 ngôn ngữ')} · ${profile.speakerEmbeddingB64 ? 'Đã nhúng dấu vân tay giọng thật (Speaker Embedding)' : 'Đã lưu kho 9 mẫu WAV sạch'}.`
-                    : 'Lưu ý: Bạn phải bấm "Lưu và Tạo Giọng" để hệ thống xử lý và tạo mô hình giọng thật — không dùng giọng AI hệ thống!'}
+                    ? `Hồ sơ âm sắc đã kích hoạt (${profile.speakerEmbeddingB64 ? 'OpenVoice v2 Neural + Âm sắc Trình duyệt' : 'Lõi Chuyển Màu Giọng Trình Duyệt — không cần .bat!'}) · Đã tự lưu vào AutoSave & 08_Ho_So_Giong_Dang.`
+                    : 'Chỉ cần thu đủ 9 bước ngữ khí, hệ thống tự xử lý hồ sơ âm sắc & tải file .zip về cho bạn mang sang mọi thiết bị.'}
                 </p>
               </div>
               <div class="flex flex-wrap items-center gap-2 shrink-0">
                 <button type="button" id="btn-mod55-save-and-train-voice" data-at-id="mod55-save-and-train-voice" ${this.clips.length === 0 ? 'disabled' : ''} class="px-4 py-2 min-h-[38px] rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 disabled:opacity-40 text-zinc-950 text-xs sm:text-sm font-bold cursor-pointer shadow-lg whitespace-nowrap">
-                  ✨ Lưu và Tạo Giọng
+                  ✨ Lưu, tạo và tải gói giọng (Đuôi .zip)
                 </button>
-                ${profile?.trained || this.clips.length > 0 ? `
-                  <button type="button" id="btn-mod55-export-voice-pack" data-at-id="mod55-export-voice-pack" class="px-3.5 py-2 min-h-[38px] rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer shadow whitespace-nowrap">
-                    📦 Tải Gói Giọng (.giongdang.zip)
-                  </button>
-                ` : ''}
                 ${profile?.trained ? `
                   <button type="button" id="btn-mod55-test-trained-voice" data-at-id="mod55-test-trained-voice" class="px-3.5 py-2 min-h-[38px] rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer shadow whitespace-nowrap">
                     🎧 Nghe thử giọng thật
@@ -584,11 +822,11 @@
         this.readerLang = this.activeRecordLang;
         this.renderActiveTab();
       });
-      body.querySelector('#btn-mod55-save-and-train-voice')?.addEventListener('click', () => {
-        this.saveAndCreateRealVoiceNow();
+      body.querySelector('#btn-mod55-open-wizard-10steps')?.addEventListener('click', () => {
+        this.openTenStepVoiceWizard(0);
       });
-      body.querySelector('#btn-mod55-export-voice-pack')?.addEventListener('click', () => {
-        this.exportCurrentVoicePackZip();
+      body.querySelector('#btn-mod55-save-and-train-voice')?.addEventListener('click', () => {
+        this.saveAndCreateRealVoiceNow(true);
       });
       body.querySelector('#btn-mod55-test-trained-voice')?.addEventListener('click', () => {
         this.activeTab = 'reader';
@@ -1008,6 +1246,14 @@
       const freshProfile = this.getActiveProfile();
 
       // 2. Gọi máy chủ Local OpenVoice v2 (/train-voice) để trích xuất Neural Speaker Embedding thật (6 ngôn ngữ!)
+      // 1. LUÔN trích xuất Hồ Sơ Âm Sắc trực tiếp trên trình duyệt (chạy mượt cả Mobile & PC không cần .bat!)
+      if (NS.giongDangBrowserTransfer?.extractTimbreProfileFromClips) {
+        try {
+          freshProfile.timbreProfile = await NS.giongDangBrowserTransfer.extractTimbreProfileFromClips(this.clips);
+        } catch (_eTp) {}
+      }
+
+      // 2. Nếu có bật thêm máy chủ Local GPU (.bat) → đồng bộ thêm OpenVoice v2 Neural 95%+
       const trainRes = await NS.giongDangDirector.synth.trainUserVoiceOnSidecar(
         this.prefs.sidecarUrl,
         freshProfile.id,
@@ -1016,24 +1262,13 @@
         freshProfile.speakerEmbeddingB64 || ''
       );
 
+      freshProfile.trained = true;
+      freshProfile.trainedAt = Date.now();
       if (trainRes.ok) {
-        freshProfile.trained = true;
-        freshProfile.trainedAt = Date.now();
         freshProfile.trainedEngine = trainRes.engine || 'openvoice_v2_clone';
         freshProfile.speakerEmbeddingB64 = trainRes.embeddingB64 || freshProfile.speakerEmbeddingB64 || '';
-        if (statusEl) {
-          statusEl.textContent = '⏳ Bước 2/3: Đang lưu vĩnh viễn vào IndexedDB, AutoSave & Thư mục 08_Ho_So_Giong_Dang...';
-        }
       } else {
-        // Vẫn lưu toàn bộ 9 mẫu + dấu vân tay để người dùng tải gói .giongdang.zip, nhưng cảnh báo rõ cần bật Mo_Giong_Dang_Local_GPU.bat
-        freshProfile.trained = true;
-        freshProfile.trainedAt = Date.now();
-        freshProfile.trainedEngine = 'local_bank_pending_sidecar';
-        this.toast(
-          `⚠️ Đã lưu trọn bộ ${this.clips.length} mẫu giọng, nhưng chưa kết nối máy chủ tạo giọng thật (${trainRes.reason}). Hãy chạy Mo_Giong_Dang_Local_GPU.bat rồi bấm lại "Lưu và Tạo Giọng" để nhúng OpenVoice v2!`,
-          'warning',
-          6500
-        );
+        freshProfile.trainedEngine = 'browser_timbre_transfer';
       }
 
       // 3. Tự động lưu bản sao vào thư mục ổ cứng `08_Ho_So_Giong_Dang/` & cập nhật AutoSave toàn cục
@@ -1053,13 +1288,13 @@
         NS.sessionVault?.overwriteWorkspaceStateJson?.(true);
       } catch (_eAuto) {}
 
-      if (trainRes.ok) {
-        this.toast(
-          `🎉 Tạo giọng thật "${freshProfile.name}" thành công (OpenVoice v2 · Đủ 6 ngôn ngữ)!${diskFileName ? ` Đã tự lưu vào 08_Ho_So_Giong_Dang/${diskFileName}.` : ' Bạn có thể bấm Tải Gói Giọng (.giongdang.zip) để mang sang máy khác!'}`,
-          'success',
-          5200
-        );
-      }
+      // 4. Tự động kích hoạt tải gói .zip về máy (cho người dùng chọn nơi lưu nếu trình duyệt hỗ trợ showSaveFilePicker!)
+      await this.exportCurrentVoicePackZip();
+      this.toast(
+        `🎉 Đã tạo giọng của bạn ("${freshProfile.name}") & tải sẵn gói .zip! Bạn có thể qua Tab 2 hoặc Tab 3 nghe thử ngay mà không cần bật .bat.`,
+        'success',
+        5500
+      );
       this.renderActiveTab();
     }
 
@@ -1069,10 +1304,26 @@
         return this.toast('⚠️ Chưa có mẫu giọng nào để đóng gói tải về.', 'warning');
       }
       if (!NS.giongDangVoicePack?.buildVoicePackZipBlob) {
-        return this.toast('⚠️ Thiếu bộ đóng gói .giongdang.zip.', 'error');
+        return this.toast('⚠️ Thiếu bộ đóng gói .zip.', 'error');
       }
       try {
         const { blob, fileName } = await NS.giongDangVoicePack.buildVoicePackZipBlob(profile, this.clips);
+        // Ưu tiên hộp thoại chọn thư mục lưu tệp nếu trình duyệt hỗ trợ File System Access API
+        if (typeof global.showSaveFilePicker === 'function') {
+          try {
+            const handle = await global.showSaveFilePicker({
+              suggestedName: fileName,
+              types: [{ description: 'Gói Giọng Đăng (.zip)', accept: { 'application/zip': ['.zip'] } }],
+            });
+            const writable = await handle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+            this.toast(`📦 Đã lưu gói giọng "${fileName}" vào vị trí bạn chọn!`, 'success', 4200);
+            return;
+          } catch (pickerErr) {
+            if (pickerErr?.name === 'AbortError') return;
+          }
+        }
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -1081,7 +1332,7 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 2500);
-        this.toast(`📦 Đã tải về gói giọng "${fileName}" (chứa đủ mẫu thu + dấu vân tay giọng thật để nhập sang máy khác)!`, 'success', 4500);
+        this.toast(`📦 Đã tải về gói giọng "${fileName}"!`, 'success', 4000);
       } catch (err) {
         this.toast(`❌ Lỗi xuất gói giọng: ${err?.message || err}`, 'error');
       }
@@ -1536,7 +1787,7 @@
             <label class="p-3.5 rounded-xl border ${this.prefs.useAsAppDefaultVoice ? 'border-emerald-400 bg-emerald-950/30' : 'border-zinc-800 bg-zinc-950/75'} flex items-start gap-3 cursor-pointer">
               <input type="checkbox" id="chk-mod55-app-default" ${this.prefs.useAsAppDefaultVoice ? 'checked' : ''} class="mt-1 accent-emerald-500 w-4 h-4 shrink-0" />
               <div class="space-y-1">
-                <div class="text-xs sm:text-sm font-bold text-white">🎙️ Dùng Giọng Đăng làm giọng đọc mặc định toàn App</div>
+                <div class="text-xs sm:text-sm font-bold text-white">🎙️ Dùng giọng bạn làm giọng đọc mặc định toàn App</div>
                 <p class="text-[11.5px] text-zinc-300">Áp dụng ngay cho: Đọc chương tiểu thuyết Tab 1, Báo cáo Đầu Tư (Mod 49), Tin Tức Hôm Nay (Mod 50), Trợ lý AI &amp; Bi (Tab 3 / Mod 27), Video Hướng Dẫn (Mod 28), Học Ngoại Ngữ (Mod 51) &amp; Dịch Thuật (Mod 53).</p>
               </div>
             </label>
@@ -1545,10 +1796,26 @@
               <input type="checkbox" id="chk-mod55-read-feature" ${this.prefs.readFeatureAloudEnabled ? 'checked' : ''} class="mt-1 accent-violet-500 w-4 h-4 shrink-0" />
               <div class="space-y-1">
                 <div class="text-xs sm:text-sm font-bold text-white">🔊 Bật chế độ "Đọc to chức năng lên"</div>
-                <p class="text-[11.5px] text-zinc-300">Khi bật, giữ nhấn (hoặc Alt+Click) vào bất kỳ nút tính năng / tiêu đề nào trên ứng dụng sẽ đọc to tên và công dụng bằng Giọng Đăng theo đúng ngôn ngữ đang hiển thị.</p>
+                <p class="text-[11.5px] text-zinc-300">Khi bật, giữ nhấn (hoặc Alt+Click) vào bất kỳ nút tính năng / tiêu đề nào trên ứng dụng sẽ đọc to tên và công dụng bằng giọng bạn theo đúng ngôn ngữ đang hiển thị.</p>
               </div>
             </label>
           </div>
+
+          <!-- Mục Nâng Cao (Tùy chọn không bắt buộc): Cầu nối Máy Chủ RTX GPU Local để nâng cấp OpenVoice v2 95%+ -->
+          <details class="rounded-xl border border-amber-500/35 bg-zinc-950/80 p-3 text-xs space-y-2.5">
+            <summary class="cursor-pointer font-bold text-amber-200 select-none">⚡ Tùy Chọn Nâng Cao (Không Bắt Buộc): Kết Nối Máy Chủ Local RTX GPU OpenVoice v2 (95%+)</summary>
+            <p class="text-[11px] text-zinc-300 leading-relaxed pt-1">
+              Mặc định Giọng Đăng đã tự chạy <strong>100% ngay trên trình duyệt</strong> (cả Điện thoại &amp; PC, không cần cài thêm gì). Nếu bạn đang ngồi trên PC có card RTX và muốn chất lượng phòng thu 95%+ bằng OpenVoice v2, hãy chạy tệp <code>Mo_Giong_Dang_Local_GPU.bat</code> rồi bấm kiểm tra bên dưới:
+              ${typeof location !== 'undefined' && location.protocol === 'https:' ? '<br/><span class="text-amber-300">⚠️ Lưu ý: Trang đang mở bằng HTTPS — trình duyệt có thể chặn gọi cổng HTTP nội bộ (Mixed Content) trừ địa chỉ <code>http://127.0.0.1:7865</code> trên chính PC đó.</span>' : ''}
+            </p>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input type="url" id="mod55-sidecar-url-inline" value="${escHtml(this.prefs.sidecarUrl)}" placeholder="http://127.0.0.1:7865" class="flex-1 px-3 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-zinc-100 font-mono" />
+              <button type="button" id="btn-mod55-test-sidecar-inline" class="px-3.5 py-1.5 min-h-[36px] rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer whitespace-nowrap">🔍 Kiểm tra GPU Local</button>
+            </div>
+            <div id="mod55-inline-gpu-status" class="text-[11px] text-zinc-400">
+              ${this.sidecarStatus?.ok ? `✅ Đã kết nối: ${escHtml(this.sidecarStatus.gpuName)} (${escHtml((this.sidecarStatus.engines || []).join(', '))})` : 'ℹ️ Đang dùng chế độ 100% Trình duyệt (chạy tức thì, không cần bật .bat).'}
+            </div>
+          </details>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
             ${[
@@ -1588,6 +1855,19 @@
           'info'
         );
         this.renderActiveTab();
+      });
+      body.querySelector('#btn-mod55-test-sidecar-inline')?.addEventListener('click', async () => {
+        const urlVal = String(body.querySelector('#mod55-sidecar-url-inline')?.value || '').trim();
+        this.savePrefs({ sidecarUrl: urlVal });
+        const stEl = body.querySelector('#mod55-inline-gpu-status');
+        if (stEl) stEl.textContent = '⏳ Đang kiểm tra kết nối máy chủ Local GPU...';
+        const res = await NS.giongDangDirector.synth.probeLocalGpuSidecar(urlVal);
+        this.sidecarStatus = res;
+        if (stEl) {
+          stEl.textContent = res.ok
+            ? `✅ Đã kết nối: ${res.gpuName} (${(res.engines || []).join(', ')})`
+            : `ℹ️ Chưa bật máy chủ Local GPU (${res.reason}). Đừng lo — Giọng Đăng vẫn chạy 100% trực tiếp trên trình duyệt!`;
+        }
       });
     }
 

@@ -258,27 +258,76 @@
     });
     checkAbort();
 
-    // 1. Ưu tiên máy chủ cục bộ PaddleOCR + VietOCR nếu người dùng đang bật trên máy tính (tốt nhất tiếng Việt viết tay!)
+    // 1. Ưu tiên máy chủ cục bộ VietOCR + PaddleOCR (cổng thống nhất 7865 từ Mo_Giong_Dang_Local_GPU.bat hoặc 8765)
     const ossBridge = global.NoirOssOcrScanBridge || NS.ossOcrBridge;
-    if ((engineMode === 'auto' || engineMode === 'local_vietocr') && ossBridge?.pingLocalPaddleVietOcr) {
-      const ping = await ossBridge.pingLocalPaddleVietOcr().catch(() => ({ ok: false }));
-      if (ping?.ok) {
-        onProgress(35, '🚀 Phát hiện máy chủ VietOCR + PaddleOCR trên máy — đang nhận diện Offline...');
-        const localRes = await ossBridge.runLocalPaddleVietOcr(prep.cleanWhiteCanvas.toDataURL('image/png'), {
-          mode: 'vietocr',
-          lang: 'vi',
-          signal,
-          onProgress,
-        });
-        return {
-          text: postProcessHandwrittenText(localRes.text),
-          confidence: localRes.confidence || 92,
-          engineUsed: localRes.engine || 'VietOCR + PaddleOCR Local (Offline)',
-          lineCount: (localRes.text || '').split('\n').filter(Boolean).length,
-          preprocessedPreviewUrl: prep.previewUrl,
-          gridRemovedCount: prep.gridRemovedCount,
-          stepsLog: prep.stepsLog,
-        };
+    const unifiedSidecarUrl = (() => {
+      try {
+        const raw = global.localStorage?.getItem('mod55_giongdang_prefs_v1');
+        if (raw) return String(JSON.parse(raw).sidecarUrl || 'http://127.0.0.1:7865').replace(/\/+$/, '');
+      } catch (_e) {}
+      return 'http://127.0.0.1:7865';
+    })();
+
+    if (engineMode === 'auto' || engineMode === 'local_vietocr') {
+      // 1a. Thử cổng thống nhất 7865 (VietOCR vgg_transformer + RapidOCR/PaddleOCR)
+      try {
+        const probeCtrl = new AbortController();
+        const pt = setTimeout(() => probeCtrl.abort(), 1400);
+        const hRes = await fetch(`${unifiedSidecarUrl}/health`, { signal: probeCtrl.signal });
+        clearTimeout(pt);
+        if (hRes.ok) {
+          const hJson = await hRes.json().catch(() => ({}));
+          if (hJson?.ocr_ready) {
+            onProgress(35, '🚀 Phát hiện máy chủ VietOCR + PaddleOCR Local (7865) — đang đọc chữ viết tay siêu chính xác...');
+            const imgBlob = await new Promise((res) => prep.cleanWhiteCanvas.toBlob(res, 'image/png'));
+            const fd = new FormData();
+            fd.append('image', imgBlob, 'page.png');
+            fd.append('lang', 'vi');
+            const ocrRes = await fetch(`${unifiedSidecarUrl}/api/v1/ocr/vietnamese-icr`, {
+              method: 'POST',
+              body: fd,
+              signal,
+            });
+            if (ocrRes.ok) {
+              const oj = await ocrRes.json();
+              if (oj?.ok && oj?.text) {
+                onProgress(100, '✅ Hoàn tất nhận diện chữ viết tay bằng VietOCR + PaddleOCR Local!');
+                return {
+                  text: postProcessHandwrittenText(oj.text),
+                  confidence: Number(oj.confidence || 95),
+                  engineUsed: oj.engine || 'VietOCR + PaddleOCR Local (95%+)',
+                  lineCount: String(oj.text).split('\n').filter(Boolean).length,
+                  preprocessedPreviewUrl: prep.previewUrl,
+                  gridRemovedCount: prep.gridRemovedCount,
+                  stepsLog: prep.stepsLog,
+                };
+              }
+            }
+          }
+        }
+      } catch (_eUni) {}
+
+      // 1b. Dự phòng cổng 8765 cũ nếu người dùng chạy script bridge riêng
+      if (ossBridge?.pingLocalPaddleVietOcr) {
+        const ping = await ossBridge.pingLocalPaddleVietOcr().catch(() => ({ ok: false }));
+        if (ping?.ok) {
+          onProgress(35, '🚀 Phát hiện máy chủ VietOCR + PaddleOCR trên máy — đang nhận diện Offline...');
+          const localRes = await ossBridge.runLocalPaddleVietOcr(prep.cleanWhiteCanvas.toDataURL('image/png'), {
+            mode: 'vietocr',
+            lang: 'vi',
+            signal,
+            onProgress,
+          });
+          return {
+            text: postProcessHandwrittenText(localRes.text),
+            confidence: localRes.confidence || 92,
+            engineUsed: localRes.engine || 'VietOCR + PaddleOCR Local (Offline)',
+            lineCount: (localRes.text || '').split('\n').filter(Boolean).length,
+            preprocessedPreviewUrl: prep.previewUrl,
+            gridRemovedCount: prep.gridRemovedCount,
+            stepsLog: prep.stepsLog,
+          };
+        }
       }
     }
 
@@ -331,13 +380,19 @@
     let avgConf = 0;
     let usedModeLabel = '';
 
+    const TESS_BEST_LANG_PATH = 'https://tessdata.projectnaptha.com/4.0.0_best';
+
     if (lines.length >= 2 && lines.length <= 32 && typeof Tesseract.createWorker === 'function') {
       let worker = null;
       try {
         worker = await Tesseract.createWorker(lang, 1, {
+          langPath: TESS_BEST_LANG_PATH,
           logger: () => {},
         });
-        await worker.setParameters({ tessedit_pageseg_mode: '7' }); // Single text line!
+        await worker.setParameters({
+          tessedit_pageseg_mode: '7', // Single text line!
+          preserve_interword_spaces: '1',
+        });
         const texts = [];
         let confSum = 0;
         let confCnt = 0;
@@ -345,7 +400,7 @@
           checkAbort();
           onProgress(
             38 + Math.round(((i + 1) / lines.length) * 56),
-            `🔤 Bước 4/4: Đang nhận diện dòng viết tay ${i + 1}/${lines.length} (0 gọi AI)...`
+            `🔤 Bước 4/4: Đang nhận diện dòng viết tay ${i + 1}/${lines.length} bằng Tesseract Best (0 gọi AI)...`
           );
           const r = await worker.recognize(lines[i].canvas.toDataURL('image/png'));
           const t = postProcessHandwrittenText(r?.data?.text || '');
@@ -358,7 +413,7 @@
         }
         finalText = texts.join('\n');
         avgConf = confCnt > 0 ? Math.round(confSum / confCnt) : 0;
-        usedModeLabel = `ĐăngScammer + Xóa Ô Ly + Tesseract.js v5 Từng Dòng (${lines.length} dòng · 0-AI)`;
+        usedModeLabel = `ĐăngScammer + Xóa Ô Ly + Tesseract Best 4.0 Từng Dòng (${lines.length} dòng · 0-AI)`;
       } finally {
         try { await worker?.terminate?.(); } catch (_eTerm) {}
       }

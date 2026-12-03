@@ -18,8 +18,11 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 BASE_DIR = Path(__file__).resolve().parent
-VOICE_BANK_DIR = BASE_DIR / "voice_bank_cache"
-MODELS_CACHE_DIR = BASE_DIR / "models_cache"
+# v185-CLEAN: Lưu môi trường Python (.venv) & trọng số AI nặng ra ngoài thư mục dự án (%LOCALAPPDATA%\GiongDangLocalAI)
+# để thư mục mã nguồn web tĩnh luôn siêu nhẹ (~100 MB thay vì 2 GB)!
+LOCAL_AI_HOME = Path(os.environ.get("GIONGDANG_AI_HOME") or (Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "GiongDangLocalAI"))
+VOICE_BANK_DIR = LOCAL_AI_HOME / "voice_bank_cache"
+MODELS_CACHE_DIR = LOCAL_AI_HOME / "models_cache"
 VOICE_BANK_DIR.mkdir(parents=True, exist_ok=True)
 MODELS_CACHE_DIR.mkdir(parents=True, exist_ok=True)
 

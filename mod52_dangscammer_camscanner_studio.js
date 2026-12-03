@@ -1159,6 +1159,7 @@
           <div id="ds-cam-top-scroll" data-at-id="mod52-cam-top-toolbar" class="noir-m-scroll-x ds-cam-scroll-x flex-1 min-w-0 max-w-full flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar py-0.5" style="-webkit-overflow-scrolling:touch;">
             <button type="button" id="btn-ds-cam-torch" title="Đèn Flash (Tắt / Bật / Tự động)" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold cursor-pointer">⚡ Flash: Tắt</button>
             <button type="button" id="btn-ds-cam-auto-hd" title="Tự động căn chỉnh & lọc sáng rõ chữ ngay khi chụp" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer ${this.camAutoEnhance ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-300'}">✨ Tự lọc HD</button>
+            <button type="button" id="btn-ds-cam-manual-quad" data-at-id="mod52-cam-manual-quad" title="Tự kéo chỉnh 4 góc bo trực tiếp trên khung Camera (khóa chống nhảy sang trang kế)" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-3 py-1.5 min-h-[36px] rounded-xl border-2 border-amber-300 bg-gradient-to-r from-amber-500/90 to-orange-500/90 hover:from-amber-400 hover:to-orange-400 text-zinc-950 text-xs font-bold cursor-pointer shadow">📐 Bo góc thủ công</button>
             <button type="button" id="btn-ds-cam-auto-shutter" title="Tự động chụp khi 4 góc trang giấy đã khóa ổn định" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer ${this.camAutoShutter ? 'bg-amber-500/30 border-amber-400 text-amber-200' : 'bg-zinc-900 border-zinc-700 text-zinc-300'}">🎯 Tự chụp</button>
             <button type="button" id="btn-ds-cam-hd" title="Chế độ chụp & bẻ phẳng siêu nét HD (2200px)" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer ${this.camHdEnabled ? 'bg-white text-black border-white' : 'bg-zinc-900 text-zinc-300 border-zinc-700'}">HD</button>
             <button type="button" id="btn-ds-cam-grid" title="Bật/tắt lưới căn thẳng 3×3" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer ${this.camGridEnabled ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-300'}">⊞ Lưới</button>
@@ -1359,6 +1360,81 @@
       let liveLocked = false;
       let liveLockProgress = 0;
       let autoCaptureTriggeredAt = 0;
+      let manualCamQuadMode = false;
+      let draggingCamCornerIdx = -1;
+      let lastCamDrawBox = { offX: 0, offY: 0, drawW: 1, drawH: 1 };
+
+      const manualQuadBtn = camModal.querySelector('#btn-ds-cam-manual-quad');
+      const syncManualCamQuadUi = () => {
+        if (overlayCv) {
+          overlayCv.classList.toggle('pointer-events-none', !manualCamQuadMode);
+          overlayCv.classList.toggle('pointer-events-auto', manualCamQuadMode);
+          overlayCv.style.touchAction = manualCamQuadMode ? 'none' : '';
+          overlayCv.style.cursor = manualCamQuadMode ? 'crosshair' : '';
+        }
+        if (manualQuadBtn) {
+          manualQuadBtn.textContent = manualCamQuadMode ? '🔒 Đang bo thủ công (Bấm về Tự động)' : '📐 Bo góc thủ công';
+          manualQuadBtn.className = manualCamQuadMode
+            ? 'ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-3 py-1.5 min-h-[36px] rounded-xl border-2 border-cyan-300 bg-cyan-500 text-zinc-950 text-xs font-bold cursor-pointer shadow-lg'
+            : 'ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-3 py-1.5 min-h-[36px] rounded-xl border-2 border-amber-300 bg-gradient-to-r from-amber-500/90 to-orange-500/90 hover:from-amber-400 hover:to-orange-400 text-zinc-950 text-xs font-bold cursor-pointer shadow';
+        }
+        if (manualCamQuadMode) {
+          if (!Array.isArray(liveQuad) || liveQuad.length !== 4) {
+            liveQuad = [
+              { x: 0.08, y: 0.08 },
+              { x: 0.92, y: 0.08 },
+              { x: 0.92, y: 0.92 },
+              { x: 0.08, y: 0.92 },
+            ];
+          }
+          liveLocked = true;
+          liveConfidence = 0.99;
+          if (statusPill) statusPill.textContent = '📐 Bo góc thủ công — Kéo 4 chấm tròn sát mép giấy rồi bấm Chụp!';
+        }
+      };
+
+      manualQuadBtn?.addEventListener('click', () => {
+        manualCamQuadMode = !manualCamQuadMode;
+        syncManualCamQuadUi();
+      });
+
+      const getCamPointerNorm = (ev) => {
+        const r = overlayCv.getBoundingClientRect();
+        const cx = ev.clientX - r.left;
+        const cy = ev.clientY - r.top;
+        const nx = (cx - lastCamDrawBox.offX) / Math.max(1, lastCamDrawBox.drawW);
+        const ny = (cy - lastCamDrawBox.offY) / Math.max(1, lastCamDrawBox.drawH);
+        return { x: Math.max(0.01, Math.min(0.99, nx)), y: Math.max(0.01, Math.min(0.99, ny)), cx, cy };
+      };
+
+      overlayCv?.addEventListener('pointerdown', (ev) => {
+        if (!manualCamQuadMode || !Array.isArray(liveQuad) || liveQuad.length !== 4) return;
+        const p = getCamPointerNorm(ev);
+        let bestIdx = -1;
+        let bestDist = 48;
+        liveQuad.forEach((pt, idx) => {
+          const px = lastCamDrawBox.offX + pt.x * lastCamDrawBox.drawW;
+          const py = lastCamDrawBox.offY + pt.y * lastCamDrawBox.drawH;
+          const d = Math.hypot(p.cx - px, p.cy - py);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = idx;
+          }
+        });
+        if (bestIdx >= 0) {
+          draggingCamCornerIdx = bestIdx;
+          overlayCv.setPointerCapture?.(ev.pointerId);
+          ev.preventDefault();
+        }
+      });
+      overlayCv?.addEventListener('pointermove', (ev) => {
+        if (!manualCamQuadMode || draggingCamCornerIdx < 0 || !Array.isArray(liveQuad)) return;
+        const p = getCamPointerNorm(ev);
+        liveQuad[draggingCamCornerIdx] = { x: p.x, y: p.y };
+        ev.preventDefault();
+      });
+      overlayCv?.addEventListener('pointerup', () => { draggingCamCornerIdx = -1; });
+      overlayCv?.addEventListener('pointercancel', () => { draggingCamCornerIdx = -1; });
 
       const runLiveOverlayLoop = (ts) => {
         if (!document.body.contains(camModal)) return;
@@ -1390,8 +1466,9 @@
           drawW = ch * videoRatio;
           offX = (cw - drawW) * 0.5;
         }
+        lastCamDrawBox = { offX, offY, drawW, drawH };
 
-        if (ts - lastDetectTs >= 100) {
+        if (!manualCamQuadMode && ts - lastDetectTs >= 100) {
           lastDetectTs = ts;
           const res = this.core.detectDocumentQuad(videoEl, {
             probeSize: 220,
@@ -1934,6 +2011,7 @@
           brightness: pg.brightness || 0,
           contrast: pg.contrast || 0,
           hd: useHd,
+          removeFingers: pg.removeFingers !== false,
         });
         if (pg.timestampOverlay) {
           filt = this.core.applyTimestampOverlay(filt, pg.timestampOverlay);
@@ -2225,6 +2303,8 @@
                       <button type="button" id="btn-ds-apply-quad" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold cursor-pointer">✅ Áp dụng cắt</button>
                     ` : `
                       <button type="button" id="btn-ds-toggle-hd-page" class="px-2.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer ${pg.hd !== false ? 'bg-white text-black border-white' : 'bg-zinc-900 text-zinc-300 border-zinc-700'}">HD ${pg.hd !== false ? 'Bật' : 'Tắt'}</button>
+                      <button type="button" id="btn-ds-toggle-finger-remove" data-at-id="mod52-toggle-finger-remove" class="px-2.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer ${pg.removeFingers !== false ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200' : 'bg-zinc-900 text-zinc-300 border-zinc-700'}" title="Tự phát hiện và xóa ngón tay dính vào mép giấy">🖐️ Xóa ngón tay: ${pg.removeFingers !== false ? 'Bật' : 'Tắt'}</button>
+                      <button type="button" id="btn-ds-reedit-quad-top" class="px-3 py-1.5 rounded-xl border-2 border-amber-400/80 bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 text-xs font-bold cursor-pointer" title="Mở lại ảnh gốc chưa cắt để tự chỉnh lại 4 góc bo">📐 Chỉnh lại 4 góc (Ảnh gốc)</button>
                       ${this.scanPages.length > 1 ? '<button type="button" id="btn-ds-apply-all-filter" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-emerald-600 text-zinc-200 text-xs font-bold cursor-pointer">✨ Áp cho tất cả trang</button>' : ''}
                     `}
                   </div>
@@ -2352,6 +2432,19 @@
           if (!pg) return;
           pg.hd = pg.hd === false;
           await reprocessActivePage();
+          drawEditor();
+        });
+        body.querySelector('#btn-ds-toggle-finger-remove')?.addEventListener('click', async () => {
+          if (!pg) return;
+          pg.removeFingers = pg.removeFingers === false;
+          await reprocessActivePage();
+          this.toast(pg.removeFingers ? '🖐️ Đã bật tự xóa ngón tay dính mép ảnh!' : '🖐️ Đã tắt xóa ngón tay.', 'info', 2200);
+          drawEditor();
+        });
+        body.querySelector('#btn-ds-reedit-quad-top')?.addEventListener('click', () => {
+          if (!pg) return;
+          cropMode = true;
+          compareOriginal = false;
           drawEditor();
         });
         body.querySelector('#btn-ds-apply-all-filter')?.addEventListener('click', async () => {

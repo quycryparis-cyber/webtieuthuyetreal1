@@ -1319,10 +1319,12 @@
 
     syncNavigationTabActiveStates(activeScreenId) {
       if (typeof document === 'undefined') return;
+      const isWritingScreen = ['SCREEN_1_WRITE', 'SCREEN_2_FILES', 'SCREEN_3_AI', 'SCREEN_4_BIBLE'].includes(activeScreenId);
       const allNavTabs = document.querySelectorAll('.s14-nav-tab[data-s14-tab]');
       allNavTabs.forEach((btn) => {
         const tabId = btn.getAttribute('data-s14-tab');
-        const isActive = tabId === activeScreenId;
+        const isWritingHub = btn.getAttribute('data-writing-hub-tab') === 'true';
+        const isActive = isWritingHub ? isWritingScreen : tabId === activeScreenId;
         btn.classList.toggle('active-tab', isActive);
         btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
         if (isActive) {
@@ -1331,14 +1333,26 @@
           btn.removeAttribute('aria-current');
         }
 
-        // Cập nhật màu chữ trực quan cho nút dưới đáy điện thoại
+        // Cập nhật màu chữ trực quan cho nút dưới đáy điện thoại và thanh 4 sub-tab chi tiết
         const insideMobile = Boolean(btn.closest('#mobile-bottom-nav'));
         if (insideMobile) {
           btn.classList.toggle('text-emerald-400', isActive);
           btn.classList.toggle('bg-emerald-500/15', isActive);
           btn.classList.toggle('text-zinc-400', !isActive);
         }
+        if (btn.getAttribute('data-detail-subtab') === 'true') {
+          btn.classList.toggle('border-emerald-400', isActive);
+          btn.classList.toggle('bg-emerald-600/25', isActive);
+          btn.classList.toggle('text-emerald-200', isActive);
+        }
       });
+
+      // Thanh 4 Tab Chế Độ Chi Tiết chỉ hiện khi đang ở 1 trong 4 màn hình viết & KHÔNG ở chế độ Tập Trung
+      const detailSubNav = document.getElementById('tab1-detail-4tabs-subnav');
+      if (detailSubNav) {
+        const inFocus = document.body.classList.contains('noir-focus-writing-mode');
+        detailSubNav.classList.toggle('hidden', !isWritingScreen || inFocus);
+      }
     }
 
     syncDocumentTitle(screenConfig) {
@@ -1937,23 +1951,30 @@
         }
       };
 
-      // 1. Gắn đồng bộ tất cả nút Tab trên Desktop lẫn thanh đáy Mobile
+      // 1. Gắn đồng bộ tất cả nút Tab trên Desktop, Mobile & thanh 4 sub-tab Chi Tiết
       const navButtons = document.querySelectorAll('.s14-nav-tab[data-s14-tab]');
       navButtons.forEach((btn, idx) => {
         const targetScreen = btn.getAttribute('data-s14-tab');
+        const isWritingHub = btn.getAttribute('data-writing-hub-tab') === 'true';
         bindClickOnce(btn, `mod29NavTab_${idx}`, () => {
           if (document.body?.dataset?.appGateLocked === 'true') return;
           this.touchErgonomics.triggerSoftHapticTap(5);
+          if (isWritingHub && typeof this.openWritingModeChooser === 'function') {
+            this.openWritingModeChooser();
+            return;
+          }
           this.navigateToScreen(targetScreen || 'SCREEN_1_WRITE');
         });
       });
 
-      // 2. Nút "✍️ Quay Lại Bàn Viết Truyện" ở các Tab 4, 5, 6
+      // 2. Nút "✍️ Quay Lại Bàn Viết Truyện" ở các Tab 4, 5, 6 (LUÔN gỡ lớp phủ Story Bible chế độ tập trung!)
       const backBtns = document.querySelectorAll('.btn-s14-back-to-write');
       backBtns.forEach((btn, idx) => {
         bindClickOnce(btn, `mod29BackWrite_${idx}`, () => {
           if (document.body?.dataset?.appGateLocked === 'true') return;
           this.touchErgonomics.triggerSoftHapticTap(5);
+          document.body.classList.remove('noir-focus-bible-open');
+          document.getElementById('modal-focus-chapter-drawer')?.classList.add('hidden');
           this.navigateToScreen('SCREEN_1_WRITE');
         });
       });
@@ -1974,6 +1995,16 @@
       const normalizedId = SIX_SCREENS_ROUTING_TABLE[targetScreenId]
         ? targetScreenId
         : 'SCREEN_1_WRITE';
+
+      // v185 FIX KẸT STORY BIBLE: Luôn gỡ lớp phủ Focus Bible & Drawer Chương khi chuyển màn hình
+      if (typeof document !== 'undefined' && document.body) {
+        document.body.classList.remove('noir-focus-bible-open');
+        document.getElementById('modal-focus-chapter-drawer')?.classList.add('hidden');
+        if (normalizedId === 'SCREEN_5_AMBIENCE' || normalizedId === 'SCREEN_6_SYSTEM') {
+          document.body.classList.remove('noir-focus-writing-mode');
+          if (NS.focusWorkbench) NS.focusWorkbench.focusActive = false;
+        }
+      }
 
       if (!options.skipScrollCapture && this.currentScreenId) {
         this.screenMemory.captureScrollPosition(this.currentScreenId);
@@ -2011,6 +2042,9 @@
       if (normalizedId === 'SCREEN_6_SYSTEM') {
         this.pwaBannerInjector.mountInstallStatusWidgetIfPossible();
       }
+      try {
+        NS.ossHub?.renderMainScreenMissingOssBanner?.();
+      } catch (_eOssBan) {}
 
       if (NS.i18n && NS.i18n.currentLang !== 'vi' && typeof NS.i18n.translateElement === 'function') {
         const cfg = SIX_SCREENS_ROUTING_TABLE[normalizedId];
@@ -3892,14 +3926,132 @@
     setFocusWritingMode(enable) {
       this.focusActive = Boolean(enable);
       document.body.classList.toggle('noir-focus-writing-mode', this.focusActive);
-      if (!this.focusActive) {
-        document.body.classList.remove('noir-focus-bible-open');
-      } else {
+      document.body.classList.remove('noir-focus-bible-open');
+      document.getElementById('modal-focus-chapter-drawer')?.classList.add('hidden');
+      try {
+        localStorage.setItem('noir_v185_writing_mode', this.focusActive ? 'focus' : 'detail');
+      } catch (_eLs) {}
+      if (this.focusActive) {
         NS.navigator?.navigateToScreen?.('SCREEN_1_WRITE');
+      } else {
+        const cur = NS.navigator?.currentScreenId || 'SCREEN_1_WRITE';
+        NS.navigator?.layoutApplier?.syncNavigationTabActiveStates?.(cur);
       }
       const btn = document.getElementById('btn-tab1-focus-writing-mode');
       if (btn) btn.setAttribute('aria-pressed', this.focusActive ? 'true' : 'false');
       return this.focusActive;
+    }
+
+    openWritingModeChooser() {
+      const modal = document.getElementById('modal-writing-mode-chooser');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      if (NS.i18n?.currentLang && NS.i18n.currentLang !== 'vi') {
+        NS.i18n.translateElement?.(modal);
+      }
+    }
+
+    closeWritingModeChooser() {
+      document.getElementById('modal-writing-mode-chooser')?.classList.add('hidden');
+    }
+
+    openFocusChapterDrawer() {
+      const modal = document.getElementById('modal-focus-chapter-drawer');
+      if (!modal) return;
+      this.setFocusBibleOverlay(false);
+      this.renderFocusChapterDrawerList();
+      modal.classList.remove('hidden');
+      if (NS.i18n?.currentLang && NS.i18n.currentLang !== 'vi') {
+        NS.i18n.translateElement?.(modal);
+      }
+    }
+
+    closeFocusChapterDrawer() {
+      document.getElementById('modal-focus-chapter-drawer')?.classList.add('hidden');
+    }
+
+    renderFocusChapterDrawerList() {
+      const listEl = document.getElementById('focus-chapter-drawer-list');
+      if (!listEl) return;
+      const chapMgr = NS.chapterManager || NS.chapterTree || NS.chapters;
+      const chapters = Array.isArray(chapMgr?.chapters) ? chapMgr.chapters : [];
+      const activeId = chapMgr?.activeChapterId || NS.state?.activeChapterId || '';
+      const esc = (s) =>
+        String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+
+      if (!chapters.length) {
+        listEl.innerHTML = '<div class="p-6 text-center text-zinc-400">Chưa có chương nào. Hãy bấm <strong>+ Tạo chương</strong> ở góc trên bên phải!</div>';
+        return;
+      }
+
+      listEl.innerHTML = chapters
+        .map((ch, idx) => {
+          const isApproved = ch.status === 'APPROVED';
+          const isActive = ch.id === activeId;
+          const words = String(ch.content || '').trim() ? String(ch.content).trim().split(/\s+/).length : 0;
+          return `
+            <div class="p-3 rounded-xl border transition flex flex-wrap items-center justify-between gap-2 ${
+              isActive
+                ? 'border-emerald-400 bg-emerald-950/45 shadow'
+                : isApproved
+                  ? 'border-zinc-700 bg-zinc-950/80 hover:border-emerald-500/60'
+                  : 'border-zinc-800 bg-zinc-950/50 opacity-70 hover:opacity-100'
+            }">
+              <button type="button" data-focus-pick-chap="${esc(ch.id)}" class="flex-1 min-w-[180px] text-left cursor-pointer">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-bold ${isActive ? 'text-emerald-200' : isApproved ? 'text-zinc-100' : 'text-zinc-400'}">${esc(ch.title || `Chương ${idx + 1}`)}</span>
+                  ${isActive ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold">Đang viết</span>' : ''}
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                    isApproved
+                      ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/35'
+                      : 'bg-amber-500/15 text-amber-300 border border-amber-500/35'
+                  }">${isApproved ? '✅ Đã duyệt' : '📝 Chưa duyệt'}</span>
+                </div>
+                <div class="text-[10.5px] text-zinc-400 mt-0.5">${words.toLocaleString('vi-VN')} từ</div>
+              </button>
+              <button type="button" data-focus-toggle-approve="${esc(ch.id)}" class="px-2.5 py-1.5 min-h-[32px] rounded-lg border text-[11px] font-bold cursor-pointer shrink-0 ${
+                isApproved
+                  ? 'border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-300'
+                  : 'border-emerald-500/60 bg-emerald-600/25 hover:bg-emerald-600/45 text-emerald-200'
+              }">${isApproved ? '📝 Về nháp' : '✅ Duyệt ngay'}</button>
+            </div>`;
+        })
+        .join('');
+
+      listEl.querySelectorAll('[data-focus-pick-chap]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cid = btn.getAttribute('data-focus-pick-chap');
+          if (cid && chapMgr?.selectChapter) {
+            chapMgr.selectChapter(cid);
+          } else if (cid && chapMgr?.openChapter) {
+            chapMgr.openChapter(cid);
+          }
+          this.closeFocusChapterDrawer();
+          NS.uiUtils?.showToast?.('✍️ Đã chuyển sang chương bạn chọn!', 'success', 2000);
+        });
+      });
+
+      listEl.querySelectorAll('[data-focus-toggle-approve]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cid = btn.getAttribute('data-focus-toggle-approve');
+          if (!cid) return;
+          if (typeof chapMgr?.toggleChapterApproval === 'function') {
+            chapMgr.toggleChapterApproval(cid);
+          } else {
+            const target = chapters.find((c) => c.id === cid);
+            if (target) {
+              target.status = target.status === 'APPROVED' ? 'DRAFT' : 'APPROVED';
+              chapMgr?.renderChapterList?.();
+              NS.eventBus?.emit?.('chapters:changed', { chapterId: cid });
+            }
+          }
+          this.renderFocusChapterDrawerList();
+        });
+      });
     }
 
     setFocusBibleOverlay(open) {
@@ -3909,6 +4061,7 @@
       }
       document.body.classList.toggle('noir-focus-bible-open', Boolean(open));
       if (open) {
+        this.closeFocusChapterDrawer();
         NS.storyBible?.renderAllLists?.();
       }
     }
@@ -3933,9 +4086,62 @@
       });
       document.getElementById('btn-exit-focus-writing-mode')?.addEventListener('click', () => {
         this.setFocusWritingMode(false);
+        this.openWritingModeChooser();
+      });
+      document.getElementById('btn-close-detail-writing-mode')?.addEventListener('click', () => {
+        this.openWritingModeChooser();
+      });
+      document.getElementById('btn-close-writing-mode-chooser')?.addEventListener('click', () => {
+        this.closeWritingModeChooser();
+      });
+      document.getElementById('btn-choose-writing-mode-focus')?.addEventListener('click', () => {
+        this.closeWritingModeChooser();
+        this.setFocusWritingMode(true);
+      });
+      document.getElementById('btn-choose-writing-mode-detail')?.addEventListener('click', () => {
+        this.closeWritingModeChooser();
+        this.setFocusWritingMode(false);
+        NS.navigator?.navigateToScreen?.('SCREEN_1_WRITE');
+      });
+      document.getElementById('btn-focus-open-chapters')?.addEventListener('click', () => {
+        this.openFocusChapterDrawer();
+      });
+      document.getElementById('btn-close-focus-chapter-drawer')?.addEventListener('click', () => {
+        this.closeFocusChapterDrawer();
+      });
+      document.getElementById('btn-focus-create-new-chapter')?.addEventListener('click', () => {
+        const chapMgr = NS.chapterManager || NS.chapterTree || NS.chapters;
+        if (typeof chapMgr?.createNewChapter === 'function') {
+          chapMgr.createNewChapter();
+        } else {
+          document.getElementById('btn-new-draft-chapter')?.click();
+        }
+        setTimeout(() => this.renderFocusChapterDrawerList(), 120);
+      });
+      document.getElementById('btn-focus-open-find-replace')?.addEventListener('click', () => {
+        this.setFocusBibleOverlay(false);
+        const findBtn = document.getElementById('btn-open-find-replace') || document.getElementById('btn-vn-find-replace');
+        if (findBtn) {
+          findBtn.click();
+        } else {
+          NS.uiUtils?.showToast?.('🔍 Mẹo: nhấn Ctrl+F để tìm nhanh trong chương!', 'info', 2500);
+        }
+      });
+      document.getElementById('btn-focus-read-aloud')?.addEventListener('click', () => {
+        const txt = String(document.getElementById('textarea-chapter-content')?.value || '').trim();
+        if (!txt) {
+          NS.uiUtils?.showToast?.('✍️ Chương hiện tại đang trống, hãy viết vài câu rồi nghe đọc soát lỗi nhé!', 'info', 2800);
+          return;
+        }
+        if (NS.giongDangStudio?.openStudio) {
+          NS.giongDangStudio.openStudio('reader', txt.slice(0, 4000));
+        } else if (NS.neuralVoice?.speakText) {
+          NS.neuralVoice.speakText(txt.slice(0, 1200));
+        }
       });
       document.getElementById('btn-focus-open-ai-cmd')?.addEventListener('click', () => {
         this.setFocusBibleOverlay(false);
+        this.closeFocusChapterDrawer();
         document.getElementById('btn-open-fullscreen-ai-command')?.click();
       });
       document.getElementById('btn-focus-open-bible')?.addEventListener('click', () => {
@@ -3944,6 +4150,47 @@
       document.getElementById('btn-close-focus-bible-overlay')?.addEventListener('click', () => {
         this.setFocusBibleOverlay(false);
       });
+
+      // Phím Esc trong Chế độ Viết Tập Trung luôn đóng lớp phủ hiện tại quay lại Bàn Viết
+      if (!this._focusEscBound) {
+        this._focusEscBound = true;
+        document.addEventListener('keydown', (ev) => {
+          if (ev.key !== 'Escape') return;
+          const chDrawer = document.getElementById('modal-focus-chapter-drawer');
+          if (chDrawer && !chDrawer.classList.contains('hidden')) {
+            this.closeFocusChapterDrawer();
+            return;
+          }
+          const chooser = document.getElementById('modal-writing-mode-chooser');
+          if (chooser && !chooser.classList.contains('hidden')) {
+            this.closeWritingModeChooser();
+            return;
+          }
+          if (document.body.classList.contains('noir-focus-bible-open')) {
+            this.setFocusBibleOverlay(false);
+          }
+        });
+      }
+
+      // Gắn cầu nối lên NS.navigator để bấm Tab 1 từ mọi nơi đều mở được cửa sổ chọn 2 chế độ
+      if (NS.navigator) {
+        NS.navigator.openWritingModeChooser = () => this.openWritingModeChooser();
+      }
+
+      // Khôi phục đúng chế độ viết lần cuối (Option 3A) sau khi mở khóa cổng
+      if (!this._writingModeRestored) {
+        this._writingModeRestored = true;
+        const applySavedWritingMode = () => {
+          try {
+            const saved = localStorage.getItem('noir_v185_writing_mode');
+            const cur = NS.navigator?.currentScreenId || document.body?.dataset?.activeScreen || 'SCREEN_1_WRITE';
+            if (saved === 'focus' && ['SCREEN_1_WRITE', 'SCREEN_2_FILES', 'SCREEN_3_AI', 'SCREEN_4_BIBLE'].includes(cur)) {
+              this.setFocusWritingMode(true);
+            }
+          } catch (_eR) {}
+        };
+        NS.eventBus?.on?.('gate:unlocked', () => setTimeout(applySavedWritingMode, 220));
+      }
       document.getElementById('btn-tab1-split-bible-cmd')?.addEventListener('click', () => {
         this.toggleTab1SplitWorkbench();
       });

@@ -501,6 +501,26 @@
       ],
     },
     {
+      id: 'tesseract_best_vie',
+      clusterId: 'cluster_scan_handwrite',
+      name: 'Tesseract Best 4.0 (Tiếng Việt + Anh LSTM)',
+      version: '4.0.0-best',
+      license: 'Apache-2.0',
+      core: false,
+      estKB: 11600,
+      mods: 'Mod 46, 52, 54',
+      desc: 'Mô hình LSTM độ chính xác cao nhất (tessdata_best ~11.6 MB) chuyên nhận diện dấu tiếng Việt & chữ viết tay sau xóa ô ly.',
+      upgradeSummary: 'Nâng độ chính xác nhận diện chữ Việt có dấu & vở ô ly vượt trội so với bản fast mặc định (tải 1 lần lưu vĩnh viễn vào Kho 3 tầng).',
+      targetRoute: { action: 'dangscammer', screen: 'SCREEN_6_SYSTEM', modName: 'OCR / ICR Độ Chính Xác Cao (Mod 52)' },
+      assets: [
+        {
+          kind: 'asset',
+          primary: 'https://tessdata.projectnaptha.com/4.0.0_best/vie.traineddata.gz',
+          mirrors: ['https://cdn.jsdelivr.net/gh/naptha/tessdata@gh-pages/4.0.0_best/vie.traineddata.gz'],
+        },
+      ],
+    },
+    {
       id: 'jsqr',
       clusterId: 'cluster_scan_handwrite',
       name: 'jsQR',
@@ -1666,16 +1686,21 @@
       this._hydrateMetaSync();
       this._idbPromise = null;
       this._diskManifestCache = null;
+      this._dismissedBannerMissingCount = -1;
       this._requestPersistentBrowserStorage();
-      // Khi người dùng vừa nối lại Thư mục ổ cứng hoặc mở khóa Gate → tự quét 07_Kho_Thu_Vien_OSS_Offline (0 KB tải lại!)
-      if (NS.bus?.on) {
+      // Khi người dùng vừa nối lại Thư mục ổ cứng hoặc mở khóa Gate → tự quét 07_Kho_Thu_Vien_OSS_Offline (0 KB tải lại!) & cập nhật thanh báo thiếu OSS ngay sau màn hình chính
+      const busObj = NS.bus || NS.eventBus || NS.events;
+      if (busObj?.on) {
         const triggerDiskRescan = () => {
           setTimeout(() => {
-            this.scanAndReconcileAllStores().catch(() => {});
+            this.scanAndReconcileAllStores()
+              .then(() => this.refreshStatus())
+              .catch(() => {})
+              .finally(() => this.renderMainScreenMissingOssBanner());
           }, 350);
         };
-        NS.bus.on('gate:unlocked', triggerDiskRescan);
-        NS.bus.on(NS.constants?.EVENTS?.FS_CONNECTED || 'fs:connected', triggerDiskRescan);
+        busObj.on('gate:unlocked', triggerDiskRescan);
+        busObj.on(NS.constants?.EVENTS?.FS_CONNECTED || 'fs:connected', triggerDiskRescan);
       }
     }
 
@@ -1950,6 +1975,100 @@
       try {
         NS.events?.emit?.('oss:updated', snap);
       } catch (_e) {}
+      try {
+        this.renderMainScreenMissingOssBanner();
+      } catch (_eBan) {}
+    }
+
+    getMissingLibrariesSummary() {
+      const totalCount = this.CATALOG.length;
+      const missingLibs = this.CATALOG.filter((l) => !this.isInstalled(l.id));
+      const missingCount = missingLibs.length;
+      const installedCount = totalCount - missingCount;
+      const estKB = missingLibs.reduce((sum, l) => sum + (Number(l.estKB) || 40), 0);
+      return {
+        installedCount,
+        totalCount,
+        missingCount,
+        missingIds: missingLibs.map((l) => l.id),
+        estMB: (estKB / 1024).toFixed(1),
+      };
+    }
+
+    renderMainScreenMissingOssBanner() {
+      if (typeof document === 'undefined') return;
+      const slot = document.getElementById('noir-oss-missing-banner-slot');
+      if (!slot) return;
+      if (!this._state.checked) return;
+
+      // Không che phủ khi đang ở Cổng Kết Nối hoặc Chế Độ Viết Tập Trung
+      const gateLocked = document.body?.dataset?.appGateLocked === 'true';
+      if (gateLocked || document.body?.classList?.contains('noir-focus-writing-mode')) {
+        slot.innerHTML = '';
+        return;
+      }
+
+      const info = this.getMissingLibrariesSummary();
+      if (info.missingCount <= 0) {
+        this._dismissedBannerMissingCount = -1;
+        slot.innerHTML = '';
+        return;
+      }
+
+      // Nếu người dùng đã bấm ẩn cho đúng số gói thiếu hiện tại (và không đang tải) → giữ ẩn;
+      // nhưng hễ số gói thiếu thay đổi (xóa gói hoặc update thêm gói mới) → tự hiện lại ngay!
+      if (!this._state.busy && this._dismissedBannerMissingCount === info.missingCount) {
+        slot.innerHTML = '';
+        return;
+      }
+
+      const isBusy = Boolean(this._state.busy);
+      const pct = Math.max(0, Math.min(100, Number(this._state.progress?.percent || 0)));
+      const curName = String(this._state.progress?.currentLibName || '');
+
+      slot.innerHTML = `
+        <div id="noir-oss-missing-banner" data-at-id="noir-oss-missing-banner" class="w-full px-3 sm:px-4 py-2 border-b border-amber-500/45 bg-gradient-to-r from-amber-950/90 via-zinc-950/95 to-emerald-950/85 text-xs flex flex-wrap items-center justify-between gap-2 shadow-md">
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <span class="text-base shrink-0">📦</span>
+            <div class="min-w-0">
+              ${
+                isBusy
+                  ? `<div class="font-bold text-emerald-200 truncate">⏳ Đang tải nốt các gói OSS còn thiếu (${pct}% · ${escapeHtml(curName)})...</div>`
+                  : `<div class="font-bold text-amber-200 leading-snug">Đã nhận diện <span class="text-emerald-300">${info.installedCount}/${info.totalCount}</span> công cụ mã nguồn mở trên máy · Còn thiếu <span class="text-white">${info.missingCount} gói</span> chưa tải (~${info.estMB} MB)</div>`
+              }
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+            ${
+              isBusy
+                ? `<button type="button" id="btn-oss-banner-cancel" class="px-3 py-1.5 min-h-[32px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-[11px] cursor-pointer">⏹️ Hủy tải</button>`
+                : `<button type="button" id="btn-oss-banner-download-missing" data-at-id="btn-oss-banner-download-missing" class="px-3 py-1.5 min-h-[32px] rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-[11px] shadow cursor-pointer">⬇️ Tải nốt ${info.missingCount} gói còn thiếu</button>
+                   <button type="button" id="btn-oss-banner-open-hub" class="px-2.5 py-1.5 min-h-[32px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-[11px] cursor-pointer">⚙️ Xem kho OSS</button>
+                   <button type="button" id="btn-oss-banner-dismiss" class="px-2 py-1.5 min-h-[32px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-rose-600/80 text-zinc-300 hover:text-white font-bold text-[11px] cursor-pointer" title="Tạm ẩn thông báo này">✕</button>`
+            }
+          </div>
+        </div>`;
+
+      slot.querySelector('#btn-oss-banner-download-missing')?.addEventListener('click', () => {
+        this.downloadLibraries(info.missingIds, { mode: 'missing_delta' });
+      });
+      slot.querySelector('#btn-oss-banner-cancel')?.addEventListener('click', () => {
+        this.cancelActiveDownload?.();
+      });
+      slot.querySelector('#btn-oss-banner-open-hub')?.addEventListener('click', () => {
+        NS.navigator?.navigateToScreen?.('SCREEN_6_SYSTEM');
+        setTimeout(() => {
+          document.getElementById('tab6-oss-runtime-hub-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 180);
+      });
+      slot.querySelector('#btn-oss-banner-dismiss')?.addEventListener('click', () => {
+        this._dismissedBannerMissingCount = info.missingCount;
+        slot.innerHTML = '';
+      });
+
+      if (NS.i18n?.currentLang && NS.i18n.currentLang !== 'vi') {
+        NS.i18n.translateElement?.(slot);
+      }
     }
 
     getState() {
