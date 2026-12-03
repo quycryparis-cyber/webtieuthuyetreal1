@@ -126,13 +126,20 @@
         next.entryMode = 'STUDIO';
       }
 
-      // 2. Active screen & chapter
+      // 2. Active screen, chapter & v186 Card Hub state
       const activeScreen =
         NS.navigator?.currentScreenId ||
         (typeof document !== 'undefined' ? document.body?.dataset?.activeScreen : '') ||
         next.activeScreen ||
         'SCREEN_1_WRITE';
       next.activeScreen = activeScreen;
+
+      if (NS.cardHub && (!partialOverrides || !('cardHubState' in partialOverrides))) {
+        next.cardHubState = {
+          viewMode: NS.cardHub.viewMode || 'HOME',
+          activeHubId: NS.cardHub.activeHubId || null,
+        };
+      }
 
       const activeChapId = NS.state?.activeChapterId || NS.chapterManager?.activeChapterId || next.activeChapterId;
       if (activeChapId) next.activeChapterId = String(activeChapId);
@@ -554,10 +561,16 @@
         }
       }
 
-      // Khôi phục Tab & YouTube khi Studio đã mở khóa (hoặc người dùng vừa bấm Mở Khóa)
+      // Khôi phục Card Hub / Tab & YouTube khi Studio đã mở khóa (hoặc người dùng vừa bấm Mở Khóa)
       if (!gateOpen || options.fromGateUnlock) {
         this._restoredThisBoot = true;
-        if (snap.activeScreen && NS.navigator?.switchScreen) {
+        if (NS.cardHub && typeof NS.cardHub.restoreSavedViewState === 'function') {
+          try {
+            NS.cardHub.restoreSavedViewState(
+              snap.cardHubState ? { ...snap.cardHubState, activeScreen: snap.activeScreen } : null
+            );
+          } catch (_eHub) {}
+        } else if (snap.activeScreen && NS.navigator?.switchScreen) {
           try {
             NS.navigator.switchScreen(snap.activeScreen, { skipSave: true });
           } catch (_eSw) {}

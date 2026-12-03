@@ -214,11 +214,13 @@ async def train_user_voice(
 @app.post("/api/v1/synthesize")
 async def synthesize_voice(
     profile_id: str = Form(default="voice_giongdang_primary"),
+    profile_id_host_b: str = Form(default=""),
     lang: str = Form(default="vi"),
     speed: float = Form(default=1.0),
     engine_preference: str = Form(default="auto"),
     require_real_clone: str = Form(default="true"),
     embedding_b64: str = Form(default=""),
+    embedding_b64_host_b: str = Form(default=""),
     plan_json: str = Form(...),
     ref_audio: List[UploadFile] = File(default=[]),
     ref_meta: List[str] = Form(default=[]),
@@ -234,6 +236,11 @@ async def synthesize_voice(
     if embedding_b64:
         try:
             orchestrator.openvoice.save_embedding_from_base64(profile_id, embedding_b64)
+        except Exception:
+            pass
+    if embedding_b64_host_b and profile_id_host_b:
+        try:
+            orchestrator.openvoice.save_embedding_from_base64(profile_id_host_b, embedding_b64_host_b)
         except Exception:
             pass
 
@@ -273,6 +280,7 @@ async def synthesize_voice(
             speed=max(0.75, min(1.45, float(speed))),
             ref_bank=ref_bank,
             profile_id=profile_id,
+            profile_id_host_b=profile_id_host_b,
             engine_preference=engine_preference,
             require_real_clone=strict_clone,
             progress_cb=on_progress,

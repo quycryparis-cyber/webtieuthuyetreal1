@@ -1099,19 +1099,15 @@
               <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
                   <input type="checkbox" id="chk-mod55-ai-director" ${this.prefs.useAiProsodyDirector ? 'checked' : ''} class="rounded accent-violet-500" />
-                  <span>Phân tích ngữ khí thông minh theo ngữ cảnh (chống lặp điệu cuối câu)</span>
-                </label>
-                <label class="flex items-center gap-2 text-xs text-emerald-300 font-semibold cursor-pointer">
-                  <input type="checkbox" id="chk-mod55-strict-real-voice" ${this.prefs.strictRealVoiceOnly !== false ? 'checked' : ''} class="rounded accent-emerald-500" />
-                  <span>🛡️ Chỉ phát giọng thật của tôi (cấm phát nhầm giọng AI hệ thống)</span>
+                  <span>Phân tích ngữ khí thông minh theo ngữ cảnh (ráp giọng tự nhiên, phát nhanh tức thì)</span>
                 </label>
               </div>
 
-              <!-- Thanh nút phát & tải xuống -->
+              <!-- Thanh nút phát & tải xuống (đã bỏ nút giọng AI hệ thống) -->
               <div class="flex flex-wrap items-center gap-2 pt-1">
                 <button type="button" id="btn-mod55-preview-plan" data-at-id="mod55-analyze-prosody" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer">🎬 Xem kịch bản ngữ khí</button>
-                <button type="button" id="btn-mod55-speak-now" data-at-id="mod55-speak-now" class="flex-1 sm:flex-initial px-4 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-lg">🎙️ Đọc Bằng Giọng Thật Của Tôi</button>
-                <button type="button" id="btn-mod55-speak-temp-ai" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 text-xs font-bold cursor-pointer" title="Chỉ dùng khi chưa bật máy chủ Tạo Giọng Local">🔊 Nghe tạm giọng AI</button>
+                <button type="button" id="btn-mod55-speak-now" data-at-id="mod55-speak-now" class="flex-1 sm:flex-initial px-4 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-lg">🎙️ Đọc Bằng Giọng Của Bạn</button>
+                <button type="button" id="btn-mod55-stop-reader" class="px-3 py-2 min-h-[40px] rounded-xl bg-rose-600/80 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">⏹️ Dừng</button>
                 ${hasWav ? `
                   <button type="button" id="btn-mod55-dl-wav" class="px-3 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">💾 Tải .WAV</button>
                   <button type="button" id="btn-mod55-dl-mp3" class="px-3 py-2 min-h-[40px] rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold cursor-pointer">🎵 Tải .MP3</button>
@@ -1219,7 +1215,12 @@
       });
 
       body.querySelector('#btn-mod55-speak-now')?.addEventListener('click', () => this.runReaderPlayback(false));
-      body.querySelector('#btn-mod55-speak-temp-ai')?.addEventListener('click', () => this.runReaderPlayback(true));
+      body.querySelector('#btn-mod55-stop-reader')?.addEventListener('click', () => {
+        this.stopAllAudio();
+        this.statusMsg = '⏹️ Đã dừng đọc.';
+        const el = document.getElementById('mod55-synth-status');
+        if (el) el.textContent = this.statusMsg;
+      });
       body.querySelector('#btn-mod55-dl-wav')?.addEventListener('click', () => this.downloadRenderedAudio('wav'));
       body.querySelector('#btn-mod55-dl-mp3')?.addEventListener('click', () => this.downloadRenderedAudio('mp3'));
     }
@@ -1495,14 +1496,12 @@
         },
         onComplete: (info) => {
           if (info?.blocked) {
-            this.statusMsg = `🛡️ Đã chặn phát giọng AI hệ thống! Lý do: ${info.reason} → Hãy mở Mo_Giong_Dang_Local_GPU.bat và bấm "✨ Lưu và Tạo Giọng" ở Tab 1 (hoặc bấm nút "🔊 Nghe tạm giọng AI" bên cạnh).`;
-            this.toast('🛡️ Đã chặn phát nhầm giọng AI hệ thống — Hãy chạy Mo_Giong_Dang_Local_GPU.bat để nghe GIỌNG THẬT của bạn!', 'warning', 5500);
+            this.statusMsg = `⚠️ ${info.reason}`;
+            this.toast(`⚠️ ${info.reason}`, 'warning', 4800);
           } else if (info?.isCloned) {
-            this.statusMsg = `✅ Đã tạo & phát bằng GIỌNG THẬT CỦA BẠN (${info.engine})! Bấm Tải .WAV hoặc .MP3 ở trên để lưu.`;
+            this.statusMsg = '✅ Đã ráp & phát bằng giọng của bạn! Bấm Tải .WAV hoặc .MP3 ở trên nếu muốn lưu lại.';
           } else {
-            this.statusMsg = info?.hasDownloadableAudio
-              ? 'ℹ️ Đã phát bằng giọng AI mẫu tạm. Bật Mo_Giong_Dang_Local_GPU.bat để dùng giọng thật của bạn!'
-              : '✅ Đã đọc xong trọn vẹn văn bản!';
+            this.statusMsg = '✅ Đã đọc xong văn bản!';
           }
           this.activeSentenceIdx = -1;
           this.renderActiveTab();
@@ -1542,21 +1541,115 @@
     }
 
     // ------------------------------------------------------------------------
-    // TAB 3: PODCAST 2 GIỌNG ĐỐI THOẠI KIỂU NOTEBOOKLM (GIỌNG ĐĂNG + TRỢ LÝ BI)
+    // TAB 3: PODCAST 2 GIỌNG NGƯỜI THẬT (HOST A = NGƯỜI 1 · HOST B = NGƯỜI 2)
     // ------------------------------------------------------------------------
+    getHostBProfile(profileA) {
+      const others = (this.profiles || []).filter((p) => p && p.id !== profileA?.id);
+      if (this.prefs.hostBProfileId) {
+        const picked = others.find((p) => p.id === this.prefs.hostBProfileId);
+        if (picked) return picked;
+      }
+      return others[0] || null;
+    }
+
+    async importHostBZipFromUser(file) {
+      if (!NS.giongDangVoicePack?.parseVoicePackZipFile) return;
+      try {
+        this.toast('⏳ Đang nạp gói giọng Người Thứ 2 (.zip)...', 'info', 2500);
+        const parsed = await NS.giongDangVoicePack.parseVoicePackZipFile(file);
+        const profileA = this.getActiveProfile();
+        const profObj = { ...parsed.profile };
+        // Đảm bảo ID của Người 2 không bao giờ ghi đè lên Người 1
+        if (!profObj.id || profObj.id === profileA?.id) {
+          profObj.id = `voice_host_b_${Date.now()}`;
+        }
+        if (!profObj.name || profObj.name === profileA?.name) {
+          profObj.name = `${profObj.name || 'Giọng Khách Mời'} (Người 2)`;
+        }
+        const savedProf = await NS.giongDangAudio.vault.saveProfile(profObj);
+        for (const c of parsed.clips) {
+          await NS.giongDangAudio.vault.saveEmotionClip({
+            profileId: savedProf.id,
+            lang: c.lang || 'vi',
+            anchorId: c.anchorId,
+            promptText: c.promptText,
+            wavBlob: c.wavBlob,
+            durationSec: c.durationSec,
+            snrDb: c.snrDb,
+            metrics: c.metrics,
+          });
+        }
+        await NS.giongDangAudio.vault.recomputeProfileFingerprint(savedProf.id);
+        this.profiles = await NS.giongDangAudio.vault.listProfiles();
+        this.savePrefs({ hostBProfileId: savedProf.id });
+        this.podcastStatusMsg = `✅ Đã nạp Giọng Người Thứ 2: "${savedProf.name}" (${parsed.clips.length} mẫu ngữ khí)!`;
+        this.toast(`✅ Đã thêm Giọng Người 2 "${savedProf.name}" cho Podcast!`, 'success', 4200);
+        this.renderActiveTab();
+      } catch (err) {
+        this.toast(`❌ Không nhập được file .zip Người 2: ${err?.message || err}`, 'error', 4200);
+      }
+    }
+
+    async createHostBVoiceNow() {
+      const existingCount = (this.profiles || []).length;
+      const newProf = await NS.giongDangAudio.vault.saveProfile({
+        id: `voice_host_b_${Date.now()}`,
+        name: `Giọng Người ${existingCount + 1}`,
+        lang: this.podcastLang || 'vi',
+        createdAt: Date.now(),
+      });
+      this.profiles = await NS.giongDangAudio.vault.listProfiles();
+      this.activeProfileId = newProf.id;
+      this.savePrefs({ activeProfileId: newProf.id, hostBProfileId: newProf.id });
+      this.clips = [];
+      this.activeTab = 'studio';
+      this.renderActiveTab();
+      if (typeof this.openTenStepVoiceWizard === 'function') {
+        this.openTenStepVoiceWizard();
+      }
+      this.toast(`🎙️ Đã tạo hồ sơ "${newProf.name}" — hãy thu 9 mẫu cho Người 2 rồi quay lại Tab 3!`, 'info', 4500);
+    }
+
     renderPodcastTab(body, profile) {
       const langs = NS.giongDangScripts?.VOICE_LANGUAGES || [];
       const styles = NS.giongDangPodcast?.PODCAST_STYLES || [];
       const hasPodWav = Boolean(NS.giongDangPodcast?.synth?.lastPodcastWavBlob);
+      const profileB = this.getHostBProfile(profile);
+      const hostBCandidates = (this.profiles || []).filter((p) => p && p.id !== profile?.id);
+      const hostAName = profile?.name || 'Người 1';
+      const hostBName = profileB?.name || 'Chưa thêm Người 2';
 
       body.innerHTML = `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div class="lg:col-span-6 space-y-3">
             <div class="rounded-2xl border border-fuchsia-500/40 bg-zinc-900/90 p-3.5 space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 class="text-xs sm:text-sm font-bold text-fuchsia-200">🎧 Podcast 2 Giọng Đối Thoại (Giọng Đăng &amp; Trợ Lý Bi)</h3>
-                  <p class="text-[11px] text-zinc-400">Tự động chuyển truyện, báo cáo đầu tư, tin tức hoặc tài liệu thành tập podcast trò chuyện tung hứng như NotebookLM.</p>
+              <div>
+                <h3 class="text-xs sm:text-sm font-bold text-fuchsia-200">🎧 Podcast 2 Giọng Người Thật</h3>
+                <p class="text-[11px] text-zinc-400">Đối thoại tự nhiên giữa 2 giọng thật (tuyệt đối không lồng giọng AI hệ thống).</p>
+              </div>
+
+              <!-- Khung chọn / nạp Giọng Người 1 & Giọng Người 2 thật -->
+              <div class="p-3 rounded-xl border ${profileB ? 'border-emerald-500/45 bg-emerald-950/20' : 'border-amber-500/50 bg-amber-950/20'} space-y-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div class="p-2 rounded-lg bg-zinc-950/80 border border-violet-500/35">
+                    <div class="text-[10px] font-bold text-violet-300 uppercase">🎙️ Người 1 (Host A)</div>
+                    <div class="text-xs font-bold text-zinc-100 truncate mt-0.5">${escHtml(hostAName)}</div>
+                  </div>
+                  <div class="p-2 rounded-lg bg-zinc-950/80 border ${profileB ? 'border-sky-500/40' : 'border-amber-500/50'}">
+                    <div class="text-[10px] font-bold ${profileB ? 'text-sky-300' : 'text-amber-300'} uppercase">🗣️ Người 2 (Host B)</div>
+                    ${hostBCandidates.length
+                      ? `<select id="mod55-pod-hostb-select" class="w-full mt-0.5 bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-xs font-bold text-sky-200">
+                          ${hostBCandidates.map((p) => `<option value="${escHtml(p.id)}" ${p.id === profileB?.id ? 'selected' : ''}>${escHtml(p.name)}</option>`).join('')}
+                        </select>`
+                      : '<div class="text-[11px] font-bold text-amber-200 mt-0.5">Chưa có giọng Người 2</div>'}
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <label class="px-2.5 py-1.5 min-h-[32px] rounded-lg bg-sky-600/25 hover:bg-sky-600/40 border border-sky-400/55 text-sky-200 text-[11px] font-bold cursor-pointer inline-flex items-center gap-1">
+                    <span>📦 Nhập .zip Người 2</span>
+                    <input type="file" id="mod55-pod-import-hostb-zip" accept=".zip,.giongdang.zip" class="hidden" />
+                  </label>
+                  <button type="button" id="btn-mod55-pod-create-hostb" class="px-2.5 py-1.5 min-h-[32px] rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/55 text-emerald-200 text-[11px] font-bold cursor-pointer">➕ Tạo Giọng Người 2</button>
                 </div>
               </div>
 
@@ -1566,7 +1659,7 @@
                 <button type="button" id="btn-mod55-pod-pull-news" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-[11px] font-bold text-sky-200 cursor-pointer">📰 Lấy Tin tức Hôm nay</button>
               </div>
 
-              <textarea id="mod55-pod-source" rows="6" class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-700 text-xs sm:text-sm text-zinc-100 leading-relaxed" placeholder="Dán nội dung chương truyện, báo cáo đầu tư, tin tức hoặc bài viết bạn muốn 2 MC thảo luận...">${escHtml(this.podcastSourceText || this.readerText)}</textarea>
+              <textarea id="mod55-pod-source" rows="5" class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-700 text-xs sm:text-sm text-zinc-100 leading-relaxed" placeholder="Dán nội dung chương truyện, báo cáo đầu tư, tin tức hoặc bài viết bạn muốn 2 người thảo luận...">${escHtml(this.podcastSourceText || this.readerText)}</textarea>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
@@ -1586,6 +1679,7 @@
               <div class="flex flex-wrap items-center gap-2 pt-1">
                 <button type="button" id="btn-mod55-pod-gen-script" data-at-id="mod55-pod-gen-script" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer">📝 Tạo kịch bản đối thoại</button>
                 <button type="button" id="btn-mod55-pod-play" data-at-id="mod55-pod-play" class="flex-1 sm:flex-initial px-4 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-fuchsia-600 to-violet-600 hover:from-fuchsia-500 hover:to-violet-500 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-lg">🎧 Phát Podcast 2 Giọng</button>
+                <button type="button" id="btn-mod55-pod-stop" class="px-3 py-2 min-h-[40px] rounded-xl bg-rose-600/80 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">⏹️ Dừng</button>
                 ${hasPodWav ? `
                   <button type="button" id="btn-mod55-pod-dl-wav" class="px-3 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">💾 Tải .WAV</button>
                   <button type="button" id="btn-mod55-pod-dl-mp3" class="px-3 py-2 min-h-[40px] rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold cursor-pointer">🎵 Tải .MP3</button>
@@ -1597,9 +1691,9 @@
 
           <div class="lg:col-span-6">
             <div class="rounded-2xl border border-zinc-800 bg-zinc-900/90 p-3.5 space-y-2.5 h-full">
-              <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
                 <h3 class="text-xs sm:text-sm font-bold text-amber-200">🗣️ Kịch Bản Tung Hứng (${this.podcastTurns.length} lượt thoại)</h3>
-                <span class="text-[11px] text-zinc-400">🎙️ Host A: ${escHtml(profile?.name || 'Giọng Đăng')} · ✨ Host B: Bi</span>
+                <span class="text-[11px] text-zinc-400">🎙️ ${escHtml(hostAName)} · 🗣️ ${escHtml(hostBName)}</span>
               </div>
               <div class="space-y-2 max-h-[430px] overflow-y-auto pr-1">
                 ${this.podcastTurns.length
@@ -1609,19 +1703,29 @@
                       return `
                         <div class="p-2.5 rounded-xl border ${isAct ? 'border-emerald-400 bg-emerald-950/40' : isB ? 'border-sky-500/35 bg-sky-950/20' : 'border-violet-500/35 bg-violet-950/20'} space-y-1">
                           <div class="flex items-center justify-between gap-2 text-[10.5px]">
-                            <span class="font-bold ${isB ? 'text-sky-300' : 'text-violet-300'}">${isB ? '✨' : '🎙️'} ${escHtml(t.speakerName)}</span>
+                            <span class="font-bold ${isB ? 'text-sky-300' : 'text-violet-300'}">${isB ? '🗣️' : '🎙️'} ${escHtml(isB ? hostBName : hostAName)}</span>
                             <span class="text-zinc-400">${escHtml(t.emotionLabel)} · nghỉ ${t.pauseAfterMs}ms</span>
                           </div>
                           <p class="text-xs text-zinc-100 leading-relaxed">${escHtml(t.text)}</p>
                         </div>
                       `;
                     }).join('')
-                  : '<div class="p-6 text-center rounded-xl border border-dashed border-zinc-800 text-xs text-zinc-400">Bấm "📝 Tạo kịch bản đối thoại" hoặc "🎧 Phát Podcast 2 Giọng" để Giọng Đăng và Trợ lý Bi cùng trò chuyện phân tích nội dung của bạn!</div>'}
+                  : '<div class="p-6 text-center rounded-xl border border-dashed border-zinc-800 text-xs text-zinc-400">Thêm Giọng Người 2 rồi bấm "📝 Tạo kịch bản đối thoại" hoặc "🎧 Phát Podcast 2 Giọng" để 2 giọng thật trò chuyện!</div>'}
               </div>
             </div>
           </div>
         </div>
       `;
+
+      body.querySelector('#mod55-pod-hostb-select')?.addEventListener('change', (ev) => {
+        this.savePrefs({ hostBProfileId: ev.target.value });
+        this.renderActiveTab();
+      });
+      body.querySelector('#mod55-pod-import-hostb-zip')?.addEventListener('change', async (ev) => {
+        const f = ev.target.files?.[0];
+        if (f) await this.importHostBZipFromUser(f);
+      });
+      body.querySelector('#btn-mod55-pod-create-hostb')?.addEventListener('click', () => this.createHostBVoiceNow());
 
       body.querySelector('#mod55-pod-source')?.addEventListener('input', (ev) => {
         this.podcastSourceText = ev.target.value;
@@ -1660,6 +1764,12 @@
       body.querySelector('#btn-mod55-pod-play')?.addEventListener('click', async () => {
         await this.runTwoHostPodcastNow();
       });
+      body.querySelector('#btn-mod55-pod-stop')?.addEventListener('click', () => {
+        this.stopAllAudio();
+        this.podcastStatusMsg = '⏹️ Đã dừng phát Podcast.';
+        const el = document.getElementById('mod55-pod-status');
+        if (el) el.textContent = this.podcastStatusMsg;
+      });
       body.querySelector('#btn-mod55-pod-dl-wav')?.addEventListener('click', () => this.downloadPodcastAudio('wav'));
       body.querySelector('#btn-mod55-pod-dl-mp3')?.addEventListener('click', () => this.downloadPodcastAudio('mp3'));
     }
@@ -1670,35 +1780,48 @@
         this.toast('⚠️ Vui lòng nhập hoặc nạp nội dung trước khi tạo Podcast.', 'warning');
         return [];
       }
-      this.podcastStatusMsg = '📝 Đang viết kịch bản đối thoại 2 giọng kiểu NotebookLM...';
+      const profileA = this.getActiveProfile();
+      const profileB = this.getHostBProfile(profileA);
+      this.podcastStatusMsg = '📝 Đang viết kịch bản đối thoại 2 giọng...';
       this.renderActiveTab();
       const turns = await NS.giongDangPodcast.generateTwoHostPodcastScript(src, {
         lang: this.podcastLang,
         styleId: this.podcastStyleId,
         useAi: this.prefs.useAiProsodyDirector,
+        hostAName: profileA?.name || 'Người 1',
+        hostBName: profileB?.name || 'Người 2',
       });
       this.podcastTurns = turns;
-      this.podcastStatusMsg = `✅ Đã tạo kịch bản Podcast ${turns.length} lượt tung hứng sẵn sàng phát!`;
+      this.podcastStatusMsg = `✅ Đã tạo kịch bản Podcast ${turns.length} lượt sẵn sàng phát!`;
       this.renderActiveTab();
       return turns;
     }
 
     async runTwoHostPodcastNow() {
+      const profile = this.getActiveProfile();
+      const profileB = this.getHostBProfile(profile);
+      if (!profileB) {
+        this.podcastStatusMsg = '⚠️ Podcast 2 giọng cần thêm Giọng Người Thứ 2! Hãy bấm "📦 Nhập .zip Người 2" hoặc "➕ Tạo Giọng Người 2" ở phía trên.';
+        this.toast('⚠️ Hãy thêm Giọng Người Thứ 2 (.zip hoặc thu mới) để phát Podcast 2 giọng thật!', 'warning', 4500);
+        this.renderActiveTab();
+        return;
+      }
+
       let turns = this.podcastTurns;
       if (!turns.length) {
         turns = await this.buildPodcastScriptNow();
       }
       if (!turns.length) return;
-      const profile = this.getActiveProfile();
-      const strictReal = this.prefs.strictRealVoiceOnly !== false;
+
+      const clipsB = await NS.giongDangAudio.vault.listClipsForProfile(profileB.id).catch(() => []);
       await NS.giongDangPodcast.synth.synthesizeAndPlayPodcast(turns, {
         lang: this.podcastLang,
         profile,
+        profileB,
         clips: this.clips.filter((c) => c.lang === this.podcastLang || c.lang === 'vi'),
+        clipsB: (clipsB || []).filter((c) => c.lang === this.podcastLang || c.lang === 'vi'),
         speed: this.prefs.speed,
         sidecarUrl: this.prefs.sidecarUrl,
-        strictRealVoiceOnly: strictReal,
-        allowSystemAiFallback: !strictReal,
         onProgress: (p) => {
           this.podcastStatusMsg = `${p.label} (${p.pct}%)`;
           const el = document.getElementById('mod55-pod-status');
@@ -1708,20 +1831,19 @@
           this.activePodcastTurnIdx = idx;
           const el = document.getElementById('mod55-pod-status');
           if (el && this.podcastTurns[idx]) {
-            el.textContent = `🎧 Đang phát lượt #${idx + 1}/${this.podcastTurns.length} (${this.podcastTurns[idx].speakerName})`;
+            const spk = this.podcastTurns[idx].speaker === 'host_b' ? profileB.name : profile?.name || 'Người 1';
+            el.textContent = `🎧 Đang phát lượt #${idx + 1}/${this.podcastTurns.length} (${spk})`;
           }
         },
         onComplete: (info) => {
           this.activePodcastTurnIdx = -1;
           if (info?.blocked) {
-            this.podcastStatusMsg = `🛡️ Đã chặn phát giọng AI cho Host A! Lý do: ${info.reason} → Hãy mở Mo_Giong_Dang_Local_GPU.bat và bấm "✨ Lưu và Tạo Giọng" ở Tab 1.`;
-            this.toast('🛡️ Đã chặn phát nhầm giọng AI — Bật Mo_Giong_Dang_Local_GPU.bat để Host A nói bằng GIỌNG THẬT của bạn!', 'warning', 5200);
+            this.podcastStatusMsg = `⚠️ ${info.reason}`;
+            this.toast(`⚠️ ${info.reason}`, 'warning', 4800);
           } else if (info?.isCloned) {
-            this.podcastStatusMsg = '✅ Đã dựng & phát Podcast 2 giọng với Host A = GIỌNG THẬT CỦA BẠN! Bấm Tải .WAV/.MP3 ở trên.';
+            this.podcastStatusMsg = `✅ Đã phát Podcast 2 giọng thật (${profile?.name || 'Người 1'} & ${profileB.name})! Bấm Tải .WAV/.MP3 ở trên.`;
           } else {
-            this.podcastStatusMsg = info?.hasDownloadableAudio
-              ? '✅ Đã phát xong tập Podcast! Bạn có thể tải tệp .WAV hoặc .MP3 ở trên.'
-              : '✅ Đã phát xong tập Podcast 2 giọng!';
+            this.podcastStatusMsg = '✅ Đã phát xong tập Podcast 2 giọng!';
           }
           this.renderActiveTab();
         },

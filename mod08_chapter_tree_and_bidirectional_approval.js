@@ -2341,14 +2341,83 @@
       const fmtNum = (n) => (window.NoirNovel?.i18n?.formatNumber ? window.NoirNovel.i18n.formatNumber(n) : Number(n || 0).toLocaleString('vi-VN'));
       switcher.dataset.i18nIgnore = '1';
       switcher.title = tr('Chuyển nhanh giữa các chương');
-      switcher.innerHTML = this.chapters
-        .map((c) => {
-          const badge = c.status === 'APPROVED' ? '✅' : '📝';
-          const selected = c.id === activeId ? 'selected' : '';
-          const locTitle = this.localizeDefaultChapterTitle(c.displayTitle || c.title);
-          return `<option value="${esc(c.id)}" ${selected}>${badge} ${esc(locTitle)} (${esc(tr(`${fmtNum(c.wordCount || 0)} từ`))})</option>`;
-        })
-        .join('');
+      switcher.innerHTML =
+        this.chapters
+          .map((c) => {
+            const badge = c.status === 'APPROVED' ? '✅' : '📝';
+            const selected = c.id === activeId ? 'selected' : '';
+            const locTitle = this.localizeDefaultChapterTitle(c.displayTitle || c.title);
+            return `<option value="${esc(c.id)}" ${selected}>${badge} ${esc(locTitle)} (${esc(tr(`${fmtNum(c.wordCount || 0)} từ`))})</option>`;
+          })
+          .join('') +
+        `<option value="__CREATE_NEW_CHAPTER__">➕ ${esc(tr('Tạo chương mới...'))}</option>`;
+    }
+
+    openQuickCreateChapterModal() {
+      if (typeof document === 'undefined') return;
+      let modal = document.getElementById('modal-quick-create-chapter');
+      const tr = (s) =>
+        window.NoirNovel?.i18n?.translateText ? window.NoirNovel.i18n.translateText(String(s || '')) : String(s || '');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'modal-quick-create-chapter';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('data-at-id', 'modal-quick-create-chapter');
+        modal.className =
+          'hidden fixed inset-0 z-[108] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
+        modal.innerHTML = `
+          <div class="w-full max-w-md rounded-2xl border-2 border-emerald-500/60 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-zinc-800 bg-emerald-950/50 flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-emerald-300">➕ ${tr('Tạo Chương Mới')}</h3>
+              <button type="button" id="btn-close-quick-create-chapter" data-at-expect="closes:#modal-quick-create-chapter" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer">✕ Đóng</button>
+            </div>
+            <form id="form-quick-create-chapter" class="p-4 space-y-3.5">
+              <div class="space-y-1.5">
+                <label for="input-quick-create-chapter-title" class="block text-xs font-bold text-zinc-200">${tr('Tên chương mới')}</label>
+                <input id="input-quick-create-chapter-title" type="text" class="w-full px-3 py-2.5 rounded-xl border border-emerald-500/45 bg-zinc-950 text-sm text-zinc-100 focus:outline-none focus:border-emerald-400 select-text" placeholder="${tr('Ví dụ: Chương 5: Bí Mật Dưới Mưa')}" />
+              </div>
+              <div class="flex items-center justify-end gap-2 pt-1">
+                <button type="button" id="btn-cancel-quick-create-chapter" class="px-3.5 py-2 min-h-[36px] rounded-xl border border-zinc-700 hover:bg-zinc-800 text-zinc-200 font-bold text-xs cursor-pointer">${tr('Hủy')}</button>
+                <button type="submit" id="btn-confirm-quick-create-chapter" class="px-4 py-2 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow cursor-pointer">✨ ${tr('Tạo chương')}</button>
+              </div>
+            </form>
+          </div>`;
+        document.body.appendChild(modal);
+
+        const closeModal = () => modal.classList.add('hidden');
+        modal.querySelector('#btn-close-quick-create-chapter')?.addEventListener('click', closeModal);
+        modal.querySelector('#btn-cancel-quick-create-chapter')?.addEventListener('click', closeModal);
+        modal.addEventListener('click', (ev) => {
+          if (ev.target === modal) closeModal();
+        });
+        modal.querySelector('#form-quick-create-chapter')?.addEventListener('submit', (ev) => {
+          ev.preventDefault();
+          const inp = modal.querySelector('#input-quick-create-chapter-title');
+          const customTitle = String(inp?.value || '').trim();
+          closeModal();
+          const created = this.createNewChapter(customTitle || '');
+          if (created) {
+            this.utils.showToast(
+              `✨ Đã tạo "${created.displayTitle || 'Chương mới'}"!`,
+              'success',
+              2600
+            );
+          }
+        });
+      }
+
+      const input = modal.querySelector('#input-quick-create-chapter-title');
+      if (input) {
+        input.value = `Chương ${this.chapters.length + 1}: `;
+      }
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        try {
+          input?.focus();
+          input?.select();
+        } catch (_eF) {}
+      }, 40);
     }
 
     renderChapterTreeAndQuickSwitcher() {
@@ -2744,6 +2813,11 @@
       });
 
       bind('quick-chapter-switcher', 'change', (e) => {
+        if (e.target.value === '__CREATE_NEW_CHAPTER__') {
+          this.renderQuickSwitcherOnly();
+          this.openQuickCreateChapterModal();
+          return;
+        }
         this.selectChapter(e.target.value);
       });
 

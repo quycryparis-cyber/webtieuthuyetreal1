@@ -162,18 +162,27 @@
     },
   });
 
-  function getHostConfig(langCode = 'vi') {
-    return HOST_DEFAULTS_BY_LANG[langCode] || HOST_DEFAULTS_BY_LANG.vi;
+  function getHostConfig(langCode = 'vi', customNames = null) {
+    const base = HOST_DEFAULTS_BY_LANG[langCode] || HOST_DEFAULTS_BY_LANG.vi;
+    if (!customNames || (!customNames.hostAName && !customNames.hostBName)) return base;
+    return {
+      ...base,
+      hostAName: customNames.hostAName || base.hostAName,
+      hostBName: customNames.hostBName || base.hostBName,
+    };
   }
 
   // --------------------------------------------------------------------------
-  // 1. BỘ VIẾT KỊCH BẢN PODCAST 2 GIỌNG (AI GEMINI HOẶC 0-TOKEN INSTANT)
+  // 1. BỘ VIẾT KỊCH BẢN PODCAST 2 GIỌNG NGƯỜI THẬT (AI GEMINI HOẶC 0-TOKEN)
   // --------------------------------------------------------------------------
   async function generateTwoHostPodcastScript(sourceText, options = {}) {
     const lang = options.lang || 'vi';
     const styleId = options.styleId || 'notebooklm_deep_dive';
     const useAi = options.useAi !== false;
-    const hostCfg = getHostConfig(lang);
+    const hostCfg = getHostConfig(lang, {
+      hostAName: options.hostAName || '',
+      hostBName: options.hostBName || '',
+    });
     const cleanedSource = String(sourceText || '').replace(/\r\n/g, '\n').trim();
     if (!cleanedSource) return [];
 
@@ -360,16 +369,50 @@
 
       const lang = options.lang || 'vi';
       const profile = options.profile || null;
+      const profileB = options.profileB || null;
       const clips = Array.isArray(options.clips) ? options.clips : [];
+      const clipsB = Array.isArray(options.clipsB) ? options.clipsB : [];
       const baseSpeed = Math.max(0.8, Math.min(1.35, Number(options.speed) || 1.0));
       const sidecarUrl = String(options.sidecarUrl || '').trim().replace(/\/+$/, '');
-      const strictRealVoiceOnly = options.strictRealVoiceOnly === true;
-      const allowSystemAiFallback = options.allowSystemAiFallback !== false && !strictRealVoiceOnly;
       const onProgress = typeof options.onProgress === 'function' ? options.onProgress : () => {};
       const onTurnActive = typeof options.onTurnActive === 'function' ? options.onTurnActive : () => {};
       const onComplete = typeof options.onComplete === 'function' ? options.onComplete : () => {};
 
-      // === TẦNG 1: LOCAL GPU SIDECAR (2 GIỌNG: HOST A GIỌNG THẬT OPENVOICE v2 + HOST B BI) ===
+      const bt = NS.giongDangBrowserTransfer;
+      const resolveTimbre = async (prof, profClips) => {
+        if (!prof) return null;
+        if (prof.timbreProfile) return prof.timbreProfile;
+        if (Array.isArray(profClips) && profClips.length > 0 && bt?.extractTimbreProfileFromClips) {
+          try {
+            const tp = await bt.extractTimbreProfileFromClips(profClips);
+            prof.timbreProfile = tp;
+            return tp;
+          } catch (_eTp) {}
+        }
+        if (prof.fingerprint?.medianF0Hz) {
+          return { version: 'v186_fp', medianF0Hz: Number(prof.fingerprint.medianF0Hz) || 155, spectralBandsDb: null };
+        }
+        return null;
+      };
+
+      const timbreProfileA = await resolveTimbre(profile, clips);
+      const timbreProfileB = await resolveTimbre(profileB, clipsB);
+
+      // BẮT BUỘC CÓ ĐỦ 2 GIỌNG NGƯỜI THẬT (KHÔNG LỒNG GIỌNG AI VÀO HOST B!)
+      if (!timbreProfileA) {
+        this.isPlaying = false;
+        const reason = 'Chưa có gói giọng Người 1 (Host A). Hãy tạo hoặc nhập file .zip ở Tab 1.';
+        onComplete({ engine: 'missing_host_a', isCloned: false, blocked: true, errorCode: 'MISSING_HOST_A', reason, hasDownloadableAudio: false });
+        return { ok: false, blocked: true, errorCode: 'MISSING_HOST_A', reason };
+      }
+      if (!timbreProfileB) {
+        this.isPlaying = false;
+        const reason = 'Podcast 2 giọng cần thêm Giọng Người Thứ 2 (Host B) — tuyệt đối không lồng giọng AI hệ thống. Hãy bấm "📦 Nhập .zip Người 2" hoặc "➕ Tạo Giọng Người 2" ở ngay phía trên!';
+        onComplete({ engine: 'missing_host_b', isCloned: false, blocked: true, errorCode: 'MISSING_HOST_B', reason, hasDownloadableAudio: false });
+        return { ok: false, blocked: true, errorCode: 'MISSING_HOST_B', reason };
+      }
+
+      // === TẦNG 1: LOCAL GPU SIDECAR (NẾU ĐANG CHẠY — 2 GIỌNG OPENVOICE v2 THẬT) ===
       if (sidecarUrl && NS.giongDangDirector?.synth?.probeLocalGpuSidecar) {
         const probe = await NS.giongDangDirector.synth.probeLocalGpuSidecar(sidecarUrl);
         if (probe.ok && myToken === this.activeToken) {
@@ -377,9 +420,10 @@
             sidecarUrl,
             lang,
             profile,
+            profileB,
             clips,
             baseSpeed,
-            strictRealVoiceOnly,
+            strictRealVoiceOnly: true,
             myToken,
             onProgress,
             onTurnActive,
@@ -387,117 +431,69 @@
           if (sideRes && sideRes.ok && myToken === this.activeToken) {
             this.isPlaying = false;
             onComplete({
-              engine: sideRes.engine || 'local_gpu_2host',
-              isCloned: Boolean(sideRes.isCloned),
+              engine: sideRes.engine || 'local_gpu_2host_real',
+              isCloned: true,
               hasDownloadableAudio: Boolean(this.lastPodcastWavBlob),
             });
-            return { ok: true, engine: sideRes.engine || 'local_gpu_2host', isCloned: Boolean(sideRes.isCloned) };
+            return { ok: true, engine: sideRes.engine || 'local_gpu_2host_real', isCloned: true };
           }
         }
       }
 
-      // === TẦNG 2 (v185-B): PODCAST 2 GIỌNG TRỰC TIẾP TRÊN TRÌNH DUYỆT (HOST A CHUYỂN MÀU GIỌNG NGƯỜI DÙNG · 0 CẦN .BAT!) ===
-      const bt = NS.giongDangBrowserTransfer;
-      let timbreProfile = profile?.timbreProfile || null;
-      if (!timbreProfile && clips.length > 0 && bt?.extractTimbreProfileFromClips) {
-        try {
-          timbreProfile = await bt.extractTimbreProfileFromClips(clips);
-          if (profile) profile.timbreProfile = timbreProfile;
-        } catch (_eTp) {}
-      }
-      if (!timbreProfile && profile?.fingerprint?.medianF0Hz) {
-        timbreProfile = { version: 'v185_fp', medianF0Hz: Number(profile.fingerprint.medianF0Hz) || 155, spectralBandsDb: null };
-      }
-
-      if (timbreProfile && bt?.transferAudioToUserTimbre && myToken === this.activeToken) {
-        const okBrowserPod = await this._runViaBrowserTimbrePodcast(turns, {
+      // === TẦNG 2: PODCAST 2 GIỌNG NGƯỜI THẬT TRỰC TIẾP TRÊN TRÌNH DUYỆT (0 CẦN .BAT, 0 GIỌNG AI HỆ THỐNG!) ===
+      if (bt?.transferAudioToUserTimbre && myToken === this.activeToken) {
+        const podRes = await this._runViaBrowserTimbrePodcast(turns, {
           lang,
           profile,
-          timbreProfile,
+          profileB,
+          timbreProfileA,
+          timbreProfileB,
           baseSpeed,
           myToken,
           onProgress,
           onTurnActive,
         });
-        if (okBrowserPod && myToken === this.activeToken) {
+        if (podRes?.ok && myToken === this.activeToken) {
           this.isPlaying = false;
           onComplete({
-            engine: 'browser_timbre_2host_podcast',
+            engine: 'browser_timbre_2real_hosts',
             isCloned: true,
             hasDownloadableAudio: Boolean(this.lastPodcastWavBlob),
           });
-          return { ok: true, engine: 'browser_timbre_2host_podcast', isCloned: true };
+          return { ok: true, engine: 'browser_timbre_2real_hosts', isCloned: true };
         }
-      }
-
-      // === LÁ CHẮN CHỐNG PHÁT NHẦM GIỌNG AI HỆ THỐNG CHO PODCAST ===
-      if (!allowSystemAiFallback && myToken === this.activeToken) {
         this.isPlaying = false;
-        const reason = !timbreProfile
-          ? 'Bạn chưa tạo hoặc chưa nhập gói giọng (.zip) của mình.'
-          : 'Không lấy được luồng âm thanh dẫn ngữ điệu (kiểm tra kết nối mạng hoặc bật máy chủ Local).';
+        const failReason = podRes?.reason || 'Chưa tạo được luồng ngữ điệu cho Podcast (kiểm tra API Key và mạng).';
         onComplete({
-          engine: 'blocked_system_ai',
+          engine: 'podcast_guide_error',
           isCloned: false,
           blocked: true,
-          reason,
+          errorCode: podRes?.errorCode || 'GUIDE_ERROR',
+          reason: failReason,
           hasDownloadableAudio: false,
         });
-        return { ok: false, blocked: true, reason };
+        return { ok: false, blocked: true, errorCode: podRes?.errorCode || 'GUIDE_ERROR', reason: failReason };
       }
 
-      // === TẦNG 2: GEMINI 2.5 DUAL-HOST EXPRESSIVE TTS + MASTERING PODCAST ===
-      const apiKey =
-        NS.geminiRouter?.getEffectiveActiveKey?.() ||
-        NS.geminiRouter?.getApiKey?.() ||
-        '';
-      const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
-      if (apiKey && isOnline && myToken === this.activeToken) {
-        const okGem = await this._runViaGeminiDualHost(turns, {
-          apiKey,
-          lang,
-          profile,
-          baseSpeed,
-          myToken,
-          onProgress,
-          onTurnActive,
-        });
-        if (okGem && myToken === this.activeToken) {
-          this.isPlaying = false;
-          onComplete({ engine: 'gemini_2host_podcast', hasDownloadableAudio: Boolean(this.lastPodcastWavBlob) });
-          return { ok: true, engine: 'gemini_2host_podcast' };
-        }
-      }
-
-      // === TẦNG 3: LOCKED 2-VOICE NATIVE FALLBACK (KHÓA CẶP 2 GIỌNG TƯƠNG PHẢN) ===
-      if (myToken === this.activeToken) {
-        await this._runViaNativeDualHost(turns, {
-          lang,
-          baseSpeed,
-          myToken,
-          onTurnActive,
-        });
-        if (myToken === this.activeToken) {
-          this.isPlaying = false;
-          onComplete({ engine: 'native_2host_podcast', hasDownloadableAudio: false });
-          return { ok: true, engine: 'native_2host_podcast' };
-        }
-      }
-
-      return { ok: false };
+      this.isPlaying = false;
+      return { ok: false, blocked: true, reason: 'Chưa nạp lõi chuyển màu giọng.' };
     }
 
     async _runViaLocalSidecar(turns, ctx) {
       try {
-        ctx.onProgress({ pct: 12, label: '⚡ Đang dựng Podcast 2 giọng (Host A = Giọng thật của bạn · Host B = Trợ lý Bi)...' });
+        ctx.onProgress({ pct: 12, label: `⚡ Đang dựng Podcast 2 giọng thật (${ctx.profile?.name || 'Người 1'} & ${ctx.profileB?.name || 'Người 2'})...` });
         const fd = new FormData();
         fd.append('profile_id', ctx.profile?.id || 'voice_giongdang_primary');
+        if (ctx.profileB?.id) fd.append('profile_id_host_b', ctx.profileB.id);
         fd.append('lang', ctx.lang);
         fd.append('speed', String(ctx.baseSpeed));
         fd.append('plan_json', JSON.stringify(turns));
-        fd.append('require_real_clone', ctx.strictRealVoiceOnly ? 'true' : 'false');
+        fd.append('require_real_clone', 'true');
         if (ctx.profile?.speakerEmbeddingB64) {
           fd.append('embedding_b64', ctx.profile.speakerEmbeddingB64);
+        }
+        if (ctx.profileB?.speakerEmbeddingB64) {
+          fd.append('embedding_b64_host_b', ctx.profileB.speakerEmbeddingB64);
         }
         for (let i = 0; i < ctx.clips.length; i += 1) {
           const c = ctx.clips[i];
@@ -510,16 +506,11 @@
         if (!res.ok || ctx.myToken !== this.activeToken) return { ok: false };
         const isCloned = String(res.headers.get('X-GiongDang-Is-Cloned') || '').toLowerCase() === 'true';
         const engine = res.headers.get('X-GiongDang-Engine') || 'local_gpu_2host';
-        if (ctx.strictRealVoiceOnly && !isCloned) return { ok: false };
+        if (!isCloned) return { ok: false };
         const wavBlob = await res.blob();
         if (!wavBlob || wavBlob.size < 1000) return { ok: false };
         this.lastPodcastWavBlob = wavBlob;
-        ctx.onProgress({
-          pct: 96,
-          label: isCloned
-            ? '🎧 Đang phát Podcast 2 giọng (Host A = Giọng thật của bạn · -16 LUFS)...'
-            : '🎧 Đang phát tập Podcast 2 giọng (chuẩn -16 LUFS)...',
-        });
+        ctx.onProgress({ pct: 96, label: '🎧 Đang phát Podcast 2 giọng thật...' });
         ctx.onTurnActive(0);
         await this._playBlob(wavBlob, ctx.baseSpeed, ctx.myToken);
         return { ok: true, isCloned, engine };
@@ -530,122 +521,114 @@
 
     async _runViaBrowserTimbrePodcast(turns, ctx) {
       const bt = NS.giongDangBrowserTransfer;
-      if (!bt) return false;
-      const { hostAVoice, hostBVoice } = this.resolveLockedHostVoices(ctx.profile);
+      if (!bt || typeof bt.fetchGeminiGuideAudioWithRetry !== 'function') {
+        return { ok: false, errorCode: 'MISSING_ENGINE', reason: 'Thiếu lõi chuyển màu giọng.' };
+      }
       const apiKey =
         NS.geminiRouter?.getEffectiveActiveKey?.() ||
         NS.geminiRouter?.getApiKey?.() ||
         '';
-      const endpoint = apiKey
-        ? `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`
-        : '';
+      if (!apiKey) {
+        return {
+          ok: false,
+          errorCode: 'NO_API_KEY',
+          reason: 'Chưa có Gemini API Key. Hãy nhập API Key ở Cổng Kết Nối để tạo luồng ngữ điệu đối thoại trước khi ráp giọng 2 người.',
+        };
+      }
+
+      const hostAVoice = Number(ctx.timbreProfileA?.medianF0Hz) < 165 ? 'Charon' : 'Aoede';
+      const hostBVoice = Number(ctx.timbreProfileB?.medianF0Hz) < 165 ? 'Fenrir' : 'Kore';
+      const hostALabel = ctx.profile?.name || 'Người 1';
+      const hostBLabel = ctx.profileB?.name || 'Người 2';
 
       const chunks = [];
       let sampleRate = 24000;
+      let playbackChain = Promise.resolve();
+      let startedPlaying = false;
+
+      const enqueueTurnPlay = (samples, sr, turnIdx) => {
+        if (ctx.myToken !== this.activeToken) return;
+        const wavTurn = NS.giongDangAudio?.encodeFloat32ToWavBlob
+          ? NS.giongDangAudio.encodeFloat32ToWavBlob(samples, sr)
+          : null;
+        if (!wavTurn) return;
+        playbackChain = playbackChain.then(async () => {
+          if (ctx.myToken !== this.activeToken) return;
+          ctx.onTurnActive(turnIdx);
+          await this._playBlob(wavTurn, ctx.baseSpeed, ctx.myToken);
+        });
+      };
 
       for (let i = 0; i < turns.length; i += 1) {
-        if (ctx.myToken !== this.activeToken) return false;
+        if (ctx.myToken !== this.activeToken) return { ok: false, errorCode: 'CANCELLED', reason: 'Đã dừng.' };
         const turn = turns[i];
-        const voiceName = turn.speaker === 'host_b' ? hostBVoice : hostAVoice;
+        const isHostB = turn.speaker === 'host_b';
+        const voiceName = isHostB ? hostBVoice : hostAVoice;
+        const targetProfile = isHostB ? ctx.timbreProfileB : ctx.timbreProfileA;
+        const spkName = isHostB ? hostBLabel : hostALabel;
+
         ctx.onProgress({
-          pct: Math.round(8 + ((i + 0.3) / turns.length) * 80),
-          label:
-            turn.speaker === 'host_b'
-              ? `🎧 Đang thu lượt ${i + 1}/${turns.length} (Trợ lý Bi)...`
-              : `🎙️ Đang chuyển màu giọng của bạn lượt ${i + 1}/${turns.length}...`,
+          pct: Math.round(8 + ((i + 0.35) / turns.length) * 84),
+          label: startedPlaying
+            ? `🎧 Đang phát & ráp lượt ${i + 1}/${turns.length} (${spkName})...`
+            : `🎙️ Đang ráp giọng ${spkName} lượt ${i + 1}/${turns.length}...`,
         });
 
-        let samples = null;
-        let sr = 24000;
-
-        if (endpoint) {
-          try {
-            const promptText = `[Podcast host delivery: ${turn.styleInstruction} Language: ${ctx.lang}.]\n${turn.text}`;
-            const res = await fetch(endpoint, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: promptText }] }],
-                generationConfig: {
-                  responseModalities: ['AUDIO'],
-                  speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } },
-                },
-              }),
+        const guideRes = await bt.fetchGeminiGuideAudioWithRetry({
+          apiKey,
+          text: turn.text,
+          lang: ctx.lang,
+          voiceName,
+          styleInstruction: `Podcast host delivery: ${turn.styleInstruction}`,
+          maxRetries: 2,
+          timeoutMs: 18000,
+          isCancelled: () => ctx.myToken !== this.activeToken,
+          onRetryWait: (att, maxAtt) => {
+            ctx.onProgress({
+              pct: Math.round(8 + ((i + 0.2) / turns.length) * 84),
+              label: `⏳ Giãn nhịp API lượt ${i + 1}/${turns.length} (thử lại ${att}/${maxAtt})...`,
             });
-            if (res.ok) {
-              const data = await res.json();
-              const part = data?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData?.data);
-              if (part?.inlineData?.data) {
-                const mime = String(part.inlineData.mimeType || 'audio/L16;rate=24000');
-                const mRate = mime.match(/rate=(\d+)/i);
-                sr = mRate ? Number(mRate[1]) || 24000 : 24000;
-                const bin = atob(part.inlineData.data);
-                if (/audio\/(?:L16|pcm)/i.test(mime)) {
-                  const len = Math.floor(bin.length / 2);
-                  samples = new Float32Array(len);
-                  for (let k = 0; k < len; k += 1) {
-                    let v = (bin.charCodeAt(k * 2 + 1) << 8) | bin.charCodeAt(k * 2);
-                    if (v >= 0x8000) v -= 0x10000;
-                    samples[k] = v / 32768;
-                  }
-                } else {
-                  const bytes = new Uint8Array(bin.length);
-                  for (let k = 0; k < bin.length; k += 1) bytes[k] = bin.charCodeAt(k);
-                  const dec = await bt.decodeAudioBlobToMono(new Blob([bytes], { type: mime }));
-                  if (dec) {
-                    samples = dec.samples;
-                    sr = dec.sampleRate;
-                  }
-                }
-              }
-            }
-          } catch (_eG) {}
-        }
+          },
+        });
 
-        if (!samples) {
-          const freeDec = await bt.fetchFreeMultilangGuideAudio(turn.text, ctx.lang);
-          if (freeDec) {
-            samples = freeDec.samples;
-            sr = freeDec.sampleRate;
+        if (!guideRes.ok) {
+          if (chunks.length === 0) {
+            return { ok: false, errorCode: guideRes.errorCode, reason: guideRes.reason };
           }
+          break;
         }
-        if (!samples || samples.length < 256) return false;
-        sampleRate = sr;
 
-        // Host A chuyển đổi sang MÀU GIỌNG THẬT của người dùng; Host B giữ giọng đối lập rõ ràng (Trợ lý Bi)
-        if (turn.speaker !== 'host_b') {
-          const conv = await bt.transferAudioToUserTimbre(samples, sr, ctx.timbreProfile);
-          samples = conv.samples;
-        } else {
-          // Tạo độ tương phản cao độ nhẹ cho Host B nếu trùng âm vực
-          const shiftB = Number(ctx.timbreProfile?.medianF0Hz) < 165 ? 2.4 : -2.6;
-          samples = bt.pitchShiftPreserveDuration(samples, sr, shiftB);
+        sampleRate = guideRes.sampleRate || 24000;
+        // Chuyển màu giọng thật cho CẢ Host A (Người 1) LẪN Host B (Người 2)!
+        const conv = await bt.transferAudioToUserTimbre(guideRes.samples, sampleRate, targetProfile, {
+          lightweightMode: true,
+        });
+        chunks.push({ samples: conv.samples, pauseAfterMs: turn.pauseAfterMs || 200 });
+
+        startedPlaying = true;
+        enqueueTurnPlay(conv.samples, sampleRate, i);
+
+        // Giãn nhịp nhẹ 420ms giữa các lượt thoại chống 429
+        if (i < turns.length - 1 && ctx.myToken === this.activeToken) {
+          await new Promise((r) => setTimeout(r, 420));
         }
-        chunks.push({ samples, pauseAfterMs: turn.pauseAfterMs });
       }
 
-      if (!chunks.length || ctx.myToken !== this.activeToken) return false;
-      ctx.onProgress({ pct: 92, label: '🎚️ Đang ghép tập Podcast 2 giọng (chuẩn -16 LUFS)...' });
-      const stitched = NS.giongDangDirector?.stitchSegmentsWithCrossfade
-        ? NS.giongDangDirector.stitchSegmentsWithCrossfade(chunks, sampleRate, 38)
-        : chunks[0].samples;
-      const mastered = NS.giongDangDirector?.masterAudioWithWebAudio
-        ? await NS.giongDangDirector.masterAudioWithWebAudio(stitched, sampleRate)
-        : { samples: stitched, sampleRate };
-      if (ctx.myToken !== this.activeToken) return false;
+      if (!chunks.length || ctx.myToken !== this.activeToken) {
+        return { ok: false, errorCode: 'NO_AUDIO', reason: 'Không tạo được âm thanh Podcast.' };
+      }
 
+      const stitched = bt.concatSegmentsClean(chunks, sampleRate, 18);
       const wavBlob = NS.giongDangAudio?.encodeFloat32ToWavBlob
-        ? NS.giongDangAudio.encodeFloat32ToWavBlob(mastered.samples, mastered.sampleRate)
+        ? NS.giongDangAudio.encodeFloat32ToWavBlob(stitched, sampleRate)
         : null;
-      this.lastPodcastSamples = mastered.samples;
-      this.lastPodcastRate = mastered.sampleRate;
+      this.lastPodcastSamples = stitched;
+      this.lastPodcastRate = sampleRate;
       this.lastPodcastWavBlob = wavBlob;
-      if (!wavBlob) return false;
 
-      ctx.onProgress({ pct: 100, label: '🎧 Đang phát Podcast 2 giọng (Host A = Giọng bạn · Host B = Bi)...' });
-      ctx.onTurnActive(0);
-      await this._playBlob(wavBlob, ctx.baseSpeed, ctx.myToken);
-      return true;
+      ctx.onProgress({ pct: 100, label: `🎧 Đang phát Podcast 2 giọng thật (${hostALabel} & ${hostBLabel})!` });
+      await playbackChain;
+      return { ok: true, engine: 'browser_timbre_2real_hosts', isCloned: true };
     }
 
     async _runViaGeminiDualHost(turns, ctx) {

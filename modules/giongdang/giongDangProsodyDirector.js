@@ -708,8 +708,10 @@
         };
       }
 
+      let browserFailureReason = '';
+      let browserFailureCode = '';
       if (timbreProfile && bt?.transferAudioToUserTimbre && myToken === this.activeToken) {
-        const okBrowser = await this._runViaBrowserTimbreTransfer(plan, {
+        const browserRes = await this._runViaBrowserTimbreTransfer(plan, {
           lang,
           profile,
           timbreProfile,
@@ -718,7 +720,7 @@
           onProgress,
           onSentenceActive,
         });
-        if (okBrowser && myToken === this.activeToken) {
+        if (browserRes?.ok && myToken === this.activeToken) {
           this.isPlaying = false;
           onComplete({
             engine: 'browser_timbre_transfer',
@@ -727,70 +729,32 @@
           });
           return { ok: true, engine: 'browser_timbre_transfer', isCloned: true };
         }
+        browserFailureReason = browserRes?.reason || '';
+        browserFailureCode = browserRes?.errorCode || '';
       }
 
-      // LÁ CHẮN CHỐNG PHÁT LÉN GIỌNG AI HỆ THỐNG (chỉ chặn khi người dùng CHƯA có hồ sơ giọng hoặc offline hoàn toàn không lấy được âm dẫn!)
-      if (strictRealVoiceOnly && !options.allowSystemAiFallback) {
-        this.isPlaying = false;
-        const friendlyReason = !timbreProfile
-          ? 'Bạn chưa tạo hoặc chưa nhập gói giọng (.zip) của mình.'
-          : 'Không lấy được luồng âm thanh dẫn ngữ điệu (kiểm tra kết nối mạng hoặc bật máy chủ Local).';
-        onComplete({
-          engine: 'blocked_no_real_clone',
-          isCloned: false,
-          blocked: true,
-          reason: friendlyReason,
-          hasDownloadableAudio: false,
-        });
-        return {
-          ok: false,
-          engine: 'blocked_no_real_clone',
-          isCloned: false,
-          blocked: true,
-          reason: friendlyReason,
-        };
-      }
-
-      // === TẦNG 2 (CHỈ KHI NGƯỜI DÙNG CHỦ ĐỘNG CHO PHÉP NGHE TẠM GIỌNG AI MẪU) ===
-      const apiKey =
-        NS.geminiRouter?.getEffectiveActiveKey?.() ||
-        NS.geminiRouter?.getApiKey?.() ||
-        '';
-      const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
-      if (apiKey && isOnline && options.allowGeminiTts !== false && myToken === this.activeToken) {
-        const okGem = await this._runViaLockedGeminiExpressive(plan, {
-          apiKey,
-          lang,
-          profile,
-          baseSpeed,
-          myToken,
-          onProgress,
-          onSentenceActive,
-        });
-        if (okGem && myToken === this.activeToken) {
-          this.isPlaying = false;
-          onComplete({ engine: 'gemini_expressive_mastered', isCloned: false, hasDownloadableAudio: Boolean(this.lastRenderedWavBlob) });
-          return { ok: true, engine: 'gemini_expressive_mastered', isCloned: false };
-        }
-      }
-
-      // === TẦNG 3: LOCKED SINGLE-VOICE FALLBACK ===
-      if (myToken === this.activeToken) {
-        await this._runViaLockedSingleVoiceFallback(plan, {
-          lang,
-          profile,
-          baseSpeed,
-          myToken,
-          onSentenceActive,
-        });
-        if (myToken === this.activeToken) {
-          this.isPlaying = false;
-          onComplete({ engine: 'locked_native_prosody', isCloned: false, hasDownloadableAudio: false });
-          return { ok: true, engine: 'locked_native_prosody', isCloned: false };
-        }
-      }
-
-      return { ok: false, engine: 'cancelled', isCloned: false };
+      // TUYỆT ĐỐI KHÔNG PHÁT GIỌNG AI HỆ THỐNG RÁC — báo rõ nguyên nhân thật cho người dùng
+      this.isPlaying = false;
+      const friendlyReason = !timbreProfile
+        ? 'Bạn chưa tạo hoặc chưa nhập gói giọng (.zip) của mình.'
+        : browserFailureReason ||
+          'Chưa tạo được luồng ngữ điệu (hãy kiểm tra Gemini API Key và kết nối mạng).';
+      onComplete({
+        engine: 'blocked_no_real_clone',
+        isCloned: false,
+        blocked: true,
+        errorCode: !timbreProfile ? 'NO_VOICE_PACK' : browserFailureCode || 'GUIDE_ERROR',
+        reason: friendlyReason,
+        hasDownloadableAudio: false,
+      });
+      return {
+        ok: false,
+        engine: 'blocked_no_real_clone',
+        isCloned: false,
+        blocked: true,
+        errorCode: !timbreProfile ? 'NO_VOICE_PACK' : browserFailureCode || 'GUIDE_ERROR',
+        reason: friendlyReason,
+      };
     }
 
     async _runViaLocalGpuSidecar(plan, ctx) {
@@ -841,107 +805,133 @@
 
     async _runViaBrowserTimbreTransfer(plan, ctx) {
       const bt = NS.giongDangBrowserTransfer;
-      if (!bt) return false;
+      if (!bt || typeof bt.fetchGeminiGuideAudioWithRetry !== 'function') {
+        return { ok: false, errorCode: 'MISSING_ENGINE', reason: 'Chưa nạp lõi chuyển giọng trình duyệt.' };
+      }
       const apiKey =
         NS.geminiRouter?.getEffectiveActiveKey?.() ||
         NS.geminiRouter?.getApiKey?.() ||
         '';
+      if (!apiKey) {
+        return {
+          ok: false,
+          errorCode: 'NO_API_KEY',
+          reason: 'Chưa có Gemini API Key. Hãy nhập API Key ở Cổng Kết Nối để tạo luồng ngữ điệu tự nhiên trước khi ráp giọng của bạn.',
+        };
+      }
+
       const lockedVoice =
         ctx.profile?.lockedGeminiVoice ||
         ctx.profile?.fingerprint?.lockedGeminiVoice ||
         (Number(ctx.timbreProfile?.medianF0Hz) < 165 ? 'Charon' : 'Aoede');
-      const endpoint = apiKey
-        ? `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`
-        : '';
+
+      // Gộp các câu ngắn liên tiếp thành cụm <= 360 ký tự để giảm 3x số lượt gọi API & tránh 429!
+      const batches = [];
+      for (let i = 0; i < plan.length; i += 1) {
+        const item = plan[i];
+        const prev = batches[batches.length - 1];
+        if (prev && prev.text.length + item.text.length + 2 <= 360) {
+          prev.text += ' ' + item.text;
+          prev.pauseAfterMs = Math.max(150, Math.min(420, item.pauseAfterMs || 220));
+          prev.indices.push(item.index);
+        } else {
+          batches.push({
+            text: item.text,
+            emotionLabel: item.emotionLabel,
+            styleInstruction: item.styleInstruction,
+            pauseAfterMs: Math.max(150, Math.min(420, item.pauseAfterMs || 220)),
+            indices: [item.index],
+          });
+        }
+      }
 
       const chunks = [];
       let sampleRate = 24000;
+      const playQueue = [];
+      let playbackChain = Promise.resolve();
+      let startedPlaying = false;
 
-      for (let i = 0; i < plan.length; i += 1) {
-        if (ctx.myToken !== this.activeToken) return false;
-        const item = plan[i];
+      const enqueuePlaySegment = (samples, sr, firstSentenceIdx) => {
+        if (ctx.myToken !== this.activeToken) return;
+        const wavSeg = NS.giongDangAudio?.encodeFloat32ToWavBlob
+          ? NS.giongDangAudio.encodeFloat32ToWavBlob(samples, sr)
+          : null;
+        if (!wavSeg) return;
+        playQueue.push(wavSeg);
+        playbackChain = playbackChain.then(async () => {
+          if (ctx.myToken !== this.activeToken) return;
+          ctx.onSentenceActive(firstSentenceIdx);
+          await this._playAudioBlob(wavSeg, ctx.baseSpeed, ctx.myToken);
+        });
+      };
+
+      for (let b = 0; b < batches.length; b += 1) {
+        if (ctx.myToken !== this.activeToken) return { ok: false, errorCode: 'CANCELLED', reason: 'Đã dừng.' };
+        const batch = batches[b];
         ctx.onProgress({
-          pct: Math.round(12 + ((i + 0.3) / plan.length) * 76),
-          label: `🎙️ Đang chuyển màu giọng của bạn (${i + 1}/${plan.length} · ${item.emotionLabel})...`,
+          pct: Math.round(10 + ((b + 0.35) / batches.length) * 82),
+          label: startedPlaying
+            ? `🎙️ Đang phát & ráp tiếp đoạn ${b + 1}/${batches.length}...`
+            : `🎙️ Đang ráp giọng tự nhiên đoạn ${b + 1}/${batches.length}...`,
         });
 
-        let guideSamples = null;
-        let guideSr = 24000;
-
-        // Ưu tiên 1: Lấy âm thanh giàu ngữ khí từ Gemini TTS (nếu có Key) rồi chuyển sang màu giọng người dùng
-        if (endpoint) {
-          try {
-            const promptText = `[Delivery style: ${item.styleInstruction} Keep speaker identity steady. Language: ${ctx.lang}.]\n${item.text}`;
-            const res = await fetch(endpoint, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: promptText }] }],
-                generationConfig: {
-                  responseModalities: ['AUDIO'],
-                  speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: lockedVoice } } },
-                },
-              }),
+        const guideRes = await bt.fetchGeminiGuideAudioWithRetry({
+          apiKey,
+          text: batch.text,
+          lang: ctx.lang,
+          voiceName: lockedVoice,
+          styleInstruction: batch.styleInstruction,
+          maxRetries: 2,
+          timeoutMs: 18000,
+          isCancelled: () => ctx.myToken !== this.activeToken,
+          onRetryWait: (att, maxAtt) => {
+            ctx.onProgress({
+              pct: Math.round(10 + ((b + 0.2) / batches.length) * 82),
+              label: `⏳ Đang chờ giãn nhịp API (thử lại ${att}/${maxAtt})...`,
             });
-            if (res.ok) {
-              const data = await res.json();
-              const part = data?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData?.data);
-              if (part?.inlineData?.data) {
-                const mime = String(part.inlineData.mimeType || 'audio/L16;rate=24000');
-                const mRate = mime.match(/rate=(\d+)/i);
-                guideSr = mRate ? Number(mRate[1]) || 24000 : 24000;
-                if (/audio\/(?:L16|pcm)/i.test(mime)) {
-                  guideSamples = decodePcm16Base64ToFloat32(part.inlineData.data);
-                } else {
-                  const bin = atob(part.inlineData.data);
-                  const bytes = new Uint8Array(bin.length);
-                  for (let k = 0; k < bin.length; k += 1) bytes[k] = bin.charCodeAt(k);
-                  const dec = await bt.decodeAudioBlobToMono(new Blob([bytes], { type: mime }));
-                  if (dec) {
-                    guideSamples = dec.samples;
-                    guideSr = dec.sampleRate;
-                  }
-                }
-              }
-            }
-          } catch (_eGem) {}
-        }
+          },
+        });
 
-        // Ưu tiên 2: Nếu không có Gemini Key → dùng miễn phí Neural Cloud TTS 6 ngôn ngữ rồi chuyển màu giọng người dùng!
-        if (!guideSamples) {
-          const freeDec = await bt.fetchFreeMultilangGuideAudio(item.text, ctx.lang);
-          if (freeDec) {
-            guideSamples = freeDec.samples;
-            guideSr = freeDec.sampleRate;
+        if (!guideRes.ok) {
+          if (chunks.length === 0) {
+            return { ok: false, errorCode: guideRes.errorCode, reason: guideRes.reason };
           }
+          break;
         }
 
-        if (!guideSamples || guideSamples.length < 256) return false;
-        sampleRate = guideSr;
+        sampleRate = guideRes.sampleRate || 24000;
+        // Chuyển màu giọng tự nhiên (lightweightMode: true -> KHÔNG nén/hậu kỳ Podcast nặng!)
+        const conv = await bt.transferAudioToUserTimbre(guideRes.samples, sampleRate, ctx.timbreProfile, {
+          lightweightMode: true,
+        });
+        chunks.push({ samples: conv.samples, pauseAfterMs: batch.pauseAfterMs });
 
-        // Áp chuyển đổi cao độ F0 + 10-band Formant Spectral Envelope của NGƯỜI DÙNG
-        const conv = await bt.transferAudioToUserTimbre(guideSamples, guideSr, ctx.timbreProfile);
-        chunks.push({ samples: conv.samples, pauseAfterMs: item.pauseAfterMs });
+        // PHÁT CUỐN CHIẾU NGAY TỪ ĐOẠN 1 (không bắt chờ hết cả văn bản!)
+        startedPlaying = true;
+        enqueuePlaySegment(conv.samples, sampleRate, batch.indices[0] || 0);
+
+        // Nghỉ nhẹ 350ms giữa các batch dài để tránh chạm hạn mức phút Gemini TTS
+        if (b < batches.length - 1 && ctx.myToken === this.activeToken) {
+          await new Promise((r) => setTimeout(r, 350));
+        }
       }
 
-      if (!chunks.length || ctx.myToken !== this.activeToken) return false;
-      ctx.onProgress({ pct: 93, label: '🎚️ Đang ghép & hậu kỳ chuẩn Podcast (-16 LUFS)...' });
-      const stitched = stitchSegmentsWithCrossfade(chunks, sampleRate, 36);
-      const mastered = await masterAudioWithWebAudio(stitched, sampleRate);
-      if (ctx.myToken !== this.activeToken) return false;
+      if (!chunks.length || ctx.myToken !== this.activeToken) {
+        return { ok: false, errorCode: 'NO_AUDIO', reason: 'Không tạo được âm thanh.' };
+      }
 
-      const wavBlob = NS.giongDangAudio?.encodeFloat32ToWavBlob
-        ? NS.giongDangAudio.encodeFloat32ToWavBlob(mastered.samples, mastered.sampleRate)
+      // Ghép trọn bản đọc sạch siêu nhanh để người dùng có thể bấm Tải .WAV / .MP3
+      const stitched = bt.concatSegmentsClean(chunks, sampleRate, 15);
+      const fullWavBlob = NS.giongDangAudio?.encodeFloat32ToWavBlob
+        ? NS.giongDangAudio.encodeFloat32ToWavBlob(stitched, sampleRate)
         : null;
-      this.lastRenderedSamples = mastered.samples;
-      this.lastRenderedRate = mastered.sampleRate;
-      this.lastRenderedWavBlob = wavBlob;
-      if (!wavBlob) return false;
+      this.lastRenderedSamples = stitched;
+      this.lastRenderedRate = sampleRate;
+      this.lastRenderedWavBlob = fullWavBlob;
 
-      ctx.onProgress({ pct: 100, label: '🎧 Đang phát bằng giọng của bạn...' });
-      ctx.onSentenceActive(0);
-      await this._playAudioBlob(wavBlob, ctx.baseSpeed, ctx.myToken);
-      return true;
+      ctx.onProgress({ pct: 100, label: '🔊 Đang phát bằng giọng của bạn!' });
+      await playbackChain;
+      return { ok: true, engine: 'browser_timbre_transfer', isCloned: true };
     }
 
     async _runViaLockedGeminiExpressive(plan, ctx) {
@@ -1155,7 +1145,12 @@
     applyAntiMonotoneCadence,
     buildProsodyPlan,
     stitchChunksWithCrossfadeAndRoomTone,
+    stitchSegmentsWithCrossfade: (chunks, sr = 24000, fadeMs = 15) =>
+      NS.giongDangBrowserTransfer?.concatSegmentsClean
+        ? NS.giongDangBrowserTransfer.concatSegmentsClean(chunks, sr, fadeMs)
+        : stitchChunksWithCrossfadeAndRoomTone(chunks, sr),
     masterVoiceAudioWithProfile,
+    masterAudioWithWebAudio: masterVoiceAudioWithProfile,
     synth: new GiongDangSynthesisEngine(),
   };
 })(typeof window !== 'undefined' ? window : globalThis);

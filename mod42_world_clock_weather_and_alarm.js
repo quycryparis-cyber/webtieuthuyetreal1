@@ -3981,7 +3981,7 @@
       const snap = this.getFormattedNowSnapshot(new Date());
       return {
         module: MODULE_ID,
-        ok: Boolean(document.getElementById(HEADER_CLOCK_ID) && document.getElementById(HEADER_TRIGGER_ID)),
+        ok: Boolean(document.getElementById(HEADER_CLOCK_ID)),
         modalExists: Boolean(document.getElementById(MODAL_ID)),
         closeButtonExists: Boolean(document.getElementById(CLOSE_BTN_ID)),
         formattedSample: snap.formatted,

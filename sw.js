@@ -6,7 +6,7 @@
  * (Windows / macOS / Linux) ngay cả khi mất kết nối mạng.
  * ============================================================================
  */
-const CACHE_NAME = 'bi-novel-studio-pwa-v185';
+const CACHE_NAME = 'bi-novel-studio-pwa-v186';
 const OSS_LIB_CACHE_NAME = 'noir-oss-libs-v1';
 const OFFLINE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -152,6 +152,8 @@ const CORE_ASSETS = [
   './modules/giongdang/giongDangPodcastStudio.js',
   './mod55_giongdang_voice_studio.js',
   './modules/novelist/veteranNovelistToolkit.js',
+  './modules/ui/noirCardHubShell.js',
+  './modules/ui/noirDetailTabsOverhaul.js',
   './systemFontScale.js',
   './miscFunHub.js',
   './i18n_lang_en.js',

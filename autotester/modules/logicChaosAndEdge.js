@@ -1251,6 +1251,79 @@
       });
 
       this.registerUnitTest({
+        id: 'unit_v186_card_hub_4clusters_and_detail_tabs_overhaul',
+        moduleRef: 'modules/ui/noirCardHubShell.js',
+        label: 'v186: Kiến trúc Card Hub 4 Ô Lớn (26 ô phủ 55 Mod), Cửa Sổ Nổi Portal, Đóng 2 tầng, Header Dropdown dọc & Đại tu 4 Tab Chi Tiết + Đọc soát lỗi 3 tùy chọn',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          if (!NS.cardHub || typeof NS.cardHub.openPortalModal !== 'function' || typeof NS.cardHub.showHome4Hubs !== 'function') {
+            throw new Error('Thiếu NS.cardHub (modules/ui/noirCardHubShell.js)');
+          }
+          if (!NS.detailTabsOverhaul || typeof NS.detailTabsOverhaul.toggleProofreadDropdown !== 'function') {
+            throw new Error('Thiếu NS.detailTabsOverhaul (modules/ui/noirDetailTabsOverhaul.js)');
+          }
+          if (!NS.voiceProofreader || typeof NS.voiceProofreader.start !== 'function' || typeof NS.voiceProofreader.stop !== 'function' || typeof NS.voiceProofreader.changeVoice !== 'function') {
+            throw new Error('Thiếu NS.voiceProofreader đủ 3 hàm start/stop/changeVoice');
+          }
+          const defs = NS.cardHub.getHubDefinitions?.() || {};
+          const totalCards = Object.values(defs).reduce(
+            (sum, d) => sum + (d.groups || []).reduce((gs, g) => gs + (g.cards || []).length, 0),
+            0
+          );
+          if (totalCards < 26) {
+            throw new Error(`Số ô chức năng trong 3 cụm ngoài thiếu (${totalCards}/26)`);
+          }
+          const sbCards = NS.detailTabsOverhaul.getStoryBibleCards?.() || [];
+          if (sbCards.length !== 7) {
+            throw new Error(`Tab 4 Story Bible phải có đúng 7 ô chọn (hiện có ${sbCards.length})`);
+          }
+          if (typeof document !== 'undefined') {
+            if (document.getElementById('mod42-open-modal-link')) {
+              throw new Error('Header vẫn còn nút dòng chữ vàng #mod42-open-modal-link');
+            }
+            const verBadge = document.getElementById('gate-app-version-badge');
+            if (verBadge && !String(verBadge.textContent || '').includes('v186')) {
+              throw new Error('Màn hình vào Cổng API Key chưa cập nhật lên v186');
+            }
+            if (!document.getElementById('noir-home-4hubs-screen') || !document.getElementById('noir-universal-feature-modal')) {
+              throw new Error('Thiếu #noir-home-4hubs-screen hoặc #noir-universal-feature-modal');
+            }
+            if (!document.getElementById('tab1-v186-compact-bar') || !document.getElementById('tab2-v186-hub-screen') || !document.getElementById('tab3-v186-compact-bar') || !document.getElementById('tab4-v186-hub-screen')) {
+              throw new Error('Thiếu khung đại tu 4 Tab Chi Tiết v186');
+            }
+          }
+          return { ok: true, detail: `v186 Card Hub (4 Hubs · ${totalCards} cards · 7 Story Bible cards · 3-option Proofread · v186 Splash/Gate) PASS` };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_v186_giongdang_no_93pct_hang_no_ai_2real_hosts',
+        moduleRef: 'modules/giongdang/giongDangBrowserVoiceTransfer.js',
+        label: 'v186-Fix: Chống treo 93% (concatSegmentsClean + fetchGeminiGuideAudioWithRetry chống 429/CORS), bỏ giọng AI hệ thống & bắt buộc 2 giọng thật cho Podcast',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const bt = NS.giongDangBrowserTransfer;
+          const dir = NS.giongDangDirector;
+          if (!bt || typeof bt.concatSegmentsClean !== 'function' || typeof bt.fetchGeminiGuideAudioWithRetry !== 'function') {
+            throw new Error('Thiếu concatSegmentsClean hoặc fetchGeminiGuideAudioWithRetry trong giongDangBrowserTransfer');
+          }
+          if (typeof bt.fetchFreeMultilangGuideAudio === 'function') {
+            throw new Error('Còn sót fetchFreeMultilangGuideAudio (endpoint translate_tts bị CORS chặn)');
+          }
+          if (!dir || typeof dir.stitchSegmentsWithCrossfade !== 'function') {
+            throw new Error('Thiếu alias stitchSegmentsWithCrossfade trong giongDangDirector');
+          }
+          const c1 = new Float32Array(2400).fill(0.2);
+          const c2 = new Float32Array(2400).fill(-0.2);
+          const stitched = bt.concatSegmentsClean([{ samples: c1, pauseAfterMs: 100 }, { samples: c2, pauseAfterMs: 100 }], 24000, 15);
+          if (!stitched || stitched.length < 4800) {
+            throw new Error(`concatSegmentsClean trả độ dài sai (${stitched?.length || 0})`);
+          }
+          return { ok: true, detail: `v186 Giọng Đăng Clean Concat (${stitched.length} samples) + 429 Retry + 2 Real Hosts Guard PASS` };
+        },
+      });
+
+      this.registerUnitTest({
         id: 'unit_dot22_dangscammer_hd_live_camera_and_review',
         moduleRef: 'mod52_dangscammer_camscanner_studio.js',
         label: 'Đợt 22: ĐăngScammer Camera HD trực tiếp (bo 4 góc xanh real-time, Flash, HD, Lưới, Hướng, Đơn/Hàng loạt, Badge đỏ + Sửa đổi, Magic Pro, So sánh)',

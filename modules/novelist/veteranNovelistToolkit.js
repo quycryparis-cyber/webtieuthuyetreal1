@@ -476,33 +476,54 @@
   }
 
   // --------------------------------------------------------------------------
-  // 5. ĐỌC THÀNH TIẾNG SOÁT SẠN CÂU VĂN (VIETNAMESE VOICE PROOFREADER · 0-TOKEN)
+  // 5. ĐỌC THÀNH TIẾNG SOÁT SẠN CÂU VĂN (3 TÙY CHỌN: BẬT · TẮT · ĐỔI GIỌNG)
   // --------------------------------------------------------------------------
   let voiceSpeaking = false;
-  function toggleVoiceProofreader() {
-    if (voiceSpeaking) {
-      try { global.speechSynthesis?.cancel?.(); } catch (_e) {}
-      try { NS.giongDang?.stopAllAudio?.(); } catch (_eG) {}
-      voiceSpeaking = false;
-      const btn = document.getElementById('btn-novelist-voice-proof');
-      if (btn) btn.textContent = '🔊 Nghe đọc soát sạn';
-      return toast('⏹️ Đã dừng đọc soát lỗi.', 'info', 1800);
-    }
+
+  function syncProofreadButtonLabels() {
+    const legacyBtn = document.getElementById('btn-novelist-voice-proof');
+    if (legacyBtn) legacyBtn.textContent = voiceSpeaking ? '⏹️ Dừng đọc soát sạn' : '🔊 Nghe đọc soát sạn';
+    document.querySelectorAll('[data-proofread-status-dot="true"]').forEach((dot) => {
+      dot.classList.toggle('hidden', !voiceSpeaking);
+    });
+  }
+
+  function stopVoiceProofreader(silent = false) {
+    try { global.speechSynthesis?.cancel?.(); } catch (_e) {}
+    try { NS.giongDang?.stopAllAudio?.(); } catch (_eG) {}
+    try { NS.giongDangProsody?.stop?.(); } catch (_eP) {}
+    try { NS.neuralVoice?.stopSpeaking?.(); } catch (_eN) {}
+    try { NS.neuralVoice?.stop?.(); } catch (_eN2) {}
+    try {
+      document.querySelectorAll('audio').forEach((a) => {
+        if (a && !a.paused && !a.closest('#s14-panel-music-box') && !a.closest('#tab5-youtube-big-card')) {
+          a.pause();
+          a.currentTime = 0;
+        }
+      });
+    } catch (_eA) {}
+    voiceSpeaking = false;
+    syncProofreadButtonLabels();
+    if (!silent) toast('⏹️ Đã tắt đọc soát lỗi.', 'info', 2000);
+    return true;
+  }
+
+  function startVoiceProofreader() {
+    stopVoiceProofreader(true);
     const ta = document.getElementById('textarea-chapter-content');
     const raw = String(ta?.value || '').trim();
     if (!raw) return toast('⚠️ Chương hiện tại đang trống.', 'warning');
     const startPos = ta?.selectionStart || 0;
     const speakText = (startPos > 0 && startPos < raw.length - 10 ? raw.slice(startPos) : raw).slice(0, 6000);
-    // v182: Ưu tiên dùng Giọng Đăng (Mod 55) nếu người dùng bật giọng mặc định toàn ứng dụng
+
+    // Ưu tiên dùng Giọng Đăng (Mod 55) nếu người dùng bật giọng mặc định toàn ứng dụng
     if (NS.giongDang?.isDefaultAppVoiceEnabled?.() && typeof NS.giongDang?.speakExternal === 'function') {
       voiceSpeaking = true;
-      const btn = document.getElementById('btn-novelist-voice-proof');
-      if (btn) btn.textContent = '⏹️ Dừng đọc soát sạn';
+      syncProofreadButtonLabels();
       NS.giongDang.speakExternal(speakText, NS.giongDang.getCurrentUiLang6?.() || 'vi', {
         onComplete: () => {
           voiceSpeaking = false;
-          const b = document.getElementById('btn-novelist-voice-proof');
-          if (b) b.textContent = '🔊 Nghe đọc soát sạn';
+          syncProofreadButtonLabels();
         },
       });
       return toast('🎙️ Đang đọc soát lỗi bản thảo bằng Giọng Đăng!', 'success', 2800);
@@ -518,16 +539,45 @@
     if (viVoice) utt.voice = viVoice;
     utt.onend = () => {
       voiceSpeaking = false;
-      const btn = document.getElementById('btn-novelist-voice-proof');
-      if (btn) btn.textContent = '🔊 Nghe đọc soát sạn';
+      syncProofreadButtonLabels();
+    };
+    utt.onerror = () => {
+      voiceSpeaking = false;
+      syncProofreadButtonLabels();
     };
     voiceSpeaking = true;
     global.speechSynthesis.cancel();
     global.speechSynthesis.speak(utt);
-    const btn = document.getElementById('btn-novelist-voice-proof');
-    if (btn) btn.textContent = '⏹️ Dừng đọc soát sạn';
-    toast('🔊 Đang đọc thành tiếng bản thảo để bạn soát sạn câu & nhịp thoại!', 'success', 2800);
+    syncProofreadButtonLabels();
+    toast('🔊 Đang đọc thành tiếng bản thảo — bấm Đọc soát lỗi → Tắt đọc bất cứ lúc nào!', 'success', 2800);
+    return true;
   }
+
+  function openVoiceChangeStudio() {
+    stopVoiceProofreader(true);
+    if (typeof NS.giongDang?.openStudio === 'function') {
+      NS.giongDang.openStudio();
+    } else if (typeof NS.mod55?.openStudio === 'function') {
+      NS.mod55.openStudio();
+    } else {
+      toast('🎙️ Không tìm thấy Phòng thu Giọng Đăng.', 'warning', 2400);
+    }
+  }
+
+  function toggleVoiceProofreader() {
+    if (voiceSpeaking) {
+      return stopVoiceProofreader(false);
+    }
+    return startVoiceProofreader();
+  }
+
+  NS.voiceProofreader = {
+    start: startVoiceProofreader,
+    stop: stopVoiceProofreader,
+    changeVoice: openVoiceChangeStudio,
+    toggle: toggleVoiceProofreader,
+    isSpeaking: () => voiceSpeaking,
+  };
 
   // --------------------------------------------------------------------------
   // 6. TAB 4: BẢN ĐỒ XUẤT HIỆN NHÂN VẬT & CẢNH BÁO PHỤC BÚT QUÁ HẠN (0-TOKEN)

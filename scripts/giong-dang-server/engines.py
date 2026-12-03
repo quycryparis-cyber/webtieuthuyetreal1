@@ -154,6 +154,7 @@ class VoiceEngineOrchestrator:
         speed: float,
         ref_bank: Dict[str, Dict],
         profile_id: str = "voice_giongdang_primary",
+        profile_id_host_b: str = "",
         engine_preference: str = "auto",
         require_real_clone: bool = False,
         progress_cb: Optional[Callable[[Dict], None]] = None,
@@ -202,6 +203,7 @@ class VoiceEngineOrchestrator:
                 progress_cb=progress_cb,
                 apply_openvoice_clone=True,
                 profile_id=profile_id,
+                profile_id_host_b=profile_id_host_b,
             )
             return audio, sr, "openvoice_v2_clone", True
 
@@ -278,6 +280,7 @@ class VoiceEngineOrchestrator:
         progress_cb: Optional[Callable[[Dict], None]] = None,
         apply_openvoice_clone: bool = False,
         profile_id: str = "voice_giongdang_primary",
+        profile_id_host_b: str = "",
     ) -> Tuple[np.ndarray, int]:
         """
         Tạo đường ngữ điệu nhấn nhá siêu mượt (đủ 6 ngôn ngữ) + khi `apply_openvoice_clone=True`,
@@ -392,13 +395,17 @@ class VoiceEngineOrchestrator:
 
             if mp3_bytes:
                 samples, sr_dec = decode_audio_bytes_to_mono_f32(mp3_bytes, TARGET_SAMPLE_RATE)
-                # CHUYỂN ĐỔI SANG GIỌNG THẬT NGƯỜI DÙNG BẰNG OPENVOICE v2 CHO MỌI LƯỢT HOST A (ĐỦ 6 NGÔN NGỮ!)
-                if apply_openvoice_clone and speaker != "host_b":
+                target_pid = (
+                    profile_id_host_b
+                    if (speaker == "host_b" and profile_id_host_b and self.openvoice.has_trained_embedding(profile_id_host_b))
+                    else (profile_id if speaker != "host_b" else "")
+                )
+                if apply_openvoice_clone and target_pid:
                     samples, sr_dec = self.openvoice.convert_samples_to_user_voice(
                         source_samples=samples,
                         source_sr=sr_dec,
-                        profile_id=profile_id,
-                        fallback_wav_paths=fallback_wavs,
+                        profile_id=target_pid,
+                        fallback_wav_paths=fallback_wavs if target_pid == profile_id else [],
                         source_cache_key=f"{lang}:{turn_voice}",
                         tau=0.35,
                     )

@@ -1,17 +1,14 @@
 /**
  * ============================================================================
- * 🎙️ GIỌNG ĐĂNG — LÕI CHUYỂN MÀU GIỌNG TRỰC TIẾP TRÊN TRÌNH DUYỆT (v185-B)
+ * 🎙️ GIỌNG ĐĂNG — LÕI CHUYỂN MÀU GIỌNG TRỰC TIẾP TRÊN TRÌNH DUYỆT (v186)
  * (modules/giongdang/giongDangBrowserVoiceTransfer.js)
  * ============================================================================
  * Chạy 100% nội bộ ngay trên trình duyệt (Điện thoại & Máy tính, KHÔNG cần .bat):
- *  1. Trích xuất Hồ Sơ Âm Sắc Thật (`timbreProfile`) trực tiếp từ 9 tệp `.wav`:
- *     - Cao độ nền trung vị (`medianF0Hz`), dải trầm bổng (`f0RangeSt`)
- *     - Đường bao phổ cộng hưởng cổ họng 10 băng tần (120 Hz → 8000 Hz)
- *     - Độ nghiêng phổ (`spectralTiltDb`) & âm vực (`male` / `female` / `neutral`)
- *  2. Chuyển đổi màu giọng đầu ra sang âm sắc & cao độ của người dùng bằng:
- *     - Dịch cao độ F0 giữ nguyên tốc độ nói (OLA Granular Pitch Shifter)
- *     - Khớp đường bao phổ 10 băng tần (WebAudio OfflineAudioContext Biquad EQ)
- *     - Hậu kỳ chuẩn Podcast (Highpass 75Hz + DynamicsCompressor + Limiter)
+ *  1. Trích xuất Hồ Sơ Âm Sắc Thật (`timbreProfile`) trực tiếp từ 9 tệp `.wav`.
+ *  2. Chuyển màu giọng tự nhiên (OLA Pitch Shift + 10-Band Formant Spectral EQ),
+ *     tắt nén/hậu kỳ Podcast nặng thừa khi đọc văn bản để giọng sạch, nhanh & tự nhiên.
+ *  3. Kết nối ngữ điệu Gemini TTS kèm Timeout 18s + Tự động thử lại giãn nhịp chống 429
+ *     (đã loại bỏ endpoint translate_tts bị trình duyệt chặn CORS).
  * ============================================================================
  */
 (function initGiongDangBrowserVoiceTransfer(global) {
@@ -21,9 +18,6 @@
 
   const TIMBRE_BAND_FREQS = Object.freeze([120, 220, 380, 620, 1000, 1600, 2500, 3800, 5600, 8000]);
 
-  /**
-   * Giải mã nhanh tệp WAV PCM 16-bit thuần JS (chạy được cả iOS Safari & Node VM không cần AudioContext)
-   */
   function decodeWavPcm16Sync(arrayBuffer) {
     try {
       const view = new DataView(arrayBuffer);
@@ -96,9 +90,6 @@
     }
   }
 
-  /**
-   * Ước lượng cao độ F0 (Hz) trung vị bằng thuật toán tự tương quan chuẩn hóa
-   */
   function estimateMedianF0Hz(samples, sampleRate) {
     if (!samples || samples.length < 1024) return 155;
     const winSize = Math.min(2048, Math.floor(sampleRate * 0.045));
@@ -147,9 +138,6 @@
     return Number(pitches[Math.floor(pitches.length / 2)].toFixed(1));
   }
 
-  /**
-   * Tính năng lượng 10 dải tần cộng hưởng cổ họng (Goertzel algorithm — siêu nhanh, 0 phụ thuộc ngoài)
-   */
   function measureTenBandSpectralDb(samples, sampleRate) {
     const numBands = TIMBRE_BAND_FREQS.length;
     const accum = new Float64Array(numBands);
@@ -197,13 +185,9 @@
       meanDb += db;
     }
     meanDb /= numBands;
-    // Chuẩn hóa tương đối quanh 0 dB để phản ánh thuần túy MÀU GIỌNG (không phụ thuộc âm lượng to/nhỏ của mic!)
     return rawDb.map((v) => Number((v - meanDb).toFixed(2)));
   }
 
-  /**
-   * Bước trích xuất Hồ Sơ Âm Sắc trực tiếp trên Trình duyệt từ danh sách clip thu âm (.wav)
-   */
   async function extractTimbreProfileFromClips(clips = []) {
     const validClips = Array.isArray(clips) ? clips.filter((c) => c && c.wavBlob) : [];
     const f0Values = [];
@@ -238,7 +222,7 @@
     const highAvg = (spectralBandsDb[6] + spectralBandsDb[7] + spectralBandsDb[8]) / 3;
 
     return {
-      version: 'v185_browser_timbre_v1',
+      version: 'v186_browser_timbre_v2',
       extractedAt: Date.now(),
       samplesAnalyzed: Math.max(bandCount, f0Values.length),
       medianF0Hz,
@@ -249,16 +233,13 @@
     };
   }
 
-  /**
-   * Dịch cao độ giữ nguyên tốc độ nói (Overlap-Add Granular Pitch Shifter thuần JS — mượt, không vỡ tiếng)
-   */
   function pitchShiftPreserveDuration(samples, sampleRate, semitones) {
     if (!samples || !samples.length || Math.abs(semitones) < 0.25) {
       return new Float32Array(samples || 0);
     }
     const clampedSt = Math.max(-5.2, Math.min(5.2, semitones));
     const ratio = Math.pow(2, clampedSt / 12);
-    const grainSize = Math.max(512, Math.round(sampleRate * 0.036)); // ~36ms grain
+    const grainSize = Math.max(512, Math.round(sampleRate * 0.036));
     const hopOut = Math.floor(grainSize / 2);
     const out = new Float32Array(samples.length);
     const norm = new Float32Array(samples.length);
@@ -282,35 +263,93 @@
     return out;
   }
 
+  function normalizePeakGentle(samples, targetPeak = 0.92) {
+    if (!samples || !samples.length) return samples;
+    let peak = 0;
+    for (let i = 0; i < samples.length; i += 1) {
+      const a = Math.abs(samples[i]);
+      if (a > peak) peak = a;
+    }
+    if (peak < 1e-4) return samples;
+    if (peak <= targetPeak && peak >= 0.35) return samples;
+    const gain = Math.min(2.4, targetPeak / peak);
+    const out = new Float32Array(samples.length);
+    for (let i = 0; i < samples.length; i += 1) {
+      out[i] = Math.max(-0.98, Math.min(0.98, samples[i] * gain));
+    }
+    return out;
+  }
+
   /**
-   * Chuyển đổi đoạn âm thanh nguồn (bất kỳ 1 trong 6 ngôn ngữ) sang MÀU GIỌNG & CAO ĐỘ THẬT CỦA NGƯỜI DÙNG
-   * Chạy 100% trên trình duyệt bằng OLA Pitch Shift + 10-Band Formant Spectral EQ + Podcast Mastering!
+   * Nối các đoạn âm thanh cực nhanh với micro-fade 15ms chống tiếng "tách" (không thêm nén/hậu kỳ Podcast thừa)
    */
-  async function transferAudioToUserTimbre(samples, sampleRate, userTimbreProfile) {
+  function concatSegmentsClean(chunkEntries, sampleRate = 24000, fadeMs = 15) {
+    if (!Array.isArray(chunkEntries) || !chunkEntries.length) return new Float32Array(0);
+    const sr = Number(sampleRate) || 24000;
+    const fadeLenBase = Math.max(32, Math.floor((sr * fadeMs) / 1000));
+    let totalLen = 0;
+    for (let i = 0; i < chunkEntries.length; i += 1) {
+      const seg = chunkEntries[i]?.samples;
+      if (!seg || !seg.length) continue;
+      const pauseMs = Math.max(0, Math.min(700, Number(chunkEntries[i].pauseAfterMs) || 180));
+      const pauseSamples = i < chunkEntries.length - 1 ? Math.floor((sr * pauseMs) / 1000) : 0;
+      totalLen += seg.length + pauseSamples;
+    }
+    if (totalLen <= 0) return new Float32Array(0);
+
+    const out = new Float32Array(totalLen);
+    let cursor = 0;
+    for (let i = 0; i < chunkEntries.length; i += 1) {
+      const seg = chunkEntries[i]?.samples;
+      if (!seg || !seg.length) continue;
+      const segLen = seg.length;
+      const fadeLen = Math.min(fadeLenBase, Math.floor(segLen * 0.2));
+      for (let j = 0; j < segLen && cursor + j < totalLen; j += 1) {
+        let env = 1.0;
+        if (j < fadeLen) env = j / Math.max(1, fadeLen);
+        else if (j >= segLen - fadeLen) env = (segLen - 1 - j) / Math.max(1, fadeLen);
+        out[cursor + j] = seg[j] * env;
+      }
+      cursor += segLen;
+      if (i < chunkEntries.length - 1) {
+        const pauseMs = Math.max(0, Math.min(700, Number(chunkEntries[i].pauseAfterMs) || 180));
+        cursor += Math.floor((sr * pauseMs) / 1000);
+      }
+    }
+    return normalizePeakGentle(out, 0.92);
+  }
+
+  async function transferAudioToUserTimbre(samples, sampleRate, userTimbreProfile, opts = {}) {
     if (!samples || !samples.length || !userTimbreProfile) {
       return { samples, sampleRate, transferred: false };
     }
     const sr = Number(sampleRate) || 24000;
+    const lightweightMode = opts.lightweightMode !== false;
     const targetF0 = Number(userTimbreProfile.medianF0Hz) || 155;
     const srcF0 = estimateMedianF0Hz(samples, sr);
 
-    // Tính số bán cung cần dịch để đưa cao độ gốc về sát âm vực thật của người dùng
     let semitones = 0;
     if (srcF0 >= 75 && targetF0 >= 75) {
       const rawSt = 12 * Math.log2(targetF0 / srcF0);
-      // Dịch 78% độ lệch để giữ trọn sự tự nhiên không bị méo formant
       semitones = Math.max(-4.8, Math.min(4.8, rawSt * 0.78));
     }
 
     const shifted = pitchShiftPreserveDuration(samples, sr, semitones);
     const srcBands = measureTenBandSpectralDb(shifted, sr);
-    const tgtBands = Array.isArray(userTimbreProfile.spectralBandsDb) && userTimbreProfile.spectralBandsDb.length === TIMBRE_BAND_FREQS.length
-      ? userTimbreProfile.spectralBandsDb
-      : null;
+    const tgtBands =
+      Array.isArray(userTimbreProfile.spectralBandsDb) &&
+      userTimbreProfile.spectralBandsDb.length === TIMBRE_BAND_FREQS.length
+        ? userTimbreProfile.spectralBandsDb
+        : null;
 
     const OfflineCtx = global.OfflineAudioContext || global.webkitOfflineAudioContext;
     if (!OfflineCtx || !tgtBands) {
-      return { samples: shifted, sampleRate: sr, transferred: true, appliedSemitones: Number(semitones.toFixed(2)) };
+      return {
+        samples: normalizePeakGentle(shifted, 0.92),
+        sampleRate: sr,
+        transferred: true,
+        appliedSemitones: Number(semitones.toFixed(2)),
+      };
     }
 
     try {
@@ -320,20 +359,18 @@
       const srcNode = offCtx.createBufferSource();
       srcNode.buffer = buf;
 
-      // High-pass lọc ù nền 75Hz
       const hp = offCtx.createBiquadFilter();
       hp.type = 'highpass';
-      hp.frequency.value = 75;
+      hp.frequency.value = 70;
       let chainHead = hp;
       srcNode.connect(hp);
 
-      // Chuỗi 10 bộ lọc cộng hưởng khớp màu giọng (Formant & Spectral Envelope Transfer)
       for (let b = 0; b < TIMBRE_BAND_FREQS.length; b += 1) {
         const freq = TIMBRE_BAND_FREQS[b];
         if (freq >= sr * 0.45) continue;
         const diffDb = (Number(tgtBands[b]) - Number(srcBands[b])) * 0.62;
-        const clampedGain = Math.max(-8.5, Math.min(8.5, diffDb));
-        if (Math.abs(clampedGain) < 0.4) continue;
+        const clampedGain = Math.max(-8.0, Math.min(8.0, diffDb));
+        if (Math.abs(clampedGain) < 0.45) continue;
         const eq = offCtx.createBiquadFilter();
         eq.type = 'peaking';
         eq.frequency.value = freq;
@@ -343,54 +380,168 @@
         chainHead = eq;
       }
 
-      // DynamicsCompressor chuẩn Podcast mượt ấm
-      const comp = offCtx.createDynamicsCompressor();
-      comp.threshold.value = -19;
-      comp.knee.value = 14;
-      comp.ratio.value = 2.8;
-      comp.attack.value = 0.008;
-      comp.release.value = 0.16;
+      if (!lightweightMode) {
+        const comp = offCtx.createDynamicsCompressor();
+        comp.threshold.value = -19;
+        comp.knee.value = 14;
+        comp.ratio.value = 2.4;
+        comp.attack.value = 0.008;
+        comp.release.value = 0.16;
+        chainHead.connect(comp);
+        comp.connect(offCtx.destination);
+      } else {
+        chainHead.connect(offCtx.destination);
+      }
 
-      chainHead.connect(comp);
-      comp.connect(offCtx.destination);
       srcNode.start(0);
-
       const rendered = await offCtx.startRendering();
       return {
-        samples: new Float32Array(rendered.getChannelData(0)),
+        samples: normalizePeakGentle(new Float32Array(rendered.getChannelData(0)), 0.92),
         sampleRate: sr,
         transferred: true,
         appliedSemitones: Number(semitones.toFixed(2)),
       };
     } catch (_eWebAudio) {
-      return { samples: shifted, sampleRate: sr, transferred: true, appliedSemitones: Number(semitones.toFixed(2)) };
+      return {
+        samples: normalizePeakGentle(shifted, 0.92),
+        sampleRate: sr,
+        transferred: true,
+        appliedSemitones: Number(semitones.toFixed(2)),
+      };
     }
   }
 
-  /**
-   * Tải âm thanh hướng dẫn ngữ điệu miễn phí 6 ngôn ngữ (không cần API Key hay .bat!)
-   * để sau đó đưa qua bộ transferAudioToUserTimbre() chuyển thành màu giọng của người dùng
-   */
-  async function fetchFreeMultilangGuideAudio(text, lang = 'vi') {
-    const clean = String(text || '').trim().slice(0, 195);
-    if (!clean) return null;
-    const langMap = { vi: 'vi', en: 'en', 'zh-CN': 'zh-CN', 'zh-TW': 'zh-TW', ko: 'ko', ja: 'ja' };
-    const tl = langMap[lang] || 'vi';
-    const urls = [
-      `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(tl)}&q=${encodeURIComponent(clean)}`,
-      `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(tl)}&q=${encodeURIComponent(clean)}`,
-    ];
-    for (const url of urls) {
-      try {
-        const res = await fetch(url);
-        if (!res.ok) continue;
-        const blob = await res.blob();
-        if (!blob || blob.size < 400) continue;
-        const dec = await decodeAudioBlobToMono(blob);
-        if (dec && dec.samples && dec.samples.length > 512) return dec;
-      } catch (_eUrl) {}
+  function decodeBase64Pcm16(b64) {
+    const bin = atob(b64);
+    const len = Math.floor(bin.length / 2);
+    const out = new Float32Array(len);
+    for (let k = 0; k < len; k += 1) {
+      let v = (bin.charCodeAt(k * 2 + 1) << 8) | bin.charCodeAt(k * 2);
+      if (v >= 0x8000) v -= 0x10000;
+      out[k] = v / 32768;
     }
-    return null;
+    return out;
+  }
+
+  async function fetchGeminiGuideAudioWithRetry(options = {}) {
+    const apiKey = String(options.apiKey || '').trim();
+    const text = String(options.text || '').trim();
+    const lang = options.lang || 'vi';
+    const voiceName = options.voiceName || 'Charon';
+    const styleInstruction = options.styleInstruction || 'Natural warm expressive speech.';
+    const maxRetries = Number.isFinite(options.maxRetries) ? options.maxRetries : 2;
+    const timeoutMs = Number(options.timeoutMs) || 18000;
+    const isCancelled = typeof options.isCancelled === 'function' ? options.isCancelled : () => false;
+
+    if (!text) return { ok: false, errorCode: 'EMPTY_TEXT', reason: 'Đoạn văn trống.' };
+    if (!apiKey) {
+      return {
+        ok: false,
+        errorCode: 'NO_API_KEY',
+        reason: 'Chưa có Gemini API Key. Hãy nhập API Key ở Cổng Kết Nối để tạo luồng ngữ điệu tự nhiên trước khi ráp giọng của bạn.',
+      };
+    }
+
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const promptText = `[Delivery style: ${styleInstruction} Keep steady single speaker identity. Language: ${lang}.]\n${text}`;
+
+    let lastCode = 'NETWORK_ERROR';
+    let lastReason = 'Không kết nối được máy chủ ngữ điệu Gemini TTS.';
+
+    for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+      if (isCancelled()) return { ok: false, errorCode: 'CANCELLED', reason: 'Đã hủy.' };
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_e) {} }, timeoutMs) : null;
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: ctrl ? ctrl.signal : undefined,
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } },
+            },
+          }),
+        });
+        if (timer) clearTimeout(timer);
+
+        if (res.status === 429 || res.status === 503 || res.status === 500) {
+          lastCode = res.status === 429 ? 'RATE_LIMIT_429' : `HTTP_${res.status}`;
+          lastReason =
+            res.status === 429
+              ? 'API Gemini TTS đang chạm giới hạn tốc độ phút (429). Vui lòng đợi vài giây rồi thử lại.'
+              : `Máy chủ ngữ điệu tạm bận (HTTP ${res.status}).`;
+          if (attempt < maxRetries) {
+            const waitMs = attempt === 0 ? 1400 : 3000;
+            if (typeof options.onRetryWait === 'function') options.onRetryWait(attempt + 1, maxRetries, waitMs);
+            await new Promise((r) => setTimeout(r, waitMs));
+            continue;
+          }
+          return { ok: false, errorCode: lastCode, reason: lastReason };
+        }
+
+        if (!res.ok) {
+          let apiMsg = '';
+          try {
+            const errJson = await res.json();
+            apiMsg = errJson?.error?.message || '';
+          } catch (_eJ) {}
+          return { ok: false, errorCode: `HTTP_${res.status}`, reason: apiMsg || `Gemini TTS trả lỗi HTTP ${res.status}.` };
+        }
+
+        const data = await res.json();
+        const part = data?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData?.data);
+        if (!part?.inlineData?.data) {
+          lastCode = 'EMPTY_AUDIO';
+          lastReason = 'Không nhận được dữ liệu âm thanh từ Gemini TTS.';
+          if (attempt < maxRetries) {
+            await new Promise((r) => setTimeout(r, 900));
+            continue;
+          }
+          return { ok: false, errorCode: lastCode, reason: lastReason };
+        }
+
+        const mime = String(part.inlineData.mimeType || 'audio/L16;rate=24000');
+        const mRate = mime.match(/rate=(\d+)/i);
+        let sampleRate = mRate ? Number(mRate[1]) || 24000 : 24000;
+        let samples = null;
+
+        if (/audio\/(?:L16|pcm)/i.test(mime)) {
+          samples = decodeBase64Pcm16(part.inlineData.data);
+        } else {
+          const bin = atob(part.inlineData.data);
+          const bytes = new Uint8Array(bin.length);
+          for (let k = 0; k < bin.length; k += 1) bytes[k] = bin.charCodeAt(k);
+          const dec = await decodeAudioBlobToMono(new Blob([bytes], { type: mime }));
+          if (dec) {
+            samples = dec.samples;
+            sampleRate = dec.sampleRate;
+          }
+        }
+
+        if (samples && samples.length > 256) {
+          return { ok: true, samples, sampleRate };
+        }
+        lastCode = 'SHORT_AUDIO';
+        lastReason = 'Đoạn âm thanh trả về quá ngắn.';
+      } catch (err) {
+        if (timer) clearTimeout(timer);
+        lastCode = err?.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK_ERROR';
+        lastReason =
+          err?.name === 'AbortError'
+            ? 'Kết nối tạo ngữ điệu bị quá thời gian chờ (18s).'
+            : `Lỗi mạng khi tạo ngữ điệu: ${err?.message || 'kiểm tra Internet'}`;
+        if (attempt < maxRetries && !isCancelled()) {
+          await new Promise((r) => setTimeout(r, 1200));
+          continue;
+        }
+      }
+    }
+
+    return { ok: false, errorCode: lastCode, reason: lastReason };
   }
 
   NS.giongDangBrowserTransfer = {
@@ -401,7 +552,9 @@
     measureTenBandSpectralDb,
     extractTimbreProfileFromClips,
     pitchShiftPreserveDuration,
+    normalizePeakGentle,
+    concatSegmentsClean,
     transferAudioToUserTimbre,
-    fetchFreeMultilangGuideAudio,
+    fetchGeminiGuideAudioWithRetry,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

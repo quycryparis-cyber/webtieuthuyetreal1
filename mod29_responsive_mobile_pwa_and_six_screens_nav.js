@@ -248,7 +248,7 @@
 
       // Trên điện thoại khi mở bàn phím gõ truyện, tự động ẩn tạm thanh Bottom Nav để không che mất vùng gõ
       const mobileBottomNav = document.getElementById('mobile-bottom-nav');
-      if (mobileBottomNav) {
+      if (mobileBottomNav && mobileBottomNav.getAttribute('data-v186-replaced') !== 'true') {
         if (keyboardOpenLikely && document.activeElement?.matches?.('textarea, input')) {
           mobileBottomNav.classList.add('hidden');
         } else {
@@ -1347,11 +1347,14 @@
         }
       });
 
-      // Thanh 4 Tab Chế Độ Chi Tiết chỉ hiện khi đang ở 1 trong 4 màn hình viết & KHÔNG ở chế độ Tập Trung
+      // Thanh 4 Tab Chế Độ Chi Tiết chỉ hiện khi đang ở trong không gian viết & KHÔNG ở chế độ Tập Trung / Trang Chủ 4 Ô / SubHub
       const detailSubNav = document.getElementById('tab1-detail-4tabs-subnav');
       if (detailSubNav) {
         const inFocus = document.body.classList.contains('noir-focus-writing-mode');
-        detailSubNav.classList.toggle('hidden', !isWritingScreen || inFocus);
+        const inHomeOrHub =
+          document.body.classList.contains('noir-hub-home-active') ||
+          document.body.classList.contains('noir-subhub-active');
+        detailSubNav.classList.toggle('hidden', !isWritingScreen || inFocus || inHomeOrHub);
       }
     }
 
@@ -2026,6 +2029,15 @@
       if (typeof document !== 'undefined' && document.body) {
         document.body.dataset.s14Screen = normalizedId;
         document.body.dataset.activeScreen = normalizedId;
+      }
+
+      // v186 Card Hub sync: tự rời khỏi màn hình 4 Ô Lớn / SubHub khi điều hướng vào màn hình viết, hoặc mở cụm tương ứng
+      if (!options.skipCardHubSync && NS.cardHub && typeof NS.cardHub.onExternalNavigateToScreen === 'function') {
+        if (normalizedId === 'SCREEN_5_AMBIENCE' || normalizedId === 'SCREEN_6_SYSTEM') {
+          NS.cardHub.onExternalNavigateToScreen(normalizedId);
+          return normalizedId;
+        }
+        NS.cardHub.onExternalNavigateToScreen(normalizedId);
       }
 
       const vp = this.viewportProfiler.measureAndUpdate(false);
@@ -4082,26 +4094,50 @@
       this.bound = true;
 
       document.getElementById('btn-tab1-focus-writing-mode')?.addEventListener('click', () => {
-        this.setFocusWritingMode(!this.focusActive);
+        if (NS.cardHub?.enterWritingWorkspace) {
+          NS.cardHub.enterWritingWorkspace(this.focusActive ? 'detail' : 'focus');
+        } else {
+          this.setFocusWritingMode(!this.focusActive);
+        }
       });
       document.getElementById('btn-exit-focus-writing-mode')?.addEventListener('click', () => {
-        this.setFocusWritingMode(false);
-        this.openWritingModeChooser();
+        if (NS.cardHub?.handleWritingCloseLevel1) {
+          NS.cardHub.handleWritingCloseLevel1();
+        } else {
+          this.setFocusWritingMode(false);
+          this.openWritingModeChooser();
+        }
       });
       document.getElementById('btn-close-detail-writing-mode')?.addEventListener('click', () => {
-        this.openWritingModeChooser();
+        if (NS.cardHub?.handleWritingCloseLevel1) {
+          NS.cardHub.handleWritingCloseLevel1();
+        } else {
+          this.openWritingModeChooser();
+        }
       });
       document.getElementById('btn-close-writing-mode-chooser')?.addEventListener('click', () => {
-        this.closeWritingModeChooser();
+        if (NS.cardHub?.handleWritingCloseLevel2) {
+          NS.cardHub.handleWritingCloseLevel2();
+        } else {
+          this.closeWritingModeChooser();
+        }
       });
       document.getElementById('btn-choose-writing-mode-focus')?.addEventListener('click', () => {
-        this.closeWritingModeChooser();
-        this.setFocusWritingMode(true);
+        if (NS.cardHub?.enterWritingWorkspace) {
+          NS.cardHub.enterWritingWorkspace('focus');
+        } else {
+          this.closeWritingModeChooser();
+          this.setFocusWritingMode(true);
+        }
       });
       document.getElementById('btn-choose-writing-mode-detail')?.addEventListener('click', () => {
-        this.closeWritingModeChooser();
-        this.setFocusWritingMode(false);
-        NS.navigator?.navigateToScreen?.('SCREEN_1_WRITE');
+        if (NS.cardHub?.enterWritingWorkspace) {
+          NS.cardHub.enterWritingWorkspace('detail', 'SCREEN_1_WRITE');
+        } else {
+          this.closeWritingModeChooser();
+          this.setFocusWritingMode(false);
+          NS.navigator?.navigateToScreen?.('SCREEN_1_WRITE');
+        }
       });
       document.getElementById('btn-focus-open-chapters')?.addEventListener('click', () => {
         this.openFocusChapterDrawer();
@@ -4127,17 +4163,14 @@
           NS.uiUtils?.showToast?.('🔍 Mẹo: nhấn Ctrl+F để tìm nhanh trong chương!', 'info', 2500);
         }
       });
-      document.getElementById('btn-focus-read-aloud')?.addEventListener('click', () => {
-        const txt = String(document.getElementById('textarea-chapter-content')?.value || '').trim();
-        if (!txt) {
-          NS.uiUtils?.showToast?.('✍️ Chương hiện tại đang trống, hãy viết vài câu rồi nghe đọc soát lỗi nhé!', 'info', 2800);
+      document.getElementById('btn-focus-read-aloud')?.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (NS.detailTabsOverhaul?.toggleProofreadDropdown) {
+          NS.detailTabsOverhaul.toggleProofreadDropdown(ev.currentTarget);
           return;
         }
-        if (NS.giongDangStudio?.openStudio) {
-          NS.giongDangStudio.openStudio('reader', txt.slice(0, 4000));
-        } else if (NS.neuralVoice?.speakText) {
-          NS.neuralVoice.speakText(txt.slice(0, 1200));
-        }
+        NS.voiceProofreader?.toggle?.();
       });
       document.getElementById('btn-focus-open-ai-cmd')?.addEventListener('click', () => {
         this.setFocusBibleOverlay(false);
@@ -4163,7 +4196,11 @@
           }
           const chooser = document.getElementById('modal-writing-mode-chooser');
           if (chooser && !chooser.classList.contains('hidden')) {
-            this.closeWritingModeChooser();
+            if (NS.cardHub?.handleWritingCloseLevel2) {
+              NS.cardHub.handleWritingCloseLevel2();
+            } else {
+              this.closeWritingModeChooser();
+            }
             return;
           }
           if (document.body.classList.contains('noir-focus-bible-open')) {
@@ -4177,11 +4214,12 @@
         NS.navigator.openWritingModeChooser = () => this.openWritingModeChooser();
       }
 
-      // Khôi phục đúng chế độ viết lần cuối (Option 3A) sau khi mở khóa cổng
+      // Khôi phục đúng chế độ viết lần cuối (nhường quyền cho Card Hub v186 nếu đang quản lý Home/SubHub)
       if (!this._writingModeRestored) {
         this._writingModeRestored = true;
         const applySavedWritingMode = () => {
           try {
+            if (NS.cardHub) return;
             const saved = localStorage.getItem('noir_v185_writing_mode');
             const cur = NS.navigator?.currentScreenId || document.body?.dataset?.activeScreen || 'SCREEN_1_WRITE';
             if (saved === 'focus' && ['SCREEN_1_WRITE', 'SCREEN_2_FILES', 'SCREEN_3_AI', 'SCREEN_4_BIBLE'].includes(cur)) {
