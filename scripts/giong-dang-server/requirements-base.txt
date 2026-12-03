@@ -1,0 +1,9 @@
+# Gói lõi nhẹ — cài trong ~30 giây, chạy được ngay trên mọi máy PC + phục vụ điện thoại qua Wi-Fi LAN
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+python-multipart>=0.0.12
+numpy>=1.26.4
+soundfile>=0.12.1
+edge-tts>=6.1.12
+pedalboard>=0.9.16
+pyloudnorm>=0.1.1

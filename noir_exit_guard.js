@@ -95,7 +95,7 @@
       if (typeof onCancel === 'function') onCancel();
     };
 
-    const handleYes = () => {
+    const handleYes = async () => {
       if (closed) return;
       closed = true;
       document.removeEventListener('keydown', onKeyDownEsc, true);
@@ -103,6 +103,10 @@
       global.__NOIR_EXIT_CONFIRMED__ = true;
       global.__NOIR_DISABLE_BEFOREUNLOAD_PROMPT__ = true;
       removeModal();
+      // v182: Xả đồng bộ toàn bộ trạng thái hiện tại + ghi đè _studio_workspace_state.json trước khi thoát!
+      try {
+        await NS.sessionVault?.flushAllBeforeExit?.(true);
+      } catch (_eFlushExit) {}
       if (typeof onConfirm === 'function') {
         onConfirm();
         return;
@@ -329,6 +333,7 @@
 
     // Native browser close-tab / leave-site guard (bảo vệ ngay từ màn hình chào / nhập API đầu vào!)
     global.addEventListener('beforeunload', (ev) => {
+      try { NS.sessionVault?.flushAllBeforeExit?.(false); } catch (_eFlushUnload) {}
       if (isDesktopElectron()) return;
       if (exitConfirmed || global.__NOIR_EXIT_CONFIRMED__ || global.__NOIR_DISABLE_BEFOREUNLOAD_PROMPT__) return;
       ev.preventDefault();

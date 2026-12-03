@@ -1867,6 +1867,7 @@
       this._attached = true;
 
       window.addEventListener('beforeunload', () => {
+        try { this.NS.sessionVault?.flushAllBeforeExit?.(false); } catch (_eSv) {}
         if (this.NS.state?.isDirty) {
           this.engine.pipeline?.executePipeline({
             showToastOnComplete: false,
@@ -2059,6 +2060,7 @@
           }
         }
         this.engine.perfAuditor?.flushAuxiliaryScratchpadAndSettings?.();
+        try { this.NS.sessionVault?.flushAllBeforeExit?.(false); } catch (_eSvMob) {}
         const needsSave = Boolean(
           this.NS.state?.isDirty || this.engine.heartbeatBinder?.hasLiveManuscriptDelta?.()
         );

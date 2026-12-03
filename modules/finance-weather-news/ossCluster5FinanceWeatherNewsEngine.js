@@ -1866,9 +1866,49 @@
     }
   }
 
+  /**
+   * Nguồn tin tức toàn cầu & Việt Nam thời gian thực miễn phí CORS: GDELT Doc 2.0 API (cập nhật mỗi 15 phút!)
+   */
+  async function fetchGdeltLiveNews(query = 'Vietnam economy OR gold OR technology', opts = {}) {
+    const maxRecords = Math.max(4, Math.min(25, Number(opts.maxRecords || 12)));
+    const timespan = opts.timespan || '24h';
+    const url = `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(query)}&mode=ArtList&maxrecords=${maxRecords}&timespan=${encodeURIComponent(timespan)}&sort=DateDesc&format=json`;
+    try {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = setTimeout(() => ctrl?.abort?.(), Number(opts.timeoutMs || 6500));
+      const resp = await fetch(url, { signal: opts.signal || ctrl?.signal });
+      clearTimeout(timer);
+      if (!resp.ok) return [];
+      const js = await resp.json();
+      const arts = Array.isArray(js?.articles) ? js.articles : [];
+      return arts.map((a, idx) => ({
+        id: `gdelt_${idx}_${String(a.url || '').slice(-14).replace(/\W+/g, '')}`,
+        category: opts.category || 'world',
+        source: a.domain || 'GDELT Global Wire',
+        title: String(a.title || '').trim(),
+        publishedAt: a.seendate
+          ? `${a.seendate.slice(6, 8)}/${a.seendate.slice(4, 6)} ${a.seendate.slice(9, 11)}:${a.seendate.slice(11, 13)} UTC`
+          : 'Vừa cập nhật',
+        link: /^https?:\/\//i.test(String(a.url || '')) ? a.url : '#',
+        summaryMd: `${a.domain || 'Báo chí quốc tế'} (${a.sourcecountry || 'Global'}) — ${String(a.title || '')}`,
+        isLiveFresh: true,
+      })).filter((it) => it.title);
+    } catch (_eGdelt) {
+      return [];
+    }
+  }
+
+  function formatFreshnessStamp(ts = Date.now()) {
+    const d = new Date(Number(ts) || Date.now());
+    const pad = (n) => String(n).padStart(2, '0');
+    return `Cập nhật lúc ${pad(d.getHours())}:${pad(d.getMinutes())} · ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+  }
+
   const engine = new NoirOssCluster5Engine();
   engine.sanitizeNewsHtml = sanitizeNewsHtml;
   engine.parseRssOrAtomXml = parseRssOrAtomXml;
+  engine.fetchGdeltLiveNews = fetchGdeltLiveNews;
+  engine.formatFreshnessStamp = formatFreshnessStamp;
   engine.summarizeArticleQuick = summarizeArticleQuick;
   engine.buildOhlcSeries = buildOhlcSeries;
   engine.PUBLIC_RSS_SOURCES = PUBLIC_RSS_SOURCES;

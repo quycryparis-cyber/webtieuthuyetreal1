@@ -444,7 +444,7 @@
         );
       }
 
-      // 6. Đồng bộ Sao lưu Toàn Dự Án vào thư mục 06
+      // 6. Đồng bộ Sao lưu Toàn Dự Án vào thư mục 06 + ghi đè _studio_workspace_state.json ở thư mục gốc (v182)
       if (this.NS.emergencyVault?.assembleFullWorkspaceSnapshotPayload) {
         const snapshot = await this.NS.emergencyVault.assembleFullWorkspaceSnapshotPayload();
         writeTasks.push(
@@ -455,6 +455,11 @@
           ).then(() => {
             counts.backupsWritten += 1;
           })
+        );
+      }
+      if (this.NS.sessionVault?.overwriteWorkspaceStateJson) {
+        writeTasks.push(
+          this.NS.sessionVault.overwriteWorkspaceStateJson(true).catch(() => false)
         );
       }
 

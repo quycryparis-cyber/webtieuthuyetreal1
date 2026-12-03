@@ -43,14 +43,140 @@
       this.activePageIdx = 0;
       this.previewZoom = 100;
       const isNarrowInit = typeof window !== 'undefined' && window.innerWidth < 1024;
-      this.openClusters = new Set(isNarrowInit ? ['content'] : ['content', 'font']);
+      this.openClusters = new Set(isNarrowInit ? ['export', 'content'] : ['export', 'content', 'font']);
       this.mobileTab = 'edit'; // 'edit' | 'preview' (khi ở chế độ Mobile gọn)
       this.layoutPref = 'auto'; // 'auto' | 'mobile' | 'pc'
       this.renderDebounce = null;
       this.objectUrls = [];
-      this.sampleMode = 'style_transfer'; // 'style_transfer' | 'glyph_grid' | 'signature_stamp'
+      this.sampleMode = 'style_transfer'; // 'style_transfer' | 'guided_sheet_to_ttf' | 'glyph_grid' | 'signature_stamp'
+      this.isDirty = false;
+      this.currentProjectId = null;
+      this.savedProjects = [];
       this._busyAbortCtrl = null;
       this._initialized = false;
+    }
+
+    markDirty() {
+      this.isDirty = true;
+    }
+
+    async refreshSavedProjects() {
+      if (!NS.docVault?.listProjects) {
+        this.savedProjects = [];
+        return [];
+      }
+      this.savedProjects = await NS.docVault.listProjects({ studioId: 'dangluoicheptay', includeBlobs: false }).catch(() => []);
+      return this.savedProjects;
+    }
+
+    async saveProjectToVault(kind = 'draft') {
+      if (!this.renderedCanvases.length) this.refreshPreviewNow();
+      const firstCv = this.renderedCanvases[0] || null;
+      const thumbUrl = firstCv && this.scamCore?.canvasToThumbDataUrl ? this.scamCore.canvasToThumbDataUrl(firstCv) : '';
+      const cleanName = String(this.docTitle || 'Bai_Viet_Tay').trim().replace(/[\\/:*?"<>|]/g, '_') || 'Bai_Viet_Tay';
+      let pdfBlob = null;
+      if (kind === 'pdf' && this.renderedCanvases.length && this.scamCore?.buildPdfBlobFromPageDataUrls) {
+        const urls = this.renderedCanvases.map((c) => c.toDataURL('image/jpeg', 0.92));
+        pdfBlob = await this.scamCore.buildPdfBlobFromPageDataUrls(urls, { fitA4: true });
+      }
+      // Lưu bản sao gọn cấu hình (bỏ canvas/buffer nặng không tuần tự hóa được)
+      const safeCfg = { ...(this.ensureCfg() || {}) };
+      delete safeCfg._cachedSigImg;
+      if (safeCfg.sampleProfile) {
+        safeCfg.sampleProfile = {
+          mode: safeCfg.sampleProfile.mode,
+          inkHex: safeCfg.sampleProfile.inkHex,
+          slantDeg: safeCfg.sampleProfile.slantDeg,
+          strokeThickness: safeCfg.sampleProfile.strokeThickness,
+          scaleX: safeCfg.sampleProfile.scaleX,
+          recommendedFontFamily: safeCfg.sampleProfile.recommendedFontFamily,
+          recommendedPenStyle: safeCfg.sampleProfile.recommendedPenStyle,
+          cleanInkPreviewUrl: safeCfg.sampleProfile.cleanInkPreviewUrl,
+          cleanWhitePreviewUrl: safeCfg.sampleProfile.cleanWhitePreviewUrl,
+          originalPreviewUrl: safeCfg.sampleProfile.originalPreviewUrl,
+          signatureStampDataUrl: safeCfg.sampleProfile.signatureStampDataUrl,
+        };
+      }
+      if (NS.docVault?.saveProject) {
+        const rec = await NS.docVault.saveProject({
+          id: kind === 'draft' ? this.currentProjectId : null,
+          studioId: 'dangluoicheptay',
+          kind,
+          title: kind === 'pdf' ? `${cleanName}.pdf` : cleanName,
+          subtitle: `${this.renderedCanvases.length || 1} trang viết tay · Font ${safeCfg.fontFamily || 'Patrick Hand'}`,
+          pageCount: this.renderedCanvases.length || 1,
+          thumbUrl,
+          fileName: `${cleanName}.pdf`,
+          pdfBlob,
+          payload: {
+            text: this.text,
+            docTitle: this.docTitle,
+            cfg: safeCfg,
+          },
+        });
+        if (kind === 'draft') this.currentProjectId = rec?.id || this.currentProjectId;
+      }
+      // Đồng bộ sang Kho ĐăngScammer cũ để người dùng xem ở đâu cũng thấy!
+      if (this.scamCore?.vault?.saveDocument && this.renderedCanvases.length) {
+        try {
+          const pages = this.renderedCanvases.map((cv, i) => {
+            const u = cv.toDataURL('image/jpeg', 0.88);
+            return { id: `dl_${Date.now()}_${i}`, origDataUrl: u, processedDataUrl: u, thumbUrl: this.scamCore.canvasToThumbDataUrl(cv) };
+          });
+          await this.scamCore.vault.saveDocument({
+            name: `${cleanName} (Viết tay)`,
+            pages,
+            sourceType: 'handwriting',
+          });
+        } catch (_eSync) {}
+      }
+      this.isDirty = false;
+      await this.refreshSavedProjects();
+      this.toast(
+        kind === 'pdf'
+          ? `✅ Đã lưu tệp PDF "${cleanName}.pdf" (${this.renderedCanvases.length} trang) vào Kho Dự Án!`
+          : `✅ Đã lưu dự án đang làm "${cleanName}" vào Kho! Bạn có thể mở lại làm tiếp bất cứ lúc nào.`,
+        'success',
+        3400
+      );
+      return true;
+    }
+
+    async loadSavedProject(rec) {
+      if (!rec) return;
+      await this.openStudio();
+      if (rec.payload?.text !== undefined) {
+        this.text = String(rec.payload.text || '');
+        this.docTitle = String(rec.payload.docTitle || rec.title || this.docTitle);
+        if (rec.payload.cfg) {
+          this.cfg = { ...(this.eng?.DEFAULT_CONFIG || {}), ...rec.payload.cfg };
+        }
+        this.currentProjectId = rec.id || null;
+        this.isDirty = false;
+        this.renderWorkspace();
+        this.toast(`📂 Đã mở lại dự án viết tay "${this.docTitle}"!`, 'success', 2800);
+      } else if (rec.pdfBlob && NS.docVault?.triggerBlobDownload) {
+        NS.docVault.triggerBlobDownload(rec.pdfBlob, rec.fileName || `${rec.title}.pdf`);
+      }
+    }
+
+    async requestCloseStudio() {
+      const modal = document.getElementById('modal-mod54-dangluoicheptay');
+      if (!modal || modal.classList.contains('hidden') || modal.style.display === 'none') return;
+      if (this.isDirty && NS.docVault?.confirmSaveBeforeExit) {
+        const choice = await NS.docVault.confirmSaveBeforeExit({
+          studioName: 'ĐăngLườiChépTay',
+          itemSummary: `bài viết tay "${this.docTitle}" (${this.renderedCanvases.length || 1} trang)`,
+          hasUnsaved: this.isDirty,
+          allowSaveDraft: true,
+          allowSavePdf: true,
+          onSaveDraft: () => this.saveProjectToVault('draft'),
+          onSavePdf: () => this.saveProjectToVault('pdf'),
+        });
+        if (choice === 'cancel') return;
+      }
+      try { this._busyAbortCtrl?.abort(); } catch (_eAb) {}
+      this.closeStudio();
     }
 
     promptHandwritingOssUpgrade(featureName, libIds, onInstalled) {
@@ -107,6 +233,7 @@
         if (ctrl?.signal?.aborted) return null;
         this.text = res.text;
         this.docTitle = res.title || this.docTitle;
+        this.markDirty();
         this.renderWorkspace();
         this.toast(
           res.truncated
@@ -187,6 +314,21 @@
 
         cfg.sampleProfile = profile;
         cfg.useSampleProfile = true;
+        this.markDirty();
+
+        // Chỉ tự chuyển fontFamily sang .TTF tự tổng hợp khi đủ >= 65 ký tự (từ Bảng Mẫu 72 Chữ Việt)
+        // để tránh ô vuông thiếu dấu tiếng Việt; với trang vở tự do (~30-55 chữ), giữ font Việt đầy đủ kết hợp ghép sprite chữ thật (0 ô vuông!).
+        if (profile.synthesizedTtf?.buffer && useMode === 'guided_sheet_to_ttf' && profile.extractedGlyphCount >= 65 && this.eng?.customFontVault?.addFontFile) {
+          try {
+            const ttfFile = new File([profile.synthesizedTtf.blob], `${profile.synthesizedTtf.familyName || 'ChuVietTay'}.ttf`, { type: 'font/ttf' });
+            const savedFont = await this.eng.customFontVault.addFontFile(ttfFile, { signal: ctrl?.signal });
+            if (savedFont?.family) {
+              this.customFonts = await this.eng.customFontVault.listFonts();
+              cfg.fontFamily = savedFont.family;
+            }
+          } catch (_eRegTtf) {}
+        }
+
         if (useMode === 'signature_stamp' && profile.signatureStampDataUrl) {
           cfg.applySignatureStamp = true;
           const sigImg = new Image();
@@ -196,7 +338,6 @@
           };
           sigImg.src = profile.signatureStampDataUrl;
         } else {
-          // Tự động áp màu mực, độ dày nét, kiểu bút & cỡ dòng từ ảnh mẫu viết tay
           if (profile.inkHex) cfg.inkColor = profile.inkHex;
           if (profile.strokeThickness) cfg.penThickness = Math.max(0.7, Math.min(2.0, profile.strokeThickness));
           if (profile.recommendedPenStyle) cfg.penStyle = profile.recommendedPenStyle;
@@ -207,13 +348,15 @@
         }
         this.renderWorkspace();
         this.toast(
-          useMode === 'glyph_grid'
-            ? `✅ Đã tách ${profile.extractedGlyphCount} ký tự chữ viết tay thật từ ảnh mẫu (${profile.elapsedMs}ms)!`
-            : useMode === 'signature_stamp'
-              ? `✅ Đã tách nền chữ ký/ký hiệu riêng (${profile.elapsedMs}ms) & gắn sẵn vào cuối trang!`
-              : `✅ Đã học phong cách nét chữ mẫu (${profile.processedWidth}×${profile.processedHeight}px · ${profile.elapsedMs}ms · Nghiêng ${profile.slantDeg}°)!`,
+          profile.synthesizedTtf
+            ? `✅ ĐăngScammer đã xóa ô ly & tạo Font .TTF chữ viết tay thật (${profile.extractedGlyphCount} ký tự · ${profile.elapsedMs}ms)!`
+            : profile.extractedGlyphCount > 0
+              ? `✅ Đã xóa sạch ô ly & tách ${profile.extractedGlyphCount} nét chữ viết tay thật của bạn (${profile.elapsedMs}ms)!`
+              : useMode === 'signature_stamp'
+                ? `✅ Đã tách nền chữ ký riêng (${profile.elapsedMs}ms) & gắn sẵn vào cuối trang!`
+                : `✅ ĐăngScammer đã xóa ô ly & học phong cách chữ viết tay (${profile.processedWidth}×${profile.processedHeight}px · Nghiêng ${profile.slantDeg}° · Tỷ lệ ngang ${profile.scaleX || 1}x)!`,
           'success',
-          4200
+          4600
         );
         return profile;
       } catch (err) {
@@ -273,6 +416,7 @@
       if (this.eng?.customFontVault) {
         this.customFonts = await this.eng.customFontVault.listFonts().catch(() => []);
       }
+      await this.refreshSavedProjects();
 
       let modal = document.getElementById('modal-mod54-dangluoicheptay');
       if (!modal) {
@@ -298,6 +442,7 @@
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="btn-mod54-top-save-vault" data-at-id="mod54-save-vault-top" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 text-xs font-bold cursor-pointer whitespace-nowrap shadow-lg ring-2 ring-amber-300/60">💾 Lưu Kho</button>
                 <button type="button" id="btn-mod54-layout-toggle" title="Chuyển bố cục Mobile vuốt gọn / PC 2 cột" class="px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer whitespace-nowrap">📱 Gọn</button>
                 <button type="button" id="btn-mod54-top-export-pdf" data-at-id="mod54-export-pdf" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer whitespace-nowrap shadow">⬇️ PDF</button>
                 <button type="button" id="btn-mod54-close-studio" data-at-id="mod54-studio-close" data-at-expect="closes:#modal-mod54-dangluoicheptay" aria-label="Đóng ĐăngLườiChépTay" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
@@ -331,12 +476,12 @@
         `;
         document.body.appendChild(modal);
 
-        const close = () => {
-          try { this._busyAbortCtrl?.abort(); } catch (_eAb) {}
-          modal.classList.add('hidden');
-          modal.style.display = 'none';
-        };
+        const close = () => this.requestCloseStudio();
         modal.querySelector('#btn-mod54-close-studio')?.addEventListener('click', close);
+        modal.querySelector('#btn-mod54-top-save-vault')?.addEventListener('click', async () => {
+          await this.saveProjectToVault('draft');
+          this.renderWorkspace();
+        });
         modal.querySelector('#btn-m54-cancel-busy')?.addEventListener('click', () => {
           try { this._busyAbortCtrl?.abort(); } catch (_eC) {}
         });
@@ -372,6 +517,7 @@
 
       modal.classList.remove('hidden');
       modal.style.display = 'flex';
+      try { NS.sessionVault?.setActiveModal?.('dangluoicheptay', null); } catch (_eSvOpen) {}
       this.renderWorkspace();
 
       // Tự vẽ lại khi Google Fonts viết tay tải xong
@@ -390,6 +536,7 @@
         modal.classList.add('hidden');
         modal.style.display = 'none';
       }
+      try { NS.sessionVault?.clearActiveModal?.('dangluoicheptay'); } catch (_eSvClose) {}
     }
 
     schedulePreviewRender() {
@@ -486,7 +633,7 @@
       const body = document.getElementById('mod54-studio-body');
       if (!body || !this.eng) return;
       const cfg = this.ensureCfg();
-      const allClusterIds = ['content', 'font', 'ink_jitter', 'paper', 'lighting_scan', 'export'];
+      const allClusterIds = ['export', 'content', 'font', 'ink_jitter', 'paper', 'lighting_scan'];
       const allExpanded = allClusterIds.every((id) => this.openClusters.has(id));
 
       // NHÓM 1: Nội dung, Bảng biểu & Nhập tệp (Tự xuống dòng gọn đẹp không bao giờ bị cắt chữ)
@@ -532,44 +679,53 @@
             </label>
           </div>
 
-          <!-- TẢI ẢNH / PDF MẪU CHỮ VIẾT TAY CỦA CHÍNH BẠN -->
+          <!-- TẢI ẢNH / PDF MẪU CHỮ VIẾT TAY CỦA CHÍNH BẠN (TỰ CHUYỂN QUA ĐĂNGSCAMMER -> XÓA Ô LY -> TẠO FONT .TTF) -->
           <div id="m54-sample-image-card" class="p-3 rounded-xl border border-cyan-500/50 bg-cyan-950/20 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="font-bold text-cyan-200">🖼️ Tải Tệp Ảnh / PDF Mẫu Chữ Viết Tay Của Bạn (PNG · JPG · WEBP · PDF):</span>
-              <label data-at-id="mod54-upload-sample-image" class="px-3 py-1.5 min-h-[40px] inline-flex items-center rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer shadow">
-                📂 Tải Ảnh Mẫu Viết Tay
-                <input id="inp-m54-sample-img" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,image/*,application/pdf" class="hidden" />
-              </label>
+              <span class="font-bold text-cyan-200">🖼️ Nạp Ảnh / PDF Chữ Viết Tay Của Bạn (Tự quét qua ĐăngScammer &amp; Xóa ô ly):</span>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" id="btn-m54-dl-guided-sheet" class="px-2.5 py-1.5 min-h-[38px] rounded-xl bg-amber-600/85 hover:bg-amber-500 text-white text-[11px] font-bold cursor-pointer shadow">📋 Tải Bảng Mẫu 72 Chữ Việt</button>
+                <label data-at-id="mod54-upload-sample-image" class="px-3 py-1.5 min-h-[38px] inline-flex items-center rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer shadow">
+                  📂 Tải Ảnh Mẫu Viết Tay
+                  <input id="inp-m54-sample-img" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,image/*,application/pdf" class="hidden" />
+                </label>
+              </div>
             </div>
             <label class="block space-y-1">
-              <span class="text-[11px] text-zinc-300 font-bold">Chế độ học nét từ ảnh mẫu:</span>
+              <span class="text-[11px] text-zinc-300 font-bold">Chế độ chuyển trung gian ĐăngScammer &amp; học chữ viết tay:</span>
               <select id="sel-m54-sample-mode" class="w-full px-2.5 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-[11.5px] font-bold text-zinc-100">
-                <option value="style_transfer" ${this.sampleMode === 'style_transfer' ? 'selected' : ''}>✨ Phân tích phong cách trang vở (Độ nghiêng · Độ dày nét · Màu mực · Cỡ dòng)</option>
+                <option value="style_transfer" ${this.sampleMode === 'style_transfer' ? 'selected' : ''}>✨ Tự động qua ĐăngScammer → Xóa ô ly → Tách nét chữ thật &amp; Tạo Font</option>
+                <option value="guided_sheet_to_ttf" ${this.sampleMode === 'guided_sheet_to_ttf' ? 'selected' : ''}>📋 Ảnh Bảng Mẫu 72 Chữ Việt A4 → Biên dịch Font .TTF giống 100%</option>
                 <option value="glyph_grid" ${this.sampleMode === 'glyph_grid' ? 'selected' : ''}>🔤 Cắt bảng chữ cái mẫu (A–Z / 0–9) ghép từng ký tự viết tay thật</option>
                 <option value="signature_stamp" ${this.sampleMode === 'signature_stamp' ? 'selected' : ''}>✒️ Tách nền chữ ký / ký hiệu riêng dán cuối trang</option>
               </select>
             </label>
             ${sp ? `
-              <div class="p-2.5 rounded-xl bg-zinc-950/90 border border-emerald-500/45 space-y-2">
+              <div class="p-2.5 rounded-xl bg-zinc-950/90 border border-emerald-500/45 space-y-2.5">
                 <div class="flex items-start gap-2.5">
-                  <img src="${sp.cleanInkPreviewUrl}" alt="Nét chữ mẫu tách nền" class="w-16 h-16 rounded-lg bg-white object-contain border border-zinc-700 shrink-0 p-1" />
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${sp.originalPreviewUrl ? `<img src="${sp.originalPreviewUrl}" alt="Ảnh gốc" title="Ảnh gốc" class="w-14 h-16 rounded-lg bg-white object-cover border border-zinc-700" />` : ''}
+                    <img src="${sp.cleanWhitePreviewUrl || sp.cleanInkPreviewUrl}" alt="Đã qua ĐăngScammer & Xóa ô ly" title="Đã qua ĐăngScammer & Xóa ô ly" class="w-14 h-16 rounded-lg bg-white object-contain border-2 border-emerald-400 p-0.5" />
+                  </div>
                   <div class="min-w-0 flex-1 space-y-1 text-[11px]">
-                    <div class="font-bold text-emerald-300">✅ Đã phân tích mẫu chữ viết tay thành công</div>
+                    <div class="font-bold text-emerald-300">✅ Đã qua ĐăngScammer &amp; xóa sạch nền ô ly</div>
                     <div class="flex flex-wrap gap-1.5 text-zinc-200">
                       <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${escHtml(sp.inkHex)}"></span>Mực ${escHtml(sp.inkHex)}</span>
                       <span class="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700">Nghiêng ${sp.slantDeg}°</span>
-                      <span class="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700">Nét ${sp.strokeThickness}x</span>
-                      ${sp.extractedGlyphCount ? `<span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/40 text-emerald-200 font-bold">${sp.extractedGlyphCount} ô ký tự thật</span>` : ''}
+                      <span class="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700">Tỷ lệ ngang ${sp.scaleX || 1}x</span>
+                      ${sp.extractedGlyphCount ? `<span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/40 text-emerald-200 font-bold">🔤 ${sp.extractedGlyphCount} ký tự thật</span>` : ''}
+                      ${sp.gridRemovedCount > 100 ? `<span class="px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/40 text-cyan-200 font-bold">🧹 Đã xóa ô ly</span>` : ''}
                     </div>
                   </div>
                   <button type="button" id="btn-m54-clear-sample" class="px-2 py-1 rounded-lg bg-rose-950 hover:bg-rose-600 text-rose-200 hover:text-white text-[11px] font-bold cursor-pointer shrink-0">✕ Xóa</button>
                 </div>
-                <div class="flex flex-wrap gap-3 text-[11px]">
-                  <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chk-m54-use-sample" type="checkbox" ${cfg.useSampleProfile !== false ? 'checked' : ''} class="accent-cyan-400" /><span>Áp dụng phong cách nét chữ mẫu lên toàn bài</span></label>
+                <div class="flex flex-wrap items-center gap-3 text-[11px]">
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chk-m54-use-sample" type="checkbox" ${cfg.useSampleProfile !== false ? 'checked' : ''} class="accent-cyan-400" /><span>Áp dụng nét chữ thật &amp; phong cách mẫu lên toàn bài</span></label>
                   ${sp.signatureStampDataUrl ? `<label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chk-m54-sig-stamp" type="checkbox" ${cfg.applySignatureStamp ? 'checked' : ''} class="accent-amber-400" /><span>Gắn chữ ký tách nền vào cuối trang</span></label>` : ''}
+                  ${sp.synthesizedTtf?.blob ? `<button type="button" id="btn-m54-dl-synth-ttf" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">⬇️ Tải Font .TTF Chữ Của Bạn (${sp.synthesizedTtf.glyphCount} ký tự)</button>` : ''}
                 </div>
               </div>
-            ` : '<div class="text-[11px] text-zinc-400">Chụp 1 trang vở bạn tự viết tay (hoặc bảng mẫu A–Z / chữ ký) → Hệ thống tự tách sạch nền giấy, đo góc nghiêng, độ đậm nét &amp; tông mực để giả lập giống nét chữ của bạn!</div>'}
+            ` : '<div class="text-[11px] text-zinc-400 leading-relaxed">Chụp 1 trang vở bạn tự viết tay (hoặc tải Bảng Mẫu 72 Chữ Việt viết tay vào rồi chụp) → Hệ thống tự chuyển trung gian qua ĐăngScammer để bẻ phẳng, xóa sạch lưới ô ly / lề đỏ, học phong cách nét chữ thật &amp; tạo Font viết tay của riêng bạn!</div>'}
           </div>
 
           <div class="p-2.5 rounded-xl border border-emerald-500/45 bg-emerald-950/25 space-y-2">
@@ -681,15 +837,31 @@
         </div>
       `;
 
-      // CỤM 6: Xuất Tệp & Liên Thông ĐăngScammer
+      // CỤM 1 (ĐƯA LÊN NGAY ĐẦU THEO YÊU CẦU): Xuất Tệp Nhanh, Lưu Kho Nổi Bật & Dự Án Viết Tay Đã Lưu
+      const savedGalleryHtml = NS.docVault?.renderProjectsGalleryHtml
+        ? NS.docVault.renderProjectsGalleryHtml(this.savedProjects, {
+            studioId: 'dangluoicheptay',
+            maxItems: 6,
+            emptyText: 'Chưa có bài viết tay nào lưu trong Kho. Bấm "💾 Lưu Kho" để lưu bản đang làm dở hoặc PDF hoàn chỉnh!',
+          })
+        : '';
       const c6Html = `
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <button type="button" id="btn-m54-exp-pdf" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">⬇️ Xuất PDF Viết Tay Nhiều Trang (.PDF)</button>
-          <button type="button" id="btn-m54-exp-jpg" class="py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold cursor-pointer">🖼️ Tải Trang Hiện Tại (.JPG)</button>
-          <button type="button" id="btn-m54-exp-zip" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold cursor-pointer">📦 Tải Tất Cả Các Trang Ảnh (.ZIP)</button>
-          <button type="button" id="btn-m54-exp-long" class="py-2.5 px-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold cursor-pointer">📜 Ghép Thành 1 Ảnh Dài (.PNG)</button>
-          <button type="button" id="btn-m54-save-scam" class="py-2.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold cursor-pointer">💾 Lưu Vào Kho ĐăngScammer</button>
-          <button type="button" id="btn-m54-print" class="py-2.5 px-3 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold cursor-pointer">🖨️ In Ngay (Khổ A4)</button>
+        <div class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" id="btn-m54-exp-pdf" class="py-2.5 px-3 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer shadow">⬇️ Xuất PDF Viết Tay Nhiều Trang (.PDF)</button>
+            <button type="button" id="btn-m54-save-scam" class="py-2.5 px-3 min-h-[40px] rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 font-bold cursor-pointer shadow-lg ring-2 ring-amber-300/60">💾 Lưu Dự Án / PDF Vào Kho</button>
+            <button type="button" id="btn-m54-exp-jpg" class="py-2.5 px-3 min-h-[38px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold cursor-pointer">🖼️ Tải Trang Hiện Tại (.JPG)</button>
+            <button type="button" id="btn-m54-exp-zip" class="py-2.5 px-3 min-h-[38px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold cursor-pointer">📦 Tải Tất Cả Các Trang Ảnh (.ZIP)</button>
+            <button type="button" id="btn-m54-exp-long" class="py-2.5 px-3 min-h-[38px] rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold cursor-pointer">📜 Ghép Thành 1 Ảnh Dài (.PNG)</button>
+            <button type="button" id="btn-m54-print" class="py-2.5 px-3 min-h-[38px] rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold cursor-pointer">🖨️ In Ngay (Khổ A4)</button>
+          </div>
+          <div class="pt-2 border-t border-zinc-800 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-amber-200">📂 Dự Án Viết Tay Đã Lưu (${this.savedProjects.length})</span>
+              <button type="button" id="btn-m54-save-pdf-vault" class="px-2.5 py-1 rounded-lg bg-emerald-950 hover:bg-emerald-700 border border-emerald-500/45 text-emerald-200 text-[11px] font-bold cursor-pointer">📕 Lưu bản PDF vào Kho</button>
+            </div>
+            <div id="m54-saved-projects-host">${savedGalleryHtml}</div>
+          </div>
         </div>
       `;
 
@@ -721,12 +893,12 @@
                   ${allExpanded ? '▲ Thu gọn tất cả' : '▼ Mở tất cả'}
                 </button>
               </div>
-              ${this.renderClusterCard('content', '📝 1. Nội dung, Bảng biểu & Nhập tệp', 'Gõ trực tiếp, chèn bảng vẽ tay, tô dạ quang, lấy chương đang viết hoặc nhập Word / PDF / TXT', 'border-amber-500/40 bg-amber-950/10', c1Html)}
-              ${this.renderClusterCard('font', '🖋️ 2. Font Chữ Viết Tay & Nạp Font Của Riêng Bạn', '7 font tiếng Việt sẵn có + Nạp font riêng, chỉnh cỡ chữ, ngòi bút & khớp dòng kẻ', 'border-emerald-500/40 bg-emerald-950/10', c2Html)}
-              ${this.renderClusterCard('ink_jitter', '🎨 3. Màu Mực, Dạ Quang & Độ Tự Nhiên Tay Người', 'Bút bi xanh/tím/đen/chì, màu tiêu đề riêng & tạo độ tự nhiên như tay người viết', 'border-sky-500/40 bg-sky-950/10', c3Html)}
-              ${this.renderClusterCard('paper', '📄 4. Kiểu Trang Giấy, Ô Ly & Độ Ngả Vàng', 'Vở kẻ ngang, ô ly 4/5 ô, giấy thi phách, giấy chấm bi, độ ngả vàng & khoảng cách dòng', 'border-violet-500/40 bg-violet-950/10', c4Html)}
-              ${this.renderClusterCard('lighting_scan', '📸 5. Ánh Sáng, Bóng Gáy & Giả Lập Bản Scan Thật', 'Đèn bàn chiếu chéo, bóng gáy vở, độ nghiêng chụp, nhiễu hạt & bộ lọc màu scan thật', 'border-teal-500/40 bg-teal-950/10', c5Html)}
-              ${this.renderClusterCard('export', '🚀 6. Xuất Tệp & Kết Nối ĐăngScammer', 'Xuất PDF nhiều trang, ảnh lẻ/ZIP, ảnh dài liền mạch, lưu Kho ĐăngScammer & In A4', 'border-rose-500/40 bg-rose-950/10', c6Html)}
+              ${this.renderClusterCard('export', '🚀 1. Xuất Tệp Nhanh, Lưu Kho & Dự Án Đã Lưu', 'Xuất PDF nhiều trang, lưu dự án đang làm dở / PDF vào Kho, xem lại bài đã làm & In A4', 'border-rose-500/50 bg-rose-950/15', c6Html)}
+              ${this.renderClusterCard('content', '📝 2. Nội dung, Bảng biểu & Nhập tệp', 'Gõ trực tiếp, chèn bảng vẽ tay, tô dạ quang, lấy chương đang viết hoặc nhập Word / PDF / TXT', 'border-amber-500/40 bg-amber-950/10', c1Html)}
+              ${this.renderClusterCard('font', '🖋️ 3. Học Chữ Viết Tay Của Bạn (Qua ĐăngScammer → Tạo Font .TTF)', 'Tự động xóa ô ly, tách chữ thật & biên dịch Font .TTF riêng + 7 font Việt sẵn có', 'border-emerald-500/40 bg-emerald-950/10', c2Html)}
+              ${this.renderClusterCard('ink_jitter', '🎨 4. Màu Mực, Dạ Quang & Độ Tự Nhiên Tay Người', 'Bút bi xanh/tím/đen/chì, màu tiêu đề riêng & tạo độ tự nhiên như tay người viết', 'border-sky-500/40 bg-sky-950/10', c3Html)}
+              ${this.renderClusterCard('paper', '📄 5. Kiểu Trang Giấy, Ô Ly & Độ Ngả Vàng', 'Vở kẻ ngang, ô ly 4/5 ô, giấy thi phách, giấy chấm bi, độ ngả vàng & khoảng cách dòng', 'border-violet-500/40 bg-violet-950/10', c4Html)}
+              ${this.renderClusterCard('lighting_scan', '📸 6. Ánh Sáng, Bóng Gáy & Giả Lập Bản Scan Thật', 'Đèn bàn chiếu chéo, bóng gáy vở, độ nghiêng chụp, nhiễu hạt & bộ lọc màu scan thật', 'border-teal-500/40 bg-teal-950/10', c5Html)}
             </div>
 
             <!-- CỘT PHẢI: KHUNG XEM TRƯỚC TRANG VIẾT TAY TRỰC TIẾP (TRƯỢT THOÁNG RỘNG) -->
@@ -792,8 +964,8 @@
         this.schedulePreviewRender();
         ta.focus();
       };
-      ta?.addEventListener('input', () => { this.text = ta.value; this.schedulePreviewRender(); });
-      body.querySelector('#inp-m54-doc-title')?.addEventListener('input', (ev) => { this.docTitle = ev.target.value; });
+      ta?.addEventListener('input', () => { this.text = ta.value; this.markDirty(); this.schedulePreviewRender(); });
+      body.querySelector('#inp-m54-doc-title')?.addEventListener('input', (ev) => { this.docTitle = ev.target.value; this.markDirty(); });
       body.querySelector('#btn-m54-ins-table')?.addEventListener('click', () => {
         insertSnippet('\n| Cột 1 | Cột 2 | Cột 3 |\n| --- | --- | --- |\n| Dữ liệu A | Dữ liệu B | Dữ liệu C |\n');
       });
@@ -926,19 +1098,39 @@
         longCv?.toBlob((bl) => bl && this.downloadBlob(bl, `${this.docTitle}_AnhDai.png`), 'image/png');
         this.toast('✅ Đã ghép thành 1 ảnh dài viết tay!', 'success', 2600);
       });
-      body.querySelector('#btn-m54-save-scam')?.addEventListener('click', async () => {
-        if (!this.renderedCanvases.length || !this.scamCore?.vault) return;
-        const pages = this.renderedCanvases.map((cv, i) => {
-          const u = cv.toDataURL('image/jpeg', 0.9);
-          return { id: `dl_${Date.now()}_${i}`, origDataUrl: u, processedDataUrl: u, thumbUrl: this.scamCore.canvasToThumbDataUrl(cv) };
-        });
-        await this.scamCore.vault.saveDocument({
-          name: `${this.docTitle} (Viết tay)`,
-          pages,
-          sourceType: 'handwriting',
-        });
-        this.toast(`✅ Đã lưu ${pages.length} trang vào Kho Tập Tin ĐăngScammer!`, 'success', 3200);
+      body.querySelector('#btn-m54-dl-guided-sheet')?.addEventListener('click', () => {
+        const forge = global.NoirHandwritingFontForge || NS.handwritingFontForge;
+        if (!forge?.generateGuidedVietnameseSheetCanvas) return;
+        const sheetCv = forge.generateGuidedVietnameseSheetCanvas();
+        sheetCv.toBlob((bl) => {
+          if (bl) this.downloadBlob(bl, 'Bang_Mau_72_Chu_Viet_DangLuoiChepTay_A4.png');
+          this.toast('📋 Đã tải Bảng Mẫu 72 Chữ Việt A4! Hãy viết tay vào từng ô rồi chụp nạp lại ở chế độ Bảng Mẫu 72 Chữ Việt.', 'success', 4500);
+        }, 'image/png');
       });
+      body.querySelector('#btn-m54-dl-synth-ttf')?.addEventListener('click', () => {
+        const blob = cfg.sampleProfile?.synthesizedTtf?.blob;
+        if (!blob) return;
+        this.downloadBlob(blob, `${cfg.sampleProfile.synthesizedTtf.familyName || 'ChuVietTayCuaBan'}.ttf`);
+        this.toast('⬇️ Đã tải tệp Font .TTF chữ viết tay của riêng bạn!', 'success', 3200);
+      });
+      body.querySelector('#btn-m54-save-scam')?.addEventListener('click', async () => {
+        await this.saveProjectToVault('draft');
+        this.renderWorkspace();
+      });
+      body.querySelector('#btn-m54-save-pdf-vault')?.addEventListener('click', async () => {
+        await this.saveProjectToVault('pdf');
+        this.renderWorkspace();
+      });
+      const projHost = body.querySelector('#m54-saved-projects-host');
+      if (projHost && NS.docVault?.bindProjectsGalleryEvents) {
+        NS.docVault.bindProjectsGalleryEvents(projHost, {
+          onOpen: (rec) => this.loadSavedProject(rec),
+          onDeleted: async () => {
+            await this.refreshSavedProjects();
+            this.renderWorkspace();
+          },
+        });
+      }
       body.querySelector('#btn-m54-print')?.addEventListener('click', () => {
         if (NS.dangScammer?.printPageDataUrls) {
           NS.dangScammer.printPageDataUrls(this.renderedCanvases.map((c) => c.toDataURL('image/jpeg', 0.92)));

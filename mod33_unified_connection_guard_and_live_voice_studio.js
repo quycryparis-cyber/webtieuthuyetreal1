@@ -1703,6 +1703,19 @@
     speakText(rawText, langCode = 'vi-VN', options = {}) {
       this.lastFailureReason = '';
       const targetLang = normalizeVoiceLangCode(langCode || this.getActiveUiVoiceLang());
+      // v182 Priority #0: Nếu người dùng bật "Giọng Đăng làm giọng mặc định toàn App" → định tuyến qua Mod 55
+      if (!options.skipGiongDangRouter && NS.giongDang?.isDefaultAppVoiceEnabled?.() && typeof NS.giongDang?.speakExternal === 'function') {
+        this.stop();
+        this.isSpeaking = true;
+        NS.giongDang.speakExternal(rawText, targetLang, {
+          ...options,
+          onComplete: () => {
+            this.isSpeaking = false;
+            if (typeof options.onComplete === 'function') options.onComplete();
+          },
+        });
+        return true;
+      }
       const normalized = this.normalizeTextForSpeech(rawText, targetLang);
       const clauses = this.splitIntoNaturalProsodyClauses(normalized, 165);
       if (clauses.length === 0) {

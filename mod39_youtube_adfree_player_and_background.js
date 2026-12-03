@@ -8170,6 +8170,7 @@
             updatedAt: Date.now()
           })
         );
+        try { NS.sessionVault?.recordYouTubeUpdate?.(Boolean(forceWrite)); } catch (_eSvYt) {}
         return true;
       } catch (_e) {
         return false;

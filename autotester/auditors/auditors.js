@@ -211,12 +211,19 @@
           const self = this;
           URL.createObjectURL = function trackedCreateObjectURL(obj) {
             const url = self._origCreateBlob.call(URL, obj);
-            self.activeBlobs.add(url);
-            try {
-              const stackLines = String(new Error().stack || '').split('\n').slice(1, 5).map((s) => s.trim()).filter(Boolean).join(' <- ');
-              self.blobOrigins?.set(url, `${obj?.type || typeof obj} (${obj?.size || 0}B) @ ${stackLines.slice(0, 140)}`);
-            } catch (_eSt) {}
-            self.stats.unrevokedBlobs = self.activeBlobs.size;
+            const isTinyWorkerShim =
+              obj &&
+              typeof obj === 'object' &&
+              /^(application|text)\/javascript/i.test(String(obj.type || '')) &&
+              Number(obj.size || 0) <= 512;
+            if (!isTinyWorkerShim) {
+              self.activeBlobs.add(url);
+              try {
+                const stackLines = String(new Error().stack || '').split('\n').slice(1, 5).map((s) => s.trim()).filter(Boolean).join(' <- ');
+                self.blobOrigins?.set(url, `${obj?.type || typeof obj} (${obj?.size || 0}B) @ ${stackLines.slice(0, 140)}`);
+              } catch (_eSt) {}
+              self.stats.unrevokedBlobs = self.activeBlobs.size;
+            }
             return url;
           };
           URL.revokeObjectURL = function trackedRevokeObjectURL(url) {

@@ -311,12 +311,69 @@
 
     async refreshVault() {
       if (!this.core?.vault) return;
-      const [docs, folders] = await Promise.all([
+      const [docs, folders, unified] = await Promise.all([
         this.core.vault.listDocuments(),
         this.core.vault.listFolders(),
+        NS.docVault?.listProjects ? NS.docVault.listProjects({ includeBlobs: false }).catch(() => []) : Promise.resolve([]),
       ]);
       this.docs = docs || [];
       this.folders = folders || [];
+      this.unifiedProjects = unified || [];
+    }
+
+    async saveActiveScanToUnifiedVault(kind = 'draft', titleOverride = '') {
+      const title = String(titleOverride || this.activeDoc?.name || `DangScammer_${this.core.formatDateShort(Date.now()).replace(/[/: ]/g, '-')}`).trim();
+      const saved = await this.core.vault.saveDocument({
+        id: this.activeDoc?.id,
+        name: title,
+        folderId: this.activeDoc?.folderId || 'root',
+        pages: this.scanPages,
+        sourceType: this.activeTool?.id || 'scan',
+      });
+      this.activeDoc = saved;
+      this.hasUnsavedScan = false;
+      if (NS.docVault?.saveProject && this.scanPages.length) {
+        let pdfBlob = null;
+        if (kind === 'pdf' && this.core?.buildPdfBlobFromPageDataUrls) {
+          pdfBlob = await this.core.buildPdfBlobFromPageDataUrls(this.scanPages.map((p) => p.processedDataUrl));
+        }
+        await NS.docVault.saveProject({
+          id: kind === 'draft' ? `ds_${saved.id}` : null,
+          studioId: 'dangscammer',
+          kind,
+          title: kind === 'pdf' ? `${saved.name}.pdf` : saved.name,
+          subtitle: `${saved.pageCount} trang scan HD`,
+          pageCount: saved.pageCount || this.scanPages.length,
+          thumbUrl: saved.thumbUrl || this.scanPages[0]?.thumbUrl || '',
+          fileName: `${saved.name}.pdf`,
+          pdfBlob,
+          payload: { docId: saved.id, name: saved.name },
+        }).catch(() => {});
+      }
+      await this.refreshVault();
+      this.toast(
+        kind === 'pdf'
+          ? `✅ Đã lưu tệp PDF "${saved.name}.pdf" (${saved.pageCount} trang) vào Kho!`
+          : `✅ Đã lưu "${saved.name}" (${saved.pageCount} trang) vào Kho ĐăngScammer!`,
+        'success',
+        3200
+      );
+      return saved;
+    }
+
+    async loadSavedVaultProject(rec) {
+      if (!rec) return;
+      await this.openStudio();
+      if (rec.payload?.docId && this.core?.vault?.getDocument) {
+        const doc = await this.core.vault.getDocument(rec.payload.docId).catch(() => null);
+        if (doc) {
+          this.openDocumentEditor(doc);
+          return;
+        }
+      }
+      if (rec.pdfBlob && NS.docVault?.triggerBlobDownload) {
+        NS.docVault.triggerBlobDownload(rec.pdfBlob, rec.fileName || `${rec.title}.pdf`);
+      }
     }
 
     // ------------------------------------------------------------------------
@@ -373,20 +430,48 @@
         `;
         document.body.appendChild(modal);
 
+        const guardExitThen = async (proceedFn) => {
+          const hasDirty = Boolean(this.hasUnsavedScan && Array.isArray(this.scanPages) && this.scanPages.length > 0);
+          if (hasDirty && NS.docVault?.confirmSaveBeforeExit) {
+            const titleNow = String(document.getElementById('ds-doc-name-inp')?.value || this.activeDoc?.name || `DangScammer_${Date.now()}`).trim();
+            const choice = await NS.docVault.confirmSaveBeforeExit({
+              studioName: 'ĐăngScammer',
+              itemSummary: `${this.scanPages.length} trang vừa quét "${titleNow}"`,
+              hasUnsaved: true,
+              allowSaveDraft: true,
+              allowSavePdf: true,
+              onSaveDraft: async () => {
+                await this.saveActiveScanToUnifiedVault('draft', titleNow);
+              },
+              onSavePdf: async () => {
+                await this.saveActiveScanToUnifiedVault('pdf', titleNow);
+              },
+            });
+            if (choice === 'cancel') return;
+          }
+          this.hasUnsavedScan = false;
+          proceedFn();
+        };
+
         const closeStudio = () => {
-          try { this._previewPanzoom?.destroy?.(); } catch (_ePz) {}
-          this._previewPanzoom = null;
-          this.stopCameraStream();
-          this.activeTool = null;
-          modal.classList.add('hidden');
-          modal.style.display = 'none';
+          guardExitThen(() => {
+            try { this._previewPanzoom?.destroy?.(); } catch (_ePz) {}
+            this._previewPanzoom = null;
+            this.stopCameraStream();
+            this.activeTool = null;
+            modal.classList.add('hidden');
+            modal.style.display = 'none';
+            try { NS.sessionVault?.clearActiveModal?.('dangscammer'); } catch (_eSv) {}
+          });
         };
 
         modal.querySelector('#btn-mod52-close-studio')?.addEventListener('click', closeStudio);
         modal.querySelector('#btn-mod52-back')?.addEventListener('click', () => {
-          this.stopCameraStream();
-          this.activeTool = null;
-          this.renderMainView();
+          guardExitThen(() => {
+            this.stopCameraStream();
+            this.activeTool = null;
+            this.renderMainView();
+          });
         });
         modal.querySelector('#btn-mod52-quick-cam')?.addEventListener('click', () => {
           this.launchTool('scan_doc', { openCameraImmediately: true });
@@ -408,6 +493,7 @@
 
       modal.classList.remove('hidden');
       modal.style.display = 'flex';
+      try { NS.sessionVault?.setActiveModal?.('dangscammer', initialToolId || null); } catch (_eSvOpen) {}
       if (initialToolId) {
         this.launchTool(initialToolId);
       } else {
@@ -547,6 +633,15 @@
         });
       });
       this.bindDocCardActions(body);
+      const uvHost = body.querySelector('#ds-unified-vault-host');
+      if (uvHost && NS.docVault?.bindProjectsGalleryEvents) {
+        NS.docVault.bindProjectsGalleryEvents(uvHost, {
+          onDeleted: async () => {
+            await this.refreshVault();
+            this.renderMainView();
+          },
+        });
+      }
     }
 
     // ------------------------------------------------------------------------
@@ -624,6 +719,16 @@
           ` : ''}
 
           ${this.renderDocsListHtml(list, false)}
+
+          ${Array.isArray(this.unifiedProjects) && this.unifiedProjects.length && NS.docVault?.renderProjectsGalleryHtml ? `
+            <div class="pt-4 border-t border-zinc-800 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-bold text-amber-200">🗂️ Dự Án Đã Lưu Gần Đây (ĐăngScammer · ĐăngLườiChépTay · ĐăngLovePDF)</h3>
+                <span class="text-[11px] text-zinc-400 font-bold">${this.unifiedProjects.length} dự án</span>
+              </div>
+              <div id="ds-unified-vault-host">${NS.docVault.renderProjectsGalleryHtml(this.unifiedProjects, { studioId: 'all', maxItems: 12 })}</div>
+            </div>
+          ` : ''}
         </div>
       `;
 
@@ -689,6 +794,15 @@
         this.renderMainView();
       });
       this.bindDocCardActions(body);
+      const uvHost = body.querySelector('#ds-unified-vault-host');
+      if (uvHost && NS.docVault?.bindProjectsGalleryEvents) {
+        NS.docVault.bindProjectsGalleryEvents(uvHost, {
+          onDeleted: async () => {
+            await this.refreshVault();
+            this.renderMainView();
+          },
+        });
+      }
     }
 
     renderDocsListHtml(list, isHome) {
@@ -1045,6 +1159,7 @@
           <div id="ds-cam-top-scroll" data-at-id="mod52-cam-top-toolbar" class="noir-m-scroll-x ds-cam-scroll-x flex-1 min-w-0 max-w-full flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar py-0.5" style="-webkit-overflow-scrolling:touch;">
             <button type="button" id="btn-ds-cam-torch" title="Đèn Flash (Tắt / Bật / Tự động)" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold cursor-pointer">⚡ Flash: Tắt</button>
             <button type="button" id="btn-ds-cam-auto-hd" title="Tự động căn chỉnh & lọc sáng rõ chữ ngay khi chụp" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer ${this.camAutoEnhance ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-300'}">✨ Tự lọc HD</button>
+            <button type="button" id="btn-ds-cam-auto-shutter" title="Tự động chụp khi 4 góc trang giấy đã khóa ổn định" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer ${this.camAutoShutter ? 'bg-amber-500/30 border-amber-400 text-amber-200' : 'bg-zinc-900 border-zinc-700 text-zinc-300'}">🎯 Tự chụp</button>
             <button type="button" id="btn-ds-cam-hd" title="Chế độ chụp & bẻ phẳng siêu nét HD (2200px)" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer ${this.camHdEnabled ? 'bg-white text-black border-white' : 'bg-zinc-900 text-zinc-300 border-zinc-700'}">HD</button>
             <button type="button" id="btn-ds-cam-grid" title="Bật/tắt lưới căn thẳng 3×3" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer ${this.camGridEnabled ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-300'}">⊞ Lưới</button>
             <button type="button" id="btn-ds-cam-orient" title="Chỉnh hướng xoay ảnh chụp" class="ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold cursor-pointer">↻ Hướng: ${this.camOrientationDeg}°</button>
@@ -1236,8 +1351,15 @@
         if (triggerFinish && onFinishBatch) onFinishBatch();
       };
 
-      // VÒNG LẶP VẼ KHUNG BO 4 GÓC XANH CAMSCANNER REAL-TIME (~9 FPS)
+      // VÒNG LẶP VẼ KHUNG BO 4 GÓC XANH CAMSCANNER REAL-TIME (~10 FPS · KHÓA ỔN ĐỊNH V3 CHỐNG NHẢY LOẠN!)
+      const quadTracker = this.core.createQuadStabilityTracker
+        ? this.core.createQuadStabilityTracker({ jumpThresh: 0.14, consensusNeeded: 3, lockFramesNeeded: 6 })
+        : null;
       let lastDetectTs = 0;
+      let liveLocked = false;
+      let liveLockProgress = 0;
+      let autoCaptureTriggeredAt = 0;
+
       const runLiveOverlayLoop = (ts) => {
         if (!document.body.contains(camModal)) return;
         this._camRafId = global.requestAnimationFrame(runLiveOverlayLoop);
@@ -1269,20 +1391,42 @@
           offX = (cw - drawW) * 0.5;
         }
 
-        if (ts - lastDetectTs >= 115) {
+        if (ts - lastDetectTs >= 100) {
           lastDetectTs = ts;
-          const res = this.core.detectDocumentQuad(videoEl, { probeSize: 196, withConfidence: true });
-          liveConfidence = res?.confidence || 0;
-          if (res?.quad) {
-            liveQuad = liveQuad ? this.core.smoothQuad(liveQuad, res.quad, 0.34) : res.quad;
+          const res = this.core.detectDocumentQuad(videoEl, {
+            probeSize: 220,
+            withConfidence: true,
+            camMode: activeCamMode,
+          });
+          if (quadTracker) {
+            const tracked = quadTracker.update(res);
+            liveQuad = tracked.quad;
+            liveConfidence = tracked.confidence;
+            liveLocked = tracked.isLocked;
+            liveLockProgress = tracked.lockProgress;
+          } else {
+            liveConfidence = res?.confidence || 0;
+            if (res?.quad) liveQuad = liveQuad ? this.core.smoothQuad(liveQuad, res.quad, 0.22) : res.quad;
           }
           if (statusPill) {
             if (activeCamMode === 'id_card') {
               statusPill.textContent = idCardStep === 0 ? '🪪 Canh Mặt Trước Thẻ ID' : '🪪 Canh Mặt Sau Thẻ ID';
+            } else if (liveLocked && liveConfidence >= 0.65) {
+              statusPill.textContent = activeCamMode === 'whiteboard'
+                ? '🔒 Đã khóa chắc 4 góc Bảng Trắng · Sẵn sàng chụp!'
+                : `🔒 Đã khóa chắc 4 góc trang giấy${this.camHdEnabled ? ' · HD' : ''}`;
+              if (this.camAutoShutter && ts - autoCaptureTriggeredAt > 2400) {
+                autoCaptureTriggeredAt = ts;
+                camModal.querySelector('#btn-ds-cam-shutter')?.click();
+              }
             } else if (liveConfidence >= 0.65) {
-              statusPill.textContent = `✓ Đã bo sát 4 góc trang giấy${this.camHdEnabled ? ' · HD' : ''}`;
+              statusPill.textContent = activeCamMode === 'whiteboard'
+                ? '🎯 Đang khóa khung Bảng Trắng — giữ yên nhẹ...'
+                : '🎯 Đã thấy 4 góc trang giấy — giữ yên nhẹ...';
             } else {
-              statusPill.textContent = '🎯 Đưa trang giấy vào khung ngắm...';
+              statusPill.textContent = activeCamMode === 'whiteboard'
+                ? '🎯 Đưa toàn bộ khung Bảng Trắng vào giữa...'
+                : '🎯 Đưa trang giấy vào khung ngắm...';
             }
           }
         }
@@ -1293,10 +1437,10 @@
             y: offY + p.y * drawH,
           }));
           ctx.save();
-          // Khung màu xanh ngọc CamScanner (giống hệt ảnh 1!)
-          ctx.fillStyle = liveConfidence >= 0.65 ? 'rgba(16, 185, 129, 0.11)' : 'rgba(45, 212, 191, 0.05)';
-          ctx.strokeStyle = liveConfidence >= 0.65 ? '#2dd4bf' : 'rgba(52, 211, 153, 0.65)';
-          ctx.lineWidth = liveConfidence >= 0.65 ? 3.5 : 2;
+          ctx.fillStyle = liveLocked ? 'rgba(16, 185, 129, 0.14)' : (liveConfidence >= 0.65 ? 'rgba(45, 212, 191, 0.08)' : 'rgba(251, 191, 36, 0.05)');
+          ctx.strokeStyle = liveLocked ? '#10b981' : (liveConfidence >= 0.65 ? '#2dd4bf' : 'rgba(251, 191, 36, 0.7)');
+          ctx.lineWidth = liveLocked ? 4 : (liveConfidence >= 0.65 ? 3 : 2);
+          ctx.lineJoin = 'round';
           ctx.beginPath();
           ctx.moveTo(pts[0].x, pts[0].y);
           ctx.lineTo(pts[1].x, pts[1].y);
@@ -1306,11 +1450,11 @@
           ctx.fill();
           ctx.stroke();
 
-          // Vẽ 4 chốt góc sáng rõ
+          // Vẽ 4 chốt góc sáng rõ (viền vàng khi đang khóa, xanh ngọc khi đã khóa chắc)
           pts.forEach((pt) => {
             ctx.beginPath();
-            ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
-            ctx.fillStyle = '#10b981';
+            ctx.arc(pt.x, pt.y, liveLocked ? 8 : 6.5, 0, Math.PI * 2);
+            ctx.fillStyle = liveLocked ? '#10b981' : '#f59e0b';
             ctx.fill();
             ctx.lineWidth = 2.5;
             ctx.strokeStyle = '#ffffff';
@@ -1398,6 +1542,14 @@
         autoHdBtn.className = `ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer ${
           this.camAutoEnhance ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200' : 'bg-zinc-900 border-zinc-700 text-zinc-300'
         }`;
+      });
+      const autoShutterBtn = camModal.querySelector('#btn-ds-cam-auto-shutter');
+      autoShutterBtn?.addEventListener('click', () => {
+        this.camAutoShutter = !this.camAutoShutter;
+        autoShutterBtn.className = `ds-cam-btn-nowrap shrink-0 whitespace-nowrap w-auto min-w-max px-2.5 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer ${
+          this.camAutoShutter ? 'bg-amber-500/30 border-amber-400 text-amber-200' : 'bg-zinc-900 border-zinc-700 text-zinc-300'
+        }`;
+        this.toast(this.camAutoShutter ? '🎯 Đã bật Tự chụp khi 4 góc khóa chắc!' : '📷 Đã chuyển về bấm chụp thủ công.', 'info', 2000);
       });
       hdBtn?.addEventListener('click', () => {
         this.camHdEnabled = !this.camHdEnabled;
@@ -2006,6 +2158,7 @@
       };
 
       const drawEditor = () => {
+        if (this.scanPages.length && !this.activeDoc?.id) this.hasUnsavedScan = true;
         const pg = this.scanPages[this.activePageIdx];
         body.innerHTML = `
           <div class="max-w-6xl mx-auto space-y-3 pb-4">
@@ -2022,9 +2175,9 @@
                   <input id="inp-ds-pick-imgs" type="file" accept="image/*" multiple class="hidden" />
                 </label>
                 ${this.scanPages.length ? `
-                  <button type="button" id="btn-ds-save-vault" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold cursor-pointer">💾 Lưu Kho</button>
-                  <button type="button" id="btn-ds-export-pdf" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">⬇️ Xuất PDF</button>
-                  <button type="button" id="btn-ds-export-long" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer">📜 Ảnh dài</button>
+                  <button type="button" id="btn-ds-save-vault" data-at-id="mod52-save-vault-btn" class="shrink-0 whitespace-nowrap px-3.5 py-1.5 min-h-[36px] rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 text-xs font-bold cursor-pointer shadow-lg ring-2 ring-amber-300/75">💾 Lưu Kho</button>
+                  <button type="button" id="btn-ds-export-pdf" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">⬇️ Xuất PDF</button>
+                  <button type="button" id="btn-ds-export-long" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer">📜 Ảnh dài</button>
                 ` : ''}
                 <button type="button" id="btn-ds-qr-share" data-at-id="mod52-btn-qr-share" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold cursor-pointer">📱 Tạo mã QR</button>
               </div>
@@ -2360,29 +2513,20 @@
           this.mountInteractiveQuadCropper(body.querySelector('#ds-quad-canvas'), pg);
         }
 
-        const saveCurrentToVault = async () => {
+        const saveCurrentToVault = async (kind = 'draft') => {
           const title = String(body.querySelector('#ds-doc-name-inp')?.value || docNameDefault).trim();
-          const saved = await this.core.vault.saveDocument({
-            id: this.activeDoc?.id,
-            name: title,
-            folderId: this.activeDoc?.folderId || 'root',
-            pages: this.scanPages,
-            sourceType: this.activeTool?.id || 'scan',
-          });
-          this.activeDoc = saved;
-          await this.refreshVault();
-          this.toast(`✅ Đã lưu "${saved.name}" (${saved.pageCount} trang) vào Kho ĐăngScammer!`, 'success', 3200);
+          const saved = await this.saveActiveScanToUnifiedVault(kind, title);
           return saved;
         };
 
         const exportPdfNow = async () => {
-          const saved = await saveCurrentToVault();
+          const saved = await saveCurrentToVault('pdf');
           const blob = await this.core.buildPdfBlobFromPageDataUrls(this.scanPages.map((p) => p.processedDataUrl));
           this.downloadBlob(blob, `${saved.name}.pdf`);
           this.toast('✅ Đã xuất tệp PDF HD & lưu vào Kho!', 'success', 3000);
         };
 
-        body.querySelector('#btn-ds-save-vault')?.addEventListener('click', saveCurrentToVault);
+        body.querySelector('#btn-ds-save-vault')?.addEventListener('click', () => saveCurrentToVault('draft'));
         body.querySelector('#btn-ds-export-pdf')?.addEventListener('click', exportPdfNow);
         body.querySelector('#btn-ds-bar-finish')?.addEventListener('click', exportPdfNow);
         body.querySelector('#btn-ds-export-long')?.addEventListener('click', async () => {

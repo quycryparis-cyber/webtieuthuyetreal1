@@ -646,12 +646,12 @@
         <div class="w-full max-w-5xl max-h-[92dvh] rounded-3xl border border-amber-400/50 bg-zinc-900 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
           <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-zinc-800 bg-gradient-to-r from-amber-950/60 via-zinc-900 to-emerald-950/60 flex items-center justify-between gap-2.5 shrink-0">
             <div class="min-w-0">
-              <h2 class="text-sm sm:text-base font-bold text-amber-200 leading-snug">📕 Xuất Truyện PDF, ĐăngLovePDF, ĐăngScammer &amp; ĐăngLườiChépTay</h2>
+              <h2 class="text-sm sm:text-base font-bold text-amber-200 leading-snug">📕 Xuất Truyện PDF, ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay &amp; Giọng Đăng</h2>
               <p class="text-[11.5px] sm:text-xs text-zinc-300 mt-0.5">Chọn nhanh công cụ bạn muốn dùng ngay bên dưới:</p>
             </div>
             <button type="button" id="btn-mod46-chooser-close" data-at-id="mod46-chooser-close" data-at-expect="closes:#modal-mod46-pdf-chooser" aria-label="Đóng hộp thoại chọn công cụ" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
           </div>
-          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 pb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 content-start" style="-webkit-overflow-scrolling:touch;">
+          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 pb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 content-start" style="-webkit-overflow-scrolling:touch;">
             <button type="button" id="btn-mod46-choice-export-novel" data-at-id="mod46-choice-export-novel" class="group text-left p-4 rounded-2xl border-2 border-amber-500/50 hover:border-amber-300 bg-gradient-to-br from-amber-950/50 to-zinc-900 hover:from-amber-900/50 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
               <div class="text-3xl">📖</div>
               <div class="text-sm font-bold text-amber-200 group-hover:text-white">Xuất truyện đã viết qua PDF</div>
@@ -680,6 +680,14 @@
               </div>
               <div class="text-sm font-bold text-amber-200 group-hover:text-white">ĐăngLườiChépTay</div>
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Biến văn bản đánh máy &amp; bảng biểu thành PDF chữ viết tay siêu thật: nạp font viết tay riêng, ô ly/kẻ ngang, ánh sáng, bóng gáy &amp; màu mực!</p>
+            </button>
+            <button type="button" id="btn-mod46-choice-giongdang" data-at-id="mod46-choice-giongdang" class="group text-left p-4 rounded-2xl border-2 border-violet-400/65 hover:border-violet-300 bg-gradient-to-br from-violet-950/65 via-zinc-900 to-fuchsia-950/55 hover:from-violet-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-600 border-2 border-violet-300/80 shadow-md flex items-center justify-center text-2xl shrink-0">🎙️</span>
+                <span class="px-2 py-0.5 rounded-full bg-violet-500/25 border border-violet-300/60 text-violet-200 text-[10px] font-bold">9 Ngữ Khí · 6 Ngôn Ngữ</span>
+              </div>
+              <div class="text-sm font-bold text-violet-200 group-hover:text-white">Giọng Đăng</div>
+              <p class="text-[11.5px] text-zinc-300 leading-relaxed">Ghi âm 9 ngữ khí mẫu &amp; sao chép giọng tự nhiên như podcast: đọc file, đọc tiểu thuyết, báo cáo đầu tư, tin tức &amp; đọc to chức năng 6 ngôn ngữ!</p>
             </button>
           </div>
         </div>
@@ -718,6 +726,14 @@
           this.toast('⚠️ Đang nạp ĐăngLườiChépTay — vui lòng thử lại sau giây lát.', 'warning');
         }
       });
+      modal.querySelector('#btn-mod46-choice-giongdang')?.addEventListener('click', () => {
+        close();
+        if (NS.giongDang?.openStudio) {
+          NS.giongDang.openStudio();
+        } else {
+          this.toast('⚠️ Đang nạp Giọng Đăng — vui lòng thử lại sau giây lát.', 'warning');
+        }
+      });
     }
 
     // ------------------------------------------------------------------------
@@ -737,11 +753,11 @@
           <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-zinc-800 bg-gradient-to-r from-rose-950/65 via-zinc-900 to-emerald-950/65 flex items-center justify-between gap-2.5 shrink-0">
             <div class="min-w-0">
               <h2 class="text-sm sm:text-base font-bold text-amber-200 leading-snug">🚀 Chọn Công Cụ Mở Nhanh (100% Nội Bộ Trên Máy)</h2>
-              <p class="text-[11.5px] sm:text-xs text-zinc-300 mt-0.5">Chọn 1 trong 3 bộ công cụ bên dưới để vào thẳng không cần API Key:</p>
+              <p class="text-[11.5px] sm:text-xs text-zinc-300 mt-0.5">Chọn 1 trong 4 siêu công cụ bên dưới để vào thẳng không cần API Key:</p>
             </div>
-            <button type="button" id="btn-gate-3choice-close" data-at-id="gate-3choice-close" data-at-expect="closes:#modal-gate-3tools-chooser" aria-label="Đóng bảng chọn 3 công cụ" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
+            <button type="button" id="btn-gate-3choice-close" data-at-id="gate-3choice-close" data-at-expect="closes:#modal-gate-3tools-chooser" aria-label="Đóng bảng chọn công cụ" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
           </div>
-          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 pb-6 grid grid-cols-1 md:grid-cols-3 gap-3 content-start" style="-webkit-overflow-scrolling:touch;">
+          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 pb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 content-start" style="-webkit-overflow-scrolling:touch;">
             <button type="button" id="btn-gate-3choice-danglovepdf" data-at-id="gate-3choice-danglovepdf" class="group text-left p-4 rounded-2xl border-2 border-rose-500/60 hover:border-rose-300 bg-gradient-to-br from-rose-950/60 to-zinc-900 hover:from-rose-900/50 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
               <div class="flex items-center justify-between gap-2">
                 <img src="assets/app-icon-192.png" alt="Logo ĐăngLovePDF" class="w-11 h-11 rounded-xl object-cover border-2 border-rose-300/80 shadow-md" />
@@ -766,6 +782,14 @@
               <div class="text-sm font-bold text-amber-200 group-hover:text-white">ĐăngLườiChépTay</div>
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Biến văn bản đánh máy thành PDF chữ viết tay siêu thật: nạp font viết tay riêng, bảng vẽ tay, ô ly &amp; ánh sáng scan!</p>
             </button>
+            <button type="button" id="btn-gate-3choice-giongdang" data-at-id="gate-3choice-giongdang" class="group text-left p-4 rounded-2xl border-2 border-violet-400/65 hover:border-violet-300 bg-gradient-to-br from-violet-950/65 via-zinc-900 to-fuchsia-950/55 hover:from-violet-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-600 border-2 border-violet-300/80 shadow-md flex items-center justify-center text-2xl shrink-0">🎙️</span>
+                <span class="px-2 py-0.5 rounded-full bg-violet-500/25 border border-violet-300/60 text-violet-200 text-[10px] font-bold">9 Ngữ Khí · 6 Ngôn Ngữ</span>
+              </div>
+              <div class="text-sm font-bold text-violet-200 group-hover:text-white">Giọng Đăng</div>
+              <p class="text-[11.5px] text-zinc-300 leading-relaxed">Thu 9 ngữ khí mẫu &amp; tạo giọng đọc tự nhiên như podcast: đọc file, tiểu thuyết, báo cáo đầu tư, tin tức &amp; đọc to chức năng!</p>
+            </button>
           </div>
         </div>
       `;
@@ -786,6 +810,10 @@
       modal.querySelector('#btn-gate-3choice-dangluoi')?.addEventListener('click', () => {
         close();
         NS.dangLuoiChepTay?.openQuickInGuestMode?.();
+      });
+      modal.querySelector('#btn-gate-3choice-giongdang')?.addEventListener('click', () => {
+        close();
+        NS.giongDang?.openQuickInGuestMode?.();
       });
     }
 
@@ -825,6 +853,7 @@
               <div class="flex items-center gap-2 min-w-0 flex-1 justify-end">
                 <div class="noir-m-scroll-x flex items-center gap-1.5 overflow-x-auto flex-nowrap min-w-0 max-w-full">
                   <button type="button" id="btn-mod46-back-hub" class="hidden shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer">← Danh mục</button>
+                  <button type="button" id="btn-mod46-header-save-vault" data-at-id="mod46-save-vault-top" class="hidden shrink-0 whitespace-nowrap px-3.5 py-1.5 min-h-[36px] rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 text-xs font-bold cursor-pointer shadow-lg ring-2 ring-amber-300/70">💾 Lưu Kho</button>
                   <button type="button" id="btn-mod46-header-new-file" class="hidden shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl border border-emerald-500/60 bg-emerald-500/15 hover:bg-emerald-600 text-emerald-200 hover:text-white text-xs font-bold cursor-pointer">🔄 Tệp mới</button>
                   ${
                     isStandalone
@@ -847,13 +876,45 @@
         `;
         document.body.appendChild(modal);
 
+        const hasUnsavedWork = () => {
+          if (this._savedToVaultForCurrentJob) return false;
+          return Boolean(
+            (Array.isArray(this.resultItems) && this.resultItems.length > 0 && !this.resultItems[0]?.__inlineReportOnly) ||
+            (Array.isArray(this.files) && this.files.length > 0 && this.activeTool)
+          );
+        };
+
+        const guardMod46Exit = async (proceedFn) => {
+          if (hasUnsavedWork() && NS.docVault?.confirmSaveBeforeExit) {
+            const firstRes = this.resultZipItem || this.resultItems?.[0];
+            const firstIn = this.files?.[0];
+            const summary = firstRes
+              ? `kết quả "${firstRes.name}" (${this.activeTool?.name || 'ĐăngLovePDF'})`
+              : `${this.files.length} tệp đang làm dở "${firstIn?.name || 'PDF'}" (${this.activeTool?.name || 'ĐăngLovePDF'})`;
+            const choice = await NS.docVault.confirmSaveBeforeExit({
+              studioName: 'ĐăngLovePDF',
+              itemSummary: summary,
+              hasUnsaved: true,
+              allowSaveDraft: true,
+              allowSavePdf: Boolean(firstRes?.blob || (firstIn?.file && /\.pdf$/i.test(firstIn.name || ''))),
+              onSaveDraft: () => this.saveCurrentProjectToVault('draft'),
+              onSavePdf: () => this.saveCurrentProjectToVault('pdf'),
+            });
+            if (choice === 'cancel') return;
+          }
+          proceedFn();
+        };
+
         // Event delegation cấp root: Đóng / Làm tệp mới / Quay lại Danh mục KHÔNG BAO GIỜ bị liệt dù đang chạy tác vụ lỗi!
         const forceCloseStudio = () => {
           if (isStandalone) return;
-          this.cancelled = true;
-          modal.classList.add('hidden');
-          modal.style.display = 'none';
-          try { this.resetWorkspaceState(); } catch (_eReset) {}
+          guardMod46Exit(() => {
+            this.cancelled = true;
+            modal.classList.add('hidden');
+            modal.style.display = 'none';
+            try { this.resetWorkspaceState(); } catch (_eReset) {}
+            try { NS.sessionVault?.clearActiveModal?.('danglovepdf'); } catch (_eSv) {}
+          });
         };
         modal.addEventListener('click', (ev) => {
           const copyBtn = ev.target?.closest?.('#btn-mod46-copy-standalone-link');
@@ -863,6 +924,13 @@
               global.navigator?.clipboard?.writeText?.(global.location.href);
               this.toast('✅ Đã sao chép link trang Web ĐăngLovePDF (luôn đồng bộ từ web gốc)!', 'success', 3200);
             } catch (_eCp) {}
+            return;
+          }
+          const saveVaultTopBtn = ev.target?.closest?.('#btn-mod46-header-save-vault');
+          if (saveVaultTopBtn) {
+            ev.preventDefault();
+            const isPdfReady = Boolean(this.resultItems?.[0]?.blob && /\.pdf$/i.test(this.resultItems[0].name || ''));
+            this.saveCurrentProjectToVault(isPdfReady ? 'pdf' : 'draft');
             return;
           }
           const closeBtn = ev.target?.closest?.('#btn-mod46-close-studio');
@@ -877,6 +945,7 @@
             ev.preventDefault();
             if (!this.activeTool) return;
             this.cancelled = true;
+            this._savedToVaultForCurrentJob = false;
             try { this.resetWorkspaceState(); } catch (_eR) {}
             this.renderUploadOrWorkspaceScreen();
             return;
@@ -884,10 +953,13 @@
           const backBtn = ev.target?.closest?.('#btn-mod46-back-hub');
           if (backBtn) {
             ev.preventDefault();
-            this.cancelled = true;
-            this.activeTool = null;
-            try { this.resetWorkspaceState(); } catch (_eR2) {}
-            this.renderHubScreen('', true);
+            guardMod46Exit(() => {
+              this.cancelled = true;
+              this.activeTool = null;
+              this._savedToVaultForCurrentJob = false;
+              try { this.resetWorkspaceState(); } catch (_eR2) {}
+              this.renderHubScreen('', true);
+            });
           }
         });
         document.addEventListener('keydown', (ev) => {
@@ -898,6 +970,7 @@
       }
       modal.classList.remove('hidden');
       modal.style.display = 'flex';
+      try { NS.sessionVault?.setActiveModal?.('danglovepdf', initialToolId || null); } catch (_eSvOpen) {}
       try { NS.i18n?.translateElement?.(modal); } catch (_eTrModal) {}
       try {
         (global.NoirGeminiBridge || NS.geminiBridge)?.maybeShowWelcomeApiUpsellModal?.('danglovepdf', () => {
@@ -918,6 +991,53 @@
       this.renderHubScreen();
     }
 
+    async saveCurrentProjectToVault(kind = 'draft') {
+      if (!NS.docVault?.saveProject) {
+        this.toast('⚠️ Đang khởi tạo Kho Dự Án — vui lòng thử lại sau 1 giây.', 'warning');
+        return null;
+      }
+      const primaryRes = this.resultZipItem || this.resultItems?.[0] || null;
+      const primaryIn = this.files?.[0] || null;
+      const targetBlob = primaryRes?.blob || (primaryIn?.bytes ? new Blob([primaryIn.bytes], { type: primaryIn.file?.type || 'application/pdf' }) : primaryIn?.file) || null;
+      const targetName = primaryRes?.name || primaryIn?.name || `${this.activeTool?.id || 'DangLovePDF'}_${Date.now()}.pdf`;
+      const isPdf = /\.pdf$/i.test(targetName);
+      const effectiveKind = kind === 'pdf' && isPdf ? 'pdf' : 'draft';
+
+      const rec = await NS.docVault.saveProject({
+        studioId: 'danglovepdf',
+        kind: effectiveKind,
+        title: targetName,
+        subtitle: `${this.activeTool?.name || 'ĐăngLovePDF'}${this.files?.length ? ` · ${this.files.length} tệp` : ''}`,
+        toolId: this.activeTool?.id || '',
+        pageCount: Number(primaryIn?.pageCount || 1),
+        fileName: targetName,
+        mimeType: targetBlob?.type || (isPdf ? 'application/pdf' : 'application/octet-stream'),
+        sizeBytes: Number(targetBlob?.size || primaryIn?.size || 0),
+        pdfBlob: isPdf ? targetBlob : null,
+        fileBlob: targetBlob,
+        payload: {
+          toolId: this.activeTool?.id || '',
+          fileName: targetName,
+        },
+      });
+      this._savedToVaultForCurrentJob = true;
+      this.toast(`✅ Đã lưu "${targetName}" vào Kho Dự Án ĐăngLovePDF!`, 'success', 3200);
+      return rec;
+    }
+
+    async loadSavedProject(rec) {
+      if (!rec) return;
+      await this.openStudio(rec.toolId || rec.payload?.toolId || null);
+      const blob = rec.pdfBlob || rec.fileBlob;
+      if (blob && this.activeTool && typeof this.handleFileSelection === 'function') {
+        const f = new File([blob], rec.fileName || rec.title || 'TaiLieu.pdf', { type: rec.mimeType || blob.type || 'application/pdf' });
+        await this.handleFileSelection([f]);
+        this.toast(`📂 Đã nạp lại dự án "${rec.title}" vào ${this.activeTool.name}!`, 'success', 2800);
+      } else if (blob && NS.docVault?.triggerBlobDownload) {
+        NS.docVault.triggerBlobDownload(blob, rec.fileName || `${rec.title}.pdf`);
+      }
+    }
+
     // ------------------------------------------------------------------------
     // MÀN HÌNH 1: TRANG CHỦ DANH MỤC CÔNG CỤ (7 CỤM RÚT GỌN + NÚT RÚT GỌN TỔNG)
     // ------------------------------------------------------------------------
@@ -925,9 +1045,11 @@
       const body = document.getElementById('mod46-studio-body');
       const backBtn = document.getElementById('btn-mod46-back-hub');
       const newFileBtn = document.getElementById('btn-mod46-header-new-file');
+      const saveVaultBtn = document.getElementById('btn-mod46-header-save-vault');
       if (!body) return;
       backBtn?.classList.add('hidden');
       newFileBtn?.classList.add('hidden');
+      saveVaultBtn?.classList.add('hidden');
 
       const q = String(searchQuery || '').trim().toLowerCase();
       const activeGroups = getActiveToolGroups();
@@ -1012,6 +1134,15 @@
             </button>
           </div>
 
+          <!-- Khu vực Dự Án Đã Lưu của ĐăngLovePDF (tự động nạp từ Kho Dự Án Chung) -->
+          <div id="mod46-saved-projects-section" class="hidden rounded-2xl border border-amber-500/45 bg-amber-950/15 p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs sm:text-sm font-bold text-amber-200">📂 Dự Án PDF Đã Lưu Của Bạn</span>
+              <span id="mod46-saved-projects-count" class="text-[11px] font-bold text-zinc-400"></span>
+            </div>
+            <div id="mod46-saved-projects-host"></div>
+          </div>
+
           <div class="space-y-3">
             ${clustersHtml || '<div class="text-center py-10 text-zinc-400 text-sm">Không tìm thấy công cụ phù hợp với từ khóa trên.</div>'}
           </div>
@@ -1062,11 +1193,34 @@
           body.scrollTop = this.lastHubScrollTop;
         });
       }
+
+      // Nạp khu vực Dự Án PDF Đã Lưu từ Kho Chung
+      if (NS.docVault?.listProjects) {
+        NS.docVault.listProjects({ studioId: 'danglovepdf', includeBlobs: false }).then((projects) => {
+          const sec = body.querySelector('#mod46-saved-projects-section');
+          const host = body.querySelector('#mod46-saved-projects-host');
+          const cnt = body.querySelector('#mod46-saved-projects-count');
+          if (!sec || !host) return;
+          if (!projects.length) {
+            sec.classList.add('hidden');
+            return;
+          }
+          sec.classList.remove('hidden');
+          if (cnt) cnt.textContent = `${projects.length} dự án`;
+          host.innerHTML = NS.docVault.renderProjectsGalleryHtml(projects, { studioId: 'danglovepdf', maxItems: 6 });
+          NS.docVault.bindProjectsGalleryEvents(host, {
+            onOpen: (rec) => this.loadSavedProject(rec),
+            onDeleted: () => this.renderHubScreen(searchInput?.value || ''),
+          });
+          try { NS.i18n?.translateElement?.(sec); } catch (_e) {}
+        }).catch(() => {});
+      }
       NS.i18n?.translateElement?.(body);
     }
 
     selectTool(tool, preloadedFile = null) {
       this.activeTool = tool;
+      try { NS.sessionVault?.setActiveModal?.('danglovepdf', tool?.id || null); } catch (_eSvTool) {}
       this.resetWorkspaceState();
       this.sigCustomPos = null;
       document.getElementById('btn-mod46-header-new-file')?.classList.remove('hidden');
@@ -1210,9 +1364,10 @@
       this.renderUploadOrWorkspaceScreen();
       // Render ảnh thu nhỏ PDF ngầm (Lazy, không làm đơ giao diện)
       this.renderPdfThumbnailsAsync();
-      // Hiện pop-up 3 lựa chọn AI (AI 1 chạm / AI Thủ công 0-Token / Không cần AI) sau khi nạp tệp cho các công cụ có tích hợp AI!
+      document.getElementById('btn-mod46-header-save-vault')?.classList.toggle('hidden', !this.files.length);
+      // OCR & ICR giờ xử lý 100% tự động bằng Code + Thị giác Máy tính + OSS trên máy (KHÔNG hiện pop-up ép gửi thẳng AI!)
       const AI_CHOICE_TOOLS = new Set([
-        'beautify_10_themes', 'theme_report', 'icr_handwriting_pdf', 'ocr_pdf',
+        'beautify_10_themes', 'theme_report',
         'pdf_to_docx', 'pdf_to_excel', 'bookmarks_toc', 'true_redaction',
         'metadata_editor', 'split_smart_books', 'form_filler_builder',
       ]);
@@ -5162,6 +5317,12 @@
 
       const chainTools = getActiveAllTools().filter((t) => t.accept.includes('.pdf') && !t.noFileRequired && t.id !== this.activeTool?.id);
 
+      const saveVaultBtn = document.getElementById('btn-mod46-header-save-vault');
+      if (saveVaultBtn) {
+        saveVaultBtn.classList.toggle('hidden', !(this.resultItems?.length || this.files?.length));
+      }
+      this._savedToVaultForCurrentJob = false;
+
       body.innerHTML = `
         <div class="max-w-2xl mx-auto py-4 space-y-4">
           <div class="rounded-3xl border-2 border-emerald-500/50 bg-zinc-900/90 p-6 text-center space-y-4 shadow-2xl">
@@ -5180,6 +5341,7 @@
               <a href="${primary.url}" download="${escHtml(primary.name)}" class="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm shadow-xl transition">
                 ⬇️ ${this.resultZipItem ? 'Tải tất cả (.ZIP)' : 'Tải xuống tệp ngay'}
               </a>
+              <button type="button" id="btn-mod46-result-save-vault" data-at-id="mod46-result-save-vault" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 font-bold text-xs shadow-lg ring-2 ring-amber-300/75 cursor-pointer">💾 Lưu Kho Dự Án</button>
               ${canPreviewPrimary ? `<button type="button" id="btn-mod46-preview-result" class="px-4 py-3 rounded-2xl border border-sky-400/60 bg-sky-500/15 hover:bg-sky-500/30 text-sky-200 font-extrabold text-xs cursor-pointer">👁️ ${isSinglePdf ? 'Xem trước PDF' : 'Xem trước kết quả'}</button>` : ''}
               <button type="button" id="btn-mod46-do-another" class="px-4 py-3 rounded-2xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-extrabold text-xs cursor-pointer">🔄 Làm tệp mới</button>
             </div>
@@ -5215,7 +5377,12 @@
         </div>
       `;
 
+      body.querySelector('#btn-mod46-result-save-vault')?.addEventListener('click', () => {
+        const isPdf = Boolean(primary?.name && /\.pdf$/i.test(primary.name));
+        this.saveCurrentProjectToVault(isPdf ? 'pdf' : 'draft');
+      });
       body.querySelector('#btn-mod46-do-another')?.addEventListener('click', () => {
+        this._savedToVaultForCurrentJob = false;
         this.resetWorkspaceState();
         this.renderUploadOrWorkspaceScreen();
       });

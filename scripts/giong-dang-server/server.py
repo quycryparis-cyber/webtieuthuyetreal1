@@ -1,0 +1,249 @@
+"""
+===============================================================================
+🎙️ GIỌNG ĐĂNG LOCAL GPU SIDECAR — MÁY CHỦ FASTAPI + WEBSOCKET + LAN QR (v182-W2)
+(scripts/giong-dang-server/server.py)
+===============================================================================
+Chạy cục bộ tại `0.0.0.0:7865`:
+  - PC truy cập thẳng qua `http://127.0.0.1:7865`
+  - Điện thoại cùng Wi-Fi quét mã QR hoặc nhập `http://<LAN-IP>:7865` trong Tab 4
+    của `Mod 55 — Giọng Đăng`!
+===============================================================================
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+from typing import Dict, List, Optional, Set
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, Response
+
+from audio_pipeline import (
+    encode_mono_f32_to_wav_bytes,
+    ingest_reference_clip,
+    load_profile_reference_bank,
+)
+from config import (
+    DEFAULT_HOST,
+    DEFAULT_PORT,
+    SERVER_VERSION,
+    detect_hardware_profile,
+)
+from engines import VoiceEngineOrchestrator
+
+hw_profile = detect_hardware_profile()
+orchestrator = VoiceEngineOrchestrator(hw_profile)
+
+app = FastAPI(
+    title="Giọng Đăng Local GPU Sidecar",
+    version=SERVER_VERSION,
+    description="Cầu nối nhân bản giọng nói đa ngữ khí 6 ngôn ngữ tối ưu RTX 3060 6GB VRAM.",
+)
+
+# Bật CORS đầy đủ cho cả Web PWA localhost, GitHub Pages, file:// & điện thoại cùng Wi-Fi LAN
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=[
+        "X-GiongDang-Engine",
+        "X-GiongDang-Device",
+        "X-GiongDang-Latency-Ms",
+    ],
+)
+
+_active_ws_clients: Set[WebSocket] = set()
+
+
+async def broadcast_progress(payload: Dict) -> None:
+    if not _active_ws_clients:
+        return
+    dead: List[WebSocket] = []
+    msg = json.dumps(payload, ensure_ascii=False)
+    for ws in list(_active_ws_clients):
+        try:
+            await ws.send_text(msg)
+        except Exception:
+            dead.append(ws)
+    for ws in dead:
+        _active_ws_clients.discard(ws)
+
+
+@app.get("/health")
+async def health_check():
+    engines = orchestrator.get_available_engines()
+    lan_urls = [f"http://{ip}:{DEFAULT_PORT}" for ip in hw_profile.lan_ips]
+    return JSONResponse(
+        {
+            "ok": True,
+            "version": SERVER_VERSION,
+            "gpu": hw_profile.gpu_name,
+            "vram_total_mb": hw_profile.vram_total_mb,
+            "driver_version": hw_profile.driver_version,
+            "driver_cuda_max": hw_profile.driver_cuda_max,
+            "device": hw_profile.device,
+            "fp16_enabled": hw_profile.fp16_enabled,
+            "sequential_offload": hw_profile.sequential_offload,
+            "ffmpeg_available": hw_profile.ffmpeg_available,
+            "driver_upgrade_hint": hw_profile.driver_upgrade_hint,
+            "engines": [e["id"] for e in engines if e["ready"]],
+            "engine_details": engines,
+            "local_url": f"http://127.0.0.1:{DEFAULT_PORT}",
+            "lan_urls": lan_urls,
+        }
+    )
+
+
+@app.get("/api/v1/lan-info")
+async def get_lan_info():
+    lan_urls = [f"http://{ip}:{DEFAULT_PORT}" for ip in hw_profile.lan_ips]
+    primary_mobile_url = lan_urls[0] if lan_urls else f"http://127.0.0.1:{DEFAULT_PORT}"
+    return JSONResponse(
+        {
+            "ok": True,
+            "local_url": f"http://127.0.0.1:{DEFAULT_PORT}",
+            "lan_urls": lan_urls,
+            "recommended_mobile_url": primary_mobile_url,
+        }
+    )
+
+
+@app.post("/api/v1/profiles/{profile_id}/sync-bank")
+async def sync_reference_bank(
+    profile_id: str,
+    ref_audio: List[UploadFile] = File(default=[]),
+    ref_meta: List[str] = Form(default=[]),
+):
+    saved = []
+    for idx, up in enumerate(ref_audio):
+        raw = await up.read()
+        if not raw:
+            continue
+        meta_obj = {}
+        if idx < len(ref_meta):
+            try:
+                meta_obj = json.loads(ref_meta[idx])
+            except Exception:
+                meta_obj = {}
+        anchor_id = str(meta_obj.get("anchorId") or up.filename or f"anchor_{idx}").replace(".wav", "")
+        lang = str(meta_obj.get("lang") or "vi")
+        prompt_text = str(meta_obj.get("promptText") or "")
+        rec = ingest_reference_clip(profile_id, lang, anchor_id, prompt_text, raw)
+        saved.append(rec)
+
+    return JSONResponse({"ok": True, "profile_id": profile_id, "saved_count": len(saved), "clips": saved})
+
+
+@app.post("/api/v1/synthesize")
+async def synthesize_voice(
+    profile_id: str = Form(default="voice_giongdang_primary"),
+    lang: str = Form(default="vi"),
+    speed: float = Form(default=1.0),
+    engine_preference: str = Form(default="auto"),
+    plan_json: str = Form(...),
+    ref_audio: List[UploadFile] = File(default=[]),
+    ref_meta: List[str] = Form(default=[]),
+):
+    t0 = time.perf_counter()
+    try:
+        plan = json.loads(plan_json)
+        if not isinstance(plan, list) or not plan:
+            raise ValueError("plan_json rỗng hoặc sai định dạng mảng.")
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Lỗi phân tích plan_json: {exc}")
+
+    # Nạp & cache các đoạn neo cảm xúc mới gửi kèm (nếu có)
+    for idx, up in enumerate(ref_audio):
+        raw = await up.read()
+        if not raw:
+            continue
+        meta_obj = {}
+        if idx < len(ref_meta):
+            try:
+                meta_obj = json.loads(ref_meta[idx])
+            except Exception:
+                meta_obj = {}
+        anchor_id = str(meta_obj.get("anchorId") or up.filename or f"anchor_{idx}").replace(".wav", "")
+        clip_lang = str(meta_obj.get("lang") or lang or "vi")
+        prompt_text = str(meta_obj.get("promptText") or "")
+        try:
+            ingest_reference_clip(profile_id, clip_lang, anchor_id, prompt_text, raw)
+        except Exception:
+            continue
+
+    ref_bank = load_profile_reference_bank(profile_id, lang)
+    loop = asyncio.get_running_loop()
+
+    def on_progress(p: Dict) -> None:
+        try:
+            loop.create_task(broadcast_progress(p))
+        except Exception:
+            pass
+
+    try:
+        audio_f32, sr, engine_used = await orchestrator.synthesize_plan(
+            plan=plan,
+            lang=lang,
+            speed=max(0.75, min(1.45, float(speed))),
+            ref_bank=ref_bank,
+            engine_preference=engine_preference,
+            progress_cb=on_progress,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Lỗi tổng hợp giọng: {exc}")
+
+    wav_bytes = encode_mono_f32_to_wav_bytes(audio_f32, sr)
+    elapsed_ms = int((time.perf_counter() - t0) * 1000)
+
+    return Response(
+        content=wav_bytes,
+        media_type="audio/wav",
+        headers={
+            "X-GiongDang-Engine": engine_used,
+            "X-GiongDang-Device": hw_profile.device,
+            "X-GiongDang-Latency-Ms": str(elapsed_ms),
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@app.websocket("/ws/progress")
+async def websocket_progress(ws: WebSocket):
+    await ws.accept()
+    _active_ws_clients.add(ws)
+    try:
+        await ws.send_text(
+            json.dumps(
+                {
+                    "type": "connected",
+                    "gpu": hw_profile.gpu_name,
+                    "device": hw_profile.device,
+                },
+                ensure_ascii=False,
+            )
+        )
+        while True:
+            await ws.receive_text()
+    except WebSocketDisconnect:
+        _active_ws_clients.discard(ws)
+    except Exception:
+        _active_ws_clients.discard(ws)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    print("=" * 72)
+    print(f"🎙️  GIỌNG ĐĂNG LOCAL GPU SIDECAR ({SERVER_VERSION})")
+    print(f"🖥️  GPU: {hw_profile.gpu_name} | VRAM: {hw_profile.vram_total_mb} MB | Device: {hw_profile.device.upper()}")
+    if hw_profile.driver_upgrade_hint:
+        print(f"💡 Lưu ý Driver: {hw_profile.driver_upgrade_hint}")
+    print(f"🌐 Địa chỉ trên máy tính:  http://127.0.0.1:{DEFAULT_PORT}")
+    for ip in hw_profile.lan_ips:
+        print(f"📱 Địa chỉ Wi-Fi điện thoại: http://{ip}:{DEFAULT_PORT}")
+    print("=" * 72)
+    uvicorn.run(app, host=DEFAULT_HOST, port=DEFAULT_PORT, log_level="info")

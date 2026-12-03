@@ -1300,6 +1300,266 @@
         },
       ],
     },
+
+    // ==================== GÓI NÂNG CẤP CHUYÊN SÂU v181 (FONT VIẾT TAY THẬT, ICR ONNX, PDF VECTOR, ECHARTS, TIỂU THUYẾT GIA) ====================
+    {
+      id: 'imagetracer_js',
+      clusterId: 'cluster_scan_handwrite',
+      name: 'ImageTracerJS (Vector Hóa Nét Chữ Viết Tay)',
+      version: '1.2.6',
+      license: 'MIT',
+      core: false,
+      estKB: 15,
+      mods: 'Mod 54',
+      desc: 'Chuyển nét mực viết tay đã xóa nền ô ly thành đường cong vector SVG mượt để opentype.js biên dịch thành tệp Font .TTF thật.',
+      upgradeSummary: 'Biến trực tiếp ảnh chữ viết tay của bạn thành đường nét vector để đóng gói thành Font .TTF dùng vĩnh viễn.',
+      targetRoute: { action: 'dangluoicheptay', screen: 'SCREEN_6_SYSTEM', modName: 'ĐăngLườiChépTay Font Forge (Mod 54)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.min.js',
+          mirrors: ['https://unpkg.com/imagetracerjs@1.2.6/imagetracer_v1.2.6.js'],
+        },
+      ],
+    },
+    {
+      id: 'transformers_js',
+      clusterId: 'cluster_scan_handwrite',
+      name: 'Transformers.js (TrOCR Đọc Chữ Viết Tay Cục Bộ)',
+      version: '3.5.1',
+      license: 'Apache-2.0',
+      core: false,
+      estKB: 520,
+      mods: 'Mod 46, 52',
+      desc: 'Chạy mô hình Deep Learning TrOCR (Handwritten ONNX) ngay trên trình duyệt bằng WebGPU/WASM — đọc chữ viết tay offline 0 cần API Key AI.',
+      upgradeSummary: 'Mở khóa động cơ ICR Deep Learning chạy trực tiếp trên trình duyệt cho chữ viết tay trong ĐăngScammer & ĐăngLovePDF.',
+      targetRoute: { action: 'danglovepdf', screen: 'SCREEN_6_SYSTEM', modName: 'ICR Chữ Viết Tay Cục Bộ (Mod 46/52)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js',
+          mirrors: ['https://unpkg.com/@huggingface/transformers@3.5.1/dist/transformers.min.js'],
+        },
+      ],
+    },
+    {
+      id: 'echarts_js',
+      clusterId: 'cluster_finance_weather_news',
+      name: 'Apache ECharts (Biểu Đồ 3× HiDPI Cho PDF & Báo Cáo)',
+      version: '5.5.1',
+      license: 'Apache-2.0',
+      core: false,
+      estKB: 980,
+      mods: 'Mod 49, 50, Tab 4',
+      desc: 'Dựng biểu đồ tài chính, vĩ mô, giá vàng, rủi ro Radar và nhịp độ chương truyện ở độ nét 3× HiDPI để xuất vào PDF đẹp chuẩn tạp chí.',
+      upgradeSummary: 'Nâng cấp biểu đồ siêu nét cho Đầu Tư Hôm Nay (Mod 49), Tin Tức Mới Nhất (Mod 50) và Bản Đồ Nhịp Truyện (Tab 4).',
+      targetRoute: { action: 'invest_today', screen: 'SCREEN_5_AMBIENCE', modName: 'Biểu đồ Báo Cáo ECharts (Mod 49/50)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js',
+          mirrors: ['https://unpkg.com/echarts@5.5.1/dist/echarts.min.js'],
+        },
+      ],
+    },
+    {
+      id: 'pdfmake_js',
+      clusterId: 'cluster_pdf',
+      name: 'pdfmake + Be Vietnam Pro TTF (PDF Vector Tiếng Việt)',
+      version: '0.2.15',
+      license: 'MIT',
+      core: false,
+      estKB: 1250,
+      mods: 'Mod 49, 50, 46',
+      desc: 'Xuất PDF Vector tiếng Việt chuẩn báo chí: bôi đen copy được, tìm kiếm Ctrl+F được, zoom vô hạn không vỡ chữ, tự ngắt bảng biểu & link nguồn bấm được.',
+      upgradeSummary: 'Mở khóa xuất PDF Vector sắc nét tuyệt đối cho Đầu Tư Hôm Nay (Mod 49) & 30 Phút Thông Thái (Mod 50).',
+      targetRoute: { action: 'invest_today', screen: 'SCREEN_5_AMBIENCE', modName: 'Xuất Báo Cáo PDF Vector (Mod 49/50)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/pdfmake@0.2.15/build/pdfmake.min.js',
+          mirrors: ['https://unpkg.com/pdfmake@0.2.15/build/pdfmake.min.js'],
+        },
+        {
+          kind: 'asset',
+          primary: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/bevietnampro/BeVietnamPro-Regular.ttf',
+          mirrors: ['https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/bevietnampro/BeVietnamPro-Regular.ttf'],
+        },
+        {
+          kind: 'asset',
+          primary: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/bevietnampro/BeVietnamPro-Bold.ttf',
+          mirrors: ['https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/bevietnampro/BeVietnamPro-Bold.ttf'],
+        },
+      ],
+    },
+    {
+      id: 'jspdf_autotable',
+      clusterId: 'cluster_pdf',
+      name: 'jsPDF-AutoTable (Bảng Biểu PDF Chuẩn)',
+      version: '3.8.4',
+      license: 'MIT',
+      core: false,
+      estKB: 36,
+      mods: 'Mod 46, 49, 50',
+      desc: 'Tự động dàn trang bảng biểu tài chính, danh mục nguồn tin và dữ liệu so sánh có màu xen kẽ đẹp mắt trong PDF.',
+      upgradeSummary: 'Hỗ trợ xuất bảng biểu tài chính và thống kê gọn đẹp nhiều trang không bị cắt ngang dòng.',
+      targetRoute: { action: 'danglovepdf', screen: 'SCREEN_6_SYSTEM', modName: 'Bảng Biểu PDF (Mod 46/49/50)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js',
+          mirrors: ['https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js'],
+        },
+      ],
+    },
+    {
+      id: 'diff_js',
+      clusterId: 'cluster_writing',
+      name: 'jsdiff (So Sánh Bản Nháp Từng Từ)',
+      version: '7.0.0',
+      license: 'BSD-3-Clause',
+      core: false,
+      estKB: 26,
+      mods: 'Mod 10, Tab 1',
+      desc: 'So sánh từng từ giữa 2 phiên bản bản thảo chương tiểu thuyết (tô xanh chữ thêm, gạch đỏ chữ xóa) ngay trên máy.',
+      upgradeSummary: 'Giúp tác giả đối chiếu chi tiết thay đổi giữa các lần chỉnh sửa chương trước khi khôi phục.',
+      targetRoute: { screen: 'SCREEN_1_WRITE', modName: 'So Sánh Phiên Bản Truyện (Tab 1/Mod 10)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/diff@7.0.0/dist/diff.min.js',
+          mirrors: ['https://cdnjs.cloudflare.com/ajax/libs/jsdiff/7.0.0/diff.min.js'],
+        },
+      ],
+    },
+    {
+      id: 'minisearch_js',
+      clusterId: 'cluster_writing',
+      name: 'MiniSearch (Tìm Toàn Truyện & Gọi @Nhân Vật)',
+      version: '7.1.1',
+      license: 'MIT',
+      core: false,
+      estKB: 20,
+      mods: 'Tab 1, Tab 2, Tab 4',
+      desc: 'Tìm kiếm toàn văn siêu tốc <5ms xuyên hàng trăm chương và Story Bible — hỗ trợ Tìm & Thay thế toàn truyện và gõ @ gọi nhanh nhân vật.',
+      upgradeSummary: 'Đổi tên nhân vật/địa danh xuyên toàn bộ truyện trong 1 chạm và gợi ý @Nhân vật tức thì khi gõ Tab 1.',
+      targetRoute: { screen: 'SCREEN_1_WRITE', modName: 'Tìm Toàn Truyện & Gọi @Lore (Tab 1–4)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/minisearch@7.1.1/dist/umd/index.min.js',
+          mirrors: ['https://cdn.jsdelivr.net/npm/minisearch@7.1.1/dist/umd/index.js'],
+        },
+      ],
+    },
+
+    // ==================== CỤM GIỌNG ĐĂNG v182 (PHÂN TÍCH GIỌNG, VAD, F0, DSP & XUẤT MP3) ====================
+    {
+      id: 'meyda',
+      clusterId: 'cluster_entertainment',
+      name: 'Meyda (Phân tích âm sắc & MFCC)',
+      version: '5.6.3',
+      license: 'MIT',
+      core: false,
+      estKB: 58,
+      mods: 'Mod 55 (Giọng Đăng)',
+      desc: 'Trích xuất đặc trưng âm sắc giọng nói (RMS, Spectral Centroid, ZCR, MFCC) trực tiếp trên trình duyệt để lập hồ sơ giọng mẫu và chấm độ sạch.',
+      upgradeSummary: 'Mở khóa phân tích âm sắc & chấm điểm chất lượng mẫu ghi âm chuyên sâu cho phòng thu Giọng Đăng (Mod 55).',
+      targetRoute: { action: 'giongdang', screen: 'SCREEN_6_SYSTEM', modName: 'Phòng Thu Giọng Đăng (Mod 55)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/meyda@5.6.3/dist/web/meyda.min.js',
+          mirrors: ['https://unpkg.com/meyda@5.6.3/dist/web/meyda.min.js'],
+        },
+      ],
+    },
+    {
+      id: 'pitchy',
+      clusterId: 'cluster_entertainment',
+      name: 'Pitchy (Đo đường cong cao độ F0)',
+      version: '4.0.2',
+      license: 'MIT',
+      core: false,
+      estKB: 14,
+      mods: 'Mod 55 (Giọng Đăng)',
+      desc: 'Đo cao độ giọng nói F0 (Hz) thời gian thực bằng thuật toán McLeod để vẽ biểu đồ lên/xuống giọng và cảnh báo đọc phẳng.',
+      upgradeSummary: 'Hiển thị biểu đồ cao độ F0 trực tiếp khi ghi âm mẫu trong Giọng Đăng để tránh đọc đều đều.',
+      targetRoute: { action: 'giongdang', screen: 'SCREEN_6_SYSTEM', modName: 'Phòng Thu Giọng Đăng (Mod 55)' },
+      assets: [
+        {
+          kind: 'esm',
+          globalExport: 'Pitchy',
+          primary: 'https://cdn.jsdelivr.net/npm/pitchy@4.0.2/+esm',
+          mirrors: ['https://cdn.jsdelivr.net/npm/pitchy@4.0.1/+esm'],
+        },
+      ],
+    },
+    {
+      id: 'vad_web_silero',
+      clusterId: 'cluster_entertainment',
+      name: 'Silero VAD Web (Tách khoảng lặng giọng nói)',
+      version: '0.0.19',
+      license: 'ISC',
+      core: false,
+      estKB: 420,
+      mods: 'Mod 55 (Giọng Đăng)',
+      desc: 'Nhận diện chính xác đoạn có giọng nói bằng ONNX Web để cắt sạch khoảng lặng đầu/cuối mẫu ghi âm trong Giọng Đăng.',
+      upgradeSummary: 'Tự động cắt sạch khoảng lặng và nhiễu nền đầu/cuối mỗi mẫu thu ngữ khí trong Giọng Đăng.',
+      targetRoute: { action: 'giongdang', screen: 'SCREEN_6_SYSTEM', modName: 'Phòng Thu Giọng Đăng (Mod 55)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.js',
+          mirrors: ['https://unpkg.com/onnxruntime-web@1.19.2/dist/ort.min.js'],
+        },
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/@ricky0123/vad-web@0.0.19/dist/bundle.min.js',
+          mirrors: ['https://unpkg.com/@ricky0123/vad-web@0.0.19/dist/bundle.min.js'],
+        },
+      ],
+    },
+    {
+      id: 'lamejs',
+      clusterId: 'cluster_entertainment',
+      name: 'lamejs (Xuất file âm thanh MP3)',
+      version: '1.2.1',
+      license: 'LGPL',
+      core: false,
+      estKB: 165,
+      mods: 'Mod 55 (Giọng Đăng)',
+      desc: 'Nén và xuất bản đọc tiểu thuyết / báo cáo thành tệp MP3 gọn nhẹ trực tiếp ngay trên trình duyệt không cần máy chủ.',
+      upgradeSummary: 'Cho phép tải xuống bản đọc sách nói / podcast Giọng Đăng dưới dạng tệp MP3 siêu gọn ngay trên máy.',
+      targetRoute: { action: 'giongdang', screen: 'SCREEN_6_SYSTEM', modName: 'Phòng Thu Giọng Đăng (Mod 55)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js',
+          mirrors: ['https://unpkg.com/lamejs@1.2.1/lame.min.js'],
+        },
+      ],
+    },
+    {
+      id: 'tone_js',
+      clusterId: 'cluster_entertainment',
+      name: 'Tone.js (Hậu kỳ DSP & Nén chuẩn Podcast)',
+      version: '14.8.49',
+      license: 'MIT',
+      core: false,
+      estKB: 310,
+      mods: 'Mod 55 (Giọng Đăng)',
+      desc: 'Bộ xử lý âm thanh Web Audio DSP chuyên nghiệp (EQ, Compressor, Pitch Shift, Limiter) cho hậu kỳ giọng đọc mượt như Podcast.',
+      upgradeSummary: 'Áp bộ lọc hậu kỳ phòng thu mượt mà và chống vỡ tiếng cho đầu ra giọng đọc của Giọng Đăng.',
+      targetRoute: { action: 'giongdang', screen: 'SCREEN_6_SYSTEM', modName: 'Phòng Thu Giọng Đăng (Mod 55)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js',
+          mirrors: ['https://unpkg.com/tone@14.8.49/build/Tone.js'],
+        },
+      ],
+    },
   ]);
 
   const LIB_ID_ALIASES = Object.freeze({
@@ -2181,6 +2441,8 @@
           NS.dangScammer.openStudio(route.toolId || null);
         } else if (route.action === 'dangluoicheptay' && typeof NS.dangLuoiChepTay?.openStudio === 'function') {
           NS.dangLuoiChepTay.openStudio();
+        } else if (route.action === 'giongdang' && typeof NS.giongDang?.openStudio === 'function') {
+          NS.giongDang.openStudio();
         } else if (route.action === 'weather' && typeof NS.worldClockStudio?.openModal === 'function') {
           NS.worldClockStudio.openModal('weather');
         } else if (route.action === 'invest' && typeof (NS.marketAdvisor?.openModal || NS.marketAdvisor?.openFromAnywhere) === 'function') {

@@ -253,7 +253,7 @@
     ctx.fillText('Xuất bản tự động 100% trên thiết bị từ Sổ Tay Tiểu Thuyết Của Bi', 84, 1592);
     ctx.fillStyle = '#64748b';
     ctx.font = '600 20px "Be Vietnam Pro", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", system-ui, sans-serif';
-    ctx.fillText(`Thời điểm xuất: ${new Date().toLocaleString('vi-VN')}  ·  Dữ liệu xác thực nguồn gốc SHA-256`, 84, 1632);
+    ctx.fillText(`Thời điểm xuất: ${new Date().toLocaleString('vi-VN')}  ·  Báo chí chính thống & Cơ quan công bố chính thức`, 84, 1632);
 
     return canvas;
   }
@@ -1185,7 +1185,8 @@
               <datalist id="w20-pv-zoom-list"><option value="50"></option><option value="75"></option><option value="100"></option><option value="125"></option><option value="150"></option><option value="200"></option><option value="250"></option><option value="300"></option></datalist>
               <button type="button" id="w20-pv-zoom-in" aria-label="Phóng to" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold cursor-pointer">➕</button>
             </div>
-            <button type="button" id="w20-pv-download" data-at-id="w20-pdf-preview-download" data-at-expect="download:pdf" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold shadow-lg cursor-pointer whitespace-nowrap">⬇️ Tải PDF</button>
+            <button type="button" id="w20-pv-download-vector" data-at-id="w20-pdf-preview-vector" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-gradient-to-r from-amber-400 to-emerald-400 hover:from-amber-300 hover:to-emerald-300 text-zinc-950 text-xs font-bold shadow-lg cursor-pointer whitespace-nowrap">✨ Tải PDF Vector</button>
+            <button type="button" id="w20-pv-download" data-at-id="w20-pdf-preview-download" data-at-expect="download:pdf" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg cursor-pointer whitespace-nowrap">⬇️ Tải PDF Ảnh</button>
             <button type="button" id="w20-pv-close" data-at-id="w20-pdf-preview-close" data-at-expect="closes:#w20-pdf-live-preview-modal" aria-label="Đóng xem trước PDF" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer whitespace-nowrap">✕ Đóng</button>
           </div>
         </div>
@@ -1246,6 +1247,40 @@
         box.appendChild(wrap);
       });
       modal.querySelector('#w20-pv-close')?.addEventListener('click', () => modal.remove());
+      modal.querySelector('#w20-pv-download-vector')?.addEventListener('click', async (ev) => {
+        const btn = ev.currentTarget;
+        const vec = globalScope.NoirVectorReportPdf || globalScope.NoirStudio?.vectorReportPdf;
+        if (!vec?.exportWisdomVectorPdf) {
+          return globalScope.NoirStudio?.utils?.showToast?.('⚠️ Đang nạp bộ xuất PDF Vector...', 'warning');
+        }
+        btn.disabled = true;
+        btn.textContent = '⏳ Đang dựng PDF Vector + Biểu đồ ECharts 3×...';
+        try {
+          const m = scanResult?.liveMetrics || {};
+          const prof = scanResult?.profile || { name: 'Việt Nam' };
+          await vec.exportWisdomVectorPdf({
+            title: '30 PHÚT THÔNG THÁI MỖI NGÀY',
+            dateStr: todayFullStr,
+            locationLabel: scanResult?.location?.fullAddress || prof.name,
+            headline: syncData?.headline || `Bản tin 8 Trụ cột Tri thức — ${todayFullStr}`,
+            kpis: [
+              { label: `USD/${m.localCurrency || 'VND'}`, val: m.usdToLocal ? Number(m.usdToLocal).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) : '—' },
+              { label: 'Vàng thế giới', val: m.goldUsdOz ? `$${Math.round(m.goldUsdOz).toLocaleString('en-US')}/oz` : '—' },
+              { label: 'Bitcoin 24/7', val: m.btcUsd ? `$${Math.round(m.btcUsd).toLocaleString('en-US')}` : '—' },
+              { label: `GDP ${prof.name}`, val: m.countryGdpPct != null ? `${m.countryGdpPct}%` : '—' },
+            ],
+            categories: Array.isArray(scanResult?.categories) ? scanResult.categories : [],
+            aiNarrative: syncData?.briefingText || syncData?.summary || '',
+            fileName: `30_Phut_Thong_Thai_${fileDate}_Vector.pdf`,
+          });
+          globalScope.NoirStudio?.utils?.showToast?.('✅ Đã xuất Báo cáo Tin Tức PDF Vector sắc nét (bấm được link bài báo)!', 'success', 4200);
+          modal.remove();
+        } catch (err) {
+          globalScope.NoirStudio?.utils?.showToast?.('⚠️ ' + (err?.message || err), 'error', 4200);
+          btn.disabled = false;
+          btn.textContent = '✨ Tải PDF Vector';
+        }
+      });
       modal.querySelector('#w20-pv-download')?.addEventListener('click', async (ev) => {
         const btn = ev.currentTarget;
         btn.disabled = true;

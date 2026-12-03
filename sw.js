@@ -6,7 +6,7 @@
  * (Windows / macOS / Linux) ngay cả khi mất kết nối mạng.
  * ============================================================================
  */
-const CACHE_NAME = 'bi-novel-studio-pwa-v180';
+const CACHE_NAME = 'bi-novel-studio-pwa-v183';
 const OSS_LIB_CACHE_NAME = 'noir-oss-libs-v1';
 const OFFLINE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -133,12 +133,23 @@ const CORE_ASSETS = [
   './mod49_market_gold_realestate_stock_advisor.js',
   './mod50_twenty_min_wisdom_loader.js',
   './mod51_language_learning_loader.js',
+  './modules/shared/documentProjectVault.js',
+  './modules/shared/vectorReportPdfEngine.js',
   './modules/dangscammer/scannerCoreEngine.js',
   './modules/dangscammer/openSourceOcrScanBridge.js',
+  './modules/dangscammer/localVisionIcrEngine.js',
   './mod52_dangscammer_camscanner_studio.js',
   './mod53_smart_translator_studio.js',
+  './modules/dangluoicheptay/handwritingFontForge.js',
   './modules/dangluoicheptay/handwritingEngine.js',
   './mod54_dangluoicheptay_studio.js',
+  './modules/session/unifiedSessionPersistence.js',
+  './modules/giongdang/giongDangScripts6Lang.js',
+  './modules/giongdang/giongDangAudioAnalyzer.js',
+  './modules/giongdang/giongDangProsodyDirector.js',
+  './modules/giongdang/giongDangPodcastStudio.js',
+  './mod55_giongdang_voice_studio.js',
+  './modules/novelist/veteranNovelistToolkit.js',
   './systemFontScale.js',
   './miscFunHub.js',
   './i18n_lang_en.js',

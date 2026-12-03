@@ -1044,6 +1044,108 @@
       });
 
       this.registerUnitTest({
+        id: 'unit_v182_giongdang_mod55_and_session_restore',
+        moduleRef: 'mod55_giongdang_voice_studio.js',
+        label: 'v182: Giọng Đăng (Mod 55 — 9 ngữ khí × 6 ngôn ngữ, Đạo Diễn Ngữ Điệu chống lặp điệu, vị trí dưới ĐăngLườiChépTay) + AutoSave/Session Restore',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          if (!NS.giongDang || !NS.giongDangScripts || !NS.giongDangAudio || !NS.giongDangDirector) {
+            throw new Error('Thiếu các mô-đun lõi Giọng Đăng (Mod 55)');
+          }
+          if (!NS.sessionVault) {
+            throw new Error('Thiếu NS.sessionVault (Unified Session Persistence v182)');
+          }
+
+          // 1. Kiểm tra đủ 6 ngôn ngữ × 9 ngữ khí mẫu
+          const langs = ['vi', 'en', 'zh-CN', 'zh-TW', 'ko', 'ja'];
+          for (const lc of langs) {
+            const list = NS.giongDangScripts.getScriptsForLang(lc);
+            if (!Array.isArray(list) || list.length !== 9) {
+              throw new Error(`Kịch bản Giọng Đăng ngôn ngữ ${lc} phải có đủ 9 ngữ khí (hiện có ${list?.length || 0})`);
+            }
+          }
+
+          // 2. Kiểm tra Đạo diễn Ngữ Điệu chống lặp đường cong kết câu & chuẩn hóa 6 ngôn ngữ
+          const plan = await NS.giongDangDirector.buildProsodyPlan(
+            'Hôm nay giá vàng tăng 1,8%. Bạn có tin điều này sẽ tiếp diễn không? Không hề nha — thị trường đang dịch chuyển mạnh! Tuy nhiên chúng ta vẫn nên bình tĩnh quan sát.',
+            { lang: 'vi', useAiDirector: false }
+          );
+          if (!Array.isArray(plan) || plan.length < 3) {
+            throw new Error('Đạo diễn Ngữ Điệu không tách đúng cụm hơi thở');
+          }
+          if (!plan[0].text.includes('phần trăm')) {
+            throw new Error('Chuẩn hóa tiếng Việt chưa chuyển % thành "phần trăm"');
+          }
+          for (let i = 1; i < plan.length; i += 1) {
+            if (plan[i].cadenceEnd === plan[i - 1].cadenceEnd && plan[i].cadenceEnd !== 'rising_natural') {
+              throw new Error('Lỗi lặp cùng 1 đường cong kết câu ở 2 câu liên tiếp!');
+            }
+          }
+
+          // 3. Kiểm tra vị trí Giọng Đăng nằm ngay dưới ĐăngLườiChépTay ở cả Gate Chooser & Tab 6 Chooser
+          if (typeof document !== 'undefined') {
+            NS.dangLovePdf?.openGateThreeToolsChooserModal?.();
+            const gModal = document.getElementById('modal-gate-3tools-chooser');
+            const hasGateGd = Boolean(gModal?.querySelector('#btn-gate-3choice-giongdang'));
+            gModal?.remove();
+            if (!hasGateGd) throw new Error('Thiếu thẻ Giọng Đăng trên hộp thoại chọn công cụ Gate');
+
+            NS.dangLovePdf?.openTwoChoiceChooserModal?.();
+            const t6Modal = document.getElementById('modal-mod46-pdf-chooser');
+            const hasT6Gd = Boolean(t6Modal?.querySelector('#btn-mod46-choice-giongdang'));
+            t6Modal?.remove();
+            if (!hasT6Gd) throw new Error('Thiếu thẻ Giọng Đăng trên hộp thoại chọn công cụ Tab 6');
+
+            // 4. Mở & đóng Mod 55 + kiểm tra nút ✕ Đóng
+            await NS.giongDang.openStudio('record');
+            const gdModal = document.getElementById('modal-mod55-giongdang');
+            const closeBtn = document.getElementById('btn-mod55-close-studio');
+            const okMod55 = Boolean(gdModal && closeBtn && !gdModal.classList.contains('hidden'));
+            NS.giongDang.closeStudio();
+            if (!okMod55) throw new Error('Mod 55 Giọng Đăng mở lên thiếu hộp thoại hoặc nút ✕ Đóng');
+          }
+
+          // 5. Kiểm tra Unified Session Persistence (ghi & khôi phục activeModalStudio = danglovepdf)
+          const prevSnap = NS.sessionVault.getSnapshot();
+          NS.sessionVault.setActiveModal('danglovepdf', 'merge_pdf');
+          const loaded = NS.sessionVault.loadFromLocalStorage();
+          if (loaded?.activeModalStudio?.id !== 'danglovepdf' || loaded?.activeModalStudio?.toolId !== 'merge_pdf') {
+            throw new Error('Unified Session Persistence chưa lưu đúng trạng thái ĐăngLovePDF');
+          }
+          // Khôi phục lại trạng thái trước test để không ảnh hưởng phiên chạy
+          NS.sessionVault.captureLiveStateSync({ activeModalStudio: prevSnap.activeModalStudio || null });
+
+          return { ok: true, detail: 'v182 Giọng Đăng (Mod 55 · 9×6 scripts · Anti-Monotone Prosody · Gate/Tab6 below Mod 54) + SessionVault Restore PASS' };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_v183_giongdang_2host_podcast_6lang',
+        moduleRef: 'modules/giongdang/giongDangPodcastStudio.js',
+        label: 'v183: Podcast 2 Giọng Đối Thoại kiểu NotebookLM (6 ngôn ngữ, khóa cặp Host A/B tương phản, nút 1 chạm Mod 49/50)',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          if (!NS.giongDangPodcast) throw new Error('Thiếu NS.giongDangPodcast');
+          for (const lc of ['vi', 'en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+            const turns = await NS.giongDangPodcast.generateTwoHostPodcastScript(
+              'Giá vàng hôm nay tăng 1,8%. Thị trường chứng khoán biến động mạnh ở nhóm công nghệ. Nhà đầu tư nên phân bổ tài sản hợp lý.',
+              { lang: lc, useAi: false }
+            );
+            const hasA = turns.some((t) => t.speaker === 'host_a');
+            const hasB = turns.some((t) => t.speaker === 'host_b');
+            if (turns.length < 4 || !hasA || !hasB) {
+              throw new Error(`Podcast 2 giọng ngôn ngữ ${lc} thiếu lượt tung hứng Host A / Host B`);
+            }
+          }
+          const voices = NS.giongDangPodcast.synth.resolveLockedHostVoices({ lockedGeminiVoice: 'Charon' });
+          if (!voices.hostAVoice || !voices.hostBVoice || voices.hostAVoice === voices.hostBVoice) {
+            throw new Error('Cặp giọng Host A / Host B không được trùng nhau!');
+          }
+          return { ok: true, detail: 'v183 2-Host NotebookLM Podcast (6 languages + Locked Contrast Voices) PASS' };
+        },
+      });
+
+      this.registerUnitTest({
         id: 'unit_dot22_dangscammer_hd_live_camera_and_review',
         moduleRef: 'mod52_dangscammer_camscanner_studio.js',
         label: 'Đợt 22: ĐăngScammer Camera HD trực tiếp (bo 4 góc xanh real-time, Flash, HD, Lưới, Hướng, Đơn/Hàng loạt, Badge đỏ + Sửa đổi, Magic Pro, So sánh)',
@@ -2718,6 +2820,69 @@
           return {
             ok: true,
             detail: `54 OSS packages verified · Magic Color v2 Ink=${meanInk.toFixed(1)} (đậm nét) / Paper=${meanPaper.toFixed(1)} (trắng sạch)`,
+          };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_v181_fontforge_quad_vault_icr_novelist',
+        moduleRef: 'modules/dangluoicheptay/handwritingFontForge.js + scannerCoreEngine.js + documentProjectVault.js + localVisionIcrEngine.js + veteranNovelistToolkit.js',
+        label: 'v181: Kiểm chứng 61 gói OSS, Xóa lưới ô ly Font Forge, QuadStabilityTracker chống nhảy góc, Kho 3 Studio, ICR 0-AI & Bộ công cụ Tiểu thuyết gia',
+        fn: async () => {
+          const hub = globalScope.NoirOssHub || globalScope.NoirStudio?.ossHub;
+          const forge = globalScope.NoirHandwritingFontForge || globalScope.NoirStudio?.handwritingFontForge;
+          const core = globalScope.NoirDangScammerCore || globalScope.NoirStudio?.dangScammerCore;
+          const vault = globalScope.NoirUnifiedDocVault || globalScope.NoirStudio?.docVault;
+          const icr = globalScope.NoirLocalVisionIcr || globalScope.NoirStudio?.localVisionIcr;
+          const vec = globalScope.NoirVectorReportPdf || globalScope.NoirStudio?.vectorReportPdf;
+          const nov = globalScope.NoirVeteranNovelistToolkit || globalScope.NoirStudio?.novelistToolkit;
+
+          if (!hub || hub.CATALOG.length < 61) {
+            throw new Error(`NoirOssHub.CATALOG cần >= 61 gói OSS (hiện có ${hub?.CATALOG?.length || 0})`);
+          }
+          for (const id of ['imagetracer_js', 'transformers_js', 'echarts_js', 'pdfmake_js', 'jspdf_autotable', 'diff_js', 'minisearch_js']) {
+            if (!hub.getLibrary(id)) throw new Error(`Thiếu gói OSS v181: ${id}`);
+          }
+          if (!forge?.removeNotebookGridAndLines || !core?.createQuadStabilityTracker || !vault?.confirmSaveBeforeExit || !icr?.recognizeHandwritingLocally || !vec?.exportInvestVectorPdf || !nov?.openGlobalFindReplaceModal) {
+            throw new Error('Thiếu một trong các lõi v181 (FontForge / QuadTracker / DocVault / LocalVisionIcr / VectorPdf / NovelistToolkit)');
+          }
+
+          // 1. Kiểm chứng QuadStabilityTracker chặn nhảy cóc đơn khung (outlier rejection)
+          const tracker = core.createQuadStabilityTracker({ jumpThresh: 0.14, consensusNeeded: 3, lockFramesNeeded: 4 });
+          const stableQ = [{ x: 0.1, y: 0.1 }, { x: 0.9, y: 0.1 }, { x: 0.9, y: 0.9 }, { x: 0.1, y: 0.9 }];
+          const glitchQ = [{ x: 0.02, y: 0.02 }, { x: 0.98, y: 0.35 }, { x: 0.85, y: 0.95 }, { x: 0.15, y: 0.92 }];
+          tracker.update({ quad: stableQ, confidence: 0.9 });
+          tracker.update({ quad: stableQ, confidence: 0.9 });
+          const glitchRes = tracker.update({ quad: glitchQ, confidence: 0.85 });
+          if (!glitchRes.rejectedOutlier) {
+            throw new Error('QuadStabilityTracker không chặn cú nhảy góc đơn khung (outlier rejection failed)');
+          }
+
+          // 2. Kiểm chứng FontForge xóa lưới ô ly ngang/dọc & giữ nguyên nét chữ đậm
+          const cv = document.createElement('canvas');
+          cv.width = 240;
+          cv.height = 180;
+          const ctx = cv.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, 240, 180);
+          ctx.strokeStyle = 'rgb(165, 190, 215)';
+          ctx.lineWidth = 1;
+          for (let y = 20; y < 170; y += 20) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(240, y); ctx.stroke(); }
+          for (let x = 20; x < 230; x += 20) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 180); ctx.stroke(); }
+          ctx.strokeStyle = 'rgb(15, 35, 95)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(120, 90, 24, 0, Math.PI * 2);
+          ctx.stroke();
+
+          const gridOut = forge.removeNotebookGridAndLines(cv);
+          if (gridOut.gridRemovedCount <= 0) {
+            throw new Error('removeNotebookGridAndLines không lọc bỏ đường kẻ ô ly nào');
+          }
+
+          return {
+            ok: true,
+            detail: `61 OSS OK · QuadTracker rejected outlier · GridEraser removed ${gridOut.gridRemovedCount} grid px · Vault + LocalICR + VectorPDF + Novelist OK`,
           };
         },
       });

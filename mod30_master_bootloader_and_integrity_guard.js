@@ -932,6 +932,13 @@
         });
       }
 
+      // v182: Tự động khôi phục đúng trạng thái cuối cùng trước khi đóng web (ĐăngLovePDF, YouTube, Tab...)
+      setTimeout(() => {
+        try {
+          NS.sessionVault?.restoreExactLastSessionOnBoot?.();
+        } catch (_eRestoreLast) {}
+      }, 220);
+
       return this.telemetry.getSummaryReport();
     }
 

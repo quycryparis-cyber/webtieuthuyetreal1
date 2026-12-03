@@ -1226,7 +1226,194 @@
       card.querySelector('#btn-c4-video-pip')?.addEventListener('click', () => this.triggerUniversalPiP());
       card.querySelector('#btn-c4-nosleep-toggle')?.addEventListener('click', () => this.toggleWakeLockNoSleep());
 
+      // Thanh mở rộng YouTube Phát Nền (Mobile + Desktop) & Cửa Sổ Nổi Document PiP
+      if (!card.querySelector('#c4-yt-bg-pip-bar')) {
+        const ytBar = document.createElement('div');
+        ytBar.id = 'c4-yt-bg-pip-bar';
+        ytBar.className = 'mt-2 pt-2.5 border-t border-zinc-800/80 space-y-2';
+        ytBar.innerHTML = `
+          <div class="text-[11px] font-bold text-amber-200">🎬 YouTube Phát Nền &amp; Cửa Sổ Nổi (Mobile + Desktop):</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="btn-c4-yt-doc-pip" data-at-id="c4-yt-doc-pip" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold cursor-pointer shadow">🪟 Cửa Sổ Nổi YouTube (PiP)</button>
+            <button type="button" id="btn-c4-yt-bg-audio" data-at-id="c4-yt-bg-audio" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer shadow">🎧 Phát Nhạc Nền (Tắt Màn Hình)</button>
+          </div>
+          <div id="c4-yt-bg-status" class="hidden text-[11px] text-emerald-200 px-2.5 py-1.5 rounded-xl bg-emerald-950/50 border border-emerald-500/35"></div>
+          <audio id="c4-yt-bg-native-audio" controls playsinline class="hidden w-full h-9 rounded-lg"></audio>
+        `;
+        card.appendChild(ytBar);
+
+        ytBar.querySelector('#btn-c4-yt-doc-pip')?.addEventListener('click', () => this.openYoutubeFloatingPiP());
+        ytBar.querySelector('#btn-c4-yt-bg-audio')?.addEventListener('click', () => {
+          const st = ytBar.querySelector('#c4-yt-bg-status');
+          const au = ytBar.querySelector('#c4-yt-bg-native-audio');
+          this.startYoutubeBackgroundStream(au, st);
+        });
+      }
+
       NS.i18n?.translateElement?.(card);
+    }
+
+    /**
+     * Trích ID video YouTube hiện đang phát trong Mod 39 / ô dán link Tab 5
+     */
+    getActiveYoutubeVideoId() {
+      const inputs = [
+        document.getElementById('input-mod39-step2-url')?.value,
+        document.getElementById('input-mod39-guide-url')?.value,
+        document.getElementById('inp-c4-hls-url')?.value,
+      ];
+      try {
+        const curRaw = globalScope.localStorage?.getItem('noir_v39_mod39_current_video_v1');
+        if (curRaw) {
+          const parsed = JSON.parse(curRaw);
+          if (parsed?.videoId) inputs.unshift(parsed.videoId);
+        }
+      } catch (_e) {}
+      for (const raw of inputs) {
+        const s = String(raw || '').trim();
+        if (!s) continue;
+        if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+        const m = s.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+        if (m) return m[1];
+      }
+      return '';
+    }
+
+    /**
+     * Tầng 1 + Tầng 2: Cửa sổ nổi PiP YouTube cho cả Desktop (Document PiP) & Mobile (Direct Stream Video PiP)
+     */
+    async openYoutubeFloatingPiP() {
+      const vidId = this.getActiveYoutubeVideoId();
+      // Ưu tiên Document Picture-in-Picture trên Desktop (Chrome / Edge / Brave — nổi luôn trên mọi app kể cả dùng iframe chính chủ!)
+      if (globalScope.documentPictureInPicture && typeof globalScope.documentPictureInPicture.requestWindow === 'function') {
+        const playerHost =
+          document.querySelector('#s14-panel-youtube-box iframe[src*="youtube"]')?.parentElement ||
+          document.getElementById('s14-panel-youtube-box');
+        if (playerHost) {
+          try {
+            const pipWin = await globalScope.documentPictureInPicture.requestWindow({ width: 440, height: 300 });
+            const origParent = playerHost.parentElement;
+            const origNext = playerHost.nextSibling;
+            pipWin.document.body.style.cssText = 'margin:0;background:#09090b;color:#f4f4f5;display:flex;flex-direction:column;height:100vh;font-family:"Be Vietnam Pro",sans-serif;';
+            const hdr = pipWin.document.createElement('div');
+            hdr.style.cssText = 'padding:6px 10px;background:#18181b;font-size:11px;font-weight:700;color:#34d399;display:flex;justify-content:space-between;align-items:center;';
+            hdr.textContent = '🪟 Cửa Sổ Nổi YouTube — Đóng cửa sổ để trả về Tab 5';
+            pipWin.document.body.appendChild(hdr);
+            const wrap = pipWin.document.createElement('div');
+            wrap.style.cssText = 'flex:1;min-height:0;overflow:auto;';
+            wrap.appendChild(playerHost);
+            pipWin.document.body.appendChild(wrap);
+            pipWin.addEventListener('pagehide', () => {
+              if (origParent) {
+                if (origNext) origParent.insertBefore(playerHost, origNext);
+                else origParent.appendChild(playerHost);
+              }
+            });
+            NS.utils?.showToast?.('🪟 Đã mở Cửa Sổ Nổi YouTube luôn ở trên cùng!', 'success', 3000);
+            return true;
+          } catch (_eDocPip) {}
+        }
+      }
+      // Dự phòng Mobile & Safari: lấy luồng video trực tiếp nạp vào thẻ <video> rồi bật Video PiP gốc hệ điều hành!
+      if (vidId) {
+        const stream = await this.resolveYoutubeDirectStream(vidId, 'video');
+        const vidEl = document.getElementById('c4-local-video-el');
+        if (stream?.url && vidEl) {
+          vidEl.src = stream.url;
+          vidEl.classList.remove('hidden');
+          await vidEl.play().catch(() => {});
+          this.syncOsMediaSession({ title: stream.title || 'YouTube Video', artist: stream.author || 'YouTube', artworkUrl: stream.thumbnailUrl, mediaEl: vidEl });
+          return this.triggerUniversalPiP();
+        }
+      }
+      return this.triggerUniversalPiP();
+    }
+
+    /**
+     * Tách luồng audio/video trực tiếp qua các máy chủ Piped/Invidious mã nguồn mở sống để phát nền tắt màn hình trên Mobile!
+     */
+    async resolveYoutubeDirectStream(videoId, prefer = 'audio') {
+      if (!videoId) return null;
+      const endpoints = [
+        { type: 'piped', url: `https://api.piped.private.coffee/streams/${videoId}` },
+        { type: 'piped', url: `https://pipedapi.ducks.party/streams/${videoId}` },
+        { type: 'piped', url: `https://pipedapi.reallyaweso.me/streams/${videoId}` },
+        { type: 'invidious', url: `https://inv.nadeko.net/api/v1/videos/${videoId}` },
+        { type: 'invidious', url: `https://invidious.nerdvpn.de/api/v1/videos/${videoId}` },
+      ];
+      for (const ep of endpoints) {
+        try {
+          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timer = setTimeout(() => ctrl?.abort?.(), 4800);
+          const resp = await fetch(ep.url, { signal: ctrl?.signal });
+          clearTimeout(timer);
+          if (!resp.ok) continue;
+          const data = await resp.json();
+          if (ep.type === 'piped') {
+            if (prefer === 'audio' && Array.isArray(data.audioStreams) && data.audioStreams.length) {
+              const best = data.audioStreams.find((s) => /mp4|m4a/i.test(s.mimeType || '')) || data.audioStreams[0];
+              if (best?.url) return { url: best.url, title: data.title, author: data.uploader, thumbnailUrl: data.thumbnailUrl, hls: false };
+            }
+            if (data.hls) return { url: data.hls, title: data.title, author: data.uploader, thumbnailUrl: data.thumbnailUrl, hls: true };
+            if (Array.isArray(data.videoStreams) && data.videoStreams[0]?.url) {
+              return { url: data.videoStreams[0].url, title: data.title, author: data.uploader, thumbnailUrl: data.thumbnailUrl, hls: false };
+            }
+          } else {
+            const list = prefer === 'audio'
+              ? (data.adaptiveFormats || []).filter((f) => /audio/i.test(f.type || ''))
+              : (data.formatStreams || []);
+            if (list[0]?.url) {
+              return { url: list[0].url, title: data.title, author: data.author, thumbnailUrl: data.videoThumbnails?.[0]?.url, hls: false };
+            }
+          }
+        } catch (_eEp) {}
+      }
+      return null;
+    }
+
+    syncOsMediaSession({ title, artist, artworkUrl, mediaEl }) {
+      if (typeof navigator === 'undefined' || !navigator.mediaSession) return;
+      try {
+        if (typeof globalScope.MediaMetadata === 'function') {
+          navigator.mediaSession.metadata = new globalScope.MediaMetadata({
+            title: title || 'Đang phát từ Tab 5',
+            artist: artist || 'Web Viết Tiểu Thuyết Của Bi',
+            artwork: artworkUrl ? [{ src: artworkUrl, sizes: '512x512', type: 'image/jpeg' }] : [],
+          });
+        }
+        navigator.mediaSession.setActionHandler('play', () => mediaEl?.play?.().catch(() => {}));
+        navigator.mediaSession.setActionHandler('pause', () => mediaEl?.pause?.());
+        navigator.mediaSession.setActionHandler('seekbackward', () => { if (mediaEl) mediaEl.currentTime = Math.max(0, mediaEl.currentTime - 10); });
+        navigator.mediaSession.setActionHandler('seekforward', () => { if (mediaEl) mediaEl.currentTime = (mediaEl.currentTime || 0) + 10; });
+      } catch (_eMs) {}
+    }
+
+    async startYoutubeBackgroundStream(audioEl, statusEl) {
+      const vidId = this.getActiveYoutubeVideoId();
+      if (!vidId) {
+        NS.utils?.showToast?.('💡 Hãy mở hoặc dán link 1 video YouTube ở khung phía trên trước khi bật Phát Nhạc Nền!', 'info', 3400);
+        return false;
+      }
+      if (statusEl) {
+        statusEl.classList.remove('hidden');
+        statusEl.textContent = '⏳ Đang tách luồng âm thanh sạch cho chế độ Nghe Nền & Màn hình khóa...';
+      }
+      const stream = await this.resolveYoutubeDirectStream(vidId, 'audio');
+      if (stream?.url && audioEl) {
+        audioEl.src = stream.url;
+        audioEl.classList.remove('hidden');
+        await audioEl.play().catch(() => {});
+        this.syncOsMediaSession({ title: stream.title, artist: stream.author, artworkUrl: stream.thumbnailUrl, mediaEl: audioEl });
+        if (statusEl) {
+          statusEl.textContent = `🎧 Đang phát nền: "${stream.title || vidId}" (hỗ trợ tắt màn hình & nút điều khiển tai nghe / màn hình khóa!)`;
+        }
+        NS.utils?.showToast?.('🎧 Đã bật Phát Nhạc Nền YouTube + điều khiển màn hình khóa!', 'success', 3200);
+        return true;
+      }
+      if (statusEl) {
+        statusEl.textContent = 'ℹ️ Video này đang giới hạn tách luồng công cộng. Bạn có thể bật "🪟 Cửa Sổ Nổi YouTube (PiP)" hoặc bật "Giữ sáng màn hình" để nghe liên tục.';
+      }
+      return false;
     }
 
     _bindAudioAndYouTubeHooks() {

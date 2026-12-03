@@ -1,0 +1,1529 @@
+/**
+ * ============================================================================
+ * 🎙️ MODULE 55: GIỌNG ĐĂNG — PHÒNG THU NHÂN BẢN GIỌNG ĐỌC ĐA NGỮ KHÍ 6 NGÔN NGỮ
+ * (mod55_giongdang_voice_studio.js)
+ * ============================================================================
+ * - Nằm ngay bên dưới "Đăng Lười Chép Tay" ở mọi cửa sổ chọn công cụ & danh mục.
+ * - Ghi âm hướng dẫn đủ 9 trục ngữ khí × 6 ngôn ngữ (VI, EN, ZH-CN, ZH-TW, KO, JA)
+ *   + tự thêm câu tùy chỉnh + tải file âm thanh sẵn có + biểu đồ cao độ F0 trực tiếp.
+ * - Đọc văn bản, đọc tệp (.txt, .md, .docx, .pdf), đọc tiểu thuyết Tab 1,
+ *   báo cáo Đầu Tư (Mod 49), Tin Tức Hôm Nay (Mod 50), AI Chat, Tutorial &
+ *   chế độ "🔊 Đọc to chức năng lên" trên toàn ứng dụng!
+ * - Tương thích 100% Mobile (320–414px) & Desktop (768–1920px), nút ✕ Đóng
+ *   luôn ghim cố định, font Be Vietnam Pro + Noto Sans CJK, font-weight <= 700.
+ * ============================================================================
+ */
+(function initMod55GiongDangVoiceStudio(global) {
+  'use strict';
+
+  const NS = (global.NoirStudio = global.NoirStudio || {});
+  const PREFS_LS_KEY = 'noir_mod55_giongdang_prefs_v1';
+  const MODAL_ID = 'modal-mod55-giongdang';
+
+  function escHtml(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatPromptRichHtml(rawPrompt) {
+    return escHtml(rawPrompt)
+      .replace(/\*\*([^*]+)\*\*/g, '<strong class="text-amber-300 underline decoration-amber-400/60 underline-offset-2">$1</strong>')
+      .replace(/\[(nghỉ|thở khẽ|cười nhẹ|pause|soft breath|light chuckle|停顿|轻叹|轻笑|停頓|輕嘆|輕笑|쉼|작은 숨|가벼운 웃음|間|小さな息|軽く笑う)\]/gi, '<span class="inline-block px-1.5 py-0.5 mx-0.5 rounded bg-sky-500/20 border border-sky-400/40 text-sky-200 text-[10.5px] font-bold">[$1]</span>');
+  }
+
+  class GiongDangVoiceStudioController {
+    constructor() {
+      this._initialized = false;
+      this.activeTab = 'record'; // 'record' | 'reader' | 'integrate' | 'gpu'
+      this.prefs = this.loadPrefs();
+      this.profiles = [];
+      this.activeProfileId = '';
+      this.clips = [];
+      this.recordingAnchorId = null;
+      this.activeRecordLang = this.prefs.defaultLang || 'vi';
+      this.readerLang = this.prefs.defaultLang || 'vi';
+      this.readerText =
+        'Buổi chiều hôm ấy mưa rơi rất khẽ, nhưng không khí trong căn phòng nhỏ lại ấm áp lạ thường. Bạn có tin rằng chỉ một thay đổi nhỏ hôm nay có thể mở ra cả một hành trình mới không? Khoan đã, nghe đoạn tiếp theo mới thú vị nè — từ giờ bạn có thể dùng chính Giọng Đăng để đọc tiểu thuyết, đọc báo cáo đầu tư và tin tức mỗi sáng!';
+      this.readerModePreset = 'auto';
+      this.lastPlan = [];
+      this.activeSentenceIdx = -1;
+      this.podcastSourceText = '';
+      this.podcastStyleId = 'notebooklm_deep_dive';
+      this.podcastLang = this.prefs.defaultLang || 'vi';
+      this.podcastTurns = [];
+      this.activePodcastTurnIdx = -1;
+      this.podcastStatusMsg = '';
+      this.statusMsg = '';
+      this.sidecarStatus = null;
+      this._previewAudio = null;
+      this._previewUrl = '';
+      this._featureReadListenerBound = false;
+    }
+
+    loadPrefs() {
+      const def = {
+        defaultLang: 'vi',
+        useAsAppDefaultVoice: false,
+        readFeatureAloudEnabled: false,
+        useAiProsodyDirector: true,
+        cleanRoomMicMode: true,
+        speed: 1.0,
+        sidecarUrl: 'http://127.0.0.1:7865',
+        activeProfileId: '',
+      };
+      try {
+        const raw = global.localStorage?.getItem(PREFS_LS_KEY);
+        if (raw) return { ...def, ...JSON.parse(raw) };
+      } catch (_e) {}
+      return def;
+    }
+
+    savePrefs(partial = null) {
+      if (partial && typeof partial === 'object') {
+        this.prefs = { ...this.prefs, ...partial };
+      }
+      try {
+        global.localStorage?.setItem(PREFS_LS_KEY, JSON.stringify(this.prefs));
+      } catch (_e) {}
+      this.syncReadFeatureAloudBadge();
+    }
+
+    toast(msg, type = 'info', ms = 3200) {
+      const tr = (s) => (NS.i18n?.translateText ? NS.i18n.translateText(String(s || '')) : String(s || ''));
+      NS.uiUtils?.showToast?.(tr(msg), type, ms);
+    }
+
+    getActiveProfile() {
+      return this.profiles.find((p) => p.id === this.activeProfileId) || this.profiles[0] || null;
+    }
+
+    async ensureProfilesLoaded() {
+      const vault = NS.giongDangAudio?.vault;
+      if (!vault) return;
+      this.profiles = await vault.listProfiles();
+      if (!this.profiles.length) {
+        const created = await vault.saveProfile({
+          id: 'voice_giongdang_primary',
+          name: 'Giọng Đăng Chính',
+          lang: this.prefs.defaultLang || 'vi',
+          customPrompts: [],
+        });
+        this.profiles = [created];
+      }
+      const preferred = this.profiles.find((p) => p.id === this.prefs.activeProfileId);
+      this.activeProfileId = preferred ? preferred.id : this.profiles[0].id;
+      this.prefs.activeProfileId = this.activeProfileId;
+      this.clips = await vault.listClipsForProfile(this.activeProfileId);
+    }
+
+    // ------------------------------------------------------------------------
+    // MỞ / ĐÓNG CỬA SỔ PHÒNG THU GIỌNG ĐĂNG
+    // ------------------------------------------------------------------------
+    openQuickInGuestMode(initialTab = 'record') {
+      try {
+        if (NS.guestMode?.enterGuestMode) {
+          NS.guestMode.enterGuestMode({
+            targetScreen: 'SCREEN_6_SYSTEM',
+            skipDefaultTab5: true,
+            customToast: '🎙️ Đã mở nhanh phòng thu Giọng Đăng!',
+          });
+        } else {
+          document.getElementById('btn-gate-enter-guest-mode')?.click();
+        }
+      } catch (_e) {}
+      setTimeout(() => this.openStudio(initialTab), 120);
+    }
+
+    async openStudio(initialTab = null, prefillText = null, prefillLang = null) {
+      if (initialTab && ['record', 'reader', 'podcast', 'integrate', 'gpu'].includes(initialTab)) {
+        this.activeTab = initialTab;
+      }
+      if (typeof prefillText === 'string' && prefillText.trim()) {
+        if (this.activeTab === 'podcast') {
+          this.podcastSourceText = prefillText.trim();
+        } else {
+          this.readerText = prefillText.trim();
+          this.activeTab = 'reader';
+        }
+      }
+      if (prefillLang) {
+        this.readerLang = prefillLang;
+        this.podcastLang = prefillLang;
+      }
+
+      await this.ensureProfilesLoaded();
+
+      // Nạp lười nhẹ các OSS phân tích âm thanh khi mở phòng thu (không làm chậm lúc mở web)
+      try {
+        if (NS.ossHub?.ensureLoaded) {
+          NS.ossHub.ensureLoaded('pitchy').catch(() => {});
+          NS.ossHub.ensureLoaded('meyda').catch(() => {});
+        }
+      } catch (_eOss) {}
+
+      let modal = document.getElementById(MODAL_ID);
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = MODAL_ID;
+        modal.className = 'fixed inset-0 z-[2147483592] bg-zinc-950/92 backdrop-blur-lg flex items-center justify-center p-1 sm:p-4 overflow-hidden text-zinc-100';
+        modal.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('data-at-id', 'mod55-giongdang-studio');
+        modal.innerHTML = `
+          <div class="w-full max-w-[1280px] h-[97dvh] sm:h-[94dvh] rounded-2xl border border-violet-500/45 bg-zinc-950 shadow-2xl flex flex-col overflow-hidden">
+            <!-- Header cố định, luôn ghim nút Đóng ✕ trên mọi màn hình 320-1920px -->
+            <div class="relative z-20 px-3 sm:px-5 py-2.5 border-b border-zinc-800 bg-gradient-to-r from-violet-950/80 via-zinc-900 to-fuchsia-950/60 flex items-center justify-between gap-2 shrink-0">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-600 border border-violet-300/70 shadow-lg flex items-center justify-center text-xl shrink-0">🎙️</span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h2 class="text-sm sm:text-base font-bold text-violet-200 truncate">Giọng Đăng</h2>
+                    <span id="mod55-profile-readiness-pill" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold whitespace-nowrap">0/9 ngữ khí</span>
+                  </div>
+                  <p class="text-[10.5px] sm:text-[11px] text-zinc-300 truncate">Sao chép giọng tự nhiên đa ngữ khí · Chuẩn 6 ngôn ngữ · Đọc toàn ứng dụng</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="btn-mod55-stop-all-top" data-at-id="mod55-stop-all" class="px-2.5 py-1.5 min-h-[36px] rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/30 text-amber-200 text-xs font-bold cursor-pointer whitespace-nowrap">⏹️ Dừng</button>
+                <button type="button" id="btn-mod55-close-studio" data-at-id="mod55-studio-close" data-at-expect="closes:#modal-mod55-giongdang" aria-label="Đóng Giọng Đăng" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shadow shrink-0 whitespace-nowrap">✕ Đóng</button>
+              </div>
+            </div>
+
+            <!-- Thanh 5 Tab gọn cuộn ngang trên Mobile -->
+            <div class="px-3 sm:px-5 py-2 border-b border-zinc-800/90 bg-zinc-900/90 flex items-center gap-1.5 overflow-x-auto flex-nowrap shrink-0">
+              <button type="button" data-gd-tab="record" data-at-id="mod55-tab-record" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🎙️ 1. Thu Giọng Mẫu (9 Ngữ Khí)</button>
+              <button type="button" data-gd-tab="reader" data-at-id="mod55-tab-reader" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">📖 2. Đọc Văn Bản &amp; Tệp</button>
+              <button type="button" data-gd-tab="podcast" data-at-id="mod55-tab-podcast" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🎧 3. Podcast 2 Giọng</button>
+              <button type="button" data-gd-tab="integrate" data-at-id="mod55-tab-integrate" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🔗 4. Dùng Toàn Ứng Dụng</button>
+              <button type="button" data-gd-tab="gpu" data-at-id="mod55-tab-gpu" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">⚡ 5. Giọng Thật RTX GPU</button>
+            </div>
+
+            <!-- Thân nội dung cuộn mượt -->
+            <div id="mod55-workspace-body" class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-4" style="-webkit-overflow-scrolling:touch;"></div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+
+        modal.querySelector('#btn-mod55-close-studio')?.addEventListener('click', () => this.closeStudio());
+        modal.querySelector('#btn-mod55-stop-all-top')?.addEventListener('click', () => {
+          this.stopAllAudio();
+          this.toast('⏹️ Đã dừng phát & ghi âm.', 'info', 1800);
+        });
+        modal.querySelectorAll('[data-gd-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            this.activeTab = btn.getAttribute('data-gd-tab') || 'record';
+            try { NS.sessionVault?.setActiveModal?.('giongdang', this.activeTab); } catch (_e) {}
+            this.renderActiveTab();
+          });
+        });
+        document.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Escape' && !modal.classList.contains('hidden') && modal.style.display !== 'none') {
+            this.closeStudio();
+          }
+        });
+      }
+
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+      try { NS.sessionVault?.setActiveModal?.('giongdang', this.activeTab); } catch (_eSv) {}
+      this.renderActiveTab();
+    }
+
+    closeStudio() {
+      this.stopAllAudio();
+      const modal = document.getElementById(MODAL_ID);
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.style.display = 'none';
+      }
+      try { NS.sessionVault?.clearActiveModal?.('giongdang'); } catch (_eSv) {}
+    }
+
+    stopAllAudio() {
+      try { NS.giongDangAudio?.recorder?.cleanup?.(); } catch (_eR) {}
+      this.recordingAnchorId = null;
+      try { NS.giongDangDirector?.synth?.stop?.(); } catch (_eS) {}
+      try { NS.giongDangPodcast?.synth?.stop?.(); } catch (_ePod) {}
+      try {
+        if (this._previewAudio) {
+          this._previewAudio.pause();
+          this._previewAudio.src = '';
+        }
+      } catch (_eP) {}
+      if (this._previewUrl) {
+        try { URL.revokeObjectURL(this._previewUrl); } catch (_eU) {}
+        this._previewUrl = '';
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // RENDER 4 TAB CHÍNH CỦA PHÒNG THU GIỌNG ĐĂNG
+    // ------------------------------------------------------------------------
+    renderActiveTab() {
+      const modal = document.getElementById(MODAL_ID);
+      if (!modal) return;
+      const profile = this.getActiveProfile();
+      const langClips = this.clips.filter((c) => c.lang === this.activeRecordLang);
+      const pill = modal.querySelector('#mod55-profile-readiness-pill');
+      if (pill) {
+        const doneCnt = new Set(langClips.map((c) => c.anchorId)).size;
+        pill.textContent = `${doneCnt}/9 ngữ khí (${this.activeRecordLang.toUpperCase()})`;
+      }
+
+      modal.querySelectorAll('.gd-tab-btn').forEach((btn) => {
+        const isAct = btn.getAttribute('data-gd-tab') === this.activeTab;
+        btn.className = isAct
+          ? 'gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition bg-violet-600 text-white shadow'
+          : 'gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition bg-zinc-800/90 hover:bg-zinc-700 text-zinc-200 border border-zinc-700';
+      });
+
+      const body = modal.querySelector('#mod55-workspace-body');
+      if (!body) return;
+
+      if (this.activeTab === 'record') this.renderRecordTab(body, profile);
+      else if (this.activeTab === 'reader') this.renderReaderTab(body, profile);
+      else if (this.activeTab === 'podcast') this.renderPodcastTab(body, profile);
+      else if (this.activeTab === 'integrate') this.renderIntegrateTab(body, profile);
+      else this.renderGpuBridgeTab(body, profile);
+
+      try { NS.i18n?.translateElement?.(modal); } catch (_eTr) {}
+    }
+
+    renderRecordTab(body, profile) {
+      const langs = NS.giongDangScripts?.VOICE_LANGUAGES || [];
+      const scripts = NS.giongDangScripts?.getScriptsForLang?.(this.activeRecordLang) || [];
+      const customPrompts = Array.isArray(profile?.customPrompts)
+        ? profile.customPrompts.filter((cp) => (cp.lang || 'vi') === this.activeRecordLang)
+        : [];
+      const fp = profile?.fingerprint || null;
+
+      const clipMap = new Map();
+      this.clips
+        .filter((c) => c.lang === this.activeRecordLang)
+        .forEach((c) => clipMap.set(c.anchorId, c));
+
+      const doneCoreCount = scripts.filter((s) => clipMap.has(s.id)).length;
+      const pct = Math.round((doneCoreCount / Math.max(1, scripts.length)) * 100);
+
+      const allCards = [
+        ...scripts,
+        ...customPrompts.map((cp) => ({
+          id: cp.id,
+          icon: '✨',
+          name: cp.title || 'Ngữ khí tự thêm',
+          badge: 'Tự chọn',
+          accent: 'fuchsia',
+          useCases: 'Câu ngữ khí riêng bạn bổ sung thêm',
+          cadenceRule: 'Đọc đúng sắc thái bạn mong muốn.',
+          text: cp.text,
+          coach: cp.coach || 'Đọc tự nhiên theo cảm xúc riêng của câu này.',
+          isCustom: true,
+        })),
+      ];
+
+      body.innerHTML = `
+        <!-- Thanh Hồ sơ & Chọn Ngôn Ngữ Mẫu -->
+        <div class="rounded-2xl border border-violet-500/35 bg-zinc-900/90 p-3.5 sm:p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="text-xs font-bold text-zinc-300">Hồ sơ giọng:</label>
+              <select id="mod55-profile-select" class="px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-violet-200">
+                ${this.profiles.map((p) => `<option value="${escHtml(p.id)}" ${p.id === this.activeProfileId ? 'selected' : ''}>${escHtml(p.name)}</option>`).join('')}
+              </select>
+              <button type="button" id="btn-mod55-new-profile" class="px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-bold text-zinc-100 cursor-pointer">+ Tạo hồ sơ mới</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${langs.map((l) => `
+                <button type="button" data-gd-rec-lang="${escHtml(l.code)}" class="px-2.5 py-1 min-h-[34px] rounded-lg text-xs font-bold cursor-pointer transition ${l.code === this.activeRecordLang ? 'bg-violet-600 text-white shadow' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'}">
+                  ${l.flag} ${escHtml(l.shortLabel)}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Thanh tiến độ & Hồ sơ âm sắc F0 -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            <div class="p-3 rounded-xl bg-zinc-950/80 border border-zinc-800 space-y-1.5">
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span class="text-violet-200">Tiến độ 9 ngữ khí (${escHtml(this.activeRecordLang.toUpperCase())})</span>
+                <span class="text-emerald-300">${doneCoreCount}/9 (${pct}%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-violet-500 to-emerald-400 transition-all" style="width:${pct}%"></div>
+              </div>
+              <p class="text-[11px] text-zinc-400">Thu từ 3 mẫu trở lên đã dùng được; thu đủ 9 mẫu sẽ mượt và giàu cảm xúc như podcast.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-zinc-950/80 border border-zinc-800 space-y-1">
+              <div class="text-xs font-bold text-sky-200">📈 Dấu vân tay giọng mẫu</div>
+              <div class="text-[11.5px] text-zinc-200">
+                ${fp
+                  ? `Cao độ nền: <strong class="text-emerald-300">${fp.medianF0Hz} Hz</strong> · Biên độ trầm bổng: <strong class="text-amber-300">${fp.avgPitchRangeSt} bán cung</strong> · Tổng thu: <strong>${fp.totalDurationSec}s</strong>`
+                  : 'Chưa có mẫu ghi âm nào. Bấm "🎙️ Ghi âm" ở thẻ đầu tiên để hệ thống đo cao độ & âm sắc giọng bạn!'}
+              </div>
+              <div class="text-[10.5px] text-zinc-400">
+                ${fp ? `Khóa âm sắc ổn định: <span class="text-violet-300 font-bold">${fp.voiceRegister === 'deep_male' ? 'Trầm ấm (Nam)' : fp.voiceRegister === 'bright_female' ? 'Sáng rõ (Nữ)' : 'Trung tính ấm'}</span> · Không đổi giọng giữa chừng` : 'Mẹo: Đặt micro cách miệng 15–20 cm, tránh quạt thổi thẳng.'}
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-zinc-950/80 border border-zinc-800 flex flex-col justify-between gap-2">
+              <label class="flex items-center gap-2 text-xs text-zinc-200 cursor-pointer">
+                <input type="checkbox" id="chk-mod55-clean-room" ${this.prefs.cleanRoomMicMode ? 'checked' : ''} class="rounded accent-violet-500" />
+                <span>Giữ giọng gốc tự nhiên (phòng yên tĩnh)</span>
+              </label>
+              <div class="flex items-center gap-2">
+                <button type="button" id="btn-mod55-goto-reader-fast" class="flex-1 px-3 py-1.5 min-h-[34px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">📖 Thử đọc ngay →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Đồng hồ F0 & Sóng âm trực tiếp khi đang ghi âm -->
+          <div id="mod55-live-meter-box" class="${this.recordingAnchorId ? '' : 'hidden'} p-3 rounded-xl border border-rose-500/60 bg-rose-950/35 space-y-2">
+            <div class="flex items-center justify-between gap-2 text-xs font-bold">
+              <span class="text-rose-200 animate-pulse">🔴 Đang ghi âm mẫu — Đọc tự nhiên, nhấn vào chữ vàng nổi bật...</span>
+              <span id="mod55-live-timer" class="font-mono text-amber-300">0.0s · 0 Hz</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-zinc-900 overflow-hidden">
+              <div id="mod55-live-vu-bar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all duration-75" style="width:0%"></div>
+            </div>
+            <canvas id="mod55-live-f0-canvas" width="520" height="58" class="w-full h-[58px] rounded-lg bg-zinc-950/90 border border-zinc-800"></canvas>
+          </div>
+        </div>
+
+        <!-- Lưới 9 Thẻ Ngữ Khí + Ngữ Khí Tự Thêm -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          ${allCards.map((card, idx) => {
+            const saved = clipMap.get(card.id);
+            const isRec = this.recordingAnchorId === card.id;
+            const flatWarn = Boolean(saved?.metrics?.isFlatWarning);
+            return `
+              <div class="rounded-2xl border ${isRec ? 'border-rose-400 ring-2 ring-rose-500/40' : saved ? 'border-emerald-500/50' : 'border-zinc-800'} bg-zinc-900/85 p-3.5 space-y-2.5 flex flex-col justify-between">
+                <div class="space-y-2">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-base">${card.icon}</span>
+                        <span class="text-xs sm:text-[13px] font-bold text-white">${idx + 1}. ${escHtml(card.name)}</span>
+                        <span class="px-2 py-0.5 rounded-full bg-violet-500/20 border border-violet-400/40 text-violet-200 text-[10px] font-bold">${escHtml(card.badge)}</span>
+                      </div>
+                      <p class="text-[11px] text-zinc-400 mt-0.5">${escHtml(card.useCases)}</p>
+                    </div>
+                    <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${saved ? (flatWarn ? 'bg-amber-500/20 text-amber-200 border border-amber-400/50' : 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/50') : 'bg-zinc-800 text-zinc-400'}">
+                      ${saved ? `✅ ${saved.durationSec}s` : 'Chưa thu'}
+                    </span>
+                  </div>
+
+                  <!-- Đoạn văn mẫu cần đọc -->
+                  <div class="p-3 rounded-xl bg-zinc-950/90 border border-zinc-800 text-[13px] sm:text-sm leading-relaxed text-zinc-100 select-text">
+                    ${formatPromptRichHtml(card.text)}
+                  </div>
+
+                  <!-- Hướng dẫn cách nhấn nhá -->
+                  <div class="p-2.5 rounded-xl bg-amber-950/25 border border-amber-500/30 text-[11.5px] text-amber-100/95 leading-relaxed">
+                    <strong class="text-amber-300">💡 Hướng dẫn đọc:</strong> ${escHtml(card.coach)}
+                  </div>
+
+                  ${saved ? `
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-zinc-950/75 border border-zinc-800 text-[11px]">
+                      <span class="${flatWarn ? 'text-amber-300' : 'text-emerald-300'} font-semibold">
+                        ${flatWarn ? '⚠️' : '✨'} ${escHtml(saved.metrics?.expressivenessVerdict || 'Đạt chuẩn')} · F0 ${saved.metrics?.medianF0Hz || 0}Hz · Biên độ ${saved.metrics?.pitchRangeSemitones || 0} st · Sạch ${saved.snrDb || 25}dB
+                      </span>
+                    </div>
+                  ` : ''}
+                </div>
+
+                <!-- Nút hành động từng thẻ -->
+                <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                  <button type="button" data-gd-rec-toggle="${escHtml(card.id)}" data-gd-prompt-text="${escHtml(card.text)}" class="px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition ${isRec ? 'bg-rose-600 hover:bg-rose-500 text-white animate-pulse' : 'bg-violet-600 hover:bg-violet-500 text-white'}">
+                    ${isRec ? '⏹️ Dừng & Phân tích' : (saved ? '🎙️ Thu lại' : '🎙️ Bắt đầu ghi âm')}
+                  </button>
+                  <label class="px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer inline-flex items-center gap-1">
+                    <span>📁 Nạp file âm thanh</span>
+                    <input type="file" accept="audio/*" data-gd-upload-anchor="${escHtml(card.id)}" data-gd-prompt-text="${escHtml(card.text)}" class="hidden" />
+                  </label>
+                  ${saved ? `
+                    <button type="button" data-gd-play-clip="${escHtml(saved.key)}" class="px-2.5 py-1.5 min-h-[36px] rounded-xl bg-emerald-600/25 hover:bg-emerald-600/45 border border-emerald-400/50 text-emerald-200 text-xs font-bold cursor-pointer">▶️ Nghe lại</button>
+                    <button type="button" data-gd-del-clip="${escHtml(saved.key)}" class="px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-rose-600/80 text-zinc-300 hover:text-white text-xs font-bold cursor-pointer">🗑️ Xóa</button>
+                  ` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- Thêm câu ngữ khí tùy chỉnh riêng -->
+        <div class="rounded-2xl border border-fuchsia-500/35 bg-zinc-900/85 p-3.5 sm:p-4 space-y-2.5">
+          <h3 class="text-xs sm:text-sm font-bold text-fuchsia-200">✨ Thêm câu ngữ khí riêng của bạn (bổ sung giọng nhân vật / tình huống đặc biệt)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input type="text" id="mod55-custom-title" placeholder="Tên ngữ khí (VD: Giọng phản diện lạnh lùng)" class="px-3 py-2 min-h-[38px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-zinc-100" />
+            <input type="text" id="mod55-custom-text" placeholder="Nhập câu mẫu bạn muốn ghi âm..." class="sm:col-span-2 px-3 py-2 min-h-[38px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-zinc-100" />
+          </div>
+          <div class="flex justify-end">
+            <button type="button" id="btn-mod55-add-custom-prompt" class="px-3.5 py-1.5 min-h-[36px] rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-bold cursor-pointer">+ Thêm câu mẫu vào danh sách</button>
+          </div>
+        </div>
+      `;
+
+      // Bind events Tab 1 (Record)
+      body.querySelector('#mod55-profile-select')?.addEventListener('change', async (ev) => {
+        this.activeProfileId = ev.target.value;
+        this.savePrefs({ activeProfileId: this.activeProfileId });
+        this.clips = await NS.giongDangAudio.vault.listClipsForProfile(this.activeProfileId);
+        this.renderActiveTab();
+      });
+      body.querySelector('#btn-mod55-new-profile')?.addEventListener('click', async () => {
+        const name = global.prompt?.('Nhập tên hồ sơ giọng mới (VD: Giọng Kể Chuyện Đêm):', 'Giọng Đăng Podcast');
+        if (!name || !name.trim()) return;
+        const created = await NS.giongDangAudio.vault.saveProfile({
+          name: name.trim(),
+          lang: this.activeRecordLang,
+          customPrompts: [],
+        });
+        this.profiles.push(created);
+        this.activeProfileId = created.id;
+        this.savePrefs({ activeProfileId: created.id });
+        this.clips = [];
+        this.toast(`✅ Đã tạo hồ sơ giọng "${created.name}"!`, 'success');
+        this.renderActiveTab();
+      });
+      body.querySelectorAll('[data-gd-rec-lang]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.activeRecordLang = btn.getAttribute('data-gd-rec-lang') || 'vi';
+          this.renderActiveTab();
+        });
+      });
+      body.querySelector('#chk-mod55-clean-room')?.addEventListener('change', (ev) => {
+        this.savePrefs({ cleanRoomMicMode: Boolean(ev.target.checked) });
+      });
+      body.querySelector('#btn-mod55-goto-reader-fast')?.addEventListener('click', () => {
+        this.activeTab = 'reader';
+        this.readerLang = this.activeRecordLang;
+        this.renderActiveTab();
+      });
+
+      body.querySelectorAll('[data-gd-rec-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const anchorId = btn.getAttribute('data-gd-rec-toggle');
+          const promptText = btn.getAttribute('data-gd-prompt-text') || '';
+          this.toggleRecordForAnchor(anchorId, promptText);
+        });
+      });
+
+      body.querySelectorAll('[data-gd-upload-anchor]').forEach((inp) => {
+        inp.addEventListener('change', async (ev) => {
+          const file = ev.target.files?.[0];
+          if (!file) return;
+          const anchorId = inp.getAttribute('data-gd-upload-anchor');
+          const promptText = inp.getAttribute('data-gd-prompt-text') || '';
+          await this.ingestAudioFileForAnchor(file, anchorId, promptText);
+        });
+      });
+
+      body.querySelectorAll('[data-gd-play-clip]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-gd-play-clip');
+          const found = this.clips.find((c) => c.key === key);
+          if (found?.wavBlob) this.playPreviewBlob(found.wavBlob);
+        });
+      });
+
+      body.querySelectorAll('[data-gd-del-clip]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const key = btn.getAttribute('data-gd-del-clip');
+          await NS.giongDangAudio.vault.deleteEmotionClip(key);
+          this.clips = await NS.giongDangAudio.vault.listClipsForProfile(this.activeProfileId);
+          await NS.giongDangAudio.vault.recomputeProfileFingerprint(this.activeProfileId);
+          this.profiles = await NS.giongDangAudio.vault.listProfiles();
+          this.renderActiveTab();
+        });
+      });
+
+      body.querySelector('#btn-mod55-add-custom-prompt')?.addEventListener('click', async () => {
+        const title = String(body.querySelector('#mod55-custom-title')?.value || '').trim();
+        const text = String(body.querySelector('#mod55-custom-text')?.value || '').trim();
+        if (!text) {
+          this.toast('⚠️ Vui lòng nhập nội dung câu mẫu muốn thêm.', 'warning');
+          return;
+        }
+        const prof = this.getActiveProfile();
+        if (!prof) return;
+        prof.customPrompts = Array.isArray(prof.customPrompts) ? prof.customPrompts : [];
+        prof.customPrompts.push({
+          id: `custom_${Date.now()}`,
+          lang: this.activeRecordLang,
+          title: title || 'Ngữ khí riêng',
+          text,
+          coach: 'Đọc đúng sắc thái đặc trưng bạn muốn Giọng Đăng ghi nhớ.',
+        });
+        await NS.giongDangAudio.vault.saveProfile(prof);
+        this.profiles = await NS.giongDangAudio.vault.listProfiles();
+        this.toast('✅ Đã thêm câu ngữ khí riêng!', 'success');
+        this.renderActiveTab();
+      });
+    }
+
+    async toggleRecordForAnchor(anchorId, promptText) {
+      const rec = NS.giongDangAudio?.recorder;
+      if (!rec) return;
+
+      if (this.recordingAnchorId === anchorId) {
+        try {
+          const analyzed = await rec.stopAndAnalyze();
+          this.recordingAnchorId = null;
+          if (!analyzed || analyzed.durationSec < 0.6) {
+            this.toast('⚠️ Đoạn thu quá ngắn (< 0.6s), hãy đọc rõ trọn câu rồi bấm dừng nhé!', 'warning');
+            this.renderActiveTab();
+            return;
+          }
+          await NS.giongDangAudio.vault.saveEmotionClip({
+            profileId: this.activeProfileId,
+            lang: this.activeRecordLang,
+            anchorId,
+            promptText,
+            wavBlob: analyzed.wavBlob,
+            durationSec: analyzed.durationSec,
+            snrDb: analyzed.snrDb,
+            metrics: analyzed.metrics,
+          });
+          await NS.giongDangAudio.vault.recomputeProfileFingerprint(this.activeProfileId);
+          this.profiles = await NS.giongDangAudio.vault.listProfiles();
+          this.clips = await NS.giongDangAudio.vault.listClipsForProfile(this.activeProfileId);
+          this.toast(
+            analyzed.metrics.isFlatWarning
+              ? `✅ Đã lưu mẫu (${analyzed.durationSec}s) — Mẹo: thử đọc nhấn nhá lên xuống thêm để tự nhiên hơn nữa!`
+              : `✅ Đã lưu & phân tích mẫu giọng (${analyzed.durationSec}s · ${analyzed.metrics.expressivenessVerdict})!`,
+            'success',
+            3800
+          );
+        } catch (err) {
+          this.recordingAnchorId = null;
+          this.toast(`❌ Lỗi phân tích âm thanh: ${err?.message || err}`, 'error');
+        }
+        this.renderActiveTab();
+        return;
+      }
+
+      // Nếu đang ghi thẻ khác thì dừng trước
+      if (this.recordingAnchorId) {
+        rec.cleanup();
+        this.recordingAnchorId = null;
+      }
+
+      try {
+        this.recordingAnchorId = anchorId;
+        this.renderActiveTab();
+        await rec.startRecording({
+          cleanRoomMode: this.prefs.cleanRoomMicMode,
+          onTelemetry: (t) => {
+            const timerEl = document.getElementById('mod55-live-timer');
+            const vuEl = document.getElementById('mod55-live-vu-bar');
+            const cv = document.getElementById('mod55-live-f0-canvas');
+            if (timerEl) timerEl.textContent = `${t.elapsedSec}s · ${t.hz > 0 ? `${t.hz} Hz` : '...'}`;
+            if (vuEl) vuEl.style.width = `${t.levelPct}%`;
+            if (cv && t.pitchHistory?.length) {
+              this.drawLivePitchContour(cv, t.pitchHistory);
+            }
+          },
+        });
+      } catch (err) {
+        this.recordingAnchorId = null;
+        this.toast(`❌ Không mở được micro: ${err?.message || 'Vui lòng cấp quyền Micro trên trình duyệt.'}`, 'error', 4200);
+        this.renderActiveTab();
+      }
+    }
+
+    drawLivePitchContour(canvas, pitchHistory) {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(139,92,246,0.22)';
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.5);
+      ctx.lineTo(w, h * 0.5);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      const len = pitchHistory.length;
+      for (let i = 0; i < len; i += 1) {
+        const hz = pitchHistory[i];
+        const x = (i / Math.max(1, len - 1)) * w;
+        const norm = Math.max(0, Math.min(1, (hz - 75) / 260));
+        const y = h - 6 - norm * (h - 12);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    async ingestAudioFileForAnchor(file, anchorId, promptText) {
+      try {
+        this.toast('⏳ Đang lọc khoảng lặng & phân tích cao độ F0...', 'info', 2200);
+        const analyzed = await NS.giongDangAudio.recorder.processAudioBlobToCleanWav(file);
+        await NS.giongDangAudio.vault.saveEmotionClip({
+          profileId: this.activeProfileId,
+          lang: this.activeRecordLang,
+          anchorId,
+          promptText,
+          wavBlob: analyzed.wavBlob,
+          durationSec: analyzed.durationSec,
+          snrDb: analyzed.snrDb,
+          metrics: analyzed.metrics,
+        });
+        await NS.giongDangAudio.vault.recomputeProfileFingerprint(this.activeProfileId);
+        this.profiles = await NS.giongDangAudio.vault.listProfiles();
+        this.clips = await NS.giongDangAudio.vault.listClipsForProfile(this.activeProfileId);
+        this.toast(`✅ Đã nạp mẫu "${file.name}" (${analyzed.durationSec}s · F0 ${analyzed.metrics.medianF0Hz}Hz)!`, 'success');
+        this.renderActiveTab();
+      } catch (err) {
+        this.toast(`❌ Không đọc được tệp âm thanh: ${err?.message || err}`, 'error');
+      }
+    }
+
+    playPreviewBlob(blob) {
+      if (this._previewAudio) {
+        try { this._previewAudio.pause(); } catch (_e) {}
+      }
+      if (this._previewUrl) {
+        try { URL.revokeObjectURL(this._previewUrl); } catch (_e) {}
+      }
+      this._previewUrl = URL.createObjectURL(blob);
+      this._previewAudio = new Audio(this._previewUrl);
+      this._previewAudio.play().catch(() => {});
+    }
+
+    // ------------------------------------------------------------------------
+    // TAB 2: PHÒNG ĐỌC VĂN BẢN, TỆP (.TXT/.MD/.DOCX/.PDF) & XUẤT .WAV/.MP3
+    // ------------------------------------------------------------------------
+    renderReaderTab(body, profile) {
+      const langs = NS.giongDangScripts?.VOICE_LANGUAGES || [];
+      const presets = Object.entries(NS.giongDangDirector?.EMOTION_STYLE_MAP || {});
+      const hasWav = Boolean(NS.giongDangDirector?.synth?.lastRenderedWavBlob);
+
+      body.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- Cột Trái: Nhập văn bản / Nạp tệp / Nguồn 1 chạm -->
+          <div class="lg:col-span-7 space-y-3">
+            <div class="rounded-2xl border border-zinc-800 bg-zinc-900/90 p-3.5 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-xs sm:text-sm font-bold text-violet-200">📄 Nội dung cần đọc bằng Giọng Đăng</h3>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <label class="px-2.5 py-1.5 min-h-[34px] rounded-xl bg-sky-600/25 hover:bg-sky-600/45 border border-sky-400/50 text-sky-200 text-xs font-bold cursor-pointer inline-flex items-center gap-1">
+                    <span>📂 Nạp file (.TXT/.MD/.DOCX/.PDF)</span>
+                    <input type="file" id="mod55-doc-file-input" accept=".txt,.md,.docx,.pdf" class="hidden" />
+                  </label>
+                </div>
+              </div>
+
+              <!-- Nút kéo nhanh nội dung từ các chức năng trong App -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" id="btn-mod55-pull-chapter" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-[11px] font-bold text-emerald-200 cursor-pointer">✍️ Lấy chương Tab 1</button>
+                <button type="button" id="btn-mod55-pull-invest" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-[11px] font-bold text-amber-200 cursor-pointer">📈 Lấy Báo cáo Đầu tư</button>
+                <button type="button" id="btn-mod55-pull-news" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-[11px] font-bold text-sky-200 cursor-pointer">📰 Lấy Tin tức Hôm nay</button>
+              </div>
+
+              <textarea id="mod55-reader-textarea" rows="8" class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-zinc-100 leading-relaxed focus:outline-none focus:border-violet-400" placeholder="Dán văn bản, chương tiểu thuyết, báo cáo hoặc tải tệp ở trên...">${escHtml(this.readerText)}</textarea>
+
+              <!-- Tùy chọn ngôn ngữ, sắc thái & tốc độ -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-400 mb-1">Ngôn ngữ phát âm (6 ngôn ngữ)</label>
+                  <select id="mod55-reader-lang" class="w-full px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
+                    ${langs.map((l) => `<option value="${escHtml(l.code)}" ${l.code === this.readerLang ? 'selected' : ''}>${l.flag} ${escHtml(l.label)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-400 mb-1">Sắc thái giọng đọc</label>
+                  <select id="mod55-reader-preset" class="w-full px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
+                    <option value="auto" ${this.readerModePreset === 'auto' ? 'selected' : ''}>✨ Tự động đạo diễn 9 ngữ khí (Khuyên dùng)</option>
+                    ${presets.map(([k, v]) => `<option value="${escHtml(k)}" ${this.readerModePreset === k ? 'selected' : ''}>${escHtml(v.label)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-400 mb-1">Tốc độ đọc: <span id="mod55-speed-val" class="text-violet-300">${Number(this.prefs.speed).toFixed(2)}x</span></label>
+                  <input type="range" id="mod55-speed-slider" min="0.8" max="1.35" step="0.05" value="${Number(this.prefs.speed)}" class="w-full accent-violet-500 mt-1.5" />
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                  <input type="checkbox" id="chk-mod55-ai-director" ${this.prefs.useAiProsodyDirector ? 'checked' : ''} class="rounded accent-violet-500" />
+                  <span>Phân tích ngữ khí thông minh theo ngữ cảnh (chống lặp điệu cuối câu)</span>
+                </label>
+              </div>
+
+              <!-- Thanh nút phát & tải xuống -->
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button type="button" id="btn-mod55-preview-plan" data-at-id="mod55-analyze-prosody" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer">🎬 Xem kịch bản ngữ khí</button>
+                <button type="button" id="btn-mod55-speak-now" data-at-id="mod55-speak-now" class="flex-1 sm:flex-initial px-4 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-lg">▶️ Đọc Ngay Bằng Giọng Đăng</button>
+                ${hasWav ? `
+                  <button type="button" id="btn-mod55-dl-wav" class="px-3 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">💾 Tải .WAV</button>
+                  <button type="button" id="btn-mod55-dl-mp3" class="px-3 py-2 min-h-[40px] rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold cursor-pointer">🎵 Tải .MP3</button>
+                ` : ''}
+              </div>
+              <div id="mod55-synth-status" class="text-xs font-semibold text-emerald-300 min-h-[18px]">${escHtml(this.statusMsg)}</div>
+            </div>
+          </div>
+
+          <!-- Cột Phải: Kịch bản Ngữ Khí & Theo Dõi Từng Câu Đang Đọc -->
+          <div class="lg:col-span-5">
+            <div class="rounded-2xl border border-zinc-800 bg-zinc-900/90 p-3.5 space-y-2.5 h-full">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs sm:text-sm font-bold text-amber-200">🎬 Kịch Bản Ngữ Khí &amp; Nhịp Thở</h3>
+                <span class="text-[11px] text-zinc-400">${this.lastPlan.length} cụm hơi thở</span>
+              </div>
+              <div id="mod55-plan-list" class="space-y-2 max-h-[430px] overflow-y-auto pr-1">
+                ${this.lastPlan.length
+                  ? this.lastPlan.map((it) => `
+                    <div class="p-2.5 rounded-xl border ${it.index === this.activeSentenceIdx ? 'border-emerald-400 bg-emerald-950/40' : 'border-zinc-800 bg-zinc-950/75'} space-y-1">
+                      <div class="flex flex-wrap items-center justify-between gap-1 text-[10.5px]">
+                        <span class="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 font-bold">#${it.index + 1} · ${escHtml(it.emotionLabel)}</span>
+                        <span class="text-zinc-400">Nhịp ${it.speedRatio}x · Nghỉ ${it.pauseAfterMs}ms</span>
+                      </div>
+                      <p class="text-xs text-zinc-100 leading-relaxed">${escHtml(it.text)}</p>
+                    </div>
+                  `).join('')
+                  : '<div class="p-6 text-center rounded-xl border border-dashed border-zinc-800 text-xs text-zinc-400">Bấm "🎬 Xem kịch bản ngữ khí" hoặc "▶️ Đọc Ngay" để hệ thống phân tích cụm hơi thở, điểm nhấn và chống lặp điệu cuối câu!</div>'}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Bind events Tab 2 (Reader)
+      body.querySelector('#mod55-reader-textarea')?.addEventListener('input', (ev) => {
+        this.readerText = ev.target.value;
+      });
+      body.querySelector('#mod55-reader-lang')?.addEventListener('change', (ev) => {
+        this.readerLang = ev.target.value;
+      });
+      body.querySelector('#mod55-reader-preset')?.addEventListener('change', (ev) => {
+        this.readerModePreset = ev.target.value;
+      });
+      body.querySelector('#mod55-speed-slider')?.addEventListener('input', (ev) => {
+        const v = Number(ev.target.value) || 1.0;
+        this.savePrefs({ speed: v });
+        const lbl = body.querySelector('#mod55-speed-val');
+        if (lbl) lbl.textContent = `${v.toFixed(2)}x`;
+      });
+      body.querySelector('#chk-mod55-ai-director')?.addEventListener('change', (ev) => {
+        this.savePrefs({ useAiProsodyDirector: Boolean(ev.target.checked) });
+      });
+
+      body.querySelector('#mod55-doc-file-input')?.addEventListener('change', async (ev) => {
+        const file = ev.target.files?.[0];
+        if (!file) return;
+        await this.importDocumentFileIntoReader(file);
+      });
+      body.querySelector('#btn-mod55-pull-chapter')?.addEventListener('click', () => {
+        const chap = NS.chapterManager?.getActiveChapter?.();
+        const txt = String(document.getElementById('textarea-chapter-content')?.value || chap?.content || '').trim();
+        if (!txt) {
+          this.toast('⚠️ Chương hiện tại ở Tab 1 đang trống.', 'warning');
+          return;
+        }
+        this.readerText = txt;
+        this.toast(`✅ Đã nạp chương "${chap?.title || 'Tab 1'}" (${txt.length} ký tự)!`, 'success');
+        this.renderActiveTab();
+      });
+      body.querySelector('#btn-mod55-pull-invest')?.addEventListener('click', () => {
+        const txt = this.extractTextFromModule('invest');
+        if (!txt) {
+          this.toast('ℹ️ Hãy mở Đầu Tư Hôm Nay (Mod 49) tạo báo cáo trước, hoặc dán nội dung vào ô.', 'info');
+          return;
+        }
+        this.readerText = txt;
+        this.toast('✅ Đã nạp báo cáo Đầu Tư Hôm Nay vào Giọng Đăng!', 'success');
+        this.renderActiveTab();
+      });
+      body.querySelector('#btn-mod55-pull-news')?.addEventListener('click', () => {
+        const txt = this.extractTextFromModule('news');
+        if (!txt) {
+          this.toast('ℹ️ Hãy mở Tin Tức Hôm Nay (Mod 50) tải tin trước, hoặc dán nội dung vào ô.', 'info');
+          return;
+        }
+        this.readerText = txt;
+        this.toast('✅ Đã nạp bản tin Tin Tức Hôm Nay vào Giọng Đăng!', 'success');
+        this.renderActiveTab();
+      });
+
+      body.querySelector('#btn-mod55-preview-plan')?.addEventListener('click', async () => {
+        this.statusMsg = '🎬 Đang phân tích cụm hơi thở & phân bổ 9 ngữ khí...';
+        this.renderActiveTab();
+        this.lastPlan = await NS.giongDangDirector.buildProsodyPlan(this.readerText, {
+          lang: this.readerLang,
+          modePreset: this.readerModePreset,
+          useAiDirector: this.prefs.useAiProsodyDirector,
+        });
+        this.statusMsg = `✅ Đã phân cảnh xong ${this.lastPlan.length} cụm hơi thở đa ngữ khí!`;
+        this.renderActiveTab();
+      });
+
+      body.querySelector('#btn-mod55-speak-now')?.addEventListener('click', () => this.runReaderPlayback());
+      body.querySelector('#btn-mod55-dl-wav')?.addEventListener('click', () => this.downloadRenderedAudio('wav'));
+      body.querySelector('#btn-mod55-dl-mp3')?.addEventListener('click', () => this.downloadRenderedAudio('mp3'));
+    }
+
+    async importDocumentFileIntoReader(file) {
+      const name = String(file.name || '').toLowerCase();
+      try {
+        let extracted = '';
+        if (name.endsWith('.txt') || name.endsWith('.md')) {
+          extracted = await file.text();
+        } else if (name.endsWith('.docx')) {
+          if (!global.mammoth && NS.ossHub?.ensureLoaded) {
+            await NS.ossHub.ensureLoaded('mammoth').catch(() => {});
+          }
+          if (global.mammoth?.extractRawText) {
+            const buf = await file.arrayBuffer();
+            const res = await global.mammoth.extractRawText({ arrayBuffer: buf });
+            extracted = res?.value || '';
+          }
+        } else if (name.endsWith('.pdf')) {
+          if (!global.pdfjsLib && NS.ossHub?.ensureLoaded) {
+            await NS.ossHub.ensureLoaded('pdf_js').catch(() => {});
+          }
+          if (global.pdfjsLib?.getDocument) {
+            const buf = await file.arrayBuffer();
+            const pdf = await global.pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+            const pages = [];
+            for (let p = 1; p <= Math.min(pdf.numPages, 35); p += 1) {
+              const page = await pdf.getPage(p);
+              const tc = await page.getTextContent();
+              pages.push(tc.items.map((it) => it.str).join(' '));
+            }
+            extracted = pages.join('\n\n');
+          }
+        }
+        if (!extracted.trim()) {
+          this.toast('⚠️ Không trích xuất được chữ từ tệp này (nếu là ảnh scan, hãy chạy OCR ở ĐăngLovePDF trước).', 'warning', 4200);
+          return;
+        }
+        this.readerText = extracted.trim();
+        this.toast(`✅ Đã nạp tệp "${file.name}" (${this.readerText.length} ký tự) vào Giọng Đăng!`, 'success');
+        this.renderActiveTab();
+      } catch (err) {
+        this.toast(`❌ Lỗi đọc tệp: ${err?.message || err}`, 'error');
+      }
+    }
+
+    extractTextFromModule(kind) {
+      try {
+        if (kind === 'invest') {
+          const el =
+            document.querySelector('#modal-mod49-market-advisor .prose, #mod49-ai-report-body, #mod49-market-summary') ||
+            document.getElementById('modal-mod49-market-advisor');
+          return String(el?.innerText || '').trim().slice(0, 4500);
+        }
+        if (kind === 'news') {
+          const el =
+            document.querySelector('#modal-mod50-wisdom-studio article, #mod50-summary-body, #mod50-feed-list') ||
+            document.getElementById('modal-mod50-wisdom-studio');
+          return String(el?.innerText || '').trim().slice(0, 4500);
+        }
+      } catch (_e) {}
+      return '';
+    }
+
+    async runReaderPlayback() {
+      const text = String(this.readerText || '').trim();
+      if (!text) {
+        this.toast('⚠️ Vui lòng nhập hoặc nạp văn bản trước khi đọc.', 'warning');
+        return;
+      }
+      this.statusMsg = '🎬 Đang đạo diễn ngữ khí & khóa âm sắc giọng...';
+      this.renderActiveTab();
+
+      const plan = await NS.giongDangDirector.buildProsodyPlan(text, {
+        lang: this.readerLang,
+        modePreset: this.readerModePreset,
+        useAiDirector: this.prefs.useAiProsodyDirector,
+      });
+      this.lastPlan = plan;
+      this.activeSentenceIdx = 0;
+      this.renderActiveTab();
+
+      const profile = this.getActiveProfile();
+      await NS.giongDangDirector.synth.synthesizeAndPlay(plan, {
+        lang: this.readerLang,
+        profile,
+        clips: this.clips.filter((c) => c.lang === this.readerLang || c.lang === 'vi'),
+        speed: this.prefs.speed,
+        sidecarUrl: this.prefs.sidecarUrl,
+        onProgress: (p) => {
+          this.statusMsg = `${p.label} (${p.pct}%)`;
+          const el = document.getElementById('mod55-synth-status');
+          if (el) el.textContent = this.statusMsg;
+        },
+        onSentenceActive: (idx) => {
+          this.activeSentenceIdx = idx;
+          const el = document.getElementById('mod55-synth-status');
+          if (el && this.lastPlan[idx]) {
+            el.textContent = `🔊 Đang đọc câu #${idx + 1}/${this.lastPlan.length} (${this.lastPlan[idx].emotionLabel})`;
+          }
+        },
+        onComplete: (info) => {
+          this.statusMsg = info?.hasDownloadableAudio
+            ? '✅ Đã đọc xong! Bạn có thể bấm Tải .WAV hoặc Tải .MP3 ở trên.'
+            : '✅ Đã đọc xong trọn vẹn văn bản!';
+          this.activeSentenceIdx = -1;
+          this.renderActiveTab();
+        },
+      });
+    }
+
+    async downloadRenderedAudio(fmt = 'wav') {
+      const synth = NS.giongDangDirector?.synth;
+      if (!synth?.lastRenderedWavBlob) {
+        this.toast('ℹ️ Hãy bấm "Đọc Ngay" trước để tạo tệp âm thanh có thể tải về.', 'info');
+        return;
+      }
+      let blob = synth.lastRenderedWavBlob;
+      let ext = 'wav';
+      if (fmt === 'mp3' && synth.lastRenderedSamples) {
+        this.toast('⏳ Đang nén tệp MP3 bằng lamejs...', 'info', 2000);
+        const mp3 = await NS.giongDangAudio.encodeFloat32ToMp3Blob(
+          synth.lastRenderedSamples,
+          synth.lastRenderedRate || 24000,
+          128
+        );
+        if (mp3) {
+          blob = mp3;
+          ext = 'mp3';
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `GiongDang_${new Date().toISOString().slice(0, 10)}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2500);
+      this.toast(`✅ Đã tải xuống bản đọc .${ext.toUpperCase()}!`, 'success');
+    }
+
+    // ------------------------------------------------------------------------
+    // TAB 3: PODCAST 2 GIỌNG ĐỐI THOẠI KIỂU NOTEBOOKLM (GIỌNG ĐĂNG + TRỢ LÝ BI)
+    // ------------------------------------------------------------------------
+    renderPodcastTab(body, profile) {
+      const langs = NS.giongDangScripts?.VOICE_LANGUAGES || [];
+      const styles = NS.giongDangPodcast?.PODCAST_STYLES || [];
+      const hasPodWav = Boolean(NS.giongDangPodcast?.synth?.lastPodcastWavBlob);
+
+      body.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-6 space-y-3">
+            <div class="rounded-2xl border border-fuchsia-500/40 bg-zinc-900/90 p-3.5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-xs sm:text-sm font-bold text-fuchsia-200">🎧 Podcast 2 Giọng Đối Thoại (Giọng Đăng &amp; Trợ Lý Bi)</h3>
+                  <p class="text-[11px] text-zinc-400">Tự động chuyển truyện, báo cáo đầu tư, tin tức hoặc tài liệu thành tập podcast trò chuyện tung hứng như NotebookLM.</p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" id="btn-mod55-pod-pull-chap" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-[11px] font-bold text-emerald-200 cursor-pointer">✍️ Lấy chương Tab 1</button>
+                <button type="button" id="btn-mod55-pod-pull-invest" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-[11px] font-bold text-amber-200 cursor-pointer">📈 Lấy Báo cáo Đầu tư</button>
+                <button type="button" id="btn-mod55-pod-pull-news" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-[11px] font-bold text-sky-200 cursor-pointer">📰 Lấy Tin tức Hôm nay</button>
+              </div>
+
+              <textarea id="mod55-pod-source" rows="6" class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-700 text-xs sm:text-sm text-zinc-100 leading-relaxed" placeholder="Dán nội dung chương truyện, báo cáo đầu tư, tin tức hoặc bài viết bạn muốn 2 MC thảo luận...">${escHtml(this.podcastSourceText || this.readerText)}</textarea>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-400 mb-1">Ngôn ngữ Podcast (6 ngôn ngữ)</label>
+                  <select id="mod55-pod-lang" class="w-full px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
+                    ${langs.map((l) => `<option value="${escHtml(l.code)}" ${l.code === this.podcastLang ? 'selected' : ''}>${l.flag} ${escHtml(l.label)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-400 mb-1">Phong cách trò chuyện</label>
+                  <select id="mod55-pod-style" class="w-full px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
+                    ${styles.map((s) => `<option value="${escHtml(s.id)}" ${s.id === this.podcastStyleId ? 'selected' : ''}>${s.icon} ${escHtml(s.name)}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button type="button" id="btn-mod55-pod-gen-script" data-at-id="mod55-pod-gen-script" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer">📝 Tạo kịch bản đối thoại</button>
+                <button type="button" id="btn-mod55-pod-play" data-at-id="mod55-pod-play" class="flex-1 sm:flex-initial px-4 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-fuchsia-600 to-violet-600 hover:from-fuchsia-500 hover:to-violet-500 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-lg">🎧 Phát Podcast 2 Giọng</button>
+                ${hasPodWav ? `
+                  <button type="button" id="btn-mod55-pod-dl-wav" class="px-3 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">💾 Tải .WAV</button>
+                  <button type="button" id="btn-mod55-pod-dl-mp3" class="px-3 py-2 min-h-[40px] rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold cursor-pointer">🎵 Tải .MP3</button>
+                ` : ''}
+              </div>
+              <div id="mod55-pod-status" class="text-xs font-semibold text-fuchsia-300 min-h-[18px]">${escHtml(this.podcastStatusMsg)}</div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6">
+            <div class="rounded-2xl border border-zinc-800 bg-zinc-900/90 p-3.5 space-y-2.5 h-full">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs sm:text-sm font-bold text-amber-200">🗣️ Kịch Bản Tung Hứng (${this.podcastTurns.length} lượt thoại)</h3>
+                <span class="text-[11px] text-zinc-400">🎙️ Host A: ${escHtml(profile?.name || 'Giọng Đăng')} · ✨ Host B: Bi</span>
+              </div>
+              <div class="space-y-2 max-h-[430px] overflow-y-auto pr-1">
+                ${this.podcastTurns.length
+                  ? this.podcastTurns.map((t) => {
+                      const isB = t.speaker === 'host_b';
+                      const isAct = t.index === this.activePodcastTurnIdx;
+                      return `
+                        <div class="p-2.5 rounded-xl border ${isAct ? 'border-emerald-400 bg-emerald-950/40' : isB ? 'border-sky-500/35 bg-sky-950/20' : 'border-violet-500/35 bg-violet-950/20'} space-y-1">
+                          <div class="flex items-center justify-between gap-2 text-[10.5px]">
+                            <span class="font-bold ${isB ? 'text-sky-300' : 'text-violet-300'}">${isB ? '✨' : '🎙️'} ${escHtml(t.speakerName)}</span>
+                            <span class="text-zinc-400">${escHtml(t.emotionLabel)} · nghỉ ${t.pauseAfterMs}ms</span>
+                          </div>
+                          <p class="text-xs text-zinc-100 leading-relaxed">${escHtml(t.text)}</p>
+                        </div>
+                      `;
+                    }).join('')
+                  : '<div class="p-6 text-center rounded-xl border border-dashed border-zinc-800 text-xs text-zinc-400">Bấm "📝 Tạo kịch bản đối thoại" hoặc "🎧 Phát Podcast 2 Giọng" để Giọng Đăng và Trợ lý Bi cùng trò chuyện phân tích nội dung của bạn!</div>'}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      body.querySelector('#mod55-pod-source')?.addEventListener('input', (ev) => {
+        this.podcastSourceText = ev.target.value;
+      });
+      body.querySelector('#mod55-pod-lang')?.addEventListener('change', (ev) => {
+        this.podcastLang = ev.target.value;
+      });
+      body.querySelector('#mod55-pod-style')?.addEventListener('change', (ev) => {
+        this.podcastStyleId = ev.target.value;
+      });
+      body.querySelector('#btn-mod55-pod-pull-chap')?.addEventListener('click', () => {
+        const chap = NS.chapterManager?.getActiveChapter?.();
+        const txt = String(document.getElementById('textarea-chapter-content')?.value || chap?.content || '').trim();
+        if (!txt) return this.toast('⚠️ Chương hiện tại ở Tab 1 đang trống.', 'warning');
+        this.podcastSourceText = txt;
+        this.podcastStyleId = 'novel_review';
+        this.renderActiveTab();
+      });
+      body.querySelector('#btn-mod55-pod-pull-invest')?.addEventListener('click', () => {
+        const txt = this.extractTextFromModule('invest');
+        if (!txt) return this.toast('ℹ️ Hãy mở Đầu Tư Hôm Nay (Mod 49) trước, hoặc dán báo cáo vào ô.', 'info');
+        this.podcastSourceText = txt;
+        this.podcastStyleId = 'morning_brief';
+        this.renderActiveTab();
+      });
+      body.querySelector('#btn-mod55-pod-pull-news')?.addEventListener('click', () => {
+        const txt = this.extractTextFromModule('news');
+        if (!txt) return this.toast('ℹ️ Hãy mở Tin Tức Hôm Nay (Mod 50) trước, hoặc dán bản tin vào ô.', 'info');
+        this.podcastSourceText = txt;
+        this.podcastStyleId = 'morning_brief';
+        this.renderActiveTab();
+      });
+      body.querySelector('#btn-mod55-pod-gen-script')?.addEventListener('click', async () => {
+        await this.buildPodcastScriptNow();
+      });
+      body.querySelector('#btn-mod55-pod-play')?.addEventListener('click', async () => {
+        await this.runTwoHostPodcastNow();
+      });
+      body.querySelector('#btn-mod55-pod-dl-wav')?.addEventListener('click', () => this.downloadPodcastAudio('wav'));
+      body.querySelector('#btn-mod55-pod-dl-mp3')?.addEventListener('click', () => this.downloadPodcastAudio('mp3'));
+    }
+
+    async buildPodcastScriptNow() {
+      const src = String(this.podcastSourceText || this.readerText || '').trim();
+      if (!src) {
+        this.toast('⚠️ Vui lòng nhập hoặc nạp nội dung trước khi tạo Podcast.', 'warning');
+        return [];
+      }
+      this.podcastStatusMsg = '📝 Đang viết kịch bản đối thoại 2 giọng kiểu NotebookLM...';
+      this.renderActiveTab();
+      const turns = await NS.giongDangPodcast.generateTwoHostPodcastScript(src, {
+        lang: this.podcastLang,
+        styleId: this.podcastStyleId,
+        useAi: this.prefs.useAiProsodyDirector,
+      });
+      this.podcastTurns = turns;
+      this.podcastStatusMsg = `✅ Đã tạo kịch bản Podcast ${turns.length} lượt tung hứng sẵn sàng phát!`;
+      this.renderActiveTab();
+      return turns;
+    }
+
+    async runTwoHostPodcastNow() {
+      let turns = this.podcastTurns;
+      if (!turns.length) {
+        turns = await this.buildPodcastScriptNow();
+      }
+      if (!turns.length) return;
+      const profile = this.getActiveProfile();
+      await NS.giongDangPodcast.synth.synthesizeAndPlayPodcast(turns, {
+        lang: this.podcastLang,
+        profile,
+        clips: this.clips.filter((c) => c.lang === this.podcastLang || c.lang === 'vi'),
+        speed: this.prefs.speed,
+        sidecarUrl: this.prefs.sidecarUrl,
+        onProgress: (p) => {
+          this.podcastStatusMsg = `${p.label} (${p.pct}%)`;
+          const el = document.getElementById('mod55-pod-status');
+          if (el) el.textContent = this.podcastStatusMsg;
+        },
+        onTurnActive: (idx) => {
+          this.activePodcastTurnIdx = idx;
+          const el = document.getElementById('mod55-pod-status');
+          if (el && this.podcastTurns[idx]) {
+            el.textContent = `🎧 Đang phát lượt #${idx + 1}/${this.podcastTurns.length} (${this.podcastTurns[idx].speakerName})`;
+          }
+        },
+        onComplete: (info) => {
+          this.activePodcastTurnIdx = -1;
+          this.podcastStatusMsg = info?.hasDownloadableAudio
+            ? '✅ Đã phát xong tập Podcast! Bạn có thể tải tệp .WAV hoặc .MP3 ở trên.'
+            : '✅ Đã phát xong tập Podcast 2 giọng!';
+          this.renderActiveTab();
+        },
+      });
+    }
+
+    async downloadPodcastAudio(fmt = 'wav') {
+      const synth = NS.giongDangPodcast?.synth;
+      if (!synth?.lastPodcastWavBlob) {
+        return this.toast('ℹ️ Hãy bấm "🎧 Phát Podcast 2 Giọng" trước để xuất tệp âm thanh.', 'info');
+      }
+      let blob = synth.lastPodcastWavBlob;
+      let ext = 'wav';
+      if (fmt === 'mp3' && synth.lastPodcastSamples) {
+        this.toast('⏳ Đang nén tập Podcast sang .MP3...', 'info', 2000);
+        const mp3 = await NS.giongDangAudio.encodeFloat32ToMp3Blob(
+          synth.lastPodcastSamples,
+          synth.lastPodcastRate || 24000,
+          128
+        );
+        if (mp3) {
+          blob = mp3;
+          ext = 'mp3';
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Podcast_GiongDang_${new Date().toISOString().slice(0, 10)}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2500);
+      this.toast(`✅ Đã tải xuống tập Podcast .${ext.toUpperCase()}!`, 'success');
+    }
+
+    /**
+     * Mở thẳng Tab Podcast 2 Giọng từ Mod 49 (Đầu Tư), Mod 50 (Tin Tức) hoặc Tab 1 trong 1 chạm!
+     */
+    async openPodcastFromExternal(rawText, styleId = 'morning_brief', autoBuild = true) {
+      this.podcastSourceText = String(rawText || '').trim();
+      this.podcastStyleId = styleId || 'morning_brief';
+      this.podcastLang = this.getCurrentUiLang6();
+      this.podcastTurns = [];
+      await this.openStudio('podcast');
+      if (autoBuild && this.podcastSourceText) {
+        await this.buildPodcastScriptNow();
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // TAB 4: TÍCH HỢP TOÀN HỆ THỐNG & CHẾ ĐỘ ĐỌC TO CHỨC NĂNG
+    // ------------------------------------------------------------------------
+    renderIntegrateTab(body, profile) {
+      body.innerHTML = `
+        <div class="rounded-2xl border border-emerald-500/40 bg-zinc-900/90 p-4 space-y-4">
+          <div>
+            <h3 class="text-sm font-bold text-emerald-200">🔗 Kết Nối Giọng Đăng Cho Toàn Bộ Ứng Dụng</h3>
+            <p class="text-xs text-zinc-300 mt-0.5">Khi bật công tắc bên dưới, mọi tính năng phát giọng nói trong Studio đều tự động dùng hồ sơ <strong>${escHtml(profile?.name || 'Giọng Đăng')}</strong> với khóa âm sắc đồng nhất 6 ngôn ngữ.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label class="p-3.5 rounded-xl border ${this.prefs.useAsAppDefaultVoice ? 'border-emerald-400 bg-emerald-950/30' : 'border-zinc-800 bg-zinc-950/75'} flex items-start gap-3 cursor-pointer">
+              <input type="checkbox" id="chk-mod55-app-default" ${this.prefs.useAsAppDefaultVoice ? 'checked' : ''} class="mt-1 accent-emerald-500 w-4 h-4 shrink-0" />
+              <div class="space-y-1">
+                <div class="text-xs sm:text-sm font-bold text-white">🎙️ Dùng Giọng Đăng làm giọng đọc mặc định toàn App</div>
+                <p class="text-[11.5px] text-zinc-300">Áp dụng ngay cho: Đọc chương tiểu thuyết Tab 1, Báo cáo Đầu Tư (Mod 49), Tin Tức Hôm Nay (Mod 50), Trợ lý AI &amp; Bi (Tab 3 / Mod 27), Video Hướng Dẫn (Mod 28), Học Ngoại Ngữ (Mod 51) &amp; Dịch Thuật (Mod 53).</p>
+              </div>
+            </label>
+
+            <label class="p-3.5 rounded-xl border ${this.prefs.readFeatureAloudEnabled ? 'border-violet-400 bg-violet-950/35' : 'border-zinc-800 bg-zinc-950/75'} flex items-start gap-3 cursor-pointer">
+              <input type="checkbox" id="chk-mod55-read-feature" ${this.prefs.readFeatureAloudEnabled ? 'checked' : ''} class="mt-1 accent-violet-500 w-4 h-4 shrink-0" />
+              <div class="space-y-1">
+                <div class="text-xs sm:text-sm font-bold text-white">🔊 Bật chế độ "Đọc to chức năng lên"</div>
+                <p class="text-[11.5px] text-zinc-300">Khi bật, giữ nhấn (hoặc Alt+Click) vào bất kỳ nút tính năng / tiêu đề nào trên ứng dụng sẽ đọc to tên và công dụng bằng Giọng Đăng theo đúng ngôn ngữ đang hiển thị.</p>
+              </div>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
+            ${[
+              ['✍️ Tiểu thuyết Tab 1', 'Đọc soát lỗi từng chương & đoạn bôi đen tự nhiên theo thoại nhân vật.'],
+              ['📈 Đầu Tư Hôm Nay', 'Nghe bản tin giá vàng, chứng khoán & phân tích vĩ mô mỗi sáng.'],
+              ['📰 Tin Tức Hôm Nay', 'Nghe tóm tắt tin nóng & tri thức 20 phút kiểu podcast không cần nhìn màn hình.'],
+              ['🤖 Trợ lý AI & Bi', 'AI trả lời và trò chuyện bằng chính giọng đã chọn, không vỡ giọng giữa câu.'],
+              ['🎬 Hướng dẫn Tutorial', 'Thuyết minh từng bước thao tác ứng dụng chuẩn phát âm 6 ngôn ngữ.'],
+              ['🌍 Học Ngoại Ngữ & Dịch', 'Đọc chuẩn Việt, Anh, Trung Giản/Phồn, Hàn, Nhật.'],
+            ].map(([title, desc]) => `
+              <div class="p-3 rounded-xl bg-zinc-950/80 border border-zinc-800 space-y-1">
+                <div class="text-xs font-bold text-violet-200">${title}</div>
+                <p class="text-[11px] text-zinc-400 leading-relaxed">${desc}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      body.querySelector('#chk-mod55-app-default')?.addEventListener('change', (ev) => {
+        this.savePrefs({ useAsAppDefaultVoice: Boolean(ev.target.checked) });
+        this.toast(
+          ev.target.checked
+            ? '✅ Đã bật Giọng Đăng làm giọng đọc mặc định toàn ứng dụng!'
+            : 'ℹ️ Đã tắt chế độ mặc định toàn ứng dụng.',
+          'success'
+        );
+        this.renderActiveTab();
+      });
+
+      body.querySelector('#chk-mod55-read-feature')?.addEventListener('change', (ev) => {
+        this.savePrefs({ readFeatureAloudEnabled: Boolean(ev.target.checked) });
+        this.toast(
+          ev.target.checked
+            ? '🔊 Đã bật Đọc To Chức Năng! Alt+Click hoặc giữ chạm lên nút bất kỳ để nghe.'
+            : 'ℹ️ Đã tắt chế độ Đọc To Chức Năng.',
+          'info'
+        );
+        this.renderActiveTab();
+      });
+    }
+
+    // ------------------------------------------------------------------------
+    // TAB 4: CẦU NỐI GIỌNG THẬT RTX GPU (LOCAL SIDECAR PC + WIFI LAN MOBILE)
+    // ------------------------------------------------------------------------
+    renderGpuBridgeTab(body) {
+      const st = this.sidecarStatus;
+      const mobileLanUrl = st?.lanUrls?.[0] || '';
+      const clipCount = this.clips.length;
+      body.innerHTML = `
+        <div class="rounded-2xl border border-amber-500/40 bg-zinc-900/90 p-4 space-y-4">
+          <div class="space-y-1">
+            <h3 class="text-sm font-bold text-amber-200">⚡ Cầu Nối Giọng Thật Siêu Giống 95%+ (Card RTX GPU Trên Máy Tính)</h3>
+            <p class="text-xs text-zinc-300 leading-relaxed">
+              Chạy tệp <strong>Mo_Giong_Dang_Local_GPU.bat</strong> trong thư mục dự án trên máy tính để bật máy chủ giọng thật cổng <strong>7865</strong> (hỗ trợ cả điện thoại truy cập qua cùng mạng Wi-Fi!). Khi tắt máy chủ GPU, Giọng Đăng vẫn tự chạy mượt bằng chế độ Trình duyệt.
+            </p>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="url" id="mod55-sidecar-url" value="${escHtml(this.prefs.sidecarUrl)}" placeholder="http://127.0.0.1:7865 hoặc http://192.168.1.x:7865" class="flex-1 px-3 py-2 min-h-[40px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-zinc-100 font-mono" />
+            <button type="button" id="btn-mod55-test-sidecar" class="px-4 py-2 min-h-[40px] rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer whitespace-nowrap">🔍 Kiểm tra kết nối</button>
+            <button type="button" id="btn-mod55-sync-bank-gpu" class="px-4 py-2 min-h-[40px] rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer whitespace-nowrap">⬆️ Đồng bộ ${clipCount} mẫu lên GPU</button>
+          </div>
+
+          <div class="p-3.5 rounded-xl border ${st?.ok ? 'border-emerald-500/50 bg-emerald-950/30 text-emerald-100' : 'border-zinc-800 bg-zinc-950/80 text-zinc-300'} text-xs space-y-2">
+            ${st
+              ? (st.ok
+                ? `
+                  <div class="font-bold text-emerald-300">✅ Đã kết nối máy chủ GPU: ${escHtml(st.gpuName)} (${st.vramTotalMb ? `${st.vramTotalMb} MB VRAM` : 'CPU'}) · Chế độ: ${escHtml(String(st.device || 'cpu').toUpperCase())}</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${(st.engineDetails || []).map((eng) => `
+                      <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${eng.ready ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'bg-zinc-800 border-zinc-700 text-zinc-400'}">
+                        ${eng.ready ? '✅' : '⏳'} ${escHtml(eng.name || eng.id)}
+                      </span>
+                    `).join('')}
+                  </div>
+                  ${st.driverUpgradeHint ? `<div class="p-2 rounded-lg bg-amber-950/40 border border-amber-500/40 text-amber-200 text-[11px]">💡 ${escHtml(st.driverUpgradeHint)}</div>` : ''}
+                `
+                : `ℹ️ Trạng thái: ${escHtml(st.reason)} — Mở tệp <strong>Mo_Giong_Dang_Local_GPU.bat</strong> trên máy tính rồi bấm kiểm tra lại.`)
+              : 'ℹ️ Chưa kiểm tra kết nối. Chạy Mo_Giong_Dang_Local_GPU.bat trên PC rồi bấm "🔍 Kiểm tra kết nối".'}
+          </div>
+
+          ${mobileLanUrl ? `
+            <div class="p-3.5 rounded-xl border border-sky-500/40 bg-sky-950/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div class="space-y-1 text-xs">
+                <div class="font-bold text-sky-200">📱 Dùng chung máy chủ GPU từ Điện thoại (cùng Wi-Fi)</div>
+                <p class="text-[11px] text-zinc-300">Mở Giọng Đăng → Tab 4 trên điện thoại và dán địa chỉ LAN bên dưới:</p>
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                  <code class="px-2.5 py-1 rounded-lg bg-zinc-950 border border-sky-500/40 text-sky-300 font-mono text-xs select-all">${escHtml(mobileLanUrl)}</code>
+                  <button type="button" id="btn-mod55-copy-lan-url" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold cursor-pointer">📋 Sao chép IP Wi-Fi</button>
+                </div>
+              </div>
+              <div id="mod55-lan-qr-box" class="p-2 rounded-xl bg-white shrink-0"></div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      body.querySelector('#mod55-sidecar-url')?.addEventListener('change', (ev) => {
+        this.savePrefs({ sidecarUrl: String(ev.target.value || '').trim() });
+      });
+      body.querySelector('#btn-mod55-test-sidecar')?.addEventListener('click', async () => {
+        const url = String(body.querySelector('#mod55-sidecar-url')?.value || '').trim();
+        this.savePrefs({ sidecarUrl: url });
+        this.sidecarStatus = await NS.giongDangDirector.synth.probeLocalGpuSidecar(url);
+        this.renderActiveTab();
+      });
+      body.querySelector('#btn-mod55-sync-bank-gpu')?.addEventListener('click', async () => {
+        const url = String(body.querySelector('#mod55-sidecar-url')?.value || this.prefs.sidecarUrl || '').trim();
+        this.savePrefs({ sidecarUrl: url });
+        const res = await NS.giongDangDirector.synth.syncVoiceBankToSidecar(url, this.activeProfileId, this.clips);
+        if (res.ok) {
+          this.toast(`✅ Đã đồng bộ ${res.savedCount} mẫu ngữ khí sạch lên máy chủ GPU!`, 'success');
+        } else {
+          this.toast(`⚠️ ${res.reason}`, 'warning', 3800);
+        }
+      });
+      body.querySelector('#btn-mod55-copy-lan-url')?.addEventListener('click', () => {
+        try {
+          global.navigator?.clipboard?.writeText?.(mobileLanUrl);
+          this.toast(`✅ Đã sao chép địa chỉ Wi-Fi LAN: ${mobileLanUrl}`, 'success');
+        } catch (_eCp) {}
+      });
+
+      // Vẽ mã QR cho địa chỉ LAN nếu qrcode-generator đã sẵn sàng trong NoirOssHub
+      if (mobileLanUrl) {
+        const qrHost = body.querySelector('#mod55-lan-qr-box');
+        if (qrHost) {
+          const drawQr = () => {
+            try {
+              if (typeof global.qrcode === 'function') {
+                const qr = global.qrcode(0, 'M');
+                qr.addData(mobileLanUrl);
+                qr.make();
+                qrHost.innerHTML = qr.createSvgTag({ cellSize: 3, margin: 1 });
+              } else {
+                qrHost.classList.add('hidden');
+              }
+            } catch (_eQr) {
+              qrHost.classList.add('hidden');
+            }
+          };
+          if (typeof global.qrcode === 'function') {
+            drawQr();
+          } else if (NS.ossHub?.ensureLoaded) {
+            NS.ossHub.ensureLoaded('qrcode_generator').then(drawQr).catch(() => qrHost.classList.add('hidden'));
+          } else {
+            qrHost.classList.add('hidden');
+          }
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // API CÔNG KHAI CHO TOÀN ỨNG DỤNG (NS.neuralVoice, Tab 1, Mod 49, Mod 50...)
+    // ------------------------------------------------------------------------
+    isDefaultAppVoiceEnabled() {
+      return Boolean(this.prefs?.useAsAppDefaultVoice);
+    }
+
+    async speakExternal(rawText, langCode = 'vi', options = {}) {
+      const cleanLang = this._normalizeTo6LangCode(langCode);
+      await this.ensureProfilesLoaded();
+      const plan = await NS.giongDangDirector.buildProsodyPlan(rawText, {
+        lang: cleanLang,
+        modePreset: options.modePreset || 'auto',
+        useAiDirector: Boolean(options.useAiDirector && this.prefs.useAiProsodyDirector),
+      });
+      if (!plan.length) return false;
+      const profile = this.getActiveProfile();
+      const res = await NS.giongDangDirector.synth.synthesizeAndPlay(plan, {
+        lang: cleanLang,
+        profile,
+        clips: this.clips.filter((c) => c.lang === cleanLang || c.lang === 'vi'),
+        speed: Number(options.rate || this.prefs.speed) || 1.0,
+        sidecarUrl: this.prefs.sidecarUrl,
+        onComplete: () => {
+          if (typeof options.onComplete === 'function') options.onComplete();
+        },
+      });
+      return Boolean(res?.ok);
+    }
+
+    _normalizeTo6LangCode(raw) {
+      const s = String(raw || 'vi').toLowerCase();
+      if (s.startsWith('en')) return 'en';
+      if (s === 'zh-tw' || s === 'zh-hk' || s.includes('hant')) return 'zh-TW';
+      if (s.startsWith('zh')) return 'zh-CN';
+      if (s.startsWith('ko')) return 'ko';
+      if (s.startsWith('ja')) return 'ja';
+      return 'vi';
+    }
+
+    getCurrentUiLang6() {
+      const uiLang = NS.i18n?.getCurrentLang?.() || global.NoirNovel?.i18n?.currentLang || 'vi';
+      return this._normalizeTo6LangCode(uiLang);
+    }
+
+    // ------------------------------------------------------------------------
+    // CHẾ ĐỘ TOÀN CỤC: "🔊 ĐỌC TO CHỨC NĂNG LÊN" (Alt+Click hoặc Long-Press)
+    // ------------------------------------------------------------------------
+    syncReadFeatureAloudBadge() {
+      if (typeof document === 'undefined') return;
+      document.body.dataset.giongDangReadAloud = this.prefs.readFeatureAloudEnabled ? '1' : '0';
+    }
+
+    bindGlobalFeatureReadAloud() {
+      if (this._featureReadListenerBound || typeof document === 'undefined') return;
+      this._featureReadListenerBound = true;
+      this.syncReadFeatureAloudBadge();
+
+      const speakControl = (el) => {
+        if (!el || !this.prefs.readFeatureAloudEnabled) return;
+        const label = String(
+          el.getAttribute('aria-label') ||
+            el.getAttribute('title') ||
+            el.innerText ||
+            ''
+        )
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 180);
+        if (!label) return;
+        this.speakExternal(label, this.getCurrentUiLang6(), { useAiDirector: false });
+      };
+
+      document.addEventListener('click', (ev) => {
+        if (!this.prefs.readFeatureAloudEnabled || !ev.altKey) return;
+        const target = ev.target?.closest?.('button, a, [role="button"], h1, h2, h3');
+        if (!target) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        speakControl(target);
+      }, true);
+
+      // Hỗ trợ chạm giữ 550ms trên điện thoại khi bật Đọc To Chức Năng
+      let holdTimer = null;
+      document.addEventListener('touchstart', (ev) => {
+        if (!this.prefs.readFeatureAloudEnabled || ev.touches?.length !== 1) return;
+        const target = ev.target?.closest?.('button, a, [role="button"]');
+        if (!target) return;
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(() => speakControl(target), 550);
+      }, { passive: true });
+      document.addEventListener('touchend', () => clearTimeout(holdTimer), { passive: true });
+      document.addEventListener('touchmove', () => clearTimeout(holdTimer), { passive: true });
+    }
+
+    init() {
+      if (this._initialized) return this;
+      this._initialized = true;
+      this.bindGlobalFeatureReadAloud();
+      return this;
+    }
+  }
+
+  const giongDang = new GiongDangVoiceStudioController();
+  NS.giongDang = giongDang;
+  NS.mod55 = giongDang;
+  global.NoirGiongDang = giongDang;
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => giongDang.init(), { once: true });
+    } else {
+      giongDang.init();
+    }
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

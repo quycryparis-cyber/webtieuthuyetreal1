@@ -15,3 +15,7 @@ _studio_workspace_state.json
 scripts/local-i18n-studio/node_modules/
 scripts/local-i18n-studio/.cache/
 scripts/local-i18n-studio/.backups/
+scripts/giong-dang-server/.venv/
+scripts/giong-dang-server/__pycache__/
+scripts/giong-dang-server/models_cache/
+scripts/giong-dang-server/voice_bank_cache/

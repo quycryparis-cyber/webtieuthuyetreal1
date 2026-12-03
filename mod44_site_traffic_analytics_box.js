@@ -2088,7 +2088,7 @@
                 id="mod44-btn-refresh-traffic"
                 title="Làm mới số liệu thống kê truy cập ngay"
                 aria-label="Làm mới thống kê truy cập"
-                class="px-2 py-0.5 rounded-lg border ${refreshBtnClass} text-[10px] font-extrabold transition cursor-pointer shrink-0"
+                class="px-2.5 py-1.5 min-h-[34px] inline-flex items-center rounded-lg border ${refreshBtnClass} text-[10px] font-extrabold transition cursor-pointer shrink-0"
               >↻ Làm mới</button>
             </div>
           </div>

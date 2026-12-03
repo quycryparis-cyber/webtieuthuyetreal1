@@ -1920,12 +1920,13 @@
       id: 'cluster_5_scan_handwrite',
       index: 5,
       icon: '📸',
-      title: 'Cụm 5 — ĐăngScammer & ĐăngLườiChépTay',
-      desc: 'Quét giấy tờ tự bắt 4 góc, lọc sáng nét, thẻ ID 2 mặt, quét/tạo mã QR và biến văn bản thành trang viết tay.',
+      title: 'Cụm 5 — ĐăngScammer, ĐăngLườiChépTay & Giọng Đăng',
+      desc: 'Quét giấy tờ tự bắt 4 góc, biến văn bản thành trang viết tay và phòng thu nhân bản giọng đọc đa ngữ khí 6 ngôn ngữ.',
       tone: 'amber',
       mods: [
         { mod: '52', name: 'ĐăngScammer — Quét tài liệu HD, Kéo-thả trang & Mã QR', desc: 'Quét 4 góc, lọc màu sáng nét, thẻ ID 2 mặt, phóng to xem ảnh, quét & tạo mã QR.', optionalOpenModal: 'dangscammer' },
         { mod: '54', name: 'ĐăngLườiChépTay — Chuyển văn bản thành trang viết tay', desc: 'Nạp tệp/chương Tab 1, dùng font riêng/ảnh mẫu, phóng to xem trước và xuất PDF scan.', optionalOpenModal: 'dangluoicheptay' },
+        { mod: '55', name: 'Giọng Đăng — Phòng thu nhân bản giọng đọc 9 ngữ khí (6 ngôn ngữ)', desc: 'Thu giọng mẫu đa ngữ khí, đọc tệp/tiểu thuyết/đầu tư/tin tức, đọc to chức năng & cầu nối RTX GPU.', optionalOpenModal: 'giongdang' },
       ],
     },
     {
@@ -2324,6 +2325,10 @@
       }
       if (optionalOpenModal === 'dangluoicheptay') {
         (globalScope.NoirDangLuoiChepTay || NS.dangLuoiChepTay)?.openStudio?.();
+        return true;
+      }
+      if (optionalOpenModal === 'giongdang') {
+        (globalScope.NoirGiongDang || NS.giongDang)?.openStudio?.();
         return true;
       }
       if (optionalOpenModal === 'weather') {

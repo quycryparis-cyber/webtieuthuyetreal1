@@ -1136,80 +1136,107 @@
       onProgress(8, 'Đang kiểm tra tệp ảnh mẫu chữ viết tay...');
       await yieldUiFrame();
 
-      const { canvas: srcCv, sourceWidth, sourceHeight } = await resolveSampleImageToCanvas(inputSource, signal, onProgress);
+      const { canvas: resolvedCv, sourceWidth, sourceHeight } = await resolveSampleImageToCanvas(inputSource, signal, onProgress);
       if (signal?.aborted) throw new Error(timedOut ? 'TIMEOUT_EXCEEDED' : 'USER_CANCELLED');
 
+      const forge = global.NoirHandwritingFontForge || NS.handwritingFontForge || null;
+      const originalPreviewUrl = resolvedCv.toDataURL('image/jpeg', 0.8);
+
+      // Bước 0 (Mới v181): Tiền xử lý trung gian qua ĐăngScammer (bẻ phẳng 4 góc + Magic Pro sáng sạch)
+      let srcCv = resolvedCv;
+      let scamEngineLabel = 'Raw Canvas';
+      if (forge?.preprocessViaDangScammer && opts.skipDangScammer !== true) {
+        onProgress(36, '📷 Đang chuyển trung gian qua ĐăngScammer (bẻ phẳng & làm nét mực)...');
+        await yieldUiFrame();
+        const pre = forge.preprocessViaDangScammer(resolvedCv, {
+          filterId: mode === 'signature_stamp' ? 'magic_color' : 'magic_pro',
+          maxDim: MAX_SAMPLE_IMAGE_DIM,
+          skipWarp: mode === 'signature_stamp',
+        });
+        if (pre?.canvas) {
+          srcCv = pre.canvas;
+          scamEngineLabel = pre.engineUsed || 'ĐăngScammer Magic Pro HD';
+        }
+      }
+
+      if (signal?.aborted) throw new Error(timedOut ? 'TIMEOUT_EXCEEDED' : 'USER_CANCELLED');
       const W = srcCv.width;
       const H = srcCv.height;
-      onProgress(42, `Đang tách nền giấy (${W}×${H}px)...`);
+      onProgress(48, `🧹 Đang xóa lưới ô ly, lề đỏ & tách nét mực thật (${W}×${H}px)...`);
       await yieldUiFrame();
 
       const sctx = srcCv.getContext('2d', { willReadFrequently: true });
       const srcImg = sctx.getImageData(0, 0, W, H);
       const d = srcImg.data;
 
-      // Bước 1: Tách ngưỡng thích nghi (chỉ dùng OpenCV.js nếu ĐÃ sẵn sàng trong RAM — tuyệt đối không chặn chờ tải WASM 8.4MB!)
-      let segmentationEngine = 'Adaptive Local-Mean Threshold (Canvas)';
-      const inkMask = new Uint8Array(W * H);
+      // Bước 1: Xóa sạch lưới ô ly & lề đỏ (ưu tiên HandwritingFontForge để không bắt nhầm dòng kẻ!)
+      let segmentationEngine = `${scamEngineLabel} · Adaptive Threshold`;
+      let inkMask = new Uint8Array(W * H);
+      let gridRemovedCount = 0;
+      let cleanWhiteCanvas = null;
+      let cleanAlphaCanvas = null;
+      let cleanWhitePreviewUrl = null;
 
-      let usedOpenCv = false;
-      if (global.cv && typeof global.cv.Mat === 'function' && typeof global.cv.adaptiveThreshold === 'function') {
-        try {
-          const cv = global.cv;
-          const srcMat = cv.imread(srcCv);
-          const gray = new cv.Mat();
-          const bin = new cv.Mat();
+      if (forge?.removeNotebookGridAndLines && mode !== 'signature_stamp') {
+        const gridRes = forge.removeNotebookGridAndLines(srcCv);
+        inkMask = gridRes.inkMask;
+        gridRemovedCount = gridRes.gridRemovedCount || 0;
+        cleanWhiteCanvas = gridRes.cleanWhiteCanvas;
+        cleanAlphaCanvas = gridRes.cleanAlphaCanvas;
+        cleanWhitePreviewUrl = gridRes.previewCleanWhiteUrl;
+        segmentationEngine = `${scamEngineLabel} + ${gridRes.gridEngine}`;
+      } else {
+        let usedOpenCv = false;
+        if (global.cv && typeof global.cv.Mat === 'function' && typeof global.cv.adaptiveThreshold === 'function') {
           try {
-            cv.cvtColor(srcMat, gray, cv.COLOR_RGBA2GRAY);
-            cv.adaptiveThreshold(gray, bin, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 25, 14);
-            const bd = bin.data;
-            for (let i = 0; i < inkMask.length; i++) {
-              inkMask[i] = bd[i] > 127 ? 1 : 0;
+            const cv = global.cv;
+            const srcMat = cv.imread(srcCv);
+            const gray = new cv.Mat();
+            const bin = new cv.Mat();
+            try {
+              cv.cvtColor(srcMat, gray, cv.COLOR_RGBA2GRAY);
+              cv.adaptiveThreshold(gray, bin, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 25, 14);
+              const bd = bin.data;
+              for (let i = 0; i < inkMask.length; i++) inkMask[i] = bd[i] > 127 ? 1 : 0;
+              usedOpenCv = true;
+              segmentationEngine = `${scamEngineLabel} + OpenCV AdaptiveThreshold`;
+            } finally {
+              srcMat.delete(); gray.delete(); bin.delete();
             }
-            usedOpenCv = true;
-            segmentationEngine = 'OpenCV.js AdaptiveThreshold (Cụm 3 OSS)';
-          } finally {
-            srcMat.delete();
-            gray.delete();
-            bin.delete();
-          }
-        } catch (_eCvRun) {}
-      }
-
-      if (!usedOpenCv) {
-        // Integral image để tính ngưỡng sáng cục bộ O(1) cực nhanh (< 150 ms trên ảnh <= 1280px)
-        const gray = new Float32Array(W * H);
-        const stride = W + 1;
-        const integral = new Float64Array(stride * (H + 1));
-        for (let y = 0; y < H; y++) {
-          let rowSum = 0;
-          const rowOff = y * W;
-          const intRow = (y + 1) * stride;
-          const intPrev = y * stride;
-          for (let x = 0; x < W; x++) {
-            const p = (rowOff + x) * 4;
-            const lum = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
-            gray[rowOff + x] = lum;
-            rowSum += lum;
-            integral[intRow + x + 1] = integral[intPrev + x + 1] + rowSum;
-          }
+          } catch (_eCvRun) {}
         }
-        const winR = Math.max(8, Math.min(22, Math.round(Math.min(W, H) * 0.028)));
-        for (let y = 0; y < H; y++) {
-          const y0 = y > winR ? y - winR : 0;
-          const y1 = y + winR < H ? y + winR : H - 1;
-          const rY1 = (y1 + 1) * stride;
-          const rY0 = y0 * stride;
-          const rowOff = y * W;
-          const hSpan = y1 - y0 + 1;
-          for (let x = 0; x < W; x++) {
-            const x0 = x > winR ? x - winR : 0;
-            const x1 = x + winR < W ? x + winR : W - 1;
-            const area = (x1 - x0 + 1) * hSpan;
-            const sum = integral[rY1 + x1 + 1] - integral[rY0 + x1 + 1] - integral[rY1 + x0] + integral[rY0 + x0];
-            const lum = gray[rowOff + x];
-            if (lum * area < sum - 18 * area && lum < 215) {
-              inkMask[rowOff + x] = 1;
+        if (!usedOpenCv) {
+          const gray = new Float32Array(W * H);
+          const stride = W + 1;
+          const integral = new Float64Array(stride * (H + 1));
+          for (let y = 0; y < H; y++) {
+            let rowSum = 0;
+            const rowOff = y * W;
+            const intRow = (y + 1) * stride;
+            const intPrev = y * stride;
+            for (let x = 0; x < W; x++) {
+              const p = (rowOff + x) * 4;
+              const lum = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+              gray[rowOff + x] = lum;
+              rowSum += lum;
+              integral[intRow + x + 1] = integral[intPrev + x + 1] + rowSum;
+            }
+          }
+          const winR = Math.max(8, Math.min(22, Math.round(Math.min(W, H) * 0.028)));
+          for (let y = 0; y < H; y++) {
+            const y0 = y > winR ? y - winR : 0;
+            const y1 = y + winR < H ? y + winR : H - 1;
+            const rY1 = (y1 + 1) * stride;
+            const rY0 = y0 * stride;
+            const rowOff = y * W;
+            const hSpan = y1 - y0 + 1;
+            for (let x = 0; x < W; x++) {
+              const x0 = x > winR ? x - winR : 0;
+              const x1 = x + winR < W ? x + winR : W - 1;
+              const area = (x1 - x0 + 1) * hSpan;
+              const sum = integral[rY1 + x1 + 1] - integral[rY0 + x1 + 1] - integral[rY1 + x0] + integral[rY0 + x0];
+              const lum = gray[rowOff + x];
+              if (lum * area < sum - 18 * area && lum < 215) inkMask[rowOff + x] = 1;
             }
           }
         }
@@ -1351,10 +1378,30 @@
       );
       const cleanInkPreviewUrl = trimCv.toDataURL('image/png');
 
-      // Bước 3 (Chế độ glyph_grid): Cắt từng ô ký tự từ bảng mẫu A-Z / 0-9 thành sprite chữ viết tay thật
-      const glyphSprites = {};
+      // Bước 3: Đo tỷ lệ chữ thật (scaleX/aspectRatio), tách Kho Ký Tự Thật & biên dịch .TTF nếu có thể!
+      const geom = forge?.measureTrueHandwritingGeometry
+        ? forge.measureTrueHandwritingGeometry(cleanAlphaCanvas || cleanCv, inkMask)
+        : { glyphAspectRatio: 0.8, scaleX: 1, medianGlyphH: 26, componentCount: 0 };
+
+      let glyphSprites = {};
+      let glyphPool = {};
       let extractedGlyphCount = 0;
-      if (mode === 'glyph_grid' && inkCount > 0) {
+      let synthesizedTtf = null;
+
+      if (mode === 'guided_sheet_to_ttf' && forge?.sliceGuidedSheetToGlyphMap) {
+        onProgress(76, '🔤 Đang cắt 72 ô Bảng Mẫu Chữ Việt & biên dịch Font .TTF thật...');
+        await yieldUiFrame();
+        const sliced = forge.sliceGuidedSheetToGlyphMap(resolvedCv);
+        glyphPool = sliced.glyphPool || {};
+        extractedGlyphCount = sliced.extractedCount || 0;
+        for (const [ch, arr] of Object.entries(glyphPool)) {
+          if (arr?.[0]) glyphSprites[ch] = arr[0];
+        }
+        if (extractedGlyphCount > 0 && forge.compileGlyphPoolToTtfBuffer) {
+          onProgress(90, `🖋️ Đang đóng gói ${extractedGlyphCount} ký tự thật thành Font .TTF...`);
+          synthesizedTtf = await forge.compileGlyphPoolToTtfBuffer(glyphPool, 'ChuVietTayCuaToi').catch(() => null);
+        }
+      } else if (mode === 'glyph_grid' && inkCount > 0) {
         const cols = Math.max(2, Math.min(12, Number(opts.gridCols) || 6));
         const rows = Math.max(1, Math.min(10, Number(opts.gridRows) || Math.ceil(charset.length / cols)));
         const cellW = trimCv.width / cols;
@@ -1379,7 +1426,27 @@
           if (nonEmpty >= 8) {
             glyphSprites[ch] = cellCv;
             glyphSprites[ch.toLowerCase()] = cellCv;
+            glyphPool[ch] = [cellCv];
+            glyphPool[ch.toLowerCase()] = [cellCv];
             extractedGlyphCount++;
+          }
+        }
+      } else if (mode === 'style_transfer' && opts.extractRealGlyphs !== false && forge?.extractRealGlyphPoolFromCleanPage && cleanWhiteCanvas && cleanAlphaCanvas) {
+        // Tự động trích xuất ký tự viết tay thật từ ảnh vở tự do (sau khi đã xóa sạch ô ly!)
+        const poolRes = await forge.extractRealGlyphPoolFromCleanPage(cleanWhiteCanvas, cleanAlphaCanvas, {
+          onProgress,
+          signal,
+          lang: opts.lang || 'vie+eng',
+        }).catch(() => null);
+        if (poolRes?.uniqueCharCount > 0) {
+          glyphPool = poolRes.glyphPool;
+          extractedGlyphCount = poolRes.uniqueCharCount;
+          for (const [ch, arr] of Object.entries(glyphPool)) {
+            if (arr?.[0]) glyphSprites[ch] = arr[0];
+          }
+          if (opts.synthesizeTtf !== false && forge.compileGlyphPoolToTtfBuffer && extractedGlyphCount >= 6) {
+            onProgress(93, `🖋️ Đang tổng hợp ${extractedGlyphCount} nét chữ thật thành Font .TTF...`);
+            synthesizedTtf = await forge.compileGlyphPoolToTtfBuffer(glyphPool, 'ChuVietTayTuAnhMau').catch(() => null);
           }
         }
       }
@@ -1390,18 +1457,27 @@
       return {
         mode,
         segmentationEngine,
+        gridRemovedCount,
         inkPixelCount: inkCount,
         inkHex,
         slantDeg,
         strokeThickness,
+        scaleX: geom.scaleX || 1,
+        glyphAspectRatio: geom.glyphAspectRatio || 0.8,
+        componentCount: geom.componentCount || 0,
         recommendedLineSpacing,
         recommendedFontSize,
         recommendedFontFamily,
         recommendedPenStyle,
+        originalPreviewUrl,
+        cleanWhitePreviewUrl: cleanWhitePreviewUrl || cleanInkPreviewUrl,
         cleanInkPreviewUrl,
         signatureStampDataUrl: mode === 'signature_stamp' ? cleanInkPreviewUrl : null,
         glyphSprites: extractedGlyphCount > 0 ? glyphSprites : null,
+        glyphPool: extractedGlyphCount > 0 ? glyphPool : null,
+        hasLabeledGlyphs: mode === 'guided_sheet_to_ttf' || mode === 'glyph_grid',
         extractedGlyphCount,
+        synthesizedTtf,
         sourceWidth,
         sourceHeight,
         processedWidth: W,
@@ -1653,8 +1729,11 @@
     const activeSample = useSampleProfile && sampleProfile ? sampleProfile : null;
     const slantRad = activeSample?.slantDeg ? (Number(activeSample.slantDeg) * Math.PI) / 180 : 0;
     const shearX = slantRad ? -Math.tan(Math.max(-0.35, Math.min(0.42, slantRad))) : 0;
+    const sampleScaleX = activeSample?.scaleX ? Math.max(0.74, Math.min(1.18, Number(activeSample.scaleX))) : 1;
     const penPreset = PEN_STYLES.find((p) => p.id === penStyle) || PEN_STYLES[0];
     const parsedOtFont = useOpentypeVectorJitter ? parsedOpentypeFonts.get(fontFamily) : null;
+    const forge = global.NoirHandwritingFontForge || NS.handwritingFontForge || null;
+    const tintCache = (activeSample && (activeSample._tintCache = activeSample._tintCache || new Map())) || null;
 
     const rgb = hexToRgb(inkHex);
     const weight = bold ? 700 : 400;
@@ -1699,32 +1778,59 @@
       const inkAlpha = Math.max(0.65, Math.min(0.98, penPreset.alphaBase + signedRand(rng) * 0.11 * jitter));
       const inkFill = `rgba(${rgb.r},${rgb.g},${rgb.b},${inkAlpha.toFixed(2)})`;
 
-      // Nếu người dùng nạp bảng mẫu ký tự (glyph_grid) và toàn bộ ký tự của từ có trong sprite mẫu → vẽ trực tiếp sprite chữ thật!
-      const sprites = activeSample?.glyphSprites;
-      const canStampSprites =
-        sprites &&
-        wordNfc.length > 0 &&
-        Array.from(wordNfc).every((ch) => Boolean(sprites[ch]));
+      // Nếu có Kho Ký Tự Viết Tay Thật (glyphPool / glyphSprites) -> đóng dấu từng chữ thật của người dùng
+      // (kết hợp nhuộm đúng màu mực đang chọn + chọn ngẫu nhiên biến thể để chữ giống người thật viết!)
+      const glyphPool = activeSample?.glyphPool || null;
+      const sprites = activeSample?.glyphSprites || null;
+      const wordChars = Array.from(wordNfc);
+      const hasAnyRealGlyph =
+        Boolean(glyphPool || sprites) &&
+        wordChars.length > 0 &&
+        wordChars.some((ch) => Boolean(glyphPool?.[ch]?.length || sprites?.[ch]));
 
       ctx.save();
       ctx.translate(x, baselineY + dy);
       ctx.rotate(rot);
-      if (shearX) ctx.transform(1, 0, shearX, 1, 0, 0);
+      if (shearX || sampleScaleX !== 1) ctx.transform(sampleScaleX, 0, shearX, 1, 0, 0);
 
       let wWidth = 0;
-      if (canStampSprites) {
+      const allowGlyphStamp =
+        hasAnyRealGlyph &&
+        (activeSample?.hasLabeledGlyphs === true ||
+          activeSample?.mode === 'guided_sheet_to_ttf' ||
+          activeSample?.mode === 'glyph_grid' ||
+          activeSample?.useGlyphMixing === true);
+      if (allowGlyphStamp) {
         let sx = 0;
-        for (const ch of Array.from(wordNfc)) {
-          const sp = sprites[ch];
-          const drawH = wordSize * 1.05;
-          const drawW = Math.max(wordSize * 0.45, drawH * (sp.width / Math.max(1, sp.height)));
-          ctx.globalAlpha = inkAlpha;
-          ctx.drawImage(sp, sx, -drawH * 0.82 + signedRand(rng) * 1.4 * jitter, drawW, drawH);
-          sx += drawW * (0.86 + signedRand(rng) * 0.06 * jitter);
+        ctx.font = `${weight} ${wordSize.toFixed(1)}px "${fontFamily}", "Patrick Hand", cursive, sans-serif`;
+        ctx.fillStyle = inkFill;
+        for (const ch of wordChars) {
+          const variants = glyphPool?.[ch];
+          const rawSp = variants?.length ? variants[Math.floor(rng() * variants.length)] : sprites?.[ch];
+          if (rawSp) {
+            const cacheKey = `${ch}_${variants ? variants.indexOf(rawSp) : 0}_${inkHex}`;
+            let sp = tintCache?.get(cacheKey);
+            if (!sp) {
+              sp = forge?.tintGlyphCanvas ? forge.tintGlyphCanvas(rawSp, inkHex) : rawSp;
+              tintCache?.set(cacheKey, sp);
+            }
+            const isTall = /[A-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝĂĐĨŨƠƯ0-9bdfhklt]/.test(ch);
+            const hasDesc = /[gjpqy]/.test(ch);
+            const drawH = wordSize * (isTall ? 1.02 : hasDesc ? 0.96 : 0.72);
+            const drawW = Math.max(wordSize * 0.28, Math.min(wordSize * 1.1, drawH * (sp.width / Math.max(1, sp.height))));
+            const yOff = hasDesc ? -drawH * 0.62 : -drawH * 0.88;
+            ctx.globalAlpha = inkAlpha;
+            ctx.drawImage(sp, sx, yOff + signedRand(rng) * 1.2 * jitter, drawW, drawH);
+            sx += drawW * (0.88 + signedRand(rng) * 0.06 * jitter);
+          } else {
+            ctx.globalAlpha = inkAlpha;
+            ctx.fillText(ch, sx, 0);
+            sx += ctx.measureText(ch).width * (0.96 + signedRand(rng) * 0.04 * jitter);
+          }
         }
-        wWidth = sx;
+        wWidth = sx * sampleScaleX;
       } else if (parsedOtFont && drawOpentypeJitteredWord(ctx, wordNfc, parsedOtFont, wordSize, jitter, rng, inkFill)) {
-        wWidth = parsedOtFont.getAdvanceWidth ? parsedOtFont.getAdvanceWidth(wordNfc, wordSize) : ctx.measureText(wordNfc).width;
+        wWidth = (parsedOtFont.getAdvanceWidth ? parsedOtFont.getAdvanceWidth(wordNfc, wordSize) : ctx.measureText(wordNfc).width) * sampleScaleX;
       } else {
         ctx.font = `${weight} ${wordSize.toFixed(1)}px "${fontFamily}", "Patrick Hand", cursive, sans-serif`;
         ctx.fillStyle = inkFill;
@@ -1740,7 +1846,7 @@
             ctx.fillText(wordNfc, spread * (p === 0 ? 0.55 : -0.35), spread * (penStyle === 'fountain' ? 0.65 : 0.35));
           }
         }
-        wWidth = ctx.measureText(wordNfc).width;
+        wWidth = ctx.measureText(wordNfc).width * sampleScaleX;
       }
       ctx.restore();
 

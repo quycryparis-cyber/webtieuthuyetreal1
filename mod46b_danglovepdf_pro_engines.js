@@ -980,7 +980,7 @@
       accent: 'teal',
       tools: [
         { id: 'ocr_pdf', icon: '👁️', name: 'Đọc chữ từ ảnh Scan & Tạo PDF tìm được chữ', badge: 'Tự làm nét · Xuất Word/PDF', desc: 'Tự bỏ qua trang đã có chữ, tẩy bóng/làm nét ảnh scan, giữ thứ tự cột & xuất PDF tìm kiếm được hoặc Word/TXT.', accept: '.pdf,.jpg,.jpeg,.png,.webp,.bmp,.gif,.heic,.tif,.tiff,image/*', multiple: false, minFiles: 1, actionLabel: 'Đọc chữ từ ảnh ngay' },
-        { id: 'icr_handwriting_pdf', icon: '✍️', name: 'Đọc Chữ Viết Tay & Phiếu Ghi Chép (AI)', badge: 'Viết tay → Word/Excel/PDF', desc: 'Nhận diện chữ viết tay Tiếng Việt/Anh, đơn thuốc, sổ ghi chép, hóa đơn & phiếu khảo sát (ô tick ☑/☐) chỉ 1 chạm!', accept: '.pdf,.jpg,.jpeg,.png,.webp,.bmp,.gif,.heic,.tif,.tiff,image/*', multiple: false, minFiles: 1, actionLabel: '✨ Quét Chữ Viết Tay ngay' },
+        { id: 'icr_handwriting_pdf', icon: '✍️', name: 'Đọc Chữ Viết Tay & Phiếu Ghi Chép (Code + OSS)', badge: 'Xóa ô ly · 0-AI Cục bộ', desc: 'Tự bẻ phẳng qua ĐăngScammer, xóa sạch lưới ô ly/lề đỏ, cắt từng dòng & nhận diện chữ viết tay 100% bằng công cụ mã nguồn mở trên máy (không cần AI).', accept: '.pdf,.jpg,.jpeg,.png,.webp,.bmp,.gif,.heic,.tif,.tiff,image/*', multiple: false, minFiles: 1, actionLabel: '✍️ Đọc Chữ Viết Tay ngay' },
         { id: 'deskew_denoise', icon: '🧹', name: 'Làm thẳng & Làm sạch nền trang Scan', badge: 'Nắn thẳng · Tẩy ố vàng', desc: 'Xoay thẳng trang giấy bị nghiêng, tăng độ đậm nét chữ & làm trắng nền scan ố vàng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Làm sạch trang Scan' },
         { id: 'metadata_editor', icon: '🧾', name: 'Xem, Sửa & Xóa thông tin tác giả ẩn', badge: 'Sửa / Xóa thông tin tệp', desc: 'Đọc/sửa Tiêu đề, Tác giả, Từ khóa hoặc bấm 1 chạm xóa trắng thông tin ẩn trước khi gửi đi.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Lưu / Xóa thông tin tệp' },
       ],
@@ -1667,31 +1667,34 @@ Chương 3: Tổng kết | 12</textarea>
     }
 
     if (toolId === 'icr_handwriting_pdf') {
-      const hasG = Boolean((global.NoirGeminiBridge || NS.geminiBridge)?.hasApiKey?.());
       return `
-        <div class="p-2.5 rounded-xl border ${hasG ? 'border-emerald-500/45 bg-emerald-950/30 text-emerald-200' : 'border-amber-500/45 bg-amber-950/30 text-amber-200'} text-[11px] leading-relaxed">
-          ${hasG ? '✅ Đã kết nối Gemini API Key — ICR nhận diện chữ viết tay Tiếng Việt/Anh & ô đánh dấu ☑/☐ siêu chính xác!' : '⚠️ ICR đọc chữ viết tay dùng trí tuệ nhân tạo Gemini Flash. Hãy bấm nút dưới để kết nối API Key miễn phí:'}
-          ${hasG ? '' : '<button type="button" id="btn-pro-icr-connect-ai" class="mt-2 w-full py-1.5 px-3 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold cursor-pointer">🔗 Kết nối AI của bạn</button>'}
+        <div class="p-2.5 rounded-xl border border-emerald-500/50 bg-emerald-950/30 text-emerald-100 text-[11px] leading-relaxed">
+          ✅ <strong>Xử lý 100% bằng Code &amp; Công cụ Mã Nguồn Mở trên máy (KHÔNG cần API Key AI):</strong> Tự chuyển trung gian qua ĐăngScammer → Xóa sạch lưới ô ly &amp; lề đỏ bằng Thị giác Máy tính → Cắt từng dòng chữ &amp; đọc tự động!
         </div>
-        <label class="block space-y-1"><span class="font-bold">Loại tài liệu viết tay (ICR Mode):</span>
-          <select id="opt-pro-icr-mode" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700">
-            <option value="handwriting_general">✍️ Sổ tay, bài viết tay, ghi chú học tập/họp (Tiếng Việt &amp; Anh)</option>
-            <option value="table_survey_checkbox">📋 Phiếu khảo sát, biểu mẫu có ô tick (☑/☐) &amp; bảng số liệu viết tay</option>
-            <option value="medical_rx_form">💊 Đơn thuốc, bệnh án, hóa đơn viết tay khó đọc</option>
-            <option value="math_notes_latex">📐 Ghi chép Toán/Tài chính viết tay → Công thức LaTeX chuẩn</option>
+        <label class="block space-y-1"><span class="font-bold">Động cơ nhận diện chữ viết tay (Mã nguồn mở cục bộ):</span>
+          <select id="opt-pro-icr-engine" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700">
+            <option value="auto">⚡ Tự động tối ưu (VietOCR PC nếu có → Xóa ô ly + Tách dòng Tesseract v5 HD)</option>
+            <option value="trocr_onnx">🧠 Deep Learning TrOCR ONNX (Transformers.js chạy cục bộ WebGPU/WASM)</option>
+            <option value="tesseract_line">🔤 Xóa ô ly OpenCV + Đọc từng dòng chuẩn Việt/Anh (Nhanh 0 tải model)</option>
           </select>
         </label>
-        <label class="block space-y-1"><span class="font-bold">Định dạng xuất kết quả ICR:</span>
+        <label class="block space-y-1"><span class="font-bold">Loại tài liệu viết tay:</span>
+          <select id="opt-pro-icr-mode" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700">
+            <option value="handwriting_general">✍️ Sổ tay, trang vở ô ly, bài tập, ghi chú (Tiếng Việt &amp; Anh)</option>
+            <option value="table_survey_checkbox">📋 Bảng số liệu viết tay, phiếu khảo sát &amp; danh sách trắc nghiệm</option>
+            <option value="math_notes_latex">📐 Công thức tính toán / bài tập quản trị / toán học</option>
+          </select>
+        </label>
+        <label class="block space-y-1"><span class="font-bold">Định dạng xuất kết quả:</span>
           <select id="opt-pro-icr-out" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700">
             <option value="docx">Word (.DOCX — Chỉnh sửa ngay)</option>
-            <option value="xlsx">Excel (.XLSX — Bóc bảng/phiếu viết tay)</option>
-            <option value="md">Markdown (.MD — Kèm công thức &amp; bảng GFM)</option>
+            <option value="xlsx">Excel (.XLSX — Bóc bảng/số liệu viết tay)</option>
+            <option value="md">Markdown (.MD — Kèm cấu trúc dòng)</option>
             <option value="pdf">PDF sạch chuẩn Tiếng Việt (.PDF)</option>
             <option value="txt">Văn bản thuần (.TXT)</option>
           </select>
         </label>
-        <label class="flex items-center gap-2"><input id="opt-pro-icr-preprocess" type="checkbox" checked class="accent-emerald-400" /><span>✨ Tiền nhận diện ảnh thông minh (Tự cắt viền, tẩy bóng, nắn nghiêng &amp; làm sắc nét mực trước khi gửi Gemini 3.8 Flash)</span></label>
-        <button type="button" id="btn-pro-manual-ai-icr" class="w-full py-2 px-3 rounded-xl border border-sky-500/55 bg-sky-950/35 hover:bg-sky-900/55 text-sky-200 text-[11px] font-bold cursor-pointer">📋 Dùng AI Thủ công ICR (0-Token · Copy Prompt theo chế độ + Gửi ảnh/PDF → Xuất file)</button>`;
+        <label class="flex items-center gap-2"><input id="opt-pro-icr-preprocess" type="checkbox" checked class="accent-emerald-400" /><span>🧹 Tự động bẻ phẳng qua ĐăngScammer &amp; xóa sạch đường kẻ ô ly / lề đỏ trước khi đọc</span></label>`;
     }
 
     if (toolId === 'metadata_editor') {
@@ -4335,69 +4338,64 @@ Chương 3: Tổng kết | 12</textarea>
       return outputs;
     }
 
-    // 15B. ICR THÔNG MINH — TIỀN NHẬN DIỆN ẢNH DSP + GEMINI 3.8 FLASH + response_schema JSON
+    // 15B. ICR CHỮ VIẾT TAY THUẦN CODE + THỊ GIÁC MÁY TÍNH + MÃ NGUỒN MỞ (0-AI-REQUIRED!)
     if (tool.id === 'icr_handwriting_pdf') {
-      const gBridge = global.NoirGeminiBridge || NS.geminiBridge;
-      if (!gBridge?.hasApiKey?.()) {
-        throw new Error('ICR nhận diện chữ viết tay yêu cầu Gemini API Key. Hãy bấm "Kết nối AI của bạn" hoặc dùng nút "AI Thủ công ICR (0-Token)".');
-      }
       const f0 = ctrl.files[0];
-      let sendBytes = f0.bytes instanceof Uint8Array ? f0.bytes : new Uint8Array(f0.bytes || []);
+      const sendBytes = f0.bytes instanceof Uint8Array ? f0.bytes : new Uint8Array(f0.bytes || []);
       const isPdf = /\.pdf$/i.test(f0.name || '');
-      let mimeType = isPdf ? 'application/pdf' : (/\.png$/i.test(f0.name || '') ? 'image/png' : /\.webp$/i.test(f0.name || '') ? 'image/webp' : 'image/jpeg');
+      const mimeType = isPdf ? 'application/pdf' : (/\.png$/i.test(f0.name || '') ? 'image/png' : /\.webp$/i.test(f0.name || '') ? 'image/webp' : 'image/jpeg');
+      const localIcr = global.NoirLocalVisionIcr || NS.localVisionIcr;
+      const engineMode = document.getElementById('opt-pro-icr-engine')?.value || 'auto';
 
-      // Bước 1: Tiền nhận diện ảnh thông minh (Auto-Crop + Khử bóng + Auto-Deskew + Contrast/Unsharp) cho ảnh viết tay trước khi gửi API!
-      if (!isPdf && pro.icrPreprocess !== false && typeof gBridge.preprocessImageForOcrIcr === 'function') {
-        try {
-          prog(16, '🔬 Đang tiền nhận diện ảnh thông minh (cắt viền, khử bóng, nắn nghiêng & làm sắc nét mực)...');
-          const im = await new Promise((resolve, reject) => {
-            const el = new Image();
-            el.onload = () => resolve(el);
-            el.onerror = reject;
-            el.src = ctrl.trackUrl(f0.file || new Blob([sendBytes], { type: mimeType }));
-          });
-          const srcCv = document.createElement('canvas');
-          const maxEdge = 2400;
-          const sc = Math.min(1, maxEdge / Math.max(1, im.naturalWidth || im.width, im.naturalHeight || im.height));
-          srcCv.width = Math.max(1, Math.round((im.naturalWidth || im.width) * sc));
-          srcCv.height = Math.max(1, Math.round((im.naturalHeight || im.height) * sc));
-          srcCv.getContext('2d').drawImage(im, 0, 0, srcCv.width, srcCv.height);
-          const pre = gBridge.preprocessImageForOcrIcr(srcCv, { mode: 'icr_handwriting', deskew: true, autoCrop: true });
-          if (pre?.canvas) {
-            sendBytes = dataUrlToUint8(pre.canvas.toDataURL('image/png'));
-            mimeType = 'image/png';
-            prog(32, `✨ Đã tiền xử lý ảnh (nắn nghiêng ${pre.metrics?.deskewDeg || 0}°, độ nét ${pre.metrics?.sharpnessScore || 0}/100) → gửi Gemini 3.8 Flash...`);
+      let cleanOut = '';
+      let parsedIcr = { fullText: '', tables: [] };
+      let icrEngineLabel = 'Local Vision ICR';
+
+      if (localIcr?.recognizeHandwritingLocally) {
+        let inputCanvases = [];
+        if (isPdf) {
+          prog(10, '📄 Đang tách các trang PDF để xóa ô ly & đọc chữ viết tay trên máy...');
+          const pdfjsLib = await ensurePdfJs();
+          const pdf = await pdfjsLib.getDocument({ data: sendBytes.slice() }).promise;
+          const total = Math.min(pdf.numPages, 15);
+          for (let i = 1; i <= total; i++) {
+            const page = await pdf.getPage(i);
+            const vp = page.getViewport({ scale: 2.0 });
+            const cv = document.createElement('canvas');
+            cv.width = Math.round(vp.width);
+            cv.height = Math.round(vp.height);
+            await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+            inputCanvases.push(cv);
           }
-        } catch (_ePreIcr) {}
+        } else {
+          inputCanvases = [f0.file || new Blob([sendBytes], { type: mimeType })];
+        }
+
+        const pageTexts = [];
+        for (let idx = 0; idx < inputCanvases.length; idx++) {
+          const res = await localIcr.recognizeHandwritingLocally(inputCanvases[idx], {
+            engineMode,
+            lang: 'vie+eng',
+            removeGrid: pro.icrPreprocess !== false,
+            signal: ctrl._jobAbortCtrl?.signal,
+            onProgress: (pct, msg) => {
+              const basePct = Math.round((idx / Math.max(1, inputCanvases.length)) * 82);
+              prog(Math.min(88, basePct + Math.round((pct / 100) * (82 / Math.max(1, inputCanvases.length)))), msg);
+            },
+          });
+          icrEngineLabel = res.engineUsed || icrEngineLabel;
+          pageTexts.push(inputCanvases.length > 1 ? `--- Trang ${idx + 1} ---\n${res.text}` : res.text);
+        }
+        cleanOut = pageTexts.join('\n\n').trim();
+        parsedIcr = { fullText: cleanOut, tables: [] };
+      } else {
+        throw new Error('Không tìm thấy mô-đun nhận diện thị giác nội bộ (localVisionIcrEngine).');
       }
 
-      const modeInstructions = {
-        handwriting_general: 'Đọc chính xác 100% chữ viết tay tiếng Việt & tiếng Anh, giữ nguyên cấu trúc đề mục, gạch đầu dòng, ngày tháng và chú thích.',
-        table_survey_checkbox: 'Nhận diện toàn bộ biểu mẫu/phiếu khảo sát viết tay, đánh dấu checkboxState="checked" (☑) hoặc "unchecked" (☐), tách bảng vào tables[].rows[][].',
-        medical_rx_form: 'Đọc thật kỹ đơn thuốc, tên thuốc, liều lượng, ghi chú bác sĩ hoặc hóa đơn viết tay. Chữ quá mờ ghi rõ vào uncertainNote.',
-        math_notes_latex: 'Chuyển toàn bộ công thức toán học, hóa học, tài chính viết tay sang trường latex chuẩn kèm phần giải thích chữ viết tay.',
-      };
-      const icrPrompt =
-        `Bạn là chuyên gia ICR (Intelligent Character Recognition) đọc chữ viết tay tiếng Việt & đa ngôn ngữ độ chính xác cao.\n` +
-        `${modeInstructions[pro.icrMode] || modeInstructions.handwriting_general}\n` +
-        `Tuyệt đối KHÔNG tóm tắt hay bỏ sót bất kỳ chữ viết tay nào. Trả về ĐÚNG JSON theo response_schema đã khai báo.`;
-
-      prog(42, '✍️ Đang gửi tệp viết tay tới Gemini 3.8 Flash ICR (response_schema JSON)...');
-      const b64 = gBridge.uint8ToBase64(sendBytes);
-      const icrRaw = await gBridge.callGeminiGenerateContent({
-        parts: [
-          { text: icrPrompt },
-          { inlineData: { mimeType, data: b64 } },
-        ],
-        taskType: 'doc_multimodal',
-        temperature: 0.1,
-        maxOutputTokens: 16384,
-        responseSchema: gBridge.RESPONSE_SCHEMAS?.ICR_STRUCTURED || null,
-        responseMimeType: 'application/json',
-      });
-      prog(85, '📦 Code đang đọc JSON chuẩn hóa & đóng gói kết quả ICR...');
-      const parsedIcr = gBridge.parseStructuredOcrIcrReply ? gBridge.parseStructuredOcrIcrReply(icrRaw, 'icr') : { fullText: String(icrRaw || '').trim(), tables: [] };
-      const cleanOut = String(parsedIcr.fullText || icrRaw || '').trim();
+      if (!cleanOut) {
+        cleanOut = '(Không nhận diện được ký tự rõ nét trên trang này — hãy thử chụp gần hơn hoặc bật chế độ TrOCR ONNX.)';
+      }
+      prog(90, `📦 Đang đóng gói kết quả (${icrEngineLabel})...`);
       if (pro.icrOut === 'xlsx') {
         const XLSX = await ensureXlsx();
         let rows = [];

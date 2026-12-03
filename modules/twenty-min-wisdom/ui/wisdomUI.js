@@ -516,6 +516,7 @@
             </span>
           ` : ''}
           <button type="button" id="wis20-btn-export-pdf" class="wis20-btn wis20-btn-pdf text-xs py-1.5 ${state.highlightExportPdfCta ? 'animate-pulse ring-4 ring-amber-400/95 shadow-[0_0_26px_rgba(251,191,36,0.85)]' : ''}">📄 Xuất Báo Cáo PDF${state.highlightExportPdfCta ? ' 👇 Bấm ngay!' : ''}</button>
+          <button type="button" id="wis20-btn-podcast-giongdang" data-at-id="mod50-podcast-giongdang" class="wis20-btn text-xs py-1.5 px-2.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white border border-violet-300/60 font-bold cursor-pointer">🎧 Nghe Podcast Giọng Đăng</button>
           <button type="button" id="wis20-btn-rescan" class="wis20-btn text-xs py-1.5">🔄 Quét lại tin mới</button>
           <button type="button" id="wis20-btn-change-loc" class="wis20-btn wis20-btn-change-loc text-xs py-1.5">📍 Đổi vị trí</button>
         </div>
@@ -963,6 +964,14 @@
       }
     };
     root.querySelector('#wis20-btn-export-pdf')?.addEventListener('click', (ev) => triggerExportPdf(ev.currentTarget));
+    root.querySelector('#wis20-btn-podcast-giongdang')?.addEventListener('click', () => {
+      const summaryTxt = String(root.innerText || '').trim().slice(0, 5000);
+      if (NS.giongDang?.openPodcastFromExternal) {
+        NS.giongDang.openPodcastFromExternal(summaryTxt, 'morning_brief', true);
+      } else {
+        NS.giongDang?.openStudio?.('podcast', summaryTxt);
+      }
+    });
     root.querySelector('#wis20-btn-export-pdf-hub')?.addEventListener('click', (ev) => triggerExportPdf(ev.currentTarget));
     root.querySelector('#wis20-btn-change-loc')?.addEventListener('click', () => openChangeLocationWarningModal());
     root.querySelector('#wis20-btn-rescan')?.addEventListener('click', () => {

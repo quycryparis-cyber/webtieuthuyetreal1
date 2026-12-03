@@ -559,6 +559,8 @@
               const candidates = Array.from(rootEl.querySelectorAll('button:not([disabled]), [role="button"], [data-mod42-tab], .ll51-tab, .inv-tab-btn, .wis20-subtab, .mod46-tab-btn'))
                 .filter((b) => {
                   if (b.closest('[data-autotester-ui="true"]') || b.closest('.hidden')) return false;
+                  const closedDetails = b.closest('details:not([open])');
+                  if (closedDetails && !b.closest('summary')) return false;
                   const st = getComputedStyle(b);
                   if (st.display === 'none' || st.visibility === 'hidden' || st.pointerEvents === 'none') return false;
                   const r = b.getBoundingClientRect();

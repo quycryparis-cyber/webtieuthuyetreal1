@@ -195,7 +195,7 @@
 
     ctx.fillStyle = 'rgba(255,255,255,0.82)';
     ctx.font = `600 20px ${ff}`;
-    ctx.fillText(`Ngày xuất: ${new Date().toLocaleDateString('vi-VN')} · Sổ Tay Tiểu Thuyết Của Bi — Đầu Tư Hôm Nay (v179)`, 84, H - 94);
+    ctx.fillText(`Ngày xuất: ${new Date().toLocaleDateString('vi-VN')} · Sổ Tay Tiểu Thuyết Của Bi — Đầu Tư Hôm Nay`, 84, H - 94);
     return canvas;
   }
 
@@ -1188,7 +1188,8 @@
             <datalist id="inv-pv-zoom-list"><option value="50"></option><option value="75"></option><option value="100"></option><option value="125"></option><option value="150"></option><option value="200"></option><option value="250"></option><option value="300"></option></datalist>
             <button type="button" id="inv-pv-zoom-in" aria-label="Phóng to" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold cursor-pointer">➕</button>
           </div>
-          <button type="button" id="inv-pv-download" data-at-id="inv-pdf-preview-download" data-at-expect="download:pdf" class="ml-auto px-3 py-1.5 min-h-[36px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold shadow-lg cursor-pointer shrink-0 whitespace-nowrap">⬇️ Tải PDF</button>
+          <button type="button" id="inv-pv-download-vector" data-at-id="inv-pdf-preview-vector" class="ml-auto px-3 py-1.5 min-h-[36px] rounded-xl bg-gradient-to-r from-amber-400 to-emerald-400 hover:from-amber-300 hover:to-emerald-300 text-zinc-950 text-xs font-bold shadow-lg cursor-pointer shrink-0 whitespace-nowrap">✨ Tải PDF Vector</button>
+          <button type="button" id="inv-pv-download" data-at-id="inv-pdf-preview-download" data-at-expect="download:pdf" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg cursor-pointer shrink-0 whitespace-nowrap">⬇️ Tải PDF Ảnh</button>
         </div>
       </div>
       <div id="inv-pv-pages-scroll" class="flex-1 overflow-y-auto p-3 sm:p-6 space-y-5 flex flex-col items-center bg-zinc-950/95"></div>
@@ -1266,6 +1267,53 @@
     modal.querySelector('#inv-pv-font')?.addEventListener('change', rebuild);
     modal.querySelector('#inv-pv-theme')?.addEventListener('change', rebuild);
     modal.querySelector('#inv-pv-close')?.addEventListener('click', () => modal.remove());
+    modal.querySelector('#inv-pv-download-vector')?.addEventListener('click', async (ev) => {
+      const btn = ev.currentTarget;
+      const vec = globalScope.NoirVectorReportPdf || globalScope.NoirStudio?.vectorReportPdf;
+      if (!vec?.exportInvestVectorPdf) {
+        return globalScope.NoirStudio?.utils?.showToast?.('⚠️ Đang nạp bộ xuất PDF Vector...', 'warning');
+      }
+      btn.disabled = true;
+      btn.textContent = '⏳ Đang dựng PDF Vector + Biểu đồ ECharts 3×...';
+      try {
+        const st = INV.stateManager || {};
+        const rep = st.overviewReport || {};
+        const uni = rep.unified_summary || {};
+        const gold = st.goldLiveSnapshot || {};
+        const metrics = [
+          { label: 'Giá vàng thế giới', value: Number.isFinite(gold.worldPriceUsd) ? `$${Math.round(gold.worldPriceUsd).toLocaleString('en-US')}/oz` : '—', note: gold.worldLive ? 'Giá sống 24/7' : '' },
+          { label: 'Tỷ giá USD/VND', value: Number.isFinite(gold.vcbSellRate) ? `${Math.round(gold.vcbSellRate).toLocaleString('vi-VN')} đ` : '—', note: gold.fxLive ? 'Tỷ giá hiện hành' : '' },
+          { label: 'Chỉ số DXY', value: Number.isFinite(gold.dxyLive) ? gold.dxyLive.toFixed(2) : '—', note: 'Sức mạnh đồng USD' },
+          { label: 'Chế độ báo cáo', value: built.modeMeta?.title || mode, note: new Date().toLocaleDateString('vi-VN') },
+        ];
+        const sections = [];
+        if (rep.ai_narrative) sections.push({ heading: 'Phân Tích & Nhận Định Chi Tiết', body: rep.ai_narrative });
+        if (Array.isArray(rep.checklist_items) && rep.checklist_items.length) {
+          sections.push({
+            heading: 'Bảng Chỉ Số Kiểm Chứng Thị Trường',
+            tableRows: [
+              ['Chỉ số', 'Giá trị', 'Ngày cập nhật', 'Đánh giá'],
+              ...rep.checklist_items.slice(0, 20).map((it) => [it.plain_label || it.id, it.value || '—', it.as_of_date || '—', it.plain_explanation || '']),
+            ],
+          });
+        }
+        await vec.exportInvestVectorPdf({
+          title: built.modeMeta?.title || 'BÁO CÁO ĐẦU TƯ HÔM NAY',
+          subtitle: `Khu vực: ${st.userRegion?.areaLabel || 'Việt Nam'} · Xuất PDF Vector tiếng Việt chọn được chữ & biểu đồ ECharts 3×`,
+          metrics,
+          allocation: uni.allocation_pct || { cash: 35, gold: 25, stock: 25, real_estate: 15 },
+          sections,
+          sources: gold.sources || [],
+          fileName: `${built.modeMeta?.slug || 'DauTuHomNay'}_Vector.pdf`,
+        });
+        globalScope.NoirStudio?.utils?.showToast?.('✅ Đã xuất Báo cáo PDF Vector sắc nét (chọn được chữ + biểu đồ ECharts 3×)!', 'success', 4200);
+        modal.remove();
+      } catch (err) {
+        globalScope.NoirStudio?.utils?.showToast?.('⚠️ ' + (err?.message || err), 'error', 4200);
+        btn.disabled = false;
+        btn.textContent = '✨ Tải PDF Vector';
+      }
+    });
     modal.querySelector('#inv-pv-download')?.addEventListener('click', async (ev) => {
       const btn = ev.currentTarget;
       btn.disabled = true;

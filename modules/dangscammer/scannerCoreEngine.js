@@ -364,20 +364,155 @@
    * Làm mượt tọa độ 4 góc giữa các khung hình camera (EMA) giúp khung xanh
    * bám giấy êm mượt không bị giật rung như CamScanner thật.
    */
-  function smoothQuad(prevQuad, nextQuad, alpha = 0.34) {
+  function smoothQuad(prevQuad, nextQuad, alpha = 0.24) {
     if (!Array.isArray(prevQuad) || prevQuad.length !== 4) return nextQuad;
     if (!Array.isArray(nextQuad) || nextQuad.length !== 4) return prevQuad;
-    // Nếu góc dịch chuyển quá đột ngột (>38% khung) thì nhảy thẳng để bám nhanh trang mới
     let maxJump = 0;
     for (let i = 0; i < 4; i++) {
       const d = Math.hypot(nextQuad[i].x - prevQuad[i].x, nextQuad[i].y - prevQuad[i].y);
       if (d > maxJump) maxJump = d;
     }
-    const a = maxJump > 0.38 ? 0.82 : Math.max(0.1, Math.min(0.95, alpha));
+    // Vùng chết chống rung tay vi mô (< 0.6% khung -> giữ im phăng phắc)
+    if (maxJump < 0.006) return prevQuad;
+    // Bám êm khi giữ yên (0.14), bám nhanh hơn khi lia máy chủ đích (0.36)
+    const a = maxJump < 0.035 ? 0.14 : (maxJump > 0.22 ? 0.36 : Math.max(0.12, Math.min(0.45, alpha)));
     return nextQuad.map((p, i) => ({
       x: Number((prevQuad[i].x * (1 - a) + p.x * a).toFixed(4)),
       y: Number((prevQuad[i].y * (1 - a) + p.y * a).toFixed(4)),
     }));
+  }
+
+  /**
+   * Bộ Khóa Ổn Định Thời Gian 4 Góc (QuadStabilityTracker v3):
+   * - Chống nhảy cóc đơn khung (Outlier Rejection): nếu góc mới nhảy > 14% khung hình,
+   *   bắt buộc phải có 3 khung liên tiếp đồng thuận (< 4.5%) mới dịch chuyển khung xanh!
+   * - Chống mất khung thoáng qua: giữ nguyên khung đã khóa tới 5 khung khi tay lướt qua.
+   * - Đếm thời gian đứng yên ổn định (`lockProgress`: 0..1) để hỗ trợ Tự chụp chuẩn CamScanner.
+   */
+  function createQuadStabilityTracker(opts = {}) {
+    const jumpThresh = Number(opts.jumpThresh || 0.14);
+    const consensusNeeded = Math.max(2, Number(opts.consensusNeeded || 3));
+    const lockFramesNeeded = Math.max(4, Number(opts.lockFramesNeeded || 6));
+
+    let lockedQuad = null;
+    let candidateQuad = null;
+    let candidateStreak = 0;
+    let steadyFrames = 0;
+    let missedFrames = 0;
+
+    const maxCornerDist = (qA, qB) => {
+      if (!qA || !qB) return 1;
+      let m = 0;
+      for (let i = 0; i < 4; i++) {
+        const d = Math.hypot(qA[i].x - qB[i].x, qA[i].y - qB[i].y);
+        if (d > m) m = d;
+      }
+      return m;
+    };
+
+    return {
+      reset() {
+        lockedQuad = null;
+        candidateQuad = null;
+        candidateStreak = 0;
+        steadyFrames = 0;
+        missedFrames = 0;
+      },
+      update(det) {
+        const conf = Number(det?.confidence || 0);
+        const rawQuad = Array.isArray(det?.quad) && det.quad.length === 4 ? det.quad : null;
+
+        if (!rawQuad || conf < 0.58) {
+          missedFrames++;
+          steadyFrames = 0;
+          if (missedFrames > 6) {
+            lockedQuad = null;
+            candidateQuad = null;
+            candidateStreak = 0;
+          }
+          return {
+            quad: lockedQuad,
+            confidence: lockedQuad ? 0.55 : conf,
+            isLocked: false,
+            lockProgress: 0,
+            rejectedOutlier: false,
+          };
+        }
+
+        missedFrames = 0;
+
+        if (!lockedQuad) {
+          // Lần đầu tiên: cần 2 khung khớp nhau nhẹ để tránh chớp sai
+          if (candidateQuad && maxCornerDist(candidateQuad, rawQuad) < 0.06) {
+            candidateStreak++;
+            if (candidateStreak >= 2) {
+              lockedQuad = rawQuad;
+              candidateQuad = null;
+              candidateStreak = 0;
+            }
+          } else {
+            candidateQuad = rawQuad;
+            candidateStreak = 1;
+          }
+          return {
+            quad: lockedQuad || rawQuad,
+            confidence: conf,
+            isLocked: false,
+            lockProgress: 0.15,
+            rejectedOutlier: false,
+          };
+        }
+
+        const dist = maxCornerDist(lockedQuad, rawQuad);
+        if (dist > jumpThresh) {
+          // NHIỄU NHẢY ĐỘT NGỘT -> KHÔNG nhảy ngay! Chờ 3 khung liên tiếp đồng thuận
+          if (candidateQuad && maxCornerDist(candidateQuad, rawQuad) < 0.05) {
+            candidateStreak++;
+            candidateQuad = smoothQuad(candidateQuad, rawQuad, 0.4);
+            if (candidateStreak >= consensusNeeded) {
+              lockedQuad = candidateQuad;
+              candidateQuad = null;
+              candidateStreak = 0;
+              steadyFrames = 1;
+              return {
+                quad: lockedQuad,
+                confidence: conf,
+                isLocked: false,
+                lockProgress: 0.25,
+                rejectedOutlier: false,
+              };
+            }
+          } else {
+            candidateQuad = rawQuad;
+            candidateStreak = 1;
+          }
+          return {
+            quad: lockedQuad,
+            confidence: Math.max(0.68, conf),
+            isLocked: steadyFrames >= lockFramesNeeded,
+            lockProgress: Math.min(1, steadyFrames / lockFramesNeeded),
+            rejectedOutlier: true,
+          };
+        }
+
+        // Bám mượt bình thường
+        candidateQuad = null;
+        candidateStreak = 0;
+        const prev = lockedQuad;
+        lockedQuad = smoothQuad(lockedQuad, rawQuad, 0.22);
+        const settledDist = maxCornerDist(prev, lockedQuad);
+        if (settledDist < 0.014) steadyFrames = Math.min(lockFramesNeeded + 10, steadyFrames + 1);
+        else steadyFrames = Math.max(0, steadyFrames - 2);
+
+        return {
+          quad: lockedQuad,
+          confidence: conf,
+          isLocked: steadyFrames >= lockFramesNeeded,
+          lockProgress: Math.min(1, steadyFrames / lockFramesNeeded),
+          rejectedOutlier: false,
+        };
+      },
+    };
   }
 
   function isQuadValidConvex(pts, minArea = 0.16, maxArea = 0.94) {
@@ -458,32 +593,131 @@
   }
 
   /**
-   * Tự động phát hiện 4 góc trang giấy chuẩn CamScanner v2:
-   * - Pha 1: Phân đoạn vùng giấy sáng ít bão hòa màu so với nền bàn (Adaptive Paper Blob + BFS)
-   * - Pha 2: Dự phòng Gradient Sobel lọc nhiễu phân vị (98.5% / 1.5%) khi giấy tối hoặc gần đầy khung.
-   * Hỗ trợ cả <canvas> lẫn <video> để vẽ khung bo 4 góc xanh real-time ngay khi đang ngắm chụp!
-   * Trả về 4 tọa độ chuẩn hóa 0..1: [TL, TR, BR, BL] (hoặc { quad, confidence } nếu opts.withConfidence).
+   * Khớp đường thẳng ổn định (Median-Trimmed Linear Fit) cho 1 cạnh giấy/bảng, loại 25% điểm ngoại lai
+   * giúp tay/mặt bàn chạm vào mép giấy không bao giờ kéo văng góc!
+   */
+  function fitTrimmedLine(pts, isVertical) {
+    if (!pts || pts.length < 4) return null;
+    // isVertical=false: y = m*x + b ; isVertical=true: x = m*y + b
+    const pairs = pts.map((p) => (isVertical ? { u: p.y, v: p.x } : { u: p.x, v: p.y }));
+    const passFit = (arr) => {
+      let su = 0, sv = 0, suu = 0, suv = 0;
+      const n = arr.length;
+      for (let i = 0; i < n; i++) {
+        su += arr[i].u; sv += arr[i].v;
+        suu += arr[i].u * arr[i].u; suv += arr[i].u * arr[i].v;
+      }
+      const denom = n * suu - su * su;
+      const m = Math.abs(denom) > 1e-6 ? (n * suv - su * sv) / denom : 0;
+      const b = (sv - m * su) / Math.max(1, n);
+      return { m, b };
+    };
+    const first = passFit(pairs);
+    const withErr = pairs.map((p) => ({ ...p, err: Math.abs(p.v - (first.m * p.u + first.b)) }));
+    withErr.sort((a, b) => a.err - b.err);
+    const keep = withErr.slice(0, Math.max(4, Math.floor(withErr.length * 0.72)));
+    return { ...passFit(keep), isVertical };
+  }
+
+  function intersectFittedLines(horizLine, vertLine) {
+    if (!horizLine || !vertLine) return null;
+    // horiz: y = mh * x + bh ; vert: x = mv * y + bv
+    // x = mv * (mh * x + bh) + bv => x * (1 - mv*mh) = mv*bh + bv
+    const denom = 1 - vertLine.m * horizLine.m;
+    if (Math.abs(denom) < 1e-4) return null;
+    const x = (vertLine.m * horizLine.b + vertLine.b) / denom;
+    const y = horizLine.m * x + horizLine.b;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    return { x, y };
+  }
+
+  function orderQuadPointsNorm(rawPts, pw, ph) {
+    if (!Array.isArray(rawPts) || rawPts.length !== 4) return null;
+    const norm = rawPts.map((p) => ({
+      x: Math.max(0.005, Math.min(0.995, Number((p.x / pw).toFixed(4)))),
+      y: Math.max(0.005, Math.min(0.995, Number((p.y / ph).toFixed(4)))),
+    }));
+    const sortedSum = [...norm].sort((a, b) => (a.x + a.y) - (b.x + b.y));
+    const sortedDiff = [...norm].sort((a, b) => (a.x - a.y) - (b.x - b.y));
+    return [sortedSum[0], sortedDiff[3], sortedSum[3], sortedDiff[0]];
+  }
+
+  /**
+   * Chấm điểm chất lượng tứ giác dựa trên độ tương phản giữa bên trong vs viền ngoài giấy/bảng
+   * (Ngăn khung mở rộng ra bàn gỗ, sàn nhà hay tay người!)
+   */
+  function scoreQuadEdgeContrast(quad, gray, pw, ph) {
+    if (!quad || quad.length !== 4) return 0;
+    const cx = (quad[0].x + quad[1].x + quad[2].x + quad[3].x) * 0.25 * pw;
+    const cy = (quad[0].y + quad[1].y + quad[2].y + quad[3].y) * 0.25 * ph;
+    let contrastSum = 0;
+    let validEdges = 0;
+
+    for (let e = 0; e < 4; e++) {
+      const p1 = { x: quad[e].x * pw, y: quad[e].y * ph };
+      const p2 = { x: quad[(e + 1) % 4].x * pw, y: quad[(e + 1) % 4].y * ph };
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const len = Math.hypot(dx, dy);
+      if (len < 12) continue;
+      // Vector pháp tuyến hướng ra ngoài tâm
+      let nx = -dy / len;
+      let ny = dx / len;
+      const mx = (p1.x + p2.x) * 0.5;
+      const my = (p1.y + p2.y) * 0.5;
+      if (nx * (mx - cx) + ny * (my - cy) < 0) { nx = -nx; ny = -ny; }
+
+      let edgeDiff = 0;
+      let samples = 0;
+      for (let t = 0.15; t <= 0.85; t += 0.14) {
+        const sx = p1.x + dx * t;
+        const sy = p1.y + dy * t;
+        const ix = Math.max(0, Math.min(pw - 1, Math.round(sx - nx * 5)));
+        const iy = Math.max(0, Math.min(ph - 1, Math.round(sy - ny * 5)));
+        const ox = Math.max(0, Math.min(pw - 1, Math.round(sx + nx * 6)));
+        const oy = Math.max(0, Math.min(ph - 1, Math.round(sy + ny * 6)));
+        const diff = gray[iy * pw + ix] - gray[oy * pw + ox];
+        edgeDiff += Math.abs(diff) + (diff > 6 ? diff * 0.6 : 0);
+        samples++;
+      }
+      if (samples > 0) {
+        contrastSum += edgeDiff / samples;
+        validEdges++;
+      }
+    }
+    return validEdges > 0 ? contrastSum / validEdges : 0;
+  }
+
+  /**
+   * Tự động phát hiện 4 góc trang giấy & bảng trắng chuẩn CamScanner v3:
+   * - Pha 0 (OpenCV.js khi sẵn sàng): GaussianBlur + MORPH_CLOSE (xóa chữ viết bên trong!) + Adaptive Canny
+   *   + findContours + approxPolyDP + chấm điểm tương phản biên thực sự.
+   * - Pha 1 (Adaptive Paper/Whiteboard Blob + Trimmed Edge-Line Intersection):
+   *   Khớp 4 đường thẳng cạnh bằng Median-Trimmed Regression (loại 25% điểm lồi do tay/ánh đèn)
+   *   rồi lấy giao điểm 4 cạnh → 4 đỉnh cực chuẩn, không bao giờ văng góc!
+   * - Pha 2 (Chế độ Bảng Trắng & dự phòng biên độ sáng): Tìm 4 đường viền đậm bao quanh bảng/giấy.
    */
   function detectDocumentQuad(srcMedia, opts = {}) {
     const sw = srcMedia?.videoWidth || srcMedia?.naturalWidth || srcMedia?.width || 1;
     const sh = srcMedia?.videoHeight || srcMedia?.naturalHeight || srcMedia?.height || 1;
+    const isWhiteboard = opts.camMode === 'whiteboard';
     const fullFrame = [
       { x: 0.005, y: 0.005 },
       { x: 0.995, y: 0.005 },
       { x: 0.995, y: 0.995 },
       { x: 0.005, y: 0.995 },
     ];
-    const pack = (quad, confidence) => (
+    const pack = (quad, confidence, engine = 'v3') => (
       opts.withConfidence
-        ? { quad, confidence, needsWarp: confidence >= 0.68 && quadNeedsPerspectiveWarp(quad) }
+        ? { quad, confidence, engine, needsWarp: confidence >= 0.68 && quadNeedsPerspectiveWarp(quad) }
         : quad
     );
 
     try {
-      const maxProbe = Math.max(120, Math.min(320, Number(opts.probeSize || 220)));
+      const maxProbe = Math.max(140, Math.min(320, Number(opts.probeSize || 240)));
       const sc = Math.min(1, maxProbe / Math.max(sw, sh));
-      const pw = Math.max(28, Math.round(sw * sc));
-      const ph = Math.max(28, Math.round(sh * sc));
+      const pw = Math.max(32, Math.round(sw * sc));
+      const ph = Math.max(32, Math.round(sh * sc));
       const probe = document.createElement('canvas');
       probe.width = pw;
       probe.height = ph;
@@ -503,7 +737,71 @@
         satArr[i] = mx > 12 ? (mx - mn) / mx : 0;
       }
 
-      // PHA 1: PHÂN ĐOẠN TỜ GIẤY SÁNG TRÊN MẶT BÀN (ADAPTIVE PAPER BLOB)
+      const candidates = [];
+
+      // PHA 0: OpenCV.js Multi-Scale Contour + MORPH_CLOSE (xóa chữ viết bên trong trước khi Canny!)
+      const cv = global.cv;
+      if (cv && typeof cv.Mat === 'function' && typeof cv.findContours === 'function') {
+        const mats = [];
+        const track = (m) => { mats.push(m); return m; };
+        try {
+          const srcMat = track(cv.imread(probe));
+          const grayMat = track(new cv.Mat());
+          const morphMat = track(new cv.Mat());
+          const blurMat = track(new cv.Mat());
+          const edges = track(new cv.Mat());
+          cv.cvtColor(srcMat, grayMat, cv.COLOR_RGBA2GRAY);
+          // Đóng hình thái học (MORPH_CLOSE 9x9) xóa sạch chữ viết & dòng kẻ ô ly bên trong trang giấy!
+          const closeK = track(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(9, 9)));
+          cv.morphologyEx(grayMat, morphMat, cv.MORPH_CLOSE, closeK);
+          cv.GaussianBlur(morphMat, blurMat, new cv.Size(5, 5), 0);
+          cv.Canny(blurMat, edges, isWhiteboard ? 30 : 42, isWhiteboard ? 105 : 135);
+          const dilK = track(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(3, 3)));
+          cv.dilate(edges, edges, dilK);
+
+          const contours = track(new cv.MatVector());
+          const hierarchy = track(new cv.Mat());
+          cv.findContours(edges, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+
+          const minAreaPx = pw * ph * (isWhiteboard ? 0.14 : 0.16);
+          const maxAreaPx = pw * ph * 0.94;
+          for (let i = 0; i < contours.size(); i++) {
+            const cnt = track(contours.get(i));
+            const area = cv.contourArea(cnt);
+            if (area < minAreaPx || area > maxAreaPx) continue;
+            const hull = track(new cv.Mat());
+            cv.convexHull(cnt, hull, false, true);
+            const peri = cv.arcLength(hull, true);
+            for (const epsMul of [0.025, 0.04, 0.055]) {
+              const approx = track(new cv.Mat());
+              cv.approxPolyDP(hull, approx, peri * epsMul, true);
+              if (approx.rows === 4) {
+                const raw4 = [];
+                for (let r = 0; r < 4; r++) {
+                  raw4.push({ x: approx.data32S[r * 2], y: approx.data32S[r * 2 + 1] });
+                }
+                const ordered = orderQuadPointsNorm(raw4, pw, ph);
+                if (ordered && isQuadValidConvex(ordered, 0.15, 0.94)) {
+                  const contrast = scoreQuadEdgeContrast(ordered, gray, pw, ph);
+                  const areaFrac = area / (pw * ph);
+                  candidates.push({
+                    quad: ordered,
+                    score: contrast * 1.35 + areaFrac * 24 + 14,
+                    confidence: Math.min(0.97, 0.72 + Math.min(0.24, contrast / 85)),
+                    engine: 'OpenCV.js Canny+ConvexQuad v3',
+                  });
+                }
+                break;
+              }
+            }
+          }
+        } catch (_eCvQ) {
+        } finally {
+          mats.forEach((m) => { try { m.delete(); } catch (_eD) {} });
+        }
+      }
+
+      // PHA 1: PHÂN ĐOẠN VÙNG GIẤY / BẢNG + KHỚP 4 ĐƯỜNG THẲNG CẠNH TRIMMED REGRESSION (CHỐNG VĂNG GÓC DO TAY!)
       let borderSum = 0, borderCnt = 0;
       let centerSum = 0, centerCnt = 0;
       const bx0 = Math.floor(pw * 0.22), bx1 = Math.ceil(pw * 0.78);
@@ -512,22 +810,22 @@
         for (let x = 0; x < pw; x++) {
           const idx = y * pw + x;
           if (x < 4 || x >= pw - 4 || y < 4 || y >= ph - 4) {
-            borderSum += gray[idx];
-            borderCnt++;
+            borderSum += gray[idx]; borderCnt++;
           } else if (x >= bx0 && x <= bx1 && y >= by0 && y <= by1) {
-            centerSum += gray[idx];
-            centerCnt++;
+            centerSum += gray[idx]; centerCnt++;
           }
         }
       }
       const borderMean = borderSum / Math.max(1, borderCnt);
       const centerMean = centerSum / Math.max(1, centerCnt);
+      const satLimit = isWhiteboard ? 0.36 : 0.40;
+      const minDelta = isWhiteboard ? 8 : 11;
 
-      if (centerMean - borderMean >= 14) {
-        const lumThresh = borderMean + (centerMean - borderMean) * 0.44;
+      if (centerMean - borderMean >= minDelta) {
+        const lumThresh = borderMean + (centerMean - borderMean) * (isWhiteboard ? 0.38 : 0.45);
         const mask = new Uint8Array(nPix);
         for (let i = 0; i < nPix; i++) {
-          if (gray[i] >= lumThresh && satArr[i] <= 0.44) mask[i] = 1;
+          if (gray[i] >= lumThresh && satArr[i] <= satLimit) mask[i] = 1;
         }
         const visited = new Uint8Array(nPix);
         const queue = new Int32Array(nPix);
@@ -555,45 +853,67 @@
             }
           }
         }
+
         const blobFrac = bestCount / nPix;
-        if (bestPixels && blobFrac >= 0.16 && blobFrac <= 0.90) {
-          const topTL = [], topTR = [], topBR = [], topBL = [];
-          const pushTop = (arr, score, x, y, wantMin) => {
-            if (arr.length < 4) {
-              arr.push({ score, x, y });
-              arr.sort((a, b) => (wantMin ? a.score - b.score : b.score - a.score));
-            } else if (wantMin ? score < arr[3].score : score > arr[3].score) {
-              arr[3] = { score, x, y };
-              arr.sort((a, b) => (wantMin ? a.score - b.score : b.score - a.score));
-            }
-          };
+        if (bestPixels && blobFrac >= 0.15 && blobFrac <= 0.92) {
+          // Tìm đường biên trên/dưới theo từng cột X và biên trái/phải theo từng hàng Y -> khớp 4 đường thẳng chuẩn!
+          const topByCol = new Int16Array(pw).fill(-1);
+          const botByCol = new Int16Array(pw).fill(-1);
+          const leftByRow = new Int16Array(ph).fill(-1);
+          const rightByRow = new Int16Array(ph).fill(-1);
+
           for (let k = 0; k < bestPixels.length; k++) {
             const p = bestPixels[k];
             const x = p % pw;
             const y = (p - x) / pw;
-            if (x > 0 && x < pw - 1 && y > 0 && y < ph - 1 &&
-                mask[p - 1] && mask[p + 1] && mask[p - pw] && mask[p + pw]) continue;
-            const s = x + y;
-            const d = x - y;
-            pushTop(topTL, s, x, y, true);
-            pushTop(topBR, s, x, y, false);
-            pushTop(topTR, d, x, y, false);
-            pushTop(topBL, d, x, y, true);
+            if (topByCol[x] === -1 || y < topByCol[x]) topByCol[x] = y;
+            if (y > botByCol[x]) botByCol[x] = y;
+            if (leftByRow[y] === -1 || x < leftByRow[y]) leftByRow[y] = x;
+            if (x > rightByRow[y]) rightByRow[y] = x;
           }
-          const avgPt = (arr) => ({
-            x: Math.max(0.005, Math.min(0.995, Number((arr.reduce((a, p) => a + p.x, 0) / arr.length / pw).toFixed(4)))),
-            y: Math.max(0.005, Math.min(0.995, Number((arr.reduce((a, p) => a + p.y, 0) / arr.length / ph).toFixed(4)))),
-          });
-          if (topTL.length && topTR.length && topBR.length && topBL.length) {
-            const blobQuad = [avgPt(topTL), avgPt(topTR), avgPt(topBR), avgPt(topBL)];
-            if (isQuadValidConvex(blobQuad, 0.16, 0.92)) {
-              return pack(blobQuad, 0.92);
+
+          const topPts = [], botPts = [], leftPts = [], rightPts = [];
+          for (let x = Math.floor(pw * 0.08); x < Math.ceil(pw * 0.92); x += 2) {
+            if (topByCol[x] >= 0) topPts.push({ x, y: topByCol[x] });
+            if (botByCol[x] >= 0) botPts.push({ x, y: botByCol[x] });
+          }
+          for (let y = Math.floor(ph * 0.08); y < Math.ceil(ph * 0.92); y += 2) {
+            if (leftByRow[y] >= 0) leftPts.push({ x: leftByRow[y], y });
+            if (rightByRow[y] >= 0) rightPts.push({ x: rightByRow[y], y });
+          }
+
+          const lineTop = fitTrimmedLine(topPts, false);
+          const lineBot = fitTrimmedLine(botPts, false);
+          const lineLeft = fitTrimmedLine(leftPts, true);
+          const lineRight = fitTrimmedLine(rightPts, true);
+
+          const tl = intersectFittedLines(lineTop, lineLeft);
+          const tr = intersectFittedLines(lineTop, lineRight);
+          const br = intersectFittedLines(lineBot, lineRight);
+          const bl = intersectFittedLines(lineBot, lineLeft);
+
+          if (tl && tr && br && bl) {
+            const fittedQuad = orderQuadPointsNorm([tl, tr, br, bl], pw, ph);
+            if (fittedQuad && isQuadValidConvex(fittedQuad, 0.15, 0.94)) {
+              const contrast = scoreQuadEdgeContrast(fittedQuad, gray, pw, ph);
+              candidates.push({
+                quad: fittedQuad,
+                score: contrast * 1.25 + blobFrac * 22 + 10,
+                confidence: Math.min(0.95, 0.74 + Math.min(0.2, contrast / 80)),
+                engine: 'Trimmed Edge-Line Intersection v3',
+              });
             }
           }
         }
       }
 
-      // PHA 2: DỰ PHÒNG SOBEL GRADIENT CHỈ CHẤP NHẬN TỨ GIÁC VUÔNG VẮN RÕ RÀNG (TRÁNH BẺ MÉO ẢNH ĐÃ THẲNG / CHÂN DUNG)
+      if (candidates.length) {
+        candidates.sort((a, b) => b.score - a.score);
+        const best = candidates[0];
+        return pack(best.quad, best.confidence, best.engine);
+      }
+
+      // PHA 2: DỰ PHÒNG SOBEL GRADIENT CHẾ ĐỘ BẢNG TRẮNG / GIẤY GẦN ĐẦY KHUNG
       const grad = new Float32Array(nPix);
       let gradSum = 0;
       let gradCnt = 0;
@@ -613,37 +933,26 @@
           gradCnt += 1;
         }
       }
-      const thresh = Math.max(46, (gradSum / Math.max(1, gradCnt)) * 2.35);
+      const thresh = Math.max(46, (gradSum / Math.max(1, gradCnt)) * 2.4);
       const marginX = Math.floor(pw * 0.02);
       const marginY = Math.floor(ph * 0.02);
       const edgePts = [];
       for (let y = marginY; y < ph - marginY; y++) {
         for (let x = marginX; x < pw - marginX; x++) {
-          if (grad[y * pw + x] >= thresh) {
-            edgePts.push({ x, y, s: x + y, d: x - y });
-          }
+          if (grad[y * pw + x] >= thresh) edgePts.push({ x, y, s: x + y, d: x - y });
         }
       }
-      if (edgePts.length < 55) return pack(fullFrame, 0.18);
+      if (edgePts.length < 55) return pack(fullFrame, 0.18, 'Fallback-Full');
 
       const bySum = [...edgePts].sort((a, b) => a.s - b.s);
       const byDiff = [...edgePts].sort((a, b) => a.d - b.d);
       const loIdx = Math.min(bySum.length - 1, Math.floor(bySum.length * 0.015));
       const hiIdx = Math.max(0, Math.floor(bySum.length * 0.985));
-      const toNorm = (p) => ({
-        x: Math.max(0.005, Math.min(0.995, Number((p.x / pw).toFixed(4)))),
-        y: Math.max(0.005, Math.min(0.995, Number((p.y / ph).toFixed(4)))),
-      });
-      const sobelQuad = [
-        toNorm(bySum[loIdx]),
-        toNorm(byDiff[hiIdx]),
-        toNorm(bySum[hiIdx]),
-        toNorm(byDiff[loIdx]),
-      ];
-      if (!isQuadValidConvex(sobelQuad, 0.20, 0.90)) return pack(fullFrame, 0.22);
-      return pack(sobelQuad, 0.72);
+      const sobelQuad = orderQuadPointsNorm([bySum[loIdx], byDiff[hiIdx], bySum[hiIdx], byDiff[loIdx]], pw, ph);
+      if (!sobelQuad || !isQuadValidConvex(sobelQuad, 0.20, 0.92)) return pack(fullFrame, 0.22, 'Fallback-Full');
+      return pack(sobelQuad, 0.70, 'Sobel-Fallback');
     } catch (_e) {
-      return pack(fullFrame, 0.12);
+      return pack(fullFrame, 0.12, 'Error-Fallback');
     }
   }
 
@@ -2270,6 +2579,7 @@
     rotateCanvas90,
     detectDocumentQuad,
     smoothQuad,
+    createQuadStabilityTracker,
     smartCropToAspect,
     quadNeedsPerspectiveWarp,
     estimatePaperWhiteEnvelope,
