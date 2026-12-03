@@ -363,30 +363,51 @@
       const clips = Array.isArray(options.clips) ? options.clips : [];
       const baseSpeed = Math.max(0.8, Math.min(1.35, Number(options.speed) || 1.0));
       const sidecarUrl = String(options.sidecarUrl || '').trim().replace(/\/+$/, '');
+      const strictRealVoiceOnly = options.strictRealVoiceOnly === true;
+      const allowSystemAiFallback = options.allowSystemAiFallback !== false && !strictRealVoiceOnly;
       const onProgress = typeof options.onProgress === 'function' ? options.onProgress : () => {};
       const onTurnActive = typeof options.onTurnActive === 'function' ? options.onTurnActive : () => {};
       const onComplete = typeof options.onComplete === 'function' ? options.onComplete : () => {};
 
-      // === TẦNG 1: LOCAL GPU SIDECAR (2 GIỌNG: HOST A GIỌNG NGƯỜI DÙNG + HOST B BI) ===
+      // === TẦNG 1: LOCAL GPU SIDECAR (2 GIỌNG: HOST A GIỌNG THẬT OPENVOICE v2 + HOST B BI) ===
       if (sidecarUrl && NS.giongDangDirector?.synth?.probeLocalGpuSidecar) {
         const probe = await NS.giongDangDirector.synth.probeLocalGpuSidecar(sidecarUrl);
         if (probe.ok && myToken === this.activeToken) {
-          const okSide = await this._runViaLocalSidecar(turns, {
+          const sideRes = await this._runViaLocalSidecar(turns, {
             sidecarUrl,
             lang,
             profile,
             clips,
             baseSpeed,
+            strictRealVoiceOnly,
             myToken,
             onProgress,
             onTurnActive,
           });
-          if (okSide && myToken === this.activeToken) {
+          if (sideRes && sideRes.ok && myToken === this.activeToken) {
             this.isPlaying = false;
-            onComplete({ engine: 'local_gpu_2host', hasDownloadableAudio: Boolean(this.lastPodcastWavBlob) });
-            return { ok: true, engine: 'local_gpu_2host' };
+            onComplete({
+              engine: sideRes.engine || 'local_gpu_2host',
+              isCloned: Boolean(sideRes.isCloned),
+              hasDownloadableAudio: Boolean(this.lastPodcastWavBlob),
+            });
+            return { ok: true, engine: sideRes.engine || 'local_gpu_2host', isCloned: Boolean(sideRes.isCloned) };
           }
         }
+      }
+
+      // === LÁ CHẮN CHỐNG PHÁT NHẦM GIỌNG AI HỆ THỐNG CHO PODCAST ===
+      if (!allowSystemAiFallback && myToken === this.activeToken) {
+        this.isPlaying = false;
+        const reason = 'Chưa bật máy chủ Local Giọng Đăng hoặc chưa huấn luyện OpenVoice v2 cho Host A.';
+        onComplete({
+          engine: 'blocked_system_ai',
+          isCloned: false,
+          blocked: true,
+          reason,
+          hasDownloadableAudio: false,
+        });
+        return { ok: false, blocked: true, reason };
       }
 
       // === TẦNG 2: GEMINI 2.5 DUAL-HOST EXPRESSIVE TTS + MASTERING PODCAST ===
@@ -432,12 +453,16 @@
 
     async _runViaLocalSidecar(turns, ctx) {
       try {
-        ctx.onProgress({ pct: 12, label: '⚡ Đang dựng Podcast 2 giọng trên máy chủ Local GPU...' });
+        ctx.onProgress({ pct: 12, label: '⚡ Đang dựng Podcast 2 giọng (Host A = Giọng thật của bạn · Host B = Trợ lý Bi)...' });
         const fd = new FormData();
         fd.append('profile_id', ctx.profile?.id || 'voice_giongdang_primary');
         fd.append('lang', ctx.lang);
         fd.append('speed', String(ctx.baseSpeed));
         fd.append('plan_json', JSON.stringify(turns));
+        fd.append('require_real_clone', ctx.strictRealVoiceOnly ? 'true' : 'false');
+        if (ctx.profile?.speakerEmbeddingB64) {
+          fd.append('embedding_b64', ctx.profile.speakerEmbeddingB64);
+        }
         for (let i = 0; i < ctx.clips.length; i += 1) {
           const c = ctx.clips[i];
           if (c?.wavBlob) {
@@ -446,16 +471,24 @@
           }
         }
         const res = await fetch(`${ctx.sidecarUrl}/api/v1/synthesize`, { method: 'POST', body: fd });
-        if (!res.ok || ctx.myToken !== this.activeToken) return false;
+        if (!res.ok || ctx.myToken !== this.activeToken) return { ok: false };
+        const isCloned = String(res.headers.get('X-GiongDang-Is-Cloned') || '').toLowerCase() === 'true';
+        const engine = res.headers.get('X-GiongDang-Engine') || 'local_gpu_2host';
+        if (ctx.strictRealVoiceOnly && !isCloned) return { ok: false };
         const wavBlob = await res.blob();
-        if (!wavBlob || wavBlob.size < 1000) return false;
+        if (!wavBlob || wavBlob.size < 1000) return { ok: false };
         this.lastPodcastWavBlob = wavBlob;
-        ctx.onProgress({ pct: 96, label: '🎧 Đang phát tập Podcast 2 giọng (chuẩn -16 LUFS)...' });
+        ctx.onProgress({
+          pct: 96,
+          label: isCloned
+            ? '🎧 Đang phát Podcast 2 giọng (Host A = Giọng thật của bạn · -16 LUFS)...'
+            : '🎧 Đang phát tập Podcast 2 giọng (chuẩn -16 LUFS)...',
+        });
         ctx.onTurnActive(0);
         await this._playBlob(wavBlob, ctx.baseSpeed, ctx.myToken);
-        return true;
+        return { ok: true, isCloned, engine };
       } catch (_eS) {
-        return false;
+        return { ok: false };
       }
     }
 

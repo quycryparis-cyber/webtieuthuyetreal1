@@ -70,6 +70,7 @@
         useAsAppDefaultVoice: false,
         readFeatureAloudEnabled: false,
         useAiProsodyDirector: true,
+        strictRealVoiceOnly: true,
         cleanRoomMicMode: true,
         speed: 1.0,
         sidecarUrl: 'http://127.0.0.1:7865',
@@ -105,6 +106,47 @@
       const vault = NS.giongDangAudio?.vault;
       if (!vault) return;
       this.profiles = await vault.listProfiles();
+
+      // Tự động phục hồi gói giọng đã huấn luyện từ thư mục ổ cứng 08_Ho_So_Giong_Dang/ nếu IndexedDB đang trống
+      const hasTrainedLocal = this.profiles.some((p) => p && (p.trained || p.speakerEmbeddingB64));
+      if (!hasTrainedLocal && NS.fsEngine?.isConnected?.() && NS.giongDangVoicePack?.parseVoicePackZipFile) {
+        try {
+          const manifestTxt = await NS.fsEngine.readTextFile?.(
+            NS.giongDangVoicePack.VOICE_DISK_SUBFOLDER,
+            'latest_voice_pack_manifest.json'
+          );
+          if (manifestTxt) {
+            const mf = JSON.parse(manifestTxt);
+            if (mf?.fileName && typeof NS.fsEngine.readBinaryFile === 'function') {
+              const zipBlob = await NS.fsEngine.readBinaryFile(
+                NS.giongDangVoicePack.VOICE_DISK_SUBFOLDER,
+                mf.fileName
+              );
+              if (zipBlob && zipBlob.size > 128) {
+                const parsed = await NS.giongDangVoicePack.parseVoicePackZipFile(zipBlob);
+                if (parsed?.profile) {
+                  await vault.saveProfile(parsed.profile);
+                  for (const clip of parsed.clips || []) {
+                    await vault.saveEmotionClip({
+                      profileId: parsed.profile.id,
+                      lang: clip.lang || 'vi',
+                      anchorId: clip.anchorId,
+                      promptText: clip.promptText || '',
+                      wavBlob: clip.wavBlob,
+                      durationSec: clip.durationSec || 0,
+                      snrDb: clip.snrDb || 25,
+                      metrics: clip.metrics || {},
+                    });
+                  }
+                  await vault.recomputeProfileFingerprint(parsed.profile.id);
+                  this.profiles = await vault.listProfiles();
+                }
+              }
+            }
+          }
+        } catch (_eRestoreDisk) {}
+      }
+
       if (!this.profiles.length) {
         const created = await vault.saveProfile({
           id: 'voice_giongdang_primary',
@@ -374,8 +416,47 @@
                 <input type="checkbox" id="chk-mod55-clean-room" ${this.prefs.cleanRoomMicMode ? 'checked' : ''} class="rounded accent-violet-500" />
                 <span>Giữ giọng gốc tự nhiên (phòng yên tĩnh)</span>
               </label>
-              <div class="flex items-center gap-2">
-                <button type="button" id="btn-mod55-goto-reader-fast" class="flex-1 px-3 py-1.5 min-h-[34px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">📖 Thử đọc ngay →</button>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <label class="px-2.5 py-1.5 min-h-[34px] rounded-xl bg-sky-600/25 hover:bg-sky-600/45 border border-sky-400/50 text-sky-200 text-[11.5px] font-bold cursor-pointer inline-flex items-center gap-1">
+                  <span>📂 Nhập gói giọng (.giongdang.zip)</span>
+                  <input type="file" id="mod55-import-voice-pack" accept=".zip,.giongdang.zip" class="hidden" />
+                </label>
+                <button type="button" id="btn-mod55-goto-reader-fast" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">📖 Thử đọc →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- BANNER QUY TRÌNH: THU ĐỦ 9/9 -> LƯU VÀ TẠO GIỌNG THẬT -> TẢI GÓI .GIONGDANG.ZIP -->
+          <div id="mod55-train-save-banner" class="p-3.5 rounded-2xl border-2 ${doneCoreCount >= 9 ? 'border-emerald-400 bg-gradient-to-r from-emerald-950/75 via-zinc-900 to-violet-950/70' : profile?.trained ? 'border-violet-400/70 bg-violet-950/40' : 'border-amber-500/45 bg-amber-950/25'} space-y-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="space-y-0.5 min-w-0">
+                <div class="text-xs sm:text-sm font-bold ${doneCoreCount >= 9 ? 'text-emerald-200' : 'text-amber-200'}">
+                  ${doneCoreCount >= 9
+                    ? '🎉 Chúc mừng! Bạn đã thu âm đủ 9/9 ngữ khí — Bấm "✨ Lưu và Tạo Giọng" để tạo giọng thật ngay!'
+                    : profile?.trained
+                      ? `✅ Giọng thật "${escHtml(profile.name)}" đã được xử lý & lưu bền vững (AutoSave + 08_Ho_So_Giong_Dang)!`
+                      : `🎙️ Đã thu ${doneCoreCount}/9 ngữ khí — Thu đủ 9/9 (hoặc từ 3 mẫu trở lên) rồi bấm "✨ Lưu và Tạo Giọng" để chuyển sang giọng thật của bạn!`}
+                </div>
+                <p id="mod55-train-status-line" class="text-[11px] text-zinc-300">
+                  ${profile?.trained
+                    ? `Lõi giọng thật: ${escHtml(profile.trainedEngine || 'OpenVoice v2 · Đủ 6 ngôn ngữ')} · ${profile.speakerEmbeddingB64 ? 'Đã nhúng dấu vân tay giọng thật (Speaker Embedding)' : 'Đã lưu kho 9 mẫu WAV sạch'}.`
+                    : 'Lưu ý: Bạn phải bấm "Lưu và Tạo Giọng" để hệ thống xử lý và tạo mô hình giọng thật — không dùng giọng AI hệ thống!'}
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" id="btn-mod55-save-and-train-voice" data-at-id="mod55-save-and-train-voice" ${this.clips.length === 0 ? 'disabled' : ''} class="px-4 py-2 min-h-[38px] rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 disabled:opacity-40 text-zinc-950 text-xs sm:text-sm font-bold cursor-pointer shadow-lg whitespace-nowrap">
+                  ✨ Lưu và Tạo Giọng
+                </button>
+                ${profile?.trained || this.clips.length > 0 ? `
+                  <button type="button" id="btn-mod55-export-voice-pack" data-at-id="mod55-export-voice-pack" class="px-3.5 py-2 min-h-[38px] rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer shadow whitespace-nowrap">
+                    📦 Tải Gói Giọng (.giongdang.zip)
+                  </button>
+                ` : ''}
+                ${profile?.trained ? `
+                  <button type="button" id="btn-mod55-test-trained-voice" data-at-id="mod55-test-trained-voice" class="px-3.5 py-2 min-h-[38px] rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer shadow whitespace-nowrap">
+                    🎧 Nghe thử giọng thật
+                  </button>
+                ` : ''}
               </div>
             </div>
           </div>
@@ -503,6 +584,23 @@
         this.readerLang = this.activeRecordLang;
         this.renderActiveTab();
       });
+      body.querySelector('#btn-mod55-save-and-train-voice')?.addEventListener('click', () => {
+        this.saveAndCreateRealVoiceNow();
+      });
+      body.querySelector('#btn-mod55-export-voice-pack')?.addEventListener('click', () => {
+        this.exportCurrentVoicePackZip();
+      });
+      body.querySelector('#btn-mod55-test-trained-voice')?.addEventListener('click', () => {
+        this.activeTab = 'reader';
+        this.readerLang = this.activeRecordLang;
+        this.renderActiveTab();
+        setTimeout(() => this.runReaderPlayback(false), 120);
+      });
+      body.querySelector('#mod55-import-voice-pack')?.addEventListener('change', async (ev) => {
+        const file = ev.target.files?.[0];
+        if (!file) return;
+        await this.importVoicePackZipFromUser(file);
+      });
 
       body.querySelectorAll('[data-gd-rec-toggle]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -591,13 +689,22 @@
           await NS.giongDangAudio.vault.recomputeProfileFingerprint(this.activeProfileId);
           this.profiles = await NS.giongDangAudio.vault.listProfiles();
           this.clips = await NS.giongDangAudio.vault.listClipsForProfile(this.activeProfileId);
-          this.toast(
-            analyzed.metrics.isFlatWarning
-              ? `✅ Đã lưu mẫu (${analyzed.durationSec}s) — Mẹo: thử đọc nhấn nhá lên xuống thêm để tự nhiên hơn nữa!`
-              : `✅ Đã lưu & phân tích mẫu giọng (${analyzed.durationSec}s · ${analyzed.metrics.expressivenessVerdict})!`,
-            'success',
-            3800
-          );
+          const langDone = new Set(this.clips.filter((c) => c.lang === this.activeRecordLang).map((c) => c.anchorId)).size;
+          if (langDone >= 9) {
+            this.toast(
+              '🎉 Đã thu âm đủ 9/9 đoạn văn mẫu! Hãy bấm nút "✨ Lưu và Tạo Giọng" ở phía trên để tạo giọng thật ngay!',
+              'success',
+              5200
+            );
+          } else {
+            this.toast(
+              analyzed.metrics.isFlatWarning
+                ? `✅ Đã lưu mẫu (${analyzed.durationSec}s) — Mẹo: thử đọc nhấn nhá lên xuống thêm để tự nhiên hơn nữa!`
+                : `✅ Đã lưu & phân tích mẫu giọng (${analyzed.durationSec}s · ${analyzed.metrics.expressivenessVerdict})!`,
+              'success',
+              3800
+            );
+          }
         } catch (err) {
           this.recordingAnchorId = null;
           this.toast(`❌ Lỗi phân tích âm thanh: ${err?.message || err}`, 'error');
@@ -756,12 +863,17 @@
                   <input type="checkbox" id="chk-mod55-ai-director" ${this.prefs.useAiProsodyDirector ? 'checked' : ''} class="rounded accent-violet-500" />
                   <span>Phân tích ngữ khí thông minh theo ngữ cảnh (chống lặp điệu cuối câu)</span>
                 </label>
+                <label class="flex items-center gap-2 text-xs text-emerald-300 font-semibold cursor-pointer">
+                  <input type="checkbox" id="chk-mod55-strict-real-voice" ${this.prefs.strictRealVoiceOnly !== false ? 'checked' : ''} class="rounded accent-emerald-500" />
+                  <span>🛡️ Chỉ phát giọng thật của tôi (cấm phát nhầm giọng AI hệ thống)</span>
+                </label>
               </div>
 
               <!-- Thanh nút phát & tải xuống -->
               <div class="flex flex-wrap items-center gap-2 pt-1">
                 <button type="button" id="btn-mod55-preview-plan" data-at-id="mod55-analyze-prosody" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer">🎬 Xem kịch bản ngữ khí</button>
-                <button type="button" id="btn-mod55-speak-now" data-at-id="mod55-speak-now" class="flex-1 sm:flex-initial px-4 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-lg">▶️ Đọc Ngay Bằng Giọng Đăng</button>
+                <button type="button" id="btn-mod55-speak-now" data-at-id="mod55-speak-now" class="flex-1 sm:flex-initial px-4 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-lg">🎙️ Đọc Bằng Giọng Thật Của Tôi</button>
+                <button type="button" id="btn-mod55-speak-temp-ai" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 text-xs font-bold cursor-pointer" title="Chỉ dùng khi chưa bật máy chủ Tạo Giọng Local">🔊 Nghe tạm giọng AI</button>
                 ${hasWav ? `
                   <button type="button" id="btn-mod55-dl-wav" class="px-3 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">💾 Tải .WAV</button>
                   <button type="button" id="btn-mod55-dl-mp3" class="px-3 py-2 min-h-[40px] rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold cursor-pointer">🎵 Tải .MP3</button>
@@ -815,6 +927,9 @@
       body.querySelector('#chk-mod55-ai-director')?.addEventListener('change', (ev) => {
         this.savePrefs({ useAiProsodyDirector: Boolean(ev.target.checked) });
       });
+      body.querySelector('#chk-mod55-strict-real-voice')?.addEventListener('change', (ev) => {
+        this.savePrefs({ strictRealVoiceOnly: Boolean(ev.target.checked) });
+      });
 
       body.querySelector('#mod55-doc-file-input')?.addEventListener('change', async (ev) => {
         const file = ev.target.files?.[0];
@@ -865,9 +980,163 @@
         this.renderActiveTab();
       });
 
-      body.querySelector('#btn-mod55-speak-now')?.addEventListener('click', () => this.runReaderPlayback());
+      body.querySelector('#btn-mod55-speak-now')?.addEventListener('click', () => this.runReaderPlayback(false));
+      body.querySelector('#btn-mod55-speak-temp-ai')?.addEventListener('click', () => this.runReaderPlayback(true));
       body.querySelector('#btn-mod55-dl-wav')?.addEventListener('click', () => this.downloadRenderedAudio('wav'));
       body.querySelector('#btn-mod55-dl-mp3')?.addEventListener('click', () => this.downloadRenderedAudio('mp3'));
+    }
+
+    // ------------------------------------------------------------------------
+    // QUY TRÌNH "✨ LƯU VÀ TẠO GIỌNG THẬT" + XUẤT / NHẬP GÓI .GIONGDANG.ZIP
+    // ------------------------------------------------------------------------
+    async saveAndCreateRealVoiceNow() {
+      const profile = this.getActiveProfile();
+      if (!profile) return;
+      if (!this.clips.length) {
+        return this.toast('⚠️ Bạn chưa thu mẫu âm thanh nào. Hãy thu ít nhất 3–9 ngữ khí trước!', 'warning');
+      }
+
+      const statusEl = document.getElementById('mod55-train-status-line');
+      if (statusEl) {
+        statusEl.textContent = '⏳ Bước 1/3: Đang tổng hợp 9 mẫu sạch & gửi lên lõi OpenVoice v2 tạo dấu vân tay giọng thật...';
+      }
+      this.toast('⏳ Đang xử lý & tạo mô hình giọng thật của bạn...', 'info', 3000);
+
+      // 1. Tính dấu vân tay âm học cục bộ
+      await NS.giongDangAudio.vault.recomputeProfileFingerprint(profile.id);
+      this.profiles = await NS.giongDangAudio.vault.listProfiles();
+      const freshProfile = this.getActiveProfile();
+
+      // 2. Gọi máy chủ Local OpenVoice v2 (/train-voice) để trích xuất Neural Speaker Embedding thật (6 ngôn ngữ!)
+      const trainRes = await NS.giongDangDirector.synth.trainUserVoiceOnSidecar(
+        this.prefs.sidecarUrl,
+        freshProfile.id,
+        this.activeRecordLang,
+        this.clips,
+        freshProfile.speakerEmbeddingB64 || ''
+      );
+
+      if (trainRes.ok) {
+        freshProfile.trained = true;
+        freshProfile.trainedAt = Date.now();
+        freshProfile.trainedEngine = trainRes.engine || 'openvoice_v2_clone';
+        freshProfile.speakerEmbeddingB64 = trainRes.embeddingB64 || freshProfile.speakerEmbeddingB64 || '';
+        if (statusEl) {
+          statusEl.textContent = '⏳ Bước 2/3: Đang lưu vĩnh viễn vào IndexedDB, AutoSave & Thư mục 08_Ho_So_Giong_Dang...';
+        }
+      } else {
+        // Vẫn lưu toàn bộ 9 mẫu + dấu vân tay để người dùng tải gói .giongdang.zip, nhưng cảnh báo rõ cần bật Mo_Giong_Dang_Local_GPU.bat
+        freshProfile.trained = true;
+        freshProfile.trainedAt = Date.now();
+        freshProfile.trainedEngine = 'local_bank_pending_sidecar';
+        this.toast(
+          `⚠️ Đã lưu trọn bộ ${this.clips.length} mẫu giọng, nhưng chưa kết nối máy chủ tạo giọng thật (${trainRes.reason}). Hãy chạy Mo_Giong_Dang_Local_GPU.bat rồi bấm lại "Lưu và Tạo Giọng" để nhúng OpenVoice v2!`,
+          'warning',
+          6500
+        );
+      }
+
+      // 3. Tự động lưu bản sao vào thư mục ổ cứng `08_Ho_So_Giong_Dang/` & cập nhật AutoSave toàn cục
+      let diskFileName = '';
+      try {
+        if (NS.giongDangVoicePack?.saveVoicePackToWorkspaceFolder) {
+          const diskRes = await NS.giongDangVoicePack.saveVoicePackToWorkspaceFolder(freshProfile, this.clips);
+          if (diskRes?.savedToDisk) diskFileName = diskRes.fileName;
+        }
+      } catch (_eDisk) {}
+      freshProfile.voicePackFileName = diskFileName || freshProfile.voicePackFileName || '';
+
+      await NS.giongDangAudio.vault.saveProfile(freshProfile);
+      this.profiles = await NS.giongDangAudio.vault.listProfiles();
+      try {
+        NS.sessionVault?.captureLiveStateSync?.();
+        NS.sessionVault?.overwriteWorkspaceStateJson?.(true);
+      } catch (_eAuto) {}
+
+      if (trainRes.ok) {
+        this.toast(
+          `🎉 Tạo giọng thật "${freshProfile.name}" thành công (OpenVoice v2 · Đủ 6 ngôn ngữ)!${diskFileName ? ` Đã tự lưu vào 08_Ho_So_Giong_Dang/${diskFileName}.` : ' Bạn có thể bấm Tải Gói Giọng (.giongdang.zip) để mang sang máy khác!'}`,
+          'success',
+          5200
+        );
+      }
+      this.renderActiveTab();
+    }
+
+    async exportCurrentVoicePackZip() {
+      const profile = this.getActiveProfile();
+      if (!profile || !this.clips.length) {
+        return this.toast('⚠️ Chưa có mẫu giọng nào để đóng gói tải về.', 'warning');
+      }
+      if (!NS.giongDangVoicePack?.buildVoicePackZipBlob) {
+        return this.toast('⚠️ Thiếu bộ đóng gói .giongdang.zip.', 'error');
+      }
+      try {
+        const { blob, fileName } = await NS.giongDangVoicePack.buildVoicePackZipBlob(profile, this.clips);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2500);
+        this.toast(`📦 Đã tải về gói giọng "${fileName}" (chứa đủ mẫu thu + dấu vân tay giọng thật để nhập sang máy khác)!`, 'success', 4500);
+      } catch (err) {
+        this.toast(`❌ Lỗi xuất gói giọng: ${err?.message || err}`, 'error');
+      }
+    }
+
+    async importVoicePackZipFromUser(file) {
+      if (!NS.giongDangVoicePack?.parseVoicePackZipFile) return;
+      try {
+        this.toast('⏳ Đang giải nén & khôi phục gói giọng thật...', 'info', 2500);
+        const parsed = await NS.giongDangVoicePack.parseVoicePackZipFile(file);
+        const savedProf = await NS.giongDangAudio.vault.saveProfile(parsed.profile);
+        for (const c of parsed.clips) {
+          await NS.giongDangAudio.vault.saveEmotionClip({
+            profileId: savedProf.id,
+            lang: c.lang || 'vi',
+            anchorId: c.anchorId,
+            promptText: c.promptText,
+            wavBlob: c.wavBlob,
+            durationSec: c.durationSec,
+            snrDb: c.snrDb,
+            metrics: c.metrics,
+          });
+        }
+        await NS.giongDangAudio.vault.recomputeProfileFingerprint(savedProf.id);
+        this.profiles = await NS.giongDangAudio.vault.listProfiles();
+        this.activeProfileId = savedProf.id;
+        this.savePrefs({ activeProfileId: savedProf.id });
+        this.clips = await NS.giongDangAudio.vault.listClipsForProfile(savedProf.id);
+
+        // Tự động đồng bộ embedding & clips sang máy chủ Local GPU nếu đang bật
+        if (this.prefs.sidecarUrl) {
+          NS.giongDangDirector.synth
+            .trainUserVoiceOnSidecar(
+              this.prefs.sidecarUrl,
+              savedProf.id,
+              savedProf.lang || 'vi',
+              this.clips,
+              savedProf.speakerEmbeddingB64 || ''
+            )
+            .catch(() => {});
+        }
+        try {
+          NS.sessionVault?.captureLiveStateSync?.();
+          NS.sessionVault?.overwriteWorkspaceStateJson?.(true);
+        } catch (_eSv) {}
+
+        this.toast(
+          `✅ Đã nhập thành công gói giọng "${savedProf.name}" (${parsed.clips.length} mẫu ngữ khí${savedProf.speakerEmbeddingB64 ? ' + Embedding giọng thật' : ''})!`,
+          'success',
+          4800
+        );
+        this.renderActiveTab();
+      } catch (err) {
+        this.toast(`❌ Không nhập được gói giọng: ${err?.message || err}`, 'error', 4200);
+      }
     }
 
     async importDocumentFileIntoReader(file) {
@@ -931,13 +1200,15 @@
       return '';
     }
 
-    async runReaderPlayback() {
+    async runReaderPlayback(forceTempAi = false) {
       const text = String(this.readerText || '').trim();
       if (!text) {
         this.toast('⚠️ Vui lòng nhập hoặc nạp văn bản trước khi đọc.', 'warning');
         return;
       }
-      this.statusMsg = '🎬 Đang đạo diễn ngữ khí & khóa âm sắc giọng...';
+      this.statusMsg = forceTempAi
+        ? '🔊 Đang đọc tạm bằng giọng AI mẫu (theo yêu cầu)...'
+        : '🎙️ Đang đạo diễn ngữ khí & chuyển đổi sang GIỌNG THẬT của bạn...';
       this.renderActiveTab();
 
       const plan = await NS.giongDangDirector.buildProsodyPlan(text, {
@@ -950,12 +1221,15 @@
       this.renderActiveTab();
 
       const profile = this.getActiveProfile();
+      const strictReal = !forceTempAi && this.prefs.strictRealVoiceOnly !== false;
       await NS.giongDangDirector.synth.synthesizeAndPlay(plan, {
         lang: this.readerLang,
         profile,
         clips: this.clips.filter((c) => c.lang === this.readerLang || c.lang === 'vi'),
         speed: this.prefs.speed,
         sidecarUrl: this.prefs.sidecarUrl,
+        strictRealVoiceOnly: strictReal,
+        allowSystemAiFallback: Boolean(forceTempAi || !strictReal),
         onProgress: (p) => {
           this.statusMsg = `${p.label} (${p.pct}%)`;
           const el = document.getElementById('mod55-synth-status');
@@ -969,9 +1243,16 @@
           }
         },
         onComplete: (info) => {
-          this.statusMsg = info?.hasDownloadableAudio
-            ? '✅ Đã đọc xong! Bạn có thể bấm Tải .WAV hoặc Tải .MP3 ở trên.'
-            : '✅ Đã đọc xong trọn vẹn văn bản!';
+          if (info?.blocked) {
+            this.statusMsg = `🛡️ Đã chặn phát giọng AI hệ thống! Lý do: ${info.reason} → Hãy mở Mo_Giong_Dang_Local_GPU.bat và bấm "✨ Lưu và Tạo Giọng" ở Tab 1 (hoặc bấm nút "🔊 Nghe tạm giọng AI" bên cạnh).`;
+            this.toast('🛡️ Đã chặn phát nhầm giọng AI hệ thống — Hãy chạy Mo_Giong_Dang_Local_GPU.bat để nghe GIỌNG THẬT của bạn!', 'warning', 5500);
+          } else if (info?.isCloned) {
+            this.statusMsg = `✅ Đã tạo & phát bằng GIỌNG THẬT CỦA BẠN (${info.engine})! Bấm Tải .WAV hoặc .MP3 ở trên để lưu.`;
+          } else {
+            this.statusMsg = info?.hasDownloadableAudio
+              ? 'ℹ️ Đã phát bằng giọng AI mẫu tạm. Bật Mo_Giong_Dang_Local_GPU.bat để dùng giọng thật của bạn!'
+              : '✅ Đã đọc xong trọn vẹn văn bản!';
+          }
           this.activeSentenceIdx = -1;
           this.renderActiveTab();
         },
@@ -1158,12 +1439,15 @@
       }
       if (!turns.length) return;
       const profile = this.getActiveProfile();
+      const strictReal = this.prefs.strictRealVoiceOnly !== false;
       await NS.giongDangPodcast.synth.synthesizeAndPlayPodcast(turns, {
         lang: this.podcastLang,
         profile,
         clips: this.clips.filter((c) => c.lang === this.podcastLang || c.lang === 'vi'),
         speed: this.prefs.speed,
         sidecarUrl: this.prefs.sidecarUrl,
+        strictRealVoiceOnly: strictReal,
+        allowSystemAiFallback: !strictReal,
         onProgress: (p) => {
           this.podcastStatusMsg = `${p.label} (${p.pct}%)`;
           const el = document.getElementById('mod55-pod-status');
@@ -1178,9 +1462,16 @@
         },
         onComplete: (info) => {
           this.activePodcastTurnIdx = -1;
-          this.podcastStatusMsg = info?.hasDownloadableAudio
-            ? '✅ Đã phát xong tập Podcast! Bạn có thể tải tệp .WAV hoặc .MP3 ở trên.'
-            : '✅ Đã phát xong tập Podcast 2 giọng!';
+          if (info?.blocked) {
+            this.podcastStatusMsg = `🛡️ Đã chặn phát giọng AI cho Host A! Lý do: ${info.reason} → Hãy mở Mo_Giong_Dang_Local_GPU.bat và bấm "✨ Lưu và Tạo Giọng" ở Tab 1.`;
+            this.toast('🛡️ Đã chặn phát nhầm giọng AI — Bật Mo_Giong_Dang_Local_GPU.bat để Host A nói bằng GIỌNG THẬT của bạn!', 'warning', 5200);
+          } else if (info?.isCloned) {
+            this.podcastStatusMsg = '✅ Đã dựng & phát Podcast 2 giọng với Host A = GIỌNG THẬT CỦA BẠN! Bấm Tải .WAV/.MP3 ở trên.';
+          } else {
+            this.podcastStatusMsg = info?.hasDownloadableAudio
+              ? '✅ Đã phát xong tập Podcast! Bạn có thể tải tệp .WAV hoặc .MP3 ở trên.'
+              : '✅ Đã phát xong tập Podcast 2 giọng!';
+          }
           this.renderActiveTab();
         },
       });

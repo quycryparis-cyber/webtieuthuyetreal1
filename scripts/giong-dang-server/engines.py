@@ -37,6 +37,7 @@ from audio_pipeline import (
     stitch_and_master_podcast,
 )
 from config import HardwareProfile, MODELS_CACHE_DIR, TARGET_SAMPLE_RATE, release_gpu_vram
+from openvoice_cloner import OpenVoiceV2Cloner
 
 
 def has_pkg(module_name: str) -> bool:
@@ -74,34 +75,49 @@ class VoiceEngineOrchestrator:
         self.hw = hw
         self._active_loaded_name: Optional[str] = None
         self._loaded_model = None
+        self.openvoice = OpenVoiceV2Cloner(device=hw.device)
 
     def get_available_engines(self) -> List[Dict]:
         f5_installed = has_pkg("f5_tts")
+        ov2_ready = self.openvoice.is_package_ready() and has_pkg("edge_tts")
         cosy_installed = has_pkg("cosyvoice") or (MODELS_CACHE_DIR / "CosyVoice2-0.5B").exists()
         edge_installed = has_pkg("edge_tts")
         return [
             {
+                "id": "openvoice_v2_clone",
+                "name": "OpenVoice v2 (Nhân bản GIỌNG THẬT đủ 6 ngôn ngữ · MIT)",
+                "langs": ["vi", "en", "zh-CN", "zh-TW", "ko", "ja"],
+                "installed": ov2_ready,
+                "weights_cached": self.openvoice.weights_downloaded(),
+                "needs_gpu": False,
+                "is_real_clone": True,
+                "ready": ov2_ready,
+            },
+            {
                 "id": "f5_tts_vi",
-                "name": "F5-TTS-Vietnamese (Nhân bản giọng Việt 95%+)",
+                "name": "F5-TTS-Vietnamese (Nhân bản giọng Việt 95%+ Zero-Shot)",
                 "langs": ["vi"],
                 "installed": f5_installed,
                 "needs_gpu": True,
+                "is_real_clone": True,
                 "ready": f5_installed and self.hw.torch_available,
             },
             {
                 "id": "cosyvoice2",
-                "name": "CosyVoice 2 (Nhân bản giọng 6 ngôn ngữ & chéo ngôn ngữ)",
+                "name": "CosyVoice 2 (Nhân bản giọng 6 ngôn ngữ GPU)",
                 "langs": ["vi", "en", "zh-CN", "zh-TW", "ko", "ja"],
                 "installed": cosy_installed,
                 "needs_gpu": True,
+                "is_real_clone": True,
                 "ready": cosy_installed and self.hw.torch_available,
             },
             {
                 "id": "edge_neural_matched",
-                "name": "Neural 6 Ngôn Ngữ + Khớp Âm Vực & Hậu Kỳ -16 LUFS",
+                "name": "Giọng AI mẫu (Chỉ dùng khi chưa tạo giọng thật)",
                 "langs": ["vi", "en", "zh-CN", "zh-TW", "ko", "ja"],
                 "installed": edge_installed,
                 "needs_gpu": False,
+                "is_real_clone": False,
                 "ready": edge_installed,
             },
         ]
@@ -137,27 +153,31 @@ class VoiceEngineOrchestrator:
         lang: str,
         speed: float,
         ref_bank: Dict[str, Dict],
+        profile_id: str = "voice_giongdang_primary",
         engine_preference: str = "auto",
+        require_real_clone: bool = False,
         progress_cb: Optional[Callable[[Dict], None]] = None,
-    ) -> Tuple[np.ndarray, int, str]:
+    ) -> Tuple[np.ndarray, int, str, bool]:
         """
-        Tổng hợp trọn vẹn bản kịch bản nhiều câu với CAM KẾT KHÓA 1 LÕI + 1 NGƯỜI NÓI DUY NHẤT.
+        Tổng hợp trọn vẹn bản kịch bản nhiều câu với CAM KẾT KHÓA 1 NGƯỜI NÓI DUY NHẤT:
+        Ưu tiên TUYỆT ĐỐI giọng thật người dùng (F5-TTS-VI / OpenVoice v2 6 ngôn ngữ).
+        Trả về `(audio, sr, engine_used, is_real_cloned)`.
         """
         available = {e["id"]: e for e in self.get_available_engines()}
-        has_refs = len(ref_bank) > 0
+        has_refs = len(ref_bank) > 0 or self.openvoice.has_trained_embedding(profile_id)
 
-        # Chọn 1 lõi cố định cho TOÀN BỘ phiên đọc (tránh tuyệt đối việc nhảy lõi đổi giọng giữa câu!)
+        # Chọn 1 lõi cố định cho TOÀN BỘ phiên đọc (tránh tuyệt đối nhảy lõi đổi giọng giữa câu!)
         chosen_engine = "edge_neural_matched"
-        if engine_preference == "f5_tts_vi" and available["f5_tts_vi"]["ready"] and has_refs:
+        if engine_preference == "f5_tts_vi" and available["f5_tts_vi"]["ready"] and len(ref_bank) > 0:
             chosen_engine = "f5_tts_vi"
-        elif engine_preference == "cosyvoice2" and available["cosyvoice2"]["ready"] and has_refs:
-            chosen_engine = "cosyvoice2"
+        elif engine_preference == "openvoice_v2_clone" and available["openvoice_v2_clone"]["ready"] and has_refs:
+            chosen_engine = "openvoice_v2_clone"
         elif engine_preference == "auto":
-            if lang == "vi" and available["f5_tts_vi"]["ready"] and has_refs:
+            if lang == "vi" and available["f5_tts_vi"]["ready"] and len(ref_bank) > 0 and self.hw.torch_cuda_ready:
                 chosen_engine = "f5_tts_vi"
-            elif available["cosyvoice2"]["ready"] and has_refs:
-                chosen_engine = "cosyvoice2"
-            elif available["f5_tts_vi"]["ready"] and has_refs and lang in ("vi", "en"):
+            elif available["openvoice_v2_clone"]["ready"] and has_refs:
+                chosen_engine = "openvoice_v2_clone"
+            elif available["f5_tts_vi"]["ready"] and len(ref_bank) > 0 and lang in ("vi", "en"):
                 chosen_engine = "f5_tts_vi"
             else:
                 chosen_engine = "edge_neural_matched"
@@ -165,15 +185,36 @@ class VoiceEngineOrchestrator:
         if chosen_engine == "f5_tts_vi":
             try:
                 audio, sr = await self._run_f5_tts(plan, speed, ref_bank, progress_cb)
-                return audio, sr, "f5_tts_vi"
+                return audio, sr, "f5_tts_vi", True
             except Exception as exc:
                 if progress_cb:
-                    progress_cb({"pct": 25, "label": f"F5-TTS fallback sang Neural 6 ngôn ngữ ({exc})"})
+                    progress_cb({"pct": 20, "label": f"F5-TTS chuyển sang OpenVoice v2 ({exc})"})
                 self.unload_active_model()
+                if available["openvoice_v2_clone"]["ready"] and has_refs:
+                    chosen_engine = "openvoice_v2_clone"
 
-        # Fallback ổn định tức thì: Edge Neural 6 Ngôn Ngữ khóa cứng 1 giọng khớp F0 + Mastering -16 LUFS
-        audio, sr = await self._run_edge_neural_matched(plan, lang, speed, ref_bank, progress_cb)
-        return audio, sr, "edge_neural_matched"
+        if chosen_engine == "openvoice_v2_clone":
+            audio, sr = await self._run_edge_neural_matched(
+                plan,
+                lang,
+                speed,
+                ref_bank,
+                progress_cb=progress_cb,
+                apply_openvoice_clone=True,
+                profile_id=profile_id,
+            )
+            return audio, sr, "openvoice_v2_clone", True
+
+        if require_real_clone:
+            raise RuntimeError(
+                "Chưa sẵn sàng lõi chuyển giọng thật (OpenVoice v2 / F5-TTS) hoặc chưa bấm 'Lưu và Tạo Giọng'. "
+                "Hệ thống đã chặn việc phát nhầm giọng AI hệ thống!"
+            )
+
+        audio, sr = await self._run_edge_neural_matched(
+            plan, lang, speed, ref_bank, progress_cb=progress_cb, apply_openvoice_clone=False, profile_id=profile_id
+        )
+        return audio, sr, "edge_neural_matched", False
 
     async def _run_f5_tts(
         self,
@@ -235,13 +276,16 @@ class VoiceEngineOrchestrator:
         base_speed: float,
         ref_bank: Dict[str, Dict],
         progress_cb: Optional[Callable[[Dict], None]] = None,
+        apply_openvoice_clone: bool = False,
+        profile_id: str = "voice_giongdang_primary",
     ) -> Tuple[np.ndarray, int]:
         """
-        Khóa CỨNG 1 giọng Neural duy nhất khớp âm vực F0 người dùng cho TOÀN BỘ bài đọc
-        (tuyệt đối không đổi giọng giữa chừng) + nối hơi thở + hậu kỳ Pedalboard -16 LUFS.
+        Tạo đường ngữ điệu nhấn nhá siêu mượt (đủ 6 ngôn ngữ) + khi `apply_openvoice_clone=True`,
+        CHUYỂN ĐỔI toàn bộ âm sắc Host A sang GIỌNG THẬT của người dùng qua OpenVoice v2 ToneColorConverter!
         """
         median_f0 = compute_bank_median_f0(ref_bank)
         is_male_register = median_f0 < 175.0
+        fallback_wavs = [v["wav_path"] for v in ref_bank.values() if v.get("wav_path")]
 
         voice_table = {
             "vi": ("vi-VN-NamMinhNeural", "vi-VN-HoaiMyNeural"),
@@ -254,12 +298,63 @@ class VoiceEngineOrchestrator:
         male_v, female_v = voice_table.get(lang, voice_table["vi"])
         locked_voice = male_v if is_male_register else female_v
 
-        if not has_pkg("edge_tts"):
-            raise RuntimeError(
-                "Chưa cài gói edge-tts trong môi trường ảo .venv. Hãy chạy Mo_Giong_Dang_Local_GPU.bat để cài tự động."
-            )
+        import urllib.parse
+        import urllib.request
 
-        import edge_tts  # type: ignore
+        gt_lang_map = {
+            "vi": "vi",
+            "en": "en",
+            "zh-CN": "zh-CN",
+            "zh-TW": "zh-TW",
+            "ko": "ko",
+            "ja": "ja",
+        }
+
+        async def _synth_guide_mp3_resilient(seg_text: str, voice_name: str, rate_s: str, pitch_s: str, lc: str) -> bytes:
+            # Tầng A: Microsoft Edge Neural TTS (có tự động thử lại nếu WebSocket 1006 / rate-limit)
+            if has_pkg("edge_tts"):
+                import edge_tts  # type: ignore
+
+                for attempt_idx, (r_try, p_try) in enumerate([(rate_s, pitch_s), ("+0%", "+0Hz")]):
+                    try:
+                        comm = edge_tts.Communicate(seg_text, voice=voice_name, rate=r_try, pitch=p_try)
+                        buf = bytearray()
+                        async for chunk in comm.stream():
+                            if chunk.get("type") == "audio" and chunk.get("data"):
+                                buf.extend(chunk["data"])
+                        if len(buf) > 512:
+                            return bytes(buf)
+                    except Exception:
+                        if attempt_idx == 0:
+                            continue
+
+            # Tầng B: Google Translate Neural TTS HTTPS (đủ 6 ngôn ngữ, siêu ổn định khi Edge WebSocket bị chặn)
+            tl = gt_lang_map.get(lc, "vi")
+            words = seg_text.split()
+            chunks_txt: List[str] = []
+            cur = ""
+            for w in words:
+                if len(cur) + len(w) + 1 <= 170:
+                    cur = f"{cur} {w}".strip()
+                else:
+                    if cur:
+                        chunks_txt.append(cur)
+                    cur = w
+            if cur:
+                chunks_txt.append(cur)
+            if not chunks_txt:
+                chunks_txt = [seg_text[:170]]
+
+            mp3_all = bytearray()
+            for part in chunks_txt:
+                q = urllib.parse.quote(part)
+                url = f"https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl={urllib.parse.quote(tl)}&q={q}"
+                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    mp3_all.extend(resp.read())
+            if len(mp3_all) < 512:
+                raise RuntimeError("Không lấy được âm thanh hướng dẫn ngữ điệu từ cả Edge TTS và Google TTS.")
+            return bytes(mp3_all)
 
         segments: List[Tuple[np.ndarray, int]] = []
         total = max(1, len(plan))
@@ -274,30 +369,39 @@ class VoiceEngineOrchestrator:
             if progress_cb:
                 progress_cb(
                     {
-                        "pct": int(10 + (idx / total) * 80),
+                        "pct": int(10 + (idx / total) * 78),
                         "chunk": idx + 1,
                         "total": total,
                         "speaker": speaker,
                         "emotionTag": tag,
-                        "label": f"🎧 Đang tạo câu {idx + 1}/{total} ({speaker} · {tag})...",
+                        "label": (
+                            f"🎙️ Đang chuyển sang GIỌNG THẬT câu {idx + 1}/{total} ({lang.upper()} · {tag})..."
+                            if (apply_openvoice_clone and speaker != "host_b")
+                            else f"🎧 Đang tạo câu {idx + 1}/{total} ({speaker} · {tag})..."
+                        ),
                     }
                 )
 
             seg_speed = max(0.82, min(1.30, base_speed * float(item.get("speedRatio") or 1.0)))
             rate_pct = int(round((seg_speed - 1.0) * 100))
             rate_str = f"{rate_pct:+d}%"
-            # Giữ dao động cao độ tinh tế (±4Hz) để có nhấn nhá nhưng tuyệt đối không vỡ tiếng
             pitch_hz = int(round(max(-4.0, min(4.0, float(item.get("pitchOffsetSt") or 0.0) * 6.0))))
             pitch_str = f"{pitch_hz:+d}Hz"
 
-            comm = edge_tts.Communicate(text, voice=turn_voice, rate=rate_str, pitch=pitch_str)
-            mp3_buf = bytearray()
-            async for chunk in comm.stream():
-                if chunk.get("type") == "audio" and chunk.get("data"):
-                    mp3_buf.extend(chunk["data"])
+            mp3_bytes = await _synth_guide_mp3_resilient(text, turn_voice, rate_str, pitch_str, lang)
 
-            if mp3_buf:
-                samples, _sr = decode_audio_bytes_to_mono_f32(bytes(mp3_buf), TARGET_SAMPLE_RATE)
+            if mp3_bytes:
+                samples, sr_dec = decode_audio_bytes_to_mono_f32(mp3_bytes, TARGET_SAMPLE_RATE)
+                # CHUYỂN ĐỔI SANG GIỌNG THẬT NGƯỜI DÙNG BẰNG OPENVOICE v2 CHO MỌI LƯỢT HOST A (ĐỦ 6 NGÔN NGỮ!)
+                if apply_openvoice_clone and speaker != "host_b":
+                    samples, sr_dec = self.openvoice.convert_samples_to_user_voice(
+                        source_samples=samples,
+                        source_sr=sr_dec,
+                        profile_id=profile_id,
+                        fallback_wav_paths=fallback_wavs,
+                        source_cache_key=f"{lang}:{turn_voice}",
+                        tau=0.35,
+                    )
                 segments.append((samples, int(item.get("pauseAfterMs") or 320)))
 
         mastered = stitch_and_master_podcast(segments, TARGET_SAMPLE_RATE)

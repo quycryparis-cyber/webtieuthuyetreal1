@@ -53,6 +53,7 @@ app.add_middleware(
         "X-GiongDang-Engine",
         "X-GiongDang-Device",
         "X-GiongDang-Latency-Ms",
+        "X-GiongDang-Is-Cloned",
     ],
 )
 
@@ -138,12 +139,81 @@ async def sync_reference_bank(
     return JSONResponse({"ok": True, "profile_id": profile_id, "saved_count": len(saved), "clips": saved})
 
 
+@app.post("/api/v1/profiles/{profile_id}/train-voice")
+async def train_user_voice(
+    profile_id: str,
+    lang: str = Form(default="vi"),
+    embedding_b64: str = Form(default=""),
+    ref_audio: List[UploadFile] = File(default=[]),
+    ref_meta: List[str] = Form(default=[]),
+):
+    """
+    Bước '✨ Lưu và Tạo Giọng':
+    1. Làm sạch & lưu toàn bộ 9 mẫu ngữ khí vào kho đĩa.
+    2. Trích xuất Neural Speaker Embedding thật (OpenVoice v2 ToneColorConverter)
+       hoặc nạp lại từ embedding_b64 khi nhập gói .giongdang.zip từ máy khác!
+    """
+    saved = []
+    for idx, up in enumerate(ref_audio):
+        raw = await up.read()
+        if not raw:
+            continue
+        meta_obj = {}
+        if idx < len(ref_meta):
+            try:
+                meta_obj = json.loads(ref_meta[idx])
+            except Exception:
+                meta_obj = {}
+        anchor_id = str(meta_obj.get("anchorId") or up.filename or f"anchor_{idx}").replace(".wav", "")
+        clip_lang = str(meta_obj.get("lang") or lang or "vi")
+        prompt_text = str(meta_obj.get("promptText") or "")
+        rec = ingest_reference_clip(profile_id, clip_lang, anchor_id, prompt_text, raw)
+        saved.append(rec)
+
+    if embedding_b64 and orchestrator.openvoice.save_embedding_from_base64(profile_id, embedding_b64):
+        return JSONResponse(
+            {
+                "ok": True,
+                "profile_id": profile_id,
+                "engine": "openvoice_v2_clone",
+                "saved_clips": len(saved),
+                "restored_from_pack": True,
+                "embedding_b64": embedding_b64,
+            }
+        )
+
+    bank = load_profile_reference_bank(profile_id, lang)
+    wav_paths = [v["wav_path"] for v in bank.values() if v.get("wav_path")]
+    if not wav_paths:
+        raise HTTPException(status_code=400, detail="Chưa có mẫu ghi âm nào để tạo giọng thật.")
+
+    if not orchestrator.openvoice.is_package_ready():
+        raise HTTPException(
+            status_code=503,
+            detail="Máy chủ chưa cài xong OpenVoice v2 (PyTorch + OpenVoice). Hãy chạy Mo_Giong_Dang_Local_GPU.bat.",
+        )
+
+    try:
+        train_res = orchestrator.openvoice.train_speaker_embedding(profile_id, wav_paths)
+        return JSONResponse(
+            {
+                **train_res,
+                "saved_clips": len(saved),
+                "total_bank_clips": len(wav_paths),
+            }
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Lỗi huấn luyện/trích xuất giọng thật: {exc}")
+
+
 @app.post("/api/v1/synthesize")
 async def synthesize_voice(
     profile_id: str = Form(default="voice_giongdang_primary"),
     lang: str = Form(default="vi"),
     speed: float = Form(default=1.0),
     engine_preference: str = Form(default="auto"),
+    require_real_clone: str = Form(default="true"),
+    embedding_b64: str = Form(default=""),
     plan_json: str = Form(...),
     ref_audio: List[UploadFile] = File(default=[]),
     ref_meta: List[str] = Form(default=[]),
@@ -155,6 +225,12 @@ async def synthesize_voice(
             raise ValueError("plan_json rỗng hoặc sai định dạng mảng.")
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Lỗi phân tích plan_json: {exc}")
+
+    if embedding_b64:
+        try:
+            orchestrator.openvoice.save_embedding_from_base64(profile_id, embedding_b64)
+        except Exception:
+            pass
 
     # Nạp & cache các đoạn neo cảm xúc mới gửi kèm (nếu có)
     for idx, up in enumerate(ref_audio):
@@ -184,17 +260,20 @@ async def synthesize_voice(
         except Exception:
             pass
 
+    strict_clone = str(require_real_clone).lower() in ("1", "true", "yes")
     try:
-        audio_f32, sr, engine_used = await orchestrator.synthesize_plan(
+        audio_f32, sr, engine_used, is_cloned = await orchestrator.synthesize_plan(
             plan=plan,
             lang=lang,
             speed=max(0.75, min(1.45, float(speed))),
             ref_bank=ref_bank,
+            profile_id=profile_id,
             engine_preference=engine_preference,
+            require_real_clone=strict_clone,
             progress_cb=on_progress,
         )
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Lỗi tổng hợp giọng: {exc}")
+        raise HTTPException(status_code=412 if strict_clone else 500, detail=f"{exc}")
 
     wav_bytes = encode_mono_f32_to_wav_bytes(audio_f32, sr)
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
@@ -206,6 +285,7 @@ async def synthesize_voice(
             "X-GiongDang-Engine": engine_used,
             "X-GiongDang-Device": hw_profile.device,
             "X-GiongDang-Latency-Ms": str(elapsed_ms),
+            "X-GiongDang-Is-Cloned": "true" if is_cloned else "false",
             "Cache-Control": "no-store",
         },
     )

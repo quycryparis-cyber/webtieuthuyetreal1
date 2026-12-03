@@ -10,6 +10,23 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    // v184 Real Voice Cloning (OpenVoice v2) + 3-Tier Delta OSS + All-State AutoSave
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v184)": "✍️ Bi의 소설 창작 스튜디오 — 멀티 플랫폼 집필 스위트 (v184)",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v184)...": "전체 리소스 및 55개 스튜디오 모듈을 불러오는 중 (v184)...",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v184)...": "⏳ 전체 리소스 및 55개 스튜디오 모듈을 불러오는 중 (v184)...",
+    "🎉 Bạn đã thu âm đủ 9/9 đoạn văn mẫu ngữ khí!": "🎉 9/9 감정 샘플 녹음을 모두 완료했습니다!",
+    "✨ Lưu và Tạo Giọng": "✨ 저장하고 내 목소리 생성",
+    "✨ Tạo lại giọng thật": "✨ 내 실제 목소리 다시 생성",
+    "📦 Tải Gói Giọng (.giongdang.zip)": "📦 목소리 패키지 다운로드 (.giongdang.zip)",
+    "📂 Nhập gói giọng (.giongdang.zip)": "📂 목소리 패키지 불러오기 (.giongdang.zip)",
+    "🎧 Nghe thử giọng thật": "🎧 내 실제 목소리 미리듣기",
+    "🔊 Nghe tạm giọng AI": "🔊 임시 AI 음성 미리듣기",
+    "🛡️ Chỉ phát giọng thật của tôi (cấm tự chuyển sang giọng AI hệ thống)": "🛡️ 내 실제 클론 목소리만 재생 (시스템 AI 자동 전환 차단)",
+    "⏳ Đang trích xuất đặc trưng giọng thật (OpenVoice v2)...": "⏳ 실제 성문 특징을 추출하는 중 (OpenVoice v2)...",
+    "✅ Đã tạo & lưu Giọng thật OpenVoice v2 (6 ngôn ngữ)": "✅ OpenVoice v2 실제 목소리 생성 및 저장 완료 (6개 언어)",
+    "📂 Tự lưu vào 08_Ho_So_Giong_Dang & Két AutoSave": "📂 08_Ho_So_Giong_Dang 및 자동 저장 보관함에 자동 저장됨",
+    "📦 Kho OSS Bền Vững 3 Tầng (07_Kho_Thu_Vien_OSS_Offline · Delta-Only)": "📦 3계층 영구 OSS 오프라인 저장소 (07_Kho_Thu_Vien_OSS_Offline · 증분 업데이트)",
+    "🔄 Quét lại kho OSS trên máy": "🔄 로컬 OSS 저장소 다시 스캔",
     // v183 2-Host NotebookLM Podcast
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v183)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 집필 스튜디오 (v183)",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v183)...": "모든 리소스 및 55개 스튜디오 모듈 로딩 중 (v183)...",

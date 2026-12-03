@@ -311,8 +311,49 @@
     }
 
     /**
+     * Thu thập TOÀN BỘ trạng thái người dùng trên localStorage (mọi cấu hình giao diện,
+     * ngôn ngữ, phông chữ, YouTube, Pomodoro, Âm thanh, Thời tiết, Báo thức, OSS đã cài,
+     * Giọng Đăng đã tạo, Đầu tư, Tin tức, PDF, Scammer, Chép tay...) trừ khóa nhạy cảm API Key/Token.
+     */
+    collectAllNonSensitiveLocalState() {
+      const bag = {};
+      const sensitiveRx = /(gemini.*key|api_?key|oauth|token|secret|password|credential)/i;
+      const keepPrefixRx = /^(noir_|mod\d+_|wis20_|inv_|bi_|dang|giongdang)/i;
+      try {
+        const ls = global.localStorage;
+        if (!ls) return bag;
+        for (let i = 0; i < ls.length; i += 1) {
+          const k = ls.key(i);
+          if (!k || sensitiveRx.test(k) || !keepPrefixRx.test(k)) continue;
+          const v = ls.getItem(k);
+          // Bỏ qua key quá lớn (> 220 KB) đã được lưu riêng ở chapters/IDB
+          if (typeof v === 'string' && v.length <= 220000) {
+            bag[k] = v;
+          }
+        }
+      } catch (_eBag) {}
+      return bag;
+    }
+
+    applyRestoredLocalStateBag(bag, overwriteExisting = false) {
+      if (!bag || typeof bag !== 'object' || typeof global.localStorage === 'undefined') return 0;
+      const sensitiveRx = /(gemini.*key|api_?key|oauth|token|secret|password|credential)/i;
+      let count = 0;
+      Object.entries(bag).forEach(([k, v]) => {
+        if (!k || sensitiveRx.test(k) || typeof v !== 'string') return;
+        try {
+          if (overwriteExisting || global.localStorage.getItem(k) === null) {
+            global.localStorage.setItem(k, v);
+            count += 1;
+          }
+        } catch (_eSet) {}
+      });
+      return count;
+    }
+
+    /**
      * Xây dựng gói JSON hợp nhất và GHI ĐÈ NGUYÊN TỬ tệp `_studio_workspace_state.json`
-     * ở thư mục gốc ổ cứng (thay thế hoàn toàn file JSON cũ thay vì giữ file cũ từ tháng trước!).
+     * ở thư mục gốc ổ cứng (thay thế hoàn toàn file JSON cũ, giữ trọn MỌI trạng thái đã từng có!).
      */
     async buildFullWorkspaceStatePayload() {
       const liveSession = this.captureLiveStateSync();
@@ -329,15 +370,35 @@
           ? basePayload.chapters
           : [];
 
+      const allAppStates = this.collectAllNonSensitiveLocalState();
+      const trainedVoiceSummary = (() => {
+        try {
+          const profs = NS.giongDang?.profiles || [];
+          return profs.map((p) => ({
+            id: p.id,
+            name: p.name,
+            lang: p.lang,
+            trained: Boolean(p.trained),
+            trainedAt: p.trainedAt || 0,
+            trainedEngine: p.trainedEngine || '',
+            voicePackFileName: p.voicePackFileName || '',
+          }));
+        } catch (_eV) {
+          return [];
+        }
+      })();
+
       return {
         ...basePayload,
-        version: 'v182_UNIFIED_SESSION',
+        version: 'v184_FULL_ALL_STATE_SESSION',
         savedAt: new Date().toISOString(),
         activeScreen: liveSession.activeScreen,
         activeChapterId: liveSession.activeChapterId,
         entryMode: liveSession.entryMode,
         activeModalStudio: liveSession.activeModalStudio,
         youtubeState: liveSession.youtubeState,
+        trainedVoices: trainedVoiceSummary,
+        allAppStates,
         chaptersCount: chapters.length,
         chapters,
         liveSession,
@@ -395,15 +456,24 @@
         if (!parsed || typeof parsed !== 'object') return false;
         const diskSavedMs = Date.parse(parsed.savedAt || '') || Number(parsed.liveSession?.savedAtMs) || 0;
         const localSavedMs = Number(this.state?.savedAtMs) || 0;
-        if (diskSavedMs > localSavedMs + 1500 && parsed.liveSession) {
-          this.state = {
-            ...this.createDefaultState(),
-            ...parsed.liveSession,
-          };
-          try {
-            global.localStorage?.setItem(LS_KEY, JSON.stringify(this.state));
-          } catch (_e) {}
+        if (diskSavedMs > localSavedMs + 1500) {
+          if (parsed.allAppStates && typeof parsed.allAppStates === 'object') {
+            this.applyRestoredLocalStateBag(parsed.allAppStates, true);
+          }
+          if (parsed.liveSession) {
+            this.state = {
+              ...this.createDefaultState(),
+              ...parsed.liveSession,
+            };
+            try {
+              global.localStorage?.setItem(LS_KEY, JSON.stringify(this.state));
+            } catch (_e) {}
+          }
           return true;
+        }
+        // Dù local không cũ hơn, vẫn điền bù các khóa trạng thái bị thiếu trên trình duyệt mới
+        if (parsed.allAppStates && typeof parsed.allAppStates === 'object') {
+          this.applyRestoredLocalStateBag(parsed.allAppStates, false);
         }
       } catch (_eHyd) {}
       return false;

@@ -17,6 +17,10 @@
   const NS = (globalScope.NoirStudio = globalScope.NoirStudio || {});
 
   const OSS_CACHE_NAME = 'noir-oss-libs-v1';
+  const OSS_IDB_NAME = 'noir_oss_permanent_blobs_v1';
+  const OSS_IDB_STORE = 'asset_blobs';
+  const OSS_DISK_SUBFOLDER = '07_Kho_Thu_Vien_OSS_Offline';
+  const OSS_DISK_MANIFEST_FILE = 'oss_disk_manifest.json';
   const OSS_META_LS_KEY = 'noir_v169_oss_hub_meta_v1';
   const LEGACY_META_LS_KEY = 'noir_v168_oss_libs_meta_v1';
   const SUPPRESS_PROMPTS_KEY = 'noir_v169_oss_suppress_all_prompts_v1';
@@ -1660,6 +1664,233 @@
         items: {},
       };
       this._hydrateMetaSync();
+      this._idbPromise = null;
+      this._diskManifestCache = null;
+      this._requestPersistentBrowserStorage();
+      // Khi người dùng vừa nối lại Thư mục ổ cứng hoặc mở khóa Gate → tự quét 07_Kho_Thu_Vien_OSS_Offline (0 KB tải lại!)
+      if (NS.bus?.on) {
+        const triggerDiskRescan = () => {
+          setTimeout(() => {
+            this.scanAndReconcileAllStores().catch(() => {});
+          }, 350);
+        };
+        NS.bus.on('gate:unlocked', triggerDiskRescan);
+        NS.bus.on(NS.constants?.EVENTS?.FS_CONNECTED || 'fs:connected', triggerDiskRescan);
+      }
+    }
+
+    _requestPersistentBrowserStorage() {
+      try {
+        if (globalScope.navigator?.storage?.persist) {
+          globalScope.navigator.storage.persist().catch(() => {});
+        }
+      } catch (_eP) {}
+    }
+
+    _openOssBlobIdb() {
+      if (this._idbPromise) return this._idbPromise;
+      this._idbPromise = new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') {
+          reject(new Error('No IndexedDB'));
+          return;
+        }
+        const req = indexedDB.open(OSS_IDB_NAME, 1);
+        req.onupgradeneeded = (ev) => {
+          const db = ev.target.result;
+          if (!db.objectStoreNames.contains(OSS_IDB_STORE)) {
+            db.createObjectStore(OSS_IDB_STORE, { keyPath: 'url' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      return this._idbPromise;
+    }
+
+    async _putAssetToIdb(url, libId, version, contentType, bytesBuf) {
+      try {
+        const db = await this._openOssBlobIdb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(OSS_IDB_STORE, 'readwrite');
+          tx.objectStore(OSS_IDB_STORE).put({
+            url,
+            libId,
+            version,
+            contentType: contentType || 'application/javascript;charset=utf-8',
+            bytes: bytesBuf,
+            size: bytesBuf?.byteLength || 0,
+            savedAt: Date.now(),
+          });
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+        return true;
+      } catch (_e) {
+        return false;
+      }
+    }
+
+    async _getAssetFromIdb(url) {
+      try {
+        const db = await this._openOssBlobIdb();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(OSS_IDB_STORE, 'readonly');
+          const req = tx.objectStore(OSS_IDB_STORE).get(url);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (_e) {
+        return null;
+      }
+    }
+
+    _assetDiskFileName(libId, assetIdx) {
+      const safeId = String(libId || 'lib').replace(/[^a-zA-Z0-9_-]/g, '_');
+      return `${safeId}__a${assetIdx}.bin`;
+    }
+
+    async _readDiskManifest() {
+      if (!NS.fsEngine?.isConnected?.() || typeof NS.fsEngine?.readTextFile !== 'function') {
+        return null;
+      }
+      try {
+        const raw = await NS.fsEngine.readTextFile(OSS_DISK_SUBFOLDER, OSS_DISK_MANIFEST_FILE);
+        if (!raw) return { version: 'v184', libs: {} };
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? { version: 'v184', libs: parsed.libs || {} } : { version: 'v184', libs: {} };
+      } catch (_e) {
+        return { version: 'v184', libs: {} };
+      }
+    }
+
+    async _writeDiskManifest(manifest) {
+      if (!NS.fsEngine?.isConnected?.() || typeof NS.fsEngine?.writeTextFile !== 'function') {
+        return false;
+      }
+      try {
+        this._diskManifestCache = manifest;
+        return await NS.fsEngine.writeTextFile(
+          OSS_DISK_SUBFOLDER,
+          OSS_DISK_MANIFEST_FILE,
+          JSON.stringify(manifest, null, 2)
+        );
+      } catch (_e) {
+        return false;
+      }
+    }
+
+    async _persistAssetToDisk(lib, assetIdx, url, contentType, bytesBuf) {
+      if (!NS.fsEngine?.isConnected?.() || typeof NS.fsEngine?.writeBinaryFile !== 'function') {
+        return false;
+      }
+      try {
+        const fileName = this._assetDiskFileName(lib.id, assetIdx);
+        const ok = await NS.fsEngine.writeBinaryFile(
+          OSS_DISK_SUBFOLDER,
+          fileName,
+          new Blob([bytesBuf], { type: contentType || 'application/octet-stream' })
+        );
+        if (!ok) return false;
+        const manifest = this._diskManifestCache || (await this._readDiskManifest()) || { version: 'v184', libs: {} };
+        manifest.libs[lib.id] = manifest.libs[lib.id] || { version: lib.version, assets: {} };
+        manifest.libs[lib.id].version = lib.version;
+        manifest.libs[lib.id].updatedAt = Date.now();
+        manifest.libs[lib.id].assets[String(assetIdx)] = {
+          fileName,
+          url,
+          contentType: contentType || 'application/javascript;charset=utf-8',
+          size: bytesBuf?.byteLength || 0,
+        };
+        await this._writeDiskManifest(manifest);
+        return true;
+      } catch (_e) {
+        return false;
+      }
+    }
+
+    /**
+     * Quét & Đối Soát Kho OSS 3 Tầng (Thư mục Ổ cứng 07_Kho_Thu_Vien_OSS_Offline/ ↔ IndexedDB ↔ CacheStorage):
+     * Nếu một thư viện đã từng được tải và nằm ở BẤT KỲ tầng nào → khôi phục thẳng sang CacheStorage (0 KB tải mạng!).
+     */
+    async scanAndReconcileAllStores() {
+      let restoredFromIdb = 0;
+      let restoredFromDisk = 0;
+      try {
+        const ossCache = globalScope.caches?.open ? await globalScope.caches.open(OSS_CACHE_NAME) : null;
+        const diskManifest = await this._readDiskManifest();
+        if (diskManifest) this._diskManifestCache = diskManifest;
+
+        for (const lib of this.CATALOG) {
+          for (let aIdx = 0; aIdx < lib.assets.length; aIdx++) {
+            const asset = lib.assets[aIdx];
+            const existingHit = ossCache
+              ? await ossCache.match(asset.primary, { ignoreSearch: false }).catch(() => null)
+              : null;
+
+            if (existingHit) {
+              // Tiện tay sao lưu sang IndexedDB / Ổ cứng nếu chưa có để lần sau đổi trình duyệt không mất!
+              const idbHit = await this._getAssetFromIdb(asset.primary);
+              if (!idbHit) {
+                try {
+                  const buf = await existingHit.clone().arrayBuffer();
+                  const ct = existingHit.headers?.get?.('content-type') || 'application/javascript;charset=utf-8';
+                  await this._putAssetToIdb(asset.primary, lib.id, lib.version, ct, buf);
+                  if (diskManifest && !diskManifest.libs?.[lib.id]?.assets?.[String(aIdx)]) {
+                    await this._persistAssetToDisk(lib, aIdx, asset.primary, ct, buf);
+                  }
+                } catch (_eBack) {}
+              }
+              continue;
+            }
+
+            // Thiếu trong CacheStorage → kiểm tra Tầng 2 (IndexedDB vĩnh viễn)
+            const idbRec = await this._getAssetFromIdb(asset.primary);
+            if (idbRec?.bytes && ossCache) {
+              try {
+                const resp = new Response(idbRec.bytes, {
+                  status: 200,
+                  headers: {
+                    'Content-Type': idbRec.contentType || 'application/javascript;charset=utf-8',
+                    'Content-Length': String(idbRec.bytes.byteLength || 0),
+                  },
+                });
+                await ossCache.put(asset.primary, resp);
+                restoredFromIdb += 1;
+                continue;
+              } catch (_eIdbRes) {}
+            }
+
+            // Thiếu ở cả CacheStorage & IDB → kiểm tra Tầng 1 (Thư mục ổ cứng 07_Kho_Thu_Vien_OSS_Offline/)
+            const diskEntry = diskManifest?.libs?.[lib.id]?.assets?.[String(aIdx)];
+            const candidateFile = diskEntry?.fileName || this._assetDiskFileName(lib.id, aIdx);
+            if (NS.fsEngine?.isConnected?.() && typeof NS.fsEngine?.readBinaryFile === 'function') {
+              const fileObj = await NS.fsEngine.readBinaryFile(OSS_DISK_SUBFOLDER, candidateFile);
+              if (fileObj && fileObj.size > 0) {
+                try {
+                  const buf = await fileObj.arrayBuffer();
+                  const ct = diskEntry?.contentType || 'application/javascript;charset=utf-8';
+                  await this._putAssetToIdb(asset.primary, lib.id, lib.version, ct, buf);
+                  if (ossCache) {
+                    const resp = new Response(buf, {
+                      status: 200,
+                      headers: {
+                        'Content-Type': ct,
+                        'Content-Length': String(buf.byteLength),
+                      },
+                    });
+                    await ossCache.put(asset.primary, resp);
+                  }
+                  restoredFromDisk += 1;
+                } catch (_eDiskRes) {}
+              }
+            }
+          }
+        }
+      } catch (_eScan) {}
+      if (restoredFromIdb > 0 || restoredFromDisk > 0) {
+        await this.refreshStatus({ skipReconcile: true });
+      }
+      return { restoredFromIdb, restoredFromDisk };
     }
 
     _hydrateMetaSync() {
@@ -1788,8 +2019,11 @@
       } catch (_e) {}
     }
 
-    async refreshStatus() {
+    async refreshStatus(opts = {}) {
       if (this._state.checking) return this._state;
+      if (!opts.skipReconcile) {
+        await this.scanAndReconcileAllStores().catch(() => {});
+      }
       this._state.checking = true;
       this._emit();
 
@@ -1990,11 +2224,18 @@
           downloadedBytes += result.bytesLength;
           if (result.usedMirror) usedMirror = result.usedMirror;
 
-          // Lưu dưới khóa primary URL (và cả URL mirror thực tế nếu khác) để Offline lookup luôn trúng 100%
+          // Lưu đồng bộ vào cả 3 tầng: CacheStorage + IndexedDB vĩnh viễn + Thư mục ổ cứng 07_Kho_Thu_Vien_OSS_Offline/
+          const clonedForStores = result.response.clone();
           await ossCache.put(asset.primary, result.response.clone());
           if (result.url && result.url !== asset.primary) {
             await ossCache.put(result.url, result.response.clone());
           }
+          try {
+            const rawBytes = await clonedForStores.arrayBuffer();
+            const cType = clonedForStores.headers?.get?.('content-type') || 'application/javascript;charset=utf-8';
+            await this._putAssetToIdb(asset.primary, lib.id, lib.version, cType, rawBytes);
+            await this._persistAssetToDisk(lib, aIdx, asset.primary, cType, rawBytes);
+          } catch (_ePersist3) {}
         }
 
         const meta = this._readMeta();
@@ -2048,10 +2289,28 @@
     }
 
     async downloadLibraries(libIds, opts = {}) {
-      const targets = (Array.isArray(libIds) ? libIds : [])
+      const requested = (Array.isArray(libIds) ? libIds : [])
         .map((id) => this.getLibrary(id))
         .filter(Boolean);
-      if (!targets.length || this._state.busy) return { okCount: 0, total: targets.length, cancelled: false };
+      if (!requested.length || this._state.busy) return { okCount: 0, skippedCount: 0, total: requested.length, cancelled: false };
+
+      // v184 DELTA-ONLY: Quét rà soát 3 tầng (Ổ cứng 07_Kho_Thu_Vien_OSS_Offline + IndexedDB + CacheStorage)
+      // rồi CHỈ tải đúng những gói chưa có — tuyệt đối KHÔNG tải lại toàn bộ gói cũ!
+      if (!opts.forceRedownload) {
+        await this.refreshStatus();
+      }
+      const targets = opts.forceRedownload
+        ? requested
+        : requested.filter((l) => !this.isInstalled(l.id));
+      const skippedCount = requested.length - targets.length;
+      if (!targets.length) {
+        this._state.statusMsg = `✅ Toàn bộ ${requested.length}/${requested.length} thư viện đã có sẵn trên máy (0 KB cần tải lại)!`;
+        this._emit();
+        if (!opts.silent) {
+          this.toast(this._state.statusMsg, 'success', 3200);
+        }
+        return { okCount: 0, skippedCount, total: requested.length, cancelled: false, failedNames: [] };
+      }
 
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const totalEstBytes = Math.max(
@@ -2133,15 +2392,17 @@
         totalCount: targets.length,
       };
       this._state.statusMsg = cancelled
-        ? `🛑 Đã hủy tải giữa chừng (đã lưu ${okCount}/${targets.length} gói).`
+        ? `🛑 Đã hủy tải giữa chừng (đã lưu ${okCount}/${targets.length} gói mới).`
         : failedNames.length
-          ? `⚠️ Đã tải ${okCount}/${targets.length} gói (lỗi: ${failedNames.join(', ')}).`
-          : `✅ Đã tải thành công ${okCount}/${targets.length} thư viện Offline!`;
+          ? `⚠️ Đã tải ${okCount}/${targets.length} gói mới (giữ nguyên ${skippedCount} gói cũ · lỗi: ${failedNames.join(', ')}).`
+          : skippedCount > 0
+            ? `✅ Đã tải thêm ${okCount} gói mới (giữ nguyên ${skippedCount} gói đã lưu sẵn trên máy)!`
+            : `✅ Đã tải thành công ${okCount}/${targets.length} thư viện vào Kho 3 tầng Offline!`;
       this._emit();
       if (!opts.silent) {
         this.toast(this._state.statusMsg, cancelled ? 'info' : failedNames.length ? 'warning' : 'success', 3800);
       }
-      return { okCount, total: targets.length, cancelled, failedNames };
+      return { okCount, skippedCount, total: requested.length, cancelled, failedNames };
     }
 
     async downloadCluster(clusterId, opts = {}) {

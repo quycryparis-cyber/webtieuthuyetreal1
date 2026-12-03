@@ -40,7 +40,9 @@
     '03_Story_Bible_Local',
     '04_Chi_Muc_Chong_Quen',
     '05_Bang_Trang_Y_Tuong',
-    '06_Sao_Luu_Code_Va_Ban_Thao'
+    '06_Sao_Luu_Code_Va_Ban_Thao',
+    '07_Kho_Thu_Vien_OSS_Offline',
+    '08_Ho_So_Giong_Dang'
   ]);
 
   const HANDLE_STORAGE_KEY = 'noir_studio_root_dir_handle_v1';
@@ -260,6 +262,32 @@
         const fileHandle = await subDirHandle.getFileHandle(fileName, { create: false });
         const fileObj = await fileHandle.getFile();
         return await fileObj.text();
+      } catch (_) {
+        return null;
+      }
+    }
+
+    /**
+     * Ghi tệp nhị phân nguyên tử (OSS .js/.wasm/.css hoặc Gói giọng .giongdang.zip)
+     */
+    async writeBinaryFileHandle(subDirHandle, fileName, binaryData) {
+      if (!subDirHandle) return false;
+      const fileHandle = await subDirHandle.getFileHandle(fileName, { create: true });
+      const writable = await fileHandle.createWritable();
+      const payload = binaryData instanceof Blob ? binaryData : new Blob([binaryData]);
+      await writable.write(payload);
+      await writable.close();
+      return true;
+    }
+
+    /**
+     * Đọc tệp nhị phân dưới dạng Blob / File từ thư mục con trên ổ cứng
+     */
+    async readBinaryFileHandle(subDirHandle, fileName) {
+      if (!subDirHandle) return null;
+      try {
+        const fileHandle = await subDirHandle.getFileHandle(fileName, { create: false });
+        return await fileHandle.getFile();
       } catch (_) {
         return null;
       }
@@ -1761,6 +1789,28 @@
         const subHandle = await this.getSubFolderHandle(subFolder);
         if (!subHandle) return null;
         return await this.permissionGuardian.readUtf8TextFileHandle(subHandle, fileName);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async writeBinaryFile(subFolder, fileName, binaryData) {
+      if (!this.getActiveRootHandle()) return false;
+      try {
+        const subHandle = await this.getSubFolderHandle(subFolder);
+        if (!subHandle) return false;
+        return await this.permissionGuardian.writeBinaryFileHandle(subHandle, fileName, binaryData);
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async readBinaryFile(subFolder, fileName) {
+      if (!this.getActiveRootHandle()) return null;
+      try {
+        const subHandle = await this.getSubFolderHandle(subFolder);
+        if (!subHandle) return null;
+        return await this.permissionGuardian.readBinaryFileHandle(subHandle, fileName);
       } catch (_) {
         return null;
       }

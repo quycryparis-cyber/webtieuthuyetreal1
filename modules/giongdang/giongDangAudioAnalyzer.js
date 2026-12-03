@@ -383,6 +383,11 @@
         fingerprint: profile.fingerprint || null,
         lockedGeminiVoice: profile.lockedGeminiVoice || null,
         customPrompts: Array.isArray(profile.customPrompts) ? profile.customPrompts : [],
+        trained: Boolean(profile.trained),
+        trainedAt: Number(profile.trainedAt) || 0,
+        trainedEngine: String(profile.trainedEngine || ''),
+        speakerEmbeddingB64: String(profile.speakerEmbeddingB64 || ''),
+        voicePackFileName: String(profile.voicePackFileName || ''),
       };
       await new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_PROFILES, 'readwrite');

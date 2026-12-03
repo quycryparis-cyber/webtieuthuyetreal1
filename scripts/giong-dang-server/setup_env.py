@@ -40,10 +40,35 @@ def ensure_venv() -> Path:
 
 
 def install_base(py: Path) -> None:
-    print("⚙️ Đang cài đặt gói lõi Giọng Đăng (FastAPI, Pedalboard, pyloudnorm, edge-tts)...")
+    print("⚙️ Đang cài đặt gói lõi Giọng Đăng (FastAPI, Pedalboard, pyloudnorm, edge-tts, OpenVoice v2 6 ngôn ngữ)...")
     rc = run_cmd([str(py), "-m", "pip", "install", "-r", str(BASE_DIR / "requirements-base.txt")])
     if rc != 0:
         raise RuntimeError("Cài đặt gói lõi thất bại.")
+    # Đảm bảo PyTorch + OpenVoice v2 (MIT) luôn sẵn sàng để chuyển giọng thật đủ 6 ngôn ngữ ngay cả trên CPU
+    has_ov2 = subprocess.call(
+        [str(py), "-c", "import torch, librosa; from openvoice.api import ToneColorConverter"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    if has_ov2 != 0:
+        hw = detect_hardware_profile()
+        driver_major = 0
+        try:
+            driver_major = int(hw.driver_version.split(".")[0]) if hw.driver_version else 0
+        except ValueError:
+            driver_major = 0
+        torch_idx = (
+            "https://download.pytorch.org/whl/cu121"
+            if driver_major >= 531
+            else "https://download.pytorch.org/whl/cu118"
+            if driver_major >= 522
+            else "https://download.pytorch.org/whl/cpu"
+        )
+        run_cmd([str(py), "-m", "pip", "install", "torch", "torchaudio", "--index-url", torch_idx])
+        run_cmd([str(py), "-m", "pip", "install", "--no-deps", "git+https://github.com/myshell-ai/OpenVoice.git"])
+        run_cmd([str(py), "-m", "pip", "install", "librosa", "huggingface_hub", "unidecode", "pydub", "pypinyin", "jieba", "cn2an", "inflect", "eng_to_ipa"])
+    # Tải sẵn bộ trọng số OpenVoice v2 (125MB) 1 lần duy nhất vào models_cache/openvoice_v2/
+    run_cmd([str(py), "-c", "from openvoice_cloner import ensure_openvoice_v2_weights; ensure_openvoice_v2_weights(); print('OpenVoice v2 Ready!')"])
 
 
 def install_gpu_cloning(py: Path) -> None:

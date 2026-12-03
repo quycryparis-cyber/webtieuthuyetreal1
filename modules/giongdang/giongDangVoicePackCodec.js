@@ -1,0 +1,284 @@
+/**
+ * ============================================================================
+ * 📦 GIỌNG ĐĂNG — BỘ ĐÓNG GÓI & NHẬP TỆP GÓI GIỌNG (.GIONGDANG.ZIP) (v184)
+ * (modules/giongdang/giongDangVoicePackCodec.js)
+ * ============================================================================
+ * - Đóng gói trọn vẹn hồ sơ giọng đã tạo thành 1 tệp `.giongdang.zip` chuẩn
+ *   PKZIP STORE (CRC-32 + UTF-8, chạy 100% nội bộ trên cả Mobile & PC):
+ *     1. `voice_pack_manifest.json` (tên giọng, ngôn ngữ, dấu vân tay F0, trạng thái đã train)
+ *     2. `speaker_embedding.b64` (vector âm sắc thật OpenVoice v2 nếu đã tạo)
+ *     3. `clips/<lang>/<anchorId>.wav` (toàn bộ 9+ mẫu thu ngữ khí sạch)
+ * - Tự động lưu bản sao vào thư mục ổ cứng `08_Ho_So_Giong_Dang/` qua `NS.fsEngine`.
+ * - Nhập lại `.giongdang.zip` ở máy tính/điện thoại khác trong 1 chạm không cần thu lại!
+ * ============================================================================
+ */
+(function initGiongDangVoicePackCodec(global) {
+  'use strict';
+
+  const NS = (global.NoirStudio = global.NoirStudio || {});
+  const VOICE_DISK_SUBFOLDER = '08_Ho_So_Giong_Dang';
+
+  // Bảng CRC-32 chuẩn PKZIP
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n += 1) {
+      let c = n;
+      for (let k = 0; k < 8; k += 1) {
+        c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      }
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(bytes) {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i += 1) {
+      c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    }
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  function encodeUtf8(str) {
+    return new TextEncoder().encode(String(str ?? ''));
+  }
+
+  function decodeUtf8(bytes) {
+    return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+  }
+
+  function buildPureStoreZip(entries) {
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    for (let i = 0; i < entries.length; i += 1) {
+      const nameBytes = encodeUtf8(entries[i].path);
+      const dataBytes =
+        entries[i].data instanceof Uint8Array
+          ? entries[i].data
+          : encodeUtf8(entries[i].data);
+      const sum = crc32(dataBytes);
+
+      const lh = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(lh.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true);
+      lv.setUint16(8, 0, true); // STORE
+      lv.setUint32(14, sum, true);
+      lv.setUint32(18, dataBytes.length, true);
+      lv.setUint32(22, dataBytes.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lh.set(nameBytes, 30);
+      localParts.push(lh, dataBytes);
+
+      const ch = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(ch.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint32(16, sum, true);
+      cv.setUint32(20, dataBytes.length, true);
+      cv.setUint32(24, dataBytes.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint32(42, offset, true);
+      ch.set(nameBytes, 46);
+      centralParts.push(ch);
+
+      offset += lh.length + dataBytes.length;
+    }
+
+    const cdSize = centralParts.reduce((a, b) => a + b.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+
+    const out = new Uint8Array(offset + cdSize + 22);
+    let p = 0;
+    for (const part of localParts) {
+      out.set(part, p);
+      p += part.length;
+    }
+    for (const part of centralParts) {
+      out.set(part, p);
+      p += part.length;
+    }
+    out.set(eocd, p);
+    return new Blob([out.buffer], { type: 'application/zip' });
+  }
+
+  function parsePureStoreZip(arrayBuffer) {
+    const bytes = new Uint8Array(arrayBuffer);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    // Tìm EOCD từ cuối tệp
+    let eocdOff = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i -= 1) {
+      if (view.getUint32(i, true) === 0x06054b50) {
+        eocdOff = i;
+        break;
+      }
+    }
+    if (eocdOff < 0) throw new Error('Tệp gói giọng không phải định dạng .giongdang.zip hợp lệ.');
+
+    const entryCount = view.getUint16(eocdOff + 10, true);
+    let cdOff = view.getUint32(eocdOff + 16, true);
+    const files = [];
+
+    for (let i = 0; i < entryCount && cdOff + 46 <= bytes.length; i += 1) {
+      if (view.getUint32(cdOff, true) !== 0x02014b50) break;
+      const compSize = view.getUint32(cdOff + 20, true);
+      const nameLen = view.getUint16(cdOff + 28, true);
+      const extraLen = view.getUint16(cdOff + 30, true);
+      const commentLen = view.getUint16(cdOff + 32, true);
+      const localOff = view.getUint32(cdOff + 42, true);
+      const pathStr = decodeUtf8(bytes.subarray(cdOff + 46, cdOff + 46 + nameLen));
+
+      const lhNameLen = view.getUint16(localOff + 26, true);
+      const lhExtraLen = view.getUint16(localOff + 28, true);
+      const dataStart = localOff + 30 + lhNameLen + lhExtraLen;
+      const data = bytes.slice(dataStart, dataStart + compSize);
+      files.push({ path: pathStr, data });
+      cdOff += 46 + nameLen + extraLen + commentLen;
+    }
+    return files;
+  }
+
+  function sanitizePackSlug(name) {
+    return String(name || 'Giong_Dang')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'D')
+      .replace(/[^a-zA-Z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 48) || 'Giong_Dang';
+  }
+
+  async function buildVoicePackZipBlob(profile, clips) {
+    const entries = [];
+    const clipMetas = [];
+
+    for (let i = 0; i < clips.length; i += 1) {
+      const c = clips[i];
+      if (!c?.wavBlob) continue;
+      const wavBuf = new Uint8Array(await c.wavBlob.arrayBuffer());
+      const relPath = `clips/${c.lang || 'vi'}/${c.anchorId}.wav`;
+      entries.push({ path: relPath, data: wavBuf });
+      clipMetas.push({
+        anchorId: c.anchorId,
+        lang: c.lang || 'vi',
+        promptText: c.promptText || '',
+        durationSec: c.durationSec || 0,
+        snrDb: c.snrDb || 25,
+        metrics: c.metrics || {},
+        relPath,
+      });
+    }
+
+    if (profile.speakerEmbeddingB64) {
+      entries.push({
+        path: 'speaker_embedding.b64',
+        data: String(profile.speakerEmbeddingB64),
+      });
+    }
+
+    const manifest = {
+      format: 'GIONG_DANG_VOICE_PACK_V1',
+      appVersion: 'v184',
+      exportedAt: new Date().toISOString(),
+      profile: {
+        id: profile.id,
+        name: profile.name,
+        lang: profile.lang || 'vi',
+        trained: Boolean(profile.trained),
+        trainedAt: profile.trainedAt || Date.now(),
+        trainedEngine: profile.trainedEngine || 'openvoice_v2_clone',
+        fingerprint: profile.fingerprint || null,
+        lockedGeminiVoice: profile.lockedGeminiVoice || null,
+        customPrompts: Array.isArray(profile.customPrompts) ? profile.customPrompts : [],
+        hasNeuralEmbedding: Boolean(profile.speakerEmbeddingB64),
+      },
+      clips: clipMetas,
+    };
+
+    entries.unshift({
+      path: 'voice_pack_manifest.json',
+      data: JSON.stringify(manifest, null, 2),
+    });
+
+    const blob = buildPureStoreZip(entries);
+    const fileName = `${sanitizePackSlug(profile.name)}.giongdang.zip`;
+    return { blob, fileName, manifest };
+  }
+
+  async function saveVoicePackToWorkspaceFolder(profile, clips) {
+    if (!NS.fsEngine?.isConnected?.() || typeof NS.fsEngine?.writeBinaryFile !== 'function') {
+      return { savedToDisk: false, fileName: '' };
+    }
+    const { blob, fileName, manifest } = await buildVoicePackZipBlob(profile, clips);
+    const okZip = await NS.fsEngine.writeBinaryFile(VOICE_DISK_SUBFOLDER, fileName, blob);
+    await NS.fsEngine.writeTextFile?.(
+      VOICE_DISK_SUBFOLDER,
+      'latest_voice_pack_manifest.json',
+      JSON.stringify({ ...manifest, fileName }, null, 2)
+    );
+    return { savedToDisk: Boolean(okZip), fileName, blob };
+  }
+
+  async function parseVoicePackZipFile(fileOrBlob) {
+    const arrBuf = await fileOrBlob.arrayBuffer();
+    const files = parsePureStoreZip(arrBuf);
+    const byPath = new Map(files.map((f) => [f.path, f.data]));
+
+    const manifestBytes = byPath.get('voice_pack_manifest.json');
+    if (!manifestBytes) {
+      throw new Error('Không tìm thấy voice_pack_manifest.json trong gói giọng.');
+    }
+    const manifest = JSON.parse(decodeUtf8(manifestBytes));
+    if (manifest.format !== 'GIONG_DANG_VOICE_PACK_V1' || !manifest.profile) {
+      throw new Error('Định dạng gói giọng không hợp lệ.');
+    }
+
+    const embBytes = byPath.get('speaker_embedding.b64');
+    const speakerEmbeddingB64 = embBytes ? decodeUtf8(embBytes).trim() : '';
+
+    const restoredClips = [];
+    for (const cm of manifest.clips || []) {
+      const wavData = byPath.get(cm.relPath);
+      if (!wavData) continue;
+      restoredClips.push({
+        anchorId: cm.anchorId,
+        lang: cm.lang || 'vi',
+        promptText: cm.promptText || '',
+        durationSec: cm.durationSec || 0,
+        snrDb: cm.snrDb || 25,
+        metrics: cm.metrics || {},
+        wavBlob: new Blob([wavData], { type: 'audio/wav' }),
+      });
+    }
+
+    return {
+      profile: {
+        ...manifest.profile,
+        speakerEmbeddingB64,
+        trained: Boolean(manifest.profile.trained || speakerEmbeddingB64 || restoredClips.length >= 3),
+      },
+      clips: restoredClips,
+    };
+  }
+
+  NS.giongDangVoicePack = {
+    VOICE_DISK_SUBFOLDER,
+    buildVoicePackZipBlob,
+    saveVoicePackToWorkspaceFolder,
+    parseVoicePackZipFile,
+    sanitizePackSlug,
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

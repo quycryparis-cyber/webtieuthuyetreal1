@@ -1,4 +1,4 @@
-# Gói lõi nhẹ — cài trong ~30 giây, chạy được ngay trên mọi máy PC + phục vụ điện thoại qua Wi-Fi LAN
+# Gói lõi đầy đủ + Chuyển giọng thật 6 ngôn ngữ OpenVoice v2 (MIT)
 fastapi>=0.115.0
 uvicorn[standard]>=0.32.0
 python-multipart>=0.0.12
@@ -7,3 +7,6 @@ soundfile>=0.12.1
 edge-tts>=6.1.12
 pedalboard>=0.9.16
 pyloudnorm>=0.1.1
+librosa>=0.10.2
+huggingface_hub>=0.26.0
+unidecode>=1.3.8

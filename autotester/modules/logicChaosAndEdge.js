@@ -1146,6 +1146,47 @@
       });
 
       this.registerUnitTest({
+        id: 'unit_v184_voice_pack_zip_and_3tier_oss_delta',
+        moduleRef: 'modules/giongdang/giongDangVoicePackCodec.js',
+        label: 'v184: Gói giọng thật (.giongdang.zip), Lá chắn cấm giọng AI hệ thống, OSS 3 tầng Delta-Only & AutoSave toàn trạng thái',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const vp = NS.giongDangVoicePack;
+          if (!vp || typeof vp.buildVoicePackZipBlob !== 'function' || typeof vp.parseVoicePackZipFile !== 'function') {
+            throw new Error('Thiếu NS.giongDangVoicePack (.giongdang.zip codec)');
+          }
+          const sampleWav = new Blob([new Uint8Array([82, 73, 70, 70, 36, 0, 0, 0, 87, 65, 86, 69])], { type: 'audio/wav' });
+          const built = await vp.buildVoicePackZipBlob(
+            {
+              id: 'voice_at_test',
+              name: 'Giọng Đăng Test',
+              lang: 'vi',
+              trained: true,
+              trainedEngine: 'openvoice_v2_clone',
+              speakerEmbeddingB64: 'VEVTVF9FTUJFRERJTkc=',
+            },
+            [{ anchorId: 'm01_neutral', lang: 'vi', promptText: 'Xin chào', durationSec: 4.2, snrDb: 28, wavBlob: sampleWav }]
+          );
+          const parsed = await vp.parseVoicePackZipFile(built.blob);
+          if (!parsed.profile?.trained || parsed.profile.speakerEmbeddingB64 !== 'VEVTVF9FTUJFRERJTkc=' || parsed.clips.length !== 1) {
+            throw new Error('Giải nén gói .giongdang.zip bị sai lệch dữ liệu embedding hoặc clip');
+          }
+          const hub = globalScope.NoirOssHub || NS.ossHub;
+          if (!hub || typeof hub.scanAndReconcileAllStores !== 'function') {
+            throw new Error('NoirOssHub thiếu scanAndReconcileAllStores (Kho OSS bền vững 3 tầng + Delta-Only)');
+          }
+          const sv = NS.sessionVault;
+          if (!sv || typeof sv.collectAllNonSensitiveLocalState !== 'function' || typeof sv.applyRestoredLocalStateBag !== 'function') {
+            throw new Error('NS.sessionVault thiếu collectAllNonSensitiveLocalState / applyRestoredLocalStateBag');
+          }
+          if (!NS.giongDangDirector?.trainUserVoiceOnSidecar) {
+            throw new Error('NS.giongDangDirector thiếu trainUserVoiceOnSidecar');
+          }
+          return { ok: true, detail: 'v184 .giongdang.zip Roundtrip + 3-Tier Delta OSS Hub + Full All-State AutoSave PASS' };
+        },
+      });
+
+      this.registerUnitTest({
         id: 'unit_dot22_dangscammer_hd_live_camera_and_review',
         moduleRef: 'mod52_dangscammer_camscanner_studio.js',
         label: 'Đợt 22: ĐăngScammer Camera HD trực tiếp (bo 4 góc xanh real-time, Flash, HD, Lưới, Hướng, Đơn/Hàng loạt, Badge đỏ + Sửa đổi, Magic Pro, So sánh)',

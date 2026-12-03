@@ -10,6 +10,23 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    // v184 Real Voice Cloning (OpenVoice v2) + 3-Tier Delta OSS + All-State AutoSave
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v184)": "✍️ Bi Novel Writing Studio — Cross-Platform Writing Suite (v184)",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v184)...": "Loading all resources & 55 Studio modules (v184)...",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v184)...": "⏳ Loading all assets & 55 Studio modules (v184)...",
+    "🎉 Bạn đã thu âm đủ 9/9 đoạn văn mẫu ngữ khí!": "🎉 You have recorded all 9/9 expressive mood prompts!",
+    "✨ Lưu và Tạo Giọng": "✨ Save & Create My Voice",
+    "✨ Tạo lại giọng thật": "✨ Re-train My Real Voice",
+    "📦 Tải Gói Giọng (.giongdang.zip)": "📦 Download Voice Pack (.giongdang.zip)",
+    "📂 Nhập gói giọng (.giongdang.zip)": "📂 Import Voice Pack (.giongdang.zip)",
+    "🎧 Nghe thử giọng thật": "🎧 Preview My Real Voice",
+    "🔊 Nghe tạm giọng AI": "🔊 Temporary AI Preview",
+    "🛡️ Chỉ phát giọng thật của tôi (cấm tự chuyển sang giọng AI hệ thống)": "🛡️ Strictly play my real voice only (never silently switch to system AI)",
+    "⏳ Đang trích xuất đặc trưng giọng thật (OpenVoice v2)...": "⏳ Extracting your real voice fingerprint (OpenVoice v2)...",
+    "✅ Đã tạo & lưu Giọng thật OpenVoice v2 (6 ngôn ngữ)": "✅ Real OpenVoice v2 Voice Created & Saved (6 Languages)",
+    "📂 Tự lưu vào 08_Ho_So_Giong_Dang & Két AutoSave": "📂 Auto-saved to 08_Ho_So_Giong_Dang & AutoSave Vault",
+    "📦 Kho OSS Bền Vững 3 Tầng (07_Kho_Thu_Vien_OSS_Offline · Delta-Only)": "📦 3-Tier Permanent OSS Vault (07_Kho_Thu_Vien_OSS_Offline · Delta-Only)",
+    "🔄 Quét lại kho OSS trên máy": "🔄 Rescan Local OSS Vault",
     // v183 2-Host NotebookLM Podcast
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v183)": "✍️ Bi Novel Writing Studio — Cross-Platform Fiction Suite (v183)",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v183)...": "Loading all resources & 55 Studio modules (v183)...",

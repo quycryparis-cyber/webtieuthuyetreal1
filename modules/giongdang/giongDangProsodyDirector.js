@@ -588,12 +588,60 @@
       }
     }
 
+    async trainUserVoiceOnSidecar(baseUrl, profileId, lang, clips = [], existingEmbeddingB64 = '') {
+      const cleanUrl = String(baseUrl || '').trim().replace(/\/+$/, '');
+      if (!cleanUrl) return { ok: false, reason: 'Chưa cấu hình địa chỉ máy chủ Tạo Giọng Local.' };
+      if (!existingEmbeddingB64 && (!Array.isArray(clips) || !clips.length)) {
+        return { ok: false, reason: 'Cần có mẫu ghi âm để tạo giọng thật.' };
+      }
+      try {
+        const fd = new FormData();
+        fd.append('lang', lang || 'vi');
+        if (existingEmbeddingB64) fd.append('embedding_b64', existingEmbeddingB64);
+        for (let i = 0; i < clips.length; i += 1) {
+          const c = clips[i];
+          if (c?.wavBlob) {
+            fd.append('ref_audio', c.wavBlob, `${c.anchorId}.wav`);
+            fd.append(
+              'ref_meta',
+              JSON.stringify({
+                anchorId: c.anchorId,
+                promptText: c.promptText || '',
+                lang: c.lang || lang || 'vi',
+              })
+            );
+          }
+        }
+        const res = await fetch(
+          `${cleanUrl}/api/v1/profiles/${encodeURIComponent(profileId || 'voice_giongdang_primary')}/train-voice`,
+          { method: 'POST', body: fd }
+        );
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          return { ok: false, reason: data.detail || `HTTP ${res.status}` };
+        }
+        return {
+          ok: true,
+          engine: data.engine || 'openvoice_v2_clone',
+          embeddingB64: data.embedding_b64 || existingEmbeddingB64 || '',
+          samplesUsed: Number(data.samples_used || data.total_bank_clips || clips.length),
+        };
+      } catch (err) {
+        return {
+          ok: false,
+          reason: 'Chưa bật máy chủ Tạo Giọng Local (chạy tệp Mo_Giong_Dang_Local_GPU.bat trên máy tính).',
+        };
+      }
+    }
+
     /**
-     * Tổng hợp & Phát trọn vẹn bản kịch bản ngữ khí đã đạo diễn với CAM KẾT KHÓA 1 GIỌNG DUY NHẤT
-     * (không bao giờ nhảy đổi giọng giữa chừng!).
+     * Tổng hợp & Phát trọn vẹn bản kịch bản ngữ khí đã đạo diễn với:
+     * 1. KHÓA 1 GIỌNG DUY NHẤT (không đổi giọng giữa câu).
+     * 2. LÁ CHẮN GIỌNG THẬT (`strictRealVoiceOnly`): Cấm âm thầm phát giọng AI hệ thống khi người dùng
+     *    đã thu/tạo giọng riêng mà chưa bật máy chủ Tạo Giọng Thật!
      */
     async synthesizeAndPlay(plan, options = {}) {
-      if (!Array.isArray(plan) || !plan.length) return { ok: false, engine: 'none' };
+      if (!Array.isArray(plan) || !plan.length) return { ok: false, engine: 'none', isCloned: false };
       this.stop();
       const myToken = this.activeToken;
       this.isPlaying = true;
@@ -603,33 +651,64 @@
       const clips = Array.isArray(options.clips) ? options.clips : [];
       const baseSpeed = Math.max(0.75, Math.min(1.45, Number(options.speed) || 1.0));
       const sidecarUrl = String(options.sidecarUrl || '').trim().replace(/\/+$/, '');
+      const strictRealVoiceOnly = options.strictRealVoiceOnly !== false;
       const onProgress = typeof options.onProgress === 'function' ? options.onProgress : () => {};
       const onSentenceActive = typeof options.onSentenceActive === 'function' ? options.onSentenceActive : () => {};
       const onComplete = typeof options.onComplete === 'function' ? options.onComplete : () => {};
 
-      // === TẦNG 1: LOCAL GPU SIDECAR (NHÂN BẢN GIỌNG THẬT 95%+ TRÊN RTX 3060 / LAN) ===
+      // === TẦNG 1: MÁY CHỦ TẠO GIỌNG THẬT (OPENVOICE v2 6 NGÔN NGỮ / F5-TTS-VIETNAMESE) ===
+      let sidecarFailureReason = '';
       if (sidecarUrl && options.preferSidecar !== false) {
         const probe = await this.probeLocalGpuSidecar(sidecarUrl);
         if (probe.ok && myToken === this.activeToken) {
-          const okSidecar = await this._runViaLocalGpuSidecar(plan, {
+          const scRes = await this._runViaLocalGpuSidecar(plan, {
             sidecarUrl,
             lang,
             profile,
             clips,
             baseSpeed,
             myToken,
+            requireRealClone: strictRealVoiceOnly,
             onProgress,
             onSentenceActive,
           });
-          if (okSidecar && myToken === this.activeToken) {
+          if (scRes?.ok && myToken === this.activeToken) {
             this.isPlaying = false;
-            onComplete({ engine: 'local_gpu_clone', hasDownloadableAudio: Boolean(this.lastRenderedWavBlob) });
-            return { ok: true, engine: 'local_gpu_clone' };
+            onComplete({
+              engine: scRes.engine || 'openvoice_v2_clone',
+              isCloned: Boolean(scRes.isCloned),
+              hasDownloadableAudio: Boolean(this.lastRenderedWavBlob),
+            });
+            return { ok: true, engine: scRes.engine || 'openvoice_v2_clone', isCloned: Boolean(scRes.isCloned) };
           }
+          sidecarFailureReason = scRes?.reason || 'Không tổng hợp được giọng thật trên máy chủ Local.';
+        } else {
+          sidecarFailureReason = probe?.reason || 'Chưa bật máy chủ Tạo Giọng Local (Mo_Giong_Dang_Local_GPU.bat).';
         }
+      } else {
+        sidecarFailureReason = 'Chưa cấu hình địa chỉ máy chủ Tạo Giọng Local.';
       }
 
-      // === TẦNG 2: SINGLE-SPEAKER LOCKED GEMINI 2.5 EXPRESSIVE TTS + WEB AUDIO MASTERING ===
+      // LÁ CHẮN CHỐNG PHÁT LÉN GIỌNG AI HỆ THỐNG!
+      if (strictRealVoiceOnly && !options.allowSystemAiFallback) {
+        this.isPlaying = false;
+        onComplete({
+          engine: 'blocked_no_real_clone',
+          isCloned: false,
+          blocked: true,
+          reason: sidecarFailureReason,
+          hasDownloadableAudio: false,
+        });
+        return {
+          ok: false,
+          engine: 'blocked_no_real_clone',
+          isCloned: false,
+          blocked: true,
+          reason: sidecarFailureReason,
+        };
+      }
+
+      // === TẦNG 2 (CHỈ KHI NGƯỜI DÙNG CHỦ ĐỘNG CHO PHÉP NGHE TẠM GIỌNG AI MẪU) ===
       const apiKey =
         NS.geminiRouter?.getEffectiveActiveKey?.() ||
         NS.geminiRouter?.getApiKey?.() ||
@@ -647,12 +726,12 @@
         });
         if (okGem && myToken === this.activeToken) {
           this.isPlaying = false;
-          onComplete({ engine: 'gemini_expressive_mastered', hasDownloadableAudio: Boolean(this.lastRenderedWavBlob) });
-          return { ok: true, engine: 'gemini_expressive_mastered' };
+          onComplete({ engine: 'gemini_expressive_mastered', isCloned: false, hasDownloadableAudio: Boolean(this.lastRenderedWavBlob) });
+          return { ok: true, engine: 'gemini_expressive_mastered', isCloned: false };
         }
       }
 
-      // === TẦNG 3: LOCKED SINGLE-VOICE FALLBACK (KHÓA CỐ ĐỊNH 1 GIỌNG — KHÔNG NHẢY ĐỔI GIỌNG!) ===
+      // === TẦNG 3: LOCKED SINGLE-VOICE FALLBACK ===
       if (myToken === this.activeToken) {
         await this._runViaLockedSingleVoiceFallback(plan, {
           lang,
@@ -663,23 +742,26 @@
         });
         if (myToken === this.activeToken) {
           this.isPlaying = false;
-          onComplete({ engine: 'locked_native_prosody', hasDownloadableAudio: false });
-          return { ok: true, engine: 'locked_native_prosody' };
+          onComplete({ engine: 'locked_native_prosody', isCloned: false, hasDownloadableAudio: false });
+          return { ok: true, engine: 'locked_native_prosody', isCloned: false };
         }
       }
 
-      return { ok: false, engine: 'cancelled' };
+      return { ok: false, engine: 'cancelled', isCloned: false };
     }
 
     async _runViaLocalGpuSidecar(plan, ctx) {
       try {
-        ctx.onProgress({ pct: 10, label: '⚡ Đang kết nối máy chủ Giọng Thật RTX GPU...' });
-        // Đồng bộ kho neo cảm xúc của hồ sơ sang sidecar nếu có clip
+        ctx.onProgress({ pct: 10, label: '🎙️ Đang chuyển đổi sang GIỌNG THẬT của bạn (OpenVoice v2 / F5-TTS)...' });
         const fd = new FormData();
         fd.append('profile_id', ctx.profile?.id || 'default');
         fd.append('lang', ctx.lang);
         fd.append('speed', String(ctx.baseSpeed));
         fd.append('engine_preference', ctx.enginePreference || 'auto');
+        fd.append('require_real_clone', ctx.requireRealClone ? 'true' : 'false');
+        if (ctx.profile?.speakerEmbeddingB64) {
+          fd.append('embedding_b64', ctx.profile.speakerEmbeddingB64);
+        }
         fd.append('plan_json', JSON.stringify(plan));
         for (let i = 0; i < ctx.clips.length; i += 1) {
           const c = ctx.clips[i];
@@ -692,16 +774,25 @@
           method: 'POST',
           body: fd,
         });
-        if (!res.ok || ctx.myToken !== this.activeToken) return false;
+        if (!res.ok || ctx.myToken !== this.activeToken) {
+          let detail = `HTTP ${res.status}`;
+          try {
+            const errJ = await res.json();
+            if (errJ?.detail) detail = errJ.detail;
+          } catch (_eJ) {}
+          return { ok: false, reason: detail };
+        }
+        const engineHeader = res.headers.get('x-giongdang-engine') || 'openvoice_v2_clone';
+        const isCloned = String(res.headers.get('x-giongdang-is-cloned') || 'true').toLowerCase() === 'true';
         const wavBlob = await res.blob();
-        if (!wavBlob || wavBlob.size < 1000) return false;
+        if (!wavBlob || wavBlob.size < 1000) return { ok: false, reason: 'Âm thanh trả về rỗng.' };
         this.lastRenderedWavBlob = wavBlob;
-        ctx.onProgress({ pct: 95, label: '🎧 Đang phát giọng nhân bản chuẩn phòng thu...' });
+        ctx.onProgress({ pct: 95, label: isCloned ? '🎙️ Đang phát GIỌNG THẬT của bạn (-16 LUFS)...' : '🔊 Đang phát giọng đọc...' });
         ctx.onSentenceActive(0);
         await this._playAudioBlob(wavBlob, ctx.baseSpeed, ctx.myToken);
-        return true;
-      } catch (_eSc) {
-        return false;
+        return { ok: true, engine: engineHeader, isCloned };
+      } catch (err) {
+        return { ok: false, reason: err?.message || 'Lỗi kết nối máy chủ Tạo Giọng Local.' };
       }
     }
 

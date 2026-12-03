@@ -10,6 +10,23 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    // v184 Real Voice Cloning (OpenVoice v2) + 3-Tier Delta OSS + All-State AutoSave
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v184)": "✍️ Biの小説執筆スタジオ — マルチプラットフォーム創作スイート (v184)",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v184)...": "全リソースと55個のスタジオモジュールを読み込み中 (v184)...",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v184)...": "⏳ 全リソースと55個のスタジオモジュールを読み込み中 (v184)...",
+    "🎉 Bạn đã thu âm đủ 9/9 đoạn văn mẫu ngữ khí!": "🎉 全9/9個の感情サンプル録音が完了しました！",
+    "✨ Lưu và Tạo Giọng": "✨ 保存して自分の声を作成",
+    "✨ Tạo lại giọng thật": "✨ 本人の声を再作成",
+    "📦 Tải Gói Giọng (.giongdang.zip)": "📦 音声パックをダウンロード (.giongdang.zip)",
+    "📂 Nhập gói giọng (.giongdang.zip)": "📂 音声パックを読み込む (.giongdang.zip)",
+    "🎧 Nghe thử giọng thật": "🎧 自分のリアル音声を試聴",
+    "🔊 Nghe tạm giọng AI": "🔊 一時的にAI音声で試聴",
+    "🛡️ Chỉ phát giọng thật của tôi (cấm tự chuyển sang giọng AI hệ thống)": "🛡️ 自分のリアルクローン音声のみ再生（システムAIへの自動切替を禁止）",
+    "⏳ Đang trích xuất đặc trưng giọng thật (OpenVoice v2)...": "⏳ 本人の声紋特徴を抽出中 (OpenVoice v2)...",
+    "✅ Đã tạo & lưu Giọng thật OpenVoice v2 (6 ngôn ngữ)": "✅ OpenVoice v2 本人音声を作成・保存しました（6言語対応）",
+    "📂 Tự lưu vào 08_Ho_So_Giong_Dang & Két AutoSave": "📂 08_Ho_So_Giong_Dang と自動保存ボールトに保存済み",
+    "📦 Kho OSS Bền Vững 3 Tầng (07_Kho_Thu_Vien_OSS_Offline · Delta-Only)": "📦 3層永続OSSオフライン保管庫 (07_Kho_Thu_Vien_OSS_Offline · 差分更新)",
+    "🔄 Quét lại kho OSS trên máy": "🔄 ローカルOSS保管庫を再スキャン",
     // v183 2-Host NotebookLM Podcast
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v183)": "✍️ Bi小説執筆スタジオ — クロスプラットフォーム執筆スイート (v183)",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v183)...": "全リソースと 55 個のスタジオモジュールを読み込み中 (v183)...",
