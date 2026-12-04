@@ -170,7 +170,9 @@
       if (!c?.wavBlob) continue;
       const wavBuf = new Uint8Array(await c.wavBlob.arrayBuffer());
       const relPath = `clips/${c.lang || 'vi'}/${c.anchorId}.wav`;
+      const txtPath = `clips/${c.lang || 'vi'}/${c.anchorId}.txt`;
       entries.push({ path: relPath, data: wavBuf });
+      entries.push({ path: txtPath, data: String(c.promptText || '') });
       clipMetas.push({
         anchorId: c.anchorId,
         lang: c.lang || 'vi',
@@ -179,6 +181,7 @@
         snrDb: c.snrDb || 25,
         metrics: c.metrics || {},
         relPath,
+        txtPath,
       });
     }
 
@@ -189,9 +192,10 @@
       });
     }
 
-    // v185-B: Luôn đính kèm Hồ Sơ Âm Sắc Trình Duyệt (F0 + 10-Band Formant Timbre) để phát ngay trên Mobile & PC không cần .bat!
+    // v188 V2: Luôn trích xuất & đính kèm đầy đủ Prosody DNA (tốc độ nói thật, dải F0, nhịp nghỉ, 9 trục ngữ khí)
+    // + best_reference_clean.wav + best_reference_transcript.txt chuẩn cho mọi engine OSS (VieNeu-TTS/F5-TTS/OpenVoice v2)!
     let timbreProfile = profile.timbreProfile || null;
-    if (!timbreProfile && NS.giongDangBrowserTransfer?.extractTimbreProfileFromClips && Array.isArray(clips) && clips.length > 0) {
+    if ((!timbreProfile || !timbreProfile.naturalSyllablesPerSec) && NS.giongDangBrowserTransfer?.extractTimbreProfileFromClips && Array.isArray(clips) && clips.length > 0) {
       try {
         timbreProfile = await NS.giongDangBrowserTransfer.extractTimbreProfileFromClips(clips);
       } catch (_eTp) {}
@@ -201,11 +205,42 @@
         path: 'voice_timbre_profile.json',
         data: JSON.stringify(timbreProfile, null, 2),
       });
+      entries.push({
+        path: 'prosody_dna.json',
+        data: JSON.stringify(
+          {
+            version: timbreProfile.version || 'v188_prosody_dna_v2',
+            medianF0Hz: timbreProfile.medianF0Hz,
+            f0P10Hz: timbreProfile.f0P10Hz,
+            f0P90Hz: timbreProfile.f0P90Hz,
+            f0RangeSemitones: timbreProfile.f0RangeSemitones,
+            naturalSyllablesPerSec: timbreProfile.naturalSyllablesPerSec,
+            recommendedSpeed: timbreProfile.recommendedSpeed,
+            avgClausePauseMs: timbreProfile.avgClausePauseMs,
+            bestReferenceClipId: timbreProfile.bestReferenceClipId,
+            recommendedGeminiVoice: timbreProfile.recommendedGeminiVoice,
+            perAnchorDna: timbreProfile.perAnchorDna || {},
+          },
+          null,
+          2
+        ),
+      });
+    }
+
+    // Đính kèm đoạn mẫu tham chiếu sạch nhất (Zero-Shot Reference Anchor chuẩn VieNeu-TTS / F5-TTS / CosyVoice 2)
+    const bestClip =
+      clips.find((c) => c?.wavBlob && c.anchorId === timbreProfile?.bestReferenceClipId) ||
+      clips.find((c) => c?.wavBlob && c.anchorId === 'neutral_warm') ||
+      clips.find((c) => c?.wavBlob);
+    if (bestClip?.wavBlob) {
+      const bestBuf = new Uint8Array(await bestClip.wavBlob.arrayBuffer());
+      entries.push({ path: 'best_reference_clean.wav', data: bestBuf });
+      entries.push({ path: 'best_reference_transcript.txt', data: String(bestClip.promptText || '') });
     }
 
     const manifest = {
-      format: 'GIONG_DANG_VOICE_PACK_V1',
-      appVersion: 'v185',
+      format: 'GIONG_DANG_VOICE_PACK_V2',
+      appVersion: 'v188',
       exportedAt: new Date().toISOString(),
       profile: {
         id: profile.id,
@@ -216,9 +251,10 @@
         trainedEngine: profile.trainedEngine || (profile.speakerEmbeddingB64 ? 'openvoice_v2_clone' : 'browser_timbre_transfer'),
         fingerprint: profile.fingerprint || null,
         timbreProfile: timbreProfile || null,
-        lockedGeminiVoice: profile.lockedGeminiVoice || null,
+        lockedGeminiVoice: timbreProfile?.recommendedGeminiVoice || profile.lockedGeminiVoice || null,
         customPrompts: Array.isArray(profile.customPrompts) ? profile.customPrompts : [],
         hasNeuralEmbedding: Boolean(profile.speakerEmbeddingB64),
+        bestReferenceClipId: timbreProfile?.bestReferenceClipId || bestClip?.anchorId || '',
       },
       clips: clipMetas,
     };
@@ -257,7 +293,8 @@
       throw new Error('Không tìm thấy voice_pack_manifest.json trong gói giọng.');
     }
     const manifest = JSON.parse(decodeUtf8(manifestBytes));
-    if (manifest.format !== 'GIONG_DANG_VOICE_PACK_V1' || !manifest.profile) {
+    const validFormats = new Set(['GIONG_DANG_VOICE_PACK_V1', 'GIONG_DANG_VOICE_PACK_V2']);
+    if (!validFormats.has(manifest.format) || !manifest.profile) {
       throw new Error('Định dạng gói giọng không hợp lệ.');
     }
 
@@ -265,11 +302,18 @@
     const speakerEmbeddingB64 = embBytes ? decodeUtf8(embBytes).trim() : '';
 
     const timbreBytes = byPath.get('voice_timbre_profile.json');
+    const prosodyDnaBytes = byPath.get('prosody_dna.json');
     let timbreProfile = manifest.profile.timbreProfile || null;
     if (!timbreProfile && timbreBytes) {
       try {
         timbreProfile = JSON.parse(decodeUtf8(timbreBytes));
       } catch (_eTpParse) {}
+    }
+    if (prosodyDnaBytes) {
+      try {
+        const dna = JSON.parse(decodeUtf8(prosodyDnaBytes));
+        timbreProfile = { ...(timbreProfile || {}), ...dna };
+      } catch (_eDnaParse) {}
     }
 
     const restoredClips = [];
@@ -287,10 +331,11 @@
       });
     }
 
-    // Tương thích ngược 100% với file .zip cũ (v184): tự trích xuất timbreProfile từ clips ngay lúc nhập!
-    if (!timbreProfile && restoredClips.length > 0 && NS.giongDangBrowserTransfer?.extractTimbreProfileFromClips) {
+    // Tương thích ngược 100% với file .zip V1 cũ: tự trích xuất đầy đủ Prosody DNA (tốc độ + F0 + nhịp nghỉ) ngay lúc nhập!
+    if ((!timbreProfile || !timbreProfile.naturalSyllablesPerSec) && restoredClips.length > 0 && NS.giongDangBrowserTransfer?.extractTimbreProfileFromClips) {
       try {
-        timbreProfile = await NS.giongDangBrowserTransfer.extractTimbreProfileFromClips(restoredClips);
+        const freshDna = await NS.giongDangBrowserTransfer.extractTimbreProfileFromClips(restoredClips);
+        timbreProfile = { ...(timbreProfile || {}), ...freshDna };
       } catch (_eBack) {}
     }
 

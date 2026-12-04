@@ -661,8 +661,11 @@
         el.setAttribute('role', 'status');
         el.setAttribute('aria-live', 'polite');
         el.className =
-          'fixed top-16 sm:top-auto sm:bottom-20 right-3 sm:right-4 z-[9998] max-w-[calc(100vw-24px)] sm:max-w-md px-4 py-3 rounded-2xl border shadow-2xl backdrop-blur-md transition-all duration-300 hidden pointer-events-auto';
+          'fixed top-16 sm:top-auto sm:bottom-20 right-3 sm:right-4 z-[2147483647] max-w-[calc(100vw-24px)] sm:max-w-md px-4 py-3 rounded-2xl border shadow-2xl backdrop-blur-md transition-all duration-300 hidden pointer-events-auto';
+        el.style.zIndex = '2147483647';
         document.body.appendChild(el);
+      } else {
+        el.style.zIndex = '2147483647';
       }
       return el;
     }

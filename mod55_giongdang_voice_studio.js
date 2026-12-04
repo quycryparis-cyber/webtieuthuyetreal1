@@ -38,7 +38,10 @@
   class GiongDangVoiceStudioController {
     constructor() {
       this._initialized = false;
-      this.activeTab = 'record'; // 'record' | 'reader' | 'integrate' | 'gpu'
+      this.viewStage = 'GATE'; // 'GATE' (2 ô Nhập/Tạo) | 'CREATE' (Chỉ thu 9 mẫu) | 'APP' (Đọc & Podcast)
+      this.activeTab = 'reader'; // 'record' | 'reader' | 'podcast' | 'integrate' | 'gpu'
+      this.lastImportedFileName = '';
+      this._redirectTimerId = null;
       this.prefs = this.loadPrefs();
       this.profiles = [];
       this.activeProfileId = '';
@@ -180,11 +183,23 @@
       setTimeout(() => this.openStudio(initialTab), 120);
     }
 
-    async openStudio(initialTab = null, prefillText = null, prefillLang = null) {
-      if (initialTab && ['record', 'reader', 'podcast', 'integrate', 'gpu'].includes(initialTab)) {
+    async openEntryGate() {
+      this.viewStage = 'GATE';
+      return this.openStudio(null, null, null, { forceGate: true });
+    }
+
+    async openStudio(initialTab = null, prefillText = null, prefillLang = null, opts = {}) {
+      if (opts?.forceGate) {
+        this.viewStage = 'GATE';
+      } else if (initialTab === 'record') {
+        this.viewStage = 'CREATE';
+        this.activeTab = 'record';
+      } else if (initialTab && ['reader', 'podcast', 'integrate', 'gpu'].includes(initialTab)) {
+        this.viewStage = 'APP';
         this.activeTab = initialTab;
       }
       if (typeof prefillText === 'string' && prefillText.trim()) {
+        this.viewStage = 'APP';
         if (this.activeTab === 'podcast') {
           this.podcastSourceText = prefillText.trim();
         } else {
@@ -199,9 +214,10 @@
 
       await this.ensureProfilesLoaded();
 
-      // Nạp lười nhẹ các OSS phân tích âm thanh khi mở phòng thu (không làm chậm lúc mở web)
+      // Nạp lười nhẹ các OSS phân tích & xử lý âm thanh sạch 0% rè (SoundTouchJS, Pitchy, Meyda)
       try {
         if (NS.ossHub?.ensureLoaded) {
+          NS.ossHub.ensureLoaded('soundtouch_js').catch(() => {});
           NS.ossHub.ensureLoaded('pitchy').catch(() => {});
           NS.ossHub.ensureLoaded('meyda').catch(() => {});
         }
@@ -218,30 +234,35 @@
         modal.setAttribute('data-at-id', 'mod55-giongdang-studio');
         modal.innerHTML = `
           <div class="w-full max-w-[1280px] h-[97dvh] sm:h-[94dvh] rounded-2xl border border-violet-500/45 bg-zinc-950 shadow-2xl flex flex-col overflow-hidden">
-            <!-- Header cố định, luôn ghim nút Đóng ✕ trên mọi màn hình 320-1920px -->
+            <!-- Header cố định, luôn ghim nút Quay lại Nhập/Tạo + Dừng + Đóng ✕ trên mọi màn hình 320-1920px -->
             <div class="relative z-20 px-3 sm:px-5 py-2.5 border-b border-zinc-800 bg-gradient-to-r from-violet-950/80 via-zinc-900 to-fuchsia-950/60 flex items-center justify-between gap-2 shrink-0">
-              <div class="flex items-center gap-2.5 min-w-0">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-600 border border-violet-300/70 shadow-lg flex items-center justify-center text-xl shrink-0">🎙️</span>
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 flex-wrap">
                     <h2 class="text-sm sm:text-base font-bold text-violet-200 truncate">Giọng Đăng</h2>
                     <span id="mod55-profile-readiness-pill" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold whitespace-nowrap">0/9 ngữ khí</span>
                   </div>
-                  <p class="text-[10.5px] sm:text-[11px] text-zinc-300 truncate">Sao chép giọng tự nhiên đa ngữ khí · Chuẩn 6 ngôn ngữ · Đọc toàn ứng dụng</p>
+                  <p class="text-[10.5px] sm:text-[11px] text-zinc-300 truncate">Nhân bản giọng thật 0% rè · Tốc độ &amp; nhấn nhá tự nhiên · Chuẩn 6 ngôn ngữ</p>
                 </div>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0">
+              <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+                <button type="button" id="btn-mod55-back-to-gate" data-at-id="mod55-back-to-gate" class="hidden px-2.5 py-1.5 min-h-[36px] rounded-xl border border-violet-400/60 bg-violet-600/25 hover:bg-violet-600/45 text-violet-100 text-xs font-bold cursor-pointer whitespace-nowrap">↩️ Quay lại Nhập / Tạo giọng</button>
+                <label id="lbl-mod55-top-import-zip" class="hidden px-2.5 py-1.5 min-h-[36px] rounded-xl border border-sky-400/60 bg-sky-600/25 hover:bg-sky-600/45 text-sky-100 text-xs font-bold cursor-pointer whitespace-nowrap inline-flex items-center gap-1">
+                  <span>📦 Nhập gói giọng (.zip)</span>
+                  <input type="file" id="inp-mod55-top-import-zip" accept=".zip,.giongdang.zip" class="hidden" />
+                </label>
                 <button type="button" id="btn-mod55-stop-all-top" data-at-id="mod55-stop-all" class="px-2.5 py-1.5 min-h-[36px] rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/30 text-amber-200 text-xs font-bold cursor-pointer whitespace-nowrap">⏹️ Dừng</button>
                 <button type="button" id="btn-mod55-close-studio" data-at-id="mod55-studio-close" data-at-expect="closes:#modal-mod55-giongdang" aria-label="Đóng Giọng Đăng" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shadow shrink-0 whitespace-nowrap">✕ Đóng</button>
               </div>
             </div>
 
-            <!-- Thanh 4 Tab gọn sạch cuộn ngang trên Mobile (v185-B: gộp cầu nối RTX GPU vào mục Nâng Cao của Tab 4) -->
-            <div class="px-3 sm:px-5 py-2 border-b border-zinc-800/90 bg-zinc-900/90 flex items-center gap-1.5 overflow-x-auto flex-nowrap shrink-0">
-              <button type="button" data-gd-tab="record" data-at-id="mod55-tab-record" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🎙️ 1. Hồ Sơ &amp; Tạo Giọng</button>
-              <button type="button" data-gd-tab="reader" data-at-id="mod55-tab-reader" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">📖 2. Đọc Văn Bản &amp; Tệp</button>
-              <button type="button" data-gd-tab="podcast" data-at-id="mod55-tab-podcast" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🎧 3. Podcast 2 Giọng</button>
-              <button type="button" data-gd-tab="integrate" data-at-id="mod55-tab-integrate" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🔗 4. Dùng Toàn Ứng Dụng &amp; Nâng Cao</button>
+            <!-- Thanh Tab chức năng chính (chỉ hiện khi đã vào màn hình APP sau khi nhập/chọn giọng) -->
+            <div id="mod55-main-tabbar" class="px-3 sm:px-5 py-2 border-b border-zinc-800/90 bg-zinc-900/90 flex items-center gap-1.5 overflow-x-auto flex-nowrap shrink-0">
+              <button type="button" data-gd-tab="reader" data-at-id="mod55-tab-reader" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">📖 1. Đọc Văn Bản &amp; Tệp</button>
+              <button type="button" data-gd-tab="podcast" data-at-id="mod55-tab-podcast" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🎧 2. Podcast 2 Giọng</button>
+              <button type="button" data-gd-tab="integrate" data-at-id="mod55-tab-integrate" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🔗 3. Dùng Toàn Ứng Dụng &amp; OSS Cục Bộ</button>
+              <button type="button" data-gd-tab="record" data-at-id="mod55-tab-record" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🎙️ 4. Quản Lý / Thu Mẫu Giọng</button>
             </div>
 
             <!-- Thân nội dung cuộn mượt -->
@@ -251,19 +272,33 @@
         document.body.appendChild(modal);
 
         modal.querySelector('#btn-mod55-close-studio')?.addEventListener('click', () => this.closeStudio());
+        modal.querySelector('#btn-mod55-back-to-gate')?.addEventListener('click', () => {
+          this.stopAllAudio();
+          this.cancelImportRedirect();
+          this.viewStage = 'GATE';
+          this.renderActiveTab();
+        });
+        modal.querySelector('#inp-mod55-top-import-zip')?.addEventListener('change', async (ev) => {
+          const file = ev.target.files?.[0];
+          ev.target.value = '';
+          if (file) await this.importVoicePackZipFromUser(file);
+        });
         modal.querySelector('#btn-mod55-stop-all-top')?.addEventListener('click', () => {
           this.stopAllAudio();
           this.toast('⏹️ Đã dừng phát & ghi âm.', 'info', 1800);
         });
         modal.querySelectorAll('[data-gd-tab]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            this.activeTab = btn.getAttribute('data-gd-tab') || 'record';
+            const tab = btn.getAttribute('data-gd-tab') || 'reader';
+            this.activeTab = tab;
+            this.viewStage = tab === 'record' ? 'CREATE' : 'APP';
             try { NS.sessionVault?.setActiveModal?.('giongdang', this.activeTab); } catch (_e) {}
             this.renderActiveTab();
           });
         });
         document.addEventListener('keydown', (ev) => {
           if (ev.key === 'Escape' && !modal.classList.contains('hidden') && modal.style.display !== 'none') {
+            if (NS.modalStack?.getTopModal?.() && NS.modalStack.getTopModal() !== modal) return;
             this.closeStudio();
           }
         });
@@ -271,15 +306,9 @@
 
       modal.classList.remove('hidden');
       modal.style.display = 'flex';
+      NS.modalStack?.bringToFront?.(modal);
       try { NS.sessionVault?.setActiveModal?.('giongdang', this.activeTab); } catch (_eSv) {}
       this.renderActiveTab();
-
-      // v185-B: Khi vào Giọng Đăng mà CHƯA nhập gói giọng / chưa tạo giọng → hiện Pop-up 3 lựa chọn rõ ràng!
-      const activeProf = this.getActiveProfile();
-      const hasVoiceReady = Boolean(activeProf?.trained || activeProf?.timbreProfile || this.clips.length >= 3);
-      if (!hasVoiceReady && !this._entryPromptDismissed && !global.__AUTOTESTER_RUNNING__) {
-        setTimeout(() => this.showMissingVoicePackEntryModal(), 160);
-      }
     }
 
     showMissingVoicePackEntryModal() {
@@ -512,6 +541,7 @@
     }
 
     closeStudio() {
+      this.cancelImportRedirect();
       this.stopAllAudio();
       const modal = document.getElementById(MODAL_ID);
       if (modal) {
@@ -519,6 +549,164 @@
         modal.style.display = 'none';
       }
       try { NS.sessionVault?.clearActiveModal?.('giongdang'); } catch (_eSv) {}
+    }
+
+    cancelImportRedirect() {
+      if (this._redirectTimerId) {
+        clearInterval(this._redirectTimerId);
+        this._redirectTimerId = null;
+      }
+      document.getElementById('modal-mod55-import-redirect')?.remove();
+    }
+
+    showImportSuccessRedirectOverlay(fileName, savedProf, clipCount) {
+      this.cancelImportRedirect();
+      const dna = savedProf?.timbreProfile || null;
+      const overlay = document.createElement('div');
+      overlay.id = 'modal-mod55-import-redirect';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('data-at-id', 'mod55-import-redirect-overlay');
+      overlay.className = 'fixed inset-0 z-[2147483625] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5';
+      let secLeft = 3;
+      overlay.innerHTML = `
+        <div class="w-full max-w-md rounded-2xl border-2 border-emerald-400/75 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden flex flex-col">
+          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-emerald-950/85 to-teal-950/65 flex items-center justify-between gap-2">
+            <h3 class="min-w-0 flex-1 break-words text-sm sm:text-base font-bold text-emerald-300">✅ Nhập Gói Giọng Thành Công!</h3>
+            <button type="button" id="btn-mod55-redir-x" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
+          </div>
+          <div class="p-4 sm:p-5 space-y-3.5 text-xs">
+            <div class="p-3 rounded-xl border border-emerald-500/45 bg-emerald-950/35 space-y-1">
+              <div class="text-xs sm:text-sm font-bold text-emerald-200 break-all">📦 Đã nhập thành công: <span class="text-white">${escHtml(fileName || savedProf?.name || 'giong_dang.zip')}</span></div>
+              <div class="text-[11px] text-zinc-300">
+                Hồ sơ: <strong class="text-violet-200">${escHtml(savedProf?.name || 'Giọng Đăng')}</strong> · ${clipCount} mẫu ngữ khí${dna?.naturalSyllablesPerSec ? ` · Tốc độ tự nhiên ${dna.naturalSyllablesPerSec} âm tiết/s (${dna.recommendedSpeed}x)` : ''}${dna?.medianF0Hz ? ` · F0 ${dna.medianF0Hz} Hz` : ''}
+              </div>
+            </div>
+            <div class="text-center py-2 space-y-1">
+              <div class="text-xs text-zinc-300">Đang tự động điều hướng sang màn hình <strong>Đọc Giọng Đăng</strong> sau:</div>
+              <div id="mod55-redir-countdown" class="text-3xl font-bold text-amber-300 font-mono">${secLeft}s</div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button type="button" id="btn-mod55-redir-cancel" data-at-id="mod55-redir-cancel" class="px-4 py-2 min-h-[38px] rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs cursor-pointer">❌ Hủy</button>
+              <button type="button" id="btn-mod55-redir-now" data-at-id="mod55-redir-now" class="px-4 py-2 min-h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg cursor-pointer">🚀 Chuyển ngay</button>
+            </div>
+          </div>
+        </div>`;
+      document.body.appendChild(overlay);
+      NS.modalStack?.bringToFront?.(overlay);
+
+      const goReaderNow = () => {
+        this.cancelImportRedirect();
+        this.viewStage = 'APP';
+        this.activeTab = 'reader';
+        this.renderActiveTab();
+      };
+      const cancelStay = () => {
+        this.cancelImportRedirect();
+        this.renderActiveTab();
+      };
+
+      overlay.querySelector('#btn-mod55-redir-now')?.addEventListener('click', goReaderNow);
+      overlay.querySelector('#btn-mod55-redir-cancel')?.addEventListener('click', cancelStay);
+      overlay.querySelector('#btn-mod55-redir-x')?.addEventListener('click', cancelStay);
+
+      this._redirectTimerId = setInterval(() => {
+        secLeft -= 1;
+        const cd = document.getElementById('mod55-redir-countdown');
+        if (secLeft <= 0) {
+          goReaderNow();
+        } else if (cd) {
+          cd.textContent = `${secLeft}s`;
+        }
+      }, 1000);
+      try { NS.i18n?.translateElement?.(overlay); } catch (_eTr) {}
+    }
+
+    renderEntryGateStage(body, profile) {
+      const hasReadyVoice = Boolean(profile && (profile.trained || profile.timbreProfile || this.clips.length >= 1));
+      const dna = profile?.timbreProfile || null;
+      body.innerHTML = `
+        <div class="max-w-3xl mx-auto py-2 sm:py-6 space-y-5" data-at-id="mod55-entry-gate-2cards">
+          <div class="text-center space-y-1.5">
+            <h3 class="text-base sm:text-xl font-bold text-violet-200">🎙️ Bắt Đầu Với Giọng Đăng (100% OSS · 0% Rè Robot)</h3>
+            <p class="text-xs sm:text-sm text-zinc-300">Chọn nhập gói giọng <code class="text-sky-300">.zip</code> đã có sẵn hoặc tạo giọng mới từ 9 đoạn thu âm tự nhiên của bạn.</p>
+          </div>
+
+          ${this.lastImportedFileName ? `
+            <div class="p-3 rounded-xl border border-emerald-500/50 bg-emerald-950/35 text-xs text-emerald-200 font-bold flex items-center justify-between gap-2 flex-wrap">
+              <span>✅ Đã nhập thành công: <span class="text-white">${escHtml(this.lastImportedFileName)}</span></span>
+              <button type="button" id="btn-mod55-gate-open-reader-banner" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">📖 Vào đọc ngay →</button>
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label data-at-id="mod55-gate-import-zip-card" class="group p-5 sm:p-6 rounded-2xl border-2 border-sky-400/75 bg-gradient-to-br from-sky-950/65 via-zinc-900 to-indigo-950/45 hover:border-sky-300 shadow-xl cursor-pointer transition flex flex-col justify-between gap-4">
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-4xl">📦</span>
+                  <span class="px-2.5 py-1 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-200 text-[11px] font-bold">Nhanh 1 chạm</span>
+                </div>
+                <div class="text-base sm:text-lg font-bold text-sky-200">Nhập gói giọng (.zip)</div>
+                <p class="text-xs text-zinc-300 leading-relaxed">
+                  Nạp tệp <strong>.zip / .giongdang.zip</strong> chứa đủ 9 mẫu ghi âm, dấu vân tay tốc độ &amp; cao độ F0 (tự động chuyển sang Đọc Giọng Đăng sau 3 giây!).
+                </p>
+              </div>
+              <div class="px-4 py-2.5 rounded-xl bg-sky-600 group-hover:bg-sky-500 text-white text-xs sm:text-sm font-bold text-center shadow">
+                📂 Chọn tệp gói giọng (.zip)
+              </div>
+              <input type="file" id="inp-mod55-gate-import-zip" accept=".zip,.giongdang.zip" class="hidden" />
+            </label>
+
+            <button type="button" id="btn-mod55-gate-create-new" data-at-id="mod55-gate-create-new-card" class="group text-left p-5 sm:p-6 rounded-2xl border-2 border-emerald-400/75 bg-gradient-to-br from-emerald-950/65 via-zinc-900 to-teal-950/45 hover:border-emerald-300 shadow-xl cursor-pointer transition flex flex-col justify-between gap-4">
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-4xl">🎙️</span>
+                  <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[11px] font-bold">9 mẫu ngữ khí</span>
+                </div>
+                <div class="text-base sm:text-lg font-bold text-emerald-200">Tạo giọng mới</div>
+                <p class="text-xs text-zinc-300 leading-relaxed">
+                  Mở phòng thu 9 đoạn mẫu (kể chuyện, câu hỏi, nhấn nhá, podcast...) để máy đo chính xác tốc độ nói, dải cao độ F0 &amp; xuất gói <strong>.zip V2</strong> trọn bộ.
+                </p>
+              </div>
+              <div class="px-4 py-2.5 rounded-xl bg-emerald-600 group-hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold text-center shadow">
+                🎙️ Mở màn hình tạo giọng →
+              </div>
+            </button>
+          </div>
+
+          ${hasReadyVoice ? `
+            <div class="p-3.5 rounded-2xl border border-violet-500/45 bg-violet-950/25 flex flex-wrap items-center justify-between gap-3">
+              <div class="min-w-0 flex-1 space-y-0.5">
+                <div class="text-xs sm:text-sm font-bold text-violet-200">✨ Đã có sẵn giọng trong máy: ${escHtml(profile.name)}</div>
+                <div class="text-[11px] text-zinc-300">
+                  ${this.clips.length} mẫu thu${dna?.naturalSyllablesPerSec ? ` · Tốc độ tự nhiên ${dna.naturalSyllablesPerSec} âm tiết/s (${dna.recommendedSpeed}x)` : ''}${dna?.medianF0Hz ? ` · F0 ${dna.medianF0Hz} Hz` : ''}
+                </div>
+              </div>
+              <button type="button" id="btn-mod55-gate-continue-existing" data-at-id="mod55-gate-continue-existing" class="px-4 py-2 min-h-[38px] rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer shadow whitespace-nowrap">
+                📖 Tiếp tục dùng giọng này →
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      body.querySelector('#inp-mod55-gate-import-zip')?.addEventListener('change', async (ev) => {
+        const f = ev.target.files?.[0];
+        ev.target.value = '';
+        if (f) await this.importVoicePackZipFromUser(f);
+      });
+      body.querySelector('#btn-mod55-gate-create-new')?.addEventListener('click', () => {
+        this.viewStage = 'CREATE';
+        this.activeTab = 'record';
+        this.renderActiveTab();
+      });
+      const enterReader = () => {
+        this.viewStage = 'APP';
+        this.activeTab = 'reader';
+        this.renderActiveTab();
+      };
+      body.querySelector('#btn-mod55-gate-continue-existing')?.addEventListener('click', enterReader);
+      body.querySelector('#btn-mod55-gate-open-reader-banner')?.addEventListener('click', enterReader);
     }
 
     stopAllAudio() {
@@ -539,7 +727,7 @@
     }
 
     // ------------------------------------------------------------------------
-    // RENDER 4 TAB CHÍNH CỦA PHÒNG THU GIỌNG ĐĂNG
+    // RENDER THEO 3 GIAI ĐOẠN: GATE (2 Ô) · CREATE (CHỈ THU 9 MẪU) · APP (4 TAB)
     // ------------------------------------------------------------------------
     renderActiveTab() {
       const modal = document.getElementById(MODAL_ID);
@@ -552,6 +740,13 @@
         pill.textContent = `${doneCnt}/9 ngữ khí (${this.activeRecordLang.toUpperCase()})`;
       }
 
+      const tabBar = modal.querySelector('#mod55-main-tabbar');
+      const backBtn = modal.querySelector('#btn-mod55-back-to-gate');
+      const topImportLbl = modal.querySelector('#lbl-mod55-top-import-zip');
+      if (tabBar) tabBar.classList.toggle('hidden', this.viewStage !== 'APP');
+      if (backBtn) backBtn.classList.toggle('hidden', this.viewStage === 'GATE');
+      if (topImportLbl) topImportLbl.classList.toggle('hidden', this.viewStage !== 'CREATE');
+
       modal.querySelectorAll('.gd-tab-btn').forEach((btn) => {
         const isAct = btn.getAttribute('data-gd-tab') === this.activeTab;
         btn.className = isAct
@@ -562,11 +757,19 @@
       const body = modal.querySelector('#mod55-workspace-body');
       if (!body) return;
 
-      if (this.activeTab === 'record') this.renderRecordTab(body, profile);
-      else if (this.activeTab === 'reader') this.renderReaderTab(body, profile);
-      else if (this.activeTab === 'podcast') this.renderPodcastTab(body, profile);
-      else if (this.activeTab === 'integrate') this.renderIntegrateTab(body, profile);
-      else this.renderGpuBridgeTab(body, profile);
+      if (this.viewStage === 'GATE') {
+        this.renderEntryGateStage(body, profile);
+      } else if (this.viewStage === 'CREATE' || this.activeTab === 'record') {
+        this.renderRecordTab(body, profile);
+      } else if (this.activeTab === 'reader') {
+        this.renderReaderTab(body, profile);
+      } else if (this.activeTab === 'podcast') {
+        this.renderPodcastTab(body, profile);
+      } else if (this.activeTab === 'integrate') {
+        this.renderIntegrateTab(body, profile);
+      } else {
+        this.renderGpuBridgeTab(body, profile);
+      }
 
       try { NS.i18n?.translateElement?.(modal); } catch (_eTr) {}
     }
@@ -818,6 +1021,7 @@
         this.savePrefs({ cleanRoomMicMode: Boolean(ev.target.checked) });
       });
       body.querySelector('#btn-mod55-goto-reader-fast')?.addEventListener('click', () => {
+        this.viewStage = 'APP';
         this.activeTab = 'reader';
         this.readerLang = this.activeRecordLang;
         this.renderActiveTab();
@@ -829,6 +1033,7 @@
         this.saveAndCreateRealVoiceNow(true);
       });
       body.querySelector('#btn-mod55-test-trained-voice')?.addEventListener('click', () => {
+        this.viewStage = 'APP';
         this.activeTab = 'reader';
         this.readerLang = this.activeRecordLang;
         this.renderActiveTab();
@@ -1380,12 +1585,17 @@
           NS.sessionVault?.overwriteWorkspaceStateJson?.(true);
         } catch (_eSv) {}
 
+        this.lastImportedFileName = String(file?.name || `${savedProf.name}.giongdang.zip`);
         this.toast(
-          `✅ Đã nhập thành công gói giọng "${savedProf.name}" (${parsed.clips.length} mẫu ngữ khí${savedProf.speakerEmbeddingB64 ? ' + Embedding giọng thật' : ''})!`,
+          `✅ Đã nhập thành công: ${this.lastImportedFileName} (${parsed.clips.length} mẫu ngữ khí)!`,
           'success',
           4800
         );
         this.renderActiveTab();
+        // Màn hình chờ 3 giây tự động điều hướng sang Đọc Giọng Đăng (có nút Hủy & Chuyển ngay)
+        if (!global.__AUTOTESTER_RUNNING__) {
+          this.showImportSuccessRedirectOverlay(this.lastImportedFileName, savedProf, parsed.clips.length);
+        }
       } catch (err) {
         this.toast(`❌ Không nhập được gói giọng: ${err?.message || err}`, 'error', 4200);
       }

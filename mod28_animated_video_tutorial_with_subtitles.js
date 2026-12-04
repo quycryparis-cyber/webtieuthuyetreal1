@@ -3640,23 +3640,39 @@
       const frameWrap = document.getElementById('mod28-video-frame-wrap');
       if (!theaterEl || !frameWrap) return;
 
-      if (!this.isTheaterFullscreen) {
-        frameWrap.style.width = '100%';
-        frameWrap.style.height = '';
-        frameWrap.style.maxWidth = '';
-        frameWrap.style.maxHeight = '';
-        frameWrap.style.marginLeft = '';
-        frameWrap.style.marginRight = '';
-        frameWrap.style.aspectRatio = '16 / 9';
-        return;
-      }
-
       const vv = typeof window !== 'undefined' ? window.visualViewport : null;
       const vw = (vv && vv.width) || (typeof window !== 'undefined' ? window.innerWidth : 720) || 720;
       const vh = (vv && vv.height) || (typeof window !== 'undefined' ? window.innerHeight : 540) || 540;
+      const isLandscapeMobile = vw > vh && vh <= 560;
+      theaterEl.classList.toggle('mod28-landscape-mobile', isLandscapeMobile);
+
+      if (!this.isTheaterFullscreen) {
+        if (isLandscapeMobile) {
+          // Bố cục ngang Mobile tự thích ứng: Video vừa khít chiều cao, phụ đề không bị đẩy khuất!
+          const maxH = Math.max(150, Math.floor(vh * 0.62));
+          const fitW = Math.min(vw - 24, Math.floor(maxH * (16 / 9)));
+          frameWrap.style.width = `${fitW}px`;
+          frameWrap.style.height = `${Math.floor(fitW * (9 / 16))}px`;
+          frameWrap.style.maxWidth = '100%';
+          frameWrap.style.maxHeight = `${maxH}px`;
+          frameWrap.style.marginLeft = 'auto';
+          frameWrap.style.marginRight = 'auto';
+          frameWrap.style.aspectRatio = '16 / 9';
+        } else {
+          frameWrap.style.width = '100%';
+          frameWrap.style.height = '';
+          frameWrap.style.maxWidth = '';
+          frameWrap.style.maxHeight = '';
+          frameWrap.style.marginLeft = '';
+          frameWrap.style.marginRight = '';
+          frameWrap.style.aspectRatio = '16 / 9';
+        }
+        return;
+      }
+
       const slotRect = slotEl ? slotEl.getBoundingClientRect() : null;
       const availW = Math.max(240, Math.floor((slotRect && slotRect.width) || vw - 16));
-      const availH = Math.max(135, Math.floor((slotRect && slotRect.height) || Math.max(160, vh - 185)));
+      const availH = Math.max(135, Math.floor((slotRect && slotRect.height) || Math.max(150, vh - (isLandscapeMobile ? 120 : 185))));
       const fitW = Math.max(240, Math.floor(Math.min(availW, availH * (16 / 9))));
       const fitH = Math.max(135, Math.floor(fitW * (9 / 16)));
 
@@ -3692,7 +3708,7 @@
             'mod28-theater-fullscreen',
             'fixed',
             'inset-0',
-            'z-[140]',
+            'z-[2147483632]',
             'bg-black',
             'p-1.5',
             'sm:p-3',
@@ -3701,6 +3717,8 @@
             'justify-between',
             'gap-1.5'
           );
+          globalScope.NoirStudio?.modalStack?.bringToFront?.(theaterEl);
+          try { globalScope.navigator?.wakeLock?.request?.('screen')?.catch?.(() => {}); } catch (_eWl) {}
           theaterEl.classList.remove('rounded-2xl', 'border', 'border-emerald-500/40');
           if (fsQuickBar) fsQuickBar.classList.remove('hidden');
           this.syncTheaterFullscreenLayout();
@@ -3719,9 +3737,11 @@
           this._nativeFullscreenEntered = false;
           theaterEl.classList.remove(
             'mod28-theater-fullscreen',
+            'mod28-rotated-landscape',
             'fixed',
             'inset-0',
             'z-[140]',
+            'z-[2147483632]',
             'bg-black',
             'p-1.5',
             'sm:p-3',
@@ -3733,6 +3753,9 @@
             'gap-1.5',
             'gap-2'
           );
+          theaterEl.style.cssText = '';
+          this._mod28LandscapeForced = false;
+          try { globalScope.screen?.orientation?.unlock?.(); } catch (_eUn) {}
           theaterEl.classList.add('rounded-2xl', 'border', 'border-emerald-500/40');
           if (fsQuickBar) fsQuickBar.classList.add('hidden');
           this.syncTheaterFullscreenLayout();
@@ -3865,9 +3888,14 @@
               <div id="mod28-video-slot" class="relative flex-1 min-h-0 flex items-center justify-center bg-black w-full" style="width:100%;">
                 <div id="mod28-video-frame-wrap" class="relative w-full aspect-video max-h-full bg-black overflow-hidden" style="width:100%;aspect-ratio:16/9;">
                   <canvas id="mod28-tutorial-canvas" class="relative z-[3] w-full h-full block aspect-video cursor-pointer" style="width:100%;height:100%;display:block;"></canvas>
-                  <button type="button" id="mod28-btn-fullscreen" class="absolute top-2.5 right-2.5 z-[5] px-2.5 py-1.5 rounded-xl bg-black/80 hover:bg-emerald-600/90 border border-white/25 text-white font-extrabold text-[11px] shadow-lg backdrop-blur-sm transition">
-                    ⛶ Xem toàn màn hình
-                  </button>
+                  <div class="absolute top-2.5 right-2.5 z-[5] flex items-center gap-1.5">
+                    <button type="button" id="mod28-btn-rotate-orientation" data-at-id="mod28-btn-rotate-orientation" class="px-2.5 py-1.5 rounded-xl bg-black/80 hover:bg-sky-600/90 border border-white/25 text-white font-bold text-[11px] shadow-lg backdrop-blur-sm transition cursor-pointer">
+                      🔄 Xoay ngang / dọc
+                    </button>
+                    <button type="button" id="mod28-btn-fullscreen" class="px-2.5 py-1.5 rounded-xl bg-black/80 hover:bg-emerald-600/90 border border-white/25 text-white font-bold text-[11px] shadow-lg backdrop-blur-sm transition cursor-pointer">
+                      ⛶ Xem toàn màn hình
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -3895,10 +3923,13 @@
                 </div>
                 <input id="mod28-fs-seek-slider" type="range" min="0" max="${this.player.totalDurationSec}" step="0.2" value="${snap.currentTimeSec}" class="flex-1 min-w-[75px] sm:min-w-[140px] accent-emerald-500 cursor-pointer" />
                 <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" id="mod28-fs-btn-rotate" class="px-2 sm:px-2.5 py-1 rounded-xl border border-sky-500/50 bg-sky-950/70 text-[11px] sm:text-xs font-bold text-sky-200 cursor-pointer">
+                    🔄 Xoay
+                  </button>
                   <button type="button" id="mod28-fs-btn-voice" class="px-2 sm:px-2.5 py-1 rounded-xl border border-zinc-700 bg-zinc-900 text-[11px] sm:text-xs font-bold text-zinc-200">
                     ${this.player.voiceNarrator.enabled ? '🎙️ Giọng Việt: BẬT' : '🔇 Giọng Việt: TẮT'}
                   </button>
-                  <button type="button" id="mod28-fs-btn-exit" class="px-2.5 sm:px-3 py-1 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-[11px] sm:text-xs">
+                  <button type="button" id="mod28-fs-btn-exit" class="px-2.5 sm:px-3 py-1 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-[11px] sm:text-xs cursor-pointer">
                     🗗 Thu nhỏ (Esc)
                   </button>
                 </div>
@@ -4145,6 +4176,40 @@
           this.setTheaterFullscreen(!this.isTheaterFullscreen);
         });
       }
+
+      const toggleRotateOrientation = async () => {
+        const theaterEl = document.getElementById('mod28-theater-stage');
+        if (!theaterEl) return;
+        const willLandscape = !this._mod28LandscapeForced;
+        if (willLandscape) {
+          this._mod28LandscapeForced = true;
+          if (!this.isTheaterFullscreen) this.setTheaterFullscreen(true);
+          let locked = false;
+          try {
+            if (globalScope.screen?.orientation && typeof globalScope.screen.orientation.lock === 'function') {
+              await globalScope.screen.orientation.lock('landscape');
+              locked = true;
+            }
+          } catch (_eOri) {}
+          if (!locked) {
+            theaterEl.classList.add('mod28-rotated-landscape');
+            theaterEl.style.cssText = 'position:fixed!important;top:50%!important;left:50%!important;width:100dvh!important;height:100vw!important;transform:translate(-50%,-50%) rotate(90deg)!important;z-index:2147483634!important;';
+          }
+          setTimeout(() => {
+            this.syncTheaterFullscreenLayout();
+            this.player.resizeCanvasToContainer();
+            this.player.renderCurrentFrame();
+          }, 90);
+        } else {
+          this._mod28LandscapeForced = false;
+          try { globalScope.screen?.orientation?.unlock?.(); } catch (_eUn) {}
+          theaterEl.classList.remove('mod28-rotated-landscape');
+          theaterEl.style.cssText = '';
+          this.setTheaterFullscreen(false);
+        }
+      };
+      document.getElementById('mod28-btn-rotate-orientation')?.addEventListener('click', toggleRotateOrientation);
+      document.getElementById('mod28-fs-btn-rotate')?.addEventListener('click', toggleRotateOrientation);
 
       const fsExitBtn = document.getElementById('mod28-fs-btn-exit');
       if (fsExitBtn) {

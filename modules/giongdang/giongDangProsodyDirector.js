@@ -105,75 +105,75 @@
   const EMOTION_STYLE_MAP = Object.freeze({
     neutral_warm: {
       label: 'Trần thuật ấm áp',
-      styleInstruction: 'Speak warmly and naturally like a calm storyteller, relaxed breathing, natural varied cadence.',
-      speedRatio: 0.98,
+      styleInstruction: 'Speak warmly at a natural brisk human conversational pace, clear Vietnamese tonal rise-and-fall, never slow or monotone.',
+      speedRatio: 1.08,
       pitchOffsetSt: 0.0,
-      pauseBeforeMs: 140,
-      pauseAfterMs: 360,
+      pauseBeforeMs: 90,
+      pauseAfterMs: 180,
     },
     question_open: {
       label: 'Câu hỏi mở',
-      styleInstruction: 'Ask with genuine curiosity and natural upward inflection at the question focus.',
-      speedRatio: 1.0,
+      styleInstruction: 'Ask with genuine curiosity, lively natural pacing and clear upward inflection at the question focus.',
+      speedRatio: 1.1,
       pitchOffsetSt: 0.35,
-      pauseBeforeMs: 160,
-      pauseAfterMs: 440,
+      pauseBeforeMs: 100,
+      pauseAfterMs: 210,
     },
     rhetorical_witty: {
       label: 'Hóm hỉnh / Mỉa mai',
-      styleInstruction: 'Deliver with playful wit, subtle ironic emphasis, and crisp comedic timing.',
-      speedRatio: 0.97,
-      pitchOffsetSt: 0.2,
-      pauseBeforeMs: 180,
-      pauseAfterMs: 420,
+      styleInstruction: 'Deliver with playful wit, crisp timing, expressive vocal emphasis and agile natural tempo.',
+      speedRatio: 1.09,
+      pitchOffsetSt: 0.25,
+      pauseBeforeMs: 100,
+      pauseAfterMs: 190,
     },
     dramatic_urgent: {
       label: 'Kịch tính & Cao trào',
-      styleInstruction: 'Speak with vivid urgency, strong vocal energy, and sharp rhythmic clarity.',
-      speedRatio: 1.06,
+      styleInstruction: 'Speak with vivid urgency, strong vocal energy, dynamic pitch contrast and brisk rhythmic clarity.',
+      speedRatio: 1.14,
       pitchOffsetSt: 0.45,
-      pauseBeforeMs: 120,
-      pauseAfterMs: 320,
+      pauseBeforeMs: 80,
+      pauseAfterMs: 150,
     },
     whisper_intimate: {
       label: 'Thì thầm nội tâm',
-      styleInstruction: 'Speak softly, intimately, slower pace with gentle airy breathiness.',
-      speedRatio: 0.9,
-      pitchOffsetSt: -0.35,
-      pauseBeforeMs: 240,
-      pauseAfterMs: 520,
+      styleInstruction: 'Speak softly and intimately with gentle airy warmth, steady natural cadence without dragging.',
+      speedRatio: 1.0,
+      pitchOffsetSt: -0.25,
+      pauseBeforeMs: 140,
+      pauseAfterMs: 240,
     },
     podcast_excited: {
       label: 'Podcast sôi nổi',
-      styleInstruction: 'Speak like an engaging NotebookLM podcast host sharing a fascinating insight with a friend.',
-      speedRatio: 1.04,
+      styleInstruction: 'Speak like an engaging real Vietnamese podcast host sharing a fascinating insight with lively rhythm and natural inflection.',
+      speedRatio: 1.13,
       pitchOffsetSt: 0.3,
-      pauseBeforeMs: 130,
-      pauseAfterMs: 340,
+      pauseBeforeMs: 85,
+      pauseAfterMs: 160,
     },
     list_contrast: {
       label: 'Liệt kê & Tương phản',
-      styleInstruction: 'Clearly contrast clauses with balanced rhythm and decisive emphasis on the final point.',
-      speedRatio: 0.99,
-      pitchOffsetSt: 0.1,
-      pauseBeforeMs: 150,
-      pauseAfterMs: 400,
+      styleInstruction: 'Clearly contrast clauses with brisk balanced rhythm and crisp emphasis on key words.',
+      speedRatio: 1.09,
+      pitchOffsetSt: 0.12,
+      pauseBeforeMs: 95,
+      pauseAfterMs: 185,
     },
     report_authority: {
       label: 'Báo cáo Đầu tư & Tin tức',
-      styleInstruction: 'Deliver with poised, trustworthy broadcast clarity, crisp articulation on numbers and trends.',
-      speedRatio: 1.0,
-      pitchOffsetSt: -0.1,
-      pauseBeforeMs: 160,
-      pauseAfterMs: 410,
+      styleInstruction: 'Deliver with poised, crisp broadcast clarity, energetic professional tempo on numbers and trends.',
+      speedRatio: 1.1,
+      pitchOffsetSt: -0.08,
+      pauseBeforeMs: 95,
+      pauseAfterMs: 190,
     },
     natural_breath: {
       label: 'Tự nhiên đời thường',
-      styleInstruction: 'Conversational, unhurried, authentic human delivery with gentle breath transition.',
-      speedRatio: 0.96,
-      pitchOffsetSt: 0.05,
-      pauseBeforeMs: 200,
-      pauseAfterMs: 430,
+      styleInstruction: 'Authentic everyday human conversation, lively natural speed and smooth breath flow.',
+      speedRatio: 1.08,
+      pitchOffsetSt: 0.08,
+      pauseBeforeMs: 110,
+      pauseAfterMs: 195,
     },
   });
 
@@ -821,25 +821,35 @@
       }
 
       const lockedVoice =
+        ctx.timbreProfile?.recommendedGeminiVoice ||
         ctx.profile?.lockedGeminiVoice ||
         ctx.profile?.fingerprint?.lockedGeminiVoice ||
-        (Number(ctx.timbreProfile?.medianF0Hz) < 165 ? 'Charon' : 'Aoede');
+        (bt.pickClosestCleanBaseVoice
+          ? bt.pickClosestCleanBaseVoice(ctx.timbreProfile?.medianF0Hz, ctx.timbreProfile?.spectralTiltDb)
+          : Number(ctx.timbreProfile?.medianF0Hz) < 165
+          ? 'Charon'
+          : 'Aoede');
+
+      // Tự khớp đúng tốc độ nói tự nhiên của người dùng đo từ 9 mẫu thu (tránh tuyệt đối đọc chậm chạp!)
+      const dnaSpeedFactor = Math.max(1.04, Math.min(1.24, Number(ctx.timbreProfile?.recommendedSpeed) || 1.12));
+      const effectivePlaybackSpeed = Math.max(0.85, Math.min(1.5, Number(ctx.baseSpeed || 1.0) * dnaSpeedFactor));
 
       // Gộp các câu ngắn liên tiếp thành cụm <= 360 ký tự để giảm 3x số lượt gọi API & tránh 429!
       const batches = [];
       for (let i = 0; i < plan.length; i += 1) {
         const item = plan[i];
         const prev = batches[batches.length - 1];
+        const clausePause = Math.max(90, Math.min(220, Number(ctx.timbreProfile?.avgClausePauseMs) || item.pauseAfterMs || 155));
         if (prev && prev.text.length + item.text.length + 2 <= 360) {
           prev.text += ' ' + item.text;
-          prev.pauseAfterMs = Math.max(150, Math.min(420, item.pauseAfterMs || 220));
+          prev.pauseAfterMs = clausePause;
           prev.indices.push(item.index);
         } else {
           batches.push({
             text: item.text,
             emotionLabel: item.emotionLabel,
             styleInstruction: item.styleInstruction,
-            pauseAfterMs: Math.max(150, Math.min(420, item.pauseAfterMs || 220)),
+            pauseAfterMs: clausePause,
             indices: [item.index],
           });
         }
@@ -861,7 +871,7 @@
         playbackChain = playbackChain.then(async () => {
           if (ctx.myToken !== this.activeToken) return;
           ctx.onSentenceActive(firstSentenceIdx);
-          await this._playAudioBlob(wavSeg, ctx.baseSpeed, ctx.myToken);
+          await this._playAudioBlob(wavSeg, effectivePlaybackSpeed, ctx.myToken);
         });
       };
 
@@ -881,6 +891,7 @@
           lang: ctx.lang,
           voiceName: lockedVoice,
           styleInstruction: batch.styleInstruction,
+          prosodyDna: ctx.timbreProfile,
           maxRetries: 2,
           timeoutMs: 18000,
           isCancelled: () => ctx.myToken !== this.activeToken,

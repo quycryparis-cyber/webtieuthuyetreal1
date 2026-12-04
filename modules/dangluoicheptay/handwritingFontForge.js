@@ -971,28 +971,39 @@
     const tr = parseInt(full.slice(0, 2), 16) || 27;
     const tg = parseInt(full.slice(2, 4), 16) || 63;
     const tb = parseInt(full.slice(4, 6), 16) || 160;
-    const bold = Math.max(0.6, Math.min(2.2, Number(boldness) || 1.0));
+    const bold = Math.max(0.5, Math.min(2.5, Number(boldness) || 1.0));
 
-    const pad = bold > 1.15 ? 2 : 0;
+    const pad = bold > 1.08 ? Math.min(4, Math.ceil((bold - 1.0) * 2.4)) : 0;
     const out = document.createElement('canvas');
     out.width = srcCanvas.width + pad * 2;
     out.height = srcCanvas.height + pad * 2;
     const ctx = out.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(srcCanvas, pad, pad);
-    if (bold > 1.12) {
-      const shift = Math.min(1.6, (bold - 1.0) * 1.15);
-      ctx.globalAlpha = Math.min(0.85, (bold - 1.0) * 0.72);
-      ctx.drawImage(srcCanvas, pad + shift, pad);
-      ctx.drawImage(srcCanvas, pad, pad + shift * 0.8);
-      if (bold > 1.55) {
-        ctx.drawImage(srcCanvas, pad - shift * 0.6, pad);
-        ctx.drawImage(srcCanvas, pad, pad - shift * 0.6);
+    if (bold > 1.08) {
+      const shift = Math.min(2.8, (bold - 1.0) * 1.85);
+      ctx.globalAlpha = Math.min(0.95, 0.45 + (bold - 1.0) * 0.48);
+      const dirs = [
+        [shift, 0],
+        [-shift * 0.85, 0],
+        [0, shift * 0.9],
+        [0, -shift * 0.75],
+      ];
+      if (bold > 1.45) {
+        dirs.push(
+          [shift * 0.75, shift * 0.75],
+          [-shift * 0.75, shift * 0.75],
+          [shift * 0.75, -shift * 0.75],
+          [-shift * 0.75, -shift * 0.75]
+        );
+      }
+      for (const [dx, dy] of dirs) {
+        ctx.drawImage(srcCanvas, pad + dx, pad + dy);
       }
       ctx.globalAlpha = 1;
     }
     const img = ctx.getImageData(0, 0, out.width, out.height);
     const d = img.data;
-    const alphaScale = bold < 0.92 ? Math.max(0.55, bold) : Math.min(1.25, 0.92 + bold * 0.14);
+    const alphaScale = bold < 0.92 ? Math.max(0.45, bold * 0.88) : Math.min(1.4, 0.95 + bold * 0.2);
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] > 18) {
         d[i] = tr;
@@ -1005,10 +1016,261 @@
     return out;
   }
 
+  /**
+   * Bộ Tờ Mẫu A4 & Bảng Vẽ Chữ Tay Chuẩn 6 Ngôn Ngữ (v188):
+   * Mỗi ngôn ngữ có bộ chữ cái / nét đặc trưng riêng + cỡ lưới khoa học!
+   */
+  const LANGUAGE_SHEET_PRESETS = Object.freeze({
+    vi: {
+      code: 'vi',
+      flag: '🇻🇳',
+      label: 'Tiếng Việt (45 ô NFD → 134 chữ)',
+      cols: 9,
+      rows: 5,
+      fileName: 'To_Mau_45_O_Tieng_Viet_DangLuoiChepTay_A4.png',
+      title: 'TỜ MẪU 45 Ô TIẾNG VIỆT — NFD MỰC THẬT (ĐỦ 134 CHỮ VIỆT)',
+      subtitle: 'Viết 29 chữ cái + 5 dấu thanh + 0–9 bằng bút bi/gel đậm rồi chụp ảnh tải lên Bước 1.',
+      fallbackFont: 'Patrick Hand',
+      slots: COMPACT_45_VI_SLOTS,
+    },
+    en: {
+      code: 'en',
+      flag: '🇬🇧',
+      label: 'English (66 Latin Slots A–Z / a–z / 0–9)',
+      cols: 11,
+      rows: 6,
+      fileName: 'English_66_Handwriting_Sheet_A4.png',
+      title: 'ENGLISH 66-SLOT HANDWRITING SHEET (A–Z · a–z · 0–9)',
+      subtitle: 'Write each letter naturally inside the box, then snap a photo and upload in Step 1.',
+      fallbackFont: 'Caveat',
+      slots: Object.freeze([
+        'a','b','c','d','e','f','g','h','i','j','k',
+        'l','m','n','o','p','q','r','s','t','u','v',
+        'w','x','y','z','A','B','C','D','E','F','G',
+        'H','I','J','K','L','M','N','O','P','Q','R',
+        'S','T','U','V','W','X','Y','Z','0','1','2',
+        '3','4','5','6','7','8','9','.',',','!','?',
+      ]),
+    },
+    ko: {
+      code: 'ko',
+      flag: '🇰🇷',
+      label: '한국어 (40 Jamo Hangul & Số)',
+      cols: 8,
+      rows: 5,
+      fileName: 'Korean_40_Hangul_Handwriting_Sheet_A4.png',
+      title: '한국어 40칸 손글씨 템플릿 (자음 · 모음 · 숫자)',
+      subtitle: '각 칸에 자연스럽게 손글씨를 적은 뒤 사진을 찍어 1단계에 업로드하세요.',
+      fallbackFont: 'Nanum Pen Script',
+      slots: Object.freeze([
+        'ㄱ','ㄴ','ㄷ','ㄹ','ㅁ','ㅂ','ㅅ','ㅇ',
+        'ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ','ㅏ','ㅑ',
+        'ㅓ','ㅕ','ㅗ','ㅛ','ㅜ','ㅠ','ㅡ','ㅣ',
+        '가','나','다','라','마','바','사','아',
+        '0','1','2','3','4','5','6','7',
+      ]),
+    },
+    ja: {
+      code: 'ja',
+      flag: '🇯🇵',
+      label: '日本語 (54 Hiragana · Dấu · Số)',
+      cols: 9,
+      rows: 6,
+      fileName: 'Japanese_54_Hiragana_Handwriting_Sheet_A4.png',
+      title: '日本語 54マス 手書きシート (ひらがな・濁点・数字)',
+      subtitle: '各マスに丁寧に書いて撮影し、ステップ1でアップロードしてください。',
+      fallbackFont: 'Yomogi',
+      slots: Object.freeze([
+        'あ','い','う','え','お','か','き','く','け',
+        'こ','さ','し','す','せ','そ','た','ち','つ',
+        'て','と','な','に','ぬ','ね','の','は','ひ',
+        'ふ','へ','ほ','ま','み','む','め','も','や',
+        'ゆ','よ','ら','り','る','れ','ろ','わ','を',
+        'ん','゛','゜','。','、','0','1','2','3',
+      ]),
+    },
+    'zh-CN': {
+      code: 'zh-CN',
+      flag: '🇨🇳',
+      label: '简体中文 (48 Nét & Chữ Giản Thể)',
+      cols: 8,
+      rows: 6,
+      fileName: 'Chinese_Simplified_48_Handwriting_Sheet_A4.png',
+      title: '简体中文 48格 手写字模板 (基本笔画与高频字)',
+      subtitle: '请在方格内用深色笔自然书写后拍照，上传至第1步即可提取您的手写风格。',
+      fallbackFont: 'Long Cang',
+      slots: Object.freeze([
+        '一','丨','丿','丶','的','是','不','了',
+        '在','人','有','我','他','这','个','们',
+        '中','来','上','大','为','和','国','地',
+        '到','以','说','时','要','就','出','会',
+        '可','也','你','对','生','能','而','子',
+        '0','1','2','3','4','5','。','，',
+      ]),
+    },
+    'zh-TW': {
+      code: 'zh-TW',
+      flag: '🇹🇼',
+      label: '繁體中文 (48 Nét & Chữ Phồn Thể)',
+      cols: 8,
+      rows: 6,
+      fileName: 'Chinese_Traditional_48_Handwriting_Sheet_A4.png',
+      title: '繁體中文 48格 手寫字範本 (基本筆畫與高頻字)',
+      subtitle: '請在方格內用深色筆自然書寫後拍照，上傳至第1步即可提取您的手寫風格。',
+      fallbackFont: 'LXGW WenKai TC',
+      slots: Object.freeze([
+        '一','丨','丿','丶','的','是','不','了',
+        '在','人','有','我','他','這','個','們',
+        '中','來','上','大','為','和','國','地',
+        '到','以','說','時','要','就','出','會',
+        '可','也','你','對','生','能','而','子',
+        '0','1','2','3','4','5','。','，',
+      ]),
+    },
+  });
+
+  function getLanguageSheetPreset(langCode = 'vi') {
+    return LANGUAGE_SHEET_PRESETS[langCode] || LANGUAGE_SHEET_PRESETS.vi;
+  }
+
+  function generateLanguageSheetCanvas(langCode = 'vi') {
+    const preset = getLanguageSheetPreset(langCode);
+    if (preset.code === 'vi') return generateCompact45VietnameseSheetCanvas();
+
+    const W = 1240;
+    const H = 1754;
+    const cv = document.createElement('canvas');
+    cv.width = W;
+    cv.height = H;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+
+    // 4 dấu định vị góc cho tự động bẻ phẳng ĐăngScammer
+    ctx.fillStyle = '#0f172a';
+    const m = 34;
+    const ms = 26;
+    ctx.fillRect(m, m, ms, ms);
+    ctx.fillRect(W - m - ms, m, ms, ms);
+    ctx.fillRect(m, H - m - ms, ms, ms);
+    ctx.fillRect(W - m - ms, H - m - ms, ms, ms);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '700 26px "Be Vietnam Pro", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", sans-serif';
+    ctx.fillText(preset.title, 80, 74);
+    ctx.fillStyle = '#475569';
+    ctx.font = '500 17px "Be Vietnam Pro", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", sans-serif';
+    ctx.fillText(preset.subtitle, 80, 108);
+
+    const cols = preset.cols;
+    const rows = preset.rows;
+    const gridX = 72;
+    const gridY = 148;
+    const gridW = W - 144;
+    const gridH = H - 235;
+    const cellW = gridW / cols;
+    const cellH = gridH / rows;
+
+    for (let i = 0; i < preset.slots.length; i++) {
+      const ch = preset.slots[i];
+      const r = Math.floor(i / cols);
+      const c = i % cols;
+      const x = gridX + c * cellW;
+      const y = gridY + r * cellH;
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(x, y, cellW, cellH);
+
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(x + 1, y + 1, cellW - 2, 28);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 19px "Be Vietnam Pro", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", sans-serif';
+      ctx.fillText(ch, x + 10, y + 21);
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x + 8, y + cellH * 0.78);
+      ctx.lineTo(x + cellW - 8, y + cellH * 0.78);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    return cv;
+  }
+
+  async function sliceLanguageSheetToGlyphMap(imgOrCanvas, langCode = 'vi') {
+    const preset = getLanguageSheetPreset(langCode);
+    if (preset.code === 'vi') return sliceCompact45SheetToGlyphMap(imgOrCanvas);
+
+    const pre = await preprocessViaDangScammer(imgOrCanvas);
+    const clean = await removeNotebookGridAndLines(pre.canvas);
+    const inkCv = clean.cleanInkCanvas;
+    const W = inkCv.width;
+    const H = inkCv.height;
+    const cols = preset.cols;
+    const rows = preset.rows;
+    const gridX = Math.round(W * (72 / 1240));
+    const gridY = Math.round(H * (148 / 1754));
+    const gridW = Math.round(W * ((1240 - 144) / 1240));
+    const gridH = Math.round(H * ((1754 - 235) / 1754));
+    const cellW = gridW / cols;
+    const cellH = gridH / rows;
+
+    const glyphPool = {};
+    let extractedCount = 0;
+    for (let i = 0; i < preset.slots.length; i++) {
+      const ch = preset.slots[i];
+      const r = Math.floor(i / cols);
+      const c = i % cols;
+      const sx = Math.round(gridX + c * cellW + cellW * 0.1);
+      const sy = Math.round(gridY + r * cellH + cellH * 0.22);
+      const sw = Math.max(12, Math.round(cellW * 0.8));
+      const sh = Math.max(12, Math.round(cellH * 0.7));
+      const cellCv = document.createElement('canvas');
+      cellCv.width = sw;
+      cellCv.height = sh;
+      const cctx = cellCv.getContext('2d', { willReadFrequently: true });
+      cctx.drawImage(inkCv, sx, sy, sw, sh, 0, 0, sw, sh);
+      const d = cctx.getImageData(0, 0, sw, sh).data;
+      let minX = sw, minY = sh, maxX = 0, maxY = 0, cnt = 0;
+      for (let y = 0; y < sh; y++) {
+        for (let x = 0; x < sw; x++) {
+          if (d[(y * sw + x) * 4 + 3] > 60) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            cnt++;
+          }
+        }
+      }
+      if (cnt >= 10 && maxX > minX + 1 && maxY > minY + 1) {
+        const trimW = maxX - minX + 4;
+        const trimH = maxY - minY + 4;
+        const tight = document.createElement('canvas');
+        tight.width = trimW;
+        tight.height = trimH;
+        tight.getContext('2d').drawImage(cellCv, Math.max(0, minX - 2), Math.max(0, minY - 2), trimW, trimH, 0, 0, trimW, trimH);
+        glyphPool[ch] = [tight];
+        extractedCount++;
+      }
+    }
+    return {
+      glyphPool,
+      extractedCount,
+      totalSlots: preset.slots.length,
+      cleanPreviewUrl: clean.previewCleanWhiteUrl,
+      engineUsed: `${pre.engineUsed} + ${clean.gridEngine}`,
+      langCode: preset.code,
+    };
+  }
+
   const api = Object.freeze({
     GUIDED_SHEET_CHARS,
     COMPACT_45_VI_SLOTS,
+    LANGUAGE_SHEET_PRESETS,
     TONE_MARK_SLOT_LABELS,
+    getLanguageSheetPreset,
     decomposeVietnameseNfd,
     ensureImageTracerLoaded,
     ensureOpentypeLoaded,
@@ -1018,8 +1280,10 @@
     extractRealGlyphPoolFromCleanPage,
     generateGuidedVietnameseSheetCanvas,
     generateCompact45VietnameseSheetCanvas,
+    generateLanguageSheetCanvas,
     sliceGuidedSheetToGlyphMap,
     sliceCompact45SheetToGlyphMap,
+    sliceLanguageSheetToGlyphMap,
     compileGlyphPoolToTtfBuffer,
     tintGlyphCanvas,
   });

@@ -8016,6 +8016,18 @@
     "Quản Lý RAM, Hiệu Suất & 67 Gói OSS": "RAM, 성능 및 67개 OSS 관리자",
     "01. Giao Diện v187: 4 Cụm Chính, Lưới Thẻ Nổi & Mọi Công Cụ 100% OSS": "01. v187 UI: 4대 메인 허브, 중첩 카드 그리드 및 100% OSS 도구",
     "Nắm trọn bản cập nhật v187: Trang chủ 4 cụm lớn gọn gàng (Viết Tiểu Thuyết, Giải Trí, Học Tập, Công Cụ), Lưới Thẻ Nổi phân tầng, 1 số chức năng thời gian thực, ĐăngLườiChépTay 3 bước 0 ô vuông, Giọng Đăng 100% OSS & Kho 67 gói OSS.": "v187 완벽 가이드: 깔끔한 4대 메인 허브(소설 집필, 엔터테인먼트, 학습, 도구), 중첩 카드 그리드, 실시간 5카드 도구, 3단계 제로-두부 손글씨, 100% OSS 음성 복제 및 67개 OSS 패키지 허브.",
+    "Kho 72 Gói OSS & Tối Ưu RAM": "72개 OSS 패키지 허브 및 RAM 최적화",
+    "72 gói OSS": "72개 OSS 패키지",
+    "Nhập gói giọng (.zip)": "음성 팩 가져오기 (.zip)",
+    "Tạo giọng mới": "새 음성 만들기",
+    "↩️ Quay lại Nhập / Tạo giọng": "↩️ 음성 가져오기 / 만들기로 돌아가기",
+    "🚀 Chuyển ngay": "🚀 바로 이동",
+    "❌ Hủy": "❌ 취소",
+    "🔄 Xoay ngang / dọc": "🔄 가로 / 세로 회전",
+    "🎲 Đổi biến thể nét từng chữ": "🎲 글자별 손글씨 변형 새로고침",
+    "Màu trang giấy (Đổi ngay trên trang xem trước):": "종이 색상 (실시간 미리보기):",
+    "Cách ghì ngòi bút (Lực nhấn tay):": "필압 (펜 누르는 힘):",
+    "🎬 Video Hướng Dẫn Giao Diện v188 (Song Ngữ) & Nhật Ký Mới Nhất": "🎬 v188 UI 이중 언어 비디오 가이드 및 최신 변경 내역",
   });
 
   const promptExact = Object.freeze({

@@ -8016,6 +8016,18 @@
     "Quản Lý RAM, Hiệu Suất & 67 Gói OSS": "内存、性能与67个开源包管理",
     "01. Giao Diện v187: 4 Cụm Chính, Lưới Thẻ Nổi & Mọi Công Cụ 100% OSS": "01. v187 界面：4大主分区、嵌套卡片网格与100%开源工具",
     "Nắm trọn bản cập nhật v187: Trang chủ 4 cụm lớn gọn gàng (Viết Tiểu Thuyết, Giải Trí, Học Tập, Công Cụ), Lưới Thẻ Nổi phân tầng, 1 số chức năng thời gian thực, ĐăngLườiChépTay 3 bước 0 ô vuông, Giọng Đăng 100% OSS & Kho 67 gói OSS.": "全面掌握 v187：简洁四大主区（小说创作、娱乐、学习、工具）、分层浮窗卡片网格、实时5卡片工具、3步零乱码手写仿真、100%开源人声克隆与67个开源组件库。",
+    "Kho 72 Gói OSS & Tối Ưu RAM": "72个开源组件库与内存优化",
+    "72 gói OSS": "72个开源包",
+    "Nhập gói giọng (.zip)": "导入语音包 (.zip)",
+    "Tạo giọng mới": "创建新语音",
+    "↩️ Quay lại Nhập / Tạo giọng": "↩️ 返回导入 / 创建语音",
+    "🚀 Chuyển ngay": "🚀 立即跳转",
+    "❌ Hủy": "❌ 取消",
+    "🔄 Xoay ngang / dọc": "🔄 切换横屏 / 竖屏",
+    "🎲 Đổi biến thể nét từng chữ": "🎲 随机切换单字笔迹变体",
+    "Màu trang giấy (Đổi ngay trên trang xem trước):": "纸张颜色（实时预览）：",
+    "Cách ghì ngòi bút (Lực nhấn tay):": "运笔力度：",
+    "🎬 Video Hướng Dẫn Giao Diện v188 (Song Ngữ) & Nhật Ký Mới Nhất": "🎬 v188 界面双语视频教程与最新日志",
   });
 
   const promptExact = Object.freeze({

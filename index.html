@@ -22,7 +22,7 @@
   <meta name="msapplication-TileColor" content="#09090b" />
   <meta name="msapplication-TileImage" content="assets/app-icon-144.png?v=4402" />
   <link rel="manifest" href="manifest.json?v=4402" />
-  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v187)</title>
+  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v188)</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -319,6 +319,31 @@
       -webkit-backdrop-filter: none !important;
       overflow: hidden !important;
       align-items: stretch !important;
+    }
+    /* v188: Responsive Video Tutorial (Mod 28) tự thích ứng cả chiều Dọc & chiều Ngang khi lật điện thoại */
+    @media (orientation: landscape) and (max-height: 560px) {
+      #modal-tutorial-changelog-az {
+        padding: 4px !important;
+      }
+      #tutorial-changelog-dialog {
+        max-height: 98dvh !important;
+      }
+      #mod28-theater-stage.mod28-landscape-mobile:not(.mod28-theater-fullscreen) {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1.45fr) minmax(180px, 1fr);
+        align-items: stretch;
+      }
+      #mod28-theater-stage.mod28-landscape-mobile:not(.mod28-theater-fullscreen) #mod28-subtitle-theater-bar {
+        border-top: 0 !important;
+        border-left: 1px solid rgba(20, 184, 166, 0.35);
+        overflow-y: auto;
+        max-height: 64dvh;
+      }
+      #mod28-theater-stage.mod28-theater-fullscreen #mod28-subtitle-theater-bar {
+        padding: 4px 10px !important;
+        max-height: 22dvh;
+        overflow-y: auto;
+      }
     }
     #mod28-theater-stage.mod28-theater-fullscreen {
       position: fixed !important;
@@ -1534,7 +1559,7 @@
         }, true);
       } catch (_eSub) {}
       try {
-        var TARGET_SW_CACHE = 'bi-novel-studio-pwa-v187-r3';
+        var TARGET_SW_CACHE = 'bi-novel-studio-pwa-v188';
         var KEEP_OSS_CACHE = 'noir-oss-libs-v1';
         window.__noirAppUserEntered = false;
         if (typeof window !== 'undefined' && 'caches' in window && window.caches && typeof window.caches.keys === 'function') {
@@ -1585,7 +1610,7 @@
     <div style="text-align:center;max-width:360px;">
       <div style="display:inline-flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;">
         <span style="font-size:15px;font-weight:700;color:#ecfdf5;letter-spacing:0.01em;">Sổ Tay Tiểu Thuyết Của Bi</span>
-        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v187</span>
+        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v188</span>
       </div>
       <div id="app-boot-splash-status" style="margin-top:6px;font-size:12px;font-weight:600;color:#a7f3d0;">⏳ Đang tải toàn bộ tài nguyên &amp; 55 module Studio (v187)...</div>
     </div>
@@ -1691,7 +1716,7 @@
             <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-[10px] uppercase tracking-wider">
               <span>🔐 Cổng Kết Nối An Toàn Trước Khi Sáng Tác</span>
             </div>
-            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v187</span>
+            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v188</span>
           </div>
           <div class="flex items-center gap-3 min-w-0">
             <img id="gate-brand-app-logo" src="assets/app-icon-144.png" alt="Logo Studio Tiểu Thuyết Của Bi" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border-2 border-emerald-400/75 shadow-lg shadow-emerald-950/60 shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
@@ -1927,7 +1952,7 @@
           <span id="fs-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981] transition-colors shrink-0"></span>
           <img id="header-brand-app-logo" src="assets/app-icon-48.png" alt="Icon Web Viết Tiểu Thuyết Của Bi" class="w-4 h-4 sm:w-5 sm:h-5 rounded-md object-cover border border-emerald-400/75 shadow-sm shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
           <span id="brand-title-text" class="font-extrabold text-[11px] sm:text-xs leading-tight tracking-tight text-emerald-600 dark:text-emerald-400 truncate">Web viết tiểu thuyết của Bi</span>
-          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v187</span>
+          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v188</span>
           <span id="fs-status-text" class="hidden sm:inline-block text-[9.5px] leading-tight font-monoCode text-zinc-500 dark:text-zinc-400 border-l border-zinc-700 pl-1.5 truncate">Đã lưu tự động</span>
         </div>
         <div id="mod42-header-clock-dock" class="flex items-center pl-3.5 min-w-0 max-w-full leading-tight">
@@ -4904,7 +4929,7 @@
     <div id="tutorial-changelog-dialog" class="my-auto w-full max-w-7xl max-h-[95dvh] min-w-0 rounded-2xl border border-emerald-500/40 bg-studioLightPanel dark:bg-zinc-900 shadow-2xl flex flex-col overflow-hidden text-xs">
       <div class="px-3.5 sm:px-5 py-3 border-b border-studioLightBorder dark:border-zinc-800 bg-emerald-950/70 flex items-center justify-between gap-2 shrink-0">
         <h3 class="min-w-0 flex-1 break-words font-bold uppercase text-xs sm:text-base text-emerald-300 leading-snug">
-          🎬 Video Hướng Dẫn Giao Diện v187 (Song Ngữ) &amp; Nhật Ký Mới Nhất
+          🎬 Video Hướng Dẫn Giao Diện v188 (Song Ngữ) &amp; Nhật Ký Mới Nhất
         </h3>
         <button type="button" id="btn-close-tutorial-modal" data-at-id="btn-close-tutorial-modal" data-at-expect="closes:#modal-tutorial-changelog-az" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow whitespace-nowrap" aria-label="Đóng Video hướng dẫn">✕ Đóng</button>
       </div>

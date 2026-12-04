@@ -320,6 +320,74 @@ async def recognize_vietnamese_icr(
     return JSONResponse(res)
 
 
+@app.get("/api/v1/yt-resolve")
+async def resolve_youtube_stream_oss(v: str = ""):
+    """
+    Cầu nối 100% OSS (yt-dlp cục bộ · 0% bị chặn bot) trả về trực tiếp URL video/audio HTML5
+    cho Mod 39 Mobile Picture-in-Picture & Phát nhạc xuyên khóa màn hình qua Wi-Fi LAN / Localhost.
+    """
+    vid = str(v or "").strip()
+    if not vid or len(vid) > 32:
+        raise HTTPException(status_code=400, detail="Thiếu mã video YouTube hợp lệ (?v=...).")
+    try:
+        import yt_dlp  # type: ignore
+    except Exception:
+        return JSONResponse(
+            {"ok": False, "detail": "Chưa cài gói yt-dlp trong môi trường Local OSS (.venv)."},
+            status_code=503,
+        )
+
+    def _extract_sync(video_id: str) -> Dict:
+        url = f"https://www.youtube.com/watch?v={video_id}"
+        ydl_opts = {
+            "quiet": True,
+            "no_warnings": True,
+            "skip_download": True,
+            "noplaylist": True,
+            "extract_flat": False,
+        }
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+        formats = info.get("formats") or []
+        audio_url = ""
+        muxed_url = ""
+        video_url = ""
+        for f in reversed(formats):
+            f_url = f.get("url") or ""
+            if not f_url:
+                continue
+            vcodec = str(f.get("vcodec") or "none")
+            acodec = str(f.get("acodec") or "none")
+            ext = str(f.get("ext") or "")
+            if not audio_url and vcodec == "none" and acodec != "none" and ext in ("m4a", "webm", "mp4"):
+                audio_url = f_url
+            if not muxed_url and vcodec != "none" and acodec != "none" and ext == "mp4":
+                muxed_url = f_url
+            if not video_url and vcodec != "none" and ext == "mp4":
+                video_url = f_url
+        return {
+            "ok": bool(audio_url or muxed_url or video_url),
+            "videoId": video_id,
+            "title": info.get("title") or "YouTube",
+            "durationSec": int(info.get("duration") or 0),
+            "isLive": bool(info.get("is_live")),
+            "audioStreamUrl": audio_url or muxed_url,
+            "videoStreamUrl": muxed_url or video_url,
+            "muxedVideoUrl": muxed_url or video_url,
+            "thumbnailUrl": info.get("thumbnail") or f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg",
+            "source": "local-oss-yt-dlp",
+            "fallback": False,
+        }
+
+    try:
+        result = await asyncio.to_thread(_extract_sync, vid)
+        if not result.get("ok"):
+            return JSONResponse({"ok": False, "detail": "yt-dlp không tìm thấy luồng phát trực tiếp."}, status_code=404)
+        return JSONResponse(result)
+    except Exception as exc:
+        return JSONResponse({"ok": False, "detail": f"Lỗi yt-dlp: {exc}"}, status_code=502)
+
+
 @app.websocket("/ws/progress")
 async def websocket_progress(ws: WebSocket):
     await ws.accept()

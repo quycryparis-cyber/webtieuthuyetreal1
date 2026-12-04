@@ -8016,6 +8016,18 @@
     "Quản Lý RAM, Hiệu Suất & 67 Gói OSS": "RAM, Performance & 67 OSS Manager",
     "01. Giao Diện v187: 4 Cụm Chính, Lưới Thẻ Nổi & Mọi Công Cụ 100% OSS": "01. v187 UI: 4 Main Hubs, Nested Card Grids & 100% OSS Tools",
     "Nắm trọn bản cập nhật v187: Trang chủ 4 cụm lớn gọn gàng (Viết Tiểu Thuyết, Giải Trí, Học Tập, Công Cụ), Lưới Thẻ Nổi phân tầng, 1 số chức năng thời gian thực, ĐăngLườiChépTay 3 bước 0 ô vuông, Giọng Đăng 100% OSS & Kho 67 gói OSS.": "Master v187: Clean 4-Hub Home (Novel Writing, Entertainment, Study, Tools), Nested Card Grids, Realtime 5-Card Grid, 3-Step Zero-Tofu DangLuoiChepTay, 100% OSS GiongDang & 67 OSS Packages Hub.",
+    "Kho 72 Gói OSS & Tối Ưu RAM": "72 OSS Packages Hub & RAM Optimizer",
+    "72 gói OSS": "72 OSS packages",
+    "Nhập gói giọng (.zip)": "Import Voice Pack (.zip)",
+    "Tạo giọng mới": "Create New Voice",
+    "↩️ Quay lại Nhập / Tạo giọng": "↩️ Back to Import / Create Voice",
+    "🚀 Chuyển ngay": "🚀 Go Now",
+    "❌ Hủy": "❌ Cancel",
+    "🔄 Xoay ngang / dọc": "🔄 Rotate Landscape / Portrait",
+    "🎲 Đổi biến thể nét từng chữ": "🎲 Vary Individual Letter Strokes",
+    "Màu trang giấy (Đổi ngay trên trang xem trước):": "Paper Color (Live Preview):",
+    "Cách ghì ngòi bút (Lực nhấn tay):": "Pen Pressure:",
+    "🎬 Video Hướng Dẫn Giao Diện v188 (Song Ngữ) & Nhật Ký Mới Nhất": "🎬 v188 UI Video Guide (Bilingual) & Latest Changelog",
   });
 
   const promptExact = Object.freeze({

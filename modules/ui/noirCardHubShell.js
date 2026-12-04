@@ -270,11 +270,17 @@
               id: 'work_giongdang',
               icon: '🎙️',
               title: 'Giọng Đăng',
-              desc: 'Nhân bản giọng thật 100% OSS, đọc tệp & Podcast.',
+              desc: 'Nhập gói .zip hoặc tạo giọng thật 100% OSS, đọc văn bản & Podcast.',
               accent: 'violet',
-              getBadge: () => '4 phân khu · OSS',
+              getBadge: () => 'Nhập / Tạo giọng',
               action: 'callback',
-              run: () => NS.cardHub?.openGiongDang4CardsModal?.(),
+              run: () => {
+                if (typeof NS.giongDang?.openEntryGate === 'function') {
+                  NS.giongDang.openEntryGate();
+                } else {
+                  NS.cardHub?.openGiongDang4CardsModal?.();
+                }
+              },
             },
             {
               id: 'work_export_book',
@@ -399,7 +405,7 @@
             {
               id: 'sys_oss_ram',
               icon: '📦',
-              title: 'Kho 67 Gói OSS & Tối Ưu RAM',
+              title: 'Kho 72 Gói OSS & Tối Ưu RAM',
               desc: 'Tải bù thư viện offline và dọn bộ nhớ.',
               accent: 'emerald',
               getBadge: () => {
@@ -412,7 +418,7 @@
                     return installed < total ? `Thiếu ${total - installed}` : `${installed}/${total} gói`;
                   }
                 } catch (_e) {}
-                return '67 gói OSS';
+                return '72 gói OSS';
               },
               action: 'callback',
               run: () => {
@@ -480,6 +486,7 @@
     init() {
       if (this.initialized || typeof document === 'undefined') return;
       this.initialized = true;
+      this.installUniversalModalStackManager();
       this.bindHeaderToolsVerticalDropdown();
       this.bindHomeAndHubButtons();
       this.bindUniversalModalEvents();
@@ -605,6 +612,7 @@
       }
 
       modal.classList.remove('hidden');
+      NS.modalStack?.bringToFront?.(modal);
       bodyEl.scrollTop = 0;
 
       if (typeof options.onOpen === 'function') {
@@ -813,6 +821,171 @@
         });
       }
       scheduleScan();
+    }
+
+    /* ===================================================================== */
+    /* 2C. BỘ QUẢN LÝ TẦNG NỔI TOÀN CỤC (NOIR MODAL STACK MANAGER — v188)    */
+    /*     Mọi cửa sổ con vừa mở LUÔN tự động nhảy lên trên cùng nhất!       */
+    /* ===================================================================== */
+    installUniversalModalStackManager() {
+      if (this._modalStackInstalled || typeof document === 'undefined') return;
+      this._modalStackInstalled = true;
+
+      const BASE_Z = 2147483510;
+      const MAX_Z = 2147483638;
+      const EXIT_GUARD_Z = 2147483644;
+      const TOAST_Z = 2147483647;
+      const SKIP_IDS = new Set([
+        'app-boot-splash-screen',
+        'app-entry-connection-gate',
+        'unified-save-toast',
+        'noir-exit-guard-modal',
+      ]);
+
+      let topZ = BASE_Z;
+      const stackOrder = [];
+
+      const isModalCandidate = (el) => {
+        if (!el || el.nodeType !== 1) return false;
+        if (SKIP_IDS.has(el.id)) return false;
+        if (el.getAttribute('data-noir-skip-stack') === 'true') return false;
+        const role = el.getAttribute('role');
+        const ariaModal = el.getAttribute('aria-modal');
+        const id = String(el.id || '');
+        if (role === 'dialog' || ariaModal === 'true') return true;
+        if (/^(?:modal-|mod\d+-(?:modal|popup|dialog)|noir-universal-feature-modal)/i.test(id)) return true;
+        if (el.classList?.contains('mod28-theater-fullscreen')) return true;
+        return false;
+      };
+
+      const isElementVisible = (el) => {
+        if (!el || el.nodeType !== 1 || !el.isConnected) return false;
+        if (el.classList.contains('hidden') || el.hidden) return false;
+        if (el.style && el.style.display === 'none') return false;
+        try {
+          const cs = globalScope.getComputedStyle?.(el);
+          if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
+        } catch (_eCs) {}
+        return true;
+      };
+
+      const normalizeStack = () => {
+        for (let i = stackOrder.length - 1; i >= 0; i -= 1) {
+          if (!isElementVisible(stackOrder[i])) {
+            stackOrder.splice(i, 1);
+          }
+        }
+        if (stackOrder.length === 0) {
+          topZ = BASE_Z;
+        } else if (topZ >= MAX_Z - 4) {
+          topZ = BASE_Z;
+          stackOrder.forEach((node) => {
+            topZ += 2;
+            node.style.zIndex = String(topZ);
+          });
+        }
+      };
+
+      const bringToFront = (el) => {
+        if (!el || el.nodeType !== 1) return 0;
+        if (el.id === 'unified-save-toast') {
+          el.style.zIndex = String(TOAST_Z);
+          return TOAST_Z;
+        }
+        if (el.id === 'noir-exit-guard-modal') {
+          el.style.zIndex = String(EXIT_GUARD_Z);
+          return EXIT_GUARD_Z;
+        }
+        if (!isElementVisible(el)) return 0;
+        normalizeStack();
+
+        // Bảo đảm topZ luôn lớn hơn bất kỳ z-index hardcode nào của các modal đang mở
+        let highestVisibleZ = topZ;
+        try {
+          const visibleDialogs = document.querySelectorAll('[role="dialog"]:not(.hidden), [aria-modal="true"]:not(.hidden), [id^="modal-"]:not(.hidden)');
+          visibleDialogs.forEach((other) => {
+            if (other === el || SKIP_IDS.has(other.id) || !isElementVisible(other)) return;
+            const inlineZ = Number.parseInt(other.style?.zIndex || '0', 10) || 0;
+            const csZ = Number.parseInt(globalScope.getComputedStyle?.(other)?.zIndex || '0', 10) || 0;
+            const zVal = Math.max(inlineZ, csZ);
+            if (zVal > highestVisibleZ && zVal < MAX_Z) highestVisibleZ = zVal;
+          });
+        } catch (_eScan) {}
+
+        topZ = Math.min(MAX_Z, Math.max(topZ, highestVisibleZ) + 2);
+        el.style.zIndex = String(topZ);
+        el.setAttribute('data-noir-stack-z', String(topZ));
+
+        const idx = stackOrder.indexOf(el);
+        if (idx >= 0) stackOrder.splice(idx, 1);
+        stackOrder.push(el);
+        return topZ;
+      };
+
+      const getTopModal = () => {
+        normalizeStack();
+        return stackOrder.length ? stackOrder[stackOrder.length - 1] : null;
+      };
+
+      const inspectAddedOrRevealed = (node) => {
+        if (!node || node.nodeType !== 1) return;
+        if (isModalCandidate(node) && isElementVisible(node)) {
+          bringToFront(node);
+        }
+        if (node.querySelectorAll) {
+          const nested = node.querySelectorAll('[role="dialog"]:not(.hidden), [aria-modal="true"]:not(.hidden)');
+          nested.forEach((child) => {
+            if (isModalCandidate(child) && isElementVisible(child)) {
+              bringToFront(child);
+            }
+          });
+        }
+      };
+
+      if (typeof MutationObserver !== 'undefined' && document.body) {
+        const wasVisibleMap = new WeakMap();
+        this._modalStackObserver = new MutationObserver((mutations) => {
+          for (const m of mutations) {
+            if (m.type === 'childList') {
+              m.addedNodes.forEach((n) => {
+                if (n && n.nodeType === 1) {
+                  inspectAddedOrRevealed(n);
+                  if (isModalCandidate(n)) wasVisibleMap.set(n, isElementVisible(n));
+                }
+              });
+              if (m.removedNodes.length > 0) normalizeStack();
+            } else if (m.type === 'attributes') {
+              const t = m.target;
+              if (!isModalCandidate(t)) continue;
+              const nowVis = isElementVisible(t);
+              const prevVis = Boolean(wasVisibleMap.get(t));
+              wasVisibleMap.set(t, nowVis);
+              if (nowVis && !prevVis) {
+                bringToFront(t);
+              } else if (!nowVis && prevVis) {
+                normalizeStack();
+              }
+            }
+          }
+        });
+        this._modalStackObserver.observe(document.body, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['class', 'style', 'hidden'],
+        });
+      }
+
+      NS.modalStack = {
+        bringToFront,
+        getTopModal,
+        getStackDepth: () => {
+          normalizeStack();
+          return stackOrder.length;
+        },
+        getCurrentTopZ: () => topZ,
+      };
+      globalScope.NoirModalStack = NS.modalStack;
     }
 
     /* ===================================================================== */

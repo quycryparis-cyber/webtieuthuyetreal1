@@ -2883,14 +2883,42 @@
 
       this.mode = 'resolving';
       this.streamFallbackReason = '';
-      this.statusText = '⏳ Đang dò Luồng phát công cộng (phát nền MP3 & PiP)...';
+      this.statusText = '⏳ Đang dò Luồng phát trực tiếp (Local OSS yt-dlp / Công cộng Piped & Invidious)...';
       this.syncStatusUi();
 
-      const res = await NS.streamFetcher.fetchStreams(vid, {
-        forceRefresh: Boolean(forceRefresh || excludeHosts.length),
-        excludeHosts,
-        timeoutMs: Math.max(1200, Number(extraOpts?.timeoutMs) || 8500)
-      });
+      // Tầng 0 (v188 — 100% OSS Local yt-dlp qua Localhost / Wi-Fi LAN -> 0% bị YouTube chặn bot!)
+      let res = null;
+      try {
+        const localSidecar = String(
+          NS.giongDang?.prefs?.sidecarUrl ||
+          global.localStorage?.getItem?.('noir_mod55_sidecar_url') ||
+          'http://127.0.0.1:7865'
+        ).trim().replace(/\/+$/, '');
+        if (localSidecar && /^https?:\/\//i.test(localSidecar)) {
+          const ctrl0 = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const t0 = ctrl0 ? setTimeout(() => { try { ctrl0.abort(); } catch (_e) {} }, 2200) : null;
+          const r0 = await fetch(`${localSidecar}/api/v1/yt-resolve?v=${encodeURIComponent(vid)}`, {
+            signal: ctrl0 ? ctrl0.signal : undefined,
+          }).catch(() => null);
+          if (t0) clearTimeout(t0);
+          if (r0 && r0.ok) {
+            const j0 = await r0.json().catch(() => null);
+            if (j0 && j0.ok && (j0.audioStreamUrl || j0.videoStreamUrl)) {
+              res = j0;
+            }
+          }
+        }
+      } catch (_eLocalYt) {}
+
+      // Tầng 1: Dò Luồng công cộng đa mirror (Piped / Invidious / Cobalt) + nạp sẵn dash_js / hls_js nếu cần
+      if (!res) {
+        try { NS.ossHub?.ensureLoaded?.('hls_js')?.catch?.(() => {}); } catch (_eHls) {}
+        res = await NS.streamFetcher.fetchStreams(vid, {
+          forceRefresh: Boolean(forceRefresh || excludeHosts.length),
+          excludeHosts,
+          timeoutMs: Math.max(1200, Number(extraOpts?.timeoutMs) || 8500)
+        });
+      }
       if (this.playerCtrl?.activeVideo?.videoId && String(this.playerCtrl.activeVideo.videoId) !== vid) {
         return null;
       }
@@ -6486,18 +6514,52 @@
         return res;
       }
 
-      // 2) Trên Desktop (YouTube Trực Tiếp) hoặc Iframe -> mở Cửa sổ nổi (Document PiP / Floating Window)
-      if (isDesktopDirectYoutubeEnv() || this.playerCtrl.activeEngine === 'IFRAME') {
+      // 2) Trên Desktop thật (PC): mở Cửa sổ nổi Desktop (Document PiP / Floating Window)
+      if (isDesktopDirectYoutubeEnv()) {
         return await this.openDesktopFloatingWindow();
       }
 
-      const okVideo = await this.switchBetweenAudioBridgeAndVideo(true);
-      if (okVideo && NS.nativePlayer?.isActive?.() && NS.nativePlayer.mode === 'video') {
-        const caps = NS.nativePlayer.getPiPCapabilities?.();
-        if (caps?.anySupported) {
-          return await NS.nativePlayer.enterSystemPictureInPicture();
+      // 3) Trên Mobile / Touch (kể cả đang ở IFRAME!): CHỦ ĐỘNG dò luồng trực tiếp (Local OSS yt-dlp / Piped / Invidious)
+      //    để nạp vào <video>/<audio> HTML5 thật -> bật OS Picture-in-Picture (cửa sổ nổi ra màn hình chính) &
+      //    MediaSession phát nhạc xuyên khóa màn hình / thoát trình duyệt!
+      safeNotify('⏳ Đang dò luồng trực tiếp để bật Cửa sổ nổi & Phát trong nền trên điện thoại...', 'info', 2800);
+      try {
+        const okVideo = await this.upgradeActiveVideoToNativePlayer(video, {
+          manualUserAction: true,
+          forceRefresh: false,
+          autoplay: true,
+        });
+        if (okVideo && NS.nativePlayer?.isActive?.()) {
+          this.syncMediaSessionState('playing');
+          NS.audioBackgroundBridge?.activateKeepAlive?.('youtube');
+          if (NS.nativePlayer.mode === 'video') {
+            const caps = NS.nativePlayer.getPiPCapabilities?.();
+            if (caps?.anySupported) {
+              const pipRes = await NS.nativePlayer.enterSystemPictureInPicture();
+              this.syncStatusUi();
+              this.playerCtrl.emitUiSync?.();
+              if (pipRes?.ok) {
+                safeNotify('🖼️ Đã bật Cửa sổ nổi HĐH & Phát trong nền! Bạn có thể thoát trình duyệt vẫn nghe/xem mượt.', 'success', 3800);
+                return pipRes;
+              }
+            }
+          }
+          safeNotify('🎧 Đã chuyển sang luồng phát nền HTML5 + MediaSession! Khi thoát web / khóa màn hình nhạc vẫn phát tiếp.', 'success', 3800);
+          return { ok: true, mode: 'mobile-native-bg' };
         }
-      }
+        // Dự phòng: kích hoạt thẳng luồng Âm thanh nền (MOD21_AUDIO / Native Audio) cho khóa màn hình
+        const bgAudioOk = await this.activateNativeAudioPlayback('manual-mobile-pip', {
+          startTimeSec: this.getAccurateForegroundTimestampSec(video.startSeconds || 0),
+        });
+        if (bgAudioOk) {
+          this.syncMediaSessionState('playing');
+          NS.audioBackgroundBridge?.activateKeepAlive?.('youtube');
+          safeNotify('🎧 Đã bật Phát Nhạc Nền xuyên khóa màn hình / thoát trình duyệt!', 'success', 3800);
+          return { ok: true, mode: 'mobile-bg-audio' };
+        }
+      } catch (_eMobPip) {}
+
+      safeNotify('⚠️ Nguồn công cộng đang bị YouTube giới hạn — mở Cửa sổ nổi trong trang (Mẹo: bật máy chủ OSS Local yt-dlp để mở PiP & Phát nền 100% mọi lúc!).', 'warning', 4600);
       return await this.openDesktopFloatingWindow();
     }
 
@@ -10416,6 +10478,13 @@
                     >🖼️ Cửa sổ nổi</button>
                     <button
                       type="button"
+                      id="btn-mod39-rotate-screen"
+                      data-at-id="mod39-btn-rotate-screen"
+                      class="px-2.5 py-2 min-h-[36px] rounded-xl border border-emerald-400/60 bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 text-xs font-bold shrink-0 whitespace-nowrap inline-flex items-center justify-center cursor-pointer"
+                      title="Xoay ngang / dọc màn hình phát video trên điện thoại"
+                    >🔄 Xoay ngang / dọc</button>
+                    <button
+                      type="button"
                       id="btn-mod39-yt-fullscreen"
                       class="px-3 py-2 min-h-[36px] rounded-xl border border-sky-500/45 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 text-xs font-bold shrink-0 whitespace-nowrap inline-flex items-center justify-center cursor-pointer"
                       title="Mở rộng toàn màn hình"
@@ -11588,6 +11657,51 @@
 
       document.getElementById('btn-mod39-system-pip')?.addEventListener('click', () => {
         this.playerCtrl.requestSystemPiP();
+      });
+
+      document.getElementById('btn-mod39-rotate-screen')?.addEventListener('click', async () => {
+        const stage = document.getElementById('mod39-player-stage-wrapper');
+        if (!stage) return;
+        const isCurrentlyLandscape = stage.classList.contains('mod39-rotated-landscape') || Boolean(this._mod39LandscapeLocked);
+        if (!isCurrentlyLandscape) {
+          this._mod39LandscapeLocked = true;
+          try {
+            if (!document.fullscreenElement && stage.requestFullscreen) {
+              await stage.requestFullscreen().catch(() => {});
+            }
+          } catch (_eFs) {}
+          let lockedNative = false;
+          try {
+            if (screen.orientation && typeof screen.orientation.lock === 'function') {
+              await screen.orientation.lock('landscape');
+              lockedNative = true;
+            }
+          } catch (_eOri) {}
+          if (!lockedNative) {
+            stage.classList.add('mod39-pseudo-fullscreen', 'mod39-rotated-landscape');
+            stage.style.cssText = 'position:fixed!important;top:50%!important;left:50%!important;width:100dvh!important;height:100vw!important;max-width:none!important;max-height:none!important;transform:translate(-50%,-50%) rotate(90deg)!important;z-index:2147483634!important;border-radius:0!important;aspect-ratio:auto!important;';
+            if (!stage.querySelector('#btn-mod39-exit-rotate-overlay')) {
+              const exitB = document.createElement('button');
+              exitB.type = 'button';
+              exitB.id = 'btn-mod39-exit-rotate-overlay';
+              exitB.className = 'px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold shadow-lg cursor-pointer';
+              exitB.style.cssText = 'position:absolute;top:12px;right:12px;z-index:40;';
+              exitB.textContent = '🔄 Xoay dọc lại';
+              exitB.addEventListener('click', () => document.getElementById('btn-mod39-rotate-screen')?.click());
+              stage.appendChild(exitB);
+            }
+          }
+          try { global.navigator?.wakeLock?.request?.('screen')?.catch?.(() => {}); } catch (_eWl) {}
+          safeNotify('🔄 Đã xoay ngang màn hình video! Bấm lại để xoay dọc.', 'info', 2200);
+        } else {
+          this._mod39LandscapeLocked = false;
+          try { screen.orientation?.unlock?.(); } catch (_eUn) {}
+          try { if (document.fullscreenElement === stage) await document.exitFullscreen?.(); } catch (_eEx) {}
+          stage.classList.remove('mod39-pseudo-fullscreen', 'mod39-rotated-landscape');
+          stage.style.cssText = '';
+          stage.querySelector('#btn-mod39-exit-rotate-overlay')?.remove();
+          safeNotify('📱 Đã xoay về chiều dọc chuẩn.', 'info', 1800);
+        }
       });
 
       document.getElementById('btn-mod39-download-ytsave')?.addEventListener('click', (ev) => {

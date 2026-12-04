@@ -311,19 +311,26 @@ class VoiceEngineOrchestrator:
                 )
 
             ref_wav_path = str(ref_clip["wav_path"])
-            wav_np = await asyncio.to_thread(
-                model.infer,
-                text=text,
-                ref_audio=ref_wav_path,
-                denoise=True,
-                use_ref_codes=True,
-                temperature=0.75,
-            )
+            ref_txt = str(ref_clip.get("prompt_text") or "").strip()
+            infer_kwargs = {
+                "text": text,
+                "ref_audio": ref_wav_path,
+                "denoise": True,
+                "use_ref_codes": True,
+                "temperature": 0.72,
+            }
+            if ref_txt:
+                infer_kwargs["ref_text"] = ref_txt
+            try:
+                wav_np = await asyncio.to_thread(model.infer, **infer_kwargs)
+            except TypeError:
+                infer_kwargs.pop("ref_text", None)
+                wav_np = await asyncio.to_thread(model.infer, **infer_kwargs)
             arr = np.asarray(wav_np, dtype=np.float32).reshape(-1)
             sr_out = int(getattr(model, "sample_rate", 48000) or 48000)
             if sr_out != TARGET_SAMPLE_RATE:
                 arr = resample_linear(arr, sr_out, TARGET_SAMPLE_RATE)
-            segments.append((arr, int(item.get("pauseAfterMs") or 240)))
+            segments.append((arr, int(item.get("pauseAfterMs") or 165)))
 
         mastered = stitch_and_master_podcast(segments, TARGET_SAMPLE_RATE)
         return mastered, TARGET_SAMPLE_RATE

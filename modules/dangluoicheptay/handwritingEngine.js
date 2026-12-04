@@ -334,11 +334,27 @@
     { id: 'lined_notebook', label: 'Vở kẻ ngang học sinh (Lề đỏ)' },
     { id: 'grid_4', label: 'Vở ô ly 4 ô (Campus / Hồng Hà)' },
     { id: 'grid_5', label: 'Vở ô ly 5 ô (Toán / Kỹ thuật)' },
+    { id: 'grid_caro', label: 'Vở kẻ ô vuông Caro (Sổ ghi chép)' },
     { id: 'exam_paper', label: 'Giấy thi / Giấy kiểm tra có khung phách' },
     { id: 'dot_grid', label: 'Sổ chấm Dot-Grid (Bullet Journal)' },
     { id: 'plain_a4', label: 'Giấy A4 trắng trơn' },
     { id: 'vintage_cream', label: 'Giấy cổ điển ngà vàng' },
   ];
+
+  const PAPER_COLOR_PRESETS = Object.freeze([
+    { id: 'pure_white', label: 'Trắng tinh A4', hex: '#ffffff' },
+    { id: 'school_cream', label: 'Kem vở học sinh', hex: '#fdfbf2' },
+    { id: 'warm_ivory', label: 'Ngà ấm chống lóa', hex: '#f6ecd9' },
+    { id: 'kraft_yellow', label: 'Vàng giấy cổ điển', hex: '#fbf1cf' },
+    { id: 'cool_mint', label: 'Xanh nhạt giấy tập', hex: '#eef6f7' },
+    { id: 'soft_gray', label: 'Xám dịu mắt', hex: '#f1f3f5' },
+  ]);
+
+  const PEN_PRESSURE_MODES = Object.freeze([
+    { id: 'light', label: '🪶 Nhẹ tay (Nét mảnh thanh)', mult: 0.78, alphaBoost: -0.08 },
+    { id: 'normal', label: '🖊️ Vừa tay (Tự nhiên)', mult: 1.0, alphaBoost: 0 },
+    { id: 'heavy', label: '🖋️ Ghì mạnh ngòi (Nét đậm sâu)', mult: 1.38, alphaBoost: 0.08 },
+  ]);
 
   const INK_PRESETS = [
     { id: 'tl_blue', label: 'Bút bi Xanh Thiên Long', hex: '#1b3fa0' },
@@ -364,20 +380,24 @@
   ]);
 
   const DEFAULT_CONFIG = Object.freeze({
+    handwritingLang: 'vi',
     fontFamily: 'Patrick Hand',
     penStyle: 'ballpoint',
+    penPressure: 'normal', // 'light' | 'normal' | 'heavy'
     useOpentypeVectorJitter: true,
     useSampleProfile: true,
     sampleProfile: null, // { inkHex, slantDeg, strokeThickness, lineSpacingHint, recommendedFontFamily, cleanInkPreviewUrl, mode, glyphSprites, signatureStampDataUrl }
     applySignatureStamp: false,
     fontSize: 30, // px trên khổ A4 1240x1754
-    penThickness: 1.0, // 0.6..2.2
-    slantDeg: 0, // -15..+20 độ nghiêng nét chữ tùy chỉnh
+    penThickness: 1.0, // 0.5..2.5
+    slantDeg: 0, // -18..+24 độ nghiêng nét chữ tùy chỉnh
+    letterSpacing: 0, // -2..+8 px giãn chữ
     inkColor: '#1b3fa0',
     headingInkColor: '#b91c1c',
     useSeparateHeadingInk: true,
     highlighterColor: '#fef08a',
     paperType: 'lined_notebook',
+    paperColorHex: '#fdfbf2', // Màu nền trang giấy trực quan
     paperWarmth: 18, // 0 (trắng tinh) .. 100 (vàng ngà cổ)
     lineOpacity: 42, // 10..90%
     lineSpacing: 46, // px giữa 2 dòng kẻ
@@ -1523,11 +1543,12 @@
   }
 
   function drawPaperBackground(ctx, W, H, cfg, pageIndex, rng) {
-    // 1. Nền giấy theo độ ngả vàng (paperWarmth 0..100)
+    // 1. Nền giấy theo màu trang chọn trực tiếp (paperColorHex) + độ ngả vàng (paperWarmth 0..100)
     const wFrac = Math.max(0, Math.min(1, (cfg.paperType === 'vintage_cream' ? Math.max(60, cfg.paperWarmth) : cfg.paperWarmth) / 100));
-    const baseR = Math.round(253 - wFrac * 12);
-    const baseG = Math.round(253 - wFrac * 21);
-    const baseB = Math.round(252 - wFrac * 44);
+    const pRgb = hexToRgb(cfg.paperColorHex || '#fdfbf2');
+    const baseR = Math.max(0, Math.min(255, Math.round(pRgb.r - wFrac * 8)));
+    const baseG = Math.max(0, Math.min(255, Math.round(pRgb.g - wFrac * 15)));
+    const baseB = Math.max(0, Math.min(255, Math.round(pRgb.b - wFrac * 32)));
     ctx.fillStyle = `rgb(${baseR},${baseG},${baseB})`;
     ctx.fillRect(0, 0, W, H);
 
@@ -1585,6 +1606,16 @@
         ctx.font = '500 17px "Be Vietnam Pro", system-ui, sans-serif';
         ctx.fillText(`Họ và tên: ${cfg.examStudentName || '................................................'}   Lớp: ................`, 58, 102);
         ctx.fillText('Điểm', W - 145, 62);
+      }
+    } else if (cfg.paperType === 'grid_caro') {
+      const cell = Math.max(22, Math.round(step * 0.65));
+      ctx.strokeStyle = `rgba(100, 145, 190, ${lineAlpha * 0.58})`;
+      ctx.lineWidth = 1.05;
+      for (let y = topStart; y <= botLimit; y += cell) {
+        ctx.beginPath(); ctx.moveTo(46, y); ctx.lineTo(W - 46, y); ctx.stroke();
+      }
+      for (let x = 46; x <= W - 46; x += cell) {
+        ctx.beginPath(); ctx.moveTo(x, topStart); ctx.lineTo(x, botLimit); ctx.stroke();
       }
     } else if (cfg.paperType === 'grid_4' || cfg.paperType === 'grid_5') {
       const subDiv = cfg.paperType === 'grid_5' ? 5 : 4;
@@ -1840,44 +1871,95 @@
   }
 
   /**
-   * Vẽ từ với bảo vệ Chống Ô Vuông Đen (Zero-Tofu Per-Char Fallback):
-   * Ký tự nào có trong font riêng thì vẽ bằng font riêng; ký tự nào thiếu tự động dùng Patrick Hand mượt mà!
+   * Vẽ 1 bitmap glyph chữ tay thật với Uốn Vi Mô 4 Dải Ngang (Organic Strip Micro-Warp — v188):
+   * Giúp chữ 'a' ở các cụm từ khác nhau biến thiên nhẹ hình cong, góc nghiêng & tỷ lệ — KHÔNG BAO GIỜ giống đúc 100%!
    */
-  function drawWordSafeZeroTofu(ctx, wordNfc, fontFamily, parsedOtFont, weight, wordSize, inkFill, penThickness, bold, penStyle, rng, jitter) {
-    const primaryFont = `${weight} ${wordSize.toFixed(1)}px "${fontFamily}", "Patrick Hand", cursive, sans-serif`;
-    const fallbackFont = `${weight} ${wordSize.toFixed(1)}px "Patrick Hand", "Mali", cursive, sans-serif`;
-    const needExtraStroke = penThickness > 1.08 || bold || penStyle === 'fountain' || penStyle === 'gel';
-    const extraPasses = bold || penStyle === 'gel' ? 2 : 1;
-    const spread = Math.min(1.6, Math.max(0.35, (penThickness - 0.78) * 0.68));
-
-    const drawTextWithThickness = (txt, xPos) => {
-      ctx.fillText(txt, xPos, 0);
-      if (needExtraStroke) {
-        const prevAlpha = ctx.globalAlpha;
-        ctx.globalAlpha = penStyle === 'fountain' ? 0.62 : 0.48;
-        for (let p = 0; p < extraPasses; p++) {
-          ctx.fillText(txt, xPos + spread * (p === 0 ? 0.55 : -0.35), spread * (penStyle === 'fountain' ? 0.65 : 0.35));
-        }
-        ctx.globalAlpha = prevAlpha;
-      }
-    };
-
-    const isCustomFace = Boolean(parsedOtFont || registeredCustomFaces.has(fontFamily));
-    if (!isCustomFace || (parsedOtFont && fontSupportsAllChars(parsedOtFont, wordNfc))) {
-      ctx.font = primaryFont;
-      ctx.fillStyle = inkFill;
-      drawTextWithThickness(wordNfc, 0);
-      return ctx.measureText(wordNfc).width;
+  function drawOrganicWarpedSprite(ctx, sp, x, y, drawW, drawH, rng, jitter) {
+    if (jitter < 0.08 || sp.height < 12 || drawH < 12) {
+      ctx.drawImage(sp, x, y, drawW, drawH);
+      return;
     }
+    const strips = 4;
+    const srcStripH = sp.height / strips;
+    const dstStripH = drawH / strips;
+    const phase = rng() * Math.PI * 2;
+    const ampX = Math.min(2.2, drawW * 0.048 * jitter);
+    for (let s = 0; s < strips; s++) {
+      const sy = Math.floor(s * srcStripH);
+      const sh = s === strips - 1 ? sp.height - sy : Math.ceil(srcStripH);
+      const dy = y + s * dstStripH;
+      const dh = s === strips - 1 ? drawH - s * dstStripH : dstStripH + 0.5;
+      const dx = Math.sin(phase + s * 1.35) * ampX;
+      ctx.drawImage(sp, 0, sy, sp.width, Math.max(1, sh), x + dx, dy, drawW, dh);
+    }
+  }
 
-    // Nếu là font tùy chỉnh có thể thiếu dấu Việt -> kiểm từng ký tự, tuyệt đối KHÔNG vẽ .notdef!
+  /**
+   * Tính toán vector biến thiên hữu cơ riêng cho TỪNG KÝ TỰ (Anti-Clone Character Variation — v188):
+   * Hai chữ giống nhau trong cùng 1 từ (VD: 'bàn bạc', 'ba má') luôn có góc, tỷ lệ & cao độ khác nhẹ tự nhiên!
+   */
+  function computePerCharOrganicTransform(ch, charIdx, wordLen, rng, jitter) {
+    const j = Math.max(0, Math.min(1, Number(jitter) || 0));
+    const endDrift = wordLen > 1 ? ((charIdx / (wordLen - 1)) - 0.5) * 0.025 * j : 0;
+    return {
+      rotRad: ((signedRand(rng) * 2.6 * j) * Math.PI) / 180,
+      scaleX: 1 + signedRand(rng) * 0.055 * j,
+      scaleY: 1 + signedRand(rng) * 0.045 * j + endDrift,
+      dy: signedRand(rng) * 1.55 * j + Math.sin(charIdx * 1.15) * 0.75 * j,
+      shearDelta: signedRand(rng) * 0.045 * j,
+      alphaDelta: signedRand(rng) * 0.09 * j,
+    };
+  }
+
+  /**
+   * Vẽ từ với bảo vệ Chống Ô Vuông Đen (Zero-Tofu Per-Char Fallback) + Biến Thể Từng Chữ + Độ Đậm Nét Bút Thật (v188):
+   * - penThickness < 0.95 -> nét mảnh thanh (0.38mm)
+   * - penThickness > 1.02 hoặc penPressure='heavy' -> strokeText bo tròn thật thấy rõ ngay lập tức trên Preview!
+   */
+  function drawWordSafeZeroTofu(ctx, wordNfc, fontFamily, parsedOtFont, weight, wordSize, inkFill, penThickness, bold, penStyle, rng, jitter, extraOpts = {}) {
+    const primaryFont = `${weight} ${wordSize.toFixed(1)}px "${fontFamily}", "Patrick Hand", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", cursive, sans-serif`;
+    const fallbackFont = `${weight} ${wordSize.toFixed(1)}px "Patrick Hand", "Mali", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", cursive, sans-serif`;
+    const pressurePreset = PEN_PRESSURE_MODES.find((p) => p.id === extraOpts.penPressure) || PEN_PRESSURE_MODES[1];
+    const effectiveThick = Math.max(0.45, Math.min(2.8, (Number(penThickness) || 1.0) * pressurePreset.mult + (bold ? 0.32 : 0)));
+    const letterSpacing = Number(extraOpts.letterSpacing) || 0;
+    const isCustomFace = Boolean(parsedOtFont || registeredCustomFaces.has(fontFamily));
+    const chars = Array.from(wordNfc);
+    const useStroke = effectiveThick > 1.03 || penStyle === 'gel' || penStyle === 'fountain';
+    const strokeW = Math.max(0.35, (effectiveThick - 0.96) * wordSize * 0.068 + (penStyle === 'gel' ? 0.45 : 0));
+
     let sx = 0;
-    ctx.fillStyle = inkFill;
-    for (const ch of Array.from(wordNfc)) {
-      const supported = parsedOtFont ? fontSupportsChar(parsedOtFont, ch) : !/[àáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđ]/i.test(ch);
-      ctx.font = supported ? primaryFont : fallbackFont;
-      drawTextWithThickness(ch, sx);
-      sx += ctx.measureText(ch).width * (0.98 + signedRand(rng) * 0.03 * jitter);
+    const baseAlpha = ctx.globalAlpha;
+    const thinAlphaMult = effectiveThick < 0.94 ? Math.max(0.55, 0.48 + effectiveThick * 0.52) : 1.0;
+
+    for (let ci = 0; ci < chars.length; ci++) {
+      const ch = chars[ci];
+      const supported = !isCustomFace
+        ? true
+        : parsedOtFont
+          ? fontSupportsChar(parsedOtFont, ch)
+          : !/[àáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđ]/i.test(ch);
+      const chosenFont = supported ? primaryFont : fallbackFont;
+      ctx.font = chosenFont;
+      const charW = ctx.measureText(ch).width;
+      const v = computePerCharOrganicTransform(ch, ci, chars.length, rng, jitter);
+
+      ctx.save();
+      ctx.translate(sx + charW * 0.5, v.dy);
+      ctx.rotate(v.rotRad);
+      ctx.transform(v.scaleX, 0, v.shearDelta, v.scaleY, 0, 0);
+      ctx.globalAlpha = Math.max(0.45, Math.min(1.0, (baseAlpha + pressurePreset.alphaBoost + v.alphaDelta) * thinAlphaMult));
+      ctx.fillStyle = inkFill;
+      ctx.fillText(ch, -charW * 0.5, 0);
+      if (useStroke && strokeW > 0.28) {
+        ctx.strokeStyle = inkFill;
+        ctx.lineWidth = strokeW;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.strokeText(ch, -charW * 0.5, 0);
+      }
+      ctx.restore();
+
+      sx += charW * (0.985 + signedRand(rng) * 0.03 * jitter) + letterSpacing;
     }
     return sx;
   }
@@ -1889,7 +1971,9 @@
       inkHex,
       penThickness,
       penStyle = 'ballpoint',
+      penPressure = 'normal',
       slantDeg = 0,
+      letterSpacing = 0,
       jitter,
       highlight,
       highlighterColor,
@@ -2011,9 +2095,12 @@
         const safeFallbackFont = `${weight} ${wordSize.toFixed(1)}px "Patrick Hand", "Mali", cursive, sans-serif`;
         ctx.font = safeFallbackFont;
         ctx.fillStyle = inkFill;
-        const boldFactor = Math.max(0.6, Math.min(2.2, Number(penThickness) || 1.0));
-        for (const ch of wordChars) {
+        const pressurePreset = PEN_PRESSURE_MODES.find((p) => p.id === penPressure) || PEN_PRESSURE_MODES[1];
+        const boldFactor = Math.max(0.5, Math.min(2.5, (Number(penThickness) || 1.0) * pressurePreset.mult + (bold ? 0.25 : 0)));
+        for (let ci = 0; ci < wordChars.length; ci++) {
+          const ch = wordChars[ci];
           const resolved = resolveGlyphForChar(ch);
+          const v = computePerCharOrganicTransform(ch, ci, wordChars.length, rng, jitter);
           if (resolved && resolved.rawSp) {
             const cacheKey = `${resolved.key}_${resolved.variantIdx}_${inkHex}_${boldFactor.toFixed(1)}`;
             let sp = tintCache?.get(cacheKey);
@@ -2023,15 +2110,19 @@
             }
             const isTall = resolved.isUpperScale || /[A-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝĂĐĨŨƠƯ0-9bdfhklt]/.test(ch);
             const hasDesc = !resolved.isUpperScale && /[gjpqy]/.test(ch);
-            const drawH = wordSize * (isTall ? 1.04 : hasDesc ? 0.96 : 0.72);
-            const drawW = Math.max(wordSize * 0.28, Math.min(wordSize * 1.12, drawH * (sp.width / Math.max(1, sp.height))));
+            const drawH = wordSize * (isTall ? 1.04 : hasDesc ? 0.96 : 0.72) * v.scaleY;
+            const drawW = Math.max(wordSize * 0.28, Math.min(wordSize * 1.12, drawH * (sp.width / Math.max(1, sp.height)))) * v.scaleX;
             const yOff = hasDesc ? -drawH * 0.62 : -drawH * 0.88;
-            const yJitter = signedRand(rng) * 1.1 * jitter;
-            ctx.globalAlpha = inkAlpha;
-            ctx.drawImage(sp, sx, yOff + yJitter, drawW, drawH);
+            ctx.save();
+            ctx.translate(sx + drawW * 0.5, yOff + v.dy + drawH * 0.5);
+            ctx.rotate(v.rotRad);
+            ctx.transform(1, 0, v.shearDelta, 1, 0, 0);
+            ctx.globalAlpha = Math.max(0.55, Math.min(1.0, inkAlpha + pressurePreset.alphaBoost + v.alphaDelta));
+            drawOrganicWarpedSprite(ctx, sp, -drawW * 0.5, -drawH * 0.5, drawW, drawH, rng, jitter);
+            ctx.restore();
 
             // Ghép dấu mũ/trăng/râu/gạch ngang & dấu thanh tiếng Việt bằng NFD Real-Ink!
-            let markTopY = yOff + yJitter;
+            let markTopY = yOff + v.dy;
             const markCx = sx + drawW * 0.5;
             if (resolved.needShapeMark) {
               drawCompositeVietnameseMark(ctx, resolved.needShapeMark, markCx, markTopY, 0, drawW, drawH, inkFill, boldFactor, glyphPool, tintCache, inkHex, forge);
@@ -2042,13 +2133,24 @@
             if (resolved.needToneMark) {
               drawCompositeVietnameseMark(ctx, resolved.needToneMark, markCx + (resolved.needShapeMark ? drawW * 0.14 : 0), markTopY, 0, drawW, drawH, inkFill, boldFactor, glyphPool, tintCache, inkHex, forge);
             }
-            sx += drawW * (0.88 + signedRand(rng) * 0.06 * jitter);
+            sx += drawW * (0.88 + signedRand(rng) * 0.06 * jitter) + letterSpacing;
           } else {
-            ctx.globalAlpha = inkAlpha;
+            ctx.save();
+            ctx.translate(sx, v.dy);
+            ctx.rotate(v.rotRad);
+            ctx.transform(v.scaleX, 0, v.shearDelta, v.scaleY, 0, 0);
+            ctx.globalAlpha = Math.max(0.5, Math.min(1.0, inkAlpha + pressurePreset.alphaBoost + v.alphaDelta));
             ctx.font = safeFallbackFont;
             ctx.fillStyle = inkFill;
-            ctx.fillText(ch, sx, 0);
-            sx += ctx.measureText(ch).width * (0.96 + signedRand(rng) * 0.04 * jitter);
+            ctx.fillText(ch, 0, 0);
+            if (boldFactor > 1.05) {
+              ctx.strokeStyle = inkFill;
+              ctx.lineWidth = Math.max(0.35, (boldFactor - 0.96) * wordSize * 0.065);
+              ctx.lineJoin = 'round';
+              ctx.strokeText(ch, 0, 0);
+            }
+            ctx.restore();
+            sx += ctx.measureText(ch).width * (0.96 + signedRand(rng) * 0.04 * jitter) + letterSpacing;
           }
         }
         wWidth = sx * sampleScaleX;
@@ -2056,7 +2158,10 @@
         wWidth = (parsedOtFont.getAdvanceWidth ? parsedOtFont.getAdvanceWidth(wordNfc, wordSize) : ctx.measureText(wordNfc).width) * sampleScaleX;
       } else {
         wWidth =
-          drawWordSafeZeroTofu(ctx, wordNfc, fontFamily, parsedOtFont, weight, wordSize, inkFill, penThickness, bold, penStyle, rng, jitter) *
+          drawWordSafeZeroTofu(ctx, wordNfc, fontFamily, parsedOtFont, weight, wordSize, inkFill, penThickness, bold, penStyle, rng, jitter, {
+            penPressure,
+            letterSpacing,
+          }) *
           sampleScaleX;
       }
       ctx.restore();
@@ -2281,9 +2386,11 @@
               fontFamily: cfg.fontFamily,
               fontSize: hSize,
               inkHex: hInk,
-              penThickness: Math.min(2.2, Number(cfg.penThickness) + 0.35),
+              penThickness: Math.min(2.5, Number(cfg.penThickness) + 0.35),
               penStyle: cfg.penStyle,
+              penPressure: cfg.penPressure,
               slantDeg: Number(cfg.slantDeg) || 0,
+              letterSpacing: Number(cfg.letterSpacing) || 0,
               jitter,
               highlight: run.highlight,
               highlighterColor: cfg.highlighterColor,
@@ -2358,7 +2465,9 @@
                   inkHex: rIdx === 0 && cfg.useSeparateHeadingInk ? cfg.headingInkColor : cfg.inkColor,
                   penThickness: Number(cfg.penThickness),
                   penStyle: cfg.penStyle,
+                  penPressure: cfg.penPressure,
                   slantDeg: Number(cfg.slantDeg) || 0,
+                  letterSpacing: Number(cfg.letterSpacing) || 0,
                   jitter,
                   highlight: run.highlight,
                   highlighterColor: cfg.highlighterColor,
@@ -2416,7 +2525,9 @@
             inkHex: cfg.inkColor,
             penThickness: Number(cfg.penThickness),
             penStyle: cfg.penStyle,
+            penPressure: cfg.penPressure,
             slantDeg: Number(cfg.slantDeg) || 0,
+            letterSpacing: Number(cfg.letterSpacing) || 0,
             jitter,
             highlight: run.highlight,
             highlighterColor: cfg.highlighterColor,
@@ -2470,7 +2581,9 @@
   const engineApi = Object.freeze({
     BUILTIN_FONTS,
     PEN_STYLES,
+    PEN_PRESSURE_MODES,
     PAPER_TYPES,
+    PAPER_COLOR_PRESETS,
     INK_PRESETS,
     SCAN_MODES,
     DEFAULT_CONFIG,
@@ -2485,6 +2598,7 @@
     extractDocxTextSafe,
     extractDocumentTextFromFile,
     getFreehandStrokePolygon,
+    computePerCharOrganicTransform,
     analyzeHandwritingSampleImage,
     customFontVault,
     fontSupportsChar,
