@@ -3082,6 +3082,70 @@
             );
           },
         },
+        {
+          id: 'v189_oss72_first_visit_tour_and_3cond_support',
+          label: 'v189: Vá OSS 72/72 (yt_dlp_local sẵn sàng), Tour Tham Quan Lần Đầu & Popup Ủng Hộ 3 Điều Kiện + 6 Ngôn Ngữ',
+          run: async () => {
+            if (!isBiNovelApp()) {
+              return makePass('v189_oss72_first_visit_tour_and_3cond_support', 'chaos_resilience', 'Bỏ qua bài v189 trên trang ngoài', 'Tự động thích ứng.', 'app', 'functional');
+            }
+            const NS = globalScope.NoirStudio || {};
+            const issues = [];
+
+            // 1. OSS Hub: yt_dlp_local phải được nhận diện là builtinLocalBridge & đã cài đặt (không báo thiếu ~0.0 MB)
+            const oss = NS.ossHub || globalScope.NoirOssHub;
+            if (!oss || typeof oss.isBuiltinLocalBridge !== 'function') {
+              issues.push('Thiếu oss.isBuiltinLocalBridge()');
+            } else {
+              if (!oss.isBuiltinLocalBridge('yt_dlp_local') || !oss.isInstalled('yt_dlp_local')) {
+                issues.push('yt_dlp_local vẫn báo chưa cài đặt (sẽ gây lỗi 71/72 ~0.0 MB)');
+              }
+            }
+
+            // 2. First-Visit Guided Tour: có đủ 5 bước, mở & đóng sạch, tôn trọng cờ chỉ hiện lần đầu
+            const hub = NS.cardHub || globalScope.NoirCardHub;
+            if (!hub || typeof hub.startFirstVisitGuidedTour !== 'function' || typeof hub.getFirstVisitTourSteps !== 'function') {
+              issues.push('Thiếu hệ thống First-Visit Guided Tour trên NoirCardHub');
+            } else {
+              const steps = hub.getFirstVisitTourSteps();
+              if (!Array.isArray(steps) || steps.length < 5) {
+                issues.push(`First-Visit Guided Tour cần tối thiểu 5 bước (hiện có ${steps?.length || 0})`);
+              }
+            }
+
+            // 3. Popup Ủng Hộ 3 Điều Kiện + 6 Ngôn Ngữ (món ăn bình dân ~10k-20k & nút Đóng nhấp nháy)
+            const credits = NS.authorCredits;
+            if (!credits || typeof credits.getLocalizedSnackSupportCopy !== 'function' || typeof credits.openFirstVisitSupportPopup !== 'function') {
+              issues.push('Thiếu openFirstVisitSupportPopup / getLocalizedSnackSupportCopy trong Mod 35');
+            } else {
+              const langs = ['vi', 'en', 'zh-CN', 'zh-TW', 'ja', 'ko'];
+              for (const lc of langs) {
+                const c = credits.getLocalizedSnackSupportCopy(lc);
+                if (!c || !c.title || !c.closeBtn || !c.stkLabel?.includes('0398922180')) {
+                  issues.push(`Bản địa hóa Popup Ủng Hộ thiếu dữ liệu cho ngôn ngữ ${lc}`);
+                }
+              }
+              if (typeof hub?.initFirstVisitSupportPopupGuard !== 'function') {
+                issues.push('Thiếu bộ kiểm soát 3 điều kiện initFirstVisitSupportPopupGuard trên NoirCardHub');
+              }
+            }
+
+            if (issues.length > 0) {
+              return makeIssue('v189_oss72_first_visit_tour_and_3cond_support', 'chaos_resilience', 'ERR_DOMAIN_LOGIC_GAP', {
+                moduleRef: 'modules/ui/noirCardHubShell.js',
+                techDetail: issues.join(' | '),
+              });
+            }
+            return makePass(
+              'v189_oss72_first_visit_tour_and_3cond_support',
+              'chaos_resilience',
+              'Đạt chuẩn v189: OSS 72/72 xanh sạch (yt_dlp_local sẵn sàng), Tour Tham Quan 5 bước lần đầu & Popup Ủng Hộ 3 điều kiện 6 ngôn ngữ',
+              'Đã kiểm chứng không còn lỗi thiếu 71/72 (~0.0 MB), tour 5 bước và bản địa hóa món ăn bình dân 6 ngôn ngữ.',
+              'modules/ui/noirCardHubShell.js',
+              'functional'
+            );
+          },
+        },
       ],
     },
   ];

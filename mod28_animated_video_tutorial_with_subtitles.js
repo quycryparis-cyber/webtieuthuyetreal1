@@ -25,18 +25,18 @@
     {
       id: 'CHAP_01_ENTRY_GATE_AND_ARCHITECTURE',
       index: 1,
-      title: '1. Giao Diện Mới v187: Trang Chủ 4 Cụm Card Grid Đa Tầng, Viết Tập Trung / Chi Tiết & Kho 67 Gói OSS',
+      title: '1. Giao Diện Mới v189: Trang Chủ 4 Cụm Card Grid Đa Tầng, Tour Lần Đầu & Kho 72 Gói OSS',
       durationSec: 30,
       startSec: 0,
       endSec: 30,
       accentColor: '#10b981',
-      badgeLabel: 'GIAO DIỆN MỚI v187 · 4 CỤM CARD GRID ĐA TẦNG · 55 MODULE',
+      badgeLabel: 'GIAO DIỆN MỚI v189 · 4 CỤM CARD GRID ĐA TẦNG · 72 GÓI OSS',
       sceneType: 'SIX_SCREENS_MAP',
       summary:
-        'Khám phá kiến trúc v187 mới nhất: ngay sau Cổng Kết Nối là Trang Chủ 4 Cụm Lớn (1. Viết Tiểu Thuyết Tập Trung/Chi Tiết · 2. Giải Trí · 3. Học Tập & Thế Giới · 4. Công Cụ & Quản Lý), chạm từng cụm mở Card Grid Đa Tầng & Cửa Sổ Nổi có nút ✕ Đóng rõ ràng trên cả Mobile lẫn PC.',
+        'Khám phá kiến trúc v189 mới nhất: lần đầu vào web có Tour Tham Quan 5 bước tự động chiếu sáng từng khu vực, Trang Chủ 4 Cụm Lớn (1. Viết Tiểu Thuyết · 2. Giải Trí · 3. Học Tập & Thế Giới · 4. Công Cụ & Quản Lý), Kho 72 Gói OSS xanh sạch 72/72, Giọng Đăng không rè .zip V2 & ĐăngLườiChépTay 6 ngôn ngữ.',
       keyActionSteps: [
-        'Mở khóa Cổng API Key (hoặc vào Chế Độ Khách) để vào Trang Chủ 4 Cụm Lớn: Viết Tiểu Thuyết, Giải Trí, Học Tập & Thế Giới Xung Quanh, Công Cụ Làm Việc & Quản Lý Ứng Dụng.',
-        'Bấm vào cụm bất kỳ để mở lưới Card Grid Đa Tầng (ĐăngLovePDF 7 nhóm/50 công cụ, ĐăngScammer 5 nhóm, ĐăngLườiChépTay 3 bước 0-tofu NFD, Giọng Đăng 100% OSS VieNeu-TTS, Kho 67 Gói OSS...).',
+        'Mở khóa Cổng API Key (hoặc Chế Độ Khách) để trải nghiệm Tour Tham Quan Lần Đầu (chỉ hiện 1 lần duy nhất) và vào Trang Chủ 4 Cụm Lớn.',
+        'Bấm vào từng cụm để mở Card Grid Đa Tầng: Giọng Đăng 100% OSS VieNeu-TTS (.giongdang.zip V2 không rè), ĐăngLườiChépTay biến thiên chữ 6 ngôn ngữ + 8 mẫu giấy, YouTube PiP xoay ngang/dọc, ĐăngLovePDF (50 công cụ), ĐăngScammer (30 công cụ) & Kho 72 Gói OSS.',
         'Chạm khung xanh góc trên trái (Lưu 3 Tầng) → bấm "⚡ 1 số chức năng thời gian thực" để mở nhanh 5 Card Grid (Múi giờ, Thời tiết, Báo thức, Đầu tư, 20 Phút Thông Thái).',
       ],
     },
@@ -1667,9 +1667,21 @@
    */
   const SYSTEM_CHANGELOG_V38 = Object.freeze([
     {
-      version: 'v187 — Đại Tu Giao Diện 4 Cụm Card Grid Đa Tầng, ĐăngLườiChépTay 3 Bước 0-Tofu NFD, Giọng Đăng 100% OSS VieNeu-TTS 48kHz & Bảo Vệ Nút Đóng Toàn Bộ 55 Module',
+      version: 'v189 — Kho 72/72 OSS Xanh Sạch, Tour Tham Quan Web Lần Đầu (5 Bước Spotlight) & Popup Ủng Hộ Đăng 3 Điều Kiện Thông Minh 6 Ngôn Ngữ',
       date: '04/12/2026',
       dateLabel: 'Mới nhất',
+      badgeTone: 'emerald',
+      highlights: [
+        '📦 Vá Dứt Điểm Lỗi Thiếu 71/72 Gói OSS (~0.0 MB): Tự nhận diện gói cầu nối Local OSS (yt_dlp_local) là đã tích hợp sẵn — Kho OSS hiển thị chuẩn 72/72 xanh sạch, không còn thông báo thiếu ~0.0 MB.',
+        '🧭 Tour Tham Quan Toàn Trang Web Lần Đầu (5 Bước Spotlight): Ngay lần đầu tiên vào trang, hộp thoại hướng dẫn có rọi sáng dẫn bạn đi vòng quanh 4 Cụm Lớn, Thanh Thời Gian Thực & Video Hướng Dẫn; từ lần thứ 2 trở đi tự ẩn vĩnh viễn (vẫn có thể chạy lại trong Hướng Dẫn A–Z).',
+        '🥖 Popup Ủng Hộ Đăng 3 Điều Kiện Thông Minh (6 Ngôn Ngữ + Nút Đóng Nhấp Nháy): Chỉ hiện đúng 1 lần duy nhất khi đồng thời thỏa 3 điều kiện (Lần đầu vào web + Dùng đủ 5 phút + Click thêm 1 thao tác), tự đổi món ăn bình dân theo 6 ngôn ngữ (bánh mì que 10k / $1 iced coffee / 虾饺 / 蝦餃 / 回転寿司 / 삼각김밥) kèm mã VietQR thật và nút ✕ Đóng nhấp nháy cực dễ bấm.',
+        '🎙️✍️📺 Kế Thừa Toàn Bộ Đại Tu v188: Giọng Đăng khử rè tuyệt đối + prosody_dna.json (.giongdang.zip V2) + Cổng 2 thẻ + đếm ngược 3 giây; ĐăngLườiChépTay 6 ngôn ngữ biến thiên chữ tự nhiên + 8 mẫu giấy; YouTube Mobile xoay ngang/dọc + Local yt-dlp PiP; Modal Stack tự nâng cửa sổ con lên trên cùng.',
+      ],
+    },
+    {
+      version: 'v187 — Đại Tu Giao Diện 4 Cụm Card Grid Đa Tầng, ĐăngLườiChépTay 3 Bước 0-Tofu NFD, Giọng Đăng 100% OSS VieNeu-TTS 48kHz & Bảo Vệ Nút Đóng Toàn Bộ 55 Module',
+      date: '04/12/2026',
+      dateLabel: 'Đã tích hợp',
       badgeTone: 'emerald',
       highlights: [
         '🗂️ Trang Chủ 4 Cụm Lớn & Card Grid Đa Tầng (Tầng 1 → Tầng 2 → Cửa Sổ Nổi): Tổ chức khoa học toàn bộ 55 module vào 4 cụm rõ ràng (Viết Tiểu Thuyết Tập Trung/Chi Tiết · Giải Trí · Học Tập & Thế Giới · Công Cụ & Quản Lý); mở sâu theo nhóm cho ĐăngLovePDF (7 nhóm · 50 công cụ), ĐăngScammer (5 nhóm · 30 công cụ), Giọng Đăng (4 phân khu), Hình Nền (6 cụm), Nhạc (5 cụm), Đầu Tư (6 phân khu), 20 Phút (4 phân khu), Ngoại Ngữ (4 phân khu)...',

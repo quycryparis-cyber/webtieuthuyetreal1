@@ -1676,6 +1676,7 @@
       desc: 'Tích hợp sẵn trên máy chủ OSS cục bộ (scripts/giong-dang-server) giúp điện thoại qua Wi-Fi LAN lấy luồng phát nền & PiP tức thì không bao giờ bị YouTube chặn bot.',
       upgradeSummary: 'Mở khóa tầng giải mã luồng YouTube siêu tốc qua máy chủ OSS cục bộ cho Mobile PiP & khóa màn hình.',
       targetRoute: { action: 'youtube', screen: 'SCREEN_5_AMBIENCE', modName: 'YouTube Phát Nền (Mod 39)' },
+      builtinLocalBridge: true,
       assets: [],
     },
   ]);
@@ -2186,8 +2187,16 @@
       return this.CATALOG.filter((l) => l.core);
     }
 
+    isBuiltinLocalBridge(libOrId) {
+      const lib = typeof libOrId === 'string' ? this.getLibrary(libOrId) : libOrId;
+      if (!lib) return false;
+      return Boolean(lib.builtinLocalBridge) || !Array.isArray(lib.assets) || lib.assets.length === 0;
+    }
+
     isInstalled(libId) {
       const canonical = resolveLibId(libId);
+      const lib = this.getLibrary(canonical);
+      if (lib && this.isBuiltinLocalBridge(lib)) return true;
       return Boolean(this._state.items[canonical]?.downloaded);
     }
 
@@ -2274,15 +2283,19 @@
               } catch (_eM) {}
             }
           }
-          const downloaded = matchedCount >= lib.assets.length && lib.assets.length > 0;
+          const isBuiltinBridge = this.isBuiltinLocalBridge(lib);
+          const downloaded = isBuiltinBridge ? true : matchedCount >= lib.assets.length && lib.assets.length > 0;
           const finalBytes = downloaded
-            ? cachedBytes || Number(savedMeta[lib.id]?.bytes || 0) || lib.estKB * 1024
+            ? isBuiltinBridge
+              ? Number(savedMeta[lib.id]?.bytes || 0) || Math.max(1024, (lib.estKB || 1) * 1024)
+              : cachedBytes || Number(savedMeta[lib.id]?.bytes || 0) || lib.estKB * 1024
             : 0;
           items[lib.id] = {
             downloaded,
+            builtinLocalBridge: isBuiltinBridge,
             cachedBytes: finalBytes,
-            updatedAt: Number(savedMeta[lib.id]?.updatedAt || 0),
-            usedMirror: savedMeta[lib.id]?.usedMirror || '',
+            updatedAt: Number(savedMeta[lib.id]?.updatedAt || 0) || (isBuiltinBridge ? Date.now() : 0),
+            usedMirror: savedMeta[lib.id]?.usedMirror || (isBuiltinBridge ? 'local-oss-bridge' : ''),
           };
           if (downloaded) totalCachedBytes += finalBytes;
         }
@@ -2374,6 +2387,13 @@
     async downloadLibrary(libId, opts = {}) {
       const lib = this.getLibrary(libId);
       if (!lib) return false;
+      if (this.isBuiltinLocalBridge(lib)) {
+        await this.refreshStatus({ skipReconcile: true });
+        if (!opts.signal) {
+          this.toast(`✅ ${lib.name} đã tích hợp sẵn qua cầu nối Local OSS!`, 'success', 2600);
+        }
+        return true;
+      }
       if (!globalScope.caches?.open) {
         this.toast('⚠️ Trình duyệt hiện tại không hỗ trợ CacheStorage để lưu thư viện Offline.', 'warning');
         return false;

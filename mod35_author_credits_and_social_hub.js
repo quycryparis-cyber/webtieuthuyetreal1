@@ -1145,6 +1145,273 @@
       return true;
     }
 
+    /** Bản địa hóa thông điệp ủng hộ món ăn bình dân (~10k-20k VND) theo đúng 6 ngôn ngữ (v189). */
+    getLocalizedSnackSupportCopy(langInput = '') {
+      const raw = String(
+        langInput ||
+          NS.i18n?.currentLang ||
+          (typeof localStorage !== 'undefined' ? localStorage.getItem('noir_studio_ui_lang') : '') ||
+          'vi'
+      )
+        .trim()
+        .toLowerCase();
+      let code = 'vi';
+      if (raw.startsWith('en')) code = 'en';
+      else if (raw === 'zh-tw' || raw === 'zh_tw' || raw.includes('hant') || raw.includes('tw')) code = 'zh-TW';
+      else if (raw.startsWith('zh')) code = 'zh-CN';
+      else if (raw.startsWith('ja')) code = 'ja';
+      else if (raw.startsWith('ko')) code = 'ko';
+
+      const MAP = {
+        vi: {
+          code: 'vi',
+          snackIcon: '🥖',
+          snackBadge: '🥖 Ủng hộ Đăng 1 chiếc bánh mì que 10.000đ',
+          title: '🥖 Ủng hộ Đăng 1 chiếc bánh mì que 10.000đ nhé!',
+          subtitle: 'Cảm ơn bạn đã dành 5 phút đầu tiên khám phá Web Viết Tiểu Thuyết Của Bi!',
+          body: 'Nếu thấy trang web hữu ích, bạn có thể quét mã QR mời Đăng 1 chiếc bánh mì que 10.000đ để tiếp thêm động lực duy trì web miễn phí 100% nhé ❤️ Mọi người tùy tâm nha 😇',
+          holderLabel: 'CHỦ TÀI KHOẢN: MAI HAI DANG',
+          stkLabel: 'STK: 0398922180 (VietQR · napas 247)',
+          copyBtn: '📋 Sao chép STK 0398922180',
+          copiedToast: '📋 Đã sao chép STK 0398922180 (MAI HAI DANG)!',
+          closeBtn: '✕ Đóng',
+          laterBtn: 'Để sau, đóng cửa sổ này',
+          footerNote: 'Hoàn toàn tự nguyện · Chỉ hiện đúng 1 lần duy nhất cho lần ghé thăm đầu tiên ❤️',
+        },
+        en: {
+          code: 'en',
+          snackIcon: '☕',
+          snackBadge: '☕ Treat Đăng to a $1 street snack (~10,000 VND)',
+          title: '☕ Treat Đăng to a $1 Street Snack or Iced Coffee!',
+          subtitle: 'Thank you for spending your first 5 minutes exploring Bi’s Novel Studio!',
+          body: 'If you find this studio helpful, you can scan the QR to treat Đăng to a $1 street snack or iced coffee (~10,000–20,000 VND) to keep the web 100% free and updated ❤️ Completely optional 😇',
+          holderLabel: 'ACCOUNT HOLDER: MAI HAI DANG',
+          stkLabel: 'ACCOUNT: 0398922180 (VietQR · napas 247)',
+          copyBtn: '📋 Copy Account 0398922180',
+          copiedToast: '📋 Copied Account 0398922180 (MAI HAI DANG)!',
+          closeBtn: '✕ Close',
+          laterBtn: 'Maybe later, close window',
+          footerNote: '100% optional · Shown only once on your very first visit ❤️',
+        },
+        'zh-CN': {
+          code: 'zh-CN',
+          snackIcon: '🥟',
+          snackBadge: '🥟 请 Đăng 吃一份虾饺 / 小笼包 (~10元)',
+          title: '🥟 请 Đăng 吃一份虾饺 / 小笼包（约10元）吧！',
+          subtitle: '感谢你第一次体验并使用 Bi 的小说创作工作室满 5 分钟！',
+          body: '如果觉得这个网站好用，欢迎扫码请 Đăng 吃一份平价虾饺或小笼包（约 10–20 元），支持网站持续 100% 免费更新 ❤️ 全凭心意哦 😇',
+          holderLabel: '收款人：MAI HAI DANG',
+          stkLabel: '账号：0398922180 (VietQR · napas 247)',
+          copyBtn: '📋 复制账号 0398922180',
+          copiedToast: '📋 已复制账号 0398922180 (MAI HAI DANG)！',
+          closeBtn: '✕ 关闭',
+          laterBtn: '下次再说，关闭窗口',
+          footerNote: '完全自愿 · 仅在您首次访问时提示一次 ❤️',
+        },
+        'zh-TW': {
+          code: 'zh-TW',
+          snackIcon: '🥟',
+          snackBadge: '🥟 請 Đăng 吃一份蝦餃 / 小籠包 (~10–20元)',
+          title: '🥟 請 Đăng 吃一份蝦餃 / 小籠包吧！',
+          subtitle: '感謝你第一次體驗並使用 Bi 的小說創作工作室滿 5 分鐘！',
+          body: '如果覺得這個網站好用，歡迎掃碼請 Đăng 吃一份平價蝦餃或小籠包，支持網站持續 100% 免費更新 ❤️ 全憑心意喔 😇',
+          holderLabel: '收款人：MAI HAI DANG',
+          stkLabel: '帳號：0398922180 (VietQR · napas 247)',
+          copyBtn: '📋 複製帳號 0398922180',
+          copiedToast: '📋 已複製帳號 0398922180 (MAI HAI DANG)！',
+          closeBtn: '✕ 關閉',
+          laterBtn: '下次再說，關閉視窗',
+          footerNote: '完全自願 · 僅在您首次造訪時提示一次 ❤️',
+        },
+        ja: {
+          code: 'ja',
+          snackIcon: '🍣',
+          snackBadge: '🍣 Đăngに回転寿司1皿 / おにぎり1個 (~100円)',
+          title: '🍣 Đăngに回転寿司1皿（約100円）を応援！',
+          subtitle: '初めて Bi の小説スタジオを5分間お試しいただきありがとうございます！',
+          body: 'もし気に入っていただけたら、回転寿司1皿やおにぎり1個分（約100円〜200円）をQRから応援していただけると、完全無料運営の大きな励みになります ❤️ もちろん任意です 😇',
+          holderLabel: '口座名義：MAI HAI DANG',
+          stkLabel: '口座番号：0398922180 (VietQR · napas 247)',
+          copyBtn: '📋 口座番号 0398922180 をコピー',
+          copiedToast: '📋 口座番号 0398922180 (MAI HAI DANG) をコピーしました！',
+          closeBtn: '✕ 閉じる',
+          laterBtn: 'また今度・このウィンドウを閉じる',
+          footerNote: '完全任意・初回訪問時に1度だけ表示されます ❤️',
+        },
+        ko: {
+          code: 'ko',
+          snackIcon: '🍙',
+          snackBadge: '🍙 Đăng에게 삼각김밥 / 떡볶이 1인분 (~1,000원)',
+          title: '🍙 Đăng에게 삼각김밥 / 떡볶이 한 그릇 응원하기!',
+          subtitle: 'Bi의 소설 스튜디오를 처음으로 5분 동안 체험해 주셔서 감사합니다!',
+          body: '웹사이트가 도움이 되셨다면 삼각김밥이나 떡볶이 1인분(~1,000원~2,000원) 정도로 가볍게 응원해 주세요. 무료 업데이트를 이어가는 큰 힘이 됩니다 ❤️ 완전 자율입니다 😇',
+          holderLabel: '예금주: MAI HAI DANG',
+          stkLabel: '계좌번호: 0398922180 (VietQR · napas 247)',
+          copyBtn: '📋 계좌번호 0398922180 복사',
+          copiedToast: '📋 계좌번호 0398922180 (MAI HAI DANG) 복사 완료!',
+          closeBtn: '✕ 닫기',
+          laterBtn: '나중에 할게요, 창 닫기',
+          footerNote: '100% 자율 · 첫 방문 시 단 1회만 표시됩니다 ❤️',
+        },
+      };
+      return MAP[code] || MAP.vi;
+    }
+
+    /** Popup Ủng Hộ Đăng 3 Điều Kiện (Lần đầu + Đủ 5 phút + Click kế tiếp) kèm món ăn 6 ngôn ngữ & nút ✕ Đóng nhấp nháy (v189). */
+    openFirstVisitSupportPopup(options = {}) {
+      if (typeof document === 'undefined') return false;
+      const copy = this.getLocalizedSnackSupportCopy(options.lang);
+
+      if (!document.getElementById('noir-v189-support-blink-style')) {
+        const styleEl = document.createElement('style');
+        styleEl.id = 'noir-v189-support-blink-style';
+        styleEl.textContent = `
+          @keyframes noirV189BlinkClose {
+            0%, 100% {
+              box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.9), 0 0 14px rgba(251, 113, 133, 0.75);
+              transform: scale(1);
+              background-color: #e11d48;
+            }
+            50% {
+              box-shadow: 0 0 0 8px rgba(244, 63, 94, 0), 0 0 24px rgba(253, 164, 175, 1);
+              transform: scale(1.06);
+              background-color: #fb7185;
+            }
+          }
+          .noir-v189-blink-close-btn {
+            animation: noirV189BlinkClose 1.15s ease-in-out infinite;
+          }
+        `;
+        document.head.appendChild(styleEl);
+      }
+
+      document.getElementById('modal-noir-v189-first-visit-support')?.remove();
+      const modal = document.createElement('div');
+      modal.id = 'modal-noir-v189-first-visit-support';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('data-at-id', 'modal-noir-v189-first-visit-support');
+      modal.setAttribute('data-support-lang', copy.code);
+      modal.className =
+        'fixed inset-0 z-[2147483610] bg-black/82 backdrop-blur-md flex items-start justify-center p-3 sm:p-5 overflow-y-auto';
+      modal.style.fontFamily =
+        '"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif';
+
+      modal.innerHTML = `
+        <div class="my-auto w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-3xl border-2 border-amber-400/80 bg-zinc-950 shadow-2xl p-4 sm:p-5 space-y-3.5 text-center">
+          <div class="flex items-start justify-between gap-2 border-b border-zinc-800 pb-3 text-left">
+            <div class="min-w-0 flex-1 space-y-1">
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-[11px] font-bold text-amber-200">
+                ${copy.snackBadge}
+              </span>
+              <h3 class="text-sm sm:text-base font-bold text-white leading-snug">
+                ${copy.title}
+              </h3>
+              <p class="text-[11px] text-emerald-300 font-medium leading-snug">
+                ${copy.subtitle}
+              </p>
+            </div>
+            <button
+              type="button"
+              id="btn-v189-support-blink-close"
+              data-at-id="btn-v189-support-blink-close"
+              aria-label="${copy.closeBtn}"
+              class="noir-v189-blink-close-btn shrink-0 whitespace-nowrap px-3.5 py-2 min-h-[42px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs border-2 border-rose-200/90 shadow-lg cursor-pointer"
+            >
+              ${copy.closeBtn}
+            </button>
+          </div>
+
+          <p class="text-xs text-zinc-200 leading-relaxed text-left bg-zinc-900/80 border border-amber-500/25 rounded-2xl p-3">
+            ${copy.body}
+          </p>
+
+          <div class="p-2.5 rounded-2xl bg-white inline-flex items-center justify-center mx-auto shadow-lg max-w-full">
+            <img
+              id="img-v189-support-vietqr"
+              src="assets/vietqr_mai_hai_dang.jpg"
+              alt="VietQR MAI HAI DANG 0398922180"
+              width="325"
+              height="397"
+              decoding="async"
+              class="w-48 sm:w-60 max-w-[72vw] max-h-[38vh] h-auto rounded-xl mx-auto object-contain bg-white"
+            />
+          </div>
+
+          <div class="p-3 rounded-2xl border border-amber-500/35 bg-zinc-900/90 space-y-1.5 text-xs">
+            <div class="font-bold text-white tracking-wide">${copy.holderLabel}</div>
+            <div class="font-mono text-sm font-bold text-emerald-300">${copy.stkLabel}</div>
+            <div class="pt-1 flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                id="btn-v189-support-copy-stk"
+                data-at-id="btn-v189-support-copy-stk"
+                class="px-3.5 py-2 min-h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow cursor-pointer"
+              >
+                ${copy.copyBtn}
+              </button>
+              <button
+                type="button"
+                id="btn-v189-support-later"
+                data-at-id="btn-v189-support-later"
+                class="px-3.5 py-2 min-h-[38px] rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs cursor-pointer"
+              >
+                ${copy.laterBtn}
+              </button>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-zinc-400 leading-relaxed">
+            ${copy.footerNote}
+          </p>
+        </div>
+      `;
+
+      document.body.appendChild(modal);
+
+      const closePopup = () => {
+        modal.remove();
+        document.removeEventListener('keydown', onEsc);
+        NS.modalStack?.unregister?.('modal-noir-v189-first-visit-support');
+      };
+      const onEsc = (ev) => {
+        if (ev.key === 'Escape') closePopup();
+      };
+      document.addEventListener('keydown', onEsc);
+
+      modal.querySelector('#btn-v189-support-blink-close')?.addEventListener('click', closePopup);
+      modal.querySelector('#btn-v189-support-later')?.addEventListener('click', closePopup);
+      modal.addEventListener('click', (ev) => {
+        if (ev.target === modal) closePopup();
+      });
+
+      modal.querySelector('#btn-v189-support-copy-stk')?.addEventListener('click', async () => {
+        try {
+          if (navigator?.clipboard?.writeText) {
+            await navigator.clipboard.writeText('0398922180');
+          }
+          NS.uiUtils?.showToast?.(copy.copiedToast, 'success', 2400);
+        } catch (_eCp) {}
+      });
+
+      const qrImg = modal.querySelector('#img-v189-support-vietqr');
+      if (qrImg) {
+        qrImg.addEventListener('error', () => this._applyVietQrImageFallback(qrImg));
+        if (qrImg.complete && qrImg.naturalWidth === 0) {
+          this._applyVietQrImageFallback(qrImg);
+        } else {
+          setTimeout(() => {
+            if (qrImg.isConnected && qrImg.complete && qrImg.naturalWidth === 0) {
+              this._applyVietQrImageFallback(qrImg);
+            }
+          }, 1800);
+        }
+      }
+
+      NS.modalStack?.bringToFront?.(modal);
+      return true;
+    }
+
     openCreditsModal() {
       const modal = document.getElementById('modal-mod35-credits-hub');
       if (modal) {

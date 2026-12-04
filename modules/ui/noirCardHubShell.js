@@ -434,9 +434,9 @@
               id: 'sys_guides_55mod',
               icon: '📚',
               title: 'Hướng Dẫn A–Z & 55 Module',
-              desc: 'Video hướng dẫn, mẹo AI & tra cứu nhanh.',
+              desc: 'Video hướng dẫn, tour tham quan, mẹo AI & tra cứu nhanh.',
               accent: 'amber',
-              getBadge: () => '4 mục tra cứu',
+              getBadge: () => '5 mục tra cứu',
               action: 'callback',
               run: () => NS.cardHub?.openGuides4CardsModal?.(),
             },
@@ -1893,16 +1893,27 @@
       });
     }
 
-    /* ----- 10. HƯỚNG DẪN A–Z & 55 MODULE (4 MỤC) ----- */
+    /* ----- 10. HƯỚNG DẪN A–Z & 55 MODULE (5 MỤC) ----- */
     openGuides4CardsModal() {
       return this.openNestedCardsModal({
-        title: 'Hướng Dẫn A–Z & 55 Module (4 Mục)',
+        title: 'Hướng Dẫn A–Z & 55 Module (5 Mục)',
         icon: '📚',
-        subtitle: 'Chọn tài liệu hướng dẫn hoặc tra cứu nhanh.',
+        subtitle: 'Chọn tài liệu hướng dẫn, chạy lại tour tham quan hoặc tra cứu nhanh.',
         colsClass: 'grid-cols-1 sm:grid-cols-2',
         maxWidth: 'max-w-4xl',
         gridAtId: 'noir-guides-4cards-grid',
         cards: [
+          {
+            id: 'gd_guided_tour',
+            icon: '🧭',
+            title: 'Tham Quan Trang Web (Tour 5 Bước)',
+            desc: 'Đi vòng quanh 4 Cụm Lớn & các tính năng nổi bật có rọi sáng trực tiếp.',
+            accent: 'teal',
+            run: () => {
+              this.showHome4Hubs({ skipSave: true });
+              setTimeout(() => this.startFirstVisitGuidedTour({ force: true }), 120);
+            },
+          },
           {
             id: 'gd_video',
             icon: '🎬',
@@ -2148,10 +2159,388 @@
       return false;
     }
 
+    /* ===================================================================== */
+    /* 5. BỘ ĐẾM LẦN VÀO WEB, TOUR THAM QUAN LẦN ĐẦU & POPUP ỦNG HỘ 3 ĐK    */
+    /*    (v189 — Chỉ hiện lần đầu tiên; Ủng hộ chỉ mở khi Đủ 3 điều kiện)  */
+    /* ===================================================================== */
+    recordVisitOncePerSession() {
+      const VISIT_KEY = 'noir_v189_visit_count';
+      const SESSION_KEY = 'noir_v189_session_counted';
+      try {
+        const alreadyCounted = globalScope.sessionStorage?.getItem?.(SESSION_KEY) === '1';
+        let count = Number.parseInt(globalScope.localStorage?.getItem?.(VISIT_KEY) || '0', 10);
+        if (!Number.isFinite(count) || count < 0) count = 0;
+        if (!alreadyCounted) {
+          count += 1;
+          globalScope.localStorage?.setItem?.(VISIT_KEY, String(count));
+          globalScope.sessionStorage?.setItem?.(SESSION_KEY, '1');
+        }
+        this._visitCount = Math.max(1, count);
+        return this._visitCount;
+      } catch (_eV) {
+        this._visitCount = this._visitCount || 1;
+        return this._visitCount;
+      }
+    }
+
+    getVisitCount() {
+      if (Number.isFinite(this._visitCount) && this._visitCount >= 1) return this._visitCount;
+      try {
+        const stored = Number.parseInt(globalScope.localStorage?.getItem?.('noir_v189_visit_count') || '0', 10);
+        if (Number.isFinite(stored) && stored >= 1) return stored;
+      } catch (_e) {}
+      return 1;
+    }
+
+    getFirstVisitTourSteps() {
+      return [
+        {
+          id: 'step_welcome',
+          targetSelector: '#noir-home-4hubs-screen',
+          icon: '✨',
+          title: 'Chào mừng bạn lần đầu đến Web Viết Tiểu Thuyết Của Bi!',
+          desc: 'Đây là chuyến tham quan nhanh 5 bước (chỉ hiện duy nhất lần đầu vào trang) giúp bạn nắm trọn toàn bộ 4 Cụm chức năng lớn của Studio.',
+          bullets: [
+            'Toàn bộ 55+ công cụ được xếp gọn vào 4 Cụm Card Grid cực dễ tìm trên cả Điện thoại & PC.',
+            'Hỗ trợ 6 ngôn ngữ (Việt · Anh · Trung Giản/Phồn · Hàn · Nhật) và tự lưu 3 tầng an toàn.',
+            'Bạn có thể bấm nút Xem Video Hướng Dẫn bất kỳ lúc nào nếu muốn xem minh họa chi tiết.',
+          ],
+        },
+        {
+          id: 'step_header_realtime',
+          targetSelector: '#s14-master-top-nav',
+          icon: '⚡',
+          title: 'Thanh Đầu Trang, Lưu 3 Tầng & Chức Năng Thời Gian Thực',
+          desc: 'Chạm vào khung xanh góc trên trái để xem sức khỏe lưu tự động và mở nhanh 5 công cụ thời gian thực (Múi giờ, Thời tiết, Báo thức, Đầu tư, 20 Phút Thông Thái).',
+          bullets: [
+            'Nút 🌐 đổi ngay 6 ngôn ngữ toàn giao diện mà giữ nguyên 100% nội dung truyện của bạn.',
+            'Nút Aa đổi cỡ chữ toàn web, nút 🛠️ mở nhanh các tiện ích hệ thống.',
+          ],
+        },
+        {
+          id: 'step_hub_writing',
+          targetSelector: '[data-home-hub="WRITING"]',
+          icon: '✍️',
+          title: 'Cụm 1: Viết Tiểu Thuyết & AI Studio',
+          desc: 'Chọn giữa Viết Tập Trung siêu gọn (không xao nhãng) hoặc Viết Chi Tiết đầy đủ 4 Tab (Bàn Viết · Quản Lý Chương · AI 5 Chế Độ · Story Bible).',
+          bullets: [
+            'Tích hợp xuất sách Word .DOCX / PDF / EPUB, Diff kiểu Google Docs & tìm ký ức cũ BM25 0-Token.',
+          ],
+        },
+        {
+          id: 'step_hub_ent_learn',
+          targetSelector: '[data-home-hub="ENTERTAINMENT"]',
+          icon: '🎵',
+          title: 'Cụm 2 & Cụm 3: Giải Trí, Học Tập & Thế Giới Xung Quanh',
+          desc: 'Vừa sáng tác vừa nghe YouTube không quảng cáo (hỗ trợ phát nền & xoay ngang/dọc Mobile), Nhạc nền, 20 Phút Thông Thái, Học Ngoại Ngữ 6 thứ tiếng & Dịch văn học.',
+          bullets: [
+            'Cụm 3 còn có Đầu Tư Hôm Nay 6 biểu đồ, Thời Tiết 60FPS & Máy tính khoa học Casio fx-570.',
+          ],
+        },
+        {
+          id: 'step_hub_work_system',
+          targetSelector: '[data-home-hub="WORK_SYSTEM"]',
+          icon: '🧰',
+          title: 'Cụm 4: Bộ Siêu Công Cụ (Giọng Đăng, Chép Tay, PDF & 72 OSS)',
+          desc: 'Kho siêu công cụ làm việc miễn phí 100% không cần gửi dữ liệu lên máy chủ bên thứ 3.',
+          bullets: [
+            '🎙️ Giọng Đăng 100% OSS (nhân bản giọng thật .zip V2, đọc văn bản & Podcast 2 người).',
+            '✍️ ĐăngLườiChépTay (biến thiên chữ viết tay tự nhiên 6 ngôn ngữ · 8 mẫu giấy vở).',
+            '📕 ĐăngLovePDF (50 công cụ PDF) · 🛡️ ĐăngScammer · 📦 Kho 72 Gói OSS xanh sạch!',
+          ],
+        },
+      ];
+    }
+
+    _clearTourSpotlight() {
+      document.querySelectorAll('.noir-v189-tour-spotlight-active').forEach((el) => {
+        el.classList.remove('noir-v189-tour-spotlight-active');
+      });
+    }
+
+    startFirstVisitGuidedTour(options = {}) {
+      if (typeof document === 'undefined') return false;
+      const force = Boolean(options.force);
+      const DONE_KEY = 'noir_v189_first_visit_tour_done';
+      if (!force) {
+        if (globalScope.__AUTOTESTER_RUNNING__) return false;
+        if (this.getVisitCount() > 1) return false;
+        try {
+          if (globalScope.localStorage?.getItem?.(DONE_KEY) === '1') return false;
+        } catch (_eLs) {}
+      }
+
+      // Đánh dấu đã hiện ngay lập tức để từ lần thứ 2 truy cập trở đi không bao giờ hiện lại!
+      try {
+        globalScope.localStorage?.setItem?.(DONE_KEY, '1');
+      } catch (_eSet) {}
+
+      if (!document.getElementById('noir-v189-tour-style')) {
+        const st = document.createElement('style');
+        st.id = 'noir-v189-tour-style';
+        st.textContent = `
+          .noir-v189-tour-spotlight-active {
+            position: relative !important;
+            z-index: 2147483585 !important;
+            outline: 3px solid rgba(52, 211, 153, 0.95) !important;
+            outline-offset: 4px !important;
+            box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.25), 0 0 28px rgba(52, 211, 153, 0.55) !important;
+            border-radius: 18px !important;
+            transition: outline 0.25s ease, box-shadow 0.25s ease;
+          }
+        `;
+        document.head.appendChild(st);
+      }
+
+      const steps = this.getFirstVisitTourSteps();
+      let stepIdx = 0;
+
+      document.getElementById('modal-noir-v189-first-visit-tour')?.remove();
+      const modal = document.createElement('div');
+      modal.id = 'modal-noir-v189-first-visit-tour';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('data-at-id', 'noir-v189-first-visit-tour');
+      modal.className =
+        'fixed inset-0 z-[2147483600] bg-black/72 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-3 sm:p-5 overflow-y-auto';
+      modal.style.fontFamily =
+        '"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif';
+
+      const closeTour = () => {
+        this._clearTourSpotlight();
+        modal.remove();
+        document.removeEventListener('keydown', onEsc);
+      };
+      const onEsc = (ev) => {
+        if (ev.key === 'Escape') closeTour();
+      };
+      document.addEventListener('keydown', onEsc);
+
+      const renderStep = () => {
+        const st = steps[stepIdx] || steps[0];
+        this._clearTourSpotlight();
+        if (st.targetSelector) {
+          const targetEl = document.querySelector(st.targetSelector);
+          if (targetEl && !targetEl.classList.contains('hidden')) {
+            targetEl.classList.add('noir-v189-tour-spotlight-active');
+            try {
+              targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } catch (_eSc) {}
+          }
+        }
+
+        const dotsHtml = steps
+          .map(
+            (_s, idx) =>
+              `<span class="h-2 rounded-full transition-all ${idx === stepIdx ? 'w-6 bg-emerald-400' : 'w-2 bg-zinc-700'}"></span>`
+          )
+          .join('');
+        const bulletsHtml = (st.bullets || [])
+          .map((b) => `<li class="flex items-start gap-2"><span class="text-emerald-400 shrink-0">•</span><span>${escHtml(tr(b))}</span></li>`)
+          .join('');
+        const isLast = stepIdx >= steps.length - 1;
+
+        modal.innerHTML = `
+          <div class="my-auto w-full max-w-lg rounded-3xl border-2 border-emerald-400/75 bg-zinc-950/98 shadow-2xl p-4 sm:p-5 space-y-3.5 text-left">
+            <div class="flex items-start justify-between gap-2 border-b border-zinc-800 pb-3">
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-[11px] font-bold text-emerald-200">
+                    🧭 ${escHtml(tr('Tham Quan Lần Đầu'))} · ${stepIdx + 1}/${steps.length}
+                  </span>
+                </div>
+                <h3 class="text-sm sm:text-base font-bold text-white leading-snug flex items-center gap-1.5">
+                  <span class="text-lg shrink-0">${st.icon}</span>
+                  <span>${escHtml(tr(st.title))}</span>
+                </h3>
+              </div>
+              <button
+                type="button"
+                id="btn-v189-tour-skip"
+                data-at-id="btn-v189-tour-skip"
+                class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[38px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer"
+              >
+                ✕ ${escHtml(tr('Bỏ qua'))}
+              </button>
+            </div>
+
+            <p class="text-xs sm:text-[13px] text-zinc-200 leading-relaxed">${escHtml(tr(st.desc))}</p>
+
+            <ul class="space-y-1.5 text-xs text-zinc-300 bg-zinc-900/80 border border-zinc-800 rounded-2xl p-3">
+              ${bulletsHtml}
+            </ul>
+
+            <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
+              <div class="flex items-center gap-1.5">${dotsHtml}</div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  id="btn-v189-tour-watch-video"
+                  class="px-3 py-2 min-h-[38px] rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 font-bold text-xs cursor-pointer"
+                >
+                  🎬 ${escHtml(tr('Video Hướng Dẫn'))}
+                </button>
+                ${
+                  stepIdx > 0
+                    ? `<button type="button" id="btn-v189-tour-prev" class="px-3 py-2 min-h-[38px] rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs cursor-pointer">← ${escHtml(tr('Trước'))}</button>`
+                    : ''
+                }
+                <button
+                  type="button"
+                  id="btn-v189-tour-next"
+                  data-at-id="btn-v189-tour-next"
+                  class="px-4 py-2 min-h-[38px] rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs shadow cursor-pointer"
+                >
+                  ${isLast ? `✨ ${escHtml(tr('Bắt đầu khám phá!'))}` : `${escHtml(tr('Tiếp theo'))} →`}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        modal.querySelector('#btn-v189-tour-skip')?.addEventListener('click', closeTour);
+        modal.querySelector('#btn-v189-tour-prev')?.addEventListener('click', () => {
+          if (stepIdx > 0) {
+            stepIdx -= 1;
+            renderStep();
+          }
+        });
+        modal.querySelector('#btn-v189-tour-next')?.addEventListener('click', () => {
+          if (stepIdx < steps.length - 1) {
+            stepIdx += 1;
+            renderStep();
+          } else {
+            closeTour();
+          }
+        });
+        modal.querySelector('#btn-v189-tour-watch-video')?.addEventListener('click', () => {
+          closeTour();
+          if (typeof NS.videoTutorial?.openModal === 'function') {
+            NS.videoTutorial.openModal();
+          } else {
+            document.getElementById('btn-s6-card-tutorial')?.click();
+          }
+        });
+
+        if (NS.i18n?.currentLang && NS.i18n.currentLang !== 'vi') {
+          NS.i18n.translateElement?.(modal);
+        }
+      };
+
+      modal.addEventListener('click', (ev) => {
+        if (ev.target === modal) closeTour();
+      });
+
+      document.body.appendChild(modal);
+      renderStep();
+      NS.modalStack?.bringToFront?.(modal);
+      return true;
+    }
+
+    initFirstVisitSupportPopupGuard(options = {}) {
+      if (this._supportGuardInitialized || typeof document === 'undefined') return this.getFirstVisitSupportState();
+      this._supportGuardInitialized = true;
+
+      const SHOWN_KEY = 'noir_v189_support_popup_shown';
+      const requiredSeconds = Number(options.requiredSeconds) > 0 ? Number(options.requiredSeconds) : 300; // 5 phút = 300 giây
+
+      const alreadyShown = (() => {
+        try {
+          return globalScope.localStorage?.getItem?.(SHOWN_KEY) === '1';
+        } catch (_e) {
+          return false;
+        }
+      })();
+      const isFirstVisit = this.getVisitCount() === 1;
+
+      this._supportGuardState = {
+        isFirstVisit,
+        alreadyShown,
+        requiredSeconds,
+        activeSeconds: 0,
+        armedForNextClick: false,
+        triggered: false,
+      };
+
+      // Điều kiện 1: CHỈ kích hoạt cho người dùng lần đầu tiên & chưa từng hiện popup này
+      if (!isFirstVisit || alreadyShown) {
+        return this._supportGuardState;
+      }
+
+      const armNextClickListener = () => {
+        if (this._supportGuardState.armedForNextClick || this._supportGuardState.triggered) return;
+        this._supportGuardState.armedForNextClick = true;
+
+        // Điều kiện 3: Sau đủ 5 phút, PHẢI chờ người dùng click/chạm thêm 1 thao tác nữa mới mở Popup!
+        const onNextUserClick = () => {
+          if (this._supportGuardState.triggered) return;
+          if (globalScope.__AUTOTESTER_RUNNING__) return;
+          // Đảm bảo vẫn đủ cả 3 điều kiện tại thời điểm click
+          if (
+            !this._supportGuardState.isFirstVisit ||
+            this._supportGuardState.alreadyShown ||
+            this._supportGuardState.activeSeconds < this._supportGuardState.requiredSeconds
+          ) {
+            return;
+          }
+          document.removeEventListener('click', onNextUserClick, true);
+          this._supportGuardState.triggered = true;
+          this._supportGuardState.alreadyShown = true;
+          try {
+            globalScope.localStorage?.setItem?.(SHOWN_KEY, '1');
+          } catch (_eSet) {}
+
+          setTimeout(() => {
+            if (typeof NS.authorCredits?.openFirstVisitSupportPopup === 'function') {
+              NS.authorCredits.openFirstVisitSupportPopup();
+            } else {
+              NS.authorCredits?.openVietQrDonateModal?.();
+            }
+          }, 120);
+        };
+
+        this._supportNextClickHandler = onNextUserClick;
+        document.addEventListener('click', onNextUserClick, true);
+      };
+
+      // Điều kiện 2: Đếm thời gian sử dụng chủ động chạm mốc 5 phút (300 giây)
+      this._supportTimerId = setInterval(() => {
+        if (this._supportGuardState.triggered) {
+          clearInterval(this._supportTimerId);
+          this._supportTimerId = null;
+          return;
+        }
+        if (document.hidden || globalScope.__AUTOTESTER_RUNNING__) return;
+        this._supportGuardState.activeSeconds += 1;
+        if (this._supportGuardState.activeSeconds >= this._supportGuardState.requiredSeconds) {
+          clearInterval(this._supportTimerId);
+          this._supportTimerId = null;
+          armNextClickListener();
+        }
+      }, 1000);
+
+      this._armSupportNextClick = armNextClickListener;
+      return this._supportGuardState;
+    }
+
+    getFirstVisitSupportState() {
+      return this._supportGuardState ? { ...this._supportGuardState } : null;
+    }
+
     bindBootActivation() {
       this.showHome4Hubs({ skipSave: true });
       const onUnlocked = () => {
-        setTimeout(() => this.restoreSavedViewState(), 180);
+        const visitCount = this.recordVisitOncePerSession();
+        setTimeout(() => {
+          this.restoreSavedViewState();
+          // Chỉ bật Tour Tham Quan Lần Đầu và Bộ Đếm 3 Điều Kiện Ủng Hộ đúng ở lần đầu tiên vào trang
+          if (visitCount === 1) {
+            setTimeout(() => {
+              this.startFirstVisitGuidedTour({ force: false });
+            }, 420);
+            this.initFirstVisitSupportPopupGuard();
+          }
+        }, 180);
       };
       NS.bus?.on?.('gate:unlocked', onUnlocked);
       NS.eventBus?.on?.('gate:unlocked', onUnlocked);
