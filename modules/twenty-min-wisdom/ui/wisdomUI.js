@@ -1101,7 +1101,7 @@
             prompt: builtWisdomPrompt,
             taskType: 'deep_analysis',
             temperature: 0.2,
-            maxOutputTokens: 8192,
+            maxOutputTokens: 16384,
             useGoogleSearch: true,
           });
           const reply = String(aiRes?.text || '').trim();
@@ -1162,7 +1162,16 @@
             focusMode: state.focusMode,
             customTopic: state.customTopic,
           });
-          const reply = await bridge.callGeminiText(promptText);
+          const aiRes = bridge.callGeminiWithGrounding
+            ? await bridge.callGeminiWithGrounding({
+                prompt: promptText,
+                taskType: 'deep_analysis',
+                temperature: 0.2,
+                maxOutputTokens: 16384,
+                useGoogleSearch: true,
+              })
+            : { text: await bridge.callGeminiText(promptText) };
+          const reply = String(aiRes?.text || '').trim();
           state.geminiReplyRaw = reply;
           const ta = state.hostEl?.querySelector('#wis20-gemini-paste-box');
           if (ta) ta.value = reply;

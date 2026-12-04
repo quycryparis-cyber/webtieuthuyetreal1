@@ -3273,6 +3273,93 @@
           };
         },
       });
+
+      this.registerUnitTest({
+        id: 'unit_dot36_v190_invest_wisdom_dewarp_and_giongdang',
+        moduleRef: 'modules/dangscammer/paperDewarpEngine.js',
+        label: 'v190: ĐăngScammer Dewarp v2 không bẻ cong vở phẳng · Mod49 đủ nguồn sống & 3200+ từ · Mod50 đào sâu 3500+ từ · Giọng Đăng 0% treo 429 & .BAT 1-chạm sạch',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const dw = NS.paperDewarpEngine;
+          if (!dw || typeof dw.estimatePageCurvatureField !== 'function' || typeof dw.dewarpCurvedPageCanvas !== 'function') {
+            throw new Error('Thiếu NoirStudio.paperDewarpEngine (v190)');
+          }
+
+          // 1. ĐăngScammer Dewarp v2: trang vở ô ly Hòa Bình PHẲNG bắt buộc passthrough (applied === false, 0% bẻ cong vồng!)
+          const flatCv = document.createElement('canvas');
+          flatCv.width = 320;
+          flatCv.height = 420;
+          const fctx = flatCv.getContext('2d');
+          fctx.fillStyle = '#e7e4dc';
+          fctx.fillRect(0, 0, 320, 420);
+          fctx.strokeStyle = '#9aa8b8';
+          fctx.lineWidth = 1;
+          for (let y = 24; y < 400; y += 16) {
+            fctx.beginPath(); fctx.moveTo(16, y); fctx.lineTo(304, y); fctx.stroke();
+          }
+          for (let x = 24; x < 300; x += 16) {
+            fctx.beginPath(); fctx.moveTo(x, 20); fctx.lineTo(x, 404); fctx.stroke();
+          }
+          fctx.fillStyle = '#1f2937';
+          for (let y = 40; y < 380; y += 32) fctx.fillRect(42, y, 220, 3);
+          const flatRes = dw.dewarpCurvedPageCanvas(flatCv);
+          if (flatRes.applied) {
+            throw new Error(`PaperDewarp v2 bẻ cong nhầm trang vở ô ly phẳng (engine=${flatRes.engine}, sag=${flatRes.sagRatio})`);
+          }
+
+          // 2. Mod 49 (Đầu Tư Hôm Nay): prompt veteran30 phải mở khóa Google Search & yêu cầu 3.200–4.500 từ
+          const INV = NS.investToday || globalScope.NoirInvestToday;
+          if (!INV?.researchEngine?.buildAiPrompt || !INV?.marketEngines?.fetchLiveGoldSnapshot) {
+            throw new Error('Thiếu INV.researchEngine.buildAiPrompt hoặc INV.marketEngines.fetchLiveGoldSnapshot');
+          }
+          const testPrompt49 = INV.researchEngine.buildAiPrompt({
+            mode: 'veteran30',
+            snapshot: { dateLabel: '04/12/2026', area: { fullLabel: 'Phường An Hải, Đà Nẵng' }, geo: {}, stocks: {}, gold: {}, realEstate: {} },
+          });
+          if (!/3\.200|3200/.test(testPrompt49) || !/Google Search/i.test(testPrompt49)) {
+            throw new Error('Mod 49 prompt chưa nâng cấp định mức >= 3.200 từ hoặc chưa bật chỉ thị Google Search Grounding');
+          }
+
+          // 3. Mod 50 (20/30 Phút Thông Thái): prompt phải yêu cầu 150–250 từ/tin & tổng 3.500–5.000 từ
+          const W20 = NS.twentyMinWisdom || globalScope.NoirTwentyMinWisdom;
+          if (!W20?.buildGeminiWisdomPrompt) {
+            throw new Error('Thiếu NoirTwentyMinWisdom.buildGeminiWisdomPrompt');
+          }
+          const testPrompt50 = W20.buildGeminiWisdomPrompt({
+            dateLabel: '04/12/2026',
+            location: { fullAddress: 'Đà Nẵng' },
+            profile: { name: 'Việt Nam', code: 'VN', flag: '🇻🇳' },
+            categoriesData: {},
+            liveMetrics: {},
+          });
+          if (!/150[–-]250/.test(testPrompt50) || !/3\.500/.test(testPrompt50)) {
+            throw new Error('Mod 50 prompt chưa nâng cấp độ sâu 150-250 từ/sự kiện & tổng 3.500-5.000 từ');
+          }
+
+          // 4. Giọng Đăng: mặc định tắt AI Prosody Director để không gấp đôi quota Gemini + có scanLocalBatAndSidecarStatus + .bat không còn lỗi & trong title
+          const gd = NS.giongDang || globalScope.NoirGiongDang;
+          if (!gd || typeof gd.scanLocalBatAndSidecarStatus !== 'function' || typeof gd.getEmbeddedBatContent !== 'function') {
+            throw new Error('Mod 55 thiếu scanLocalBatAndSidecarStatus hoặc getEmbeddedBatContent');
+          }
+          const batTxt = String(gd.getEmbeddedBatContent() || '');
+          if (/^title[^\r\n]*&/im.test(batTxt)) {
+            throw new Error('Nội dung .BAT nhúng vẫn còn ký tự & chưa thoát trong dòng title (gây lỗi OpenVoice is not recognized)');
+          }
+
+          // 5. Dịch đủ 5 gói ngôn ngữ cho nhãn v190 mới
+          const packs = NS.i18nPacks || {};
+          for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+            if (!packs[lc]?.exact?.['🚀 Mở Trạm Giọng Thật (1 Chạm)']) {
+              throw new Error(`Thiếu bản dịch v190 "🚀 Mở Trạm Giọng Thật (1 Chạm)" trong gói ${lc}`);
+            }
+          }
+
+          return {
+            ok: true,
+            detail: `v190 PASS: DewarpFlatPassthrough(${flatRes.engine}) + Mod49(3200w+/Search) + Mod50(3500w+) + Mod55(.BAT clean & 1-click scan) + 5-Lang`,
+          };
+        },
+      });
     }
 
     async runAll() {

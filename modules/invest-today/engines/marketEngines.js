@@ -197,24 +197,69 @@
     let ringBuyVnd = NaN;
     let ringSellVnd = NaN;
 
-    // Gọi song song các nguồn ĐÃ KIỂM CHỨNG 200 OK + CORS=* (KHÔNG chết mạng trên trình duyệt!)
-    const [paxgBinRes, paxgCbRes, xauCdnRes, xagCdnRes, fxRes, sjcRes] = await Promise.allSettled([
-      INV.networkAdapter.fetchJson('https://api.binance.com/api/v3/ticker/24hr?symbol=PAXGUSDT', { signal, timeoutMs: 8000, preferDirect: true }),
-      INV.networkAdapter.fetchJson('https://api.coinbase.com/v2/prices/PAXG-USD/spot', { signal, timeoutMs: 8000, preferDirect: true }),
-      INV.networkAdapter.fetchJson('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/xau.json', { signal, timeoutMs: 8000, preferDirect: true }),
-      INV.networkAdapter.fetchJson('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/xag.json', { signal, timeoutMs: 8000, preferDirect: true }),
-      INV.networkAdapter.fetchJson('https://open.er-api.com/v6/latest/USD', { signal, timeoutMs: 8000, preferDirect: true }),
+    // Gọi song song các nguồn ĐÃ KIỂM CHỨNG 200 OK + CORS=* (v190: thêm vang.today đủ SJC/DOJI/PNJ/XAU + Binance Vision không bị chặn vùng + Local Sidecar 7865!)
+    const [vangTodayRes, paxgVisionRes, paxgCbRes, xauCdnRes, xagCdnRes, fxRes, fxAltRes, sjcRes, localIntelRes] = await Promise.allSettled([
+      INV.networkAdapter.fetchJson('https://www.vang.today/api/prices', { signal, timeoutMs: 7500, preferDirect: true }),
+      INV.networkAdapter.fetchJson('https://data-api.binance.vision/api/v3/ticker/24hr?symbol=PAXGUSDT', { signal, timeoutMs: 7500, preferDirect: true }),
+      INV.networkAdapter.fetchJson('https://api.coinbase.com/v2/prices/PAXG-USD/spot', { signal, timeoutMs: 7500, preferDirect: true }),
+      INV.networkAdapter.fetchJson('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/xau.json', { signal, timeoutMs: 7500, preferDirect: true }),
+      INV.networkAdapter.fetchJson('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/xag.json', { signal, timeoutMs: 7500, preferDirect: true }),
+      INV.networkAdapter.fetchJson('https://open.er-api.com/v6/latest/USD', { signal, timeoutMs: 7500, preferDirect: true }),
+      INV.networkAdapter.fetchJson('https://api.exchangerate.fun/latest?base=USD', { signal, timeoutMs: 6500, preferDirect: true }),
       INV.networkAdapter.fetchText('https://sjc.com.vn/xml/tygiavang.xml', { signal, timeoutMs: 6500 }),
+      INV.networkAdapter.fetchJson('http://127.0.0.1:7865/api/v1/market-intel', { signal, timeoutMs: 2500, preferDirect: true }),
     ]);
 
-    if (paxgBinRes.status === 'fulfilled' && Number(paxgBinRes.value?.data?.lastPrice) > 500) {
-      worldPriceUsd = Number(paxgBinRes.value.data.lastPrice);
-      worldChange24hPct = Number(paxgBinRes.value.data.priceChangePercent);
-      sources.push({ name: 'LBMA Gold Spot 24/7 (PAXG/USD · Binance)', url: 'https://www.binance.com/en/trade/PAXG_USDT', live: true });
-    } else if (paxgCbRes.status === 'fulfilled' && Number(paxgCbRes.value?.data?.data?.amount) > 500) {
+    const normVndGold = (raw) => {
+      const cleaned = Number(String(raw || '').replace(/[^\d.]/g, ''));
+      if (!Number.isFinite(cleaned) || cleaned <= 0) return NaN;
+      return cleaned < 1000 ? cleaned * 1e6 : cleaned < 1000000 ? cleaned * 1000 : cleaned;
+    };
+
+    // Parse vang.today (CORS=* miễn phí, có đủ SJC 1L, Nhẫn 9999, DOJI, PNJ và XAUUSD!)
+    const vtPayload =
+      (vangTodayRes.status === 'fulfilled' && vangTodayRes.value?.data) ||
+      (localIntelRes.status === 'fulfilled' && localIntelRes.value?.data?.vang_today) ||
+      null;
+    const extraBrands = [];
+    if (vtPayload) {
+      const pricesObj = vtPayload.prices || vtPayload.data || vtPayload;
+      const entries = Array.isArray(pricesObj)
+        ? pricesObj
+        : typeof pricesObj === 'object'
+        ? Object.entries(pricesObj).map(([k, v]) => ({ code: k, ...(typeof v === 'object' && v ? v : {}) }))
+        : [];
+      for (const item of entries) {
+        const code = String(item.code || item.type || item.symbol || '').toUpperCase();
+        const buy = normVndGold(item.buy || item.buy_price || item.mua);
+        const sell = normVndGold(item.sell || item.sell_price || item.ban);
+        if (code === 'XAUUSD' && Number(item.buy || item.price || item.sell) > 500) {
+          worldPriceUsd = Number(item.sell || item.buy || item.price);
+          sources.push({ name: 'Vàng Thế Giới XAU/USD (Vang.today Live)', url: 'https://www.vang.today/', live: true });
+        } else if ((code === 'SJL1L10' || code.includes('SJC_1L') || code === 'SJC') && Number.isFinite(sell)) {
+          sjcBuyVnd = buy;
+          sjcSellVnd = sell;
+          sources.push({ name: 'Vàng miếng SJC 1L (Vang.today · Live)', url: 'https://www.vang.today/', live: true });
+        } else if ((code === 'SJ9999' || code.includes('NHAN') || code === 'SJC9999') && Number.isFinite(sell)) {
+          ringBuyVnd = buy;
+          ringSellVnd = sell;
+        } else if ((code.startsWith('DO') || code.startsWith('PQ') || code.includes('DOJI') || code.includes('PNJ')) && Number.isFinite(sell)) {
+          extraBrands.push({ code, name: item.name || code, buy, sell });
+        }
+      }
+      if (extraBrands.length) {
+        sources.push({ name: `DOJI / PNJ Nội Địa (${extraBrands.length} mã · Live)`, url: 'https://www.vang.today/', live: true });
+      }
+    }
+
+    if (!Number.isFinite(worldPriceUsd) && paxgVisionRes.status === 'fulfilled' && Number(paxgVisionRes.value?.data?.lastPrice) > 500) {
+      worldPriceUsd = Number(paxgVisionRes.value.data.lastPrice);
+      worldChange24hPct = Number(paxgVisionRes.value.data.priceChangePercent);
+      sources.push({ name: 'LBMA Gold Spot 24/7 (PAXG/USD · Binance Vision)', url: 'https://www.binance.com/en/trade/PAXG_USDT', live: true });
+    } else if (!Number.isFinite(worldPriceUsd) && paxgCbRes.status === 'fulfilled' && Number(paxgCbRes.value?.data?.data?.amount) > 500) {
       worldPriceUsd = Number(paxgCbRes.value.data.data.amount);
       sources.push({ name: 'Gold Spot 24/7 (PAXG/USD · Coinbase)', url: 'https://www.coinbase.com/price/pax-gold', live: true });
-    } else if (xauCdnRes.status === 'fulfilled' && Number(xauCdnRes.value?.data?.xau?.usd) > 500) {
+    } else if (!Number.isFinite(worldPriceUsd) && xauCdnRes.status === 'fulfilled' && Number(xauCdnRes.value?.data?.xau?.usd) > 500) {
       worldPriceUsd = Number(xauCdnRes.value.data.xau.usd);
       sources.push({ name: 'XAU/USD Spot (Currency-API CDN)', url: 'https://www.gold.org/goldhub/data/gold-prices', live: true });
     }
@@ -230,25 +275,27 @@
         sources.push({ name: 'ExchangeRate API (USD/VND & 160 ngoại tệ)', url: 'https://www.exchangerate-api.com/', live: true });
       }
       dxyLive = computeLiveDxyFromRates(fxRates);
+    } else if (fxAltRes.status === 'fulfilled' && Number(fxAltRes.value?.data?.rates?.VND) > 0) {
+      fxRates = fxAltRes.value.data.rates;
+      vcbSellRate = Number(fxRates.VND);
+      sources.push({ name: 'ExchangeRate.fun Live (USD/VND)', url: 'https://api.exchangerate.fun/', live: true });
+      dxyLive = computeLiveDxyFromRates(fxRates);
+    } else if (localIntelRes.status === 'fulfilled' && Number(localIntelRes.value?.data?.usd_vnd) > 0) {
+      vcbSellRate = Number(localIntelRes.value.data.usd_vnd);
     }
 
-    if (sjcRes.status === 'fulfilled' && sjcRes.value?.text) {
+    if (!Number.isFinite(sjcSellVnd) && sjcRes.status === 'fulfilled' && sjcRes.value?.text) {
       const xml = sjcRes.value.text;
       const sjcMatch = xml.match(/buy="([\d.,]+)"\s+sell="([\d.,]+)"\s+type="[^"]*SJC\s*1L/i);
       const ringMatch = xml.match(/buy="([\d.,]+)"\s+sell="([\d.,]+)"\s+type="[^"]*nhẫn[^"]*99,99/i);
-      const toVnd = (raw) => {
-        const cleaned = Number(String(raw || '').replace(/[^\d.]/g, ''));
-        if (!Number.isFinite(cleaned) || cleaned <= 0) return NaN;
-        return cleaned < 1000 ? cleaned * 1e6 : cleaned < 1000000 ? cleaned * 1000 : cleaned;
-      };
       if (sjcMatch) {
-        sjcBuyVnd = toVnd(sjcMatch[1]);
-        sjcSellVnd = toVnd(sjcMatch[2]);
+        sjcBuyVnd = normVndGold(sjcMatch[1]);
+        sjcSellVnd = normVndGold(sjcMatch[2]);
         sources.push({ name: 'SJC chính thức (XML)', url: 'https://sjc.com.vn/gia-vang-online', live: true });
       }
       if (ringMatch) {
-        ringBuyVnd = toVnd(ringMatch[1]);
-        ringSellVnd = toVnd(ringMatch[2]);
+        ringBuyVnd = normVndGold(ringMatch[1]);
+        ringSellVnd = normVndGold(ringMatch[2]);
       }
     }
 
@@ -558,10 +605,10 @@
     if (/news\.google\.com\/rss\/articles\//i.test(url)) {
       // r.jina.ai đôi khi resolve redirect Google News được, dùng timeout ngắn hơn
     }
-    // Tầng 1: Electron Desktop trực tiếp (0 CORS)
-    if (globalScope.NoirDesktopLocalEngine?.fetchUrl) {
+    // Tầng 1: Electron Desktop trực tiếp (0 CORS — sửa lỗi tên hàm fetchUrl -> investFetch!)
+    if (globalScope.NoirDesktopLocalEngine?.investFetch) {
       try {
-        const res = await globalScope.NoirDesktopLocalEngine.fetchUrl(url);
+        const res = await globalScope.NoirDesktopLocalEngine.investFetch({ url, timeoutMs });
         if (res?.ok && res.text) {
           const ex = cleanArticleBodyToExcerpt(res.text, maxChars);
           if (ex.length >= 120) return ex;
@@ -1282,7 +1329,7 @@
 
   async function fetchVerbatimRssStreams(streams, signal) {
     const canBypassCors = Boolean(
-      INV.networkAdapter.hasElectronBridge?.() || INV.storageAdapter.getPrefs()?.proxyUrl
+      INV.networkAdapter.isDesktopElectron?.() || INV.storageAdapter.getPrefs()?.proxyUrl
     );
     const stripSimple = (s) =>
       String(s || '')
@@ -1295,6 +1342,7 @@
 
     const settled = await Promise.allSettled(
       streams.map(async (st) => {
+        // Tầng 1: Electron Native IPC hoặc Proxy cấu hình (0 CORS)
         if (canBypassCors) {
           try {
             const res = await INV.networkAdapter.fetchText(st.url, { signal, timeoutMs: 7000 });
@@ -1302,30 +1350,73 @@
             if (parsed.length) return parsed;
           } catch (_eDir) {}
         }
-        // Chạy 100% trên trình duyệt Web tĩnh qua rss2json (CORS=*)!
-        const r2jUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(st.url)}`;
-        const jRes = await INV.networkAdapter.fetchJson(r2jUrl, { signal, timeoutMs: 7000, preferDirect: true });
-        const items = Array.isArray(jRes?.data?.items) ? jRes.data.items : [];
-        return items.slice(0, 4).map((it, idx) => {
-          const title = stripSimple(it.title || '');
-          const link = String(it.link || it.guid || '').trim();
-          const rawPub = String(it.pubDate || '').trim();
-          const ts = rawPub ? Date.parse(rawPub.replace(' ', 'T') + (rawPub.includes('Z') || rawPub.includes('+') ? '' : 'Z')) : NaN;
-          const isoDate = Number.isFinite(ts) ? new Date(ts).toISOString().slice(0, 10) : INV.utils.todayIso();
-          return title && /^https?:\/\//i.test(link)
-            ? {
-                id: `r2j_${st.category}_${idx}_${title.slice(0, 12)}`,
+        // Tầng 2: Local Sidecar Proxy (cổng 7865 nếu đang bật — 0 CORS, 0 giới hạn 429!)
+        try {
+          const lp = await INV.networkAdapter.fetchJson(
+            `http://127.0.0.1:7865/api/v1/market-proxy?url=${encodeURIComponent(st.url)}`,
+            { signal, timeoutMs: 2200, preferDirect: true }
+          );
+          if (lp?.data?.ok && lp.data.text) {
+            const parsed = parseRssXmlVerbatim(lp.data.text, st.category);
+            if (parsed.length) return parsed;
+          }
+        } catch (_eLp) {}
+        // Tầng 3: rss2json (CORS=*)
+        try {
+          const r2jUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(st.url)}`;
+          const jRes = await INV.networkAdapter.fetchJson(r2jUrl, { signal, timeoutMs: 6500, preferDirect: true });
+          const items = Array.isArray(jRes?.data?.items) ? jRes.data.items : [];
+          if (items.length) {
+            return items.slice(0, 5).map((it, idx) => {
+              const title = stripSimple(it.title || '');
+              const link = String(it.link || it.guid || '').trim();
+              const rawPub = String(it.pubDate || '').trim();
+              const ts = rawPub ? Date.parse(rawPub.replace(' ', 'T') + (rawPub.includes('Z') || rawPub.includes('+') ? '' : 'Z')) : NaN;
+              const isoDate = Number.isFinite(ts) ? new Date(ts).toISOString().slice(0, 10) : INV.utils.todayIso();
+              return title && /^https?:\/\//i.test(link)
+                ? {
+                    id: `r2j_${st.category}_${idx}_${title.slice(0, 12)}`,
+                    category: st.category,
+                    title,
+                    snippet: stripSimple(it.description || it.content || '').slice(0, 260),
+                    source: st.sourceLabel || jRes?.data?.feed?.title || 'Báo chí BĐS Live',
+                    url: link,
+                    imageUrl: /^https?:\/\//i.test(String(it.thumbnail || it.enclosure?.link || '')) ? (it.thumbnail || it.enclosure.link) : '',
+                    date: isoDate,
+                    selected_for_prompt: true,
+                  }
+                : null;
+            }).filter(Boolean);
+          }
+        } catch (_eR2j) {}
+        // Tầng 4 (giống Mod 50): Jina Read Mode (`https://r.jina.ai/<feedUrl>` — CORS=*, vượt 429 rss2json!)
+        try {
+          const jinaRes = await INV.networkAdapter.fetchText(`https://r.jina.ai/${st.url}`, { signal, timeoutMs: 7500, preferDirect: true });
+          const txt = String(jinaRes?.text || '');
+          const xmlItems = parseRssXmlVerbatim(txt, st.category);
+          if (xmlItems.length) return xmlItems.slice(0, 5);
+          const mdMatches = Array.from(txt.matchAll(/\[([^\]]{18,160})\]\((https?:\/\/[^\s)]+)\)/g));
+          const outMd = [];
+          for (let i = 0; i < mdMatches.length && outMd.length < 5; i++) {
+            const title = stripSimple(mdMatches[i][1]);
+            const link = mdMatches[i][2];
+            if (title && !/logo|image|rss|subscribe/i.test(title)) {
+              outMd.push({
+                id: `jina_${st.category}_${i}`,
                 category: st.category,
                 title,
-                snippet: stripSimple(it.description || it.content || '').slice(0, 260),
-                source: st.sourceLabel || jRes?.data?.feed?.title || 'Báo chí BĐS Live',
+                snippet: '',
+                source: st.sourceLabel || 'Báo chí Live (Jina)',
                 url: link,
-                imageUrl: /^https?:\/\//i.test(String(it.thumbnail || it.enclosure?.link || '')) ? (it.thumbnail || it.enclosure.link) : '',
-                date: isoDate,
+                imageUrl: '',
+                date: INV.utils.todayIso(),
                 selected_for_prompt: true,
-              }
-            : null;
-        }).filter(Boolean);
+              });
+            }
+          }
+          return outMd;
+        } catch (_eJina) {}
+        return [];
       })
     );
     const seen = new Set();
@@ -1382,7 +1473,8 @@
     };
     const prefs = INV.storageAdapter.getPrefs();
     const checks = await Promise.all([
-      ping('Vàng thế giới 24/7 (Binance PAXG)', 'https://api.binance.com/api/v3/ticker/24hr?symbol=PAXGUSDT', { preferDirect: true }),
+      ping('Vàng SJC/DOJI/PNJ & XAU (Vang.today Live)', 'https://www.vang.today/api/prices', { preferDirect: true }),
+      ping('Vàng thế giới 24/7 (Binance Vision PAXG)', 'https://data-api.binance.vision/api/v3/ticker/24hr?symbol=PAXGUSDT', { preferDirect: true }),
       ping('Tỷ giá 160 đồng tiền & DXY (ExchangeRate)', 'https://open.er-api.com/v6/latest/USD', { preferDirect: true }),
       ping('Bộ Tài chính Mỹ (US Treasury API)', 'https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny?sort=-record_date&page[size]=1', { preferDirect: true }),
       ping('Ngân hàng Thế giới (World Bank API)', 'https://api.worldbank.org/v2/country/VN/indicator/NY.GDP.MKTP.KD.ZG?format=json&mrv=1', { preferDirect: true }),
@@ -1391,13 +1483,13 @@
     ]);
     checks.push({
       name: 'Cầu nối RSS / SJC / Chợ Tốt / FRED',
-      status: INV.networkAdapter.hasElectronBridge?.() || prefs.proxyUrl ? 'ok' : 'partial',
+      status: INV.networkAdapter.isDesktopElectron?.() || prefs.proxyUrl ? 'ok' : 'partial',
       ms: 0,
-      note: INV.networkAdapter.hasElectronBridge?.()
+      note: INV.networkAdapter.isDesktopElectron?.()
         ? 'Đang bật Electron Native IPC (không bị CORS!)'
         : prefs.proxyUrl
         ? `Đang dùng Cloudflare Worker: ${prefs.proxyUrl}`
-        : 'Đang chạy Web tĩnh (dùng 10+ API CORS=* + mở link kiểm chứng trực tiếp)',
+        : 'Đang chạy Web tĩnh (dùng Vang.today + Binance Vision + Jina Read Mode + GDELT + Local Sidecar 7865)',
     });
     return checks;
   }

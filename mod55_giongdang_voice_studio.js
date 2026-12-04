@@ -72,7 +72,7 @@
         defaultLang: 'vi',
         useAsAppDefaultVoice: false,
         readFeatureAloudEnabled: false,
-        useAiProsodyDirector: true,
+        useAiProsodyDirector: false,
         strictRealVoiceOnly: true,
         cleanRoomMicMode: true,
         speed: 1.0,
@@ -1319,15 +1319,20 @@
                 </div>
               </div>
 
-              <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border ${this.sidecarStatus?.ok ? 'border-emerald-500/45 bg-emerald-950/25' : 'border-amber-500/35 bg-amber-950/20'}">
+              <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border ${this.sidecarStatus?.ok ? 'border-emerald-500/45 bg-emerald-950/25' : this.batDetectedOnMachine ? 'border-sky-500/45 bg-sky-950/25' : 'border-amber-500/35 bg-amber-950/20'}">
                 <div class="text-[11px] text-zinc-200 leading-snug flex-1 min-w-[200px]">
                   ${this.sidecarStatus?.ok
-                    ? `<strong class="text-emerald-300">✅ Trạm Nhân Bản Giọng Thật 48kHz Đang Bật:</strong> ${escHtml((this.sidecarStatus.engines || ['VieNeu-TTS']).join(', '))}`
-                    : `<strong class="text-amber-200">⚡ Muốn giống giọng thật 95%+ (VieNeu-TTS 48kHz)?</strong> Bấm nút bên phải để tự tạo &amp; mở Trạm Giọng Thật (.BAT) chỉ bằng 1 chạm.`}
+                    ? `<strong class="text-emerald-300">✅ Trạm Nhân Bản Giọng Thật 48kHz Đang Bật (0% Lỗi 429):</strong> ${escHtml((this.sidecarStatus.engines || ['VieNeu-TTS']).join(', '))}`
+                    : this.batDetectedOnMachine
+                      ? `<strong class="text-sky-200">⚡ Đã phát hiện file .BAT Trạm Giọng Thật trên máy!</strong> Bấm nút bên phải để mở thẳng Trạm 48kHz ngay trên giao diện (không cần lục thư mục).`
+                      : `<strong class="text-amber-200">⚡ Muốn giống giọng thật 95%+ &amp; 0% lỗi 429 (VieNeu-TTS 48kHz)?</strong> Bấm nút bên phải để tự tạo &amp; mở Trạm Giọng Thật (.BAT).`}
                 </div>
-                <button type="button" id="btn-mod55-oneclick-bat" data-at-id="mod55-oneclick-bat" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer whitespace-nowrap">
-                  ${this.sidecarStatus?.ok ? '🔄 Kiểm tra lại Trạm Local' : '🚀 Tự Tạo & Mở Trạm .BAT (1 Chạm)'}
-                </button>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" id="btn-mod55-oneclick-bat" data-at-id="mod55-oneclick-bat" class="px-3 py-1.5 min-h-[34px] rounded-lg ${this.sidecarStatus?.ok ? 'bg-emerald-500 hover:bg-emerald-400' : 'bg-amber-500 hover:bg-amber-400'} text-zinc-950 text-xs font-bold cursor-pointer whitespace-nowrap">
+                    ${this.sidecarStatus?.ok ? '🔄 Kiểm tra lại Trạm Local' : this.batDetectedOnMachine ? '🚀 Mở Trạm Giọng Thật (1 Chạm)' : '🚀 Tự Tạo & Mở Trạm .BAT (1 Chạm)'}
+                  </button>
+                  ${!this.sidecarStatus?.ok && this.batDetectedOnMachine ? `<button type="button" id="btn-mod55-redownload-bat" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-[11px] font-bold cursor-pointer whitespace-nowrap" title="Tải lại bản .BAT v190 mới nhất">📥 Cập nhật .BAT</button>` : ''}
+                </div>
               </div>
 
               <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -1410,8 +1415,15 @@
         if (lbl) lbl.textContent = `${Math.round(b * 100)}%`;
       });
       body.querySelector('#btn-mod55-oneclick-bat')?.addEventListener('click', () => {
-        this.launchOrGenerateLocalBat();
+        this.launchOrGenerateLocalBat(false);
       });
+      body.querySelector('#btn-mod55-redownload-bat')?.addEventListener('click', () => {
+        this.downloadFixedBatFileNow();
+      });
+      if (!this._batAutoScannedThisOpen) {
+        this._batAutoScannedThisOpen = true;
+        this.scanLocalBatAndSidecarStatus().catch(() => {});
+      }
       body.querySelector('#chk-mod55-ai-director')?.addEventListener('change', (ev) => {
         this.savePrefs({ useAiProsodyDirector: Boolean(ev.target.checked) });
       });
@@ -1765,6 +1777,9 @@
           if (info?.blocked) {
             this.statusMsg = `⚠️ ${info.reason}`;
             this.toast(`⚠️ ${info.reason}`, 'warning', 4800);
+          } else if (info?.fallbackNote) {
+            this.statusMsg = `⚡ ${info.fallbackNote}`;
+            this.toast(`⚡ ${info.fallbackNote}`, 'info', 5200);
           } else if (info?.isCloned) {
             this.statusMsg = '✅ Đã ráp & phát bằng giọng của bạn! Bấm Tải .WAV hoặc .MP3 ở trên nếu muốn lưu lại.';
           } else {
@@ -1776,12 +1791,122 @@
       });
     }
 
-    async launchOrGenerateLocalBat() {
+    async scanLocalBatAndSidecarStatus() {
+      const sidecarUrl = String(this.prefs.sidecarUrl || 'http://127.0.0.1:7865').trim();
+      let foundBat = false;
+      try {
+        if (global.NoirDesktopLocalEngine?.launchGiongDangSidecar) foundBat = true;
+        if (global.localStorage?.getItem('noir_giongdang_bat_installed_v1') === '1') foundBat = true;
+        const rootH = NS.fsEngine?.getActiveRootHandle?.();
+        if (rootH && typeof rootH.getFileHandle === 'function') {
+          try {
+            await rootH.getFileHandle('Mo_Giong_Dang_Local_AI.bat', { create: false });
+            foundBat = true;
+          } catch (_e1) {
+            try {
+              const sDir = await rootH.getDirectoryHandle('scripts', { create: false });
+              const gDir = await sDir.getDirectoryHandle('giong-dang-server', { create: false });
+              await gDir.getFileHandle('Mo_Giong_Dang_Local_GPU.bat', { create: false });
+              foundBat = true;
+            } catch (_e2) {}
+          }
+        }
+      } catch (_eScan) {}
+
+      const probe = await NS.giongDangDirector?.synth?.probeLocalGpuSidecar?.(sidecarUrl).catch(() => ({ ok: false }));
+      if (probe?.ok) {
+        this.sidecarStatus = probe;
+        foundBat = true;
+        try { global.localStorage?.setItem('noir_giongdang_bat_installed_v1', '1'); } catch (_eLs) {}
+      }
+      const changed = this.batDetectedOnMachine !== foundBat || Boolean(probe?.ok);
+      this.batDetectedOnMachine = foundBat;
+      if (changed && this.activeTab === 'reader') {
+        this.renderActiveTab();
+      }
+      return { online: Boolean(probe?.ok), batDetected: foundBat };
+    }
+
+    buildFixedLocalBatContent() {
+      // Bản v190 ĐÃ VÁ DỨT ĐIỂM: 0 ký tự '&' lỗi title, đường dẫn ASCII-safe %LOCALAPPDATA%, --install-base, PYTHONUTF8=1, python -u!
+      return [
+        '@echo off',
+        'chcp 65001 >nul',
+        'setlocal EnableDelayedExpansion',
+        'title Giong Dang Local AI - VieNeu-TTS 48kHz + OpenVoice v2',
+        'set "PYTHONUTF8=1"',
+        'set "PYTHONIOENCODING=utf-8"',
+        'set "GD_HOME=%LOCALAPPDATA%\\GiongDangLocalAI"',
+        'set "VENV_PY=%GD_HOME%\\.venv\\Scripts\\python.exe"',
+        'set "ASCII_BAT=%GD_HOME%\\start_giongdang.bat"',
+        'if not exist "%GD_HOME%" mkdir "%GD_HOME%" >nul 2>&1',
+        'set "SERVER_DIR=d:\\1. VƯỢT KHÓ LIGHT NOVEL\\Code\\Code true\\scripts\\giong-dang-server"',
+        'if not exist "%SERVER_DIR%\\server.py" if exist "%~dp0scripts\\giong-dang-server\\server.py" set "SERVER_DIR=%~dp0scripts\\giong-dang-server"',
+        'if not exist "%SERVER_DIR%\\server.py" if exist "%~dp0server.py" set "SERVER_DIR=%~dp0"',
+        'powershell -NoProfile -Command "[System.IO.File]::WriteAllText(\'%GD_HOME%\\server_dir.txt\', \'%SERVER_DIR%\', [System.Text.UTF8Encoding]::new($false))" >nul 2>&1',
+        '(',
+        'echo @echo off',
+        'echo chcp 65001 ^>nul',
+        'echo set "PYTHONUTF8=1"',
+        'echo set "PYTHONIOENCODING=utf-8"',
+        'echo title Giong Dang Local AI - VieNeu-TTS 48kHz + OpenVoice v2',
+        'echo set "GD_HOME=%%LOCALAPPDATA%%\\GiongDangLocalAI"',
+        'echo set "VENV_PY=%%GD_HOME%%\\.venv\\Scripts\\python.exe"',
+        'echo curl.exe -sf --max-time 1 http://127.0.0.1:7865/health ^>nul 2^>^&1',
+        'echo if not errorlevel 1 exit /b 0',
+        'echo "%%VENV_PY%%" -u -c "import os, pathlib, subprocess, sys; d=pathlib.Path(os.environ[\'GD_HOME\'])/\'server_dir.txt\'; sd=d.read_text(\'utf-8\').strip(); os.chdir(sd); sys.exit(subprocess.call([sys.executable, \'-u\', str(pathlib.Path(sd)/\'server.py\')]))"',
+        'echo pause',
+        ') > "%ASCII_BAT%"',
+        'reg add "HKCU\\Software\\Classes\\giongdang" /ve /d "URL:Giong Dang Local AI Launcher" /f >nul 2>&1',
+        'reg add "HKCU\\Software\\Classes\\giongdang" /v "URL Protocol" /d "" /f >nul 2>&1',
+        'reg add "HKCU\\Software\\Classes\\giongdang\\shell\\open\\command" /ve /d "\\"%ASCII_BAT%\\" \\"%%1\\"" /f >nul 2>&1',
+        'curl.exe -sf --max-time 1 http://127.0.0.1:7865/health >nul 2>&1',
+        'if not errorlevel 1 (',
+        '  echo [OK] Tram Giong That 48kHz dang chay san sang tai http://127.0.0.1:7865 !',
+        '  timeout /t 2 >nul',
+        '  exit /b 0',
+        ')',
+        'if not exist "%VENV_PY%" (',
+        '  echo [1/2] Dang cai moi truong Python OSS lan dau...',
+        '  python -u "%SERVER_DIR%\\setup_env.py" --install-base',
+        ')',
+        'echo [2/2] Dang bat Tram Giong That 48kHz tai http://127.0.0.1:7865 ...',
+        'cd /d "%SERVER_DIR%"',
+        '"%VENV_PY%" -u "%SERVER_DIR%\\server.py"',
+        'pause',
+      ].join('\r\n');
+    }
+
+    downloadFixedBatFileNow() {
+      const batContent = this.buildFixedLocalBatContent();
+      const blob = new Blob([batContent], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Mo_Giong_Dang_Local_GPU.bat';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      this.batDetectedOnMachine = true;
+      try { global.localStorage?.setItem('noir_giongdang_bat_installed_v1', '1'); } catch (_eLs) {}
+      this.toast(
+        '📥 Đã tải bản Mo_Giong_Dang_Local_GPU.bat (v190 đã vá lỗi)! Chỉ cần bấm mở file vừa tải đúng 1 lần — từ lần sau bấm nút "Mở Trạm Giọng Thật (1 Chạm)" ngay trên web là tự bật!',
+        'success',
+        7500
+      );
+      this.renderActiveTab();
+    }
+
+    async launchOrGenerateLocalBat(forceDownload = false) {
+      if (forceDownload) return this.downloadFixedBatFileNow();
       const sidecarUrl = String(this.prefs.sidecarUrl || 'http://127.0.0.1:7865').trim();
       // 1. Kiểm tra nếu máy chủ đã chạy sẵn
       const firstProbe = await NS.giongDangDirector.synth.probeLocalGpuSidecar(sidecarUrl).catch(() => ({ ok: false }));
       if (firstProbe?.ok) {
         this.sidecarStatus = firstProbe;
+        this.batDetectedOnMachine = true;
+        try { global.localStorage?.setItem('noir_giongdang_bat_installed_v1', '1'); } catch (_eLs) {}
         this.toast(`✅ Trạm Giọng Thật 48kHz đang chạy sẵn (${(firstProbe.engines || []).join(', ')})!`, 'success', 4200);
         this.renderActiveTab();
         return;
@@ -1793,10 +1918,11 @@
         const launchRes = await global.NoirDesktopLocalEngine.launchGiongDangSidecar().catch((e) => ({ ok: false, error: e?.message }));
         if (launchRes?.ok) {
           for (let i = 0; i < 12; i += 1) {
-            await new Promise((r) => setTimeout(r, 1200));
+            await new Promise((r) => setTimeout(r, 1000));
             const p = await NS.giongDangDirector.synth.probeLocalGpuSidecar(sidecarUrl).catch(() => ({ ok: false }));
             if (p?.ok) {
               this.sidecarStatus = p;
+              this.batDetectedOnMachine = true;
               this.toast('✅ Đã khởi động & kết nối Trạm Giọng Thật 48kHz thành công!', 'success', 4800);
               this.renderActiveTab();
               return;
@@ -1807,64 +1933,43 @@
         }
       }
 
-      // 3. Trên trình duyệt Web: thử gọi giao thức 1-chạm `giongdang://start` (nếu đã từng chạy .bat 1 lần)
+      // 3. Trên trình duyệt Web: kích hoạt chuẩn cử chỉ người dùng bằng thẻ <a href="giongdang://start"> (Chrome/Edge KHÔNG chặn như iframe ẩn!)
+      const wasInstalled = this.batDetectedOnMachine || global.localStorage?.getItem('noir_giongdang_bat_installed_v1') === '1';
       try {
-        const iframe = document.createElement('iframe');
-        iframe.style.display = 'none';
-        iframe.src = 'giongdang://start';
-        document.body.appendChild(iframe);
-        setTimeout(() => iframe.remove(), 1200);
+        const link = document.createElement('a');
+        link.href = 'giongdang://start';
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        setTimeout(() => link.remove(), 500);
       } catch (_eProto) {}
 
-      this.toast('⏳ Đang thử gọi Trạm Giọng Thật (giongdang://start)...', 'info', 2500);
-      for (let i = 0; i < 3; i += 1) {
+      this.toast('🚀 Đang gọi mở Trạm Giọng Thật 48kHz (giongdang://start)...', 'info', 3000);
+      const pollCount = wasInstalled ? 10 : 4;
+      for (let i = 0; i < pollCount; i += 1) {
         await new Promise((r) => setTimeout(r, 1100));
         const p = await NS.giongDangDirector.synth.probeLocalGpuSidecar(sidecarUrl).catch(() => ({ ok: false }));
         if (p?.ok) {
           this.sidecarStatus = p;
+          this.batDetectedOnMachine = true;
+          try { global.localStorage?.setItem('noir_giongdang_bat_installed_v1', '1'); } catch (_eLs) {}
           this.toast('✅ Đã mở & kết nối Trạm Giọng Thật 48kHz chỉ với 1 chạm!', 'success', 4800);
           this.renderActiveTab();
           return;
         }
       }
 
-      // 4. Tự động tạo & tải file Mo_Giong_Dang_Local_GPU.bat chuẩn xác để người dùng chỉ cần bấm mở 1 lần
-      //    (File .bat tự đăng ký giao thức `giongdang://start` vào Windows để từ lần sau bấm nút này là mở thẳng!)
-      const batContent = [
-        '@echo off',
-        'chcp 65001 >nul',
-        'title Giong Dang Local AI — VieNeu-TTS 48kHz & OpenVoice v2',
-        'set "BAT_PATH=%~f0"',
-        'reg add "HKCU\\Software\\Classes\\giongdang" /ve /d "URL:Giong Dang Launcher" /f >nul 2>&1',
-        'reg add "HKCU\\Software\\Classes\\giongdang" /v "URL Protocol" /d "" /f >nul 2>&1',
-        'reg add "HKCU\\Software\\Classes\\giongdang\\shell\\open\\command" /ve /d "\\"%BAT_PATH%\\" \\"%%1\\"" /f >nul 2>&1',
-        'set "VENV_PY=%LOCALAPPDATA%\\GiongDangLocalAI\\.venv\\Scripts\\python.exe"',
-        'set "SERVER_PY=d:\\1. VƯỢT KHÓ LIGHT NOVEL\\Code\\Code true\\scripts\\giong-dang-server\\server.py"',
-        'if not exist "%SERVER_PY%" if exist "%~dp0scripts\\giong-dang-server\\server.py" set "SERVER_PY=%~dp0scripts\\giong-dang-server\\server.py"',
-        'if not exist "%SERVER_PY%" if exist "%~dp0server.py" set "SERVER_PY=%~dp0server.py"',
-        'if not exist "%VENV_PY%" (',
-        '  echo [1/2] Dang cai moi truong Python OSS lan dau...',
-        '  python "%~dp0scripts\\giong-dang-server\\setup_env.py"',
-        ')',
-        'echo [2/2] Dang bat Tram Giong That 48kHz tai http://127.0.0.1:7865 ...',
-        '"%VENV_PY%" "%SERVER_PY%"',
-        'pause',
-      ].join('\r\n');
+      if (wasInstalled) {
+        this.toast(
+          'ℹ️ Nếu trình duyệt vừa hỏi quyền mở "Giong Dang Local AI Launcher", hãy chọn "Luôn cho phép" — hoặc bấm "📥 Cập nhật .BAT" để chạy lại bản v190 mới nhất (1 lần duy nhất)!',
+          'warning',
+          6800
+        );
+        return;
+      }
 
-      const blob = new Blob([batContent], { type: 'application/octet-stream' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'Mo_Giong_Dang_Local_GPU.bat';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 3000);
-      this.toast(
-        '📥 Hệ thống đã tự tạo & tải file Mo_Giong_Dang_Local_GPU.bat! Bấm mở file vừa tải 1 lần duy nhất — từ lần sau bấm nút này trên web sẽ tự khởi chạy thẳng!',
-        'success',
-        7500
-      );
+      // 4. Lần đầu chưa có .bat -> tự tải bản v190 chuẩn xác
+      this.downloadFixedBatFileNow();
     }
 
     async downloadRenderedAudio(fmt = 'wav') {

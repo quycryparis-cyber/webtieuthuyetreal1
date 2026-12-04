@@ -1974,8 +1974,10 @@
 
         let createdPage = null;
         if (isBook) {
+          const [rawLeftCv, rawRightCv] = this.core.splitBookSpreadCanvas(shouldWarp ? this.core.perspectiveWarpCanvas(origCv, quad, { forcedAspect, maxDim }) : origCv, 0.5);
           const [leftCv, rightCv] = this.core.splitBookSpreadCanvas(warped, 0.5);
-          for (const sideCv of [leftCv, rightCv]) {
+          const pairs = [[leftCv, rawLeftCv], [rightCv, rawRightCv]];
+          for (const [sideCv, rawSideCv] of pairs) {
             let filt = this.core.applyScannerFilter(sideCv, chosenFilter, { hd: useHd });
             if (mode === 'timestamp_cam') {
               filt = this.core.applyTimestampOverlay(filt, { locationText: captureMeta.gpsText || '' });
@@ -1983,7 +1985,7 @@
             const pUrl = filt.toDataURL('image/jpeg', jpegQ);
             createdPage = {
               id: `pg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-              origDataUrl: sideCv.toDataURL('image/jpeg', jpegQ),
+              origDataUrl: rawSideCv.toDataURL('image/jpeg', jpegQ),
               processedDataUrl: pUrl,
               thumbUrl: this.core.canvasToThumbDataUrl(filt),
               quad: defaultInsetQuad.map((p) => ({ ...p })),

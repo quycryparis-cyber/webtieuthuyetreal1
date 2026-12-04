@@ -81,11 +81,15 @@ class OpenVoiceV2Cloner:
         self._src_se_cache: Dict[str, object] = {}
 
     def is_package_ready(self) -> bool:
+        """Kiểm tra siêu nhẹ (< 1ms) bằng importlib.util.find_spec — KHÔNG import torch/librosa trong /health!"""
         try:
-            import torch  # noqa: F401
-            import librosa  # noqa: F401
-            from openvoice.api import ToneColorConverter  # noqa: F401
-            return True
+            import importlib.util
+
+            return (
+                importlib.util.find_spec("torch") is not None
+                and importlib.util.find_spec("librosa") is not None
+                and importlib.util.find_spec("openvoice") is not None
+            )
         except Exception:
             return False
 

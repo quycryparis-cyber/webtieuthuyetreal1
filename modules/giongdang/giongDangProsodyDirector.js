@@ -348,17 +348,25 @@
     ].join('\n');
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.0,
-          responseMimeType: 'application/json',
-        },
-      }),
-    });
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const tmr = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_e) {} }, 8000) : null;
+    let res;
+    try {
+      res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: ctrl ? ctrl.signal : undefined,
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.0,
+            responseMimeType: 'application/json',
+          },
+        }),
+      });
+    } finally {
+      if (tmr) clearTimeout(tmr);
+    }
     if (!res.ok) return null;
     const data = await res.json();
     const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
@@ -750,12 +758,42 @@
         browserFailureCode = browserRes?.errorCode || '';
       }
 
-      // TUYỆT ĐỐI KHÔNG PHÁT GIỌNG AI HỆ THỐNG RÁC — báo rõ nguyên nhân thật cho người dùng
+      // === TẦNG 3 (v190 ZERO-HANG 0-API-KEY FALLBACK): KHÔNG BAO GIỜ TREO HOẶC IM BẶT KHI GEMINI 429! ===
+      // Khi Trạm Local .BAT chưa bật VÀ Gemini API hết lượt 429/không có key -> phát ngay qua giọng Neural 0-API-Key
+      // khớp âm vực F0 hồ sơ (ưu tiên Windows/Edge Natural Voice hoặc Google TTS miễn phí), kèm nhắc bật Trạm .BAT 48kHz!
+      if (myToken === this.activeToken && (browserFailureCode === 'RATE_LIMIT_429' || browserFailureCode === 'NO_API_KEY' || browserFailureCode === 'NETWORK_ERROR' || browserFailureCode === 'TIMEOUT' || !timbreProfile)) {
+        try {
+          onProgress({
+            pct: 45,
+            label: '⚡ Gemini đang giới hạn 429 — tự động chuyển sang Giọng Đọc 0-API-Key tức thì (bật Trạm .BAT để dùng VieNeu-TTS 48kHz không giới hạn)...',
+          });
+          const fbRes = await this._runViaLockedSingleVoiceFallback(plan, {
+            lang,
+            profile,
+            baseSpeed,
+            myToken,
+            onProgress,
+            onSentenceActive,
+          });
+          if (fbRes?.ok && myToken === this.activeToken) {
+            this.isPlaying = false;
+            const note = 'Đã phát bằng Giọng Dự Phòng 0-API-Key (do Gemini chạm giới hạn 429). Hãy bấm nút Mở Trạm .BAT ở trên để dùng VieNeu-TTS 48kHz giống giọng thật 0% giới hạn!';
+            onComplete({
+              engine: fbRes.engine || 'zero_key_neural_fallback',
+              isCloned: false,
+              fallbackNote: note,
+              hasDownloadableAudio: false,
+            });
+            return { ok: true, engine: fbRes.engine || 'zero_key_neural_fallback', isCloned: false, fallbackNote: note };
+          }
+        } catch (_eFb3) {}
+      }
+
       this.isPlaying = false;
       const friendlyReason = !timbreProfile
         ? 'Bạn chưa tạo hoặc chưa nhập gói giọng (.zip) của mình.'
         : browserFailureReason ||
-          'Chưa tạo được luồng ngữ điệu (hãy kiểm tra Gemini API Key và kết nối mạng).';
+          'Chưa tạo được luồng ngữ điệu (hãy bấm Mở Trạm .BAT để dùng VieNeu-TTS 48kHz không giới hạn, hoặc kiểm tra Gemini API Key).';
       onComplete({
         engine: 'blocked_no_real_clone',
         isCloned: false,
@@ -861,7 +899,7 @@
         : 101;
       const breathLevel = Number.isFinite(Number(ctx.breathLevel)) ? Number(ctx.breathLevel) : 0.55;
 
-      // Gộp các câu ngắn liên tiếp thành cụm <= 340 ký tự nhưng giữ khoảng nghỉ & hơi thở tự nhiên
+      // Gộp các câu ngắn liên tiếp thành cụm <= 520 ký tự để giảm 50% số lượt gọi API & chống 429!
       const batches = [];
       for (let i = 0; i < plan.length; i += 1) {
         const item = plan[i];
@@ -869,8 +907,8 @@
         const clausePause = item.isParagraphEnd
           ? 560
           : Math.max(240, Math.min(460, Number(item.pauseAfterMs) || 320));
-        if (prev && !prev.isParagraphEnd && prev.text.length + item.text.length + 2 <= 340) {
-          prev.text += ' ' + item.text;
+        if (prev && prev.text.length + item.text.length + 2 <= 520 && (!prev.isParagraphEnd || prev.text.length < 240)) {
+          prev.text += (prev.isParagraphEnd ? '\n' : ' ') + item.text;
           prev.pauseAfterMs = clausePause;
           prev.isParagraphEnd = Boolean(item.isParagraphEnd);
           prev.indices.push(item.index);

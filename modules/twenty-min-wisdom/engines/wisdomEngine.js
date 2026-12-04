@@ -351,17 +351,17 @@
       if (picked.includes(ln)) continue;
       picked.push(ln);
       total += ln.length + 1;
-      if (total >= maxChars || picked.length >= 5) break;
+      if (total >= maxChars || picked.length >= 10) break;
     }
     return picked.join(' ').slice(0, maxChars).trim();
   }
 
-  async function fetchRealArticleBodyExcerpt(articleUrl, signal, maxChars = 760) {
+  async function fetchRealArticleBodyExcerpt(articleUrl, signal, maxChars = 1450) {
     const url = String(articleUrl || '').trim();
     if (!/^https?:\/\//i.test(url)) return '';
-    if (globalScope.NoirDesktopLocalEngine?.fetchUrl) {
+    if (globalScope.NoirDesktopLocalEngine?.investFetch) {
       try {
-        const res = await globalScope.NoirDesktopLocalEngine.fetchUrl(url);
+        const res = await globalScope.NoirDesktopLocalEngine.investFetch({ url, timeoutMs: 8000 });
         if (res?.ok && res.text) {
           const ex = cleanWisdomArticleBody(res.text, maxChars);
           if (ex.length >= 110) return ex;
@@ -424,9 +424,9 @@
    */
   async function fetchLiveOfficialPress(feedUrl, sourceName, { maxItems = 4, signal, preferJina = false } = {}) {
     // Tầng 1: Electron Desktop (đọc thẳng RSS XML gốc 0 giới hạn)
-    if (globalScope.NoirDesktopLocalEngine?.fetchUrl) {
+    if (globalScope.NoirDesktopLocalEngine?.investFetch) {
       try {
-        const res = await globalScope.NoirDesktopLocalEngine.fetchUrl(feedUrl);
+        const res = await globalScope.NoirDesktopLocalEngine.investFetch({ url: feedUrl, timeoutMs: 8000 });
         if (res?.ok && res.text) {
           const items = parseOfficialRssXml(res.text, sourceName, maxItems);
           if (items.length) return items;
@@ -447,7 +447,7 @@
           for (const it of j.items) {
             if (out.length >= maxItems) break;
             const title = stripHtml(it.title);
-            const summary = stripHtml(it.description || it.content || '').slice(0, 260);
+            const summary = stripHtml(it.description || it.content || '').slice(0, 450);
             const url = it.link || it.guid || '';
             const img = it.thumbnail || it.enclosure?.link || '';
             if (!title || !url || !isFreshNewsItem({ title, summary, publishedAt: it.pubDate, maxDays: 14 })) continue;
@@ -1019,7 +1019,7 @@
 
     await Promise.allSettled([pEcon, pWb, pPubMed, pCrossref, pLivePress, pLocalTelemetry, pChecklist]);
 
-    // ĐỌC THÂN BÀI BÁO THẬT CHO TỐI ĐA 8 BÀI BÁO TRỌNG YẾU TRÊN CÁC TRỤ CỘT (đặc biệt Kinh tế/Vĩ mô & Khu vực/Giá nhà đất!)
+    // ĐỌC THÂN BÀI BÁO THẬT CHO TỐI ĐA 12 BÀI BÁO TRỌNG YẾU TRÊN CÁC TRỤ CỘT (đặc biệt Kinh tế/Vĩ mô & Khu vực/Giá nhà đất!)
     // Để Gemini đọc trực tiếp nội dung bài báo & trích số liệu cụ thể khi phân tích (chấm dứt tình trạng nói suông!)
     const deepReadTargets = [];
     const pickReadable = (catId, quota) => {
@@ -1027,23 +1027,23 @@
         (it) => it && it.isLiveArticle && !it.isPortalLink && /^https?:\/\//i.test(it.url) && !/news\.google\.com\/rss\/articles/i.test(it.url)
       );
       for (const it of list.slice(0, quota)) {
-        if (deepReadTargets.length < 8) deepReadTargets.push(it);
+        if (deepReadTargets.length < 12) deepReadTargets.push(it);
       }
     };
-    pickReadable('local_region', 3);
-    pickReadable('economy_markets', 2);
-    pickReadable('world_geo', 1);
-    pickReadable('tech_science', 1);
+    pickReadable('local_region', 4);
+    pickReadable('economy_markets', 3);
+    pickReadable('world_geo', 2);
+    pickReadable('tech_science', 2);
     pickReadable('law_society', 1);
     if (deepReadTargets.length) {
       await Promise.allSettled(
         deepReadTargets.map(async (art) => {
-          const bodyEx = await fetchRealArticleBodyExcerpt(art.url, signal, 720);
+          const bodyEx = await fetchRealArticleBodyExcerpt(art.url, signal, 1400);
           if (bodyEx && bodyEx.length >= 100) {
             art.fullExcerpt = bodyEx;
             art.excerptVerified = true;
             if (/chế độ Read Mode từ/i.test(art.summary || '')) {
-              art.summary = bodyEx.slice(0, 240);
+              art.summary = bodyEx.slice(0, 420);
             }
           }
         })
@@ -1093,25 +1093,28 @@
     let globalArticleIdx = 0;
     for (const cat of CATEGORIES) {
       const allCat = scanResult.categoriesData?.[cat.id] || [];
-      // Ưu tiên đưa bài báo thật & số liệu sống lên trước (riêng Trụ cột 4 đưa tới 9 mục chuyên sâu 13p!)
+      // Ưu tiên đưa bài báo thật & số liệu sống lên trước (riêng Trụ cột 4 đưa tới 12 mục chuyên sâu 13p!)
       const concrete = allCat.filter((x) => !x.isPortalLink);
       const chosen = concrete.length ? concrete : allCat;
-      const limit = cat.id === 'local_region' ? 9 : 4;
+      const limit = cat.id === 'local_region' ? 12 : 6;
       lines.push(`\n[${cat.title} — ${cat.minutes}p/30p] (${chosen.length} tin/số liệu cụ thể):`);
       chosen.slice(0, limit).forEach((it) => {
         globalArticleIdx += 1;
         const bodyNote = it.fullExcerpt
-          ? `\n     ↳ [NỘI DUNG THẬT ĐÃ ĐỌC TỪ BÀI #${globalArticleIdx}]: "${String(it.fullExcerpt).slice(0, 680)}"`
-          : ` — ${String(it.summary || '').slice(0, 210)}`;
+          ? `\n     ↳ [NỘI DUNG THẬT ĐÃ ĐỌC TỪ BÀI #${globalArticleIdx}]: "${String(it.fullExcerpt).slice(0, 1300)}"`
+          : ` — ${String(it.summary || '').slice(0, 420)}`;
         lines.push(`  [Bài #${globalArticleIdx}] ${it.title} (Nguồn: ${it.source} | ${it.url})${bodyNote}`);
       });
     }
 
     lines.push('');
-    lines.push('=== PHẦN 1 — BẢN TIN 30 PHÚT CHÍNH THỐNG, DỄ HIỂU BẰNG TIẾNG VIỆT (13 PHÚT RIÊNG TRỤ CỘT 4) ===');
-    lines.push('1. "3 Sự Kiện Quan Trọng Nhất Hôm Nay" (đọc trong 60 giây — ghi rõ tên tờ báo/cơ quan chính thống).');
-    lines.push(`2. Tổng hợp tin mới nhất đủ 8 Trụ cột — ĐẶC BIỆT: Trụ cột "4. Khu vực & Quốc gia [${locStr}]" được TĂNG THÊM 10 PHÚT (tổng 13 phút/30 phút) nên PHẢI viết chuyên sâu gấp 3–4 lần các trụ cột khác: thời sự địa phương, quy hoạch/hạ tầng, cơ hội việc làm & kinh tế vùng, chi phí sinh hoạt, dịch vụ công & khuyến nghị thời tiết/AQI hôm nay.`);
-    lines.push('3. Rút ra 3 "Mô hình Tư duy / Hành động Thực tế" áp dụng ngay hôm nay tại khu vực của bạn.');
+    lines.push('=== PHẦN 1 — BẢN TIN 30 PHÚT CHÍNH THỐNG, CHUYÊN SÂU DỄ HIỂU BẰNG TIẾNG VIỆT (TỔNG DÀI 3.500–5.000 TỪ · 13 PHÚT RIÊNG TRỤ CỘT 4) ===');
+    lines.push('⚠️ QUY CHUẨN ĐỘ DÀI & CHIỀU SÂU TỪNG SỰ KIỆN (BẮT BUỘC):');
+    lines.push('• CẤM tóm tắt vỏn vẹn 1–2 dòng! Với MỖI sự kiện/tin tức trọng điểm trong 8 Trụ cột, PHẢI phân tích sâu 150–250 từ theo đúng 4 lớp: (a) Diễn biến & con số cụ thể từ bài báo thật `[Bài #k]`, (b) Nguyên nhân gốc rễ / bối cảnh phía sau, (c) Tác động thực tế đến đời sống, thu nhập, giá cả hoặc công việc của người đọc, (d) Dự báo / điểm cần theo dõi tiếp trong 7–30 ngày tới.');
+    lines.push('• Tổng dung lượng PHẦN 1 phải đạt tối thiểu 3.500–5.000 từ tiếng Việt mạch lạc, sắc sảo, xứng đáng với đúng 30 phút đọc chất lượng cao (không lặp ý rỗng).');
+    lines.push('1. "3 Sự Kiện Quan Trọng Nhất Hôm Nay" (mỗi sự kiện 180–250 từ — ghi rõ tên tờ báo/cơ quan chính thống & con số cốt lõi).');
+    lines.push(`2. Tổng hợp & phân tích sâu đủ 8 Trụ cột (mỗi trụ cột thường 2–3 sự kiện × 150–220 từ = 350–550 từ) — ĐẶC BIỆT: Trụ cột "4. Khu vực & Quốc gia [${locStr}]" được TĂNG THÊM 10 PHÚT (tổng 13 phút/30 phút) nên PHẢI viết chuyên sâu gấp 3–4 lần các trụ cột khác (~1.200–1.600 từ): thời sự địa phương, giá nhà đất/bảng giá đất, quy hoạch/hạ tầng, cơ hội việc làm & kinh tế vùng, chi phí sinh hoạt, dịch vụ công & khuyến nghị thời tiết/AQI hôm nay.`);
+    lines.push('3. Rút ra 3 "Mô hình Tư duy / Hành động Thực tế" (mỗi mô hình 150–200 từ kèm ví dụ áp dụng ngay hôm nay tại khu vực của bạn).');
     lines.push('');
     lines.push('=== PHẦN 2 — KHỐI JSON ĐỒNG BỘ BIỂU ĐỒ & SƠ ĐỒ (BẮT BUỘC ĐỦ 8 SỰ KIỆN CHO CẢ 8 TRỤ CỘT) ===');
     lines.push('Cuối câu trả lời, xuất ĐÚNG 1 khối ```json theo chuẩn WISDOM_30MIN_SYNC_V1 (BẮT BUỘC có đủ 6–8 mục trong `impact_scores` VÀ đủ 6–8 chuỗi trong `causal_mindmap.chains` tương ứng với các sự kiện lớn của 8 Trụ cột, KHÔNG rút gọn còn 3 mục!):');

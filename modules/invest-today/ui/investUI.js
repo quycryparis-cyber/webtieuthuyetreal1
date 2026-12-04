@@ -1537,7 +1537,7 @@
           <div class="flex flex-col items-center gap-2.5">
             ${(() => {
           const gBridge = globalScope.NoirGeminiBridge || NS.geminiBridge;
-          const hasGKey = Boolean(gBridge?.hasApiKey?.() || INV.researchEngine?.getActiveGeminiApiKey?.());
+          const hasGKey = Boolean(gBridge?.hasApiKey?.() || NS.geminiRouter?.getEffectiveActiveKey?.());
           return hasGKey
             ? `<div id="inv-gate-ai-status" class="max-w-lg mx-auto px-3.5 py-2 rounded-xl border border-emerald-500/45 bg-emerald-950/35 text-emerald-300 text-xs font-bold mb-2">
                  ✅ Đã liên kết Gemini API Key — Chế độ AI 1 chạm tự động xuất PDF đã sẵn sàng!
@@ -1742,7 +1742,7 @@
 
             ${(() => {
               const gBridge = globalScope.NoirGeminiBridge || NS.geminiBridge;
-              const hasGKey = Boolean(gBridge?.hasApiKey?.() || INV.researchEngine?.getActiveGeminiApiKey?.());
+              const hasGKey = Boolean(gBridge?.hasApiKey?.() || NS.geminiRouter?.getEffectiveActiveKey?.());
               if (hasGKey) {
                 return `
                   <div class="p-4 rounded-2xl border-2 border-emerald-500/55 bg-emerald-500/10 space-y-2.5 max-w-2xl mx-auto">
@@ -1771,7 +1771,7 @@
 
             ${(() => {
               const gBridge = globalScope.NoirGeminiBridge || NS.geminiBridge;
-              const hasGKey = Boolean(gBridge?.hasApiKey?.() || INV.researchEngine?.getActiveGeminiApiKey?.());
+              const hasGKey = Boolean(gBridge?.hasApiKey?.() || NS.geminiRouter?.getEffectiveActiveKey?.());
               const manualInner = `
             <!-- Nút chính Bước 1: Copy sẵn & Chuyển hướng sang Gemini ngay -->
             <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -2058,7 +2058,7 @@
             const inpTicker = String(modal.querySelector('#inv-pdf-quick-stock-inp')?.value || '').trim().toUpperCase();
             if (inpTicker && INV.stateManager.stockData?.symbol?.toUpperCase() !== inpTicker) {
               btn.innerHTML = `<div class="text-sm font-bold text-sky-300">⏳ Đang quét dữ liệu cổ phiếu ${esc(inpTicker)}...</div>`;
-              const stSnap = await INV.stockEngine.lookupStockSnapshot(inpTicker);
+              const stSnap = await INV.stockEngine.lookupStockTicker(inpTicker);
               if (stSnap) INV.stateManager.stockData = stSnap;
             }
             if (!INV.stateManager.stockData?.symbol) {
@@ -2213,7 +2213,7 @@
 
     const { controller, signal } = INV.stateManager.createSignal();
     try {
-      const [rep, goldSnap, hist30d] = await Promise.all([
+      const [rep, goldSnap, hist30d, reEnriched] = await Promise.all([
         INV.researchEvaluator.runEvaluation({
           depth: 'full',
           force: true,
@@ -2225,9 +2225,13 @@
         }),
         INV.goldEngine.fetchLiveGoldSnapshot({ force: false, signal }).catch(() => null),
         INV.goldEngine.fetchGoldHistory30d ? INV.goldEngine.fetchGoldHistory30d(signal).catch(() => null) : Promise.resolve(null),
+        INV.stateManager.realEstateData && INV.realEstateEngine?.enrichRealEstateLiveMetrics
+          ? INV.realEstateEngine.enrichRealEstateLiveMetrics(INV.stateManager.realEstateData, signal).catch(() => null)
+          : Promise.resolve(null),
       ]);
       if (goldSnap) INV.stateManager.goldData = goldSnap;
       if (hist30d) uiState.goldHistory30d = hist30d;
+      if (reEnriched) INV.stateManager.realEstateData = reEnriched;
       if (rep && INV.deterministicExtractor?.buildUnifiedAnalyticsFromCode) {
         INV.stateManager.unifiedAnalytics = INV.deterministicExtractor.buildUnifiedAnalyticsFromCode({
           report: rep,
@@ -2238,7 +2242,8 @@
           surveys: INV.storageAdapter.getRealEstateSurveys ? INV.storageAdapter.getRealEstateSurveys() : [],
         });
       }
-    } catch (_eInitEval) {
+    } catch (errInitEval) {
+      NS.utils?.showToast?.(`⚠️ Một số nguồn dữ liệu tạm chậm (${errInitEval?.message || 'CORS'}) — Gemini Search sẽ tự tra cứu bù khi phân tích!`, 'warning', 4500);
     } finally {
       INV.stateManager.releaseController(controller);
     }
@@ -2447,9 +2452,9 @@
         NS.utils?.showToast?.('🔍 Đang cập nhật dữ liệu & tin tức mới nhất hôm nay trước khi tạo Prompt...', 'info', 2600);
         await INV.researchEvaluator.runEvaluation({ depth: 'quick', force: false }).catch(() => null);
       }
-      if (uiState.w2Focus === 'stock' && tickerVal && INV.stockEngine?.lookupStockSnapshot) {
+      if (uiState.w2Focus === 'stock' && tickerVal && INV.stockEngine?.lookupStockTicker) {
         uiState.stockInput = tickerVal;
-        const st = await INV.stockEngine.lookupStockSnapshot(tickerVal).catch(() => null);
+        const st = await INV.stockEngine.lookupStockTicker(tickerVal).catch(() => null);
         if (st) INV.stateManager.stockData = st;
       }
       const promptText = INV.promptComposer.buildGeminiPrompt({
@@ -2479,7 +2484,7 @@
     host.querySelector('#inv-w2-btn-full-auto-ai')?.addEventListener('click', async () => {
       const runFullAutoInvest = async () => {
         const gBridge = globalScope.NoirGeminiBridge || NS.geminiBridge;
-        const apiKey = gBridge?.getApiKey?.() || INV.researchEngine?.getActiveGeminiApiKey?.();
+        const apiKey = gBridge?.getApiKey?.() || NS.geminiRouter?.getEffectiveActiveKey?.();
         if (!apiKey) {
           gBridge?.openApiKeyQuickModal?.({ onSaved: () => render() });
           return;
@@ -2522,10 +2527,10 @@
           const newsCnt = rep0.live_headlines?.length || 0;
           loader?.addLog?.(`✅ Bước 1: Code đã thu thập ${itemCnt} chỉ tiêu + ${newsCnt} bài báo có link nguồn gốc.`, 'ok');
 
-          if (uiState.w2Focus === 'stock' && tickerVal && INV.stockEngine?.lookupStockSnapshot) {
+          if (uiState.w2Focus === 'stock' && tickerVal && INV.stockEngine?.lookupStockTicker) {
             loader?.update?.(`📊 Đang quét báo cáo tài chính mã ${tickerVal}...`, 26);
             uiState.stockInput = tickerVal;
-            const st = await INV.stockEngine.lookupStockSnapshot(tickerVal).catch(() => null);
+            const st = await INV.stockEngine.lookupStockTicker(tickerVal).catch(() => null);
             if (st) {
               INV.stateManager.stockData = st;
               loader?.addLog?.(`✅ Đã lấy dữ liệu cổ phiếu ${st.symbol} (${st.companyName || ''}).`, 'ok');
@@ -2547,7 +2552,7 @@
             apiKey,
             taskType: 'deep_analysis',
             temperature: 0.2,
-            maxOutputTokens: 8192,
+            maxOutputTokens: 16384,
             useGoogleSearch: true,
           });
           const reply = String(aiRes?.text || '').trim();
@@ -2885,7 +2890,17 @@
             mode: prefs.promptMode || 'veteran30',
             anonymize: uiState.anonymizeGemini,
           });
-          const reply = await bridge.callGeminiText(promptText);
+          // v190: LUÔN bật Google Search Grounding + 16.384 tokens để tra cứu số liệu thật & viết đủ >= 3.200 từ!
+          const aiRes = typeof bridge.callGeminiWithGrounding === 'function'
+            ? await bridge.callGeminiWithGrounding({
+                prompt: promptText,
+                taskType: 'deep_analysis',
+                temperature: 0.2,
+                maxOutputTokens: 16384,
+                useGoogleSearch: true,
+              })
+            : { text: await bridge.callGeminiText(promptText) };
+          const reply = String(aiRes?.text || '').trim();
           const ovTa = host.querySelector('#inv-inp-gemini-paste-ov');
           if (ovTa) ovTa.value = reply;
           handleSyncGeminiReply(reply, true);

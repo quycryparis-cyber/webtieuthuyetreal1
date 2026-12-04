@@ -8208,6 +8208,15 @@
     "Ảnh WEBP (.webp)": "WEBP Image (.webp)",
     "Word nhận diện chữ OCR (.docx)": "OCR Word Document (.docx)",
     "Văn bản nhận diện chữ OCR (.txt)": "OCR Text (.txt)",
+    // === v190 Upgrade: Giọng Đăng 1-Click .BAT Scan & Local Status ===
+    "✅ Trạm Nhân Bản Giọng Thật 48kHz Đang Bật (0% Lỗi 429):": "✅ 48kHz True Voice Cloning Station Online (0% 429 Errors):",
+    "⚡ Đã phát hiện file .BAT Trạm Giọng Thật trên máy!": "⚡ Local True Voice Station .BAT file detected on your PC!",
+    "Bấm nút bên phải để mở thẳng Trạm 48kHz ngay trên giao diện (không cần lục thư mục).": "Click the button on the right to launch the 48kHz Station directly from this screen (no folder browsing needed).",
+    "⚡ Muốn giống giọng thật 95%+ & 0% lỗi 429 (VieNeu-TTS 48kHz)?": "⚡ Want 95%+ True Voice Cloning & 0% 429 Errors (VieNeu-TTS 48kHz)?",
+    "Bấm nút bên phải để tự tạo & mở Trạm Giọng Thật (.BAT).": "Click the button on the right to auto-create & launch the True Voice Station (.BAT).",
+    "🚀 Mở Trạm Giọng Thật (1 Chạm)": "🚀 Launch True Voice Station (1-Click)",
+    "📥 Cập nhật .BAT": "📥 Update .BAT",
+    "Tải lại bản .BAT v190 mới nhất": "Re-download the latest v190 .BAT launcher",
   });
 
   const promptExact = Object.freeze({

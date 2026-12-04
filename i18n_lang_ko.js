@@ -8208,6 +8208,15 @@
     "Ảnh WEBP (.webp)": "WEBP 이미지 (.webp)",
     "Word nhận diện chữ OCR (.docx)": "OCR 인식 Word (.docx)",
     "Văn bản nhận diện chữ OCR (.txt)": "OCR 인식 텍스트 (.txt)",
+    // === v190 Upgrade: Giọng Đăng 1-Click .BAT Scan & Local Status ===
+    "✅ Trạm Nhân Bản Giọng Thật 48kHz Đang Bật (0% Lỗi 429):": "✅ 48kHz 실제 음성 복제 스테이션 실행 중 (429 오류 0%):",
+    "⚡ Đã phát hiện file .BAT Trạm Giọng Thật trên máy!": "⚡ PC에서 실제 음성 스테이션 .BAT 파일이 감지되었습니다!",
+    "Bấm nút bên phải để mở thẳng Trạm 48kHz ngay trên giao diện (không cần lục thư mục).": "오른쪽 버튼을 눌러 폴더를 찾지 않고 바로 48kHz 스테이션을 실행하세요.",
+    "⚡ Muốn giống giọng thật 95%+ & 0% lỗi 429 (VieNeu-TTS 48kHz)?": "⚡ 95%+ 실제 음성 복제 및 429 오류 0%(VieNeu-TTS 48kHz)를 원하시나요?",
+    "Bấm nút bên phải để tự tạo & mở Trạm Giọng Thật (.BAT).": "오른쪽 버튼을 눌러 실제 음성 스테이션(.BAT)을 자동 생성하고 실행하세요.",
+    "🚀 Mở Trạm Giọng Thật (1 Chạm)": "🚀 실제 음성 스테이션 열기 (원클릭)",
+    "📥 Cập nhật .BAT": "📥 .BAT 업데이트",
+    "Tải lại bản .BAT v190 mới nhất": "최신 v190 .BAT 실행 파일 다시 다운로드",
   });
 
   const promptExact = Object.freeze({

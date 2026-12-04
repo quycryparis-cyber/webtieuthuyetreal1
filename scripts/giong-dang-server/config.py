@@ -28,7 +28,7 @@ MODELS_CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 DEFAULT_HOST = os.environ.get("GIONGDANG_HOST", "0.0.0.0")
 DEFAULT_PORT = int(os.environ.get("GIONGDANG_PORT", "7865"))
-SERVER_VERSION = "2.0.0-v182-rtx6gb"
+SERVER_VERSION = "2.1.0-v190-market-proxy"
 TARGET_SAMPLE_RATE = 24000
 TARGET_LUFS = -16.0
 
@@ -115,26 +115,30 @@ def check_ffmpeg_available() -> bool:
 
 
 def detect_hardware_profile() -> HardwareProfile:
+    import importlib.util
+
     smi = probe_nvidia_smi()
     vram_mb = int(smi["vram_mb"] or 0)
     driver = smi["driver"]
     cuda_max = smi["cuda_max"]
-
-    torch_ok = False
-    cuda_ok = False
-    try:
-        import torch  # type: ignore
-
-        torch_ok = True
-        cuda_ok = bool(torch.cuda.is_available())
-    except Exception:
-        pass
 
     driver_major = 0
     try:
         driver_major = int(driver.split(".")[0]) if driver else 0
     except ValueError:
         driver_major = 0
+
+    # Kiểm tra torch bằng find_spec (< 1ms) để server khởi động trong ~1 giây;
+    # chỉ import torch kiểm tra CUDA khi driver >= 522 (tránh treo 15-25s vô ích trên bản torch+cpu!)
+    torch_ok = importlib.util.find_spec("torch") is not None
+    cuda_ok = False
+    if torch_ok and driver_major >= 522:
+        try:
+            import torch  # type: ignore
+
+            cuda_ok = bool(torch.cuda.is_available())
+        except Exception:
+            cuda_ok = False
 
     hint = ""
     if smi["gpu_name"] and not cuda_ok:

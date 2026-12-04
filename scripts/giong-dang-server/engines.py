@@ -399,7 +399,7 @@ class VoiceEngineOrchestrator:
         """
         from audio_pipeline import load_profile_reference_bank, resample_linear
 
-        model = self._ensure_vieneu_loaded()
+        model = await asyncio.to_thread(self._ensure_vieneu_loaded)
         ref_bank_b = load_profile_reference_bank(profile_id_host_b, "vi") if profile_id_host_b else {}
         canonical_a = pick_canonical_reference_clip(ref_bank, preferred_anchor)
         canonical_b = pick_canonical_reference_clip(ref_bank_b) if ref_bank_b else None

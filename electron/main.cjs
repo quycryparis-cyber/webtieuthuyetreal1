@@ -371,11 +371,12 @@ ipcMain.handle('giongdang:launch-sidecar', async () => {
     const batPath = path.join(serverDir, 'Mo_Giong_Dang_Local_GPU.bat');
     const serverPy = path.join(serverDir, 'server.py');
     if (process.platform === 'win32' && fs.existsSync(batPath)) {
-      const child = spawn('cmd.exe', ['/c', 'start', '""', batPath], {
+      const child = spawn('cmd.exe', ['/c', 'start', '""', `"${batPath}"`], {
         cwd: serverDir,
         detached: true,
         stdio: 'ignore',
         windowsHide: false,
+        windowsVerbatimArguments: true,
       });
       child.unref();
       return { ok: true, launched: 'bat', path: batPath };

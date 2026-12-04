@@ -16,7 +16,7 @@ import json
 import time
 from typing import Dict, List, Optional, Set
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
@@ -58,6 +58,20 @@ app.add_middleware(
         "X-GiongDang-Is-Cloned",
     ],
 )
+
+
+@app.middleware("http")
+async def _allow_private_network_cors(request: Request, call_next):
+    """Cho phép trang Web HTTPS (GitHub Pages / PWA) gọi thẳng 127.0.0.1:7865 chuẩn Chrome Private Network Access."""
+    if request.method == "OPTIONS":
+        resp = Response(status_code=204)
+    else:
+        resp = await call_next(request)
+    resp.headers["Access-Control-Allow-Private-Network"] = "true"
+    resp.headers.setdefault("Access-Control-Allow-Origin", "*")
+    resp.headers.setdefault("Access-Control-Allow-Methods", "*")
+    resp.headers.setdefault("Access-Control-Allow-Headers", "*")
+    return resp
 
 _active_ws_clients: Set[WebSocket] = set()
 
@@ -394,6 +408,132 @@ async def resolve_youtube_stream_oss(v: str = ""):
         return JSONResponse({"ok": False, "detail": f"Lỗi yt-dlp: {exc}"}, status_code=502)
 
 
+@app.get("/api/v1/market-proxy")
+async def market_cors_proxy(url: str = "", timeout: float = 9.0):
+    """
+    Cầu nối CORS-free cục bộ cho Mod 49 (Đầu Tư Hôm Nay) & Mod 50 (20/30 Phút Thông Thái):
+    Lấy trực tiếp bảng giá vàng SJC/DOJI/PNJ, VN-Index, Chợ Tốt BĐS, RSS báo chí chính thống không bị chặn CORS!
+    """
+    import urllib.parse
+    import urllib.request
+
+    target = str(url or "").strip()
+    if not target.startswith(("http://", "https://")) or len(target) > 1500:
+        raise HTTPException(status_code=400, detail="URL không hợp lệ.")
+    parsed = urllib.parse.urlparse(target)
+    host = (parsed.hostname or "").lower()
+    allowed_suffixes = (
+        "vang.today",
+        "sjc.com.vn",
+        "doji.vn",
+        "pnj.com.vn",
+        "btmc.vn",
+        "ssi.com.vn",
+        "tcbs.com.vn",
+        "vndirect.com.vn",
+        "cafef.vn",
+        "vnexpress.net",
+        "tuoitre.vn",
+        "thanhnien.vn",
+        "vietstock.vn",
+        "vneconomy.vn",
+        "chotot.com",
+        "news.google.com",
+        "finance.yahoo.com",
+        "query1.finance.yahoo.com",
+        "query2.finance.yahoo.com",
+        "stooq.com",
+        "open.er-api.com",
+        "exchangerate.fun",
+        "currencyfreaks.com",
+        "binance.vision",
+        "api.worldbank.org",
+        "api.fiscaldata.treasury.gov",
+        "api.gdeltproject.org",
+        "sbv.gov.vn",
+        "gso.gov.vn",
+        "vietcombank.com.vn",
+    )
+    if not any(host == s or host.endswith("." + s) for s in allowed_suffixes):
+        raise HTTPException(status_code=403, detail=f"Tên miền không nằm trong danh sách tin cậy: {host}")
+
+    def _fetch_sync() -> Dict:
+        req = urllib.request.Request(
+            target,
+            headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36",
+                "Accept": "*/*",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=max(2.0, min(15.0, float(timeout)))) as resp:
+            raw = resp.read(2_000_000)
+            ct = resp.headers.get("Content-Type") or "text/plain; charset=utf-8"
+            return {"status": resp.status, "content_type": ct, "text": raw.decode("utf-8", errors="replace")}
+
+    try:
+        res = await asyncio.to_thread(_fetch_sync)
+        return JSONResponse({"ok": True, "url": target, **res})
+    except Exception as exc:
+        return JSONResponse({"ok": False, "url": target, "detail": str(exc)}, status_code=502)
+
+
+@app.get("/api/v1/market-intel")
+async def market_live_intel(area: str = ""):
+    """
+    Tổng hợp 1 chạm dữ liệu thực tế (0% CORS, 0 API Key):
+    Vàng SJC/DOJI/PNJ + XAU/USD (vang.today / Binance Vision), tỷ giá USD/VND, VN-Index & dầu Brent (Stooq/SSI).
+    """
+    import urllib.request
+
+    def _fetch_json(u: str, to: float = 6.0):
+        req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=to) as r:
+            return json.loads(r.read(1_500_000).decode("utf-8", errors="replace"))
+
+    def _fetch_text(u: str, to: float = 6.0) -> str:
+        req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=to) as r:
+            return r.read(1_000_000).decode("utf-8", errors="replace")
+
+    def _collect_sync() -> Dict:
+        out: Dict = {"ok": True, "as_of_ts": int(time.time()), "area": area}
+        # 1. Vàng VN + Thế giới (vang.today)
+        try:
+            out["vang_today"] = _fetch_json("https://www.vang.today/api/prices", 6.5)
+        except Exception as e:
+            out["vang_today_error"] = str(e)
+        # 2. Vàng thế giới dự phòng (PAXG/USDT trên data-api.binance.vision)
+        try:
+            out["world_gold_binance"] = _fetch_json("https://data-api.binance.vision/api/v3/ticker/24hr?symbol=PAXGUSDT", 5.0)
+        except Exception:
+            pass
+        # 3. Tỷ giá USD/VND
+        try:
+            fx = _fetch_json("https://open.er-api.com/v6/latest/USD", 5.0)
+            out["usd_vnd"] = fx.get("rates", {}).get("VND")
+        except Exception:
+            pass
+        # 4. VN-Index (SSI iBoard)
+        try:
+            out["vnindex_ssi"] = _fetch_json("https://iboard-query.ssi.com.vn/exchange-index/VNINDEX", 5.5)
+        except Exception:
+            pass
+        # 5. Dầu Brent (Stooq CSV)
+        try:
+            csv_txt = _fetch_text("https://stooq.com/q/l/?s=cb.f&f=sd2t2ohlcv&h&e=csv", 5.0)
+            lines = [ln.strip() for ln in csv_txt.splitlines() if ln.strip()]
+            if len(lines) >= 2:
+                cols = lines[1].split(",")
+                if len(cols) >= 7:
+                    out["brent_oil_usd"] = float(cols[6])
+        except Exception:
+            pass
+        return out
+
+    data = await asyncio.to_thread(_collect_sync)
+    return JSONResponse(data)
+
+
 @app.websocket("/ws/progress")
 async def websocket_progress(ws: WebSocket):
     await ws.accept()
@@ -418,15 +558,24 @@ async def websocket_progress(ws: WebSocket):
 
 
 if __name__ == "__main__":
+    import sys
     import uvicorn
 
-    print("=" * 72)
-    print(f"🎙️  GIỌNG ĐĂNG LOCAL GPU SIDECAR ({SERVER_VERSION})")
-    print(f"🖥️  GPU: {hw_profile.gpu_name} | VRAM: {hw_profile.vram_total_mb} MB | Device: {hw_profile.device.upper()}")
+    try:
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        if hasattr(sys.stderr, "reconfigure"):
+            sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
+    print("=" * 72, flush=True)
+    print(f"[GIONG DANG] LOCAL AI SIDECAR ({SERVER_VERSION})", flush=True)
+    print(f"[HW] GPU: {hw_profile.gpu_name} | VRAM: {hw_profile.vram_total_mb} MB | Device: {hw_profile.device.upper()}", flush=True)
     if hw_profile.driver_upgrade_hint:
-        print(f"💡 Lưu ý Driver: {hw_profile.driver_upgrade_hint}")
-    print(f"🌐 Địa chỉ trên máy tính:  http://127.0.0.1:{DEFAULT_PORT}")
+        print(f"[INFO] {hw_profile.driver_upgrade_hint}", flush=True)
+    print(f"[LOCAL]  http://127.0.0.1:{DEFAULT_PORT}", flush=True)
     for ip in hw_profile.lan_ips:
-        print(f"📱 Địa chỉ Wi-Fi điện thoại: http://{ip}:{DEFAULT_PORT}")
-    print("=" * 72)
+        print(f"[LAN]    http://{ip}:{DEFAULT_PORT}", flush=True)
+    print("=" * 72, flush=True)
     uvicorn.run(app, host=DEFAULT_HOST, port=DEFAULT_PORT, log_level="info")

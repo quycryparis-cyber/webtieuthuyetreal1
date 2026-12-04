@@ -898,6 +898,33 @@
     return out;
   }
 
+  let _geminiTtsSupportsSeed = true;
+  let _geminiTtsSupportsTemp = true;
+
+  function collectCandidateGeminiKeys(primaryApiKey) {
+    const keys = [];
+    const seen = new Set();
+    const pushK = (k) => {
+      const s = String(k || '').trim();
+      if (s && !seen.has(s)) {
+        seen.add(s);
+        keys.push(s);
+      }
+    };
+    try {
+      const vaultKeys = NS.apiKeyVault?.getCandidateKeysForRequest?.();
+      if (Array.isArray(vaultKeys)) {
+        vaultKeys.forEach((item) => pushK(typeof item === 'string' ? item : item?.key || item?.apiKey));
+      }
+    } catch (_eVk) {}
+    pushK(primaryApiKey);
+    try {
+      pushK(NS.geminiRouter?.getEffectiveActiveKey?.());
+      pushK(NS.geminiRouter?.getApiKey?.());
+    } catch (_eRk) {}
+    return keys;
+  }
+
   async function fetchGeminiGuideAudioWithRetry(options = {}) {
     const apiKey = String(options.apiKey || '').trim();
     const text = String(options.text || '').trim();
@@ -909,15 +936,15 @@
     const isCancelled = typeof options.isCancelled === 'function' ? options.isCancelled : () => false;
 
     if (!text) return { ok: false, errorCode: 'EMPTY_TEXT', reason: 'Đoạn văn trống.' };
-    if (!apiKey) {
+    const candidateKeys = collectCandidateGeminiKeys(apiKey);
+    if (!candidateKeys.length) {
       return {
         ok: false,
         errorCode: 'NO_API_KEY',
-        reason: 'Chưa có Gemini API Key. Hãy nhập API Key ở Cổng Kết Nối để tạo luồng ngữ điệu tự nhiên trước khi ráp giọng của bạn.',
+        reason: 'Chưa có Gemini API Key. Hãy nhập API Key ở Cổng Kết Nối hoặc bật Trạm Giọng Thật (.BAT).',
       };
     }
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`;
     const lockedAccentId = String(options.lockedAccent || 'north_hanoi');
     const accentMeta = VI_ACCENT_PRESETS[lockedAccentId] || VI_ACCENT_PRESETS.north_hanoi;
     const voiceSeed = deriveVoiceSeed(options.profileId || voiceName, options.voiceSeed || 0);
@@ -934,112 +961,134 @@
 
     let lastCode = 'NETWORK_ERROR';
     let lastReason = 'Không kết nối được máy chủ ngữ điệu Gemini TTS.';
-    let useSeedParam = true;
 
-    for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
-      if (isCancelled()) return { ok: false, errorCode: 'CANCELLED', reason: 'Đã hủy.' };
-      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_e) {} }, timeoutMs) : null;
+    // Xoay vòng đa khóa từ mod15 (nếu Key #1 bị 429 lập tức đổi sang Key #2, #3...)
+    for (let kIdx = 0; kIdx < candidateKeys.length; kIdx += 1) {
+      const activeKey = candidateKeys[kIdx];
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(activeKey)}`;
 
-      try {
-        const genCfg = {
-          responseModalities: ['AUDIO'],
-          temperature: 0.12,
-          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } },
-        };
-        if (useSeedParam) genCfg.seed = voiceSeed;
+      for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+        if (isCancelled()) return { ok: false, errorCode: 'CANCELLED', reason: 'Đã hủy.' };
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_e) {} }, timeoutMs) : null;
 
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: ctrl ? ctrl.signal : undefined,
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: promptText }] }],
-            generationConfig: genCfg,
-          }),
-        });
-        if (timer) clearTimeout(timer);
+        try {
+          const genCfg = {
+            responseModalities: ['AUDIO'],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } },
+          };
+          if (_geminiTtsSupportsTemp) genCfg.temperature = 0.12;
+          if (_geminiTtsSupportsSeed) genCfg.seed = voiceSeed;
 
-        // Nếu API từ chối trường seed (HTTP 400), tự thử lại không kèm seed nhưng vẫn khóa temperature=0.12 & prompt vùng miền!
-        if (res.status === 400 && useSeedParam) {
-          useSeedParam = false;
-          continue;
-        }
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: ctrl ? ctrl.signal : undefined,
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: promptText }] }],
+              generationConfig: genCfg,
+            }),
+          });
+          if (timer) clearTimeout(timer);
 
-        if (res.status === 429 || res.status === 503 || res.status === 500) {
-          lastCode = res.status === 429 ? 'RATE_LIMIT_429' : `HTTP_${res.status}`;
+          // Nhớ vĩnh viễn trong phiên nếu API không nhận seed/temperature (tránh đốt lượt retry!)
+          if (res.status === 400 && (_geminiTtsSupportsSeed || _geminiTtsSupportsTemp)) {
+            if (_geminiTtsSupportsSeed) {
+              _geminiTtsSupportsSeed = false;
+            } else {
+              _geminiTtsSupportsTemp = false;
+            }
+            attempt -= 1;
+            continue;
+          }
+
+          if (res.status === 429) {
+            lastCode = 'RATE_LIMIT_429';
+            lastReason = 'API Gemini TTS đang chạm giới hạn tốc độ phút (429).';
+            try { NS.apiKeyVault?.markKeyRateLimited?.(activeKey); } catch (_eRl) {}
+            // Nếu còn key dự phòng trong Kho Key -> lập tức xoay sang key kế tiếp (0ms chờ)!
+            if (kIdx < candidateKeys.length - 1) break;
+            if (attempt < 1) {
+              const waitMs = 2200;
+              if (typeof options.onRetryWait === 'function') options.onRetryWait(attempt + 1, 1, waitMs);
+              await new Promise((r) => setTimeout(r, waitMs));
+              continue;
+            }
+            return { ok: false, errorCode: lastCode, reason: lastReason };
+          }
+
+          if (res.status === 503 || res.status === 500) {
+            lastCode = `HTTP_${res.status}`;
+            lastReason = `Máy chủ ngữ điệu tạm bận (HTTP ${res.status}).`;
+            if (attempt < maxRetries) {
+              const waitMs = attempt === 0 ? 1200 : 2500;
+              if (typeof options.onRetryWait === 'function') options.onRetryWait(attempt + 1, maxRetries, waitMs);
+              await new Promise((r) => setTimeout(r, waitMs));
+              continue;
+            }
+            break;
+          }
+
+          if (!res.ok) {
+            let apiMsg = '';
+            try {
+              const errJson = await res.json();
+              apiMsg = errJson?.error?.message || '';
+            } catch (_eJ) {}
+            return { ok: false, errorCode: `HTTP_${res.status}`, reason: apiMsg || `Gemini TTS trả lỗi HTTP ${res.status}.` };
+          }
+
+          const data = await res.json();
+          const part = data?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData?.data);
+          if (!part?.inlineData?.data) {
+            lastCode = 'EMPTY_AUDIO';
+            lastReason = 'Không nhận được dữ liệu âm thanh từ Gemini TTS.';
+            if (attempt < maxRetries) {
+              await new Promise((r) => setTimeout(r, 900));
+              continue;
+            }
+            return { ok: false, errorCode: lastCode, reason: lastReason };
+          }
+
+          const mime = String(part.inlineData.mimeType || 'audio/L16;rate=24000');
+          const mRate = mime.match(/rate=(\d+)/i);
+          let sampleRate = mRate ? Number(mRate[1]) || 24000 : 24000;
+          let samples = null;
+
+          if (/audio\/(?:L16|pcm)/i.test(mime)) {
+            samples = decodeBase64Pcm16(part.inlineData.data);
+          } else {
+            const bin = atob(part.inlineData.data);
+            const bytes = new Uint8Array(bin.length);
+            for (let k = 0; k < bin.length; k += 1) bytes[k] = bin.charCodeAt(k);
+            const dec = await decodeAudioBlobToMono(new Blob([bytes], { type: mime }));
+            if (dec) {
+              samples = dec.samples;
+              sampleRate = dec.sampleRate;
+            }
+          }
+
+          if (samples && samples.length > 256) {
+            _browserGuideCache.set(cacheKey, { samples: new Float32Array(samples), sampleRate });
+            if (_browserGuideCache.size > MAX_GUIDE_CACHE) {
+              const firstKey = _browserGuideCache.keys().next().value;
+              if (firstKey) _browserGuideCache.delete(firstKey);
+            }
+            return { ok: true, samples, sampleRate };
+          }
+          lastCode = 'SHORT_AUDIO';
+          lastReason = 'Đoạn âm thanh trả về quá ngắn.';
+        } catch (err) {
+          if (timer) clearTimeout(timer);
+          lastCode = err?.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK_ERROR';
           lastReason =
-            res.status === 429
-              ? 'API Gemini TTS đang chạm giới hạn tốc độ phút (429). Vui lòng đợi vài giây rồi thử lại.'
-              : `Máy chủ ngữ điệu tạm bận (HTTP ${res.status}).`;
-          if (attempt < maxRetries) {
-            const waitMs = attempt === 0 ? 1400 : 3000;
-            if (typeof options.onRetryWait === 'function') options.onRetryWait(attempt + 1, maxRetries, waitMs);
-            await new Promise((r) => setTimeout(r, waitMs));
+            err?.name === 'AbortError'
+              ? 'Kết nối tạo ngữ điệu bị quá thời gian chờ (18s).'
+              : `Lỗi mạng khi tạo ngữ điệu: ${err?.message || 'kiểm tra Internet'}`;
+          if (attempt < maxRetries && !isCancelled()) {
+            await new Promise((r) => setTimeout(r, 1200));
             continue;
           }
-          return { ok: false, errorCode: lastCode, reason: lastReason };
-        }
-
-        if (!res.ok) {
-          let apiMsg = '';
-          try {
-            const errJson = await res.json();
-            apiMsg = errJson?.error?.message || '';
-          } catch (_eJ) {}
-          return { ok: false, errorCode: `HTTP_${res.status}`, reason: apiMsg || `Gemini TTS trả lỗi HTTP ${res.status}.` };
-        }
-
-        const data = await res.json();
-        const part = data?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData?.data);
-        if (!part?.inlineData?.data) {
-          lastCode = 'EMPTY_AUDIO';
-          lastReason = 'Không nhận được dữ liệu âm thanh từ Gemini TTS.';
-          if (attempt < maxRetries) {
-            await new Promise((r) => setTimeout(r, 900));
-            continue;
-          }
-          return { ok: false, errorCode: lastCode, reason: lastReason };
-        }
-
-        const mime = String(part.inlineData.mimeType || 'audio/L16;rate=24000');
-        const mRate = mime.match(/rate=(\d+)/i);
-        let sampleRate = mRate ? Number(mRate[1]) || 24000 : 24000;
-        let samples = null;
-
-        if (/audio\/(?:L16|pcm)/i.test(mime)) {
-          samples = decodeBase64Pcm16(part.inlineData.data);
-        } else {
-          const bin = atob(part.inlineData.data);
-          const bytes = new Uint8Array(bin.length);
-          for (let k = 0; k < bin.length; k += 1) bytes[k] = bin.charCodeAt(k);
-          const dec = await decodeAudioBlobToMono(new Blob([bytes], { type: mime }));
-          if (dec) {
-            samples = dec.samples;
-            sampleRate = dec.sampleRate;
-          }
-        }
-
-        if (samples && samples.length > 256) {
-          _browserGuideCache.set(cacheKey, { samples: new Float32Array(samples), sampleRate });
-          if (_browserGuideCache.size > MAX_GUIDE_CACHE) {
-            const firstKey = _browserGuideCache.keys().next().value;
-            if (firstKey) _browserGuideCache.delete(firstKey);
-          }
-          return { ok: true, samples, sampleRate };
-        }
-        lastCode = 'SHORT_AUDIO';
-        lastReason = 'Đoạn âm thanh trả về quá ngắn.';
-      } catch (err) {
-        if (timer) clearTimeout(timer);
-        lastCode = err?.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK_ERROR';
-        lastReason =
-          err?.name === 'AbortError'
-            ? 'Kết nối tạo ngữ điệu bị quá thời gian chờ (18s).'
-            : `Lỗi mạng khi tạo ngữ điệu: ${err?.message || 'kiểm tra Internet'}`;
-        if (attempt < maxRetries && !isCancelled()) {
-          await new Promise((r) => setTimeout(r, 1200));
-          continue;
         }
       }
     }

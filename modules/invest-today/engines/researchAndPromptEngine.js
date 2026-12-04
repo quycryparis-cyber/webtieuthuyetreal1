@@ -468,6 +468,34 @@ ${checklistLines}`;
     pushHn(hnMacroCorpRes, bundle.corpHeadlines, 'Tin Lạm phát, Fed & Kinh tế (Live)', 30, /inflation|fed|rate|recession|economy|bank|price|gdp|cpi|oil|gold/i);
     pushHn(hnLeaderRes, bundle.corpHeadlines, 'Tin Tập đoàn & Chính sách (Live)', 30, /nvidia|apple|microsoft|google|openai|anthropic|trump|ceo|ipo|chip|ai/i);
 
+    // 8b) DỰ PHÒNG 4 TẦNG CHỐNG RỖNG TIN TỨC (v190 — giống Mod 50: dùng GDELT Doc 2.0 + r.jina.ai + Local Sidecar 7865 khi rss2json bị 429!)
+    if (bundle.corpHeadlines.length < 6) {
+      try {
+        const gdelt = globalScope.NoirOssCluster5?.fetchGdeltLiveNews || NS.ossCluster5?.fetchGdeltLiveNews;
+        if (typeof gdelt === 'function') {
+          const gdRes = await gdelt(`Vietnam economy gold VN-Index ${areaHint}`, 8).catch(() => []);
+          (Array.isArray(gdRes) ? gdRes : []).forEach((it) => {
+            if (it?.title && it?.url) {
+              addUnique(bundle.corpHeadlines, {
+                title: it.title,
+                snippet: String(it.snippet || '').slice(0, 220),
+                source: `GDELT Live (${it.domain || 'News'})`,
+                url: it.url,
+                date: String(it.date || `${y}-${m}-${day}`).slice(0, 10),
+                published_at: `${y}-${m}-${day}T08:00:00Z`,
+              }, 30);
+            }
+          });
+        }
+      } catch (_eGd) {}
+      if (bundle.corpHeadlines.length < 5 && INV.realEstateEngine?.fetchRealEstate5StreamNews) {
+        try {
+          const fallbackStreams = await INV.realEstateEngine.fetchRealEstate5StreamNews(areaHint, signal).catch(() => []);
+          (fallbackStreams || []).forEach((it) => addUnique(bundle.corpHeadlines, it, 30));
+        } catch (_eFbNews) {}
+      }
+    }
+
     const sortNewestFirst = (arr) => arr.sort((a, b) => (Date.parse(b.published_at || b.date || '') || 0) - (Date.parse(a.published_at || a.date || '') || 0));
     sortNewestFirst(bundle.geoHeadlines);
     sortNewestFirst(bundle.corpHeadlines);
@@ -1356,10 +1384,19 @@ Hãy đóng vai một nhà đầu tư thực chiến có 30 năm kinh nghiệm t
 2. Mỗi khi buộc phải dùng thuật ngữ tài chính (ví dụ: lãi suất thực TIPS, biên lợi nhuận gộp, dòng tiền CFO, P/E, pha loãng ESOP, tỷ suất cho thuê Rental Yield, DSCR, đòn bẩy, spread...), hãy giải thích ngay bằng một phép so sánh nôm na dễ hình dung (như mở quán phở, gửi tiết kiệm ngân hàng, cho thuê phòng trọ).
 3. Không nói nước đôi, không dùng ngôn từ sáo rỗng hay hô hào. Chỉ ra thẳng điểm sáng và điểm đáng ngờ.
 
-**QUY TẮC TRUNG THỰC DỮ LIỆU (ZERO-HALLUCINATION — CHỐNG SUY DIỄN):**
-1. Chỉ được phép phân tích dựa trên DỮ LIỆU THỰC TẾ được cung cấp bên dưới. Tuyệt đối KHÔNG tự bịa ra con số, giá cả hay sự kiện không có trong dữ liệu.
-2. Mục nào trong dữ liệu có trạng thái \`[CHƯA CÓ DỮ LIỆU]\` hoặc \`DATA_MISSING\`, bạn phải ghi rõ: "Thiếu dữ liệu mục này, chưa thể kết luận, cần tự kiểm tra thêm" — không được tự suy đoán.
-3. Khi nhắc tới một tin tức hoặc sự kiện cụ thể, hãy trích dẫn rõ tên nguồn, ngày đăng và đường link gốc từ danh sách tin kèm theo.
+**QUY TẮC TRA CỨU WEB TRỰC TIẾP & TRUNG THỰC DỮ LIỆU (BẮT BUỘC XÓA DATA_MISSING):**
+1. **ƯU TIÊN SỐ 1 — CHỦ ĐỘNG DÙNG GOOGLE SEARCH / WEB SEARCH TRỰC TIẾP:** Đối với BẤT KỲ mục nào dưới đây đang thiếu số liệu hoặc đánh dấu \`[CHƯA CÓ DỮ LIỆU]\` / \`DATA_MISSING\` (đặc biệt là: **Giá vàng thế giới XAU/USD và giá vàng miếng SJC / vàng nhẫn PNJ / DOJI hôm nay**, **Tỷ giá USD/VND Vietcombank & lãi suất huy động/cho vay thả nổi ngân hàng Việt Nam**, **VN-Index / P/E / thanh khoản & dư nợ margin phiên gần nhất**, **giá dầu Brent & lợi suất TPCP Mỹ 10Y / Fed Funds**, **giá giao dịch & giá cho thuê nhà đất thực tế tại đúng khu vực ${reData?.areaLabel || reg.areaLabel}**, và **tin tức vĩ mô / địa chính trị nóng nhất 24–72h qua**), **HÃY DÙNG CÔNG CỤ TÌM KIẾM WEB CỦA BẠN ĐỂ TRA CỨU NGAY CON SỐ THỰC TẾ MỚI NHẤT TRƯỚC KHI VIẾT BÁO CÁO!**
+2. **TUYỆT ĐỐI KHÔNG ĐƯỢC LƯỜI BIẾNG GHI TRÀN LAN \`DATA_MISSING\`** cho những chỉ số công khai có thể tìm được qua Google Search (như giá vàng SJC/XAU, VN-Index, USD/VND, lãi suất ngân hàng, mặt bằng giá bán & cho thuê ${reData?.areaLabel || reg.areaLabel}, tin tức hôm nay). Khi tìm được số liệu mới từ web, hãy ghi rõ con số, nguồn báo/cổng chính thống và ngày cập nhật!
+3. Chỉ ghi "cần khảo sát thực địa thêm" cho những thông số riêng tư không công khai (như sổ hồng từng căn cụ thể, giá thương lượng riêng chủ nhà), tuyệt đối KHÔNG bịa số liệu nếu đã tìm web mà không có nguồn.
+
+**YÊU CẦU ĐỘ DÀI & ĐỘ SÂU PHÂN TÍCH (BẮT BUỘC ≥ 3.200 – 4.500 TỪ CHO PHẦN PHÂN TÍCH CHỮ):**
+- KHÔNG viết sơ sài ngắn gọn kiểu tóm tắt 1.000 từ! Hãy viết một bản **Báo Cáo Thẩm Định Chuyên Sâu Đầy Đủ (tối thiểu 3.200 từ tiếng Việt, lý tưởng 3.600–4.500 từ)** phân bổ rõ dung lượng:
+  - **Mục 1 (Kết luận nhanh):** ~200–250 từ.
+  - **Mục 2 (Chấm điểm 5 Trụ cột):** ~350–450 từ (chấm điểm cụ thể dựa trên dữ liệu đã tra cứu đủ, kèm giải thích thực chiến).
+  - **Mục 3 (Mổ xẻ chi tiết từ Vĩ mô xuống Vi mô — TRỌNG TÂM DÀI NHẤT):** **1.600 – 2.200 từ**, chia tách rõ thành 5 tiểu mục sâu sắc: *(3.1) Địa chính trị & Vĩ mô Toàn cầu*, *(3.2) Vĩ mô, Lãi suất & Tỷ giá ${reg.countryName}*, *(3.3) Kênh Vàng (XAU/USD, SJC/PNJ/DOJI, chênh lệch & spread)*, *(3.4) Kênh Chứng khoán (VN-Index, P/E, Earnings Yield, Margin & dòng tiền khối ngoại)*, *(3.5) Kênh Nhà đất thực địa tại ${reData?.areaLabel || reg.areaLabel} (mặt bằng giá bán, giá thuê, Rental Yield, DSCR, hạ tầng & pháp lý)*.
+  - **Mục 4 (Soi Cờ Đỏ & Kịch bản xấu nhất):** ~550–700 từ.
+  - **Mục 5 (Bảng tổng hợp số liệu đã kiểm chứng & danh mục cần kiểm tra thực địa):** ~300–400 từ (kèm tên nguồn & đường link).
+  - **Mục 6 (Chiến lược hành động, phân bổ danh mục & kịch bản 6–12 tháng):** ~550–700 từ (có bảng tỷ trọng cụ thể, mốc giá/lãi suất kích hoạt giải ngân & mốc cắt lỗ/phòng thủ).
 
 ---
 
@@ -1428,8 +1465,8 @@ Chấm điểm rõ ràng theo đúng 5 trụ cột sau: ${pillarsByFocus[focus] 
 - Liệt kê ít nhất 3 rủi ro lớn nhất hoặc dấu hiệu bất thường rút ra từ dữ liệu, 5 Chốt chặn an toàn và tin tức đính kèm.
 - Kịch bản xấu nhất có thể xảy ra là gì và sự kiện nào sẽ kích hoạt kịch bản đó?
 
-## 5. Danh sách những lỗ hổng dữ liệu cần kiểm chứng thêm
-- Liệt kê rõ các mục đang thiếu dữ liệu hoặc ở trạng thái \`DATA_MISSING\` và hướng dẫn ngắn gọn, thực tế cách người dùng tự đi kiểm tra trước khi xuống tiền.
+## 5. Bảng đối chiếu số liệu đã kiểm chứng & Các điểm cần khảo sát thực địa thêm
+- Tổng hợp nhanh các con số thực tế bạn đã xác minh từ dữ liệu đính kèm + tra cứu Google Search (kèm nguồn & ngày), rồi chỉ liệt kê ngắn gọn những điểm thực địa cá nhân cần tự hỏi thêm tại ${reData?.areaLabel || reg.areaLabel} trước khi xuống tiền.
 
 ## 6. Chiến lược & Kịch bản hành động cụ thể
 - **Kịch bản tích cực:** Điều kiện cụ thể nào xuất hiện thì đáng để giải ngân? Chia vốn ra sao (quy tắc 5/25 & không all-in)?
@@ -1463,9 +1500,9 @@ ${reText}
 [BỘ LUẬT THẨM ĐỊNH TỪ CẨM NANG CHUYÊN GIA]
 ${knowledgeDigest}
 
-[RÀNG BUỘC CỨNG CHỐNG ẢO GIÁC & CHỐNG THIÊN KIẾN]
-1. Cấm lấy số liệu từ trí nhớ huấn luyện cũ để điền vào chỗ trống. Nếu thiếu biến số trọng yếu quyết định (ví dụ thiếu DSCR, thiếu chênh lệch giá vàng quy đổi, thiếu BCTC/margin), hãy nêu rõ mã DATA_MISSING và liệt kê chính xác chỉ số người dùng cần bổ sung (hoặc dùng công cụ tìm kiếm trực tuyến mới nhất có ghi rõ nguồn & ngày).
-2. Mọi luận điểm bắt buộc trích dẫn đúng con số từ dữ liệu đã nạp; không tự làm phép tính tài chính phức tạp nếu không kiểm chứng.
+[RÀNG BUỘC TRA CỨU WEB TRỰC TIẾP, ĐỘ DÀI ≥ 3.200 TỪ & CHỐNG ẢO GIÁC]
+1. HÃY CHỦ ĐỘNG DÙNG GOOGLE SEARCH / WEB SEARCH để điền đầy đủ mọi chỉ số đang thiếu (giá vàng SJC/PNJ/DOJI & XAU/USD hôm nay, tỷ giá Vietcombank, lãi suất ngân hàng, VN-Index/P/E/Margin, mặt bằng giá bán & cho thuê thực tế tại ${reData?.areaLabel || reg.areaLabel}, và tin tức vĩ mô hôm nay), ghi rõ nguồn & ngày xác minh. KHÔNG được bỏ trống 'DATA_MISSING' tràn lan cho các dữ liệu công khai tìm được trên web!
+2. Viết bản kiểm toán rủi ro sâu sắc, đầy đủ tối thiểu **3.200 – 4.500 từ tiếng Việt** trước khối JSON đồng bộ.
 3. Bắt buộc thực hiện tranh biện đối kháng hai chiều cân bằng tuyệt đối về độ dài và độ sâu giữa Phe Bò (Bull Researcher) và Phe Gấu (Bear Researcher) để triệt tiêu thiên kiến khung (Framing Bias).
 
 [ĐỊNH DẠNG ĐẦU RA BẮT BUỘC]
