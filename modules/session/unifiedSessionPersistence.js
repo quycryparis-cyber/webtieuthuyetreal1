@@ -205,7 +205,7 @@
         };
       }
       if (isVisible('modal-mod52-dangscammer-studio')) {
-        return { id: 'dangscammer', toolId: NS.dangScammer?.activeMode || null, openedAt: Date.now() };
+        return { id: 'dangscammer', toolId: NS.dangScammer?.activeTool?.id || null, openedAt: Date.now() };
       }
       if (isVisible('modal-mod54-dangluoicheptay')) {
         return { id: 'dangluoicheptay', toolId: null, openedAt: Date.now() };
@@ -591,10 +591,14 @@
       let label = '';
       try {
         if (id === 'danglovepdf' && NS.dangLovePdf?.openStudio) {
-          NS.dangLovePdf.openStudio(toolId);
+          if (toolId) NS.dangLovePdf.openStudio(toolId);
+          else if (NS.cardHub?.openDangLovePdf7GroupsModal) NS.cardHub.openDangLovePdf7GroupsModal();
+          else NS.dangLovePdf.openStudio();
           label = toolId ? `ĐăngLovePDF (${toolId})` : 'ĐăngLovePDF';
         } else if (id === 'dangscammer' && NS.dangScammer?.openStudio) {
-          NS.dangScammer.openStudio();
+          if (toolId) NS.dangScammer.openStudio(toolId);
+          else if (NS.cardHub?.openDangScammer5GroupsModal) NS.cardHub.openDangScammer5GroupsModal();
+          else NS.dangScammer.openStudio();
           label = 'ĐăngScammer';
         } else if (id === 'dangluoicheptay' && NS.dangLuoiChepTay?.openStudio) {
           NS.dangLuoiChepTay.openStudio();

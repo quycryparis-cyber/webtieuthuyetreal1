@@ -782,17 +782,24 @@
     '.': 'Dấu nặng',
   });
 
+  const EXTENDED_UPPER_PUNCT_SLOTS = [
+    'A','Ă','Â','B','C','D','Đ','E','Ê',
+    'G','H','I','K','L','M','N','O','Ô',
+    'Ơ','P','Q','R','S','T','U','Ư','V',
+    'X','Y','?','!',':',';','-','(',')','/','%'
+  ];
+
   /**
-   * Phân rã mọi ký tự tiếng Việt (NFC/NFD) thành { baseChar, baseAscii, shapeMark, toneMark, isUpper, isCrossbarD }
-   * để động cơ Mực Thật NFD ghép chính xác 134 ký tự tiếng Việt có dấu!
+   * Phân rã mọi ký tự tiếng Việt (NFC/NFD) thành { baseChar, baseAscii, shapeMark, toneMark, isUpper, isCrossbarD, hasTopShape, isDotlessI }
+   * để động cơ Mực Thật 2 lớp ghép chính xác 134 ký tự tiếng Việt (cả hoa & thường)!
    */
   function decomposeVietnameseNfd(ch) {
     const raw = String(ch || '');
-    if (!raw) return { baseChar: '', baseAscii: '', shapeMark: '', toneMark: '', isUpper: false, isCrossbarD: false, marks: [] };
+    if (!raw) return { baseChar: '', baseAscii: '', shapeMark: '', toneMark: '', isUpper: false, isCrossbarD: false, hasTopShape: false, isDotlessI: false, marks: [] };
     const isUpper = raw !== raw.toLowerCase() && raw === raw.toUpperCase();
     const lower = raw.toLowerCase();
     if (lower === 'đ') {
-      return { baseChar: 'd', baseAscii: 'd', shapeMark: 'bar', toneMark: '', isUpper, isCrossbarD: true, marks: ['bar'] };
+      return { baseChar: 'đ', baseAscii: 'd', shapeMark: 'bar', toneMark: '', isUpper, isCrossbarD: true, hasTopShape: false, isDotlessI: false, marks: ['bar'] };
     }
     const nfd = lower.normalize('NFD');
     const baseAscii = nfd[0] || lower;
@@ -813,7 +820,9 @@
     if (shapeMark === 'circumflex') baseChar = (baseAscii + '\u0302').normalize('NFC');
     else if (shapeMark === 'breve') baseChar = (baseAscii + '\u0306').normalize('NFC');
     else if (shapeMark === 'horn') baseChar = (baseAscii + '\u031b').normalize('NFC');
-    return { baseChar, baseAscii, shapeMark, toneMark, isUpper, isCrossbarD: false, marks };
+    const hasTopShape = shapeMark === 'circumflex' || shapeMark === 'breve';
+    const isDotlessI = baseAscii === 'i' && Boolean(toneMark) && toneMark !== 'dot';
+    return { baseChar, baseAscii, shapeMark, toneMark, isUpper, isCrossbarD: false, hasTopShape, isDotlessI, marks };
   }
 
   /**
@@ -896,7 +905,7 @@
   async function sliceCompact45SheetToGlyphMap(imgOrCanvas) {
     const pre = await preprocessViaDangScammer(imgOrCanvas);
     const clean = await removeNotebookGridAndLines(pre.canvas);
-    const inkCv = clean.cleanInkCanvas;
+    const inkCv = clean.cleanAlphaCanvas || clean.cleanInkCanvas || pre.canvas;
     const W = inkCv.width;
     const H = inkCv.height;
 
@@ -1204,7 +1213,7 @@
 
     const pre = await preprocessViaDangScammer(imgOrCanvas);
     const clean = await removeNotebookGridAndLines(pre.canvas);
-    const inkCv = clean.cleanInkCanvas;
+    const inkCv = clean.cleanAlphaCanvas || clean.cleanInkCanvas || pre.canvas;
     const W = inkCv.width;
     const H = inkCv.height;
     const cols = preset.cols;
@@ -1268,6 +1277,7 @@
   const api = Object.freeze({
     GUIDED_SHEET_CHARS,
     COMPACT_45_VI_SLOTS,
+    EXTENDED_UPPER_PUNCT_SLOTS,
     LANGUAGE_SHEET_PRESETS,
     TONE_MARK_SLOT_LABELS,
     getLanguageSheetPreset,

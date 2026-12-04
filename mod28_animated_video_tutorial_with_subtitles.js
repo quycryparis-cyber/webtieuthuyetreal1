@@ -2714,7 +2714,7 @@
     renderSceneSixScreensMap(ctx, x, y, w, h, t, accent) {
       const hubs = [
         { code: '✍️ 1. Viết Tiểu Thuyết', desc: 'Tập Trung & Chi Tiết 4 Tab (Đóng 2 tầng)', color: '#10b981' },
-        { code: '🎵 2. Giải Trí (6 Cụm)', desc: 'YouTube, Nhạc 5 cụm, Nền 6 cụm, SaLưới', color: '#f43f5e' },
+        { code: '🎵 2. Giải Trí (6 Cụm)', desc: 'YouTube, Nhạc 5 cụm, Nền 6 cụm, Tri ân đời đầu', color: '#f43f5e' },
         { code: '🌍 3. Học Tập & Thế Giới', desc: 'Đầu Tư, 20 Phút, Ngoại Ngữ, Dịch, Casio', color: '#38bdf8' },
         { code: '🧰 4. Công Cụ & Quản Lý', desc: 'PDF 7 nhóm, Scan 5 nhóm, Chép Tay, Giọng OSS', color: '#f59e0b' },
       ];

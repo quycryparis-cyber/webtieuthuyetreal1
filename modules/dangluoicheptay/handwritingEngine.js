@@ -1783,12 +1783,162 @@
     }
   }
 
+  // Tập hợp chữ ghép & chữ thường viết liền tự nhiên trong tiếng Việt (Cursive Ligatures)
+  const CURSIVE_VN_PAIRS = new Set([
+    'th','nh','ch','ng','tr','ph','kh','gh','gi','qu',
+    'an','am','at','ac','ao','ai','au','ay','en','em','et','ec','eo','eu',
+    'in','im','it','ic','on','om','ot','oc','oi','un','um','ut','uc','ui',
+    'ha','he','hi','ho','hu','na','ne','ni','no','nu','ma','me','mi','mo','mu',
+    'la','le','li','lo','lu','ta','te','ti','to','tu','ca','co','cu','da','do','du',
+  ]);
+
+  function sampleSmoothBaselineWave(xPx, lineIdx, seed, jitter) {
+    const j = Math.max(0, Math.min(1, Number(jitter) || 0));
+    if (j < 0.04) return 0;
+    const s = (Number(seed) || 42) * 0.013;
+    const w1 = Math.sin(xPx * 0.0085 + lineIdx * 1.7 + s) * 1.35;
+    const w2 = Math.sin(xPx * 0.021 - lineIdx * 0.9 + s * 2.1) * 0.65;
+    const w3 = Math.cos(xPx * 0.0042 + lineIdx * 0.55 + s * 0.7) * 0.5;
+    return (w1 + w2 + w3) * j;
+  }
+
   /**
-   * Vẽ dấu tiếng Việt ghép NFD (mũ â/ê/ô, trăng ă, râu ơ/ư, gạch đ và 5 thanh sắc/huyền/hỏi/ngã/nặng)
-   * bằng đúng sprite mực thật của người dùng (nếu có) hoặc nét bút khớp độ đậm/màu mực!
+   * Vẽ 1 ký tự Vector đã lưu bằng thuật toán Mực Bút Bi Thiên Long Vật Lý:
+   * - Áp lực đầu/cuối nét (opacity 0.76–0.90) & thân nét (0.94–1.0)
+   * - Đọng mực đặc trưng ngòi bi 0.5mm tại điểm hạ bút, góc cua gấp và điểm nhấc bút
+   * - Hơi xước/nhạt nhẹ ở nét hất nhanh lên trên
    */
-  function drawCompositeVietnameseMark(ctx, markType, cx, topY, baseY, drawW, drawH, inkFill, penThickness, glyphPool, tintCache, inkHex, forge) {
+  function drawVectorGlyphBallpoint(ctx, vecRec, x, baselineY, drawW, drawH, rgb, inkAlpha, boldFactor, penStyle, rng, jitter) {
+    if (!vecRec || !Array.isArray(vecRec.strokes) || !vecRec.strokes.length) return null;
+    const box = vecRec.inkBox || { minX: 0.15, minY: 0.2, maxX: 0.85, maxY: 0.85 };
+    const bw = Math.max(0.06, box.maxX - box.minX);
+    const bh = Math.max(0.06, box.maxY - box.minY);
+    const baseLineOff = Number(vecRec.baselineRatio) || 0.76;
+    const topY = baselineY - drawH * ((baseLineOff - box.minY) / bh);
+    const mapX = (nx) => x + ((nx - box.minX) / bw) * drawW;
+    const mapY = (ny) => topY + ((ny - box.minY) / bh) * drawH;
+
+    const isBallpoint = !penStyle || penStyle === 'ballpoint';
+    const baseLineW = Math.max(1.25, drawH * 0.062 * Math.max(0.65, Math.min(2.1, boldFactor)));
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const inkCore = `rgb(${Math.max(0, rgb.r - 14)},${Math.max(0, rgb.g - 14)},${Math.max(0, rgb.b - 10)})`;
+    const inkBody = `rgb(${rgb.r},${rgb.g},${rgb.b})`;
+
+    let entryPt = null;
+    let exitPt = null;
+
+    for (let si = 0; si < vecRec.strokes.length; si++) {
+      const st = vecRec.strokes[si];
+      if (!Array.isArray(st) || !st.length) continue;
+      const pts = st.map((p, pi) => {
+        const microX = signedRand(rng) * drawW * 0.016 * jitter;
+        const microY = signedRand(rng) * drawH * 0.016 * jitter;
+        return {
+          x: mapX(p.x) + microX,
+          y: mapY(p.y) + microY,
+          p: Number(p.p) || 0.75,
+        };
+      });
+      if (!entryPt && pts.length) entryPt = pts[0];
+      if (pts.length) exitPt = pts[pts.length - 1];
+
+      // 1. Chấm đọng mực bút bi đặc trưng ở điểm đặt bút
+      if (isBallpoint && pts.length) {
+        ctx.fillStyle = inkCore;
+        ctx.globalAlpha = Math.min(1.0, inkAlpha * 0.96);
+        ctx.beginPath();
+        ctx.arc(pts[0].x, pts[0].y, baseLineW * 0.62, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 2. Vẽ từng đoạn biến thiên áp lực, góc cua & độ xước nét hất lên
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1];
+        const b = pts[i];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const segLen = Math.hypot(dx, dy);
+        const tRatio = i / Math.max(1, pts.length - 1);
+        const isUpstroke = dy < -0.6 && segLen > 2.2;
+        // Nét hất nhanh lên trên mảnh hơn và hơi xước/nhạt mực nhẹ như bút bi Thiên Long thật
+        const speedThin = isUpstroke ? 0.82 : Math.max(0.8, Math.min(1.14, 1.06 - segLen * 0.012));
+        const endOpacity = tRatio < 0.12 || tRatio > 0.88 ? 0.84 : 0.98;
+        const scratchAlpha = isBallpoint && isUpstroke ? 0.84 : 1.0;
+
+        ctx.strokeStyle = inkBody;
+        ctx.lineWidth = Math.max(0.95, baseLineW * speedThin * (0.78 + 0.35 * b.p));
+        ctx.globalAlpha = Math.max(0.62, Math.min(1.0, inkAlpha * endOpacity * scratchAlpha));
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+
+        // Đọng mực nhỏ tại các góc cua gấp (chân chữ t, l, h, u, a)
+        if (isBallpoint && i >= 1 && i < pts.length - 1) {
+          const c = pts[i + 1];
+          const v1x = dx, v1y = dy;
+          const v2x = c.x - b.x, v2y = c.y - b.y;
+          const l1 = Math.hypot(v1x, v1y);
+          const l2 = Math.hypot(v2x, v2y);
+          if (l1 > 0.6 && l2 > 0.6) {
+            const cosAng = (v1x * v2x + v1y * v2y) / (l1 * l2);
+            if (cosAng < 0.35) {
+              ctx.fillStyle = inkCore;
+              ctx.globalAlpha = Math.min(1.0, inkAlpha * 0.92);
+              ctx.beginPath();
+              ctx.arc(b.x, b.y, baseLineW * 0.54, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+      }
+
+      // 3. Điểm nhấc bút có vi chấm đọng mực nhẹ
+      if (isBallpoint && pts.length > 1) {
+        const pe = pts[pts.length - 1];
+        ctx.fillStyle = inkCore;
+        ctx.globalAlpha = Math.min(0.96, inkAlpha * 0.88);
+        ctx.beginPath();
+        ctx.arc(pe.x, pe.y, baseLineW * 0.46, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+    return { entryPt, exitPt, topY, bottomY: topY + drawH };
+  }
+
+  /**
+   * Vẽ đường cong Bézier mảnh nối liền nét giữa ký tự trước -> ký tự sau (Cursive Ligature Connection)
+   */
+  function drawCursiveLigatureBridge(ctx, fromPt, toPt, rgb, inkAlpha, lineW, rng) {
+    if (!fromPt || !toPt) return;
+    const dist = Math.hypot(toPt.x - fromPt.x, toPt.y - fromPt.y);
+    if (dist < 1.5 || dist > 38) return;
+    ctx.save();
+    ctx.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${Math.max(0.32, Math.min(0.72, inkAlpha * 0.64)).toFixed(2)})`;
+    ctx.lineWidth = Math.max(0.75, lineW * 0.56);
+    ctx.lineCap = 'round';
+    const midX = (fromPt.x + toPt.x) * 0.5;
+    const dipY = Math.max(fromPt.y, toPt.y) + Math.min(3.5, dist * 0.16) + signedRand(rng) * 0.8;
+    ctx.beginPath();
+    ctx.moveTo(fromPt.x, fromPt.y);
+    ctx.quadraticCurveTo(midX, dipY, toPt.x, toPt.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /**
+   * Vẽ dấu tiếng Việt ghép 2 lớp (Layer 1: Ký tự gốc · Layer 2: Dấu mũ/trăng/râu & 5 dấu thanh đặt theo đỉnh thực!)
+   */
+  function drawCompositeVietnameseMark(ctx, markType, cx, topY, baseY, drawW, drawH, inkFill, penThickness, glyphPool, tintCache, inkHex, forge, rng = null) {
     if (!markType) return;
+    const microDx = rng ? signedRand(rng) * Math.min(1.6, drawW * 0.04) : 0;
+    const microDy = rng ? signedRand(rng) * Math.min(1.2, drawH * 0.03) : 0;
+    const adjCx = cx + microDx;
+    const adjTopY = topY + microDy;
     const toneSlotKey =
       markType === 'acute' ? '´' :
       markType === 'grave' ? '`' :
@@ -1805,10 +1955,10 @@
         tinted = forge?.tintGlyphCanvas ? forge.tintGlyphCanvas(rawMark, inkHex, penThickness) : rawMark;
         tintCache?.set(mKey, tinted);
       }
-      const mh = Math.max(6, drawH * (markType === 'dot' ? 0.16 : 0.28));
-      const mw = Math.max(6, Math.min(drawW * 0.65, mh * (tinted.width / Math.max(1, tinted.height))));
-      const my = markType === 'dot' ? baseY + 2 : topY - mh * 0.85;
-      ctx.drawImage(tinted, cx - mw / 2, my, mw, mh);
+      const mh = Math.max(6, drawH * (markType === 'dot' ? 0.16 : 0.27));
+      const mw = Math.max(6, Math.min(drawW * 0.62, mh * (tinted.width / Math.max(1, tinted.height))));
+      const my = markType === 'dot' ? baseY + Math.max(3, drawH * 0.08) : adjTopY - mh * 0.88;
+      ctx.drawImage(tinted, adjCx - mw / 2, my, mw, mh);
       return;
     }
 
@@ -1818,53 +1968,53 @@
     ctx.fillStyle = inkFill;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.max(1.3, (drawH * 0.075) * Math.max(0.7, Math.min(2.0, Number(penThickness) || 1)));
+    ctx.lineWidth = Math.max(1.25, (drawH * 0.072) * Math.max(0.7, Math.min(2.0, Number(penThickness) || 1)));
     const r = Math.max(3.5, drawW * 0.24);
 
     if (markType === 'circumflex') {
       ctx.beginPath();
-      ctx.moveTo(cx - r, topY - 1);
-      ctx.lineTo(cx, topY - r * 0.95);
-      ctx.lineTo(cx + r, topY - 1);
+      ctx.moveTo(adjCx - r, adjTopY - 1);
+      ctx.lineTo(adjCx, adjTopY - r * 0.92);
+      ctx.lineTo(adjCx + r, adjTopY - 1);
       ctx.stroke();
     } else if (markType === 'breve') {
       ctx.beginPath();
-      ctx.arc(cx, topY - r * 0.8, r * 0.85, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.arc(adjCx, adjTopY - r * 0.78, r * 0.82, 0.15 * Math.PI, 0.85 * Math.PI);
       ctx.stroke();
     } else if (markType === 'horn') {
       ctx.beginPath();
-      ctx.moveTo(cx + drawW * 0.36, topY + drawH * 0.12);
-      ctx.quadraticCurveTo(cx + drawW * 0.62, topY + drawH * 0.04, cx + drawW * 0.5, topY + drawH * 0.26);
+      ctx.moveTo(adjCx + drawW * 0.34, adjTopY + drawH * 0.12);
+      ctx.quadraticCurveTo(adjCx + drawW * 0.60, adjTopY + drawH * 0.04, adjCx + drawW * 0.48, adjTopY + drawH * 0.26);
       ctx.stroke();
     } else if (markType === 'bar') {
       ctx.beginPath();
-      ctx.moveTo(cx - drawW * 0.12, topY + drawH * 0.24);
-      ctx.lineTo(cx + drawW * 0.44, topY + drawH * 0.2);
+      ctx.moveTo(adjCx - drawW * 0.14, adjTopY + drawH * 0.24);
+      ctx.lineTo(adjCx + drawW * 0.44, adjTopY + drawH * 0.20);
       ctx.stroke();
     } else if (markType === 'acute') {
       ctx.beginPath();
-      ctx.moveTo(cx - r * 0.35, topY - 1);
-      ctx.lineTo(cx + r * 0.65, topY - r * 1.15);
+      ctx.moveTo(adjCx - r * 0.32, adjTopY - 1);
+      ctx.lineTo(adjCx + r * 0.62, adjTopY - r * 1.12);
       ctx.stroke();
     } else if (markType === 'grave') {
       ctx.beginPath();
-      ctx.moveTo(cx + r * 0.35, topY - 1);
-      ctx.lineTo(cx - r * 0.65, topY - r * 1.15);
+      ctx.moveTo(adjCx + r * 0.32, adjTopY - 1);
+      ctx.lineTo(adjCx - r * 0.62, adjTopY - r * 1.12);
       ctx.stroke();
     } else if (markType === 'hook') {
       ctx.beginPath();
-      ctx.moveTo(cx - r * 0.3, topY - r * 1.0);
-      ctx.quadraticCurveTo(cx + r * 0.55, topY - r * 1.25, cx + r * 0.1, topY - r * 0.45);
-      ctx.lineTo(cx - r * 0.05, topY - 1);
+      ctx.moveTo(adjCx - r * 0.28, adjTopY - r * 0.98);
+      ctx.quadraticCurveTo(adjCx + r * 0.52, adjTopY - r * 1.22, adjCx + r * 0.1, adjTopY - r * 0.45);
+      ctx.lineTo(adjCx - r * 0.05, adjTopY - 1);
       ctx.stroke();
     } else if (markType === 'tilde') {
       ctx.beginPath();
-      ctx.moveTo(cx - r * 0.85, topY - r * 0.35);
-      ctx.bezierCurveTo(cx - r * 0.3, topY - r * 1.05, cx + r * 0.3, topY + r * 0.15, cx + r * 0.85, topY - r * 0.55);
+      ctx.moveTo(adjCx - r * 0.82, adjTopY - r * 0.35);
+      ctx.bezierCurveTo(adjCx - r * 0.28, adjTopY - r * 1.02, adjCx + r * 0.28, adjTopY + r * 0.14, adjCx + r * 0.82, adjTopY - r * 0.52);
       ctx.stroke();
     } else if (markType === 'dot') {
       ctx.beginPath();
-      ctx.arc(cx, baseY + Math.max(3, drawH * 0.12), Math.max(1.4, ctx.lineWidth * 0.68), 0, Math.PI * 2);
+      ctx.arc(adjCx, baseY + Math.max(3.5, drawH * 0.11), Math.max(1.4, ctx.lineWidth * 0.68), 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -2021,65 +2171,107 @@
     }
 
     const lineStartX = x;
+    const pageProgress = Math.max(0, Math.min(1, Number(opts.pageProgress) || 0));
+    const lineIndex = Number(opts.lineIndex) || 0;
+    const runSeed = Number(opts.seed) || 42;
+    const isLightPaper = opts.paperBg !== 'blackboard';
+
     for (const part of parts) {
       if (!part) continue;
       if (/^\s+$/.test(part)) {
-        const spW = ctx.measureText(part).width * (1 + signedRand(rng) * 0.14 * jitter);
-        x += spW;
+        // Thuật toán 5: Biến thiên khoảng cách từ hữu cơ (12px–20px tỷ lệ theo cỡ chữ) thay vì đều chằn chặn!
+        const baseSp = Math.max(fontSize * 0.34, ctx.measureText(part).width);
+        const spVar = 0.82 + rng() * 0.44 * Math.max(0.35, jitter);
+        x += baseSp * spVar;
         continue;
       }
-      // Vẽ từng từ với jitter siêu tự nhiên (bảo toàn 100% dấu tiếng Việt ghép Unicode NFC)
+      // Vẽ từng từ với độ lệch dòng liên tục (Baseline Wave) + mỏi tay cuối trang + mực bút bi multiply thật
       const wordNfc = part.normalize('NFC');
-      const szScale = 1 + signedRand(rng) * 0.038 * jitter;
+      const szScale = 1 + signedRand(rng) * 0.036 * jitter;
       const wordSize = fontSize * szScale;
-      const dy = signedRand(rng) * 2.1 * jitter;
-      const rot = (signedRand(rng) * 1.9 * jitter * Math.PI) / 180;
-      const inkAlpha = Math.max(0.65, Math.min(0.98, penPreset.alphaBase + signedRand(rng) * 0.11 * jitter));
+      const waveDy = sampleSmoothBaselineWave(x, lineIndex, runSeed, jitter);
+      const fatigueSlope = pageProgress * 0.9 * jitter; // Nghiêng nhẹ hơn một chút về cuối trang do mỏi tay
+      const dy = waveDy + signedRand(rng) * 1.15 * jitter + (x - lineStartX) * 0.0014 * pageProgress * jitter;
+      const rot = ((signedRand(rng) * 1.7 * jitter + fatigueSlope * 0.45) * Math.PI) / 180;
+      const inkAlpha = Math.max(0.72, Math.min(0.98, penPreset.alphaBase + signedRand(rng) * 0.09 * jitter));
       const inkFill = `rgba(${rgb.r},${rgb.g},${rgb.b},${inkAlpha.toFixed(2)})`;
 
-      // Nếu có Kho Ký Tự Viết Tay Thật (glyphPool / glyphSprites) -> đóng dấu từng chữ thật của người dùng
-      // kết hợp Bộ Ghép Dấu Tiếng Việt NFD (chỉ cần 29 chữ gốc + 5 dấu thanh là viết đủ 134 chữ Việt bằng đúng mực thật!)
       const glyphPool = activeSample?.glyphPool || null;
+      const vectorGlyphs = activeSample?.vectorGlyphs || null;
       const sprites = activeSample?.glyphSprites || null;
       const wordChars = Array.from(wordNfc);
       const decompFn = forge?.decomposeVietnameseNfd;
       const resolveGlyphForChar = (ch) => {
-        if (!glyphPool && !sprites) return null;
+        if (!glyphPool && !sprites && !vectorGlyphs) return null;
         const pick = (k) => {
-          const arr = glyphPool?.[k];
-          if (arr?.length) return { rawSp: arr[Math.floor(rng() * arr.length)], key: k, variantIdx: 0 };
-          if (sprites?.[k]) return { rawSp: sprites[k], key: k, variantIdx: 0 };
+          const vecArr = vectorGlyphs?.[k];
+          const bmpArr = glyphPool?.[k];
+          if (vecArr?.length) {
+            const vIdx = Math.floor(rng() * vecArr.length);
+            return { rawSp: bmpArr?.[vIdx] || bmpArr?.[0] || null, vecRec: vecArr[vIdx], key: k, variantIdx: vIdx };
+          }
+          if (bmpArr?.length) {
+            const vIdx = Math.floor(rng() * bmpArr.length);
+            return { rawSp: bmpArr[vIdx], vecRec: null, key: k, variantIdx: vIdx };
+          }
+          if (sprites?.[k]) return { rawSp: sprites[k], vecRec: null, key: k, variantIdx: 0 };
           return null;
         };
         const exact = pick(ch);
-        if (exact) return { ...exact, needShapeMark: '', needToneMark: '', isUpperScale: false };
+        if (exact) return { ...exact, needShapeMark: '', needToneMark: '', hasTopShape: false, isDotlessI: false, isUpperScale: false };
         const info = decompFn ? decompFn(ch) : null;
         if (!info) return null;
-        // 1. Thử khớp chữ gốc có mũ/trăng/râu (ví dụ ệ -> ê + nặng, ắ -> ă + sắc, ữ -> ư + ngã)
+        // Chữ viết hoa chưa được vẽ riêng -> ưu tiên vẽ bằng nét font viết tay chuẩn hoa thay vì phóng to thô chữ thường!
+        if (info.isUpper) {
+          const upperExact = pick(ch);
+          if (upperExact) return { ...upperExact, needShapeMark: '', needToneMark: '', hasTopShape: info.hasTopShape, isDotlessI: false, isUpperScale: false };
+          const upperBase = info.baseChar ? pick(info.baseChar.toUpperCase()) : null;
+          if (upperBase) {
+            return { ...upperBase, needShapeMark: '', needToneMark: info.toneMark, hasTopShape: info.hasTopShape, isDotlessI: false, isUpperScale: false };
+          }
+          return null; // Fall back về chữ hoa viết tay sạch sẽ (bảo toàn 100% viết hoa đầu dòng/đầu câu!)
+        }
+        // 1. Thử khớp chữ gốc có mũ/trăng/râu/đ (ví dụ ệ -> ê + nặng, ắ -> ă + sắc, ữ -> ư + ngã, đ -> đ)
         if (info.baseChar) {
           const hitBase = pick(info.baseChar);
           if (hitBase) {
-            return { ...hitBase, needShapeMark: info.isCrossbarD ? 'bar' : '', needToneMark: info.toneMark, isUpperScale: info.isUpper };
+            return {
+              ...hitBase,
+              needShapeMark: info.isCrossbarD && info.baseChar !== 'đ' ? 'bar' : '',
+              needToneMark: info.toneMark,
+              hasTopShape: info.hasTopShape,
+              isDotlessI: info.isDotlessI,
+              isUpperScale: false,
+            };
           }
         }
         // 2. Thử khớp chữ gốc ASCII (ví dụ ệ -> e + circumflex + dot, đ -> d + bar)
         if (info.baseAscii) {
           const hitAscii = pick(info.baseAscii);
           if (hitAscii) {
-            return { ...hitAscii, needShapeMark: info.shapeMark || (info.isCrossbarD ? 'bar' : ''), needToneMark: info.toneMark, isUpperScale: info.isUpper };
+            return {
+              ...hitAscii,
+              needShapeMark: info.shapeMark || (info.isCrossbarD ? 'bar' : ''),
+              needToneMark: info.toneMark,
+              hasTopShape: info.hasTopShape,
+              isDotlessI: info.isDotlessI,
+              isUpperScale: false,
+            };
           }
         }
         return null;
       };
       const hasAnyRealGlyph =
-        Boolean(glyphPool || sprites) &&
+        Boolean(glyphPool || sprites || vectorGlyphs) &&
         wordChars.length > 0 &&
         wordChars.some((ch) => Boolean(resolveGlyphForChar(ch)));
 
       ctx.save();
+      if (isLightPaper) ctx.globalCompositeOperation = 'multiply';
       ctx.translate(x, baselineY + dy);
       ctx.rotate(rot);
-      if (shearX || sampleScaleX !== 1) ctx.transform(sampleScaleX, 0, shearX, 1, 0, 0);
+      const totalShearX = shearX - (fatigueSlope * 0.012);
+      if (totalShearX || sampleScaleX !== 1) ctx.transform(sampleScaleX, 0, totalShearX, 1, 0, 0);
 
       let wWidth = 0;
       const allowGlyphStamp =
@@ -2092,65 +2284,124 @@
           activeSample?.useGlyphMixing === true);
       if (allowGlyphStamp) {
         let sx = 0;
-        const safeFallbackFont = `${weight} ${wordSize.toFixed(1)}px "Patrick Hand", "Mali", cursive, sans-serif`;
+        let prevExitPt = null;
+        let prevLowerCh = '';
+        const safeFallbackFont = `${weight} ${wordSize.toFixed(1)}px "${fontFamily}", "Patrick Hand", "Mali", cursive, sans-serif`;
         ctx.font = safeFallbackFont;
         ctx.fillStyle = inkFill;
         const pressurePreset = PEN_PRESSURE_MODES.find((p) => p.id === penPressure) || PEN_PRESSURE_MODES[1];
         const boldFactor = Math.max(0.5, Math.min(2.5, (Number(penThickness) || 1.0) * pressurePreset.mult + (bold ? 0.25 : 0)));
         for (let ci = 0; ci < wordChars.length; ci++) {
           const ch = wordChars[ci];
+          const lowerCh = ch.toLowerCase();
           const resolved = resolveGlyphForChar(ch);
           const v = computePerCharOrganicTransform(ch, ci, wordChars.length, rng, jitter);
-          if (resolved && resolved.rawSp) {
-            const cacheKey = `${resolved.key}_${resolved.variantIdx}_${inkHex}_${boldFactor.toFixed(1)}`;
-            let sp = tintCache?.get(cacheKey);
-            if (!sp) {
-              sp = forge?.tintGlyphCanvas ? forge.tintGlyphCanvas(resolved.rawSp, inkHex, boldFactor) : resolved.rawSp;
-              tintCache?.set(cacheKey, sp);
-            }
+          if (resolved && (resolved.vecRec || resolved.rawSp)) {
             const isTall = resolved.isUpperScale || /[A-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝĂĐĨŨƠƯ0-9bdfhklt]/.test(ch);
             const hasDesc = !resolved.isUpperScale && /[gjpqy]/.test(ch);
-            const drawH = wordSize * (isTall ? 1.04 : hasDesc ? 0.96 : 0.72) * v.scaleY;
-            const drawW = Math.max(wordSize * 0.28, Math.min(wordSize * 1.12, drawH * (sp.width / Math.max(1, sp.height)))) * v.scaleX;
+            const drawH = wordSize * (isTall ? 1.02 : hasDesc ? 0.94 : 0.72) * v.scaleY;
+            let aspect = 0.65;
+            if (resolved.vecRec?.inkBox) {
+              const bx = resolved.vecRec.inkBox;
+              aspect = Math.max(0.25, (bx.maxX - bx.minX) / Math.max(0.08, bx.maxY - bx.minY));
+            } else if (resolved.rawSp) {
+              aspect = resolved.rawSp.width / Math.max(1, resolved.rawSp.height);
+            }
+            const drawW = Math.max(wordSize * 0.26, Math.min(wordSize * 0.98, drawH * aspect)) * v.scaleX;
             const yOff = hasDesc ? -drawH * 0.62 : -drawH * 0.88;
-            ctx.save();
-            ctx.translate(sx + drawW * 0.5, yOff + v.dy + drawH * 0.5);
-            ctx.rotate(v.rotRad);
-            ctx.transform(1, 0, v.shearDelta, 1, 0, 0);
-            ctx.globalAlpha = Math.max(0.55, Math.min(1.0, inkAlpha + pressurePreset.alphaBoost + v.alphaDelta));
-            drawOrganicWarpedSprite(ctx, sp, -drawW * 0.5, -drawH * 0.5, drawW, drawH, rng, jitter);
-            ctx.restore();
-
-            // Ghép dấu mũ/trăng/râu/gạch ngang & dấu thanh tiếng Việt bằng NFD Real-Ink!
+            let curEntryPt = { x: sx + drawW * 0.14, y: v.dy - drawH * 0.24 };
+            let curExitPt = { x: sx + drawW * 0.86, y: v.dy - drawH * 0.16 };
             let markTopY = yOff + v.dy;
+            let markBottomY = yOff + v.dy + drawH;
+
+            if (resolved.vecRec) {
+              const geom = drawVectorGlyphBallpoint(
+                ctx,
+                resolved.vecRec,
+                sx,
+                v.dy,
+                drawW,
+                drawH,
+                rgb,
+                Math.max(0.65, Math.min(1.0, inkAlpha + pressurePreset.alphaBoost + v.alphaDelta)),
+                boldFactor,
+                penStyle,
+                rng,
+                jitter
+              );
+              if (geom?.entryPt) curEntryPt = geom.entryPt;
+              if (geom?.exitPt) curExitPt = geom.exitPt;
+              if (Number.isFinite(geom?.topY)) markTopY = geom.topY;
+              if (Number.isFinite(geom?.bottomY)) markBottomY = geom.bottomY;
+            } else if (resolved.rawSp) {
+              const cacheKey = `${resolved.key}_${resolved.variantIdx}_${inkHex}_${boldFactor.toFixed(1)}`;
+              let sp = tintCache?.get(cacheKey);
+              if (!sp) {
+                sp = forge?.tintGlyphCanvas ? forge.tintGlyphCanvas(resolved.rawSp, inkHex, boldFactor) : resolved.rawSp;
+                tintCache?.set(cacheKey, sp);
+              }
+              ctx.save();
+              ctx.translate(sx + drawW * 0.5, yOff + v.dy + drawH * 0.5);
+              ctx.rotate(v.rotRad);
+              ctx.transform(1, 0, v.shearDelta, 1, 0, 0);
+              ctx.globalAlpha = Math.max(0.62, Math.min(0.98, inkAlpha + pressurePreset.alphaBoost + v.alphaDelta));
+              drawOrganicWarpedSprite(ctx, sp, -drawW * 0.5, -drawH * 0.5, drawW, drawH, rng, jitter);
+              // Hiệu ứng chấm đọng mực nhẹ đặc trưng ngòi bi Thiên Long ở chân nét
+              if (!penStyle || penStyle === 'ballpoint') {
+                ctx.fillStyle = `rgba(${Math.max(0, rgb.r - 16)},${Math.max(0, rgb.g - 16)},${Math.max(0, rgb.b - 12)},0.42)`;
+                ctx.beginPath();
+                ctx.arc(drawW * 0.34, drawH * 0.36, Math.max(0.9, wordSize * 0.032), 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.restore();
+            }
+
+            // Thuật toán 2: Nối nét chữ tự nhiên (Cursive Ligature) giữa 2 ký tự liền kề trong từ
+            if (prevExitPt && ci > 0) {
+              const pairKey = prevLowerCh + lowerCh;
+              const shouldConnect = CURSIVE_VN_PAIRS.has(pairKey) || (/[a-zà-ỹ]/.test(prevLowerCh) && /[a-zà-ỹ]/.test(lowerCh) && rng() < 0.58);
+              if (shouldConnect) {
+                drawCursiveLigatureBridge(ctx, prevExitPt, curEntryPt, rgb, inkAlpha, Math.max(1.1, wordSize * 0.048 * boldFactor), rng);
+              }
+            }
+            prevExitPt = curExitPt;
+            prevLowerCh = lowerCh;
+
+            // Thuật toán 4: Ghép dấu tiếng Việt 2 lớp chuẩn tọa độ đỉnh thực (né dấu mũ & đáy thật cho dấu nặng!)
             const markCx = sx + drawW * 0.5;
             if (resolved.needShapeMark) {
-              drawCompositeVietnameseMark(ctx, resolved.needShapeMark, markCx, markTopY, 0, drawW, drawH, inkFill, boldFactor, glyphPool, tintCache, inkHex, forge);
+              drawCompositeVietnameseMark(ctx, resolved.needShapeMark, markCx, markTopY, markBottomY, drawW, drawH, inkFill, boldFactor, glyphPool, tintCache, inkHex, forge, rng);
               if (resolved.needShapeMark === 'circumflex' || resolved.needShapeMark === 'breve') {
                 markTopY -= drawH * 0.22;
               }
             }
             if (resolved.needToneMark) {
-              drawCompositeVietnameseMark(ctx, resolved.needToneMark, markCx + (resolved.needShapeMark ? drawW * 0.14 : 0), markTopY, 0, drawW, drawH, inkFill, boldFactor, glyphPool, tintCache, inkHex, forge);
+              const hasCircOrBreve = Boolean(resolved.needShapeMark || resolved.hasTopShape);
+              const toneCx = markCx + (hasCircOrBreve && resolved.needToneMark !== 'dot' ? drawW * 0.2 : 0);
+              const toneTopY = resolved.hasTopShape && !resolved.needShapeMark ? markTopY - drawH * 0.06 : markTopY;
+              drawCompositeVietnameseMark(ctx, resolved.needToneMark, toneCx, toneTopY, markBottomY, drawW, drawH, inkFill, boldFactor, glyphPool, tintCache, inkHex, forge, rng);
             }
-            sx += drawW * (0.88 + signedRand(rng) * 0.06 * jitter) + letterSpacing;
+            sx += drawW * (0.84 + signedRand(rng) * 0.05 * jitter) + letterSpacing;
           } else {
             ctx.save();
             ctx.translate(sx, v.dy);
             ctx.rotate(v.rotRad);
             ctx.transform(v.scaleX, 0, v.shearDelta, v.scaleY, 0, 0);
-            ctx.globalAlpha = Math.max(0.5, Math.min(1.0, inkAlpha + pressurePreset.alphaBoost + v.alphaDelta));
+            ctx.globalAlpha = Math.max(0.6, Math.min(0.98, inkAlpha + pressurePreset.alphaBoost + v.alphaDelta));
             ctx.font = safeFallbackFont;
             ctx.fillStyle = inkFill;
             ctx.fillText(ch, 0, 0);
             if (boldFactor > 1.05) {
               ctx.strokeStyle = inkFill;
-              ctx.lineWidth = Math.max(0.35, (boldFactor - 0.96) * wordSize * 0.065);
+              ctx.lineWidth = Math.max(0.35, (boldFactor - 0.96) * wordSize * 0.062);
               ctx.lineJoin = 'round';
               ctx.strokeText(ch, 0, 0);
             }
             ctx.restore();
-            sx += ctx.measureText(ch).width * (0.96 + signedRand(rng) * 0.04 * jitter) + letterSpacing;
+            const cw = ctx.measureText(ch).width;
+            prevExitPt = /[a-zà-ỹ]/i.test(ch) ? { x: sx + cw * 0.85, y: v.dy - wordSize * 0.14 } : null;
+            prevLowerCh = lowerCh;
+            sx += cw * (0.95 + signedRand(rng) * 0.04 * jitter) + letterSpacing;
           }
         }
         wWidth = sx * sampleScaleX;
@@ -2166,7 +2417,7 @@
       }
       ctx.restore();
 
-      x += wWidth + signedRand(rng) * 1.2 * jitter;
+      x += wWidth + signedRand(rng) * 1.1 * jitter;
     }
 
     // Gạch xóa viết tay tự nhiên bằng perfect-freehand nếu có ~~strike~~
@@ -2183,36 +2434,97 @@
     return x;
   }
 
-  function wrapTokensIntoLines(ctx, tokens, maxWidth, fontSpec) {
+  /**
+   * Thuật toán 1: Đo chiều rộng tích lũy THỰC TẾ của từng từ (tính đủ bold, letterSpacing, sampleScaleX,
+   * độ rộng chữ vẽ tay thực tế & biên độ jitter) + hỗ trợ bẻ từ dài xuống dòng khi vượt maxWidth!
+   */
+  function measureEffectiveTokenWidth(ctx, str, measureOpts = null) {
+    const s = String(str || '');
+    if (!s) return 0;
+    const baseW = ctx.measureText(s).width;
+    if (!measureOpts) return baseW;
+    const charCount = Array.from(s).length;
+    const letterSp = Math.max(0, Number(measureOpts.letterSpacing) || 0) * Math.max(0, charCount);
+    const scaleX = Number(measureOpts.sampleScaleX) || 1;
+    const boldMult = measureOpts.bold ? 1.07 : 1.0;
+    const glyphBoost = measureOpts.hasCustomGlyphs && !/^\s+$/.test(s) ? 1.18 : 1.05;
+    return (baseW * boldMult * glyphBoost + letterSp) * scaleX;
+  }
+
+  function wrapTokensIntoLines(ctx, tokens, maxWidth, fontSpec, measureOpts = null) {
     ctx.font = fontSpec;
+    const safeMaxW = Math.max(36, Number(maxWidth) || 200);
     const outLines = [];
     let curRuns = [];
     let curW = 0;
 
     const pushCurrent = () => {
-      outLines.push(curRuns);
+      if (curRuns.length) outLines.push(curRuns);
       curRuns = [];
       curW = 0;
     };
 
+    const appendPiece = (piece, tok, pw) => {
+      if (!piece) return;
+      if (curRuns.length === 0 && /^\s+$/.test(piece)) return;
+      const prev = curRuns[curRuns.length - 1];
+      if (prev && prev.highlight === tok.highlight && prev.strike === tok.strike && prev.bold === tok.bold) {
+        prev.text += piece;
+      } else {
+        curRuns.push({ text: piece, highlight: tok.highlight, strike: tok.strike, bold: tok.bold });
+      }
+      curW += pw;
+    };
+
     for (const tok of tokens) {
+      const mOpts = measureOpts ? { ...measureOpts, bold: Boolean(measureOpts.bold || tok.bold) } : null;
       const words = String(tok.text || '').split(/(\s+)/).filter(Boolean);
       for (const w of words) {
-        const ww = ctx.measureText(w).width;
-        if (curW + ww > maxWidth && curRuns.length > 0 && w.trim()) {
+        const ww = measureEffectiveTokenWidth(ctx, w, mOpts);
+        if (curW + ww > safeMaxW && curRuns.length > 0 && w.trim()) {
           pushCurrent();
         }
-        const prev = curRuns[curRuns.length - 1];
-        if (prev && prev.highlight === tok.highlight && prev.strike === tok.strike && prev.bold === tok.bold) {
-          prev.text += w;
-        } else {
-          curRuns.push({ text: w, highlight: tok.highlight, strike: tok.strike, bold: tok.bold });
+        // Nếu 1 từ đơn lẻ (vd link hoặc chuỗi kỹ thuật trong ô hẹp) vượt quá độ rộng cột -> bẻ theo ký tự!
+        if (ww > safeMaxW && w.trim().length > 1) {
+          let buf = '';
+          let bufW = 0;
+          for (const ch of Array.from(w)) {
+            const cw = measureEffectiveTokenWidth(ctx, ch, mOpts);
+            if (curW + bufW + cw > safeMaxW && (buf.length > 0 || curRuns.length > 0)) {
+              if (buf) appendPiece(buf, tok, bufW);
+              pushCurrent();
+              buf = ch;
+              bufW = cw;
+            } else {
+              buf += ch;
+              bufW += cw;
+            }
+          }
+          if (buf) appendPiece(buf, tok, bufW);
+          continue;
         }
-        curW += ww;
+        appendPiece(w, tok, ww);
       }
     }
     if (curRuns.length) pushCurrent();
     return outLines.length ? outLines : [[{ text: '', highlight: false, strike: false, bold: false }]];
+  }
+
+  function computeWeightedTableColumnWidths(rows, colCount, totalW) {
+    if (colCount <= 1) return [totalW];
+    const maxLens = new Array(colCount).fill(4);
+    for (const row of rows) {
+      for (let c = 0; c < colCount; c++) {
+        const len = String(row[c] ?? '').replace(/[*~=]/g, '').trim().length;
+        if (len > maxLens[c]) maxLens[c] = len;
+      }
+    }
+    const weights = maxLens.map((l) => Math.max(10, Math.min(55, Math.sqrt(Math.max(4, l)) * 7.2)));
+    const sumW = weights.reduce((a, b) => a + b, 0) || colCount;
+    const minColW = Math.min(110, totalW / (colCount * 1.45));
+    let widths = weights.map((w) => Math.max(minColW, (w / sumW) * totalW));
+    const finalSum = widths.reduce((a, b) => a + b, 0) || totalW;
+    return widths.map((w) => (w / finalSum) * totalW);
   }
 
   // --------------------------------------------------------------------------
@@ -2419,10 +2731,24 @@
         const rows = blk.rows || [];
         if (!rows.length) continue;
         const colCount = Math.max(...rows.map((r) => r.length));
-        const colW = contentW / Math.max(1, colCount);
-        const cellFontSize = Math.max(18, Math.round(cfg.fontSize * 0.84));
+        const colWidths = computeWeightedTableColumnWidths(rows, colCount, contentW);
+        const colLefts = [];
+        let accLeft = leftX;
+        for (let c = 0; c < colCount; c++) {
+          colLefts.push(accLeft);
+          accLeft += colWidths[c];
+        }
+        const cellFontSize = Math.max(17, Math.round(cfg.fontSize * 0.80));
         const cellFontSpec = `400 ${cellFontSize}px "${cfg.fontFamily}", "Patrick Hand", cursive, sans-serif`;
         const tRgb = hexToRgb(cfg.inkColor);
+        const hasCustomGlyphs = Boolean(
+          cfg.useSampleProfile &&
+          cfg.sampleProfile &&
+          (cfg.sampleProfile.glyphPool || cfg.sampleProfile.vectorGlyphs || cfg.sampleProfile.glyphSprites)
+        );
+        const sampleScaleX = cfg.useSampleProfile && cfg.sampleProfile?.scaleX
+          ? Math.max(0.74, Math.min(1.18, Number(cfg.sampleProfile.scaleX)))
+          : 1;
 
         for (let rIdx = 0; rIdx < rows.length; rIdx++) {
           const row = rows[rIdx];
@@ -2430,33 +2756,47 @@
           let maxLines = 1;
           for (let c = 0; c < colCount; c++) {
             const cellTxt = String(row[c] ?? '');
-            const wLines = wrapTokensIntoLines(ctx, tokenizeInlineRuns(cellTxt), Math.max(40, colW - 18), cellFontSpec);
+            const cellInnerW = Math.max(40, colWidths[c] - 20);
+            const wLines = wrapTokensIntoLines(ctx, tokenizeInlineRuns(cellTxt), cellInnerW, cellFontSpec, {
+              bold: rIdx === 0,
+              letterSpacing: Number(cfg.letterSpacing) || 0,
+              sampleScaleX,
+              hasCustomGlyphs,
+            });
             wrappedCells.push(wLines);
             if (wLines.length > maxLines) maxLines = wLines.length;
           }
-          const rowH = Math.max(step, maxLines * step);
+          const rowH = Math.max(step, maxLines * step + 6);
+          const pageBefore = pages.length;
           ensureSpace(rowH + 6);
+          const startedNewPage = pages.length !== pageBefore;
           const rowTop = cursorY - step * 0.72;
           const rowBot = rowTop + rowH;
 
-          // Vẽ khung hàng bảng bằng đường kẻ viết tay run nhẹ (hoặc thẳng nếu tắt roughTableLines)
+          // Vẽ khung hàng bảng bằng đường kẻ viết tay run nhẹ (có vẽ lại viền trên khi sang trang mới!)
           ctx.save();
           ctx.strokeStyle = `rgba(${tRgb.r},${tRgb.g},${tRgb.b},0.78)`;
           ctx.lineWidth = Math.max(1.3, Number(cfg.penThickness) * 1.25);
           const rough = cfg.roughTableLines ? 1.65 : 0;
-          if (rIdx === 0) drawRoughLine(ctx, leftX, rowTop, rightX, rowTop, rng, rough);
+          if (rIdx === 0 || startedNewPage) drawRoughLine(ctx, leftX, rowTop, rightX, rowTop, rng, rough);
           drawRoughLine(ctx, leftX, rowBot, rightX, rowBot, rng, rough);
           for (let c = 0; c <= colCount; c++) {
-            const cx = leftX + c * colW;
+            const cx = c === colCount ? rightX : colLefts[c];
             drawRoughLine(ctx, cx, rowTop, cx, rowBot, rng, rough);
           }
           ctx.restore();
 
-          // Viết chữ trong từng ô
+          // Viết chữ trong từng ô với clip cứng theo biên ô -> 0% tràn đè sang cột bên cạnh!
           for (let c = 0; c < colCount; c++) {
             const cellLines = wrappedCells[c];
+            const cellLeft = colLefts[c];
+            const thisColW = colWidths[c];
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(cellLeft + 2, rowTop + 1, Math.max(10, thisColW - 4), Math.max(10, rowH - 2));
+            ctx.clip();
             cellLines.forEach((lRuns, li) => {
-              let cx = leftX + c * colW + 9 + signedRand(rng) * 2 * jitter;
+              let cx = cellLeft + 9 + signedRand(rng) * 1.4 * jitter;
               const cy = cursorY + li * step + baseOff;
               for (const run of lRuns) {
                 cx = drawHandwrittenRun(ctx, run.text, cx, cy, {
@@ -2476,9 +2816,14 @@
                   sampleProfile: cfg.sampleProfile,
                   useSampleProfile: cfg.useSampleProfile,
                   useOpentypeVectorJitter: cfg.useOpentypeVectorJitter,
+                  paperBg: cfg.paperBg,
+                  seed: cfg.seed,
+                  lineIndex: rIdx * 4 + li,
+                  pageProgress: Math.min(1, Math.max(0, (cursorY - topY) / Math.max(1, bottomY - topY))),
                 }, rng);
               }
             });
+            ctx.restore();
           }
           cursorY += rowH;
         }
@@ -2486,10 +2831,22 @@
         continue;
       }
 
-      // Đoạn văn thường hoặc gạch đầu dòng
+      // Đoạn văn thường hoặc gạch đầu dòng (có đo chiều rộng thực tế chống tràn lề phải!)
       const isBullet = blk.type === 'bullet';
       const indent = isBullet ? 26 : 0;
-      const wrapped = wrapTokensIntoLines(ctx, tokenizeInlineRuns(blk.text), Math.max(160, contentW - indent), fontSpecNormal);
+      const hasCustomGlyphsPara = Boolean(
+        cfg.useSampleProfile &&
+        cfg.sampleProfile &&
+        (cfg.sampleProfile.glyphPool || cfg.sampleProfile.vectorGlyphs || cfg.sampleProfile.glyphSprites)
+      );
+      const sampleScaleXPara = cfg.useSampleProfile && cfg.sampleProfile?.scaleX
+        ? Math.max(0.74, Math.min(1.18, Number(cfg.sampleProfile.scaleX)))
+        : 1;
+      const wrapped = wrapTokensIntoLines(ctx, tokenizeInlineRuns(blk.text), Math.max(160, contentW - indent - 8), fontSpecNormal, {
+        letterSpacing: Number(cfg.letterSpacing) || 0,
+        sampleScaleX: sampleScaleXPara,
+        hasCustomGlyphs: hasCustomGlyphsPara,
+      });
 
       wrapped.forEach((lineRuns, li) => {
         ensureSpace(step);
@@ -2536,6 +2893,10 @@
             sampleProfile: cfg.sampleProfile,
             useSampleProfile: cfg.useSampleProfile,
             useOpentypeVectorJitter: cfg.useOpentypeVectorJitter,
+            paperBg: cfg.paperBg,
+            seed: cfg.seed,
+            lineIndex: Math.round((cursorY - topY) / Math.max(1, step)),
+            pageProgress: Math.min(1, Math.max(0, (cursorY - topY) / Math.max(1, bottomY - topY))),
           }, rng);
         }
         cursorY += step;

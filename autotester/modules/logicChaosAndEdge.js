@@ -3193,6 +3193,86 @@
           };
         },
       });
+
+      this.registerUnitTest({
+        id: 'unit_dot35_v189_voice_handwriting_dewarp_converter_and_nav',
+        moduleRef: 'modules/pdf/universalSmartConverter.js',
+        label: 'v189: Khóa giọng Giọng Đăng · 5 thuật toán ĐăngLườiChépTay · ĐăngScammer Dewarp · Chuyển đổi 2 cột · Xóa giao diện cũ & Bỏ sticky',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          // 1. Giọng Đăng: kiểm tra khóa seed xác định + bộ preset vùng miền + hàm ghép hơi thở
+          const bt = NS.giongDangBrowserTransfer;
+          if (!bt || !bt.VI_ACCENT_PRESETS?.north_hanoi || typeof bt.deriveVoiceSeed !== 'function' || typeof bt.concatSegmentsWithBreath !== 'function') {
+            throw new Error('Thiếu VI_ACCENT_PRESETS / deriveVoiceSeed / concatSegmentsWithBreath trên giongDangBrowserTransfer');
+          }
+          const s1 = bt.deriveVoiceSeed('profile_test_1', 0);
+          const s2 = bt.deriveVoiceSeed('profile_test_1', 0);
+          if (s1 !== s2 || s1 <= 0) throw new Error(`deriveVoiceSeed không cố định (${s1} vs ${s2})`);
+          const breathOut = bt.concatSegmentsWithBreath([{ samples: new Float32Array(2400), pauseAfterMs: 360 }, { samples: new Float32Array(2400), pauseAfterMs: 0 }], 24000, 0.55, s1);
+          if (!breathOut || breathOut.length <= 4800) throw new Error('concatSegmentsWithBreath không chèn khoảng nghỉ + hơi thở');
+
+          // 2. Đăng Lười Chép Tay: kiểm tra NFD 2 lớp + EXTENDED_UPPER_PUNCT_SLOTS + render bảng không crash
+          const forge = NS.handwritingFontForge;
+          if (!forge?.EXTENDED_UPPER_PUNCT_SLOTS?.includes('Đ')) {
+            throw new Error('Thiếu EXTENDED_UPPER_PUNCT_SLOTS trên handwritingFontForge');
+          }
+          const dInfo = forge.decomposeVietnameseNfd('ệ');
+          if (!dInfo?.hasTopShape || dInfo.toneMark !== 'dot') {
+            throw new Error('decomposeVietnameseNfd không nhận diện đúng chữ ghép 2 lớp (ệ)');
+          }
+
+          // 3. ĐăngScammer Paper Dewarp Engine: chạy thực trên canvas mô phỏng
+          const dw = NS.paperDewarpEngine;
+          if (!dw || typeof dw.estimatePageCurvatureField !== 'function' || typeof dw.dewarpCurvedPageCanvas !== 'function') {
+            throw new Error('Thiếu NoirStudio.paperDewarpEngine');
+          }
+          const probeCv = document.createElement('canvas');
+          probeCv.width = 240;
+          probeCv.height = 320;
+          const pctx = probeCv.getContext('2d');
+          pctx.fillStyle = '#ffffff';
+          pctx.fillRect(0, 0, 240, 320);
+          pctx.fillStyle = '#111827';
+          for (let y = 40; y < 280; y += 22) pctx.fillRect(24, y, 192, 4);
+          const dwRes = dw.dewarpCurvedPageCanvas(probeCv, { forceEvenIfSmall: true });
+          if (!dwRes?.canvas || dwRes.canvas.width !== 240) throw new Error('paperDewarpEngine.dewarpCurvedPageCanvas lỗi đầu ra');
+
+          // 4. Trình chuyển đổi 2 cột thông minh: tự nhận diện DOCX & sắp xếp theo độ phổ biến
+          const usc = NS.universalSmartConverter;
+          if (!usc || typeof usc.getSupportedTargetsForFormat !== 'function') {
+            throw new Error('Thiếu NoirStudio.universalSmartConverter');
+          }
+          const docxTargets = usc.getSupportedTargetsForFormat('docx');
+          if (!Array.isArray(docxTargets) || docxTargets.length < 5 || docxTargets[0].id !== 'pdf') {
+            throw new Error('Danh sách đích từ .DOCX phải liệt kê >= 5 định dạng với PDF đứng đầu theo độ phổ biến');
+          }
+
+          // 5. Thanh tiêu đề Tab lớn 1–4 KHÔNG còn sticky & nút Back Portal đã có sẵn
+          const subBar = document.getElementById('noir-subhub-header-bar');
+          if (subBar && subBar.classList.contains('sticky')) {
+            throw new Error('#noir-subhub-header-bar vẫn còn class sticky bám theo khi cuộn');
+          }
+          if (!document.getElementById('btn-noir-portal-back')) {
+            throw new Error('Thiếu nút #btn-noir-portal-back trên cửa sổ nổi đa năng');
+          }
+          if (typeof NS.cardHub?.setReturnTarget !== 'function' || typeof NS.cardHub?.goBackFromTool !== 'function') {
+            throw new Error('Thiếu cơ chế quay lại thống nhất setReturnTarget/goBackFromTool trên NS.cardHub');
+          }
+
+          // 6. Đổi tên "Tri ân những người ủng hộ web đời đầu" + dịch đủ 5 gói ngôn ngữ
+          const packs = NS.i18nPacks || {};
+          for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+            if (!packs[lc]?.exact?.['Tri ân những người ủng hộ web đời đầu']) {
+              throw new Error(`Thiếu bản dịch "Tri ân những người ủng hộ web đời đầu" trong gói ${lc}`);
+            }
+          }
+
+          return {
+            ok: true,
+            detail: `Giọng Đăng Seed(${s1}) + Mod54 NFD + PaperDewarp(${dwRes.engine}) + SmartConverter(${docxTargets.length} targets) + Non-Sticky Header + 5-Lang Tribute PASS`,
+          };
+        },
+      });
     }
 
     async runAll() {

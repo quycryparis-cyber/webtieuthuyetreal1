@@ -196,13 +196,21 @@ class OpenVoiceV2Cloner:
         profile_id: str,
         fallback_wav_paths: Optional[List[str]] = None,
         source_cache_key: str = "",
-        tau: float = 0.35,
+        tau: float = 0.22,
+        seed: int = 42,
     ) -> Tuple[np.ndarray, int]:
         """
         Chuyển đổi đoạn âm thanh nguồn giàu ngữ khí (6 ngôn ngữ) sang GIỌNG THẬT của người dùng
-        bằng OpenVoice v2 ToneColorConverter.
+        bằng OpenVoice v2 ToneColorConverter với seed cố định + tau ổn định (0.22) chống lệch giọng.
         """
         import torch  # type: ignore
+
+        try:
+            torch.manual_seed(int(seed) & 0x7FFFFFFF)
+            if torch.cuda.is_available():
+                torch.cuda.manual_seed_all(int(seed) & 0x7FFFFFFF)
+        except Exception:
+            pass
 
         conv = self._ensure_loaded()
         se_path = self._profile_se_path(profile_id)
@@ -222,12 +230,13 @@ class OpenVoiceV2Cloner:
             out_wav_path = str(Path(tmpdir) / "out.wav")
             Path(src_wav_path).write_bytes(encode_mono_f32_to_wav_bytes(source_samples, source_sr))
 
-            # Cache source speaker embedding theo giọng gốc (tăng tốc gấp 2 lần khi đọc nhiều câu!)
+            # Chỉ cache source_se từ đoạn nguồn đủ dài (>= 1.8s) để tránh câu ngắn làm méo âm sắc toàn phiên!
+            seg_dur = len(source_samples) / float(max(1, source_sr))
             if source_cache_key and source_cache_key in self._src_se_cache:
                 src_se = self._src_se_cache[source_cache_key]
             else:
                 src_se = conv.extract_se([src_wav_path], se_save_path=None)
-                if source_cache_key:
+                if source_cache_key and seg_dur >= 1.8:
                     self._src_se_cache[source_cache_key] = src_se
 
             conv.convert(

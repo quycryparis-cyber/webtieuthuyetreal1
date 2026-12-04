@@ -221,6 +221,9 @@ async def synthesize_voice(
     speed: float = Form(default=1.0),
     engine_preference: str = Form(default="auto"),
     require_real_clone: str = Form(default="true"),
+    voice_seed: int = Form(default=0),
+    breath_level: float = Form(default=0.55),
+    preferred_anchor: str = Form(default=""),
     embedding_b64: str = Form(default=""),
     embedding_b64_host_b: str = Form(default=""),
     plan_json: str = Form(...),
@@ -285,6 +288,9 @@ async def synthesize_voice(
             profile_id_host_b=profile_id_host_b,
             engine_preference=engine_preference,
             require_real_clone=strict_clone,
+            voice_seed=int(voice_seed or 0),
+            breath_level=max(0.0, min(1.0, float(breath_level))),
+            preferred_anchor=str(preferred_anchor or "").strip(),
             progress_cb=on_progress,
         )
     except Exception as exc:

@@ -2803,7 +2803,7 @@
               'v187_wave2_nested_card_grids',
               'chaos_resilience',
               'Đạt chuẩn v187-W2: Toàn bộ 12 cụm chức năng đa tầng mở Card Grid & Cửa Sổ Nổi chuẩn xác',
-              'Đã kiểm chứng ĐăngLovePDF (7 nhóm), ĐăngScammer (5 nhóm), Nhạc (5), Hình Nền (6), Góc Vui Nhộn (6), Đầu Tư (6), 20 Phút (4), Ngoại Ngữ (4), Dịch (3), Hướng Dẫn (4), Bác Sĩ App (5) và Thời Gian Thực (5).',
+              'Đã kiểm chứng ĐăngLovePDF (7 nhóm), ĐăngScammer (5 nhóm), Nhạc (5), Hình Nền (6), Tri ân người ủng hộ đời đầu (6), Đầu Tư (6), 20 Phút (4), Ngoại Ngữ (4), Dịch (3), Hướng Dẫn (5), Bác Sĩ App (5) và Thời Gian Thực (5).',
               'modules/ui/noirCardHubShell.js',
               'functional'
             );

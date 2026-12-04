@@ -958,6 +958,16 @@
               this.activeTool = null;
               this._savedToVaultForCurrentJob = false;
               try { this.resetWorkspaceState(); } catch (_eR2) {}
+              // ĐÃ XÓA GIAO DIỆN CŨ 7 LIST: Khi đang trong App chính -> đóng cửa sổ & quay thẳng về đúng khung card grid mới!
+              if (!isStandalone && NS.cardHub) {
+                modal.classList.add('hidden');
+                modal.style.display = 'none';
+                try { NS.sessionVault?.clearActiveModal?.('danglovepdf'); } catch (_eSvBack) {}
+                if (!NS.cardHub.goBackFromTool?.('danglovepdf')) {
+                  NS.cardHub.openDangLovePdf7GroupsModal?.();
+                }
+                return;
+              }
               this.renderHubScreen('', true);
             });
           }
@@ -985,6 +995,13 @@
           this.selectTool(found);
           return;
         }
+      }
+      // Trong App chính: KHÔNG BAO GIỜ mở màn hình danh sách cũ 7 hàng — ủy thác thẳng sang lưới 7 thẻ card mới!
+      if (!isStandalone && NS.cardHub?.openDangLovePdf7GroupsModal) {
+        modal.classList.add('hidden');
+        modal.style.display = 'none';
+        NS.cardHub.openDangLovePdf7GroupsModal();
+        return;
       }
       this.activeTool = null;
       this.resetWorkspaceState();
@@ -1041,7 +1058,7 @@
     // ------------------------------------------------------------------------
     // MÀN HÌNH 1: TRANG CHỦ DANH MỤC CÔNG CỤ (7 CỤM RÚT GỌN + NÚT RÚT GỌN TỔNG)
     // ------------------------------------------------------------------------
-    renderHubScreen(searchQuery = '', restoreScroll = false) {
+    renderHubScreen(searchQuery = '', restoreScroll = false, activeGroupId = null) {
       const body = document.getElementById('mod46-studio-body');
       const backBtn = document.getElementById('btn-mod46-back-hub');
       const newFileBtn = document.getElementById('btn-mod46-header-new-file');
@@ -1055,86 +1072,80 @@
       const activeGroups = getActiveToolGroups();
       const activeTools = getActiveAllTools();
 
-      const accentBorder = {
-        emerald: 'border-emerald-500/40 bg-emerald-950/20',
-        cyan: 'border-cyan-500/40 bg-cyan-950/20',
-        amber: 'border-amber-500/40 bg-amber-950/20',
-        sky: 'border-sky-500/40 bg-sky-950/20',
-        violet: 'border-violet-500/40 bg-violet-950/20',
-        teal: 'border-teal-500/40 bg-teal-950/20',
-        rose: 'border-rose-500/40 bg-rose-950/20'
+      // ĐÃ XÓA GIAO DIỆN 7 HÀNG CŨ — HIỂN THỊ LƯỚI THẺ CARD MỚI (CHO CẢ TRANG RIÊNG danglovepdf.html)
+      const selectedGroup = activeGroupId ? activeGroups.find((g) => g.id === activeGroupId) : null;
+      const accentCard = {
+        emerald: 'border-emerald-500/45 bg-emerald-950/20 hover:border-emerald-400',
+        cyan: 'border-cyan-500/45 bg-cyan-950/20 hover:border-cyan-400',
+        amber: 'border-amber-500/45 bg-amber-950/20 hover:border-amber-400',
+        sky: 'border-sky-500/45 bg-sky-950/20 hover:border-sky-400',
+        violet: 'border-violet-500/45 bg-violet-950/20 hover:border-violet-400',
+        teal: 'border-teal-500/45 bg-teal-950/20 hover:border-teal-400',
+        rose: 'border-rose-500/45 bg-rose-950/20 hover:border-rose-400',
       };
 
-      const clustersHtml = activeGroups.map((grp, grpIdx) => {
-        const visibleGroupTools = grp.tools.filter((t) => t.id !== 'preflight_inspect');
-        const filteredTools = q
-          ? visibleGroupTools.filter((t) =>
-              `${t.name} ${t.desc} ${t.badge} ${grp.title}`.toLowerCase().includes(q)
-            )
-          : visibleGroupTools;
-        if (!filteredTools.length) return '';
-
-        const isCollapsed = !q && Boolean(this.collapsedGroups[grp.id]);
-        const cards = filteredTools
-          .map(
-            (t) => `
-          <button type="button" data-mod46-tool="${t.id}" class="text-left p-3 rounded-2xl border ${t.featured ? 'border-2 border-amber-400 bg-gradient-to-br from-teal-950/90 via-sky-950/90 to-indigo-950/90 shadow-[0_0_22px_rgba(251,191,36,0.38)] animate-pulse' : 'border-zinc-700/80 hover:border-rose-400/80 bg-zinc-900/90 hover:bg-zinc-800/90 shadow-sm'} transition flex items-start gap-3 cursor-pointer">
-            <span class="text-2xl leading-none shrink-0 mt-0.5">${t.icon}</span>
-            <div class="min-w-0 flex-1 space-y-1">
-              <div class="flex items-center justify-between gap-1.5 flex-wrap">
-                <span class="text-xs sm:text-[13px] font-black ${t.featured ? 'text-amber-200' : 'text-zinc-100'}">${escHtml(t.name)}</span>
-                <span class="px-1.5 py-0.5 rounded-md ${t.featured ? 'bg-amber-400 text-zinc-950 font-black' : 'bg-zinc-950 border border-zinc-700 font-bold text-amber-300'} text-[9.5px] whitespace-nowrap">${escHtml(t.badge)}</span>
-              </div>
-              <p class="text-[11px] ${t.featured ? 'text-sky-100/90' : 'text-zinc-400'} leading-snug">${escHtml(t.desc)}</p>
-            </div>
-          </button>`
-          )
-          .join('');
-
-        const vipPreflightBanner =
-          grpIdx === 0 && (!q || 'kiểm tra kỹ thuật cho file pdf trước khi in preflight vip pro'.includes(q))
-            ? `<div class="pt-1">
-                <button type="button" data-mod46-tool="preflight_inspect" class="w-full py-3.5 px-4 rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-amber-500/25 via-rose-500/25 to-violet-500/25 hover:from-amber-500/35 hover:to-violet-500/35 text-amber-200 font-black text-xs sm:text-sm shadow-[0_0_24px_rgba(251,191,36,0.35)] animate-pulse flex items-center justify-center gap-2 cursor-pointer transition">
-                  <span>✨🔬</span>
-                  <span>Kiểm tra kỹ thuật cho file PDF trước khi in (Vô cùng VIP Pro)</span>
-                  <span class="px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-black">Xem kết quả ngay</span>
-                </button>
-              </div>`
-            : '';
-
-        return `
-          <section class="rounded-2xl border ${accentBorder[grp.accent] || 'border-zinc-700'} overflow-hidden">
-            <button type="button" data-mod46-toggle-group="${grp.id}" class="w-full px-4 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-white/5 transition cursor-pointer">
-              <span class="text-xs sm:text-sm font-black text-zinc-100 flex items-center gap-2">
-                <span>${grp.icon}</span>
-                <span>${escHtml(grp.title)}</span>
-                <span class="text-[10.5px] font-bold text-zinc-400">(${filteredTools.length})</span>
-              </span>
-              <span class="px-2 py-0.5 rounded-lg border border-zinc-600 bg-zinc-900/90 text-[10.5px] font-bold text-zinc-200 whitespace-nowrap">
-                ${isCollapsed ? 'Mở rộng ▾' : 'Thu gọn ▴'}
-              </span>
-            </button>
-            <div class="${isCollapsed ? 'hidden ' : ''}p-3 pt-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-              ${cards}
-            </div>
-          </section>
-          ${vipPreflightBanner}
+      let gridHtml = '';
+      if (q) {
+        const matched = activeTools.filter((t) => `${t.name} ${t.desc} ${t.badge}`.toLowerCase().includes(q));
+        gridHtml = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${matched.map((t) => `
+              <button type="button" data-mod46-tool="${t.id}" class="text-left p-3.5 rounded-2xl border border-zinc-700/80 hover:border-rose-400 bg-zinc-900/90 hover:bg-zinc-800/90 transition flex items-start gap-3 cursor-pointer">
+                <span class="text-2xl leading-none shrink-0 mt-0.5">${t.icon}</span>
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="text-xs sm:text-sm font-bold text-zinc-100">${escHtml(t.name)}</div>
+                  <p class="text-[11px] text-zinc-400 leading-snug">${escHtml(t.desc)}</p>
+                </div>
+              </button>
+            `).join('') || '<div class="col-span-full text-center py-10 text-zinc-400 text-sm">Không tìm thấy công cụ phù hợp.</div>'}
+          </div>
         `;
-      }).join('');
+      } else if (selectedGroup) {
+        gridHtml = `
+          <div class="flex items-center justify-between gap-2 pb-1">
+            <button type="button" id="btn-mod46-grid-back-7" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-emerald-950 hover:bg-emerald-800 border border-emerald-500/45 text-emerald-200 text-xs font-bold cursor-pointer">← 7 Nhóm ĐăngLovePDF</button>
+            <span class="text-xs sm:text-sm font-bold text-zinc-100">${selectedGroup.icon} ${escHtml(selectedGroup.title)}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${(selectedGroup.tools || []).map((t) => `
+              <button type="button" data-mod46-tool="${t.id}" class="text-left p-3.5 rounded-2xl border ${accentCard[selectedGroup.accent] || 'border-zinc-700 bg-zinc-900'} transition flex items-start gap-3 cursor-pointer">
+                <span class="text-2xl leading-none shrink-0 mt-0.5">${t.icon}</span>
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                    <span class="text-xs sm:text-sm font-bold text-zinc-100">${escHtml(t.name)}</span>
+                    ${t.badge ? `<span class="px-1.5 py-0.5 rounded-md bg-zinc-950 border border-zinc-700 font-bold text-amber-300 text-[9.5px]">${escHtml(t.badge)}</span>` : ''}
+                  </div>
+                  <p class="text-[11px] text-zinc-400 leading-snug">${escHtml(t.desc)}</p>
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        gridHtml = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${activeGroups.map((grp, idx) => {
+              const isConv = grp.id === 'convert' || idx === 1;
+              return `
+                <button type="button" data-mod46-open-group="${grp.id}" class="text-left p-4 rounded-2xl border ${accentCard[grp.accent] || 'border-zinc-700 bg-zinc-900'} transition flex flex-col gap-2 cursor-pointer">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-2xl leading-none">${grp.icon || '📄'}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-zinc-950/90 border border-zinc-700 text-[10.5px] font-bold text-amber-300">${isConv ? '2 cột đa tệp' : `${(grp.tools || []).length} công cụ`}</span>
+                  </div>
+                  <div class="text-xs sm:text-sm font-bold text-zinc-100">${escHtml(grp.title)}</div>
+                  <p class="text-[11px] text-zinc-400 leading-snug">${escHtml(isConv ? 'Tải nhiều tệp — tự nhận diện định dạng & chọn mọi định dạng đích theo độ phổ biến.' : (grp.tools || []).slice(0, 3).map((t) => t.name).join(' · '))}</p>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
 
       body.innerHTML = `
-        <div class="max-w-6xl mx-auto space-y-3.5">
-          <!-- Thanh tìm kiếm & Nút rút gọn tổng -->
-          <div class="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-2xl border border-zinc-800 bg-zinc-900/80">
-            <div class="flex-1 min-w-0 w-full sm:w-auto sm:min-w-[220px] flex items-center gap-2">
-              <input id="input-mod46-search" type="text" value="${escHtml(searchQuery)}" placeholder="🔍 Tìm nhanh: gộp, tách, nén, word, ảnh, excel, ký tên, đọc chữ..." class="w-full px-3.5 py-2 rounded-xl border border-zinc-700 bg-zinc-950 text-xs sm:text-sm text-zinc-100 focus:outline-none focus:border-rose-400" />
-            </div>
-            <button type="button" id="btn-mod46-toggle-all-groups" class="px-3.5 py-2 min-h-[40px] rounded-xl border border-amber-400/60 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 text-xs font-bold whitespace-nowrap cursor-pointer">
-              ${this.allGroupsCollapsed ? '⏬ Mở rộng tất cả nhóm' : '⏫ Rút gọn tất cả nhóm'}
-            </button>
+        <div class="max-w-5xl mx-auto space-y-4">
+          <div class="flex items-center gap-2 p-3 rounded-2xl border border-zinc-800 bg-zinc-900/80">
+            <input id="input-mod46-search" type="text" value="${escHtml(searchQuery)}" placeholder="🔍 Tìm nhanh: gộp, tách, nén, word, ảnh, excel, ký tên, đọc chữ..." class="w-full px-3.5 py-2 rounded-xl border border-zinc-700 bg-zinc-950 text-xs sm:text-sm text-zinc-100 focus:outline-none focus:border-rose-400" />
           </div>
-
-          <!-- Khu vực Dự Án Đã Lưu của ĐăngLovePDF (tự động nạp từ Kho Dự Án Chung) -->
           <div id="mod46-saved-projects-section" class="hidden rounded-2xl border border-amber-500/45 bg-amber-950/15 p-3 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs sm:text-sm font-bold text-amber-200">📂 Dự Án PDF Đã Lưu Của Bạn</span>
@@ -1142,10 +1153,7 @@
             </div>
             <div id="mod46-saved-projects-host"></div>
           </div>
-
-          <div class="space-y-3">
-            ${clustersHtml || '<div class="text-center py-10 text-zinc-400 text-sm">Không tìm thấy công cụ phù hợp với từ khóa trên.</div>'}
-          </div>
+          ${gridHtml}
         </div>
       `;
 
@@ -1153,7 +1161,7 @@
       searchInput?.addEventListener('input', (ev) => {
         const val = ev.target.value;
         const pos = ev.target.selectionStart || val.length;
-        this.renderHubScreen(val);
+        this.renderHubScreen(val, false, activeGroupId);
         const again = document.getElementById('input-mod46-search');
         if (again) {
           again.focus();
@@ -1161,26 +1169,25 @@
         }
       });
 
-      body.querySelector('#btn-mod46-toggle-all-groups')?.addEventListener('click', () => {
-        this.allGroupsCollapsed = !this.allGroupsCollapsed;
-        activeGroups.forEach((g) => {
-          this.collapsedGroups[g.id] = this.allGroupsCollapsed;
-        });
-        this.renderHubScreen(searchInput?.value || '');
+      body.querySelector('#btn-mod46-grid-back-7')?.addEventListener('click', () => {
+        this.renderHubScreen('', false, null);
       });
 
-      body.querySelectorAll('[data-mod46-toggle-group]').forEach((btn) => {
+      body.querySelectorAll('[data-mod46-open-group]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const gid = btn.getAttribute('data-mod46-toggle-group');
-          this.collapsedGroups[gid] = !this.collapsedGroups[gid];
-          this.allGroupsCollapsed = activeGroups.every((g) => Boolean(this.collapsedGroups[g.id]));
-          this.renderHubScreen(searchInput?.value || '');
+          const gid = btn.getAttribute('data-mod46-open-group');
+          if (gid === 'convert' && NS.universalSmartConverter?.openModal) {
+            NS.universalSmartConverter.openModal({
+              onBack: () => this.renderHubScreen('', false, null),
+            });
+            return;
+          }
+          this.renderHubScreen('', false, gid);
         });
       });
 
       body.querySelectorAll('[data-mod46-tool]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          // Ghi nhớ chính xác vị trí đã lướt để khi bấm "← Danh mục công cụ" quay lại đúng chỗ!
           this.lastHubScrollTop = body.scrollTop || 0;
           const tid = btn.getAttribute('data-mod46-tool');
           const tool = activeTools.find((t) => t.id === tid);
@@ -1194,7 +1201,6 @@
         });
       }
 
-      // Nạp khu vực Dự Án PDF Đã Lưu từ Kho Chung
       if (NS.docVault?.listProjects) {
         NS.docVault.listProjects({ studioId: 'danglovepdf', includeBlobs: false }).then((projects) => {
           const sec = body.querySelector('#mod46-saved-projects-section');
@@ -1210,7 +1216,7 @@
           host.innerHTML = NS.docVault.renderProjectsGalleryHtml(projects, { studioId: 'danglovepdf', maxItems: 6 });
           NS.docVault.bindProjectsGalleryEvents(host, {
             onOpen: (rec) => this.loadSavedProject(rec),
-            onDeleted: () => this.renderHubScreen(searchInput?.value || ''),
+            onDeleted: () => this.renderHubScreen(searchInput?.value || '', false, activeGroupId),
           });
           try { NS.i18n?.translateElement?.(sec); } catch (_e) {}
         }).catch(() => {});

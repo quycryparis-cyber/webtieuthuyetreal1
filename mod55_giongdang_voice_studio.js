@@ -76,6 +76,8 @@
         strictRealVoiceOnly: true,
         cleanRoomMicMode: true,
         speed: 1.0,
+        lockedAccent: 'north_hanoi',
+        breathLevel: 0.55,
         sidecarUrl: 'http://127.0.0.1:7865',
         activeProfileId: '',
       };
@@ -1280,7 +1282,7 @@
 
               <textarea id="mod55-reader-textarea" rows="8" class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-zinc-100 leading-relaxed focus:outline-none focus:border-violet-400" placeholder="Dán văn bản, chương tiểu thuyết, báo cáo hoặc tải tệp ở trên...">${escHtml(this.readerText)}</textarea>
 
-              <!-- Tùy chọn ngôn ngữ, sắc thái & tốc độ -->
+              <!-- Tùy chọn ngôn ngữ, sắc thái, tốc độ, vùng miền khóa cứng & hơi thở -->
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div>
                   <label class="block text-[11px] font-bold text-zinc-400 mb-1">Ngôn ngữ phát âm (6 ngôn ngữ)</label>
@@ -1299,6 +1301,33 @@
                   <label class="block text-[11px] font-bold text-zinc-400 mb-1">Tốc độ đọc: <span id="mod55-speed-val" class="text-violet-300">${Number(this.prefs.speed).toFixed(2)}x</span></label>
                   <input type="range" id="mod55-speed-slider" min="0.8" max="1.35" step="0.05" value="${Number(this.prefs.speed)}" class="w-full accent-violet-500 mt-1.5" />
                 </div>
+              </div>
+
+              <!-- Khóa cứng vùng miền + Hơi thở tự nhiên + Nút 1-chạm Tự tạo & Mở file .BAT Giọng Thật -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5 rounded-xl bg-zinc-950/90 border border-violet-500/30">
+                <div>
+                  <label class="block text-[11px] font-bold text-violet-200 mb-1">🔒 Khóa vùng miền &amp; danh tính giọng</label>
+                  <select id="mod55-locked-accent" data-at-id="mod55-locked-accent" class="w-full px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-bold text-zinc-100">
+                    <option value="north_hanoi" ${(this.prefs.lockedAccent || 'north_hanoi') === 'north_hanoi' ? 'selected' : ''}>🎙️ Miền Bắc (Hà Nội chuẩn · Khóa cố định)</option>
+                    <option value="central_hue" ${this.prefs.lockedAccent === 'central_hue' ? 'selected' : ''}>🎙️ Miền Trung (Huế / Đà Nẵng)</option>
+                    <option value="south_saigon" ${this.prefs.lockedAccent === 'south_saigon' ? 'selected' : ''}>🎙️ Miền Nam (Sài Gòn)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-emerald-200 mb-1">🌬️ Hơi thở &amp; ngắt nghỉ tự nhiên: <span id="mod55-breath-val" class="text-emerald-300">${Math.round((Number(this.prefs.breathLevel) || 0.55) * 100)}%</span></label>
+                  <input type="range" id="mod55-breath-slider" min="0" max="1" step="0.05" value="${Number.isFinite(Number(this.prefs.breathLevel)) ? Number(this.prefs.breathLevel) : 0.55}" class="w-full accent-emerald-500 mt-1.5" />
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border ${this.sidecarStatus?.ok ? 'border-emerald-500/45 bg-emerald-950/25' : 'border-amber-500/35 bg-amber-950/20'}">
+                <div class="text-[11px] text-zinc-200 leading-snug flex-1 min-w-[200px]">
+                  ${this.sidecarStatus?.ok
+                    ? `<strong class="text-emerald-300">✅ Trạm Nhân Bản Giọng Thật 48kHz Đang Bật:</strong> ${escHtml((this.sidecarStatus.engines || ['VieNeu-TTS']).join(', '))}`
+                    : `<strong class="text-amber-200">⚡ Muốn giống giọng thật 95%+ (VieNeu-TTS 48kHz)?</strong> Bấm nút bên phải để tự tạo &amp; mở Trạm Giọng Thật (.BAT) chỉ bằng 1 chạm.`}
+                </div>
+                <button type="button" id="btn-mod55-oneclick-bat" data-at-id="mod55-oneclick-bat" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer whitespace-nowrap">
+                  ${this.sidecarStatus?.ok ? '🔄 Kiểm tra lại Trạm Local' : '🚀 Tự Tạo & Mở Trạm .BAT (1 Chạm)'}
+                </button>
               </div>
 
               <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -1362,6 +1391,26 @@
         this.savePrefs({ speed: v });
         const lbl = body.querySelector('#mod55-speed-val');
         if (lbl) lbl.textContent = `${v.toFixed(2)}x`;
+      });
+      body.querySelector('#mod55-locked-accent')?.addEventListener('change', (ev) => {
+        const acc = String(ev.target.value || 'north_hanoi');
+        this.savePrefs({ lockedAccent: acc });
+        const prof = this.getActiveProfile();
+        if (prof) {
+          prof.lockedAccent = acc;
+          NS.giongDangAudio?.vault?.saveProfile?.(prof).catch(() => {});
+        }
+        NS.giongDangBrowserTransfer?.clearGuideCache?.();
+        this.toast('✅ Đã khóa cứng vùng miền giọng đọc!', 'success');
+      });
+      body.querySelector('#mod55-breath-slider')?.addEventListener('input', (ev) => {
+        const b = Math.max(0, Math.min(1, Number(ev.target.value)));
+        this.savePrefs({ breathLevel: b });
+        const lbl = body.querySelector('#mod55-breath-val');
+        if (lbl) lbl.textContent = `${Math.round(b * 100)}%`;
+      });
+      body.querySelector('#btn-mod55-oneclick-bat')?.addEventListener('click', () => {
+        this.launchOrGenerateLocalBat();
       });
       body.querySelector('#chk-mod55-ai-director')?.addEventListener('change', (ev) => {
         this.savePrefs({ useAiProsodyDirector: Boolean(ev.target.checked) });
@@ -1684,11 +1733,19 @@
 
       const profile = this.getActiveProfile();
       const strictReal = !forceTempAi && this.prefs.strictRealVoiceOnly !== false;
+      const lockedAccent = this.prefs.lockedAccent || profile?.lockedAccent || 'north_hanoi';
+      const voiceSeed =
+        profile?.lockedVoiceSeed ||
+        NS.giongDangBrowserTransfer?.deriveVoiceSeed?.(profile?.id || 'default', 0) ||
+        101;
       await NS.giongDangDirector.synth.synthesizeAndPlay(plan, {
         lang: this.readerLang,
         profile,
         clips: this.clips.filter((c) => c.lang === this.readerLang || c.lang === 'vi'),
         speed: this.prefs.speed,
+        lockedAccent,
+        voiceSeed,
+        breathLevel: Number.isFinite(Number(this.prefs.breathLevel)) ? Number(this.prefs.breathLevel) : 0.55,
         sidecarUrl: this.prefs.sidecarUrl,
         strictRealVoiceOnly: strictReal,
         allowSystemAiFallback: Boolean(forceTempAi || !strictReal),
@@ -1717,6 +1774,97 @@
           this.renderActiveTab();
         },
       });
+    }
+
+    async launchOrGenerateLocalBat() {
+      const sidecarUrl = String(this.prefs.sidecarUrl || 'http://127.0.0.1:7865').trim();
+      // 1. Kiểm tra nếu máy chủ đã chạy sẵn
+      const firstProbe = await NS.giongDangDirector.synth.probeLocalGpuSidecar(sidecarUrl).catch(() => ({ ok: false }));
+      if (firstProbe?.ok) {
+        this.sidecarStatus = firstProbe;
+        this.toast(`✅ Trạm Giọng Thật 48kHz đang chạy sẵn (${(firstProbe.engines || []).join(', ')})!`, 'success', 4200);
+        this.renderActiveTab();
+        return;
+      }
+
+      // 2. Nếu đang mở bằng App Desktop Electron -> tự động khởi chạy .bat ngay bằng 1 nút bấm!
+      if (global.NoirDesktopLocalEngine?.launchGiongDangSidecar) {
+        this.toast('🚀 Đang tự động mở Trạm Giọng Thật (VieNeu-TTS 48kHz)...', 'info', 3500);
+        const launchRes = await global.NoirDesktopLocalEngine.launchGiongDangSidecar().catch((e) => ({ ok: false, error: e?.message }));
+        if (launchRes?.ok) {
+          for (let i = 0; i < 12; i += 1) {
+            await new Promise((r) => setTimeout(r, 1200));
+            const p = await NS.giongDangDirector.synth.probeLocalGpuSidecar(sidecarUrl).catch(() => ({ ok: false }));
+            if (p?.ok) {
+              this.sidecarStatus = p;
+              this.toast('✅ Đã khởi động & kết nối Trạm Giọng Thật 48kHz thành công!', 'success', 4800);
+              this.renderActiveTab();
+              return;
+            }
+          }
+          this.toast('⏳ Trạm Giọng Thật đang khởi động trong cửa sổ mới — hãy đợi vài giây rồi bấm đọc!', 'info', 4800);
+          return;
+        }
+      }
+
+      // 3. Trên trình duyệt Web: thử gọi giao thức 1-chạm `giongdang://start` (nếu đã từng chạy .bat 1 lần)
+      try {
+        const iframe = document.createElement('iframe');
+        iframe.style.display = 'none';
+        iframe.src = 'giongdang://start';
+        document.body.appendChild(iframe);
+        setTimeout(() => iframe.remove(), 1200);
+      } catch (_eProto) {}
+
+      this.toast('⏳ Đang thử gọi Trạm Giọng Thật (giongdang://start)...', 'info', 2500);
+      for (let i = 0; i < 3; i += 1) {
+        await new Promise((r) => setTimeout(r, 1100));
+        const p = await NS.giongDangDirector.synth.probeLocalGpuSidecar(sidecarUrl).catch(() => ({ ok: false }));
+        if (p?.ok) {
+          this.sidecarStatus = p;
+          this.toast('✅ Đã mở & kết nối Trạm Giọng Thật 48kHz chỉ với 1 chạm!', 'success', 4800);
+          this.renderActiveTab();
+          return;
+        }
+      }
+
+      // 4. Tự động tạo & tải file Mo_Giong_Dang_Local_GPU.bat chuẩn xác để người dùng chỉ cần bấm mở 1 lần
+      //    (File .bat tự đăng ký giao thức `giongdang://start` vào Windows để từ lần sau bấm nút này là mở thẳng!)
+      const batContent = [
+        '@echo off',
+        'chcp 65001 >nul',
+        'title Giong Dang Local AI — VieNeu-TTS 48kHz & OpenVoice v2',
+        'set "BAT_PATH=%~f0"',
+        'reg add "HKCU\\Software\\Classes\\giongdang" /ve /d "URL:Giong Dang Launcher" /f >nul 2>&1',
+        'reg add "HKCU\\Software\\Classes\\giongdang" /v "URL Protocol" /d "" /f >nul 2>&1',
+        'reg add "HKCU\\Software\\Classes\\giongdang\\shell\\open\\command" /ve /d "\\"%BAT_PATH%\\" \\"%%1\\"" /f >nul 2>&1',
+        'set "VENV_PY=%LOCALAPPDATA%\\GiongDangLocalAI\\.venv\\Scripts\\python.exe"',
+        'set "SERVER_PY=d:\\1. VƯỢT KHÓ LIGHT NOVEL\\Code\\Code true\\scripts\\giong-dang-server\\server.py"',
+        'if not exist "%SERVER_PY%" if exist "%~dp0scripts\\giong-dang-server\\server.py" set "SERVER_PY=%~dp0scripts\\giong-dang-server\\server.py"',
+        'if not exist "%SERVER_PY%" if exist "%~dp0server.py" set "SERVER_PY=%~dp0server.py"',
+        'if not exist "%VENV_PY%" (',
+        '  echo [1/2] Dang cai moi truong Python OSS lan dau...',
+        '  python "%~dp0scripts\\giong-dang-server\\setup_env.py"',
+        ')',
+        'echo [2/2] Dang bat Tram Giong That 48kHz tai http://127.0.0.1:7865 ...',
+        '"%VENV_PY%" "%SERVER_PY%"',
+        'pause',
+      ].join('\r\n');
+
+      const blob = new Blob([batContent], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Mo_Giong_Dang_Local_GPU.bat';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      this.toast(
+        '📥 Hệ thống đã tự tạo & tải file Mo_Giong_Dang_Local_GPU.bat! Bấm mở file vừa tải 1 lần duy nhất — từ lần sau bấm nút này trên web sẽ tự khởi chạy thẳng!',
+        'success',
+        7500
+      );
     }
 
     async downloadRenderedAudio(fmt = 'wav') {
@@ -2142,6 +2290,7 @@
             </p>
             <div class="flex flex-col sm:flex-row gap-2">
               <input type="url" id="mod55-sidecar-url-inline" value="${escHtml(this.prefs.sidecarUrl)}" placeholder="http://127.0.0.1:7865" class="flex-1 px-3 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-zinc-100 font-mono" />
+              <button type="button" id="btn-mod55-launch-bat-inline" class="px-3.5 py-1.5 min-h-[36px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold cursor-pointer whitespace-nowrap">🚀 Tự Tạo &amp; Mở .BAT</button>
               <button type="button" id="btn-mod55-test-sidecar-inline" class="px-3.5 py-1.5 min-h-[36px] rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer whitespace-nowrap">🔍 Kiểm tra GPU Local</button>
             </div>
             <div id="mod55-inline-gpu-status" class="text-[11px] text-zinc-400">
@@ -2187,6 +2336,9 @@
           'info'
         );
         this.renderActiveTab();
+      });
+      body.querySelector('#btn-mod55-launch-bat-inline')?.addEventListener('click', () => {
+        this.launchOrGenerateLocalBat();
       });
       body.querySelector('#btn-mod55-test-sidecar-inline')?.addEventListener('click', async () => {
         const urlVal = String(body.querySelector('#mod55-sidecar-url-inline')?.value || '').trim();

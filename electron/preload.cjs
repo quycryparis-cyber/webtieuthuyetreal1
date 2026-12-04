@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('NoirDesktopLocalEngine', {
   investFetch: (payload) => ipcRenderer.invoke('invest:http-fetch', payload),
   geminiFetch: (payload) => ipcRenderer.invoke('gemini:http-fetch', payload),
   getMachineStorageInfo: () => ipcRenderer.invoke('system:getMachineStorageInfo'),
+  launchGiongDangSidecar: () => ipcRenderer.invoke('giongdang:launch-sidecar'),
   onExitConfirmRequest: (cb) => {
     if (typeof cb !== 'function') return;
     ipcRenderer.removeAllListeners('app:request-exit-confirm');

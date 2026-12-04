@@ -24,6 +24,7 @@ from __future__ import annotations
 import io
 import json
 import math
+import re
 import subprocess
 import tempfile
 import wave
@@ -117,13 +118,65 @@ def decode_audio_bytes_to_mono_f32(
 
 
 def resample_linear(samples: np.ndarray, src_sr: int, dst_sr: int) -> np.ndarray:
-    if src_sr == dst_sr or len(samples) < 2:
-        return samples.astype(np.float32, copy=False)
+    """Anti-aliased polyphase resampling (scipy) with clean fallback — giữ trọn độ vang & trong trẻo."""
+    arr = np.asarray(samples, dtype=np.float32).reshape(-1)
+    if src_sr == dst_sr or len(arr) < 4:
+        return arr.astype(np.float32, copy=False)
+    try:
+        from scipy.signal import resample_poly  # type: ignore
+
+        g = math.gcd(int(src_sr), int(dst_sr))
+        up = max(1, int(dst_sr) // g)
+        down = max(1, int(src_sr) // g)
+        if up <= 64 and down <= 64:
+            return resample_poly(arr, up, down).astype(np.float32)
+    except Exception:
+        pass
+    try:
+        import librosa  # type: ignore
+
+        return librosa.resample(arr, orig_sr=int(src_sr), target_sr=int(dst_sr), res_type="kaiser_fast").astype(np.float32)
+    except Exception:
+        pass
     ratio = float(dst_sr) / float(src_sr)
-    out_len = max(1, int(round(len(samples) * ratio)))
-    x_old = np.linspace(0.0, 1.0, len(samples), endpoint=False)
+    out_len = max(1, int(round(len(arr) * ratio)))
+    x_old = np.linspace(0.0, 1.0, len(arr), endpoint=False)
     x_new = np.linspace(0.0, 1.0, out_len, endpoint=False)
-    return np.interp(x_new, x_old, samples).astype(np.float32)
+    return np.interp(x_new, x_old, arr).astype(np.float32)
+
+
+def clean_reference_transcript(text: str) -> str:
+    """Loại bỏ sạch markdown (**...**), chỉ dẫn sân khấu ([nghỉ], [thở khẽ]) khỏi ref_text để VieNeu/F5 căn chỉnh âm vị chuẩn 100%."""
+    s = str(text or "")
+    s = re.sub(r"\[[^\]]{1,48}\]", " ", s)
+    s = re.sub(r"\((?:nghỉ|thở|cười|nhấn|chậm|nhanh)[^)]{0,32}\)", " ", s, flags=re.IGNORECASE)
+    s = s.replace("**", "").replace("__", "").replace("*", "").replace("`", "")
+    s = re.sub(r"\s+", " ", s).strip()
+    return s
+
+
+def synthesize_soft_breath_inhale(sr: int, duration_ms: int = 230, seed: int = 1337, level: float = 0.011) -> np.ndarray:
+    """Tạo nhịp lấy hơi nhẹ tự nhiên (dải 550–3200Hz hình bao mềm, cực êm -36 dBFS) khi chuyển đoạn dài."""
+    n = max(64, int(sr * max(110, min(380, duration_ms)) / 1000.0))
+    rng = np.random.default_rng(seed)
+    noise = rng.normal(0.0, 1.0, size=n).astype(np.float32)
+    try:
+        from scipy.signal import butter, filtfilt  # type: ignore
+
+        nyq = sr * 0.5
+        lo = max(0.01, min(0.45, 550.0 / nyq))
+        hi = max(lo + 0.02, min(0.92, 3100.0 / nyq))
+        b, a = butter(2, [lo, hi], btype="band")
+        noise = filtfilt(b, a, noise).astype(np.float32)
+    except Exception:
+        # Lọc trung bình đơn giản nếu thiếu scipy
+        kernel = np.array([0.2, 0.3, 0.3, 0.2], dtype=np.float32)
+        noise = np.convolve(noise, kernel, mode="same").astype(np.float32)
+    # Hình bao hơi thở tự nhiên: vào êm -> đỉnh nhẹ ở 60% -> tắt mềm
+    t = np.linspace(0.0, 1.0, n, dtype=np.float32)
+    env = np.power(np.sin(math.pi * t), 1.65) * (0.65 + 0.35 * t)
+    peak = float(np.max(np.abs(noise)) + 1e-6)
+    return (noise / peak * env * float(level)).astype(np.float32)
 
 
 def encode_mono_f32_to_wav_bytes(samples: np.ndarray, sr: int = TARGET_SAMPLE_RATE) -> bytes:
@@ -153,22 +206,22 @@ def simple_highpass_75hz(samples: np.ndarray, sr: int) -> np.ndarray:
 
 
 def vad_trim_silence(samples: np.ndarray, sr: int = TARGET_SAMPLE_RATE) -> np.ndarray:
-    """Cắt khoảng lặng đầu/cuối mẫu thu, giữ 80ms hơi thở vào & 120ms đuôi âm tự nhiên."""
+    """Cắt khoảng lặng đầu/cuối êm nhẹ, giữ trọn 140ms hơi thở vào & 180ms đuôi phụ âm tự nhiên."""
     win = max(128, int(sr * 0.02))
-    if len(samples) <= win * 4:
+    if len(samples) <= win * 6:
         return samples
     n_frames = len(samples) // win
     trimmed_view = samples[: n_frames * win].reshape(n_frames, win)
     rms = np.sqrt(np.mean(trimmed_view * trimmed_view, axis=1) + 1e-12)
     noise_floor = float(np.percentile(rms, 15))
     peak_rms = float(np.percentile(rms, 95))
-    thresh = max(0.008, noise_floor * 2.5, peak_rms * 0.12)
+    thresh = max(0.005, noise_floor * 2.1, peak_rms * 0.055)
 
     active = np.where(rms >= thresh)[0]
     if len(active) == 0:
         return samples
-    start_f = max(0, int(active[0]) - 4)
-    end_f = min(n_frames - 1, int(active[-1]) + 6)
+    start_f = max(0, int(active[0]) - 7)
+    end_f = min(n_frames - 1, int(active[-1]) + 9)
     return samples[start_f * win : min(len(samples), (end_f + 1) * win)]
 
 
@@ -284,56 +337,89 @@ def load_profile_reference_bank(profile_id: str, lang: str = "vi") -> Dict[str, 
 
 
 def stitch_and_master_podcast(
-    segments: List[Tuple[np.ndarray, int]], sr: int = TARGET_SAMPLE_RATE
+    segments: List[Tuple[np.ndarray, int]],
+    sr: int = TARGET_SAMPLE_RATE,
+    breath_level: float = 0.55,
+    seed: int = 42,
 ) -> np.ndarray:
     """
-    Giai đoạn 4: Nối các cụm hơi thở với Equal-Power Crossfade (38ms) + Room-Tone (-54 dBFS)
-    + Hậu kỳ Spotify Pedalboard + Chuẩn hóa âm lượng -16 LUFS (pyloudnorm).
+    Giai đoạn 4 (Studio v2):
+    - Micro-fade 12ms bảo toàn trọn vẹn phụ âm cuối & chuyển chữ tự nhiên.
+    - Chèn hơi thở nhẹ êm tự nhiên ở các khoảng nghỉ chuyển câu/đoạn dài (>= 320ms).
+    - Hậu kỳ chống ồm (-2.0 dB @ 260 Hz) + tăng độ rõ chữ (+1.8 dB @ 2.9 kHz) + độ vang thoáng (+1.2 dB @ 7.5 kHz)
+      + nén mềm bảo toàn trầm bổng + chuẩn hóa -16 LUFS.
     """
     if not segments:
         return np.zeros(0, dtype=np.float32)
 
-    fade_n = int(sr * 0.038)
+    fade_n = max(16, int(sr * 0.012))  # 12ms micro-fade: không cắt cụt phụ âm cuối
     parts: List[np.ndarray] = []
-    rng = np.random.default_rng(42)
+    rng = np.random.default_rng(int(seed) & 0x7FFFFFFF)
+    b_lvl = max(0.0, min(1.0, float(breath_level)))
 
     for idx, (seg_raw, pause_ms) in enumerate(segments):
-        seg = np.asarray(seg_raw, dtype=np.float32).copy()
+        seg = np.asarray(seg_raw, dtype=np.float32).copy().reshape(-1)
         if len(seg) == 0:
             continue
-        f_len = min(fade_n, len(seg) // 4)
+        f_len = min(fade_n, len(seg) // 6)
         if f_len > 4:
             t = np.linspace(0.0, math.pi * 0.5, f_len, dtype=np.float32)
             seg[:f_len] *= np.sin(t)
             seg[-f_len:] *= np.sin(t[::-1])
         parts.append(seg)
         if idx < len(segments) - 1 and pause_ms > 0:
-            p_len = int(sr * min(1200, max(80, pause_ms)) / 1000.0)
-            # Room tone phòng thu cực mịn (-54 dBFS) tránh cảm giác cắt tiếng đột ngột
-            room_tone = rng.uniform(-0.0011, 0.0011, size=p_len).astype(np.float32)
-            parts.append(room_tone)
+            clamped_pause = min(1100, max(120, int(pause_ms)))
+            p_len = int(sr * clamped_pause / 1000.0)
+            # Room tone phòng thu cực êm (-60 dBFS)
+            gap = rng.normal(0.0, 0.00045, size=p_len).astype(np.float32)
+            # Chèn hơi thở nhẹ tự nhiên trước câu mới khi nghỉ >= 310ms
+            if b_lvl > 0.05 and clamped_pause >= 310:
+                breath_dur = min(260, max(150, int(clamped_pause * 0.45)))
+                breath = synthesize_soft_breath_inhale(
+                    sr,
+                    duration_ms=breath_dur,
+                    seed=(int(seed) + idx * 97) & 0x7FFFFFFF,
+                    level=0.012 * b_lvl,
+                )
+                insert_pos = max(0, p_len - len(breath) - int(sr * 0.035))
+                end_pos = min(p_len, insert_pos + len(breath))
+                gap[insert_pos:end_pos] += breath[: end_pos - insert_pos]
+            parts.append(gap)
 
     if not parts:
         return np.zeros(0, dtype=np.float32)
 
     audio = np.concatenate(parts)
 
-    # 1. Hậu kỳ Spotify Pedalboard nếu đã cài
+    # 1. Hậu kỳ Spotify Pedalboard chống ồm & giữ độ vang ấm tự nhiên
     try:
-        from pedalboard import Compressor, HighpassFilter, Limiter, Pedalboard  # type: ignore
+        from pedalboard import (  # type: ignore
+            Compressor,
+            HighShelfFilter,
+            HighpassFilter,
+            Limiter,
+            PeakFilter,
+            Pedalboard,
+        )
 
-        board = Pedalboard(
+        chain = [
+            HighpassFilter(cutoff_frequency_hz=72.0),
+            PeakFilter(cutoff_frequency_hz=260.0, gain_db=-2.0, q=1.2),  # Gỡ ồm/đục vùng ngực dưới
+            PeakFilter(cutoff_frequency_hz=2900.0, gain_db=1.8, q=1.1),  # Rõ chữ, tự nhiên
+        ]
+        if sr >= 24000:
+            chain.append(HighShelfFilter(cutoff_frequency_hz=7200.0, gain_db=1.2))  # Độ vang thoáng
+        chain.extend(
             [
-                HighpassFilter(cutoff_frequency_hz=75.0),
-                Compressor(threshold_db=-18.0, ratio=3.0, attack_ms=8.0, release_ms=160.0),
+                Compressor(threshold_db=-20.0, ratio=2.0, attack_ms=14.0, release_ms=180.0),
                 Limiter(threshold_db=-1.0),
             ]
         )
+        board = Pedalboard(chain)
         audio = board(audio, sr).astype(np.float32)
     except Exception:
         audio = simple_highpass_75hz(audio, sr)
-        # Soft tanh compressor nhẹ chống vỡ tiếng
-        audio = np.tanh(audio * 1.12).astype(np.float32) * 0.92
+        audio = np.tanh(audio * 1.06).astype(np.float32) * 0.94
 
     # 2. Chuẩn hóa âm lượng chuẩn Podcast -16.0 LUFS qua pyloudnorm (fallback RMS)
     try:
@@ -347,7 +433,7 @@ def stitch_and_master_podcast(
     except Exception:
         rms = float(np.sqrt(np.mean(audio * audio) + 1e-12))
         if rms > 1e-4:
-            target_rms = 0.16  # tương đương ~ -16 dBFS / LUFS giọng nói
+            target_rms = 0.16
             audio = audio * min(4.0, target_rms / rms)
 
     return np.clip(audio, -0.96, 0.96).astype(np.float32)

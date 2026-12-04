@@ -1190,11 +1190,12 @@
         );
       }).join('');
 
+      var inCardHubPortal = Boolean(root.closest && root.closest('#noir-universal-feature-modal'));
       root.innerHTML =
         '<div class="space-y-4">' +
-        '  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">' +
-        buttonsHtml +
-        '  </div>' +
+        (inCardHubPortal
+          ? ''
+          : '  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">' + buttonsHtml + '  </div>') +
         '  <div id="misc-fun-stage" class="rounded-xl border border-zinc-800/90 bg-zinc-950/60 p-3.5 sm:p-4">' +
         this.renderStageHtml() +
         '  </div>' +

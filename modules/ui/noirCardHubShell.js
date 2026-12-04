@@ -108,11 +108,11 @@
             },
             {
               id: 'ent_misc_fun',
-              icon: '🎲',
-              title: 'Góc Vui Nhộn & SaLưới',
-              desc: '6 mục giải trí cùng mini-game SaLưới.',
+              icon: '🌟',
+              title: 'Tri ân những người ủng hộ web đời đầu',
+              desc: 'Tri ân những người bạn ủng hộ tinh thần từ ngày đầu, kỷ niệm & mini-game.',
               accent: 'fuchsia',
-              getBadge: () => '6 mục vui',
+              getBadge: () => '6 mục tri ân',
               action: 'callback',
               run: () => NS.cardHub?.openMiscFun6CardsModal?.(),
             },
@@ -479,8 +479,29 @@
       this.activeHubId = null;
       this.activePortalRecords = [];
       this.activePortalOnClose = null;
+      this._toolReturnHandlers = Object.create(null);
       this.headerToolsOpen = false;
       this.initialized = false;
+    }
+
+    setReturnTarget(toolKey, handlerFn) {
+      if (!toolKey) return;
+      if (typeof handlerFn === 'function') {
+        this._toolReturnHandlers[String(toolKey)] = handlerFn;
+      } else {
+        delete this._toolReturnHandlers[String(toolKey)];
+      }
+    }
+
+    goBackFromTool(toolKey) {
+      const fn = this._toolReturnHandlers?.[String(toolKey)];
+      if (typeof fn === 'function') {
+        try {
+          fn();
+          return true;
+        } catch (_eRet) {}
+      }
+      return false;
     }
 
     init() {
@@ -557,6 +578,21 @@
 
       if (titleEl) titleEl.textContent = tr(options.title || 'Chức năng');
       if (iconEl) iconEl.textContent = options.icon || '✨';
+      const backBtnEl = document.getElementById('btn-noir-portal-back');
+      if (backBtnEl) {
+        if (typeof options.onBack === 'function') {
+          backBtnEl.textContent = `← ${tr(options.backLabel || 'Quay lại')}`;
+          backBtnEl.classList.remove('hidden');
+          backBtnEl.onclick = () => {
+            const cb = options.onBack;
+            this.closePortalModal(true);
+            try { cb(); } catch (_ePb) {}
+          };
+        } else {
+          backBtnEl.classList.add('hidden');
+          backBtnEl.onclick = null;
+        }
+      }
       if (shell) {
         shell.classList.remove('max-w-xl', 'max-w-2xl', 'max-w-3xl', 'max-w-4xl', 'max-w-5xl', 'max-w-6xl');
         shell.classList.add(options.maxWidth || options.maxWidthClass || 'max-w-5xl');
@@ -1404,6 +1440,7 @@
     }
 
     openRealtime5CardsModal() {
+      this.setReturnTarget('mod42', () => this.openRealtime5CardsModal());
       const cards = this.getRealtime5Cards();
       return this.openNestedCardsModal({
         title: '1 số chức năng thời gian thực',
@@ -1432,8 +1469,9 @@
       setTimeout(tick, delayMs);
     }
 
-    /* ----- 1. ĐĂNGLOVEPDF (7 NHÓM → 49 CÔNG CỤ) ----- */
+    /* ----- 1. ĐĂNGLOVEPDF (7 NHÓM → CÔNG CỤ + CHUYỂN ĐỔI 2 CỘT THÔNG MINH) ----- */
     openDangLovePdf7GroupsModal() {
+      this.setReturnTarget('danglovepdf', () => this.openDangLovePdf7GroupsModal());
       const rawGroups =
         (typeof NS.dangLovePdf?.getToolGroups === 'function' ? NS.dangLovePdf.getToolGroups() : null) ||
         NS.dangLovePdfPro?.PRO_TOOL_GROUPS ||
@@ -1443,32 +1481,49 @@
         return false;
       }
       const accents = ['emerald', 'sky', 'amber', 'violet', 'rose', 'cyan', 'indigo'];
-      const cards = rawGroups.map((g, idx) => ({
-        id: `pdf_grp_${g.id || idx}`,
-        icon: g.icon || '📄',
-        title: g.title || `Nhóm ${idx + 1}`,
-        desc: (g.tools || []).slice(0, 3).map((t) => t.name).join(' · ') + ((g.tools || []).length > 3 ? '...' : ''),
-        badge: `${(g.tools || []).length} công cụ`,
-        accent: g.accent || accents[idx % accents.length],
-        keepModalOpen: true,
-        run: () => this.openDangLovePdfToolsOfGroupModal(g, accents[idx % accents.length]),
-      }));
+      const cards = rawGroups.map((g, idx) => {
+        const isConvertGroup = g.id === 'convert' || idx === 1;
+        return {
+          id: `pdf_grp_${g.id || idx}`,
+          icon: g.icon || '📄',
+          title: g.title || `Nhóm ${idx + 1}`,
+          desc: isConvertGroup
+            ? 'Tải 1 hoặc nhiều tệp lên — tự nhận diện định dạng & chọn mọi định dạng chuyển đổi theo độ phổ biến (giao diện 2 cột).'
+            : (g.tools || []).slice(0, 3).map((t) => t.name).join(' · ') + ((g.tools || []).length > 3 ? '...' : ''),
+          badge: isConvertGroup ? '2 cột đa tệp' : `${(g.tools || []).length} công cụ`,
+          accent: g.accent || accents[idx % accents.length],
+          keepModalOpen: !isConvertGroup,
+          run: () => {
+            if (isConvertGroup && NS.universalSmartConverter?.openModal) {
+              this.closePortalModal(true);
+              NS.universalSmartConverter.openModal({
+                onBack: () => this.openDangLovePdf7GroupsModal(),
+              });
+              return;
+            }
+            this.openDangLovePdfToolsOfGroupModal(g, accents[idx % accents.length]);
+          },
+        };
+      });
       return this.openNestedCardsModal({
         title: 'ĐăngLovePDF — 7 Nhóm Công Cụ',
         icon: '📄',
-        subtitle: 'Chọn 1 trong 7 nhóm chức năng bên dưới để mở danh sách công cụ riêng (tổng 49 công cụ).',
+        subtitle: 'Chọn 1 trong 7 nhóm chức năng bên dưới để mở lưới công cụ riêng (không còn giao diện cũ).',
         cards,
         colsClass: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
         maxWidth: 'max-w-5xl',
         gridAtId: 'noir-danglovepdf-7groups-grid',
-        extraAction: {
-          label: '🚀 Mở toàn bộ Studio PDF',
-          onClick: () => NS.dangLovePdf?.openStudio?.(),
-        },
       });
     }
 
     openDangLovePdfToolsOfGroupModal(group, fallbackAccent = 'rose') {
+      if (group?.id === 'convert' && NS.universalSmartConverter?.openModal) {
+        this.closePortalModal(true);
+        NS.universalSmartConverter.openModal({
+          onBack: () => this.openDangLovePdf7GroupsModal(),
+        });
+        return true;
+      }
       const tools = Array.isArray(group?.tools) ? group.tools : [];
       const cards = tools.map((t) => ({
         id: `pdf_tool_${t.id}`,
@@ -1478,6 +1533,7 @@
         badge: t.badge || '',
         accent: group?.accent || fallbackAccent,
         run: () => {
+          this.setReturnTarget('danglovepdf', () => this.openDangLovePdfToolsOfGroupModal(group, fallbackAccent));
           if (typeof NS.dangLovePdf?.openStudio === 'function') {
             NS.dangLovePdf.openStudio(t.id);
           } else if (typeof NS.dangLovePdf?.openDangLovePdfStudio === 'function') {
@@ -1488,7 +1544,7 @@
       return this.openNestedCardsModal({
         title: group?.title || 'Công Cụ ĐăngLovePDF',
         icon: group?.icon || '📄',
-        subtitle: 'Chạm vào công cụ bạn muốn dùng — mở thẳng không gian xử lý riêng.',
+        subtitle: 'Chạm vào công cụ bạn muốn dùng — bấm Quay lại sẽ trở về đúng khung này.',
         cards,
         colsClass: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
         maxWidth: 'max-w-5xl',
@@ -1498,11 +1554,12 @@
       });
     }
 
-    /* ----- 2. ĐĂNGSCAMMER (5 NHÓM QUÉT & OCR) ----- */
+    /* ----- 2. ĐĂNGSCAMMER (5 NHÓM QUÉT & OCR — ĐÃ XÓA GIAO DIỆN CŨ 3 TAB) ----- */
     openDangScammer5GroupsModal() {
+      this.setReturnTarget('dangscammer', () => this.openDangScammer5GroupsModal());
       const rawGroups = typeof NS.dangScammer?.getToolGroups === 'function' ? NS.dangScammer.getToolGroups() : [];
       if (!rawGroups.length) {
-        NS.dangScammer?.openStudio?.();
+        NS.dangScammer?.openStudio?.('scan_doc');
         return false;
       }
       const accents = ['emerald', 'sky', 'indigo', 'amber', 'violet'];
@@ -1519,14 +1576,17 @@
       return this.openNestedCardsModal({
         title: 'ĐăngScammer — 5 Nhóm Quét & OCR',
         icon: '📸',
-        subtitle: 'Chọn nhóm chức năng quét, thẻ ID, OCR hay tẩy xóa — bấm vào mở ngay công cụ.',
+        subtitle: 'Chọn nhóm chức năng quét, thẻ ID, OCR hay tẩy xóa — mặc định giữ khung chuẩn & tự làm phẳng giấy cong.',
         cards,
         colsClass: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
         maxWidth: 'max-w-5xl',
         gridAtId: 'noir-dangscammer-5groups-grid',
         extraAction: {
-          label: '📸 Mở toàn bộ ĐăngScammer',
-          onClick: () => NS.dangScammer?.openStudio?.(),
+          label: '📁 Kho tài liệu đã quét',
+          onClick: () => {
+            this.setReturnTarget('dangscammer', () => this.openDangScammer5GroupsModal());
+            NS.dangScammer?.openStudio?.('__vault_files__');
+          },
         },
       });
     }
@@ -1539,12 +1599,15 @@
         title: t.name || t.id,
         desc: t.desc || '',
         accent: group?.accent || fallbackAccent,
-        run: () => NS.dangScammer?.openStudio?.(t.id),
+        run: () => {
+          this.setReturnTarget('dangscammer', () => this.openDangScammerToolsOfGroupModal(group, fallbackAccent));
+          NS.dangScammer?.openStudio?.(t.id);
+        },
       }));
       return this.openNestedCardsModal({
         title: group?.title || 'Công Cụ ĐăngScammer',
         icon: '📸',
-        subtitle: 'Chạm vào công cụ bên dưới để mở thẳng khung xử lý ảnh/tài liệu.',
+        subtitle: 'Chạm vào công cụ bên dưới để mở thẳng khung xử lý — bấm Quay lại sẽ trở về đúng khung này.',
         cards,
         colsClass: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
         maxWidth: 'max-w-5xl',
@@ -1562,6 +1625,8 @@
           icon,
           targetElId: 's14-panel-music-box',
           maxWidth: 'max-w-4xl',
+          backLabel: 'Nhạc (5 Cụm)',
+          onBack: () => this.openMusic5CardsModal(),
           onOpen: (bodyEl) => {
             if (!focusSelector || !bodyEl) return;
             const target = bodyEl.querySelector(focusSelector);
@@ -1635,6 +1700,8 @@
           targetElId: hasHost ? targetHostId : 'tab5-background-studio-card',
           expandIds: hasHost ? [] : ['s14-panel-background-box'],
           maxWidth: 'max-w-4xl',
+          backLabel: 'Hình Nền (6 Cụm)',
+          onBack: () => this.openBackground6CardsModal(),
         });
       };
       return this.openNestedCardsModal({
@@ -1697,7 +1764,7 @@
       });
     }
 
-    /* ----- 5. GÓC VUI NHỘN & SALƯỚI (6 MỤC) ----- */
+    /* ----- 5. TRI ÂN NHỮNG NGƯỜI ỦNG HỘ WEB ĐỜI ĐẦU (6 MỤC) ----- */
     openMiscFun6CardsModal() {
       const openFunTab = (title, icon, tabKey) => {
         if (tabKey === 'fx570_graph' && typeof NS.fx570GraphCalc?.openCalculatorModal === 'function') {
@@ -1713,11 +1780,12 @@
           targetElId: 'tab6-misc-fun-section',
           expandIds: ['tab6-misc-fun-collapsible-body'],
           maxWidth: 'max-w-5xl',
+          backLabel: 'Tri ân (6 Mục)',
+          onBack: () => this.openMiscFun6CardsModal(),
           onOpen: () => {
             try {
-              NS.miscFunHub?.mount?.();
-              if (typeof NS.miscFunHub?.setActiveTab === 'function') {
-                NS.miscFunHub.setActiveTab(tabKey);
+              if (typeof NS.miscFunHub?.selectTab === 'function') {
+                NS.miscFunHub.selectTab(tabKey);
               } else {
                 NS.miscFunHub?.render?.();
               }
@@ -1726,9 +1794,9 @@
         });
       };
       return this.openNestedCardsModal({
-        title: 'Góc Vui Nhộn & SaLưới (6 Mục)',
-        icon: '🎲',
-        subtitle: 'Chọn 1 mục giải trí hoặc mini-game để mở ngay.',
+        title: 'Tri ân những người ủng hộ web đời đầu (6 Mục)',
+        icon: '🌟',
+        subtitle: 'Tri ân những người bạn đồng hành từ ngày đầu cùng các góc kỷ niệm và tiện ích thú vị.',
         colsClass: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
         maxWidth: 'max-w-5xl',
         gridAtId: 'noir-miscfun-6cards-grid',
@@ -1788,6 +1856,7 @@
     /* ----- 6. ĐẦU TƯ HÔM NAY (6 PHÂN KHU) ----- */
     openInvest6CardsModal() {
       const openInvestTab = (tabKey) => {
+        this.setReturnTarget('mod42', () => this.openInvest6CardsModal());
         if (typeof NS.marketAdvisor?.openFromAnywhere === 'function') {
           NS.marketAdvisor.openFromAnywhere();
         } else if (typeof NS.marketAdvisor?.openModal === 'function') {
@@ -1818,6 +1887,7 @@
     /* ----- 7. 20 PHÚT THÔNG THÁI (4 PHÂN KHU) ----- */
     openWisdom4CardsModal() {
       const openWisTab = (tabKey) => {
+        this.setReturnTarget('mod42', () => this.openWisdom4CardsModal());
         if (typeof NS.twentyMinWisdom?.openFromAnywhere === 'function') {
           NS.twentyMinWisdom.openFromAnywhere();
         } else if (typeof NS.twentyMinWisdom?.openModal === 'function') {
@@ -1937,6 +2007,8 @@
                 icon: '🤖',
                 targetElId: 'tab6-v110-ai-guides-root',
                 maxWidth: 'max-w-5xl',
+                backLabel: 'Hướng Dẫn (5 Mục)',
+                onBack: () => this.openGuides4CardsModal(),
               }),
           },
           {
@@ -1951,6 +2023,8 @@
                 icon: '📖',
                 targetElId: 'tab6-mod31-feature-directory-root',
                 maxWidth: 'max-w-5xl',
+                backLabel: 'Hướng Dẫn (5 Mục)',
+                onBack: () => this.openGuides4CardsModal(),
               }),
           },
           {
@@ -1966,6 +2040,8 @@
                 targetElId: 'tab6-acc-4-tutorial-encyclopedia',
                 expandIds: ['tab6-acc-4-body'],
                 maxWidth: 'max-w-5xl',
+                backLabel: 'Hướng Dẫn (5 Mục)',
+                onBack: () => this.openGuides4CardsModal(),
               }),
           },
         ],
@@ -2006,6 +2082,8 @@
                   targetElId: 'tab6-acc-perf-ram-manager',
                   expandIds: ['tab6-perf-ram-body'],
                   maxWidth: 'max-w-4xl',
+                  backLabel: 'Bác Sĩ App (5 Mục)',
+                  onBack: () => this.openSystemDiag5CardsModal(),
                 });
               }
             },
@@ -2022,6 +2100,8 @@
                 icon: '📊',
                 targetElId: 'tab6-mod44-traffic-host',
                 maxWidth: 'max-w-3xl',
+                backLabel: 'Bác Sĩ App (5 Mục)',
+                onBack: () => this.openSystemDiag5CardsModal(),
               }),
           },
           {

@@ -468,9 +468,19 @@
         modal.querySelector('#btn-mod52-close-studio')?.addEventListener('click', closeStudio);
         modal.querySelector('#btn-mod52-back')?.addEventListener('click', () => {
           guardExitThen(() => {
+            try { this._previewPanzoom?.destroy?.(); } catch (_ePz) {}
+            this._previewPanzoom = null;
             this.stopCameraStream();
             this.activeTool = null;
-            this.renderMainView();
+            // ĐÃ XÓA GIAO DIỆN CŨ 3 TAB CAMSCANNER: Quay thẳng về đúng lưới card mới người dùng vừa mở!
+            modal.classList.add('hidden');
+            modal.style.display = 'none';
+            try { NS.sessionVault?.clearActiveModal?.('dangscammer'); } catch (_eSvBack) {}
+            if (NS.cardHub) {
+              if (!NS.cardHub.goBackFromTool?.('dangscammer')) {
+                NS.cardHub.openDangScammer5GroupsModal?.();
+              }
+            }
           });
         });
         modal.querySelector('#btn-mod52-quick-cam')?.addEventListener('click', () => {
@@ -491,10 +501,26 @@
         });
       }
 
+      if (!initialToolId && NS.cardHub?.openDangScammer5GroupsModal) {
+        modal.classList.add('hidden');
+        modal.style.display = 'none';
+        NS.cardHub.openDangScammer5GroupsModal();
+        return;
+      }
+
       modal.classList.remove('hidden');
       modal.style.display = 'flex';
       try { NS.sessionVault?.setActiveModal?.('dangscammer', initialToolId || null); } catch (_eSvOpen) {}
-      if (initialToolId) {
+      if (initialToolId === '__vault_files__') {
+        this.activeTool = { id: '__vault_files__', name: '📁 Kho tài liệu đã quét' };
+        this.activeTab = 'files';
+        this.updateChrome();
+        const body = document.getElementById('mod52-studio-body');
+        if (body) {
+          this.renderFilesTab(body);
+          try { NS.i18n?.translateElement?.(body); } catch (_e) {}
+        }
+      } else if (initialToolId) {
         this.launchTool(initialToolId);
       } else {
         this.activeTool = null;
@@ -510,18 +536,18 @@
       const titleEl = modal.querySelector('#mod52-header-title');
       const mobileTip = modal.querySelector('#mod52-header-mobile-tip');
       const bottomNav = modal.querySelector('#mod52-bottom-nav');
+      // Thanh đáy 3 tab cũ đã bị loại bỏ vĩnh viễn — luôn ẩn & dùng nút ← Quay lại để trở về đúng lưới card mới
+      bottomNav?.classList.add('hidden');
       if (this.activeTool) {
         backBtn?.classList.remove('hidden');
         quickCamBtn?.classList.add('hidden');
         mobileTip?.classList.add('hidden');
         if (titleEl) titleEl.textContent = this.activeTool.name || 'ĐăngScammer';
-        bottomNav?.classList.add('hidden');
       } else {
-        backBtn?.classList.add('hidden');
+        backBtn?.classList.remove('hidden');
         quickCamBtn?.classList.remove('hidden');
-        mobileTip?.classList.remove('hidden');
+        mobileTip?.classList.add('hidden');
         if (titleEl) titleEl.textContent = 'ĐăngScammer';
-        bottomNav?.classList.remove('hidden');
       }
       modal.querySelectorAll('.ds-nav-btn').forEach((b) => {
         const isAct = b.getAttribute('data-ds-tab') === this.activeTab;
@@ -537,9 +563,22 @@
       this.updateChrome();
       const body = document.getElementById('mod52-studio-body');
       if (!body) return;
-      if (this.activeTab === 'home') this.renderHomeTab(body);
-      else if (this.activeTab === 'files') this.renderFilesTab(body);
-      else this.renderToolsTab(body);
+      if (this.activeTab === 'files') {
+        this.renderFilesTab(body);
+        try { NS.i18n?.translateElement?.(body); } catch (_e) {}
+        return;
+      }
+      // ĐÃ XÓA GIAO DIỆN CŨ 3 TAB: mọi điều hướng về trang chính/công cụ đều quay về lưới 5 thẻ card mới!
+      if (NS.cardHub?.openDangScammer5GroupsModal) {
+        const modal = document.getElementById('modal-mod52-dangscammer-studio');
+        if (modal) {
+          modal.classList.add('hidden');
+          modal.style.display = 'none';
+        }
+        NS.cardHub.openDangScammer5GroupsModal();
+        return;
+      }
+      this.renderFilesTab(body);
       try { NS.i18n?.translateElement?.(body); } catch (_e) {}
     }
 
@@ -1468,43 +1507,22 @@
         }
         lastCamDrawBox = { offX, offY, drawW, drawH };
 
-        if (!manualCamQuadMode && ts - lastDetectTs >= 100) {
+        // Mặc định KHÔNG tự động dò bo 4 góc gây phiền phức: giữ khung chữ nhật khớp khung chụp trừ lề nhẹ 2.5%
+        // (Người dùng vẫn có thể kéo chỉnh 4 góc tay hoặc bấm nút Tự dò 4 góc khi cần!)
+        if (!liveQuad) {
+          liveQuad = [
+            { x: 0.025, y: 0.025 },
+            { x: 0.975, y: 0.025 },
+            { x: 0.975, y: 0.975 },
+            { x: 0.025, y: 0.975 },
+          ];
+        }
+        if (statusPill && !manualCamQuadMode && ts - lastDetectTs >= 350) {
           lastDetectTs = ts;
-          const res = this.core.detectDocumentQuad(videoEl, {
-            probeSize: 220,
-            withConfidence: true,
-            camMode: activeCamMode,
-          });
-          if (quadTracker) {
-            const tracked = quadTracker.update(res);
-            liveQuad = tracked.quad;
-            liveConfidence = tracked.confidence;
-            liveLocked = tracked.isLocked;
-            liveLockProgress = tracked.lockProgress;
+          if (activeCamMode === 'id_card') {
+            statusPill.textContent = idCardStep === 0 ? '🪪 Canh Mặt Trước Thẻ ID' : '🪪 Canh Mặt Sau Thẻ ID';
           } else {
-            liveConfidence = res?.confidence || 0;
-            if (res?.quad) liveQuad = liveQuad ? this.core.smoothQuad(liveQuad, res.quad, 0.22) : res.quad;
-          }
-          if (statusPill) {
-            if (activeCamMode === 'id_card') {
-              statusPill.textContent = idCardStep === 0 ? '🪪 Canh Mặt Trước Thẻ ID' : '🪪 Canh Mặt Sau Thẻ ID';
-            } else if (liveLocked && liveConfidence >= 0.65) {
-              statusPill.textContent = activeCamMode === 'whiteboard'
-                ? '🔒 Đã khóa chắc 4 góc Bảng Trắng · Sẵn sàng chụp!'
-                : `🔒 Đã khóa chắc 4 góc trang giấy${this.camHdEnabled ? ' · HD' : ''}`;
-              if (this.camAutoShutter && ts - autoCaptureTriggeredAt > 2400) {
-                autoCaptureTriggeredAt = ts;
-                camModal.querySelector('#btn-ds-cam-shutter')?.click();
-              }
-            } else if (liveConfidence >= 0.65) {
-              statusPill.textContent = activeCamMode === 'whiteboard'
-                ? '🎯 Đang khóa khung Bảng Trắng — giữ yên nhẹ...'
-                : '🎯 Đã thấy 4 góc trang giấy — giữ yên nhẹ...';
-            } else {
-              statusPill.textContent = activeCamMode === 'whiteboard'
-                ? '🎯 Đưa toàn bộ khung Bảng Trắng vào giữa...'
-                : '🎯 Đưa trang giấy vào khung ngắm...';
-            }
+            statusPill.textContent = `📷 Khung chuẩn trừ lề nhẹ · Bấm chụp ngay${this.camHdEnabled ? ' · HD' : ''}`;
           }
         }
 
@@ -1920,31 +1938,39 @@
         const img = await this.core.loadImageFromUrl(dataUrl);
         let origCv = this.core.imageToCanvas(img, maxDim);
         if (orientDeg) origCv = this.core.rotateCanvas90(origCv, orientDeg);
-        const fullQuad = [{ x: 0.005, y: 0.005 }, { x: 0.995, y: 0.005 }, { x: 0.995, y: 0.995 }, { x: 0.005, y: 0.995 }];
-        let quad = fullQuad;
+        // MẶC ĐỊNH KHÔNG TỰ ĐỘNG BO 4 GÓC: khởi tạo sẵn hình chữ nhật khớp khung ảnh trừ lề nhẹ 2.5%!
+        const defaultInsetQuad = [
+          { x: 0.025, y: 0.025 },
+          { x: 0.975, y: 0.025 },
+          { x: 0.975, y: 0.975 },
+          { x: 0.025, y: 0.975 },
+        ];
+        let quad = defaultInsetQuad;
         let shouldWarp = false;
-        if (!captureMeta.precomposed) {
-          if (Array.isArray(captureMeta.detectedQuad) && captureMeta.detectedQuad.length === 4 && !orientDeg) {
-            const candidate = captureMeta.detectedQuad.map((p) => ({ ...p }));
-            if (this.core.quadNeedsPerspectiveWarp?.(candidate)) {
-              quad = candidate;
-              shouldWarp = true;
-            }
-          } else {
-            const ossBridge = global.NoirOpenSourceOcrScanBridge || NS.openSourceOcrScan;
-            const det = ossBridge?.detectQuadWithOpenCvJscanify
-              ? await ossBridge.detectQuadWithOpenCvJscanify(origCv)
-              : this.core.detectDocumentQuad(origCv, { withConfidence: true });
-            if (det?.needsWarp && Array.isArray(det.quad)) {
-              quad = det.quad;
-              shouldWarp = true;
-            }
+        if (!captureMeta.precomposed && captureMeta.forceAutoQuad && Array.isArray(captureMeta.detectedQuad) && captureMeta.detectedQuad.length === 4 && !orientDeg) {
+          const candidate = captureMeta.detectedQuad.map((p) => ({ ...p }));
+          if (this.core.quadNeedsPerspectiveWarp?.(candidate)) {
+            quad = candidate;
+            shouldWarp = true;
           }
         }
 
-        const warped = shouldWarp
+        let warped = shouldWarp
           ? this.core.perspectiveWarpCanvas(origCv, quad, { forcedAspect, maxDim })
           : origCv;
+
+        // TỰ ĐỘNG LÀM PHẲNG TỜ GIẤY CONG / LỒI (Paper Dewarp Engine) trước khi lọc & xuất PDF!
+        const autoDewarpEnabled = captureMeta.autoDewarp !== false;
+        let dewarpApplied = false;
+        if (autoDewarpEnabled && !captureMeta.precomposed && NS.paperDewarpEngine?.dewarpCurvedPageCanvas) {
+          try {
+            const dwRes = NS.paperDewarpEngine.dewarpCurvedPageCanvas(warped, { strength: 1.0 });
+            if (dwRes?.applied && dwRes.canvas) {
+              warped = dwRes.canvas;
+              dewarpApplied = true;
+            }
+          } catch (_eDw) {}
+        }
 
         let createdPage = null;
         if (isBook) {
@@ -1960,16 +1986,18 @@
               origDataUrl: sideCv.toDataURL('image/jpeg', jpegQ),
               processedDataUrl: pUrl,
               thumbUrl: this.core.canvasToThumbDataUrl(filt),
-              quad: [{ x: 0.01, y: 0.01 }, { x: 0.99, y: 0.01 }, { x: 0.99, y: 0.99 }, { x: 0.01, y: 0.99 }],
+              quad: defaultInsetQuad.map((p) => ({ ...p })),
               filter: chosenFilter,
               brightness: 0,
               contrast: 0,
               rotation: 0,
               hd: useHd,
+              autoDewarp: autoDewarpEnabled,
+              dewarpApplied,
             };
             this.scanPages.push(createdPage);
           }
-          this.toast('📖 Đã tự tách 2 trang sách & làm nét chữ HD!', 'success', 2600);
+          this.toast('📖 Đã tách 2 trang sách, tự làm phẳng & làm nét chữ HD!', 'success', 2600);
         } else {
           let filt = this.core.applyScannerFilter(warped, chosenFilter, { hd: useHd });
           if (mode === 'timestamp_cam') {
@@ -1981,14 +2009,19 @@
             origDataUrl: origCv.toDataURL('image/jpeg', jpegQ),
             processedDataUrl: pUrl,
             thumbUrl: this.core.canvasToThumbDataUrl(filt),
-            quad,
+            quad: quad.map((p) => ({ ...p })),
             filter: chosenFilter,
             brightness: 0,
             contrast: 0,
             rotation: 0,
             hd: useHd,
+            autoDewarp: autoDewarpEnabled,
+            dewarpApplied,
           };
           this.scanPages.push(createdPage);
+          if (dewarpApplied) {
+            this.toast('📄 Đã tự động phát hiện & làm phẳng độ cong tờ giấy!', 'success', 2600);
+          }
         }
         this.activePageIdx = this.scanPages.length - 1;
         filterThumbCacheKey = '';
@@ -2006,7 +2039,25 @@
         const img = await this.core.loadImageFromUrl(pg.origDataUrl);
         let cv = this.core.imageToCanvas(img, maxDim);
         if (pg.rotation) cv = this.core.rotateCanvas90(cv, pg.rotation);
-        const warped = this.core.perspectiveWarpCanvas(cv, pg.quad, { forcedAspect, maxDim });
+        const isDefaultInset =
+          Array.isArray(pg.quad) &&
+          pg.quad.length === 4 &&
+          Math.abs(pg.quad[0].x - 0.025) < 0.004 &&
+          Math.abs(pg.quad[0].y - 0.025) < 0.004 &&
+          Math.abs(pg.quad[2].x - 0.975) < 0.004 &&
+          Math.abs(pg.quad[2].y - 0.975) < 0.004;
+        let warped = isDefaultInset
+          ? cv
+          : this.core.perspectiveWarpCanvas(cv, pg.quad, { forcedAspect, maxDim });
+        if (pg.autoDewarp !== false && NS.paperDewarpEngine?.dewarpCurvedPageCanvas) {
+          try {
+            const dw = NS.paperDewarpEngine.dewarpCurvedPageCanvas(warped, { strength: 1.0 });
+            if (dw?.applied && dw.canvas) {
+              warped = dw.canvas;
+              pg.dewarpApplied = true;
+            }
+          } catch (_eDwR) {}
+        }
         let filt = this.core.applyScannerFilter(warped, pg.filter || 'magic_color', {
           brightness: pg.brightness || 0,
           contrast: pg.contrast || 0,
@@ -2226,9 +2277,14 @@
               }
             },
             onOpenTools: () => {
+              this.stopCameraStream();
               this.activeTool = null;
-              this.activeTab = 'tools';
-              this.renderMainView();
+              const m = document.getElementById('modal-mod52-dangscammer-studio');
+              if (m) {
+                m.classList.add('hidden');
+                m.style.display = 'none';
+              }
+              NS.cardHub?.openDangScammer5GroupsModal?.();
             },
             onImportFile: () => this.launchTool('import_file'),
           }
@@ -2357,6 +2413,7 @@
                   <div class="flex flex-wrap items-center gap-1.5">
                     <button type="button" id="btn-ds-bar-retake" class="px-3 py-2 min-h-[42px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-bold text-zinc-200 cursor-pointer">📷 Chụp lại</button>
                     <button type="button" id="btn-ds-toggle-crop" class="px-3 py-2 min-h-[42px] rounded-xl border text-xs font-bold cursor-pointer ${cropMode ? 'bg-emerald-600 border-emerald-400 text-white' : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-800 text-zinc-200'}">✂️ ${cropMode ? 'Xong cắt' : 'Cắt 4 góc'}</button>
+                    <button type="button" id="btn-ds-toggle-dewarp" data-at-id="mod52-btn-toggle-dewarp" class="px-3 py-2 min-h-[42px] rounded-xl border text-xs font-bold cursor-pointer ${pg.autoDewarp !== false ? 'bg-violet-600/85 border-violet-400 text-white' : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-800 text-zinc-300'}">📄 Làm phẳng giấy ${pg.autoDewarp !== false ? 'ON' : 'OFF'}</button>
                     <button type="button" id="btn-ds-opencv-auto" data-at-id="mod52-btn-opencv-auto" class="px-3 py-2 min-h-[42px] rounded-xl bg-cyan-950/70 hover:bg-cyan-600 border border-cyan-500/45 text-xs font-bold text-cyan-200 hover:text-white cursor-pointer">🤖 Tự bắt 4 góc</button>
                     <button type="button" id="btn-ds-bar-ocr" class="px-3 py-2 min-h-[42px] rounded-xl bg-zinc-900 hover:bg-sky-700 border border-zinc-800 text-xs font-bold text-zinc-200 cursor-pointer">🔤 Đọc chữ</button>
                     <button type="button" id="btn-ds-bar-finish" class="ml-auto px-4 py-2 min-h-[42px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-lg">✓ Lưu &amp; PDF</button>
@@ -2544,6 +2601,20 @@
         };
         body.querySelector('#btn-ds-toggle-crop')?.addEventListener('click', toggleCrop);
         body.querySelector('#btn-ds-apply-quad')?.addEventListener('click', toggleCrop);
+        body.querySelector('#btn-ds-toggle-dewarp')?.addEventListener('click', async () => {
+          if (!pg) return;
+          pg.autoDewarp = pg.autoDewarp === false;
+          filterThumbCacheKey = '';
+          await reprocessActivePage();
+          drawEditor();
+          this.toast(
+            pg.autoDewarp
+              ? '📄 Đã bật tự động làm phẳng tờ giấy cong/lồi!'
+              : 'ℹ️ Đã tắt tự động làm phẳng trang giấy.',
+            'info',
+            2200
+          );
+        });
         body.querySelector('#btn-ds-cropperjs')?.addEventListener('click', async () => {
           if (!pg?.origDataUrl) return;
           const croppedUrl = await this.openCropperJsModal(pg.origDataUrl, {
@@ -2592,7 +2663,7 @@
         });
         body.querySelector('#btn-ds-reset-quad')?.addEventListener('click', () => {
           if (!pg) return;
-          pg.quad = [{ x: 0.01, y: 0.01 }, { x: 0.99, y: 0.01 }, { x: 0.99, y: 0.99 }, { x: 0.01, y: 0.99 }];
+          pg.quad = [{ x: 0.025, y: 0.025 }, { x: 0.975, y: 0.025 }, { x: 0.975, y: 0.975 }, { x: 0.025, y: 0.975 }];
           drawEditor();
         });
         body.querySelector('#btn-ds-bar-sign')?.addEventListener('click', () => openInlineSignatureModal(pg));

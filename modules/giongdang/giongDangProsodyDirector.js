@@ -105,75 +105,75 @@
   const EMOTION_STYLE_MAP = Object.freeze({
     neutral_warm: {
       label: 'Trần thuật ấm áp',
-      styleInstruction: 'Speak warmly at a natural brisk human conversational pace, clear Vietnamese tonal rise-and-fall, never slow or monotone.',
-      speedRatio: 1.08,
+      styleInstruction: 'Speak warmly at an unhurried, relaxed natural human conversational pace with resonant tone and smooth Vietnamese phrasing.',
+      speedRatio: 1.0,
       pitchOffsetSt: 0.0,
-      pauseBeforeMs: 90,
-      pauseAfterMs: 180,
+      pauseBeforeMs: 120,
+      pauseAfterMs: 320,
     },
     question_open: {
       label: 'Câu hỏi mở',
-      styleInstruction: 'Ask with genuine curiosity, lively natural pacing and clear upward inflection at the question focus.',
-      speedRatio: 1.1,
-      pitchOffsetSt: 0.35,
-      pauseBeforeMs: 100,
-      pauseAfterMs: 210,
+      styleInstruction: 'Ask with genuine curiosity, natural conversational pacing and gentle upward inflection at the question focus.',
+      speedRatio: 1.0,
+      pitchOffsetSt: 0.25,
+      pauseBeforeMs: 120,
+      pauseAfterMs: 360,
     },
     rhetorical_witty: {
       label: 'Hóm hỉnh / Mỉa mai',
-      styleInstruction: 'Deliver with playful wit, crisp timing, expressive vocal emphasis and agile natural tempo.',
-      speedRatio: 1.09,
-      pitchOffsetSt: 0.25,
-      pauseBeforeMs: 100,
-      pauseAfterMs: 190,
+      styleInstruction: 'Deliver with subtle warmth and playful timing, expressive natural emphasis and relaxed cadence.',
+      speedRatio: 1.0,
+      pitchOffsetSt: 0.18,
+      pauseBeforeMs: 120,
+      pauseAfterMs: 320,
     },
     dramatic_urgent: {
       label: 'Kịch tính & Cao trào',
-      styleInstruction: 'Speak with vivid urgency, strong vocal energy, dynamic pitch contrast and brisk rhythmic clarity.',
-      speedRatio: 1.14,
-      pitchOffsetSt: 0.45,
-      pauseBeforeMs: 80,
-      pauseAfterMs: 150,
+      styleInstruction: 'Speak with vivid presence, resonant vocal depth, expressive pitch contour and clear articulation.',
+      speedRatio: 1.04,
+      pitchOffsetSt: 0.3,
+      pauseBeforeMs: 100,
+      pauseAfterMs: 280,
     },
     whisper_intimate: {
       label: 'Thì thầm nội tâm',
-      styleInstruction: 'Speak softly and intimately with gentle airy warmth, steady natural cadence without dragging.',
-      speedRatio: 1.0,
-      pitchOffsetSt: -0.25,
-      pauseBeforeMs: 140,
-      pauseAfterMs: 240,
+      styleInstruction: 'Speak softly and intimately with warm gentle breathiness and calm unhurried cadence.',
+      speedRatio: 0.96,
+      pitchOffsetSt: -0.2,
+      pauseBeforeMs: 160,
+      pauseAfterMs: 380,
     },
     podcast_excited: {
       label: 'Podcast sôi nổi',
-      styleInstruction: 'Speak like an engaging real Vietnamese podcast host sharing a fascinating insight with lively rhythm and natural inflection.',
-      speedRatio: 1.13,
-      pitchOffsetSt: 0.3,
-      pauseBeforeMs: 85,
-      pauseAfterMs: 160,
+      styleInstruction: 'Speak like a warm authentic Vietnamese storyteller sharing a fascinating insight with natural rhythm and breathing.',
+      speedRatio: 1.02,
+      pitchOffsetSt: 0.2,
+      pauseBeforeMs: 110,
+      pauseAfterMs: 310,
     },
     list_contrast: {
       label: 'Liệt kê & Tương phản',
-      styleInstruction: 'Clearly contrast clauses with brisk balanced rhythm and crisp emphasis on key words.',
-      speedRatio: 1.09,
-      pitchOffsetSt: 0.12,
-      pauseBeforeMs: 95,
-      pauseAfterMs: 185,
+      styleInstruction: 'Clearly contrast clauses with balanced unhurried rhythm and gentle emphasis on key words.',
+      speedRatio: 1.0,
+      pitchOffsetSt: 0.1,
+      pauseBeforeMs: 120,
+      pauseAfterMs: 330,
     },
     report_authority: {
       label: 'Báo cáo Đầu tư & Tin tức',
-      styleInstruction: 'Deliver with poised, crisp broadcast clarity, energetic professional tempo on numbers and trends.',
-      speedRatio: 1.1,
-      pitchOffsetSt: -0.08,
-      pauseBeforeMs: 95,
-      pauseAfterMs: 190,
+      styleInstruction: 'Deliver with poised, warm resonant broadcast clarity and steady unhurried cadence on numbers and trends.',
+      speedRatio: 1.0,
+      pitchOffsetSt: -0.05,
+      pauseBeforeMs: 120,
+      pauseAfterMs: 340,
     },
     natural_breath: {
       label: 'Tự nhiên đời thường',
-      styleInstruction: 'Authentic everyday human conversation, lively natural speed and smooth breath flow.',
-      speedRatio: 1.08,
-      pitchOffsetSt: 0.08,
-      pauseBeforeMs: 110,
-      pauseAfterMs: 195,
+      styleInstruction: 'Authentic everyday human conversation, unhurried natural speed with smooth coarticulation and soft breath flow.',
+      speedRatio: 1.0,
+      pitchOffsetSt: 0.05,
+      pauseBeforeMs: 130,
+      pauseAfterMs: 340,
     },
   });
 
@@ -329,13 +329,19 @@
     return applyAntiMonotoneCadence(basePlan);
   }
 
+  const _prosodyDirectorCache = new Map();
+
   async function requestGeminiProsodyDirector(sentences, lang, apiKey) {
+    const cacheKey = `${lang}::${sentences.map((s) => s.text).join('|')}`;
+    if (_prosodyDirectorCache.has(cacheKey)) {
+      return _prosodyDirectorCache.get(cacheKey);
+    }
     const validTags = Object.keys(EMOTION_STYLE_MAP).join(', ');
     const prompt = [
       `You are an expressive audiobook & NotebookLM podcast Prosody Director for language "${lang}".`,
       `For each numbered sentence below, return a JSON array of the exact same length with objects:`,
-      `{"emotionTag": one of [${validTags}], "styleInstruction": short English delivery cue <= 14 words, "speedRatio": 0.88..1.12, "cadenceEnd": one of ["falling_soft","falling_decisive","rising_natural","suspended_warm","emphatic_cut","fading_soft"]}.`,
-      `CRITICAL: Vary cadenceEnd naturally so consecutive sentences NEVER sound repetitive or monotone.`,
+      `{"emotionTag": one of [${validTags}], "styleInstruction": short English delivery cue <= 12 words keeping unhurried warm natural tone, "speedRatio": 0.94..1.05, "cadenceEnd": one of ["falling_soft","falling_decisive","rising_natural","suspended_warm","emphatic_cut","fading_soft"]}.`,
+      `CRITICAL: Keep the EXACT same warm single speaker personality across all sentences; never request brisk/rushed speed.`,
       `Return ONLY valid JSON array, no markdown.`,
       '',
       ...sentences.map((s, i) => `${i + 1}. ${s.text}`),
@@ -348,7 +354,7 @@
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
-          temperature: 0.35,
+          temperature: 0.0,
           responseMimeType: 'application/json',
         },
       }),
@@ -359,7 +365,7 @@
     const parsed = JSON.parse(rawJson);
     if (!Array.isArray(parsed) || parsed.length !== sentences.length) return null;
 
-    return sentences.map((s, idx) => {
+    const built = sentences.map((s, idx) => {
       const p = parsed[idx] || {};
       const tag = EMOTION_STYLE_MAP[p.emotionTag] ? p.emotionTag : classifySentenceRuleBased(s.text);
       const meta = EMOTION_STYLE_MAP[tag];
@@ -370,13 +376,19 @@
         emotionTag: tag,
         emotionLabel: meta.label,
         styleInstruction: String(p.styleInstruction || meta.styleInstruction).slice(0, 140),
-        speedRatio: Math.max(0.86, Math.min(1.14, Number(p.speedRatio) || meta.speedRatio)),
+        speedRatio: Math.max(0.92, Math.min(1.06, Number(p.speedRatio) || meta.speedRatio)),
         pitchOffsetSt: meta.pitchOffsetSt,
         pauseBeforeMs: meta.pauseBeforeMs,
         pauseAfterMs: meta.pauseAfterMs,
         cadenceEnd: String(p.cadenceEnd || ''),
       };
     });
+    _prosodyDirectorCache.set(cacheKey, built);
+    if (_prosodyDirectorCache.size > 48) {
+      const first = _prosodyDirectorCache.keys().next().value;
+      if (first) _prosodyDirectorCache.delete(first);
+    }
+    return built;
   }
 
   // --------------------------------------------------------------------------
@@ -667,6 +679,8 @@
             profile,
             clips,
             baseSpeed,
+            voiceSeed: options.voiceSeed || profile?.lockedVoiceSeed || 0,
+            breathLevel: Number.isFinite(Number(options.breathLevel)) ? Number(options.breathLevel) : 0.55,
             myToken,
             requireRealClone: strictRealVoiceOnly,
             onProgress,
@@ -716,6 +730,9 @@
           profile,
           timbreProfile,
           baseSpeed,
+          lockedAccent: options.lockedAccent || profile?.lockedAccent || 'north_hanoi',
+          voiceSeed: options.voiceSeed || profile?.lockedVoiceSeed || 0,
+          breathLevel: Number.isFinite(Number(options.breathLevel)) ? Number(options.breathLevel) : 0.55,
           myToken,
           onProgress,
           onSentenceActive,
@@ -766,6 +783,11 @@
         fd.append('speed', String(ctx.baseSpeed));
         fd.append('engine_preference', ctx.enginePreference || 'auto');
         fd.append('require_real_clone', ctx.requireRealClone ? 'true' : 'false');
+        fd.append('voice_seed', String(ctx.voiceSeed || ctx.profile?.lockedVoiceSeed || 0));
+        fd.append('breath_level', String(Number.isFinite(Number(ctx.breathLevel)) ? Number(ctx.breathLevel) : 0.55));
+        if (ctx.profile?.timbreProfile?.bestReferenceClipId) {
+          fd.append('preferred_anchor', String(ctx.profile.timbreProfile.bestReferenceClipId));
+        }
         if (ctx.profile?.speakerEmbeddingB64) {
           fd.append('embedding_b64', ctx.profile.speakerEmbeddingB64);
         }
@@ -789,14 +811,15 @@
           } catch (_eJ) {}
           return { ok: false, reason: detail };
         }
-        const engineHeader = res.headers.get('x-giongdang-engine') || 'openvoice_v2_clone';
+        const engineHeader = res.headers.get('x-giongdang-engine') || 'vieneu_tts_vi';
         const isCloned = String(res.headers.get('x-giongdang-is-cloned') || 'true').toLowerCase() === 'true';
         const wavBlob = await res.blob();
         if (!wavBlob || wavBlob.size < 1000) return { ok: false, reason: 'Âm thanh trả về rỗng.' };
         this.lastRenderedWavBlob = wavBlob;
-        ctx.onProgress({ pct: 95, label: isCloned ? '🎙️ Đang phát GIỌNG THẬT của bạn (-16 LUFS)...' : '🔊 Đang phát giọng đọc...' });
+        ctx.onProgress({ pct: 95, label: isCloned ? '🎙️ Đang phát GIỌNG THẬT 48kHz của bạn (-16 LUFS)...' : '🔊 Đang phát giọng đọc...' });
         ctx.onSentenceActive(0);
-        await this._playAudioBlob(wavBlob, ctx.baseSpeed, ctx.myToken);
+        // SỬA LỖI NHÂN ĐÔI TỐC ĐỘ: tốc độ đã được xử lý 1 lần chuẩn xác tại server -> phát nguyên gốc 1.0x!
+        await this._playAudioBlob(wavBlob, 1.0, ctx.myToken);
         return { ok: true, engine: engineHeader, isCloned };
       } catch (err) {
         return { ok: false, reason: err?.message || 'Lỗi kết nối máy chủ Tạo Giọng Local.' };
@@ -830,19 +853,26 @@
           ? 'Charon'
           : 'Aoede');
 
-      // Tự khớp đúng tốc độ nói tự nhiên của người dùng đo từ 9 mẫu thu (tránh tuyệt đối đọc chậm chạp!)
-      const dnaSpeedFactor = Math.max(1.04, Math.min(1.24, Number(ctx.timbreProfile?.recommendedSpeed) || 1.12));
-      const effectivePlaybackSpeed = Math.max(0.85, Math.min(1.5, Number(ctx.baseSpeed || 1.0) * dnaSpeedFactor));
+      // SỬA LỖI NHÂN 3 TỐC ĐỘ: mức 1.00x trên slider = tốc độ nói tự nhiên 1.00x nguyên gốc (không nhân dnaSpeedFactor!)
+      const effectivePlaybackSpeed = Math.max(0.8, Math.min(1.35, Number(ctx.baseSpeed || 1.0)));
+      const lockedAccent = ctx.lockedAccent || ctx.profile?.lockedAccent || 'north_hanoi';
+      const voiceSeed = bt.deriveVoiceSeed
+        ? bt.deriveVoiceSeed(ctx.profile?.id || lockedVoice, ctx.voiceSeed || ctx.profile?.lockedVoiceSeed || 0)
+        : 101;
+      const breathLevel = Number.isFinite(Number(ctx.breathLevel)) ? Number(ctx.breathLevel) : 0.55;
 
-      // Gộp các câu ngắn liên tiếp thành cụm <= 360 ký tự để giảm 3x số lượt gọi API & tránh 429!
+      // Gộp các câu ngắn liên tiếp thành cụm <= 340 ký tự nhưng giữ khoảng nghỉ & hơi thở tự nhiên
       const batches = [];
       for (let i = 0; i < plan.length; i += 1) {
         const item = plan[i];
         const prev = batches[batches.length - 1];
-        const clausePause = Math.max(90, Math.min(220, Number(ctx.timbreProfile?.avgClausePauseMs) || item.pauseAfterMs || 155));
-        if (prev && prev.text.length + item.text.length + 2 <= 360) {
+        const clausePause = item.isParagraphEnd
+          ? 560
+          : Math.max(240, Math.min(460, Number(item.pauseAfterMs) || 320));
+        if (prev && !prev.isParagraphEnd && prev.text.length + item.text.length + 2 <= 340) {
           prev.text += ' ' + item.text;
           prev.pauseAfterMs = clausePause;
+          prev.isParagraphEnd = Boolean(item.isParagraphEnd);
           prev.indices.push(item.index);
         } else {
           batches.push({
@@ -850,6 +880,7 @@
             emotionLabel: item.emotionLabel,
             styleInstruction: item.styleInstruction,
             pauseAfterMs: clausePause,
+            isParagraphEnd: Boolean(item.isParagraphEnd),
             indices: [item.index],
           });
         }
@@ -861,10 +892,20 @@
       let playbackChain = Promise.resolve();
       let startedPlaying = false;
 
-      const enqueuePlaySegment = (samples, sr, firstSentenceIdx) => {
+      const enqueuePlaySegment = (samples, sr, firstSentenceIdx, pauseAfterMs, isLastBatch) => {
         if (ctx.myToken !== this.activeToken) return;
+        // Ghép sẵn khoảng nghỉ + hơi thở nhẹ ngay trong bản phát trực tiếp để nghe mượt như bản tải về!
+        const playSamples =
+          !isLastBatch && bt.concatSegmentsWithBreath
+            ? bt.concatSegmentsWithBreath(
+                [{ samples, pauseAfterMs }, { samples: new Float32Array(32), pauseAfterMs: 0 }],
+                sr,
+                breathLevel,
+                voiceSeed + firstSentenceIdx * 31
+              )
+            : samples;
         const wavSeg = NS.giongDangAudio?.encodeFloat32ToWavBlob
-          ? NS.giongDangAudio.encodeFloat32ToWavBlob(samples, sr)
+          ? NS.giongDangAudio.encodeFloat32ToWavBlob(playSamples, sr)
           : null;
         if (!wavSeg) return;
         playQueue.push(wavSeg);
@@ -882,7 +923,7 @@
           pct: Math.round(10 + ((b + 0.35) / batches.length) * 82),
           label: startedPlaying
             ? `🎙️ Đang phát & ráp tiếp đoạn ${b + 1}/${batches.length}...`
-            : `🎙️ Đang ráp giọng tự nhiên đoạn ${b + 1}/${batches.length}...`,
+            : `🎙️ Đang ráp giọng cố định đoạn ${b + 1}/${batches.length}...`,
         });
 
         const guideRes = await bt.fetchGeminiGuideAudioWithRetry({
@@ -890,6 +931,9 @@
           text: batch.text,
           lang: ctx.lang,
           voiceName: lockedVoice,
+          lockedAccent,
+          voiceSeed,
+          profileId: ctx.profile?.id || 'default',
           styleInstruction: batch.styleInstruction,
           prosodyDna: ctx.timbreProfile,
           maxRetries: 2,
@@ -911,19 +955,23 @@
         }
 
         sampleRate = guideRes.sampleRate || 24000;
-        // Chuyển màu giọng tự nhiên (lightweightMode: true -> KHÔNG nén/hậu kỳ Podcast nặng!)
         const conv = await bt.transferAudioToUserTimbre(guideRes.samples, sampleRate, ctx.timbreProfile, {
           lightweightMode: true,
+          voiceName: lockedVoice,
         });
         chunks.push({ samples: conv.samples, pauseAfterMs: batch.pauseAfterMs });
 
-        // PHÁT CUỐN CHIẾU NGAY TỪ ĐOẠN 1 (không bắt chờ hết cả văn bản!)
         startedPlaying = true;
-        enqueuePlaySegment(conv.samples, sampleRate, batch.indices[0] || 0);
+        enqueuePlaySegment(
+          conv.samples,
+          sampleRate,
+          batch.indices[0] || 0,
+          batch.pauseAfterMs,
+          b === batches.length - 1
+        );
 
-        // Nghỉ nhẹ 350ms giữa các batch dài để tránh chạm hạn mức phút Gemini TTS
-        if (b < batches.length - 1 && ctx.myToken === this.activeToken) {
-          await new Promise((r) => setTimeout(r, 350));
+        if (b < batches.length - 1 && ctx.myToken === this.activeToken && !guideRes.fromCache) {
+          await new Promise((r) => setTimeout(r, 320));
         }
       }
 
@@ -931,8 +979,10 @@
         return { ok: false, errorCode: 'NO_AUDIO', reason: 'Không tạo được âm thanh.' };
       }
 
-      // Ghép trọn bản đọc sạch siêu nhanh để người dùng có thể bấm Tải .WAV / .MP3
-      const stitched = bt.concatSegmentsClean(chunks, sampleRate, 15);
+      // Ghép trọn bản đọc sạch có micro-fade 12ms + hơi thở nhẹ tự nhiên cho nút Tải .WAV / .MP3
+      const stitched = bt.concatSegmentsWithBreath
+        ? bt.concatSegmentsWithBreath(chunks, sampleRate, breathLevel, voiceSeed)
+        : bt.concatSegmentsClean(chunks, sampleRate, 15);
       const fullWavBlob = NS.giongDangAudio?.encodeFloat32ToWavBlob
         ? NS.giongDangAudio.encodeFloat32ToWavBlob(stitched, sampleRate)
         : null;

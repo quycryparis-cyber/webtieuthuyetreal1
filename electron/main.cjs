@@ -14,7 +14,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFile } = require('node:child_process');
+const { execFile, spawn } = require('node:child_process');
 
 const DIST_ROOT = path.resolve(__dirname, '..', 'dist-app');
 const MIME_TYPES = {
@@ -363,6 +363,38 @@ ipcMain.handle('system:getMachineStorageInfo', async () => {
     freeRamBytes,
     drives,
   };
+});
+
+ipcMain.handle('giongdang:launch-sidecar', async () => {
+  try {
+    const serverDir = path.resolve(__dirname, '..', 'scripts', 'giong-dang-server');
+    const batPath = path.join(serverDir, 'Mo_Giong_Dang_Local_GPU.bat');
+    const serverPy = path.join(serverDir, 'server.py');
+    if (process.platform === 'win32' && fs.existsSync(batPath)) {
+      const child = spawn('cmd.exe', ['/c', 'start', '""', batPath], {
+        cwd: serverDir,
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: false,
+      });
+      child.unref();
+      return { ok: true, launched: 'bat', path: batPath };
+    }
+    if (fs.existsSync(serverPy)) {
+      const venvPy = path.join(process.env.LOCALAPPDATA || os.homedir(), 'GiongDangLocalAI', '.venv', 'Scripts', 'python.exe');
+      const pyBin = fs.existsSync(venvPy) ? venvPy : 'python';
+      const child = spawn(pyBin, [serverPy], {
+        cwd: serverDir,
+        detached: true,
+        stdio: 'ignore',
+      });
+      child.unref();
+      return { ok: true, launched: 'python', path: serverPy };
+    }
+    return { ok: false, error: 'Không tìm thấy scripts/giong-dang-server/server.py.' };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
 });
 
 app.whenReady().then(createMainWindow);

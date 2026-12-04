@@ -97,6 +97,10 @@
           cleanWhitePreviewUrl: safeCfg.sampleProfile.cleanWhitePreviewUrl,
           originalPreviewUrl: safeCfg.sampleProfile.originalPreviewUrl,
           signatureStampDataUrl: safeCfg.sampleProfile.signatureStampDataUrl,
+          hasLabeledGlyphs: Boolean(safeCfg.sampleProfile.hasLabeledGlyphs),
+          useGlyphMixing: Boolean(safeCfg.sampleProfile.useGlyphMixing),
+          vectorGlyphs: safeCfg.sampleProfile.vectorGlyphs || null,
+          extractedGlyphCount: Number(safeCfg.sampleProfile.extractedGlyphCount) || 0,
         };
       }
       if (NS.docVault?.saveProject) {
@@ -643,10 +647,12 @@
       const forge = global.NoirHandwritingFontForge || NS.handwritingFontForge;
       const cfg = this.ensureCfg();
       const langPreset = forge?.getLanguageSheetPreset ? forge.getLanguageSheetPreset(cfg.handwritingLang || 'vi') : null;
-      const slots = Array.from(langPreset?.slots || forge?.COMPACT_45_VI_SLOTS || ['a','ă','â','b','c','d','đ','e','ê','g','h','i','k','l','m','n','o','ô','ơ','p','q','r','s','t','u','ư','v','x','y','´','`','̉','˜','.','0','1','2','3','4','5','6','7','8','9',',']);
+      const baseSlots = Array.from(langPreset?.slots || forge?.COMPACT_45_VI_SLOTS || ['a','ă','â','b','c','d','đ','e','ê','g','h','i','k','l','m','n','o','ô','ơ','p','q','r','s','t','u','ư','v','x','y','´','`','̉','˜','.','0','1','2','3','4','5','6','7','8','9',',']);
+      const upperPunctSlots = Array.from(forge?.EXTENDED_UPPER_PUNCT_SLOTS || ['A','Ă','Â','B','C','D','Đ','E','Ê','G','H','I','K','L','M','N','O','Ô','Ơ','P','Q','R','S','T','U','Ư','V','X','Y','?','!',':',';','-','(',')','/','%']);
       const toneLabels = forge?.TONE_MARK_SLOT_LABELS || {};
-      // Nạp lười Signature Pad OSS cho nét vẽ tay nhạy lực siêu mượt
-      try { NS.ossHub?.ensureLoaded?.('signature_pad')?.catch?.(() => {}); } catch (_eSp) {}
+      // Nạp lười perfect_freehand & simplex_noise OSS cho nét bút bi thật mượt & biến thể hữu cơ
+      try { NS.ossHub?.ensureLoaded?.('perfect_freehand')?.catch?.(() => {}); } catch (_ePf) {}
+      try { NS.ossHub?.ensureLoaded?.('simplex_noise')?.catch?.(() => {}); } catch (_eSn) {}
       if (!cfg.sampleProfile) {
         cfg.sampleProfile = {
           mode: 'quick_draw',
@@ -658,17 +664,29 @@
           useGlyphMixing: true,
           glyphPool: {},
           glyphSprites: {},
+          vectorGlyphs: {},
           extractedGlyphCount: 0,
         };
       }
       const sp = cfg.sampleProfile;
       sp.glyphPool = sp.glyphPool || {};
       sp.glyphSprites = sp.glyphSprites || {};
+      sp.vectorGlyphs = sp.vectorGlyphs || {};
       sp.hasLabeledGlyphs = true;
       sp.useGlyphMixing = true;
       cfg.useSampleProfile = true;
 
+      let activeTab = 'core'; // 'core' (45 ô) | 'upper' (Chữ hoa & Dấu câu)
+      let slots = baseSlots;
+      if (initialChar && upperPunctSlots.includes(initialChar) && !baseSlots.includes(initialChar)) {
+        activeTab = 'upper';
+        slots = upperPunctSlots;
+      }
       let curIdx = initialChar ? Math.max(0, slots.indexOf(initialChar)) : 0;
+      let curVariant = 0; // Hỗ trợ 0, 1, 2 (tối đa 3 biến thể thật cho mỗi ký tự!)
+      const PAD_SIZE = 260;
+      const BASELINE_Y = 198; // khít đúng đường kẻ nét đứt bottom:62px
+
       let modal = document.getElementById('modal-m54-quickdraw-pad');
       if (modal) modal.remove();
 
@@ -680,96 +698,174 @@
       modal.className = 'fixed inset-0 z-[2147483628] bg-black/80 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5 overflow-y-auto';
       modal.style.zIndex = '2147483628';
 
+      const drawVectorPreviewOnPad = (cctx, vecRec, inkHex, penThick) => {
+        if (!vecRec || !Array.isArray(vecRec.strokes) || !vecRec.strokes.length) return;
+        cctx.save();
+        cctx.lineCap = 'round';
+        cctx.lineJoin = 'round';
+        cctx.strokeStyle = inkHex;
+        cctx.fillStyle = inkHex;
+        const baseW = Math.max(3.2, 5.2 * (Number(penThick) || 1));
+        for (const stroke of vecRec.strokes) {
+          if (!Array.isArray(stroke) || stroke.length < 1) continue;
+          // Chấm đọng mực đầu nét bút bi
+          const p0 = stroke[0];
+          cctx.globalAlpha = 0.94;
+          cctx.beginPath();
+          cctx.arc(p0.x * PAD_SIZE, p0.y * PAD_SIZE, baseW * 0.56, 0, Math.PI * 2);
+          cctx.fill();
+          for (let i = 1; i < stroke.length; i++) {
+            const a = stroke[i - 1];
+            const b = stroke[i];
+            const dist = Math.hypot((b.x - a.x) * PAD_SIZE, (b.y - a.y) * PAD_SIZE);
+            const tRatio = i / Math.max(1, stroke.length - 1);
+            const endTaper = tRatio < 0.12 ? 0.78 + tRatio * 1.8 : tRatio > 0.88 ? 0.78 + (1 - tRatio) * 1.8 : 1.0;
+            const velFactor = Math.max(0.72, Math.min(1.12, 1.08 - dist * 0.015));
+            cctx.lineWidth = Math.max(2.2, baseW * velFactor * endTaper * (b.p || 0.75) * 1.25);
+            cctx.globalAlpha = Math.max(0.74, Math.min(1.0, (0.82 + 0.16 * velFactor) * (tRatio < 0.08 || tRatio > 0.92 ? 0.86 : 1.0)));
+            cctx.beginPath();
+            cctx.moveTo(a.x * PAD_SIZE, a.y * PAD_SIZE);
+            cctx.lineTo(b.x * PAD_SIZE, b.y * PAD_SIZE);
+            cctx.stroke();
+          }
+          // Chấm đọng mực nhẹ điểm dừng bút bi
+          const pEnd = stroke[stroke.length - 1];
+          cctx.globalAlpha = 0.95;
+          cctx.beginPath();
+          cctx.arc(pEnd.x * PAD_SIZE, pEnd.y * PAD_SIZE, baseW * 0.48, 0, Math.PI * 2);
+          cctx.fill();
+        }
+        cctx.restore();
+      };
+
       const renderPadInner = () => {
+        slots = activeTab === 'upper' ? upperPunctSlots : baseSlots;
+        if (curIdx >= slots.length) curIdx = 0;
         const ch = slots[curIdx];
-        const doneCount = slots.filter((c) => Boolean(sp.glyphPool[c]?.length)).length;
+        const doneCore = baseSlots.filter((c) => Boolean(sp.vectorGlyphs?.[c]?.length || sp.glyphPool[c]?.length)).length;
+        const doneUpper = upperPunctSlots.filter((c) => Boolean(sp.vectorGlyphs?.[c]?.length || sp.glyphPool[c]?.length)).length;
         const lbl = toneLabels[ch] ? `${ch} (${toneLabels[ch]})` : ch;
+        const existingVecVariants = Array.isArray(sp.vectorGlyphs?.[ch]) ? sp.vectorGlyphs[ch] : [];
+        const variantCount = Math.max(existingVecVariants.length, (sp.glyphPool[ch] || []).length);
+
         modal.innerHTML = `
           <div class="my-auto w-full max-w-lg rounded-2xl border-2 border-emerald-400/60 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden flex flex-col">
             <div class="px-4 py-3 border-b border-zinc-800 bg-emerald-950/60 flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <h3 class="text-sm font-bold text-emerald-300">✍️ Vẽ Trực Tiếp Chữ Tay Của Bạn (${doneCount}/${slots.length} ô)</h3>
-                <p class="text-[11px] text-zinc-300">Vẽ 29 chữ gốc + 5 dấu thanh → tự ghép đủ 134 chữ tiếng Việt (0 ô vuông lỗi!)</p>
+                <h3 class="text-sm font-bold text-emerald-300">✍️ Bảng Vẽ Nét Vector Chữ Tay (${doneCore}/${baseSlots.length} cốt lõi · ${doneUpper}/${upperPunctSlots.length} hoa/dấu)</h3>
+                <p class="text-[11px] text-zinc-300">Lưu nét bút bi vật lý, điểm nối cursive &amp; tối đa 3 biến thể tự nhiên cho mỗi chữ cái!</p>
               </div>
               <button type="button" id="btn-m54-qd-close" data-at-expect="closes:#modal-m54-quickdraw-pad" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0">✕ Đóng</button>
             </div>
             <div class="p-4 space-y-3 text-xs">
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="btn-m54-qd-tab-core" class="flex-1 py-1.5 rounded-xl font-bold cursor-pointer border ${activeTab === 'core' ? 'border-emerald-400 bg-emerald-600 text-white' : 'border-zinc-700 bg-zinc-950 text-zinc-300'}">45 Chữ Thường &amp; Dấu (${doneCore}/45)</button>
+                <button type="button" id="btn-m54-qd-tab-upper" class="flex-1 py-1.5 rounded-xl font-bold cursor-pointer border ${activeTab === 'upper' ? 'border-violet-400 bg-violet-600 text-white' : 'border-zinc-700 bg-zinc-950 text-zinc-300'}">Chữ Hoa &amp; Dấu Câu (${doneUpper}/${upperPunctSlots.length})</button>
+              </div>
               <div class="flex items-center justify-between gap-2">
                 <span class="text-zinc-300">Đang vẽ ký tự: <strong class="text-xl text-amber-300 ml-1">${escHtml(lbl)}</strong></span>
-                <span class="text-[11px] text-emerald-300 font-bold">Ô ${curIdx + 1} / ${slots.length}</span>
+                <div class="flex items-center gap-1">
+                  ${[0, 1, 2].map((vIdx) => {
+                    const hasV = Boolean(existingVecVariants[vIdx] || sp.glyphPool[ch]?.[vIdx]);
+                    return `<button type="button" data-qd-variant="${vIdx}" class="px-2 py-1 rounded-lg text-[10.5px] font-bold cursor-pointer border ${curVariant === vIdx ? 'border-amber-300 bg-amber-500 text-black' : hasV ? 'border-emerald-500/60 bg-emerald-950 text-emerald-200' : 'border-zinc-700 bg-zinc-950 text-zinc-400'}">Mẫu ${vIdx + 1}${hasV ? '✓' : ''}</button>`;
+                  }).join('')}
+                </div>
               </div>
               <div class="relative rounded-2xl border-2 border-cyan-500/50 bg-white overflow-hidden touch-none select-none mx-auto" style="width:260px;height:260px;">
                 <div class="pointer-events-none absolute inset-0 flex items-center justify-center text-[110px] font-bold text-slate-200 select-none">${escHtml(ch)}</div>
-                <div class="pointer-events-none absolute left-3 right-3 border-b border-dashed border-sky-300" style="bottom:62px;"></div>
+                <div class="pointer-events-none absolute left-3 right-3 border-b border-dashed border-sky-400/80" style="bottom:62px;"></div>
+                <div class="pointer-events-none absolute left-3 right-3 border-b border-dotted border-slate-300" style="top:86px;"></div>
                 <canvas id="cv-m54-qd-canvas" width="260" height="260" class="relative z-10 w-full h-full cursor-crosshair"></canvas>
               </div>
+              <div class="text-center text-[10.5px] text-zinc-400">Đã lưu <strong>${variantCount}</strong> mẫu cho ký tự "${escHtml(ch)}" · Mẹo: Vẽ 2–3 mẫu giúp chữ giống hệt viết tay thật!</div>
               <div class="flex flex-wrap items-center justify-center gap-2">
                 <button type="button" id="btn-m54-qd-prev" class="px-3 py-2 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold cursor-pointer">◀ Trước</button>
                 <button type="button" id="btn-m54-qd-clear" class="px-3 py-2 min-h-[36px] rounded-xl bg-amber-950 hover:bg-amber-700 border border-amber-500/50 text-amber-200 font-bold cursor-pointer">🧹 Xóa vẽ lại</button>
                 <button type="button" id="btn-m54-qd-save-next" class="px-4 py-2 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer shadow">✅ Lưu &amp; Chữ tiếp theo ▶</button>
               </div>
               <div class="flex flex-wrap gap-1 pt-2 border-t border-zinc-800 max-h-24 overflow-y-auto">
-                ${slots.map((s, idx) => `
-                  <button type="button" data-qd-slot="${idx}" class="w-7 h-7 rounded-lg text-[11px] font-bold cursor-pointer border ${
+                ${slots.map((s, idx) => {
+                  const cnt = Math.max((sp.vectorGlyphs?.[s] || []).length, (sp.glyphPool[s] || []).length);
+                  return `<button type="button" data-qd-slot="${idx}" class="w-7 h-7 rounded-lg text-[11px] font-bold cursor-pointer border ${
                     idx === curIdx
                       ? 'border-amber-300 bg-amber-500 text-black'
-                      : sp.glyphPool[s]?.length
+                      : cnt > 0
                         ? 'border-emerald-500/60 bg-emerald-950/70 text-emerald-200'
                         : 'border-zinc-700 bg-zinc-950 text-zinc-400 hover:bg-zinc-800'
-                  }">${escHtml(s)}</button>
-                `).join('')}
+                  }">${escHtml(s)}</button>`;
+                }).join('')}
               </div>
             </div>
           </div>`;
 
         const cv = modal.querySelector('#cv-m54-qd-canvas');
         const cctx = cv.getContext('2d', { willReadFrequently: true });
-        cctx.lineCap = 'round';
-        cctx.lineJoin = 'round';
-        cctx.strokeStyle = cfg.inkColor || '#1b3fa0';
-        cctx.lineWidth = Math.max(4, Math.round(7 * (Number(cfg.penThickness) || 1)));
+        const inkHex = cfg.inkColor || '#1b3fa0';
+        const penThick = Number(cfg.penThickness) || 1;
 
-        // Nếu ký tự này đã có nét vẽ trước đó -> hiển thị lại
-        if (sp.glyphPool[ch]?.[0]) {
-          const prev = sp.glyphPool[ch][0];
+        let recordedStrokes = [];
+        let activeStroke = null;
+        let drawing = false;
+        let hasInk = false;
+
+        // Nạp lại nét vẽ vector hoặc bitmap cũ của biến thể hiện tại (giữ nguyên đường baseline!)
+        if (existingVecVariants[curVariant]?.strokes?.length) {
+          recordedStrokes = JSON.parse(JSON.stringify(existingVecVariants[curVariant].strokes));
+          drawVectorPreviewOnPad(cctx, existingVecVariants[curVariant], inkHex, penThick);
+          hasInk = true;
+        } else if (sp.glyphPool[ch]?.[curVariant]) {
+          const prev = sp.glyphPool[ch][curVariant];
           const sc = Math.min(180 / Math.max(1, prev.width), 180 / Math.max(1, prev.height));
           const dw = prev.width * sc;
           const dh = prev.height * sc;
-          cctx.drawImage(prev, (260 - dw) / 2, (260 - dh) / 2, dw, dh);
+          cctx.drawImage(prev, (PAD_SIZE - dw) / 2, BASELINE_Y - dh * 0.88, dw, dh);
+          hasInk = true;
         }
 
-        let drawing = false;
-        let hasInk = Boolean(sp.glyphPool[ch]?.[0]);
         const getPt = (ev) => {
           const r = cv.getBoundingClientRect();
-          return { x: ((ev.clientX - r.left) / r.width) * 260, y: ((ev.clientY - r.top) / r.height) * 260 };
+          const x = Math.max(0, Math.min(PAD_SIZE, ((ev.clientX - r.left) / r.width) * PAD_SIZE));
+          const y = Math.max(0, Math.min(PAD_SIZE, ((ev.clientY - r.top) / r.height) * PAD_SIZE));
+          const p = ev.pressure && ev.pressure > 0 ? Math.max(0.35, Math.min(1.0, ev.pressure)) : 0.72;
+          return { x: Number((x / PAD_SIZE).toFixed(4)), y: Number((y / PAD_SIZE).toFixed(4)), t: Date.now(), p: Number(p.toFixed(2)) };
         };
+
+        const redrawLiveCanvas = () => {
+          cctx.clearRect(0, 0, PAD_SIZE, PAD_SIZE);
+          drawVectorPreviewOnPad(cctx, { strokes: recordedStrokes }, inkHex, penThick);
+        };
+
         cv.addEventListener('pointerdown', (ev) => {
           drawing = true;
           hasInk = true;
           cv.setPointerCapture?.(ev.pointerId);
           const p = getPt(ev);
-          cctx.beginPath();
-          cctx.moveTo(p.x, p.y);
-          cctx.lineTo(p.x + 0.1, p.y + 0.1);
-          cctx.stroke();
+          activeStroke = [p];
+          recordedStrokes.push(activeStroke);
+          redrawLiveCanvas();
         });
         cv.addEventListener('pointermove', (ev) => {
-          if (!drawing) return;
+          if (!drawing || !activeStroke) return;
           const p = getPt(ev);
-          cctx.lineTo(p.x, p.y);
-          cctx.stroke();
+          const prev = activeStroke[activeStroke.length - 1];
+          if (!prev || Math.hypot((p.x - prev.x) * PAD_SIZE, (p.y - prev.y) * PAD_SIZE) >= 1.8) {
+            activeStroke.push(p);
+            redrawLiveCanvas();
+          }
         });
-        const endStroke = () => { drawing = false; };
+        const endStroke = () => {
+          drawing = false;
+          activeStroke = null;
+        };
         cv.addEventListener('pointerup', endStroke);
         cv.addEventListener('pointercancel', endStroke);
 
         const saveCurrentStroke = () => {
-          const img = cctx.getImageData(0, 0, 260, 260).data;
-          let minX = 260, minY = 260, maxX = 0, maxY = 0, cnt = 0;
-          for (let y = 0; y < 260; y++) {
-            for (let x = 0; x < 260; x++) {
-              if (img[(y * 260 + x) * 4 + 3] > 30) {
+          const img = cctx.getImageData(0, 0, PAD_SIZE, PAD_SIZE).data;
+          let minX = PAD_SIZE, minY = PAD_SIZE, maxX = 0, maxY = 0, cnt = 0;
+          for (let y = 0; y < PAD_SIZE; y++) {
+            for (let x = 0; x < PAD_SIZE; x++) {
+              if (img[(y * PAD_SIZE + x) * 4 + 3] > 24) {
                 if (x < minX) minX = x;
                 if (x > maxX) maxX = x;
                 if (y < minY) minY = y;
@@ -778,15 +874,41 @@
               }
             }
           }
-          if (cnt >= 8 && maxX >= minX && maxY >= minY) {
+          if (cnt >= 6 && maxX >= minX && maxY >= minY) {
             const tw = maxX - minX + 8;
             const th = maxY - minY + 8;
             const tight = document.createElement('canvas');
             tight.width = tw;
             tight.height = th;
             tight.getContext('2d').drawImage(cv, Math.max(0, minX - 4), Math.max(0, minY - 4), tw, th, 0, 0, tw, th);
-            sp.glyphPool[ch] = [tight];
-            sp.glyphSprites[ch] = tight;
+            if (!Array.isArray(sp.glyphPool[ch])) sp.glyphPool[ch] = [];
+            sp.glyphPool[ch][curVariant] = tight;
+            sp.glyphPool[ch] = sp.glyphPool[ch].filter(Boolean);
+            sp.glyphSprites[ch] = sp.glyphPool[ch][0];
+
+            if (recordedStrokes.length) {
+              const nonEmpty = recordedStrokes.filter((s) => Array.isArray(s) && s.length > 0);
+              if (nonEmpty.length) {
+                const firstStroke = nonEmpty[0];
+                const lastStroke = nonEmpty[nonEmpty.length - 1];
+                const vecRec = {
+                  strokes: nonEmpty,
+                  baselineRatio: BASELINE_Y / PAD_SIZE,
+                  inkBox: {
+                    minX: minX / PAD_SIZE,
+                    minY: minY / PAD_SIZE,
+                    maxX: maxX / PAD_SIZE,
+                    maxY: maxY / PAD_SIZE,
+                  },
+                  entryPoint: { x: firstStroke[0].x, y: firstStroke[0].y },
+                  exitPoint: { x: lastStroke[lastStroke.length - 1].x, y: lastStroke[lastStroke.length - 1].y },
+                };
+                if (!Array.isArray(sp.vectorGlyphs[ch])) sp.vectorGlyphs[ch] = [];
+                sp.vectorGlyphs[ch][curVariant] = vecRec;
+                sp.vectorGlyphs[ch] = sp.vectorGlyphs[ch].filter(Boolean);
+              }
+            }
+
             sp._tintCache?.clear?.();
             sp.extractedGlyphCount = Object.keys(sp.glyphPool).length;
             this.markDirty();
@@ -799,24 +921,50 @@
           this.renderWorkspace();
         };
         modal.querySelector('#btn-m54-qd-close')?.addEventListener('click', closePad);
+        modal.querySelector('#btn-m54-qd-tab-core')?.addEventListener('click', () => {
+          if (hasInk) saveCurrentStroke();
+          activeTab = 'core';
+          curIdx = 0;
+          curVariant = 0;
+          renderPadInner();
+        });
+        modal.querySelector('#btn-m54-qd-tab-upper')?.addEventListener('click', () => {
+          if (hasInk) saveCurrentStroke();
+          activeTab = 'upper';
+          curIdx = 0;
+          curVariant = 0;
+          renderPadInner();
+        });
+        modal.querySelectorAll('[data-qd-variant]').forEach((b) => {
+          b.addEventListener('click', () => {
+            if (hasInk) saveCurrentStroke();
+            curVariant = Number(b.getAttribute('data-qd-variant')) || 0;
+            renderPadInner();
+          });
+        });
         modal.querySelector('#btn-m54-qd-clear')?.addEventListener('click', () => {
-          cctx.clearRect(0, 0, 260, 260);
+          cctx.clearRect(0, 0, PAD_SIZE, PAD_SIZE);
+          recordedStrokes = [];
+          activeStroke = null;
           hasInk = false;
         });
         modal.querySelector('#btn-m54-qd-prev')?.addEventListener('click', () => {
           if (hasInk) saveCurrentStroke();
           curIdx = (curIdx - 1 + slots.length) % slots.length;
+          curVariant = 0;
           renderPadInner();
         });
         modal.querySelector('#btn-m54-qd-save-next')?.addEventListener('click', () => {
           saveCurrentStroke();
           curIdx = (curIdx + 1) % slots.length;
+          curVariant = 0;
           renderPadInner();
         });
         modal.querySelectorAll('[data-qd-slot]').forEach((b) => {
           b.addEventListener('click', () => {
             if (hasInk) saveCurrentStroke();
             curIdx = Number(b.getAttribute('data-qd-slot')) || 0;
+            curVariant = 0;
             renderPadInner();
           });
         });
