@@ -770,7 +770,11 @@
       }
 
       const scrollHost = document.getElementById('noir-subhub-cards-screen');
-      if (scrollHost) scrollHost.scrollTop = 0;
+      if (scrollHost) {
+        scrollHost.style.display = '';
+        scrollHost.style.height = '';
+        scrollHost.scrollTop = 0;
+      }
 
       if (!options.skipSave) this.saveViewState('SUBHUB', hubId);
     }

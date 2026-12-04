@@ -2684,24 +2684,41 @@
                 for (const hid of ['ENTERTAINMENT', 'LEARNING_WORLD', 'WORK_SYSTEM']) {
                   hub.openHub(hid, { skipSave: true });
                   const subEl = document.getElementById('noir-subhub-cards-screen');
+                  const headerEl = document.getElementById('s14-master-top-nav');
+                  const brandPill = document.getElementById('brand-autosave-pill');
+                  const clockEl = document.getElementById('mod42-header-live-clock');
                   const cardsCount = document.querySelectorAll('#noir-subhub-cards-grid [data-subhub-card-id]').length;
                   if (!document.body.classList.contains('noir-subhub-active') || !subEl || subEl.classList.contains('hidden') || cardsCount < 5) {
                     issues.push(`Mở cụm ${hid} thất bại (cards=${cardsCount})`);
                   }
+                  const hRect = headerEl?.getBoundingClientRect?.();
+                  const bRect = brandPill?.getBoundingClientRect?.();
+                  const cRect = clockEl?.getBoundingClientRect?.();
+                  const sRect = subEl?.getBoundingClientRect?.();
+                  if (hRect && hRect.height > 170) {
+                    issues.push(`Header bị phình quá cao (${Math.round(hRect.height)}px) khi mở ${hid}`);
+                  }
+                  if (bRect && bRect.width > 0 && bRect.width < 180) {
+                    issues.push(`Khung xanh thương hiệu bị bóp hẹp (${Math.round(bRect.width)}px) khi mở ${hid}`);
+                  }
+                  if (cRect && cRect.height > 36) {
+                    issues.push(`Đồng hồ bị vỡ dọc nhiều dòng (${Math.round(cRect.height)}px) khi mở ${hid}`);
+                  }
+                  if (sRect && sRect.height < 200) {
+                    issues.push(`Khung thẻ SubHub ${hid} bị ép mất chiều cao (${Math.round(sRect.height)}px)`);
+                  }
                 }
 
-                // 4. Mở nút "⚡ 1 số chức năng thời gian thực" và xác nhận đủ 5 Card Grid
-                const rtBtn = document.getElementById('btn-header-realtime-5cards');
-                if (!rtBtn) {
-                  issues.push('Thiếu nút #btn-header-realtime-5cards trong khung xanh góc trái');
-                } else {
-                  hub.openRealtime5CardsModal();
-                  const rtCards = document.querySelectorAll('#noir-universal-modal-body [data-nested-card-id]').length;
-                  if (rtCards !== 5) {
-                    issues.push(`Cửa sổ Thời gian thực chỉ có ${rtCards} thẻ thay vì 5 thẻ`);
-                  }
-                  hub.closePortalModal(true);
+                // 4. Khung xanh góc trái gọn sạch (không lòi nút thừa) & lưới 5 Card Thời Gian Thực hoạt động đủ 5 thẻ
+                if (document.getElementById('btn-header-realtime-5cards')) {
+                  issues.push('Nút #btn-header-realtime-5cards không được lòi ra ngoài khung xanh góc trái');
                 }
+                hub.openRealtime5CardsModal();
+                const rtCards = document.querySelectorAll('#noir-universal-modal-body [data-nested-card-id]').length;
+                if (rtCards !== 5) {
+                  issues.push(`Cửa sổ Thời gian thực chỉ có ${rtCards} thẻ thay vì 5 thẻ`);
+                }
+                hub.closePortalModal(true);
 
                 // 5. Xác nhận đồng bộ dataset.s14Screen + dataset.activeScreen khi chuyển Tab 2/3/4 Chế độ Chi tiết
                 hub.enterWritingWorkspace('detail', 'SCREEN_2_FILES', { skipSave: true });

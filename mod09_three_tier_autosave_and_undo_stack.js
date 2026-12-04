@@ -1249,8 +1249,8 @@
             <button type="button" id="btn-mod09-force-save-now" class="w-full px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold text-center whitespace-normal cursor-pointer">
               💾 Lưu 3 Tầng Ngay
             </button>
-            <button type="button" id="btn-mod09-open-clock-weather" class="w-full px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 text-xs font-bold leading-snug text-center underline decoration-dotted underline-offset-2 whitespace-normal cursor-pointer transition">
-              Bấm vào đây để chỉnh múi giờ, đặt báo thức và xem thời tiết
+            <button type="button" id="btn-mod09-open-clock-weather" data-at-id="btn-mod09-open-clock-weather" class="w-full px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 text-xs font-bold leading-snug text-center whitespace-normal cursor-pointer transition">
+              ⚡ 1 số chức năng thời gian thực
             </button>
           </div>
           <div class="pt-2.5 border-t border-zinc-800/70 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
@@ -1281,7 +1281,9 @@
       });
       overlay.querySelector('#btn-mod09-open-clock-weather')?.addEventListener('click', () => {
         overlay.remove();
-        if (window.NoirStudio?.worldClockStudio?.openModal) {
+        if (typeof window.NoirStudio?.cardHub?.openRealtime5CardsModal === 'function') {
+          window.NoirStudio.cardHub.openRealtime5CardsModal();
+        } else if (window.NoirStudio?.worldClockStudio?.openModal) {
           window.NoirStudio.worldClockStudio.openModal('timezone');
         } else {
           document.getElementById('mod42-open-modal-link')?.click();

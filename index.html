@@ -561,7 +561,42 @@
         gap: 4px 6px !important;
         min-height: 0 !important;
       }
+      @media (max-width: 767px) {
+        #header-brand-wrapper {
+          flex: 0 0 100% !important;
+          width: 100% !important;
+          max-width: 100% !important;
+        }
+        #brand-autosave-pill {
+          width: 100% !important;
+          max-width: 100% !important;
+        }
+        #brand-autosave-row1 {
+          flex-wrap: nowrap !important;
+          width: 100% !important;
+        }
+        #brand-title-text {
+          white-space: nowrap !important;
+          overflow: hidden !important;
+          text-overflow: ellipsis !important;
+          min-width: 0 !important;
+        }
+        #mod42-header-clock-dock {
+          width: 100% !important;
+          padding-left: 0.75rem !important;
+        }
+        #mod42-header-live-clock {
+          white-space: nowrap !important;
+          overflow: hidden !important;
+          text-overflow: ellipsis !important;
+          max-width: 100% !important;
+          display: block !important;
+        }
+      }
       #app-main-workspace {
+        flex: 1 1 auto !important;
+        display: flex !important;
+        width: 100% !important;
         min-height: 0 !important;
         padding-bottom: 0 !important;
         overflow: clip !important;
@@ -1233,9 +1268,17 @@
 
     body.noir-hub-home-active #noir-home-4hubs-screen {
       display: block !important;
+      flex: 1 1 auto !important;
+      width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
     }
     body.noir-subhub-active #noir-subhub-cards-screen {
       display: block !important;
+      flex: 1 1 auto !important;
+      width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
     }
     body.noir-hub-home-active #noir-subhub-cards-screen,
     body.noir-subhub-active #noir-home-4hubs-screen,
@@ -1461,7 +1504,7 @@
         }, true);
       } catch (_eSub) {}
       try {
-        var TARGET_SW_CACHE = 'bi-novel-studio-pwa-v187';
+        var TARGET_SW_CACHE = 'bi-novel-studio-pwa-v187-r2';
         var KEEP_OSS_CACHE = 'noir-oss-libs-v1';
         window.__noirAppUserEntered = false;
         if (typeof window !== 'undefined' && 'caches' in window && window.caches && typeof window.caches.keys === 'function') {
@@ -1848,18 +1891,17 @@
   <!-- ===================================================================== -->
   <header id="s14-master-top-nav" class="relative z-40 min-h-[52px] h-auto px-2.5 sm:px-3 lg:px-4 py-1.5 border-b border-studioLightBorder dark:border-noirBorder bg-studioLightPanel/95 dark:bg-noirPanel/95 backdrop-blur-md flex flex-wrap items-center justify-between gap-2 shrink-0">
     <!-- Thương hiệu, Chấm tròn báo lưu 3 lớp & Khung Giờ Giấc / Thời Tiết / Báo Thức (Mod 42) -->
-    <div class="flex items-center gap-2 min-w-0 max-w-full flex-1 sm:flex-initial lg:shrink-0">
-      <div id="brand-autosave-pill" class="flex flex-col items-start gap-0.5 px-2.5 py-1 rounded-xl border border-emerald-500/30 bg-emerald-500/10 cursor-pointer min-w-0 max-w-full" title="Trạng thái lưu tự động 3 lớp (IndexedDB + Két sắt khẩn cấp + Ổ cứng máy tính)">
-        <div id="brand-autosave-row1" class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 min-w-0 max-w-full">
+    <div id="header-brand-wrapper" class="flex items-center gap-2 min-w-0 w-full sm:w-auto sm:flex-initial lg:shrink-0">
+      <div id="brand-autosave-pill" class="flex flex-col items-start gap-0.5 px-2.5 py-1 rounded-xl border border-emerald-500/30 bg-emerald-500/10 cursor-pointer min-w-0 w-full sm:w-auto max-w-full" title="Trạng thái lưu tự động 3 lớp (IndexedDB + Két sắt khẩn cấp + Ổ cứng máy tính)">
+        <div id="brand-autosave-row1" class="flex flex-nowrap items-center gap-1.5 min-w-0 max-w-full">
           <span id="fs-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981] transition-colors shrink-0"></span>
           <img id="header-brand-app-logo" src="assets/app-icon-48.png" alt="Icon Web Viết Tiểu Thuyết Của Bi" class="w-4 h-4 sm:w-5 sm:h-5 rounded-md object-cover border border-emerald-400/75 shadow-sm shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
-          <span id="brand-title-text" class="font-extrabold text-[11px] sm:text-xs leading-tight tracking-tight text-emerald-600 dark:text-emerald-400 whitespace-normal break-words lg:whitespace-nowrap">Web viết tiểu thuyết của Bi</span>
+          <span id="brand-title-text" class="font-extrabold text-[11px] sm:text-xs leading-tight tracking-tight text-emerald-600 dark:text-emerald-400 truncate">Web viết tiểu thuyết của Bi</span>
           <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v187</span>
           <span id="fs-status-text" class="hidden sm:inline-block text-[9.5px] leading-tight font-monoCode text-zinc-500 dark:text-zinc-400 border-l border-zinc-700 pl-1.5 truncate">Đã lưu tự động</span>
         </div>
-        <div id="mod42-header-clock-dock" class="flex flex-wrap items-center gap-1.5 pl-3.5 min-w-0 max-w-full leading-tight">
-          <div id="mod42-header-live-clock" class="text-[10px] font-monoCode text-zinc-700 dark:text-zinc-200 whitespace-normal break-words lg:whitespace-nowrap max-w-full" title="Bấm để mở 5 chức năng thời gian thực">14/11/2026 08:20:11, GMT +7 (Giờ Hà Nội)</div>
-          <button type="button" id="btn-header-realtime-5cards" data-at-id="btn-header-realtime-5cards" class="px-2 py-0.5 rounded-md border border-emerald-400/50 bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-800 dark:text-emerald-200 text-[10px] font-bold transition cursor-pointer whitespace-nowrap shrink-0" title="Mở 5 chức năng thời gian thực: Múi giờ, Thời tiết, Báo thức, Đầu tư &amp; 20 Phút Thông Thái">⚡ 1 số chức năng thời gian thực</button>
+        <div id="mod42-header-clock-dock" class="flex items-center pl-3.5 min-w-0 max-w-full leading-tight">
+          <div id="mod42-header-live-clock" class="text-[10px] font-monoCode text-zinc-700 dark:text-zinc-200 whitespace-nowrap truncate max-w-full" title="Bấm để mở 5 chức năng thời gian thực">14/11/2026 08:20:11, GMT +7 (Giờ Hà Nội)</div>
         </div>
       </div>
     </div>
