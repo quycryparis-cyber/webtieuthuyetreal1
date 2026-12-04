@@ -646,15 +646,11 @@
     const ascender = 800;
     const descender = -200;
 
+    // v187: TUYỆT ĐỐI KHÔNG vẽ hình chữ nhật đen đặc cho .notdef (diệt tận gốc lỗi ô vuông đen tofu!)
     const notdefPath = new ot.Path();
-    notdefPath.moveTo(100, 0);
-    notdefPath.lineTo(100, 650);
-    notdefPath.lineTo(450, 650);
-    notdefPath.lineTo(450, 0);
-    notdefPath.closePath();
 
     const glyphs = [
-      new ot.Glyph({ name: '.notdef', unicode: 0, advanceWidth: 550, path: notdefPath }),
+      new ot.Glyph({ name: '.notdef', unicode: 0, advanceWidth: 320, path: notdefPath }),
       new ot.Glyph({ name: 'space', unicode: 32, advanceWidth: 320, path: new ot.Path() }),
     ];
 
@@ -761,32 +757,248 @@
       blob: new Blob([buffer], { type: 'font/ttf' }),
       familyName: cleanFam,
       glyphCount: glyphs.length - 2,
+      supportedChars: glyphs.slice(2).map((g) => String.fromCodePoint(g.unicode)),
+      hasZeroTofuNotdef: true,
     };
   }
 
   /**
-   * Tô màu lại 1 glyph canvas trong suốt theo màu mực người dùng đang chọn (giữ nguyên độ đậm/mờ tự nhiên của nét bút!)
+   * Bộ 45 ô tinh gọn (1 trang A4): 29 chữ gốc Việt + 5 dấu thanh + 10 chữ số + dấu phẩy
+   * → Kết hợp bộ ghép dấu NFD tự tạo đủ 134 ký tự tiếng Việt có dấu bằng đúng mực thật!
    */
-  function tintGlyphCanvas(srcCanvas, hexColor) {
+  const COMPACT_45_VI_SLOTS = Object.freeze([
+    'a', 'ă', 'â', 'b', 'c', 'd', 'đ', 'e', 'ê',
+    'g', 'h', 'i', 'k', 'l', 'm', 'n', 'o', 'ô',
+    'ơ', 'p', 'q', 'r', 's', 't', 'u', 'ư', 'v',
+    'x', 'y', '´', '`', '̉', '˜', '.', '0', '1',
+    '2', '3', '4', '5', '6', '7', '8', '9', ',',
+  ]);
+
+  const TONE_MARK_SLOT_LABELS = Object.freeze({
+    '´': 'Dấu sắc',
+    '`': 'Dấu huyền',
+    '̉': 'Dấu hỏi',
+    '˜': 'Dấu ngã',
+    '.': 'Dấu nặng',
+  });
+
+  /**
+   * Phân rã mọi ký tự tiếng Việt (NFC/NFD) thành { baseChar, baseAscii, shapeMark, toneMark, isUpper, isCrossbarD }
+   * để động cơ Mực Thật NFD ghép chính xác 134 ký tự tiếng Việt có dấu!
+   */
+  function decomposeVietnameseNfd(ch) {
+    const raw = String(ch || '');
+    if (!raw) return { baseChar: '', baseAscii: '', shapeMark: '', toneMark: '', isUpper: false, isCrossbarD: false, marks: [] };
+    const isUpper = raw !== raw.toLowerCase() && raw === raw.toUpperCase();
+    const lower = raw.toLowerCase();
+    if (lower === 'đ') {
+      return { baseChar: 'd', baseAscii: 'd', shapeMark: 'bar', toneMark: '', isUpper, isCrossbarD: true, marks: ['bar'] };
+    }
+    const nfd = lower.normalize('NFD');
+    const baseAscii = nfd[0] || lower;
+    const marks = Array.from(nfd.slice(1));
+    let shapeMark = '';
+    let toneMark = '';
+    for (const m of marks) {
+      if (m === '\u0302') shapeMark = 'circumflex'; // â, ê, ô
+      else if (m === '\u0306') shapeMark = 'breve'; // ă
+      else if (m === '\u031b') shapeMark = 'horn'; // ơ, ư
+      else if (m === '\u0301') toneMark = 'acute'; // sắc
+      else if (m === '\u0300') toneMark = 'grave'; // huyền
+      else if (m === '\u0309') toneMark = 'hook'; // hỏi
+      else if (m === '\u0303') toneMark = 'tilde'; // ngã
+      else if (m === '\u0323') toneMark = 'dot'; // nặng
+    }
+    let baseChar = baseAscii;
+    if (shapeMark === 'circumflex') baseChar = (baseAscii + '\u0302').normalize('NFC');
+    else if (shapeMark === 'breve') baseChar = (baseAscii + '\u0306').normalize('NFC');
+    else if (shapeMark === 'horn') baseChar = (baseAscii + '\u031b').normalize('NFC');
+    return { baseChar, baseAscii, shapeMark, toneMark, isUpper, isCrossbarD: false, marks };
+  }
+
+  /**
+   * Tạo Tờ Mẫu 45 Ô Tiếng Việt (1 Trang A4 — to rõ, có 4 mốc góc định vị, viết trong 2 phút!)
+   */
+  function generateCompact45VietnameseSheetCanvas() {
+    const W = 1240;
+    const H = 1754;
+    const cv = document.createElement('canvas');
+    cv.width = W;
+    cv.height = H;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+
+    // 4 mốc đen góc (fiducial markers)
+    ctx.fillStyle = '#111827';
+    const mk = 34;
+    ctx.fillRect(36, 36, mk, mk);
+    ctx.fillRect(W - 36 - mk, 36, mk, mk);
+    ctx.fillRect(36, H - 36 - mk, mk, mk);
+    ctx.fillRect(W - 36 - mk, H - 36 - mk, mk, mk);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '700 30px "Be Vietnam Pro", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('TỜ MẪU 45 Ô TIẾNG VIỆT — ĐĂNGLƯỜICHÉPTAY v187', W / 2, 74);
+    ctx.font = '500 18px "Be Vietnam Pro", Arial, sans-serif';
+    ctx.fillStyle = '#334155';
+    ctx.fillText('Viết tay vào 45 ô bên dưới (29 chữ gốc + 5 dấu thanh + số 0–9) → Tự ghép đủ 134 chữ Việt bằng mực thật!', W / 2, 108);
+
+    const cols = 9;
+    const rows = 5;
+    const gridX = 72;
+    const gridY = 148;
+    const gridW = W - 144;
+    const gridH = H - 235;
+    const cellW = gridW / cols;
+    const cellH = gridH / rows;
+
+    for (let i = 0; i < COMPACT_45_VI_SLOTS.length; i++) {
+      const r = Math.floor(i / cols);
+      const c = i % cols;
+      const x = gridX + c * cellW;
+      const y = gridY + r * cellH;
+      const ch = COMPACT_45_VI_SLOTS[i];
+
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(x + 5, y + 5, cellW - 10, cellH - 10);
+
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(x + 6, y + 6, cellW - 12, 36);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 20px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      const lbl = TONE_MARK_SLOT_LABELS[ch] ? `${ch} (${TONE_MARK_SLOT_LABELS[ch].replace('Dấu ', '')})` : ch;
+      ctx.fillText(lbl, x + cellW / 2, y + 30);
+
+      // Đường kẻ cơ sở mờ dẫn hướng
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x + 12, y + cellH - 46);
+      ctx.lineTo(x + cellW - 12, y + cellH - 46);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '500 15px "Be Vietnam Pro", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Mẹo: Dùng bút bi/bút nước đậm nét, chụp thẳng ánh sáng đều, tải vào Bước 1 của ĐăngLườiChépTay (0 ô vuông lỗi).', W / 2, H - 36);
+    return cv;
+  }
+
+  /**
+   * Cắt ảnh chụp Tờ Mẫu 45 Ô Tiếng Việt thành kho glyph mực thật (tự xóa khung & dòng dẫn hướng)
+   */
+  async function sliceCompact45SheetToGlyphMap(imgOrCanvas) {
+    const pre = await preprocessViaDangScammer(imgOrCanvas);
+    const clean = await removeNotebookGridAndLines(pre.canvas);
+    const inkCv = clean.cleanInkCanvas;
+    const W = inkCv.width;
+    const H = inkCv.height;
+
+    const cols = 9;
+    const rows = 5;
+    const gridX = Math.round(W * (72 / 1240));
+    const gridY = Math.round(H * (148 / 1754));
+    const gridW = Math.round(W * ((1240 - 144) / 1240));
+    const gridH = Math.round(H * ((1754 - 235) / 1754));
+    const cellW = gridW / cols;
+    const cellH = gridH / rows;
+
+    const glyphPool = {};
+    let extractedCount = 0;
+
+    for (let i = 0; i < COMPACT_45_VI_SLOTS.length; i++) {
+      const ch = COMPACT_45_VI_SLOTS[i];
+      const r = Math.floor(i / cols);
+      const c = i % cols;
+      const sx = Math.round(gridX + c * cellW + cellW * 0.11);
+      const sy = Math.round(gridY + r * cellH + cellH * 0.22);
+      const sw = Math.max(12, Math.round(cellW * 0.78));
+      const sh = Math.max(12, Math.round(cellH * 0.70));
+
+      const cellCv = document.createElement('canvas');
+      cellCv.width = sw;
+      cellCv.height = sh;
+      const cctx = cellCv.getContext('2d', { willReadFrequently: true });
+      cctx.drawImage(inkCv, sx, sy, sw, sh, 0, 0, sw, sh);
+
+      const d = cctx.getImageData(0, 0, sw, sh).data;
+      let minX = sw, minY = sh, maxX = 0, maxY = 0, cnt = 0;
+      for (let y = 0; y < sh; y++) {
+        for (let x = 0; x < sw; x++) {
+          if (d[(y * sw + x) * 4 + 3] > 60) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            cnt++;
+          }
+        }
+      }
+      if (cnt >= 10 && maxX > minX + 1 && maxY > minY + 1) {
+        const trimW = maxX - minX + 4;
+        const trimH = maxY - minY + 4;
+        const tight = document.createElement('canvas');
+        tight.width = trimW;
+        tight.height = trimH;
+        tight.getContext('2d').drawImage(cellCv, Math.max(0, minX - 2), Math.max(0, minY - 2), trimW, trimH, 0, 0, trimW, trimH);
+        glyphPool[ch] = [tight];
+        extractedCount++;
+      }
+    }
+
+    return {
+      glyphPool,
+      extractedCount,
+      totalSlots: COMPACT_45_VI_SLOTS.length,
+      cleanPreviewUrl: clean.previewCleanWhiteUrl,
+      engineUsed: `${pre.engineUsed} + ${clean.gridEngine}`,
+    };
+  }
+
+  /**
+   * Tô màu lại 1 glyph canvas trong suốt theo màu mực + chỉnh độ đậm nét bút (boldness: 0.6..2.2)
+   */
+  function tintGlyphCanvas(srcCanvas, hexColor, boldness = 1.0) {
     if (!srcCanvas || !srcCanvas.width || !srcCanvas.height) return srcCanvas;
     const h = String(hexColor || '#1b3fa0').replace('#', '');
     const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h.padEnd(6, '0');
     const tr = parseInt(full.slice(0, 2), 16) || 27;
     const tg = parseInt(full.slice(2, 4), 16) || 63;
     const tb = parseInt(full.slice(4, 6), 16) || 160;
+    const bold = Math.max(0.6, Math.min(2.2, Number(boldness) || 1.0));
 
+    const pad = bold > 1.15 ? 2 : 0;
     const out = document.createElement('canvas');
-    out.width = srcCanvas.width;
-    out.height = srcCanvas.height;
+    out.width = srcCanvas.width + pad * 2;
+    out.height = srcCanvas.height + pad * 2;
     const ctx = out.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(srcCanvas, 0, 0);
+    ctx.drawImage(srcCanvas, pad, pad);
+    if (bold > 1.12) {
+      const shift = Math.min(1.6, (bold - 1.0) * 1.15);
+      ctx.globalAlpha = Math.min(0.85, (bold - 1.0) * 0.72);
+      ctx.drawImage(srcCanvas, pad + shift, pad);
+      ctx.drawImage(srcCanvas, pad, pad + shift * 0.8);
+      if (bold > 1.55) {
+        ctx.drawImage(srcCanvas, pad - shift * 0.6, pad);
+        ctx.drawImage(srcCanvas, pad, pad - shift * 0.6);
+      }
+      ctx.globalAlpha = 1;
+    }
     const img = ctx.getImageData(0, 0, out.width, out.height);
     const d = img.data;
+    const alphaScale = bold < 0.92 ? Math.max(0.55, bold) : Math.min(1.25, 0.92 + bold * 0.14);
     for (let i = 0; i < d.length; i += 4) {
-      if (d[i + 3] > 20) {
+      if (d[i + 3] > 18) {
         d[i] = tr;
         d[i + 1] = tg;
         d[i + 2] = tb;
+        d[i + 3] = Math.min(255, Math.round(d[i + 3] * alphaScale));
       }
     }
     ctx.putImageData(img, 0, 0);
@@ -795,6 +1007,9 @@
 
   const api = Object.freeze({
     GUIDED_SHEET_CHARS,
+    COMPACT_45_VI_SLOTS,
+    TONE_MARK_SLOT_LABELS,
+    decomposeVietnameseNfd,
     ensureImageTracerLoaded,
     ensureOpentypeLoaded,
     preprocessViaDangScammer,
@@ -802,7 +1017,9 @@
     measureTrueHandwritingGeometry,
     extractRealGlyphPoolFromCleanPage,
     generateGuidedVietnameseSheetCanvas,
+    generateCompact45VietnameseSheetCanvas,
     sliceGuidedSheetToGlyphMap,
+    sliceCompact45SheetToGlyphMap,
     compileGlyphPoolToTtfBuffer,
     tintGlyphCanvas,
   });

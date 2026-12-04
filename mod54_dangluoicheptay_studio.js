@@ -44,11 +44,13 @@
       this.previewZoom = 100;
       const isNarrowInit = typeof window !== 'undefined' && window.innerWidth < 1024;
       this.openClusters = new Set(isNarrowInit ? ['export', 'content'] : ['export', 'content', 'font']);
+      this.activeStep = 1; // 1 = Nạp mẫu chữ tay | 2 = Nhập văn bản & cài đặt nét bút | 3 = Xem trước & xuất PDF
       this.mobileTab = 'edit'; // 'edit' | 'preview' (khi ở chế độ Mobile gọn)
       this.layoutPref = 'auto'; // 'auto' | 'mobile' | 'pc'
       this.renderDebounce = null;
       this.objectUrls = [];
-      this.sampleMode = 'style_transfer'; // 'style_transfer' | 'guided_sheet_to_ttf' | 'glyph_grid' | 'signature_stamp'
+      this.sampleMode = 'compact_45_vi'; // 'compact_45_vi' | 'style_transfer' | 'guided_sheet_to_ttf' | 'glyph_grid' | 'signature_stamp'
+      this.writeVitStatus = null; // Trạng thái OSS WriteViT chạy cục bộ (tùy chọn)
       this.isDirty = false;
       this.currentProjectId = null;
       this.savedProjects = [];
@@ -629,279 +631,530 @@
       `;
     }
 
+    /**
+     * Bảng Vẽ Nhanh Chữ Tay Trực Tiếp (Touch / Chuột) — vẽ từng chữ cái hoặc dấu thanh ngay trên màn hình,
+     * lưu thẳng vào sampleProfile.glyphPool -> NFD ghép đủ 134 ký tự tiếng Việt bằng nét tay thật!
+     */
+    openQuickDrawGlyphPad(initialChar = 'a') {
+      const forge = global.NoirHandwritingFontForge || NS.handwritingFontForge;
+      const slots = Array.from(forge?.COMPACT_45_VI_SLOTS || ['a','ă','â','b','c','d','đ','e','ê','g','h','i','k','l','m','n','o','ô','ơ','p','q','r','s','t','u','ư','v','x','y','´','`','̉','˜','.','0','1','2','3','4','5','6','7','8','9',',']);
+      const toneLabels = forge?.TONE_MARK_SLOT_LABELS || {};
+      const cfg = this.ensureCfg();
+      if (!cfg.sampleProfile) {
+        cfg.sampleProfile = {
+          mode: 'quick_draw',
+          inkHex: cfg.inkColor || '#1b3fa0',
+          slantDeg: Number(cfg.slantDeg) || 0,
+          strokeThickness: Number(cfg.penThickness) || 1.0,
+          scaleX: 1.0,
+          hasLabeledGlyphs: true,
+          useGlyphMixing: true,
+          glyphPool: {},
+          glyphSprites: {},
+          extractedGlyphCount: 0,
+        };
+      }
+      const sp = cfg.sampleProfile;
+      sp.glyphPool = sp.glyphPool || {};
+      sp.glyphSprites = sp.glyphSprites || {};
+      sp.hasLabeledGlyphs = true;
+      sp.useGlyphMixing = true;
+      cfg.useSampleProfile = true;
+
+      let curIdx = Math.max(0, slots.indexOf(initialChar));
+      let modal = document.getElementById('modal-m54-quickdraw-pad');
+      if (modal) modal.remove();
+
+      modal = document.createElement('div');
+      modal.id = 'modal-m54-quickdraw-pad';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('data-at-id', 'modal-m54-quickdraw-pad');
+      modal.className = 'fixed inset-0 z-[130] bg-black/80 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5 overflow-y-auto';
+
+      const renderPadInner = () => {
+        const ch = slots[curIdx];
+        const doneCount = slots.filter((c) => Boolean(sp.glyphPool[c]?.length)).length;
+        const lbl = toneLabels[ch] ? `${ch} (${toneLabels[ch]})` : ch;
+        modal.innerHTML = `
+          <div class="my-auto w-full max-w-lg rounded-2xl border-2 border-emerald-400/60 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden flex flex-col">
+            <div class="px-4 py-3 border-b border-zinc-800 bg-emerald-950/60 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <h3 class="text-sm font-bold text-emerald-300">✍️ Vẽ Trực Tiếp Chữ Tay Của Bạn (${doneCount}/${slots.length} ô)</h3>
+                <p class="text-[11px] text-zinc-300">Vẽ 29 chữ gốc + 5 dấu thanh → tự ghép đủ 134 chữ tiếng Việt (0 ô vuông lỗi!)</p>
+              </div>
+              <button type="button" id="btn-m54-qd-close" data-at-expect="closes:#modal-m54-quickdraw-pad" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0">✕ Đóng</button>
+            </div>
+            <div class="p-4 space-y-3 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-zinc-300">Đang vẽ ký tự: <strong class="text-xl text-amber-300 ml-1">${escHtml(lbl)}</strong></span>
+                <span class="text-[11px] text-emerald-300 font-bold">Ô ${curIdx + 1} / ${slots.length}</span>
+              </div>
+              <div class="relative rounded-2xl border-2 border-cyan-500/50 bg-white overflow-hidden touch-none select-none mx-auto" style="width:260px;height:260px;">
+                <div class="pointer-events-none absolute inset-0 flex items-center justify-center text-[110px] font-bold text-slate-200 select-none">${escHtml(ch)}</div>
+                <div class="pointer-events-none absolute left-3 right-3 border-b border-dashed border-sky-300" style="bottom:62px;"></div>
+                <canvas id="cv-m54-qd-canvas" width="260" height="260" class="relative z-10 w-full h-full cursor-crosshair"></canvas>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                <button type="button" id="btn-m54-qd-prev" class="px-3 py-2 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold cursor-pointer">◀ Trước</button>
+                <button type="button" id="btn-m54-qd-clear" class="px-3 py-2 min-h-[36px] rounded-xl bg-amber-950 hover:bg-amber-700 border border-amber-500/50 text-amber-200 font-bold cursor-pointer">🧹 Xóa vẽ lại</button>
+                <button type="button" id="btn-m54-qd-save-next" class="px-4 py-2 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer shadow">✅ Lưu &amp; Chữ tiếp theo ▶</button>
+              </div>
+              <div class="flex flex-wrap gap-1 pt-2 border-t border-zinc-800 max-h-24 overflow-y-auto">
+                ${slots.map((s, idx) => `
+                  <button type="button" data-qd-slot="${idx}" class="w-7 h-7 rounded-lg text-[11px] font-bold cursor-pointer border ${
+                    idx === curIdx
+                      ? 'border-amber-300 bg-amber-500 text-black'
+                      : sp.glyphPool[s]?.length
+                        ? 'border-emerald-500/60 bg-emerald-950/70 text-emerald-200'
+                        : 'border-zinc-700 bg-zinc-950 text-zinc-400 hover:bg-zinc-800'
+                  }">${escHtml(s)}</button>
+                `).join('')}
+              </div>
+            </div>
+          </div>`;
+
+        const cv = modal.querySelector('#cv-m54-qd-canvas');
+        const cctx = cv.getContext('2d', { willReadFrequently: true });
+        cctx.lineCap = 'round';
+        cctx.lineJoin = 'round';
+        cctx.strokeStyle = cfg.inkColor || '#1b3fa0';
+        cctx.lineWidth = Math.max(4, Math.round(7 * (Number(cfg.penThickness) || 1)));
+
+        // Nếu ký tự này đã có nét vẽ trước đó -> hiển thị lại
+        if (sp.glyphPool[ch]?.[0]) {
+          const prev = sp.glyphPool[ch][0];
+          const sc = Math.min(180 / Math.max(1, prev.width), 180 / Math.max(1, prev.height));
+          const dw = prev.width * sc;
+          const dh = prev.height * sc;
+          cctx.drawImage(prev, (260 - dw) / 2, (260 - dh) / 2, dw, dh);
+        }
+
+        let drawing = false;
+        let hasInk = Boolean(sp.glyphPool[ch]?.[0]);
+        const getPt = (ev) => {
+          const r = cv.getBoundingClientRect();
+          return { x: ((ev.clientX - r.left) / r.width) * 260, y: ((ev.clientY - r.top) / r.height) * 260 };
+        };
+        cv.addEventListener('pointerdown', (ev) => {
+          drawing = true;
+          hasInk = true;
+          cv.setPointerCapture?.(ev.pointerId);
+          const p = getPt(ev);
+          cctx.beginPath();
+          cctx.moveTo(p.x, p.y);
+          cctx.lineTo(p.x + 0.1, p.y + 0.1);
+          cctx.stroke();
+        });
+        cv.addEventListener('pointermove', (ev) => {
+          if (!drawing) return;
+          const p = getPt(ev);
+          cctx.lineTo(p.x, p.y);
+          cctx.stroke();
+        });
+        const endStroke = () => { drawing = false; };
+        cv.addEventListener('pointerup', endStroke);
+        cv.addEventListener('pointercancel', endStroke);
+
+        const saveCurrentStroke = () => {
+          const img = cctx.getImageData(0, 0, 260, 260).data;
+          let minX = 260, minY = 260, maxX = 0, maxY = 0, cnt = 0;
+          for (let y = 0; y < 260; y++) {
+            for (let x = 0; x < 260; x++) {
+              if (img[(y * 260 + x) * 4 + 3] > 30) {
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+                cnt++;
+              }
+            }
+          }
+          if (cnt >= 8 && maxX >= minX && maxY >= minY) {
+            const tw = maxX - minX + 8;
+            const th = maxY - minY + 8;
+            const tight = document.createElement('canvas');
+            tight.width = tw;
+            tight.height = th;
+            tight.getContext('2d').drawImage(cv, Math.max(0, minX - 4), Math.max(0, minY - 4), tw, th, 0, 0, tw, th);
+            sp.glyphPool[ch] = [tight];
+            sp.glyphSprites[ch] = tight;
+            sp._tintCache?.clear?.();
+            sp.extractedGlyphCount = Object.keys(sp.glyphPool).length;
+            this.markDirty();
+          }
+        };
+
+        const closePad = () => {
+          if (hasInk) saveCurrentStroke();
+          modal.remove();
+          this.renderWorkspace();
+        };
+        modal.querySelector('#btn-m54-qd-close')?.addEventListener('click', closePad);
+        modal.querySelector('#btn-m54-qd-clear')?.addEventListener('click', () => {
+          cctx.clearRect(0, 0, 260, 260);
+          hasInk = false;
+        });
+        modal.querySelector('#btn-m54-qd-prev')?.addEventListener('click', () => {
+          if (hasInk) saveCurrentStroke();
+          curIdx = (curIdx - 1 + slots.length) % slots.length;
+          renderPadInner();
+        });
+        modal.querySelector('#btn-m54-qd-save-next')?.addEventListener('click', () => {
+          saveCurrentStroke();
+          curIdx = (curIdx + 1) % slots.length;
+          renderPadInner();
+        });
+        modal.querySelectorAll('[data-qd-slot]').forEach((b) => {
+          b.addEventListener('click', () => {
+            if (hasInk) saveCurrentStroke();
+            curIdx = Number(b.getAttribute('data-qd-slot')) || 0;
+            renderPadInner();
+          });
+        });
+      };
+
+      document.body.appendChild(modal);
+      renderPadInner();
+    }
+
+    async probeLocalWriteViTStatus() {
+      try {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const t = setTimeout(() => ctrl?.abort(), 1400);
+        const res = await fetch('http://127.0.0.1:8765/health', { signal: ctrl?.signal });
+        clearTimeout(t);
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          this.writeVitStatus = {
+            online: true,
+            writevitReady: Boolean(data?.writevit_ready),
+            gpu: data?.gpu_name || 'Local Python OSS',
+          };
+        } else {
+          this.writeVitStatus = { online: false };
+        }
+      } catch (_e) {
+        this.writeVitStatus = { online: false };
+      }
+      const badge = document.getElementById('m54-writevit-status-badge');
+      if (badge) {
+        badge.textContent = this.writeVitStatus?.writevitReady
+          ? `🟢 WriteViT Cục Bộ Sẵn Sàng (${this.writeVitStatus.gpu})`
+          : this.writeVitStatus?.online
+            ? '🟡 Server Cục Bộ đang chạy (Đang dùng NFD Mực Thật trên trình duyệt)'
+            : '⚡ Chạy 100% Trình Duyệt (Mực Thật NFD · 0 cần cài đặt)';
+      }
+    }
+
     renderWorkspace() {
       const body = document.getElementById('mod54-studio-body');
       if (!body || !this.eng) return;
       const cfg = this.ensureCfg();
-      const allClusterIds = ['export', 'content', 'font', 'ink_jitter', 'paper', 'lighting_scan'];
-      const allExpanded = allClusterIds.every((id) => this.openClusters.has(id));
-
-      // NHÓM 1: Nội dung, Bảng biểu & Nhập tệp (Tự xuống dòng gọn đẹp không bao giờ bị cắt chữ)
-      const c1Html = `
-        <div class="space-y-2.5">
-          <div class="flex flex-wrap items-center gap-1.5 pb-1">
-            <button type="button" id="btn-m54-ins-table" class="whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-xl bg-emerald-950/70 hover:bg-emerald-700 border border-emerald-500/45 text-emerald-200 font-bold cursor-pointer">+ Bảng vẽ tay</button>
-            <button type="button" id="btn-m54-ins-head" class="whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">+ Tiêu đề</button>
-            <button type="button" id="btn-m54-ins-hl" class="whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-xl bg-amber-950/70 hover:bg-amber-700 border border-amber-400/45 text-amber-200 font-bold cursor-pointer">+ Dạ quang ==...==</button>
-            <button type="button" id="btn-m54-ins-strike" class="whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-xl bg-rose-950/60 hover:bg-rose-700 border border-rose-500/40 text-rose-200 font-bold cursor-pointer">+ Gạch sửa ~~...~~</button>
-            <button type="button" id="btn-m54-pull-tab1" class="whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-xl bg-sky-950/70 hover:bg-sky-700 border border-sky-400/45 text-sky-200 font-bold cursor-pointer">📖 Lấy chương đang viết</button>
-            <label data-at-id="mod54-import-doc-btn" class="whitespace-nowrap inline-flex items-center px-2.5 py-1.5 min-h-[34px] rounded-xl bg-indigo-950/70 hover:bg-indigo-700 border border-indigo-400/45 text-indigo-200 font-bold cursor-pointer">
-              📂 Nhập Word / PDF / TXT
-              <input id="inp-m54-import-doc" type="file" accept=".txt,.md,.docx,.pdf,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" />
-            </label>
-          </div>
-          <input id="inp-m54-doc-title" type="text" value="${escHtml(this.docTitle)}" placeholder="Tên tệp PDF xuất ra..." class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-amber-200" />
-          <textarea id="ta-m54-content" rows="8" placeholder="Nhập hoặc dán văn bản của bạn vào đây... Hỗ trợ # Tiêu đề, - gạch đầu dòng, ==tô dạ quang==, ~~gạch xóa~~ và bảng | Cột 1 | Cột 2 |" class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-amber-400 text-xs sm:text-sm text-zinc-100 leading-relaxed outline-none font-mono">${escHtml(this.text)}</textarea>
-        </div>
-      `;
-
-      // CỤM 2: Font Chữ Viết Tay, Nạp Font Riêng (.TTF/.OTF) & Tải Ảnh Mẫu Chữ Viết Tay (PNG/JPG/WEBP/PDF)
+      const forge = global.NoirHandwritingFontForge || NS.handwritingFontForge;
+      const slots45 = Array.from(forge?.COMPACT_45_VI_SLOTS || ['a','ă','â','b','c','d','đ','e','ê','g','h','i','k','l','m','n','o','ô','ơ','p','q','r','s','t','u','ư','v','x','y','´','`','̉','˜','.','0','1','2','3','4','5','6','7','8','9',',']);
       const allFonts = [
         ...this.customFonts.map((f) => ({ family: f.family, label: f.label, customId: f.id })),
         ...this.eng.BUILTIN_FONTS.map((f) => ({ family: f.family, label: f.label, customId: null })),
       ];
       const sp = cfg.sampleProfile || null;
+      const glyphPool = sp?.glyphPool || {};
+      const captured45 = slots45.filter((ch) => Boolean(glyphPool[ch]?.length)).length;
 
-      const c2Html = `
-        <div class="space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <label class="block space-y-1">
-              <span class="font-bold text-amber-200">Chọn mẫu chữ viết tay (7 kiểu tiếng Việt + Mẫu riêng):</span>
-              <select id="sel-m54-font" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
-                ${allFonts.map((f) => `<option value="${escHtml(f.family)}" ${cfg.fontFamily === f.family ? 'selected' : ''}>${escHtml(f.label)}</option>`).join('')}
-              </select>
-            </label>
-            <label class="block space-y-1">
-              <span class="font-bold text-cyan-200">Kiểu ngòi bút (mô phỏng lực nhấn tay):</span>
-              <select id="sel-m54-penstyle" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-cyan-100">
-                ${(this.eng.PEN_STYLES || []).map((ps) => `<option value="${escHtml(ps.id)}" ${(cfg.penStyle || 'ballpoint') === ps.id ? 'selected' : ''}>${escHtml(ps.label)}</option>`).join('')}
-              </select>
-            </label>
-          </div>
-
-          <!-- TẢI ẢNH / PDF MẪU CHỮ VIẾT TAY CỦA CHÍNH BẠN (TỰ CHUYỂN QUA ĐĂNGSCAMMER -> XÓA Ô LY -> TẠO FONT .TTF) -->
-          <div id="m54-sample-image-card" class="p-3 rounded-xl border border-cyan-500/50 bg-cyan-950/20 space-y-2.5">
+      // ======================================================================
+      // BƯỚC 1: NẠP DỮ LIỆU MẪU CHỮ TAY (3 CÁCH DỄ DÙNG + LƯỚI KIỂM TRA 0 TOFU)
+      // ======================================================================
+      const step1Html = `
+        <div class="space-y-3" data-at-id="m54-step1-sample-panel">
+          <div class="p-3 rounded-2xl border border-emerald-500/45 bg-emerald-950/20 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="font-bold text-cyan-200">🖼️ Nạp Ảnh / PDF Chữ Viết Tay Của Bạn (Tự quét qua ĐăngScammer &amp; Xóa ô ly):</span>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" id="btn-m54-dl-guided-sheet" class="px-2.5 py-1.5 min-h-[38px] rounded-xl bg-amber-600/85 hover:bg-amber-500 text-white text-[11px] font-bold cursor-pointer shadow">📋 Tải Bảng Mẫu 72 Chữ Việt</button>
-                <label data-at-id="mod54-upload-sample-image" class="px-3 py-1.5 min-h-[38px] inline-flex items-center rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer shadow">
-                  📂 Tải Ảnh Mẫu Viết Tay
-                  <input id="inp-m54-sample-img" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,image/*,application/pdf" class="hidden" />
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-emerald-300">📌 Bước 1: Nạp Mẫu Chữ Viết Tay Của Bạn (Cam kết 0 ô vuông lỗi ▯)</div>
+                <p class="text-[11px] text-zinc-300 mt-0.5">Chỉ cần nạp <strong>1 trong 3 cách</strong> bên dưới — động cơ <strong>Mực Thật NFD</strong> sẽ tự ghép đủ 134 chữ tiếng Việt có dấu!</p>
+              </div>
+              <span id="m54-writevit-status-badge" class="px-2.5 py-1 rounded-full bg-zinc-900 border border-emerald-500/40 text-[10.5px] font-bold text-emerald-200 whitespace-nowrap">⚡ Chạy 100% Trình Duyệt (Mực Thật NFD · 0 cần cài đặt)</span>
+            </div>
+
+            <!-- 3 CÁCH NẠP MẪU RÕ RÀNG -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+              <!-- Cách 1: Tờ mẫu 45 ô (Khuyên dùng) -->
+              <div class="p-3 rounded-xl border border-amber-400/50 bg-amber-950/20 flex flex-col justify-between gap-2">
+                <div class="space-y-1">
+                  <div class="text-xs font-bold text-amber-300">⭐ Cách 1: Tờ Mẫu 45 Ô (Chuẩn nhất)</div>
+                  <p class="text-[11px] text-zinc-300 leading-snug">In/viết 1 trang A4 (29 chữ + 5 dấu + số 0–9) rồi chụp ảnh tải lên.</p>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <button type="button" id="btn-m54-dl-compact45" class="w-full px-2.5 py-2 min-h-[36px] rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-bold cursor-pointer shadow">📋 Tải Tờ Mẫu 45 Ô (1 Trang)</button>
+                  <label data-at-id="mod54-upload-sample-image" class="w-full px-2.5 py-2 min-h-[36px] inline-flex items-center justify-center rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-bold cursor-pointer shadow">
+                    📸 Nạp Ảnh / PDF Mẫu Đã Viết
+                    <input id="inp-m54-sample-img" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,image/*,application/pdf" class="hidden" />
+                  </label>
+                </div>
+              </div>
+
+              <!-- Cách 2: Vẽ trực tiếp không cần giấy -->
+              <div class="p-3 rounded-xl border border-emerald-400/50 bg-emerald-950/25 flex flex-col justify-between gap-2">
+                <div class="space-y-1">
+                  <div class="text-xs font-bold text-emerald-300">✍️ Cách 2: Vẽ Trực Tiếp Trên Màn Hình</div>
+                  <p class="text-[11px] text-zinc-300 leading-snug">Không cần in giấy! Vẽ nhanh bằng ngón tay hoặc chuột ngay tại đây.</p>
+                </div>
+                <button type="button" id="btn-m54-open-quickdraw" class="w-full px-3 py-2.5 min-h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer shadow">✍️ Mở Bảng Vẽ Chữ Tay (${captured45}/45)</button>
+              </div>
+
+              <!-- Cách 3: Nạp Font .TTF/.OTF hoặc Chọn 7 Font Việt sẵn có -->
+              <div class="p-3 rounded-xl border border-indigo-400/50 bg-indigo-950/25 flex flex-col justify-between gap-2">
+                <div class="space-y-1">
+                  <div class="text-xs font-bold text-indigo-200">🔤 Cách 3: Nạp Font Riêng (.TTF / .OTF)</div>
+                  <p class="text-[11px] text-zinc-300 leading-snug">Có sẵn file font? Nạp ngay — hệ thống tự chặn 100% ô vuông lỗi!</p>
+                </div>
+                <label class="w-full px-3 py-2.5 min-h-[38px] inline-flex items-center justify-center rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer shadow">
+                  + Nạp File Font (.TTF / .OTF)
+                  <input id="inp-m54-custom-font" type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2,application/font-sfnt" class="hidden" />
                 </label>
               </div>
             </div>
-            <label class="block space-y-1">
-              <span class="text-[11px] text-zinc-300 font-bold">Chế độ chuyển trung gian ĐăngScammer &amp; học chữ viết tay:</span>
-              <select id="sel-m54-sample-mode" class="w-full px-2.5 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-[11.5px] font-bold text-zinc-100">
-                <option value="style_transfer" ${this.sampleMode === 'style_transfer' ? 'selected' : ''}>✨ Tự động qua ĐăngScammer → Xóa ô ly → Tách nét chữ thật &amp; Tạo Font</option>
-                <option value="guided_sheet_to_ttf" ${this.sampleMode === 'guided_sheet_to_ttf' ? 'selected' : ''}>📋 Ảnh Bảng Mẫu 72 Chữ Việt A4 → Biên dịch Font .TTF giống 100%</option>
-                <option value="glyph_grid" ${this.sampleMode === 'glyph_grid' ? 'selected' : ''}>🔤 Cắt bảng chữ cái mẫu (A–Z / 0–9) ghép từng ký tự viết tay thật</option>
-                <option value="signature_stamp" ${this.sampleMode === 'signature_stamp' ? 'selected' : ''}>✒️ Tách nền chữ ký / ký hiệu riêng dán cuối trang</option>
-              </select>
-            </label>
-            ${sp ? `
-              <div class="p-2.5 rounded-xl bg-zinc-950/90 border border-emerald-500/45 space-y-2.5">
-                <div class="flex items-start gap-2.5">
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    ${sp.originalPreviewUrl ? `<img src="${sp.originalPreviewUrl}" alt="Ảnh gốc" title="Ảnh gốc" class="w-14 h-16 rounded-lg bg-white object-cover border border-zinc-700" />` : ''}
-                    <img src="${sp.cleanWhitePreviewUrl || sp.cleanInkPreviewUrl}" alt="Đã qua ĐăngScammer & Xóa ô ly" title="Đã qua ĐăngScammer & Xóa ô ly" class="w-14 h-16 rounded-lg bg-white object-contain border-2 border-emerald-400 p-0.5" />
-                  </div>
-                  <div class="min-w-0 flex-1 space-y-1 text-[11px]">
-                    <div class="font-bold text-emerald-300">✅ Đã qua ĐăngScammer &amp; xóa sạch nền ô ly</div>
-                    <div class="flex flex-wrap gap-1.5 text-zinc-200">
-                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${escHtml(sp.inkHex)}"></span>Mực ${escHtml(sp.inkHex)}</span>
-                      <span class="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700">Nghiêng ${sp.slantDeg}°</span>
-                      <span class="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700">Tỷ lệ ngang ${sp.scaleX || 1}x</span>
-                      ${sp.extractedGlyphCount ? `<span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/40 text-emerald-200 font-bold">🔤 ${sp.extractedGlyphCount} ký tự thật</span>` : ''}
-                      ${sp.gridRemovedCount > 100 ? `<span class="px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/40 text-cyan-200 font-bold">🧹 Đã xóa ô ly</span>` : ''}
-                    </div>
-                  </div>
-                  <button type="button" id="btn-m54-clear-sample" class="px-2 py-1 rounded-lg bg-rose-950 hover:bg-rose-600 text-rose-200 hover:text-white text-[11px] font-bold cursor-pointer shrink-0">✕ Xóa</button>
-                </div>
-                <div class="flex flex-wrap items-center gap-3 text-[11px]">
-                  <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chk-m54-use-sample" type="checkbox" ${cfg.useSampleProfile !== false ? 'checked' : ''} class="accent-cyan-400" /><span>Áp dụng nét chữ thật &amp; phong cách mẫu lên toàn bài</span></label>
-                  ${sp.signatureStampDataUrl ? `<label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chk-m54-sig-stamp" type="checkbox" ${cfg.applySignatureStamp ? 'checked' : ''} class="accent-amber-400" /><span>Gắn chữ ký tách nền vào cuối trang</span></label>` : ''}
-                  ${sp.synthesizedTtf?.blob ? `<button type="button" id="btn-m54-dl-synth-ttf" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">⬇️ Tải Font .TTF Chữ Của Bạn (${sp.synthesizedTtf.glyphCount} ký tự)</button>` : ''}
-                </div>
-              </div>
-            ` : '<div class="text-[11px] text-zinc-400 leading-relaxed">Chụp 1 trang vở bạn tự viết tay (hoặc tải Bảng Mẫu 72 Chữ Việt viết tay vào rồi chụp) → Hệ thống tự chuyển trung gian qua ĐăngScammer để bẻ phẳng, xóa sạch lưới ô ly / lề đỏ, học phong cách nét chữ thật &amp; tạo Font viết tay của riêng bạn!</div>'}
-          </div>
 
-          <div class="p-2.5 rounded-xl border border-emerald-500/45 bg-emerald-950/25 space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="font-bold text-emerald-200">🖋️ Dùng mẫu chữ viết tay do chính bạn tạo (.TTF / .OTF):</span>
-              <label class="px-3 py-1.5 min-h-[38px] inline-flex items-center rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">
-                + Nạp Font Riêng
-                <input id="inp-m54-custom-font" type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2,application/font-sfnt" class="hidden" />
+            <!-- Chế độ nạp ảnh/PDF mẫu & chọn font nền -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+              <label class="block space-y-1">
+                <span class="text-[11px] font-bold text-cyan-200">Chế độ nhận diện khi tải Ảnh / PDF mẫu:</span>
+                <select id="sel-m54-sample-mode" class="w-full px-2.5 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
+                  <option value="compact_45_vi" ${this.sampleMode === 'compact_45_vi' ? 'selected' : ''}>⭐ Tờ Mẫu 45 Ô Tiếng Việt → Mực Thật NFD (Khuyên dùng)</option>
+                  <option value="style_transfer" ${this.sampleMode === 'style_transfer' ? 'selected' : ''}>📄 Scan Trang Vở Tự Do → Xóa ô ly &amp; Học phong cách chữ</option>
+                  <option value="guided_sheet_to_ttf" ${this.sampleMode === 'guided_sheet_to_ttf' ? 'selected' : ''}>📋 Bảng Mẫu 72 Chữ Việt A4 → Biên dịch Font .TTF</option>
+                  <option value="signature_stamp" ${this.sampleMode === 'signature_stamp' ? 'selected' : ''}>✒️ Tách nền Chữ Ký riêng dán cuối trang</option>
+                </select>
+              </label>
+              <label class="block space-y-1">
+                <span class="text-[11px] font-bold text-amber-200">Font viết tay chính / bù ký tự thiếu (7 Font Việt + Font riêng):</span>
+                <select id="sel-m54-font" class="w-full px-2.5 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
+                  ${allFonts.map((f) => `<option value="${escHtml(f.family)}" ${cfg.fontFamily === f.family ? 'selected' : ''}>${escHtml(f.label)}</option>`).join('')}
+                </select>
               </label>
             </div>
-            <label class="inline-flex items-center gap-1.5 cursor-pointer text-[11px] text-emerald-100">
-              <input id="chk-m54-ot-jitter" type="checkbox" ${cfg.useOpentypeVectorJitter !== false ? 'checked' : ''} class="accent-emerald-400" />
-              <span>Bật độ nghiêng &amp; khoảng cách chữ tự nhiên như viết tay thật</span>
-            </label>
+          </div>
+
+          <!-- LƯỚI KIỂM TRA CHỮ THẬT ĐÃ NHẬN (BẤM VÀO Ô VÀNG ĐỂ VẼ BÙ 1 CHẠM) -->
+          <div class="p-3 rounded-2xl border border-zinc-800 bg-zinc-950/85 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-bold text-emerald-300">🔍 Lưới Kiểm Tra Độ Phủ Chữ Thật Của Bạn (${captured45}/45 ô gốc · Chạm ô bất kỳ để vẽ/sửa ngay)</div>
+              ${sp ? `<button type="button" id="btn-m54-clear-sample" class="px-2.5 py-1 rounded-lg bg-rose-950 hover:bg-rose-600 text-rose-200 hover:text-white text-[11px] font-bold cursor-pointer">✕ Xóa mẫu hiện tại</button>` : ''}
+            </div>
+            <div class="flex flex-wrap gap-1" id="m54-glyph-coverage-grid">
+              ${slots45.map((ch) => {
+                const hasIt = Boolean(glyphPool[ch]?.length);
+                return `<button type="button" data-m54-draw-char="${escHtml(ch)}" title="${hasIt ? 'Đã có nét mực thật — bấm để vẽ lại' : 'Chưa có — bấm để vẽ bù bằng tay trong 3 giây'}" class="w-7 h-7 rounded-lg text-[11px] font-bold cursor-pointer border transition ${
+                  hasIt
+                    ? 'border-emerald-400/70 bg-emerald-950/75 text-emerald-200'
+                    : 'border-zinc-700 bg-zinc-900 text-zinc-400 hover:border-amber-400 hover:text-amber-200'
+                }">${escHtml(ch)}</button>`;
+              }).join('')}
+            </div>
+            ${sp ? `
+              <div class="flex flex-wrap items-center gap-3 pt-1.5 border-t border-zinc-800/80 text-[11px]">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chk-m54-use-sample" type="checkbox" ${cfg.useSampleProfile !== false ? 'checked' : ''} class="accent-cyan-400" /><span>Dùng nét chữ thật của tôi trên toàn bài</span></label>
+                ${sp.signatureStampDataUrl ? `<label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chk-m54-sig-stamp" type="checkbox" ${cfg.applySignatureStamp ? 'checked' : ''} class="accent-amber-400" /><span>Gắn chữ ký cuối trang</span></label>` : ''}
+                ${sp.synthesizedTtf?.blob ? `<button type="button" id="btn-m54-dl-synth-ttf" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">⬇️ Tải Font .TTF (${sp.synthesizedTtf.glyphCount} chữ · 0 lỗi)</button>` : ''}
+              </div>
+            ` : ''}
             ${this.customFonts.length ? `
-              <div class="flex flex-wrap gap-1.5">
+              <div class="flex flex-wrap gap-1.5 pt-1 border-t border-zinc-800/80">
                 ${this.customFonts.map((cf) => `
                   <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-900 border border-emerald-400/50 text-[11px] text-emerald-200">
-                    <span>${escHtml(cf.label)}</span>
+                    <span>🔤 ${escHtml(cf.label)}</span>
                     <button type="button" data-m54-del-font="${escHtml(cf.id)}" class="text-rose-400 hover:text-rose-200 font-bold cursor-pointer">✕</button>
                   </span>
                 `).join('')}
               </div>
-            ` : '<div class="text-[11px] text-zinc-400">Mẫu chữ riêng sau khi nạp sẽ được lưu sẵn ngay trên máy để dùng lại nhiều lần!</div>'}
+            ` : ''}
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <label class="space-y-1 block"><div class="flex justify-between"><span>Cỡ chữ:</span><span class="font-bold text-amber-300">${cfg.fontSize}px</span></div><input id="rng-m54-fsize" type="range" min="18" max="48" value="${cfg.fontSize}" class="w-full accent-amber-400" /></label>
-            <label class="space-y-1 block"><div class="flex justify-between"><span>Độ đậm ngòi bút:</span><span class="font-bold text-amber-300">${Number(cfg.penThickness).toFixed(1)}x</span></div><input id="rng-m54-thick" type="range" min="6" max="22" value="${Math.round(cfg.penThickness * 10)}" class="w-full accent-amber-400" /></label>
-            <label class="space-y-1 block"><div class="flex justify-between"><span>Khớp dòng kẻ:</span><span class="font-bold text-amber-300">${cfg.baselineOffset}px</span></div><input id="rng-m54-base" type="range" min="-16" max="14" value="${cfg.baselineOffset}" class="w-full accent-amber-400" /></label>
+
+          <div class="flex justify-end">
+            <button type="button" data-m54-goto-step="2" class="px-4 py-2.5 min-h-[40px] rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs cursor-pointer shadow">Tiếp sang Bước 2: Nhập văn bản &amp; Chỉnh nét bút →</button>
           </div>
         </div>
       `;
 
-      // CỤM 3: Màu Mực, Dạ Quang & Độ Tự Nhiên Tay Người (Human Jitter Engine)
-      const c3Html = `
-        <div class="space-y-2.5">
-          <div class="space-y-1">
-            <span class="font-bold text-sky-200">Màu mực viết chính (vuốt ngang để chọn):</span>
-            <div class="noir-m-scroll-x flex items-center gap-1.5 overflow-x-auto flex-nowrap pb-1">
-              ${this.eng.INK_PRESETS.map((ip) => `
-                <button type="button" data-m54-ink="${ip.hex}" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl border text-[11px] font-bold cursor-pointer flex items-center gap-1.5 ${
-                  cfg.inkColor.toLowerCase() === ip.hex.toLowerCase() ? 'border-amber-300 bg-zinc-800 text-white' : 'border-zinc-700 bg-zinc-950 text-zinc-300'
-                }"><span class="w-3 h-3 rounded-full inline-block border border-white/50" style="background:${ip.hex}"></span><span>${escHtml(ip.label)}</span></button>
-              `).join('')}
-              <input id="inp-m54-ink-custom" type="color" value="${cfg.inkColor}" title="Chọn màu mực tùy ý" class="shrink-0 w-9 h-8 rounded cursor-pointer bg-transparent border border-zinc-700" />
+      // ======================================================================
+      // BƯỚC 2: NHẬP VĂN BẢN MUỐN ĐỔI CHỮ & CÀI ĐẶT NÉT BÚT, CỠ CHỮ, GIẤY
+      // ======================================================================
+      const step2Html = `
+        <div class="space-y-3" data-at-id="m54-step2-text-settings-panel">
+          <!-- Ô NHẬP VĂN BẢN -->
+          <div class="p-3 rounded-2xl border border-amber-500/45 bg-amber-950/15 space-y-2">
+            <div class="text-xs sm:text-sm font-bold text-amber-300">✍️ Bước 2A: Nhập Hoặc Dán Văn Bản Muốn Chuyển Sang Chữ Viết Tay</div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" id="btn-m54-ins-table" class="whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-xl bg-emerald-950/70 hover:bg-emerald-700 border border-emerald-500/45 text-emerald-200 font-bold text-[11px] cursor-pointer">+ Bảng vẽ tay</button>
+              <button type="button" id="btn-m54-ins-head" class="whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold text-[11px] cursor-pointer">+ Tiêu đề</button>
+              <button type="button" id="btn-m54-ins-hl" class="whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-xl bg-amber-950/70 hover:bg-amber-700 border border-amber-400/45 text-amber-200 font-bold text-[11px] cursor-pointer">+ Dạ quang ==...==</button>
+              <button type="button" id="btn-m54-ins-strike" class="whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-xl bg-rose-950/60 hover:bg-rose-700 border border-rose-500/40 text-rose-200 font-bold text-[11px] cursor-pointer">+ Gạch sửa</button>
+              <button type="button" id="btn-m54-pull-tab1" class="whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-xl bg-sky-950/70 hover:bg-sky-700 border border-sky-400/45 text-sky-200 font-bold text-[11px] cursor-pointer">📖 Lấy chương Tab 1</button>
+              <label data-at-id="mod54-import-doc-btn" class="whitespace-nowrap inline-flex items-center px-2.5 py-1.5 min-h-[34px] rounded-xl bg-indigo-950/70 hover:bg-indigo-700 border border-indigo-400/45 text-indigo-200 font-bold text-[11px] cursor-pointer">
+                📂 Nhập Word / PDF / TXT
+                <input id="inp-m54-import-doc" type="file" accept=".txt,.md,.docx,.pdf,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" />
+              </label>
             </div>
+            <input id="inp-m54-doc-title" type="text" value="${escHtml(this.docTitle)}" placeholder="Tên tệp PDF xuất ra..." class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-amber-200" />
+            <textarea id="ta-m54-content" rows="7" placeholder="Nhập hoặc dán bài cần chép tay vào đây..." class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-amber-400 text-xs sm:text-sm text-zinc-100 leading-relaxed outline-none font-mono">${escHtml(this.text)}</textarea>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <label class="flex items-center justify-between gap-2 p-2 rounded-xl bg-zinc-950 border border-zinc-800">
-              <span class="flex items-center gap-1.5"><input id="chk-m54-head-ink" type="checkbox" ${cfg.useSeparateHeadingInk ? 'checked' : ''} class="accent-rose-400" /><span>Màu mực tiêu đề riêng:</span></span>
-              <input id="inp-m54-head-color" type="color" value="${cfg.headingInkColor}" class="w-7 h-6 rounded cursor-pointer bg-transparent border border-zinc-700" />
-            </label>
-            <label class="flex items-center justify-between gap-2 p-2 rounded-xl bg-zinc-950 border border-zinc-800">
-              <span>Màu bút dạ quang (==...==):</span>
-              <input id="inp-m54-hl-color" type="color" value="${cfg.highlighterColor}" class="w-7 h-6 rounded cursor-pointer bg-transparent border border-zinc-700" />
-            </label>
-          </div>
-          <label class="block space-y-1">
-            <div class="flex justify-between"><span>✨ Độ tự nhiên tay người (lệch dòng · nghiêng · áp lực mực):</span><span class="font-bold text-emerald-300">${cfg.jitterIntensity}%</span></div>
-            <input id="rng-m54-jitter" type="range" min="0" max="100" value="${cfg.jitterIntensity}" class="w-full accent-emerald-400" />
-          </label>
-          <div class="flex flex-wrap gap-3">
-            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chk-m54-rough-tbl" type="checkbox" ${cfg.roughTableLines ? 'checked' : ''} class="accent-emerald-400" /><span>Kẻ bảng &amp; gạch chân run tay tự nhiên</span></label>
-            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chk-m54-auto-strike" type="checkbox" ${cfg.autoMistakeStrike ? 'checked' : ''} class="accent-amber-400" /><span>Tự chèn 1–2 vết gạch sửa nhỏ</span></label>
-          </div>
-        </div>
-      `;
 
-      // CỤM 4: Kiểu Trang Giấy, Ô Ly & Độ Ngả Vàng
-      const c4Html = `
-        <div class="space-y-2.5">
-          <label class="block space-y-1">
-            <span class="font-bold text-amber-200">Kiểu trang giấy (Vở ô ly / Kẻ ngang / Giấy thi / A4):</span>
-            <select id="sel-m54-paper" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
-              ${this.eng.PAPER_TYPES.map((pt) => `<option value="${pt.id}" ${cfg.paperType === pt.id ? 'selected' : ''}>${escHtml(pt.label)}</option>`).join('')}
-            </select>
-          </label>
-          ${cfg.paperType === 'exam_paper' ? `
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input id="inp-m54-exam-title" type="text" value="${escHtml(cfg.examHeaderTitle)}" placeholder="Tiêu đề giấy thi..." class="px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100" />
-              <input id="inp-m54-exam-name" type="text" value="${escHtml(cfg.examStudentName)}" placeholder="Họ tên sinh viên / học sinh..." class="px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100" />
+          <!-- CÀI ĐẶT NÉT BÚT, CỠ CHỮ, ĐỘ NGHIÊNG & MÀU MỰC -->
+          <div class="p-3 rounded-2xl border border-sky-500/45 bg-sky-950/15 space-y-3 text-xs">
+            <div class="text-xs sm:text-sm font-bold text-sky-300">🎛️ Bước 2B: Chỉnh Độ Đậm Nét Bút, Cỡ Chữ, Độ Nghiêng &amp; Màu Mực</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label class="space-y-1 block"><div class="flex justify-between"><span>🖋️ Độ đậm nét bút:</span><span class="font-bold text-amber-300">${Number(cfg.penThickness).toFixed(1)}x</span></div><input id="rng-m54-thick" type="range" min="6" max="22" value="${Math.round(cfg.penThickness * 10)}" class="w-full accent-amber-400" /></label>
+              <label class="space-y-1 block"><div class="flex justify-between"><span>🔠 Cỡ chữ viết tay:</span><span class="font-bold text-amber-300">${cfg.fontSize}px</span></div><input id="rng-m54-fsize" type="range" min="18" max="48" value="${cfg.fontSize}" class="w-full accent-amber-400" /></label>
+              <label class="space-y-1 block"><div class="flex justify-between"><span>📐 Độ nghiêng nét chữ:</span><span class="font-bold text-cyan-300">${Number(cfg.slantDeg || 0)}°</span></div><input id="rng-m54-slant" type="range" min="-15" max="20" value="${Number(cfg.slantDeg || 0)}" class="w-full accent-cyan-400" /></label>
+              <label class="space-y-1 block"><div class="flex justify-between"><span>✨ Độ tự nhiên (run tay):</span><span class="font-bold text-emerald-300">${cfg.jitterIntensity}%</span></div><input id="rng-m54-jitter" type="range" min="0" max="100" value="${cfg.jitterIntensity}" class="w-full accent-emerald-400" /></label>
+              <label class="space-y-1 block"><div class="flex justify-between"><span>↕️ Khoảng cách dòng:</span><span class="font-bold text-amber-300">${cfg.lineSpacing}px</span></div><input id="rng-m54-lspace" type="range" min="32" max="68" value="${cfg.lineSpacing}" class="w-full accent-amber-400" /></label>
+              <label class="space-y-1 block"><div class="flex justify-between"><span>📏 Khớp dòng kẻ:</span><span class="font-bold text-amber-300">${cfg.baselineOffset}px</span></div><input id="rng-m54-base" type="range" min="-16" max="14" value="${cfg.baselineOffset}" class="w-full accent-amber-400" /></label>
             </div>
-          ` : ''}
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <label class="space-y-1 block"><div class="flex justify-between"><span>Độ ngả vàng giấy:</span><span class="font-bold text-amber-300">${cfg.paperWarmth}%</span></div><input id="rng-m54-warmth" type="range" min="0" max="100" value="${cfg.paperWarmth}" class="w-full accent-amber-400" /></label>
-            <label class="space-y-1 block"><div class="flex justify-between"><span>Khoảng cách dòng:</span><span class="font-bold text-amber-300">${cfg.lineSpacing}px</span></div><input id="rng-m54-lspace" type="range" min="32" max="68" value="${cfg.lineSpacing}" class="w-full accent-amber-400" /></label>
-            <label class="space-y-1 block"><div class="flex justify-between"><span>Độ đậm dòng kẻ:</span><span class="font-bold text-amber-300">${cfg.lineOpacity}%</span></div><input id="rng-m54-lopa" type="range" min="10" max="85" value="${cfg.lineOpacity}" class="w-full accent-amber-400" /></label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label class="block space-y-1">
+                <span class="font-bold text-cyan-200">Kiểu ngòi bút:</span>
+                <select id="sel-m54-penstyle" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-cyan-100">
+                  ${(this.eng.PEN_STYLES || []).map((ps) => `<option value="${escHtml(ps.id)}" ${(cfg.penStyle || 'ballpoint') === ps.id ? 'selected' : ''}>${escHtml(ps.label)}</option>`).join('')}
+                </select>
+              </label>
+              <label class="block space-y-1">
+                <span class="font-bold text-violet-200">Kiểu trang giấy (Ô ly / Kẻ ngang / Giấy thi):</span>
+                <select id="sel-m54-paper" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
+                  ${this.eng.PAPER_TYPES.map((pt) => `<option value="${pt.id}" ${cfg.paperType === pt.id ? 'selected' : ''}>${escHtml(pt.label)}</option>`).join('')}
+                </select>
+              </label>
+            </div>
+            <div class="space-y-1">
+              <span class="font-bold text-sky-200">Màu mực viết chính:</span>
+              <div class="noir-m-scroll-x flex items-center gap-1.5 overflow-x-auto flex-nowrap pb-1">
+                ${this.eng.INK_PRESETS.map((ip) => `
+                  <button type="button" data-m54-ink="${ip.hex}" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl border text-[11px] font-bold cursor-pointer flex items-center gap-1.5 ${
+                    cfg.inkColor.toLowerCase() === ip.hex.toLowerCase() ? 'border-amber-300 bg-zinc-800 text-white' : 'border-zinc-700 bg-zinc-950 text-zinc-300'
+                  }"><span class="w-3 h-3 rounded-full inline-block border border-white/50" style="background:${ip.hex}"></span><span>${escHtml(ip.label)}</span></button>
+                `).join('')}
+                <input id="inp-m54-ink-custom" type="color" value="${cfg.inkColor}" title="Chọn màu mực tùy ý" class="shrink-0 w-9 h-8 rounded cursor-pointer bg-transparent border border-zinc-700" />
+              </div>
+            </div>
+            <!-- Tùy chọn nâng cao giấy & giả lập camera (gọn trong details) -->
+            <details class="rounded-xl border border-zinc-800 bg-zinc-950/75 p-2.5">
+              <summary class="font-bold text-teal-300 cursor-pointer select-none">📸 Tùy chọn thêm: Ánh sáng đèn bàn, Bóng gáy vở &amp; Bộ lọc Scan</summary>
+              <div class="pt-2.5 space-y-2.5">
+                <label class="block space-y-1">
+                  <span class="text-teal-200 font-bold">Chế độ quang học / máy scan:</span>
+                  <select id="sel-m54-scanmode" class="w-full px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-bold text-zinc-100">
+                    ${this.eng.SCAN_MODES.map((sm) => `<option value="${sm.id}" ${cfg.scanMode === sm.id ? 'selected' : ''}>${escHtml(sm.label)}</option>`).join('')}
+                  </select>
+                </label>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <label class="space-y-1 block"><div class="flex justify-between"><span>Độ ngả vàng giấy:</span><span class="text-amber-300 font-bold">${cfg.paperWarmth}%</span></div><input id="rng-m54-warmth" type="range" min="0" max="100" value="${cfg.paperWarmth}" class="w-full accent-amber-400" /></label>
+                  <label class="space-y-1 block"><div class="flex justify-between"><span>Độ đậm dòng kẻ:</span><span class="text-amber-300 font-bold">${cfg.lineOpacity}%</span></div><input id="rng-m54-lopa" type="range" min="10" max="85" value="${cfg.lineOpacity}" class="w-full accent-amber-400" /></label>
+                  <label class="space-y-1 block"><div class="flex justify-between"><span>Ánh sáng chiếu chéo:</span><span class="text-teal-300 font-bold">${cfg.lightingStrength}%</span></div><input id="rng-m54-light" type="range" min="0" max="100" value="${cfg.lightingStrength}" class="w-full accent-teal-400" /></label>
+                  <label class="space-y-1 block"><div class="flex justify-between"><span>Bóng cong gáy vở:</span><span class="text-teal-300 font-bold">${cfg.spineShadow}%</span></div><input id="rng-m54-spine" type="range" min="0" max="100" value="${cfg.spineShadow}" class="w-full accent-teal-400" /></label>
+                  <label class="space-y-1 block"><div class="flex justify-between"><span>Nghiêng chụp:</span><span class="text-teal-300 font-bold">±${Number(cfg.pageSkewDeg).toFixed(1)}°</span></div><input id="rng-m54-skew" type="range" min="0" max="18" value="${Math.round(cfg.pageSkewDeg * 10)}" class="w-full accent-teal-400" /></label>
+                  <label class="space-y-1 block"><div class="flex justify-between"><span>Nhiễu hạt ảnh:</span><span class="text-teal-300 font-bold">${cfg.cameraGrain}%</span></div><input id="rng-m54-grain" type="range" min="0" max="75" value="${cfg.cameraGrain}" class="w-full accent-teal-400" /></label>
+                </div>
+                <div class="flex flex-wrap gap-3 text-[11px]">
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chk-m54-head-ink" type="checkbox" ${cfg.useSeparateHeadingInk ? 'checked' : ''} class="accent-rose-400" /><span>Mực tiêu đề riêng</span><input id="inp-m54-head-color" type="color" value="${cfg.headingInkColor}" class="w-6 h-5 rounded bg-transparent border border-zinc-700" /></label>
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chk-m54-rough-tbl" type="checkbox" ${cfg.roughTableLines ? 'checked' : ''} class="accent-emerald-400" /><span>Bảng vẽ run tay</span></label>
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chk-m54-pgnum" type="checkbox" ${cfg.showHandPageNumbers ? 'checked' : ''} class="accent-emerald-400" /><span>Đánh số trang tay</span></label>
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chk-m54-desk" type="checkbox" ${cfg.deskBorder ? 'checked' : ''} class="accent-teal-400" /><span>Viền mặt bàn</span></label>
+                </div>
+              </div>
+            </details>
           </div>
-          <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chk-m54-pgnum" type="checkbox" ${cfg.showHandPageNumbers ? 'checked' : ''} class="accent-emerald-400" /><span>Đánh số trang bằng nét viết tay ở góc dưới</span></label>
+
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" data-m54-goto-step="1" class="px-3.5 py-2 min-h-[38px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-xs cursor-pointer">← Quay lại Bước 1</button>
+            <button type="button" data-m54-goto-step="3" class="px-4 py-2.5 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer shadow">Tiếp sang Bước 3: Xuất PDF &amp; Lưu →</button>
+          </div>
         </div>
       `;
 
-      // CỤM 5: Ánh Sáng, Bóng Gáy Vở & Giả Lập File Scan Thật
-      const c5Html = `
-        <div class="space-y-2.5">
-          <label class="block space-y-1">
-            <span class="font-bold text-teal-200">Chế độ giả lập quang học / máy scan:</span>
-            <select id="sel-m54-scanmode" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
-              ${this.eng.SCAN_MODES.map((sm) => `<option value="${sm.id}" ${cfg.scanMode === sm.id ? 'selected' : ''}>${escHtml(sm.label)}</option>`).join('')}
-            </select>
-          </label>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <label class="space-y-1 block"><div class="flex justify-between"><span>💡 Ánh sáng đèn chiếu chéo:</span><span class="font-bold text-teal-300">${cfg.lightingStrength}%</span></div><input id="rng-m54-light" type="range" min="0" max="100" value="${cfg.lightingStrength}" class="w-full accent-teal-400" /></label>
-            <label class="space-y-1 block"><div class="flex justify-between"><span>📖 Bóng cong mép gáy vở:</span><span class="font-bold text-teal-300">${cfg.spineShadow}%</span></div><input id="rng-m54-spine" type="range" min="0" max="100" value="${cfg.spineShadow}" class="w-full accent-teal-400" /></label>
-            <label class="space-y-1 block"><div class="flex justify-between"><span>📐 Độ nghiêng chụp trang:</span><span class="font-bold text-teal-300">±${Number(cfg.pageSkewDeg).toFixed(1)}°</span></div><input id="rng-m54-skew" type="range" min="0" max="18" value="${Math.round(cfg.pageSkewDeg * 10)}" class="w-full accent-teal-400" /></label>
-            <label class="space-y-1 block"><div class="flex justify-between"><span>📷 Nhiễu hạt ống kính:</span><span class="font-bold text-teal-300">${cfg.cameraGrain}%</span></div><input id="rng-m54-grain" type="range" min="0" max="75" value="${cfg.cameraGrain}" class="w-full accent-teal-400" /></label>
-          </div>
-          <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="chk-m54-desk" type="checkbox" ${cfg.deskBorder ? 'checked' : ''} class="accent-teal-400" /><span>Hiện viền mép mặt bàn nhẹ quanh tờ giấy (như chụp từ trên xuống)</span></label>
-        </div>
-      `;
-
-      // CỤM 1 (ĐƯA LÊN NGAY ĐẦU THEO YÊU CẦU): Xuất Tệp Nhanh, Lưu Kho Nổi Bật & Dự Án Viết Tay Đã Lưu
+      // ======================================================================
+      // BƯỚC 3: XUẤT PDF VIẾT TAY SIÊU NÉT & LƯU DỰ ÁN / BỘ CHỮ
+      // ======================================================================
       const savedGalleryHtml = NS.docVault?.renderProjectsGalleryHtml
         ? NS.docVault.renderProjectsGalleryHtml(this.savedProjects, {
             studioId: 'dangluoicheptay',
             maxItems: 6,
-            emptyText: 'Chưa có bài viết tay nào lưu trong Kho. Bấm "💾 Lưu Kho" để lưu bản đang làm dở hoặc PDF hoàn chỉnh!',
+            emptyText: 'Chưa có bài viết tay nào lưu trong Kho. Bấm "💾 Lưu Dự Án" để mở lại làm tiếp bất cứ lúc nào!',
           })
         : '';
-      const c6Html = `
-        <div class="space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button type="button" id="btn-m54-exp-pdf" class="py-2.5 px-3 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer shadow">⬇️ Xuất PDF Viết Tay Nhiều Trang (.PDF)</button>
-            <button type="button" id="btn-m54-save-scam" class="py-2.5 px-3 min-h-[40px] rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 font-bold cursor-pointer shadow-lg ring-2 ring-amber-300/60">💾 Lưu Dự Án / PDF Vào Kho</button>
-            <button type="button" id="btn-m54-exp-jpg" class="py-2.5 px-3 min-h-[38px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold cursor-pointer">🖼️ Tải Trang Hiện Tại (.JPG)</button>
-            <button type="button" id="btn-m54-exp-zip" class="py-2.5 px-3 min-h-[38px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold cursor-pointer">📦 Tải Tất Cả Các Trang Ảnh (.ZIP)</button>
-            <button type="button" id="btn-m54-exp-long" class="py-2.5 px-3 min-h-[38px] rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold cursor-pointer">📜 Ghép Thành 1 Ảnh Dài (.PNG)</button>
-            <button type="button" id="btn-m54-print" class="py-2.5 px-3 min-h-[38px] rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold cursor-pointer">🖨️ In Ngay (Khổ A4)</button>
+      const step3Html = `
+        <div class="space-y-3" data-at-id="m54-step3-export-panel">
+          <div class="p-3.5 rounded-2xl border border-emerald-500/50 bg-emerald-950/20 space-y-3">
+            <div>
+              <div class="text-xs sm:text-sm font-bold text-emerald-300">📤 Bước 3: Xuất File PDF Chữ Viết Tay &amp; Lưu Dự Án</div>
+              <p class="text-[11px] text-zinc-300 mt-0.5">Kiểm tra bản xem trước bên cạnh (hoặc bấm "👁️ Xem trang viết tay" trên điện thoại) rồi chọn định dạng xuất.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button type="button" id="btn-m54-exp-pdf" class="py-3 px-3 min-h-[42px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer shadow-lg">⬇️ Xuất PDF Viết Tay Nhiều Trang (.PDF)</button>
+              <button type="button" id="btn-m54-save-scam" class="py-3 px-3 min-h-[42px] rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 font-bold text-xs cursor-pointer shadow-lg">💾 Lưu Dự Án / PDF Vào Kho</button>
+              <button type="button" id="btn-m54-exp-jpg" class="py-2.5 px-3 min-h-[38px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs cursor-pointer">🖼️ Tải Trang Hiện Tại (.JPG)</button>
+              <button type="button" id="btn-m54-exp-zip" class="py-2.5 px-3 min-h-[38px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs cursor-pointer">📦 Tải Tất Cả Trang Ảnh (.ZIP)</button>
+              <button type="button" id="btn-m54-exp-long" class="py-2.5 px-3 min-h-[38px] rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs cursor-pointer">📜 Ghép 1 Ảnh Dài (.PNG)</button>
+              <button type="button" id="btn-m54-print" class="py-2.5 px-3 min-h-[38px] rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs cursor-pointer">🖨️ In Ngay (Khổ A4)</button>
+            </div>
           </div>
-          <div class="pt-2 border-t border-zinc-800 space-y-2">
+
+          <div class="p-3 rounded-2xl border border-zinc-800 bg-zinc-950/80 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-bold text-amber-200">📂 Dự Án Viết Tay Đã Lưu (${this.savedProjects.length})</span>
               <button type="button" id="btn-m54-save-pdf-vault" class="px-2.5 py-1 rounded-lg bg-emerald-950 hover:bg-emerald-700 border border-emerald-500/45 text-emerald-200 text-[11px] font-bold cursor-pointer">📕 Lưu bản PDF vào Kho</button>
             </div>
             <div id="m54-saved-projects-host">${savedGalleryHtml}</div>
           </div>
+
+          <div class="flex justify-start">
+            <button type="button" data-m54-goto-step="2" class="px-3.5 py-2 min-h-[38px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-xs cursor-pointer">← Quay lại Bước 2 (Sửa văn bản / nét bút)</button>
+          </div>
         </div>
       `;
 
       const isMobileMode = this.isMobileFluidLayout();
       const layoutBtn = document.getElementById('btn-mod54-layout-toggle');
-      if (layoutBtn) {
-        layoutBtn.textContent = isMobileMode ? '🖥️ 2 Cột' : '📱 Gọn';
-      }
+      if (layoutBtn) layoutBtn.textContent = isMobileMode ? '🖥️ 2 Cột' : '📱 Gọn';
 
       const showEditorCol = !isMobileMode || this.mobileTab === 'edit';
       const showPreviewCol = !isMobileMode || this.mobileTab === 'preview';
+      const activeStepHtml = this.activeStep === 1 ? step1Html : this.activeStep === 2 ? step2Html : step3Html;
 
       body.innerHTML = `
         <div class="max-w-[1380px] mx-auto space-y-3 pb-10">
+          <!-- THANH 3 BƯỚC HƯỚNG DẪN RÕ RÀNG (CHẠM CHUYỂN TỨC THÌ) -->
+          <div class="grid grid-cols-3 gap-1.5 sm:gap-2.5 p-1.5 rounded-2xl bg-zinc-900 border border-zinc-800 shadow" data-at-id="m54-3step-nav">
+            ${[
+              { n: 1, icon: '📥', title: 'Bước 1: Nạp Mẫu', sub: `${captured45}/45 chữ thật` },
+              { n: 2, icon: '✍️', title: 'Bước 2: Văn Bản & Bút', sub: `${cfg.fontSize}px · ${Number(cfg.penThickness).toFixed(1)}x` },
+              { n: 3, icon: '📤', title: 'Bước 3: Xuất PDF', sub: `${this.renderedCanvases.length || 1} trang A4` },
+            ]
+              .map(
+                (st) => `
+              <button type="button" data-m54-goto-step="${st.n}" class="p-2 sm:p-2.5 rounded-xl border text-left transition cursor-pointer ${
+                this.activeStep === st.n
+                  ? 'border-emerald-400 bg-emerald-600/25 text-emerald-100 shadow'
+                  : 'border-zinc-800 bg-zinc-950/70 text-zinc-300 hover:border-zinc-600'
+              }">
+                <div class="text-[11px] sm:text-xs font-bold truncate">${st.icon} ${st.title}</div>
+                <div class="text-[10px] text-zinc-400 truncate hidden sm:block">${st.sub}</div>
+              </button>`
+              )
+              .join('')}
+          </div>
+
           ${isMobileMode ? `
-            <!-- THANH CHUYỂN TAB MOBILE THOÁNG RỘNG (CHỐNG NHỒI NHÉT 2 CỘT CHẬT CHỘI) -->
             <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-zinc-900 border border-zinc-800 sticky top-0 z-20 shadow-lg">
-              <button type="button" id="btn-m54-mtab-edit" class="py-2.5 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer transition ${this.mobileTab === 'edit' ? 'bg-amber-500 text-black shadow' : 'text-zinc-300 hover:bg-zinc-800'}">✏️ Soạn &amp; 6 Cụm</button>
+              <button type="button" id="btn-m54-mtab-edit" class="py-2.5 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer transition ${this.mobileTab === 'edit' ? 'bg-amber-500 text-black shadow' : 'text-zinc-300 hover:bg-zinc-800'}">✏️ Thiết lập (Bước ${this.activeStep})</button>
               <button type="button" id="btn-m54-mtab-preview" class="py-2.5 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer transition ${this.mobileTab === 'preview' ? 'bg-emerald-500 text-black shadow' : 'text-zinc-300 hover:bg-zinc-800'}">👁️ Xem trang viết tay</button>
             </div>
           ` : ''}
 
           <div class="${isMobileMode ? 'space-y-3' : 'grid grid-cols-1 lg:grid-cols-12 gap-4 items-start'}">
-            <!-- CỘT TRÁI: 6 CỤM ĐIỀU KHIỂN THU GỌN/MỞ RỘNG CUỘN DỌC TỰ DO -->
+            <!-- CỘT TRÁI: GIAO DIỆN TỪNG BƯỚC (1 → 2 → 3) -->
             <div class="${isMobileMode ? (showEditorCol ? 'block' : 'hidden') : 'lg:col-span-6'} space-y-2.5">
-              <div class="flex items-center justify-between gap-2 pb-1">
-                <span class="text-xs font-bold text-amber-200">🧩 6 Nhóm Tùy Chỉnh (chạm để mở / thu gọn)</span>
-                <button type="button" id="btn-m54-toggle-all" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-zinc-900 border border-zinc-700 hover:bg-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">
-                  ${allExpanded ? '▲ Thu gọn tất cả' : '▼ Mở tất cả'}
-                </button>
-              </div>
-              ${this.renderClusterCard('export', '🚀 1. Xuất Tệp Nhanh, Lưu Kho & Dự Án Đã Lưu', 'Xuất PDF nhiều trang, lưu dự án đang làm dở / PDF vào Kho, xem lại bài đã làm & In A4', 'border-rose-500/50 bg-rose-950/15', c6Html)}
-              ${this.renderClusterCard('content', '📝 2. Nội dung, Bảng biểu & Nhập tệp', 'Gõ trực tiếp, chèn bảng vẽ tay, tô dạ quang, lấy chương đang viết hoặc nhập Word / PDF / TXT', 'border-amber-500/40 bg-amber-950/10', c1Html)}
-              ${this.renderClusterCard('font', '🖋️ 3. Học Chữ Viết Tay Của Bạn (Qua ĐăngScammer → Tạo Font .TTF)', 'Tự động xóa ô ly, tách chữ thật & biên dịch Font .TTF riêng + 7 font Việt sẵn có', 'border-emerald-500/40 bg-emerald-950/10', c2Html)}
-              ${this.renderClusterCard('ink_jitter', '🎨 4. Màu Mực, Dạ Quang & Độ Tự Nhiên Tay Người', 'Bút bi xanh/tím/đen/chì, màu tiêu đề riêng & tạo độ tự nhiên như tay người viết', 'border-sky-500/40 bg-sky-950/10', c3Html)}
-              ${this.renderClusterCard('paper', '📄 5. Kiểu Trang Giấy, Ô Ly & Độ Ngả Vàng', 'Vở kẻ ngang, ô ly 4/5 ô, giấy thi phách, giấy chấm bi, độ ngả vàng & khoảng cách dòng', 'border-violet-500/40 bg-violet-950/10', c4Html)}
-              ${this.renderClusterCard('lighting_scan', '📸 6. Ánh Sáng, Bóng Gáy & Giả Lập Bản Scan Thật', 'Đèn bàn chiếu chéo, bóng gáy vở, độ nghiêng chụp, nhiễu hạt & bộ lọc màu scan thật', 'border-teal-500/40 bg-teal-950/10', c5Html)}
+              ${activeStepHtml}
             </div>
 
-            <!-- CỘT PHẢI: KHUNG XEM TRƯỚC TRANG VIẾT TAY TRỰC TIẾP (TRƯỢT THOÁNG RỘNG) -->
+            <!-- CỘT PHẢI: KHUNG XEM TRƯỚC TRANG VIẾT TAY THẬT TRỰC TIẾP (0 Ô VUÔNG LỖI) -->
             <div class="${isMobileMode ? (showPreviewCol ? 'block' : 'hidden') : 'lg:col-span-6 lg:sticky lg:top-1'} rounded-2xl border border-zinc-800 bg-zinc-900/85 p-3 space-y-2.5">
               <div class="noir-m-scroll-x flex items-center justify-between gap-2 text-xs pb-2 border-b border-zinc-800 overflow-x-auto flex-nowrap">
                 <div class="flex items-center gap-1.5 shrink-0">
@@ -923,6 +1176,13 @@
         </div>
       `;
 
+      body.querySelectorAll('[data-m54-goto-step]').forEach((b) => {
+        b.addEventListener('click', () => {
+          this.activeStep = Math.max(1, Math.min(3, Number(b.getAttribute('data-m54-goto-step')) || 1));
+          this.mobileTab = 'edit';
+          this.renderWorkspace();
+        });
+      });
       body.querySelector('#btn-m54-mtab-edit')?.addEventListener('click', () => {
         this.mobileTab = 'edit';
         this.renderWorkspace();
@@ -932,8 +1192,11 @@
         this.renderWorkspace();
       });
 
-      this.bindWorkspaceEvents(body, allClusterIds, allExpanded);
+      this.bindWorkspaceEvents(body, ['export', 'content', 'font', 'ink_jitter', 'paper', 'lighting_scan'], false);
       this.refreshPreviewNow();
+      if (this.activeStep === 1 && !this.writeVitStatus) {
+        this.probeLocalWriteViTStatus().catch(() => {});
+      }
       try { NS.i18n?.translateElement?.(document.getElementById('modal-mod54-dangluoicheptay')); } catch (_e) {}
     }
 
@@ -1046,7 +1309,24 @@
       });
       body.querySelector('#rng-m54-fsize')?.addEventListener('change', (ev) => { cfg.fontSize = Number(ev.target.value) || 30; this.renderWorkspace(); });
       body.querySelector('#rng-m54-thick')?.addEventListener('change', (ev) => { cfg.penThickness = (Number(ev.target.value) || 10) / 10; this.renderWorkspace(); });
+      body.querySelector('#rng-m54-slant')?.addEventListener('change', (ev) => { cfg.slantDeg = Number(ev.target.value) || 0; this.renderWorkspace(); });
       body.querySelector('#rng-m54-base')?.addEventListener('change', (ev) => { cfg.baselineOffset = Number(ev.target.value) || 0; this.renderWorkspace(); });
+      body.querySelector('#btn-m54-open-quickdraw')?.addEventListener('click', () => this.openQuickDrawGlyphPad('a'));
+      body.querySelectorAll('[data-m54-draw-char]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const ch = b.getAttribute('data-m54-draw-char') || 'a';
+          this.openQuickDrawGlyphPad(ch);
+        });
+      });
+      body.querySelector('#btn-m54-dl-compact45')?.addEventListener('click', () => {
+        const forge = global.NoirHandwritingFontForge || NS.handwritingFontForge;
+        if (!forge?.generateCompact45VietnameseSheetCanvas) return;
+        const sheetCv = forge.generateCompact45VietnameseSheetCanvas();
+        sheetCv.toBlob((bl) => {
+          if (bl) this.downloadBlob(bl, 'To_Mau_45_O_Tieng_Viet_DangLuoiChepTay_A4.png');
+          this.toast('📋 Đã tải Tờ Mẫu 45 Ô Tiếng Việt A4! Viết tay vào 45 ô rồi chụp tải lên ở Bước 1 (tự ghép đủ 134 chữ Việt, 0 ô vuông lỗi!).', 'success', 4800);
+        }, 'image/png');
+      });
 
       // Cụm 3: Màu mực & Human Jitter
       body.querySelectorAll('[data-m54-ink]').forEach((b) => b.addEventListener('click', () => { cfg.inkColor = b.getAttribute('data-m54-ink'); this.renderWorkspace(); }));

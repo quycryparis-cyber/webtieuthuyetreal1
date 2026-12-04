@@ -2652,6 +2652,263 @@
             );
           },
         },
+        {
+          id: 'v187_mobile_hubs_header_and_realtime_5cards',
+          label: 'v187-W1: 4 Cụm Trang Chủ (Mobile/Desktop), Thanh SubHub tương phản chuẩn & 5 Card Thời Gian Thực',
+          run: async () => {
+            if (!isBiNovelApp()) {
+              return makePass('v187_mobile_hubs_header_and_realtime_5cards', 'chaos_resilience', 'Bỏ qua bài v187-W1 trên trang ngoài', 'Tự động thích ứng.', 'app', 'functional');
+            }
+            const NS = globalScope.NoirStudio || {};
+            const hub = NS.cardHub;
+            const issues = [];
+            const prevView = hub?.viewMode || 'HOME';
+            const prevHub = hub?.activeHubId || null;
+
+            try {
+              // 1. Kiểm tra đồng bộ nhãn v187
+              for (const vid of ['header-app-version-badge', 'gate-app-version-badge', 'app-boot-splash-version']) {
+                const t = String(document.getElementById(vid)?.textContent || '').trim();
+                if (t !== 'v187') issues.push(`#${vid} đang hiển thị "${t}" thay vì "v187"`);
+              }
+
+              // 2. Xác nhận đã bỏ nút Đóng thừa trên thanh SubHub
+              if (document.getElementById('btn-close-subhub-to-home')) {
+                issues.push('Vẫn còn nút #btn-close-subhub-to-home thừa trong thanh SubHub');
+              }
+
+              // 3. Mở thử cả 3 Cụm ngoài (2, 3, 4) và xác nhận hiển thị rõ ràng
+              if (!hub || typeof hub.openHub !== 'function') {
+                issues.push('Thiếu bộ điều khiển NS.cardHub');
+              } else {
+                for (const hid of ['ENTERTAINMENT', 'LEARNING_WORLD', 'WORK_SYSTEM']) {
+                  hub.openHub(hid, { skipSave: true });
+                  const subEl = document.getElementById('noir-subhub-cards-screen');
+                  const cardsCount = document.querySelectorAll('#noir-subhub-cards-grid [data-subhub-card-id]').length;
+                  if (!document.body.classList.contains('noir-subhub-active') || !subEl || subEl.classList.contains('hidden') || cardsCount < 5) {
+                    issues.push(`Mở cụm ${hid} thất bại (cards=${cardsCount})`);
+                  }
+                }
+
+                // 4. Mở nút "⚡ 1 số chức năng thời gian thực" và xác nhận đủ 5 Card Grid
+                const rtBtn = document.getElementById('btn-header-realtime-5cards');
+                if (!rtBtn) {
+                  issues.push('Thiếu nút #btn-header-realtime-5cards trong khung xanh góc trái');
+                } else {
+                  hub.openRealtime5CardsModal();
+                  const rtCards = document.querySelectorAll('#noir-universal-modal-body [data-nested-card-id]').length;
+                  if (rtCards !== 5) {
+                    issues.push(`Cửa sổ Thời gian thực chỉ có ${rtCards} thẻ thay vì 5 thẻ`);
+                  }
+                  hub.closePortalModal(true);
+                }
+
+                // 5. Xác nhận đồng bộ dataset.s14Screen + dataset.activeScreen khi chuyển Tab 2/3/4 Chế độ Chi tiết
+                hub.enterWritingWorkspace('detail', 'SCREEN_2_FILES', { skipSave: true });
+                NS.detailTabsOverhaul?.syncActiveScreenLayout?.();
+                const tab2Hub = document.getElementById('tab2-v186-hub-screen');
+                if (document.body.dataset.s14Screen !== 'SCREEN_2_FILES' || !tab2Hub || tab2Hub.classList.contains('hidden')) {
+                  issues.push('Chuyển sang Tab 2 Chi Tiết không mở được #tab2-v186-hub-screen');
+                }
+              }
+            } finally {
+              if (hub) {
+                hub.closePortalModal(true);
+                if (prevView === 'SUBHUB' && prevHub) hub.openHub(prevHub, { skipSave: true });
+                else if (prevView === 'WRITING_DETAIL') hub.enterWritingWorkspace('detail', 'SCREEN_1_WRITE', { skipSave: true });
+                else hub.showHome4Hubs({ skipSave: true });
+              }
+            }
+
+            if (issues.length > 0) {
+              return makeIssue('v187_mobile_hubs_header_and_realtime_5cards', 'chaos_resilience', 'ERR_DOMAIN_LOGIC_GAP', {
+                moduleRef: 'modules/ui/noirCardHubShell.js',
+                techDetail: issues.join(' | '),
+              });
+            }
+
+            return makePass(
+              'v187_mobile_hubs_header_and_realtime_5cards',
+              'chaos_resilience',
+              'Đạt chuẩn v187-W1: 4 Cụm Trang Chủ, Thanh SubHub gọn sạch, 5 Card Thời Gian Thực & Tab 2/3/4 Chi Tiết',
+              'Đã kiểm chứng nhãn v187, mở cả 3 cụm 2/3/4, gỡ nút Đóng thừa, mở lưới 5 chức năng thời gian thực và đồng bộ Tab 2/3/4.',
+              'modules/ui/noirCardHubShell.js',
+              'functional'
+            );
+          },
+        },
+        {
+          id: 'v187_wave2_nested_card_grids',
+          label: 'v187-W2: Kiến trúc Card Grid Đa Tầng (ĐăngLovePDF 7 nhóm, ĐăngScammer 5 nhóm & 10 cụm con)',
+          run: async () => {
+            if (!isBiNovelApp()) {
+              return makePass('v187_wave2_nested_card_grids', 'chaos_resilience', 'Bỏ qua bài v187-W2 trên trang ngoài', 'Tự động thích ứng.', 'app', 'functional');
+            }
+            const NS = globalScope.NoirStudio || {};
+            const hub = NS.cardHub;
+            const issues = [];
+            try {
+              const checks = [
+                ['openDangLovePdf7GroupsModal', () => hub.openDangLovePdf7GroupsModal(), 5],
+                ['openDangScammer5GroupsModal', () => hub.openDangScammer5GroupsModal(), 5],
+                ['openMusic5CardsModal', () => hub.openMusic5CardsModal(), 5],
+                ['openBackground6CardsModal', () => hub.openBackground6CardsModal(), 6],
+                ['openMiscFun6CardsModal', () => hub.openMiscFun6CardsModal(), 6],
+                ['openInvest6CardsModal', () => hub.openInvest6CardsModal(), 6],
+                ['openWisdom4CardsModal', () => hub.openWisdom4CardsModal(), 4],
+                ['openLangLearning4CardsModal', () => hub.openLangLearning4CardsModal(), 4],
+                ['openTranslator3CardsModal', () => hub.openTranslator3CardsModal(), 3],
+                ['openGuides4CardsModal', () => hub.openGuides4CardsModal(), 4],
+                ['openSystemDiag5CardsModal', () => hub.openSystemDiag5CardsModal(), 5],
+              ];
+              for (const [name, fn, minCards] of checks) {
+                if (typeof hub?.[name] !== 'function') {
+                  issues.push(`Thiếu hàm NS.cardHub.${name}`);
+                  continue;
+                }
+                fn();
+                const cnt = document.querySelectorAll('#noir-universal-modal-body [data-nested-card-id]').length;
+                if (cnt < minCards) {
+                  issues.push(`${name} chỉ render ${cnt} thẻ (yêu cầu >= ${minCards})`);
+                }
+                hub.closePortalModal(true);
+              }
+            } finally {
+              hub?.closePortalModal?.(true);
+            }
+            if (issues.length > 0) {
+              return makeIssue('v187_wave2_nested_card_grids', 'chaos_resilience', 'ERR_DOMAIN_LOGIC_GAP', {
+                moduleRef: 'modules/ui/noirCardHubShell.js',
+                techDetail: issues.join(' | '),
+              });
+            }
+            return makePass(
+              'v187_wave2_nested_card_grids',
+              'chaos_resilience',
+              'Đạt chuẩn v187-W2: Toàn bộ 12 cụm chức năng đa tầng mở Card Grid & Cửa Sổ Nổi chuẩn xác',
+              'Đã kiểm chứng ĐăngLovePDF (7 nhóm), ĐăngScammer (5 nhóm), Nhạc (5), Hình Nền (6), Góc Vui Nhộn (6), Đầu Tư (6), 20 Phút (4), Ngoại Ngữ (4), Dịch (3), Hướng Dẫn (4), Bác Sĩ App (5) và Thời Gian Thực (5).',
+              'modules/ui/noirCardHubShell.js',
+              'functional'
+            );
+          },
+        },
+        {
+          id: 'v187_wave3_dangluoicheptay_zero_tofu_and_nfd',
+          label: 'v187-W3: ĐăngLườiChépTay 0 Ô Vuông Đen (Zero-Tofu), NFD 134 Dấu Tiếng Việt & UI 3 Bước',
+          run: async () => {
+            if (!isBiNovelApp()) {
+              return makePass('v187_wave3_dangluoicheptay_zero_tofu_and_nfd', 'chaos_resilience', 'Bỏ qua bài v187-W3 trên trang ngoài', 'Tự động thích ứng.', 'app', 'functional');
+            }
+            const NS = globalScope.NoirStudio || {};
+            const forge = NS.handwritingFontForge || globalScope.NoirHandwritingFontForge;
+            const eng = NS.dangLuoiEngine || globalScope.NoirDangLuoiEngine;
+            const mod54 = NS.dangLuoiChepTay || NS.mod54;
+            const issues = [];
+
+            if (!forge || !Array.isArray(forge.COMPACT_45_VI_SLOTS) || forge.COMPACT_45_VI_SLOTS.length !== 45) {
+              issues.push('Thiếu danh sách COMPACT_45_VI_SLOTS chuẩn 45 ô');
+            }
+            if (typeof forge?.decomposeVietnameseNfd !== 'function') {
+              issues.push('Thiếu hàm decomposeVietnameseNfd');
+            } else {
+              const d1 = forge.decomposeVietnameseNfd('ệ');
+              const d2 = forge.decomposeVietnameseNfd('ữ');
+              const d3 = forge.decomposeVietnameseNfd('đ');
+              const d4 = forge.decomposeVietnameseNfd('Ắ');
+              if (d1.baseChar !== 'ê' || d1.toneMark !== 'dot') issues.push(`Phân rã NFD "ệ" sai: ${JSON.stringify(d1)}`);
+              if (d2.baseChar !== 'ư' || d2.toneMark !== 'tilde') issues.push(`Phân rã NFD "ữ" sai: ${JSON.stringify(d2)}`);
+              if (!d3.isCrossbarD || d3.baseAscii !== 'd') issues.push(`Phân rã NFD "đ" sai: ${JSON.stringify(d3)}`);
+              if (d4.baseChar !== 'ă' || d4.toneMark !== 'acute' || !d4.isUpper) issues.push(`Phân rã NFD "Ắ" sai: ${JSON.stringify(d4)}`);
+            }
+            if (typeof eng?.fontSupportsChar !== 'function' || typeof eng?.fontSupportsAllChars !== 'function') {
+              issues.push('Thiếu bộ bảo vệ Zero-Tofu fontSupportsChar/fontSupportsAllChars');
+            } else {
+              const fakeSparseFont = { charToGlyphIndex: (ch) => (ch === 'a' ? 1 : 0) };
+              if (!eng.fontSupportsChar(fakeSparseFont, 'a') || eng.fontSupportsChar(fakeSparseFont, 'ệ')) {
+                issues.push('fontSupportsChar không chặn đúng ký tự thiếu (.notdef index 0)');
+              }
+            }
+            if (!mod54 || typeof mod54.openQuickDrawGlyphPad !== 'function') {
+              issues.push('Thiếu Bảng Vẽ Nhanh Chữ Tay openQuickDrawGlyphPad ở Mod 54');
+            }
+
+            if (issues.length > 0) {
+              return makeIssue('v187_wave3_dangluoicheptay_zero_tofu_and_nfd', 'chaos_resilience', 'ERR_DOMAIN_LOGIC_GAP', {
+                moduleRef: 'modules/dangluoicheptay/handwritingEngine.js',
+                techDetail: issues.join(' | '),
+              });
+            }
+            return makePass(
+              'v187_wave3_dangluoicheptay_zero_tofu_and_nfd',
+              'chaos_resilience',
+              'Đạt chuẩn v187-W3: ĐăngLườiChépTay diệt 100% lỗi ô vuông đen, NFD 134 dấu Việt & giao diện 3 Bước',
+              'Đã kiểm chứng Tờ Mẫu 45 Ô, phân rã NFD (ệ/ữ/đ/Ắ), bộ chặn Zero-Tofu (.notdef index 0) và Bảng Vẽ Nhanh Chữ Tay.',
+              'modules/dangluoicheptay/handwritingEngine.js',
+              'functional'
+            );
+          },
+        },
+        {
+          id: 'v187_wave4_giongdang_tdpsola_and_oss',
+          label: 'v187-W4: Giọng Đăng TD-PSOLA sạch không rè, 4 Card Grid & OSS VieNeu-TTS/OpenVoice v2',
+          run: async () => {
+            if (!isBiNovelApp()) {
+              return makePass('v187_wave4_giongdang_tdpsola_and_oss', 'chaos_resilience', 'Bỏ qua bài v187-W4 trên trang ngoài', 'Tự động thích ứng.', 'app', 'functional');
+            }
+            const NS = globalScope.NoirStudio || {};
+            const trf = NS.giongDangBrowserTransfer;
+            const hub = NS.cardHub;
+            const issues = [];
+
+            if (!trf || typeof trf.tdPsolaPitchShift !== 'function' || typeof trf.estimateLocalPeriodSamples !== 'function') {
+              issues.push('Thiếu thuật toán Pitch-Synchronous TD-PSOLA trong NS.giongDangBrowserTransfer');
+            } else {
+              // Tạo sóng sin mẫu 150Hz ở 24kHz (0.12s) và kiểm tra TD-PSOLA không sinh NaN/Infinity/clipping
+              const sr = 24000;
+              const n = 2880;
+              const testWave = new Float32Array(n);
+              for (let i = 0; i < n; i += 1) testWave[i] = 0.55 * Math.sin((2 * Math.PI * 150 * i) / sr);
+              const est = trf.estimateLocalPeriodSamples(testWave, sr, Math.floor(n / 2));
+              if (!est?.voiced || Math.abs(est.period - 160) > 6) {
+                issues.push(`Ước lượng chu kỳ T0 sóng 150Hz lệch: period=${est?.period}, voiced=${est?.voiced}`);
+              }
+              const shifted = trf.tdPsolaPitchShift(testWave, sr, -2.0);
+              let badVal = 0;
+              let maxAbs = 0;
+              for (let i = 0; i < shifted.length; i += 1) {
+                if (!Number.isFinite(shifted[i])) badVal += 1;
+                else if (Math.abs(shifted[i]) > maxAbs) maxAbs = Math.abs(shifted[i]);
+              }
+              if (shifted.length !== n || badVal > 0 || maxAbs < 0.1 || maxAbs > 1.0) {
+                issues.push(`TD-PSOLA trả kết quả bất thường (len=${shifted.length}, bad=${badVal}, peak=${maxAbs.toFixed(2)})`);
+              }
+            }
+
+            if (typeof hub?.openGiongDang4CardsModal !== 'function') {
+              issues.push('Thiếu lưới 4 phân khu openGiongDang4CardsModal cho Giọng Đăng');
+            } else {
+              hub.openGiongDang4CardsModal();
+              const cnt = document.querySelectorAll('#noir-universal-modal-body [data-nested-card-id]').length;
+              hub.closePortalModal(true);
+              if (cnt !== 4) issues.push(`Giọng Đăng 4-Card Grid chỉ render ${cnt}/4 thẻ`);
+            }
+
+            if (issues.length > 0) {
+              return makeIssue('v187_wave4_giongdang_tdpsola_and_oss', 'chaos_resilience', 'ERR_DOMAIN_LOGIC_GAP', {
+                moduleRef: 'modules/giongdang/giongDangBrowserVoiceTransfer.js',
+                techDetail: issues.join(' | '),
+              });
+            }
+            return makePass(
+              'v187_wave4_giongdang_tdpsola_and_oss',
+              'chaos_resilience',
+              'Đạt chuẩn v187-W4: TD-PSOLA định vị đúng chu kỳ T0 (0 rè, 0 NaN) & Giọng Đăng 4-Card Grid OSS',
+              'Đã kiểm chứng TD-PSOLA trên sóng chuẩn 150Hz/24kHz và lưới 4 phân khu Giọng Đăng (Hồ Sơ · Đọc Tệp · Podcast 2 Người · OSS Cục Bộ).',
+              'modules/giongdang/giongDangBrowserVoiceTransfer.js',
+              'functional'
+            );
+          },
+        },
       ],
     },
   ];

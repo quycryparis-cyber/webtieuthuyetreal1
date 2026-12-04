@@ -372,6 +372,7 @@
     applySignatureStamp: false,
     fontSize: 30, // px trên khổ A4 1240x1754
     penThickness: 1.0, // 0.6..2.2
+    slantDeg: 0, // -15..+20 độ nghiêng nét chữ tùy chỉnh
     inkColor: '#1b3fa0',
     headingInkColor: '#b91c1c',
     useSeparateHeadingInk: true,
@@ -1388,7 +1389,20 @@
       let extractedGlyphCount = 0;
       let synthesizedTtf = null;
 
-      if (mode === 'guided_sheet_to_ttf' && forge?.sliceGuidedSheetToGlyphMap) {
+      if (mode === 'compact_45_vi' && forge?.sliceCompact45SheetToGlyphMap) {
+        onProgress(76, '🔤 Đang cắt 45 ô Tờ Mẫu Tiếng Việt (tự ghép 134 dấu NFD, 0 ô vuông lỗi)...');
+        await yieldUiFrame();
+        const sliced45 = await forge.sliceCompact45SheetToGlyphMap(resolvedCv);
+        glyphPool = sliced45.glyphPool || {};
+        extractedGlyphCount = sliced45.extractedCount || 0;
+        for (const [ch, arr] of Object.entries(glyphPool)) {
+          if (arr?.[0]) glyphSprites[ch] = arr[0];
+        }
+        if (extractedGlyphCount > 0 && forge.compileGlyphPoolToTtfBuffer) {
+          onProgress(90, `🖋️ Đang đóng gói ${extractedGlyphCount} nét thật thành Font .TTF (0 ô vuông lỗi)...`);
+          synthesizedTtf = await forge.compileGlyphPoolToTtfBuffer(glyphPool, 'ChuVietTay45').catch(() => null);
+        }
+      } else if (mode === 'guided_sheet_to_ttf' && forge?.sliceGuidedSheetToGlyphMap) {
         onProgress(76, '🔤 Đang cắt 72 ô Bảng Mẫu Chữ Việt & biên dịch Font .TTF thật...');
         await yieldUiFrame();
         const sliced = forge.sliceGuidedSheetToGlyphMap(resolvedCv);
@@ -1685,8 +1699,37 @@
   // 6. VẼ TỪNG KÝ TỰ VIẾT TAY VỚI HUMAN JITTER ENGINE + OPENTYPE.JS VECTOR
   //    + ÁP PHONG CÁCH ẢNH MẪU CHỮ VIẾT TAY (KHÔNG VỠ DẤU TIẾNG VIỆT!)
   // --------------------------------------------------------------------------
+  /**
+   * Kiểm tra nghiêm ngặt xem font OpenType đã nạp có THỰC SỰ chứa glyph của ký tự `ch` hay không
+   * (tránh tuyệt đối việc vẽ .notdef hình vuông đen tofu cho ký tự tiếng Việt thiếu!).
+   */
+  function fontSupportsChar(fontObj, ch) {
+    if (!fontObj || !ch) return false;
+    if (/^\s$/.test(ch)) return true;
+    try {
+      if (typeof fontObj.charToGlyphIndex === 'function') {
+        return Number(fontObj.charToGlyphIndex(ch)) > 0;
+      }
+      if (typeof fontObj.charToGlyph === 'function') {
+        const g = fontObj.charToGlyph(ch);
+        return Boolean(g && Number(g.index) > 0);
+      }
+    } catch (_e) {}
+    return false;
+  }
+
+  function fontSupportsAllChars(fontObj, text) {
+    if (!fontObj || !text) return false;
+    for (const ch of Array.from(String(text))) {
+      if (!fontSupportsChar(fontObj, ch)) return false;
+    }
+    return true;
+  }
+
   function drawOpentypeJitteredWord(ctx, word, fontObj, fontSize, jitter, rng, inkStyle) {
     if (!fontObj || typeof fontObj.getPath !== 'function') return false;
+    // v187: BẮT BUỘC kiểm tra phủ đủ 100% ký tự của từ, KHÔNG BAO GIỜ vẽ ô vuông đen .notdef!
+    if (!fontSupportsAllChars(fontObj, word)) return false;
     try {
       const path = fontObj.getPath(word, 0, 0, fontSize, { kerning: true });
       if (!path?.commands?.length) return false;
@@ -1709,6 +1752,136 @@
     }
   }
 
+  /**
+   * Vẽ dấu tiếng Việt ghép NFD (mũ â/ê/ô, trăng ă, râu ơ/ư, gạch đ và 5 thanh sắc/huyền/hỏi/ngã/nặng)
+   * bằng đúng sprite mực thật của người dùng (nếu có) hoặc nét bút khớp độ đậm/màu mực!
+   */
+  function drawCompositeVietnameseMark(ctx, markType, cx, topY, baseY, drawW, drawH, inkFill, penThickness, glyphPool, tintCache, inkHex, forge) {
+    if (!markType) return;
+    const toneSlotKey =
+      markType === 'acute' ? '´' :
+      markType === 'grave' ? '`' :
+      markType === 'hook' ? '̉' :
+      markType === 'tilde' ? '˜' :
+      markType === 'dot' ? '.' : '';
+
+    // Nếu người dùng đã viết/vẽ dấu thanh thật ở Tờ Mẫu 45 Ô -> đóng dấu đúng mực thật!
+    if (toneSlotKey && glyphPool?.[toneSlotKey]?.length) {
+      const rawMark = glyphPool[toneSlotKey][0];
+      const mKey = `mk_${toneSlotKey}_${inkHex}_${Number(penThickness || 1).toFixed(1)}`;
+      let tinted = tintCache?.get(mKey);
+      if (!tinted) {
+        tinted = forge?.tintGlyphCanvas ? forge.tintGlyphCanvas(rawMark, inkHex, penThickness) : rawMark;
+        tintCache?.set(mKey, tinted);
+      }
+      const mh = Math.max(6, drawH * (markType === 'dot' ? 0.16 : 0.28));
+      const mw = Math.max(6, Math.min(drawW * 0.65, mh * (tinted.width / Math.max(1, tinted.height))));
+      const my = markType === 'dot' ? baseY + 2 : topY - mh * 0.85;
+      ctx.drawImage(tinted, cx - mw / 2, my, mw, mh);
+      return;
+    }
+
+    // Vẽ nét dấu viết tay mềm mại cùng màu mực & độ đậm ngòi bút
+    ctx.save();
+    ctx.strokeStyle = inkFill;
+    ctx.fillStyle = inkFill;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(1.3, (drawH * 0.075) * Math.max(0.7, Math.min(2.0, Number(penThickness) || 1)));
+    const r = Math.max(3.5, drawW * 0.24);
+
+    if (markType === 'circumflex') {
+      ctx.beginPath();
+      ctx.moveTo(cx - r, topY - 1);
+      ctx.lineTo(cx, topY - r * 0.95);
+      ctx.lineTo(cx + r, topY - 1);
+      ctx.stroke();
+    } else if (markType === 'breve') {
+      ctx.beginPath();
+      ctx.arc(cx, topY - r * 0.8, r * 0.85, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+    } else if (markType === 'horn') {
+      ctx.beginPath();
+      ctx.moveTo(cx + drawW * 0.36, topY + drawH * 0.12);
+      ctx.quadraticCurveTo(cx + drawW * 0.62, topY + drawH * 0.04, cx + drawW * 0.5, topY + drawH * 0.26);
+      ctx.stroke();
+    } else if (markType === 'bar') {
+      ctx.beginPath();
+      ctx.moveTo(cx - drawW * 0.12, topY + drawH * 0.24);
+      ctx.lineTo(cx + drawW * 0.44, topY + drawH * 0.2);
+      ctx.stroke();
+    } else if (markType === 'acute') {
+      ctx.beginPath();
+      ctx.moveTo(cx - r * 0.35, topY - 1);
+      ctx.lineTo(cx + r * 0.65, topY - r * 1.15);
+      ctx.stroke();
+    } else if (markType === 'grave') {
+      ctx.beginPath();
+      ctx.moveTo(cx + r * 0.35, topY - 1);
+      ctx.lineTo(cx - r * 0.65, topY - r * 1.15);
+      ctx.stroke();
+    } else if (markType === 'hook') {
+      ctx.beginPath();
+      ctx.moveTo(cx - r * 0.3, topY - r * 1.0);
+      ctx.quadraticCurveTo(cx + r * 0.55, topY - r * 1.25, cx + r * 0.1, topY - r * 0.45);
+      ctx.lineTo(cx - r * 0.05, topY - 1);
+      ctx.stroke();
+    } else if (markType === 'tilde') {
+      ctx.beginPath();
+      ctx.moveTo(cx - r * 0.85, topY - r * 0.35);
+      ctx.bezierCurveTo(cx - r * 0.3, topY - r * 1.05, cx + r * 0.3, topY + r * 0.15, cx + r * 0.85, topY - r * 0.55);
+      ctx.stroke();
+    } else if (markType === 'dot') {
+      ctx.beginPath();
+      ctx.arc(cx, baseY + Math.max(3, drawH * 0.12), Math.max(1.4, ctx.lineWidth * 0.68), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Vẽ từ với bảo vệ Chống Ô Vuông Đen (Zero-Tofu Per-Char Fallback):
+   * Ký tự nào có trong font riêng thì vẽ bằng font riêng; ký tự nào thiếu tự động dùng Patrick Hand mượt mà!
+   */
+  function drawWordSafeZeroTofu(ctx, wordNfc, fontFamily, parsedOtFont, weight, wordSize, inkFill, penThickness, bold, penStyle, rng, jitter) {
+    const primaryFont = `${weight} ${wordSize.toFixed(1)}px "${fontFamily}", "Patrick Hand", cursive, sans-serif`;
+    const fallbackFont = `${weight} ${wordSize.toFixed(1)}px "Patrick Hand", "Mali", cursive, sans-serif`;
+    const needExtraStroke = penThickness > 1.08 || bold || penStyle === 'fountain' || penStyle === 'gel';
+    const extraPasses = bold || penStyle === 'gel' ? 2 : 1;
+    const spread = Math.min(1.6, Math.max(0.35, (penThickness - 0.78) * 0.68));
+
+    const drawTextWithThickness = (txt, xPos) => {
+      ctx.fillText(txt, xPos, 0);
+      if (needExtraStroke) {
+        const prevAlpha = ctx.globalAlpha;
+        ctx.globalAlpha = penStyle === 'fountain' ? 0.62 : 0.48;
+        for (let p = 0; p < extraPasses; p++) {
+          ctx.fillText(txt, xPos + spread * (p === 0 ? 0.55 : -0.35), spread * (penStyle === 'fountain' ? 0.65 : 0.35));
+        }
+        ctx.globalAlpha = prevAlpha;
+      }
+    };
+
+    const isCustomFace = Boolean(parsedOtFont || registeredCustomFaces.has(fontFamily));
+    if (!isCustomFace || (parsedOtFont && fontSupportsAllChars(parsedOtFont, wordNfc))) {
+      ctx.font = primaryFont;
+      ctx.fillStyle = inkFill;
+      drawTextWithThickness(wordNfc, 0);
+      return ctx.measureText(wordNfc).width;
+    }
+
+    // Nếu là font tùy chỉnh có thể thiếu dấu Việt -> kiểm từng ký tự, tuyệt đối KHÔNG vẽ .notdef!
+    let sx = 0;
+    ctx.fillStyle = inkFill;
+    for (const ch of Array.from(wordNfc)) {
+      const supported = parsedOtFont ? fontSupportsChar(parsedOtFont, ch) : !/[àáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđ]/i.test(ch);
+      ctx.font = supported ? primaryFont : fallbackFont;
+      drawTextWithThickness(ch, sx);
+      sx += ctx.measureText(ch).width * (0.98 + signedRand(rng) * 0.03 * jitter);
+    }
+    return sx;
+  }
+
   function drawHandwrittenRun(ctx, runText, startX, baselineY, opts, rng) {
     const {
       fontFamily,
@@ -1716,6 +1889,7 @@
       inkHex,
       penThickness,
       penStyle = 'ballpoint',
+      slantDeg = 0,
       jitter,
       highlight,
       highlighterColor,
@@ -1727,11 +1901,12 @@
     } = opts;
 
     const activeSample = useSampleProfile && sampleProfile ? sampleProfile : null;
-    const slantRad = activeSample?.slantDeg ? (Number(activeSample.slantDeg) * Math.PI) / 180 : 0;
+    const totalSlantDeg = (Number(slantDeg) || 0) + (activeSample?.slantDeg ? Number(activeSample.slantDeg) : 0);
+    const slantRad = totalSlantDeg ? (totalSlantDeg * Math.PI) / 180 : 0;
     const shearX = slantRad ? -Math.tan(Math.max(-0.35, Math.min(0.42, slantRad))) : 0;
     const sampleScaleX = activeSample?.scaleX ? Math.max(0.74, Math.min(1.18, Number(activeSample.scaleX))) : 1;
     const penPreset = PEN_STYLES.find((p) => p.id === penStyle) || PEN_STYLES[0];
-    const parsedOtFont = useOpentypeVectorJitter ? parsedOpentypeFonts.get(fontFamily) : null;
+    const parsedOtFont = parsedOpentypeFonts.get(fontFamily) || null;
     const forge = global.NoirHandwritingFontForge || NS.handwritingFontForge || null;
     const tintCache = (activeSample && (activeSample._tintCache = activeSample._tintCache || new Map())) || null;
 
@@ -1779,14 +1954,43 @@
       const inkFill = `rgba(${rgb.r},${rgb.g},${rgb.b},${inkAlpha.toFixed(2)})`;
 
       // Nếu có Kho Ký Tự Viết Tay Thật (glyphPool / glyphSprites) -> đóng dấu từng chữ thật của người dùng
-      // (kết hợp nhuộm đúng màu mực đang chọn + chọn ngẫu nhiên biến thể để chữ giống người thật viết!)
+      // kết hợp Bộ Ghép Dấu Tiếng Việt NFD (chỉ cần 29 chữ gốc + 5 dấu thanh là viết đủ 134 chữ Việt bằng đúng mực thật!)
       const glyphPool = activeSample?.glyphPool || null;
       const sprites = activeSample?.glyphSprites || null;
       const wordChars = Array.from(wordNfc);
+      const decompFn = forge?.decomposeVietnameseNfd;
+      const resolveGlyphForChar = (ch) => {
+        if (!glyphPool && !sprites) return null;
+        const pick = (k) => {
+          const arr = glyphPool?.[k];
+          if (arr?.length) return { rawSp: arr[Math.floor(rng() * arr.length)], key: k, variantIdx: 0 };
+          if (sprites?.[k]) return { rawSp: sprites[k], key: k, variantIdx: 0 };
+          return null;
+        };
+        const exact = pick(ch);
+        if (exact) return { ...exact, needShapeMark: '', needToneMark: '', isUpperScale: false };
+        const info = decompFn ? decompFn(ch) : null;
+        if (!info) return null;
+        // 1. Thử khớp chữ gốc có mũ/trăng/râu (ví dụ ệ -> ê + nặng, ắ -> ă + sắc, ữ -> ư + ngã)
+        if (info.baseChar) {
+          const hitBase = pick(info.baseChar);
+          if (hitBase) {
+            return { ...hitBase, needShapeMark: info.isCrossbarD ? 'bar' : '', needToneMark: info.toneMark, isUpperScale: info.isUpper };
+          }
+        }
+        // 2. Thử khớp chữ gốc ASCII (ví dụ ệ -> e + circumflex + dot, đ -> d + bar)
+        if (info.baseAscii) {
+          const hitAscii = pick(info.baseAscii);
+          if (hitAscii) {
+            return { ...hitAscii, needShapeMark: info.shapeMark || (info.isCrossbarD ? 'bar' : ''), needToneMark: info.toneMark, isUpperScale: info.isUpper };
+          }
+        }
+        return null;
+      };
       const hasAnyRealGlyph =
         Boolean(glyphPool || sprites) &&
         wordChars.length > 0 &&
-        wordChars.some((ch) => Boolean(glyphPool?.[ch]?.length || sprites?.[ch]));
+        wordChars.some((ch) => Boolean(resolveGlyphForChar(ch)));
 
       ctx.save();
       ctx.translate(x, baselineY + dy);
@@ -1798,55 +2002,62 @@
         hasAnyRealGlyph &&
         (activeSample?.hasLabeledGlyphs === true ||
           activeSample?.mode === 'guided_sheet_to_ttf' ||
+          activeSample?.mode === 'compact_45_vi' ||
+          activeSample?.mode === 'quick_draw' ||
           activeSample?.mode === 'glyph_grid' ||
           activeSample?.useGlyphMixing === true);
       if (allowGlyphStamp) {
         let sx = 0;
-        ctx.font = `${weight} ${wordSize.toFixed(1)}px "${fontFamily}", "Patrick Hand", cursive, sans-serif`;
+        const safeFallbackFont = `${weight} ${wordSize.toFixed(1)}px "Patrick Hand", "Mali", cursive, sans-serif`;
+        ctx.font = safeFallbackFont;
         ctx.fillStyle = inkFill;
+        const boldFactor = Math.max(0.6, Math.min(2.2, Number(penThickness) || 1.0));
         for (const ch of wordChars) {
-          const variants = glyphPool?.[ch];
-          const rawSp = variants?.length ? variants[Math.floor(rng() * variants.length)] : sprites?.[ch];
-          if (rawSp) {
-            const cacheKey = `${ch}_${variants ? variants.indexOf(rawSp) : 0}_${inkHex}`;
+          const resolved = resolveGlyphForChar(ch);
+          if (resolved && resolved.rawSp) {
+            const cacheKey = `${resolved.key}_${resolved.variantIdx}_${inkHex}_${boldFactor.toFixed(1)}`;
             let sp = tintCache?.get(cacheKey);
             if (!sp) {
-              sp = forge?.tintGlyphCanvas ? forge.tintGlyphCanvas(rawSp, inkHex) : rawSp;
+              sp = forge?.tintGlyphCanvas ? forge.tintGlyphCanvas(resolved.rawSp, inkHex, boldFactor) : resolved.rawSp;
               tintCache?.set(cacheKey, sp);
             }
-            const isTall = /[A-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝĂĐĨŨƠƯ0-9bdfhklt]/.test(ch);
-            const hasDesc = /[gjpqy]/.test(ch);
-            const drawH = wordSize * (isTall ? 1.02 : hasDesc ? 0.96 : 0.72);
-            const drawW = Math.max(wordSize * 0.28, Math.min(wordSize * 1.1, drawH * (sp.width / Math.max(1, sp.height))));
+            const isTall = resolved.isUpperScale || /[A-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝĂĐĨŨƠƯ0-9bdfhklt]/.test(ch);
+            const hasDesc = !resolved.isUpperScale && /[gjpqy]/.test(ch);
+            const drawH = wordSize * (isTall ? 1.04 : hasDesc ? 0.96 : 0.72);
+            const drawW = Math.max(wordSize * 0.28, Math.min(wordSize * 1.12, drawH * (sp.width / Math.max(1, sp.height))));
             const yOff = hasDesc ? -drawH * 0.62 : -drawH * 0.88;
+            const yJitter = signedRand(rng) * 1.1 * jitter;
             ctx.globalAlpha = inkAlpha;
-            ctx.drawImage(sp, sx, yOff + signedRand(rng) * 1.2 * jitter, drawW, drawH);
+            ctx.drawImage(sp, sx, yOff + yJitter, drawW, drawH);
+
+            // Ghép dấu mũ/trăng/râu/gạch ngang & dấu thanh tiếng Việt bằng NFD Real-Ink!
+            let markTopY = yOff + yJitter;
+            const markCx = sx + drawW * 0.5;
+            if (resolved.needShapeMark) {
+              drawCompositeVietnameseMark(ctx, resolved.needShapeMark, markCx, markTopY, 0, drawW, drawH, inkFill, boldFactor, glyphPool, tintCache, inkHex, forge);
+              if (resolved.needShapeMark === 'circumflex' || resolved.needShapeMark === 'breve') {
+                markTopY -= drawH * 0.22;
+              }
+            }
+            if (resolved.needToneMark) {
+              drawCompositeVietnameseMark(ctx, resolved.needToneMark, markCx + (resolved.needShapeMark ? drawW * 0.14 : 0), markTopY, 0, drawW, drawH, inkFill, boldFactor, glyphPool, tintCache, inkHex, forge);
+            }
             sx += drawW * (0.88 + signedRand(rng) * 0.06 * jitter);
           } else {
             ctx.globalAlpha = inkAlpha;
+            ctx.font = safeFallbackFont;
+            ctx.fillStyle = inkFill;
             ctx.fillText(ch, sx, 0);
             sx += ctx.measureText(ch).width * (0.96 + signedRand(rng) * 0.04 * jitter);
           }
         }
         wWidth = sx * sampleScaleX;
-      } else if (parsedOtFont && drawOpentypeJitteredWord(ctx, wordNfc, parsedOtFont, wordSize, jitter, rng, inkFill)) {
+      } else if (useOpentypeVectorJitter && parsedOtFont && drawOpentypeJitteredWord(ctx, wordNfc, parsedOtFont, wordSize, jitter, rng, inkFill)) {
         wWidth = (parsedOtFont.getAdvanceWidth ? parsedOtFont.getAdvanceWidth(wordNfc, wordSize) : ctx.measureText(wordNfc).width) * sampleScaleX;
       } else {
-        ctx.font = `${weight} ${wordSize.toFixed(1)}px "${fontFamily}", "Patrick Hand", cursive, sans-serif`;
-        ctx.fillStyle = inkFill;
-        ctx.fillText(wordNfc, 0, 0);
-
-        // Mô phỏng độ đậm ngòi bút + hiệu ứng thanh đậm bút máy / bút gel
-        const needExtraStroke = penThickness > 1.08 || bold || penStyle === 'fountain' || penStyle === 'gel';
-        if (needExtraStroke) {
-          const extraPasses = bold || penStyle === 'gel' ? 2 : 1;
-          const spread = Math.min(1.5, Math.max(0.35, (penThickness - 0.78) * 0.65));
-          ctx.globalAlpha = penStyle === 'fountain' ? 0.62 : 0.48;
-          for (let p = 0; p < extraPasses; p++) {
-            ctx.fillText(wordNfc, spread * (p === 0 ? 0.55 : -0.35), spread * (penStyle === 'fountain' ? 0.65 : 0.35));
-          }
-        }
-        wWidth = ctx.measureText(wordNfc).width * sampleScaleX;
+        wWidth =
+          drawWordSafeZeroTofu(ctx, wordNfc, fontFamily, parsedOtFont, weight, wordSize, inkFill, penThickness, bold, penStyle, rng, jitter) *
+          sampleScaleX;
       }
       ctx.restore();
 
@@ -2072,6 +2283,7 @@
               inkHex: hInk,
               penThickness: Math.min(2.2, Number(cfg.penThickness) + 0.35),
               penStyle: cfg.penStyle,
+              slantDeg: Number(cfg.slantDeg) || 0,
               jitter,
               highlight: run.highlight,
               highlighterColor: cfg.highlighterColor,
@@ -2145,11 +2357,16 @@
                   fontSize: cellFontSize,
                   inkHex: rIdx === 0 && cfg.useSeparateHeadingInk ? cfg.headingInkColor : cfg.inkColor,
                   penThickness: Number(cfg.penThickness),
+                  penStyle: cfg.penStyle,
+                  slantDeg: Number(cfg.slantDeg) || 0,
                   jitter,
                   highlight: run.highlight,
                   highlighterColor: cfg.highlighterColor,
                   strike: run.strike,
                   bold: rIdx === 0 || run.bold,
+                  sampleProfile: cfg.sampleProfile,
+                  useSampleProfile: cfg.useSampleProfile,
+                  useOpentypeVectorJitter: cfg.useOpentypeVectorJitter,
                 }, rng);
               }
             });
@@ -2199,6 +2416,7 @@
             inkHex: cfg.inkColor,
             penThickness: Number(cfg.penThickness),
             penStyle: cfg.penStyle,
+            slantDeg: Number(cfg.slantDeg) || 0,
             jitter,
             highlight: run.highlight,
             highlighterColor: cfg.highlighterColor,
@@ -2269,6 +2487,8 @@
     getFreehandStrokePolygon,
     analyzeHandwritingSampleImage,
     customFontVault,
+    fontSupportsChar,
+    fontSupportsAllChars,
     parseContentToBlocks,
     tokenizeInlineRuns,
     renderDocumentPages,

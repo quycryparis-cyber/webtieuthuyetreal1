@@ -1258,6 +1258,7 @@
 
       if (panes.body) {
         panes.body.dataset.s14Screen = cfg.id;
+        panes.body.dataset.activeScreen = cfg.id;
       }
 
       // 1. Cột Trái (Tab 2: Chương & Nguồn)
@@ -1441,11 +1442,7 @@
       const appMain = document.getElementById('app-main-workspace');
 
       if (appMain) {
-        if (!vp.isDesktop && !vp.keyboardOpenLikely) {
-          appMain.style.paddingBottom = '56px';
-        } else {
-          appMain.style.paddingBottom = '0px';
-        }
+        appMain.style.paddingBottom = '0px';
       }
 
       if (floatingPomo) {

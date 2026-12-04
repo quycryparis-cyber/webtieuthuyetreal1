@@ -5663,6 +5663,8 @@
   }
 
   const dangLovePdf = new DangLovePdfStudioController();
+  dangLovePdf.getToolGroups = () => getActiveToolGroups();
+  dangLovePdf.getAllTools = () => getActiveAllTools();
   NS.dangLovePdf = dangLovePdf;
 
   if (typeof document !== 'undefined') {

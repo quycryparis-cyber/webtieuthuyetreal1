@@ -153,7 +153,7 @@
       menu.id = menuId;
       menu.setAttribute('role', 'menu');
       menu.className =
-        'fixed z-[115] w-64 max-w-[calc(100vw-20px)] max-h-[72dvh] overflow-y-auto p-1.5 rounded-2xl border-2 border-emerald-500/50 bg-zinc-950/98 backdrop-blur-xl shadow-2xl flex flex-col gap-1 text-xs';
+        'fixed z-[115] w-64 max-w-[calc(100vw-20px)] max-h-[72dvh] overflow-y-auto p-1.5 rounded-2xl border-2 border-emerald-500/50 bg-zinc-950/95 backdrop-blur-xl shadow-2xl flex flex-col gap-1 text-xs';
 
       items.forEach((item) => {
         if (item.divider) {
@@ -640,7 +640,7 @@
       sec.className =
         'hidden flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-10 bg-studioLightBg/95 dark:bg-noirBg/95';
       sec.innerHTML = `
-        <div class="max-w-3xl mx-auto min-h-full flex flex-col justify-center gap-5 py-4">
+        <div class="max-w-3xl mx-auto min-h-full flex flex-col justify-start sm:justify-center gap-5 py-2 sm:py-4">
           <div class="space-y-1 text-center">
             <h2 class="text-base sm:text-xl font-bold text-emerald-400">📂 Chương &amp; Bản Thảo</h2>
             <p class="text-xs text-zinc-400">Chọn mục muốn mở — hiển thị cửa sổ riêng rộng rãi.</p>
@@ -990,7 +990,12 @@
     /* ĐỒNG BỘ MÀN HÌNH TAB 2 & TAB 4 KHI CHUYỂN SUB-TAB                     */
     /* ===================================================================== */
     syncActiveScreenLayout() {
-      const activeScreen = document.body?.dataset?.activeScreen || NS.navigator?.currentScreenId || '';
+      const activeScreen =
+        document.body?.dataset?.s14Screen ||
+        NS.navigator?.getCurrentScreen?.() ||
+        NS.navigator?.currentScreenId ||
+        document.body?.dataset?.activeScreen ||
+        '';
       const inHomeOrSub =
         document.body.classList.contains('noir-hub-home-active') ||
         document.body.classList.contains('noir-subhub-active') ||
@@ -1009,11 +1014,31 @@
       if (typeof MutationObserver !== 'undefined' && document.body) {
         new MutationObserver(() => this.syncActiveScreenLayout()).observe(document.body, {
           attributes: true,
-          attributeFilter: ['data-active-screen', 'class'],
+          attributeFilter: ['data-s14-screen', 'data-active-screen', 'class'],
         });
       }
-      NS.eventBus?.on?.('screen:changed', () => this.syncActiveScreenLayout());
-      NS.eventBus?.on?.('storyBible:updated', () => this.renderTab4SevenCards());
+      const onScreenChange = () => this.syncActiveScreenLayout();
+      const onBibleUpdate = () => this.renderTab4SevenCards();
+      NS.bus?.on?.('screen:changed', onScreenChange);
+      NS.eventBus?.on?.('screen:changed', onScreenChange);
+      NS.bus?.on?.('storyBible:updated', onBibleUpdate);
+      NS.eventBus?.on?.('storyBible:updated', onBibleUpdate);
+
+      // Bảo đảm chạm/bấm 4 sub-tab trong Chế Độ Chi Tiết trên Mobile & Desktop luôn điều hướng tức thì
+      const subNav = document.getElementById('tab1-detail-4tabs-subnav');
+      if (subNav && !subNav.dataset.v187Delegated) {
+        subNav.dataset.v187Delegated = '1';
+        subNav.addEventListener('click', (ev) => {
+          const tabBtn = ev.target?.closest?.('[data-detail-subtab="true"][data-s14-tab]');
+          if (!tabBtn) return;
+          const targetScreen = tabBtn.getAttribute('data-s14-tab');
+          if (!targetScreen) return;
+          if (typeof NS.navigator?.navigateToScreen === 'function') {
+            NS.navigator.navigateToScreen(targetScreen);
+          }
+          setTimeout(() => this.syncActiveScreenLayout(), 20);
+        });
+      }
     }
 
     getStoryBibleCards() {

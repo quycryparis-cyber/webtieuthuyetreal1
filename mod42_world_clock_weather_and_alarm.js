@@ -2855,7 +2855,11 @@
         liveClockEl.addEventListener('click', (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
-          this.openModal('timezone');
+          if (typeof NS.cardHub?.openRealtime5CardsModal === 'function') {
+            NS.cardHub.openRealtime5CardsModal();
+          } else {
+            this.openModal('timezone');
+          }
         });
       }
 
@@ -3064,7 +3068,10 @@
               </div>
               <p class="text-[11px] text-zinc-600 dark:text-zinc-400 truncate">Chỉnh múi giờ, đổi định dạng ngày giờ, xem thời tiết và đặt chuông báo thức (MP3 hoặc mặc định)</p>
             </div>
-            <button type="button" id="${CLOSE_BTN_ID}" aria-label="Đóng cửa sổ" title="Đóng cửa sổ (có thể bấm lại dòng chữ trên đầu trang để mở lại bất kỳ lúc nào)" class="w-9 h-9 rounded-xl border border-rose-500/40 bg-rose-500/15 hover:bg-rose-600 hover:text-white text-rose-700 dark:text-rose-300 font-black text-base flex items-center justify-center transition shrink-0 cursor-pointer">✕</button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" id="mod42-btn-back-5cards" class="px-2.5 py-1.5 min-h-[34px] rounded-xl border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-700 dark:text-emerald-200 font-bold text-[11px] cursor-pointer whitespace-nowrap transition" title="Quay về 5 chức năng thời gian thực">← 5 Chức Năng</button>
+              <button type="button" id="${CLOSE_BTN_ID}" aria-label="Đóng cửa sổ" title="Đóng cửa sổ (có thể bấm lại dòng chữ trên đầu trang để mở lại bất kỳ lúc nào)" class="w-9 h-9 rounded-xl border border-rose-500/40 bg-rose-500/15 hover:bg-rose-600 hover:text-white text-rose-700 dark:text-rose-300 font-black text-base flex items-center justify-center transition shrink-0 cursor-pointer">✕</button>
+            </div>
           </div>
 
           <!-- 5 Tab Chức Năng Trong Cửa Sổ -->
@@ -3098,6 +3105,12 @@
 
       wrapper.querySelector(`#${CLOSE_BTN_ID}`)?.addEventListener('click', () => this.closeModal());
       wrapper.querySelector('#mod42-footer-close-btn')?.addEventListener('click', () => this.closeModal());
+      wrapper.querySelector('#mod42-btn-back-5cards')?.addEventListener('click', () => {
+        this.closeModal();
+        if (typeof NS.cardHub?.openRealtime5CardsModal === 'function') {
+          NS.cardHub.openRealtime5CardsModal();
+        }
+      });
 
       wrapper.querySelectorAll('.mod42-tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => {

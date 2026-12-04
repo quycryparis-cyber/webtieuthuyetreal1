@@ -97,6 +97,8 @@ async def health_check():
             "ffmpeg_available": hw_profile.ffmpeg_available,
             "driver_upgrade_hint": hw_profile.driver_upgrade_hint,
             "engines": [e["id"] for e in engines if e["ready"]],
+            "vieneu_ready": any(e["id"] == "vieneu_tts_vi" and e["ready"] for e in engines),
+            "openvoice_ready": any(e["id"] == "openvoice_v2_clone" and e["ready"] for e in engines),
             "engine_details": engines,
             "local_url": f"http://127.0.0.1:{DEFAULT_PORT}",
             "lan_urls": lan_urls,

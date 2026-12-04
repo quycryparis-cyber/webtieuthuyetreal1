@@ -1,14 +1,16 @@
 /**
  * ============================================================================
- * 🎙️ GIỌNG ĐĂNG — LÕI CHUYỂN MÀU GIỌNG TRỰC TIẾP TRÊN TRÌNH DUYỆT (v186)
+ * 🎙️ GIỌNG ĐĂNG — LÕI CHUYỂN MÀU GIỌNG TD-PSOLA SẠCH KHÔNG RÈ (v187)
  * (modules/giongdang/giongDangBrowserVoiceTransfer.js)
  * ============================================================================
  * Chạy 100% nội bộ ngay trên trình duyệt (Điện thoại & Máy tính, KHÔNG cần .bat):
  *  1. Trích xuất Hồ Sơ Âm Sắc Thật (`timbreProfile`) trực tiếp từ 9 tệp `.wav`.
- *  2. Chuyển màu giọng tự nhiên (OLA Pitch Shift + 10-Band Formant Spectral EQ),
- *     tắt nén/hậu kỳ Podcast nặng thừa khi đọc văn bản để giọng sạch, nhanh & tự nhiên.
- *  3. Kết nối ngữ điệu Gemini TTS kèm Timeout 18s + Tự động thử lại giãn nhịp chống 429
- *     (đã loại bỏ endpoint translate_tts bị trình duyệt chặn CORS).
+ *  2. Nâng cấp v187: Thay hoàn toàn bộ OLA khung cố định 36ms (gây tiếng rè kim loại)
+ *     bằng thuật toán Pitch-Synchronous TD-PSOLA (định vị đỉnh sóng chu kỳ thật T0,
+ *     giữ nguyên phụ âm vô thanh sạch trong, triệt tiêu triệt để tiếng rè lọc lược!).
+ *  3. Kết hợp mượt mà 10-Band Formant Spectral EQ + De-Harshing dịu tai; ưu tiên
+ *     tuyệt đối máy chủ OSS cục bộ (VieNeu-TTS / OpenVoice v2 — 0 API Key), chỉ dùng
+ *     Gemini TTS làm phương án dự phòng cuối cùng khi rời khỏi máy tính.
  * ============================================================================
  */
 (function initGiongDangBrowserVoiceTransfer(global) {
@@ -233,34 +235,169 @@
     };
   }
 
-  function pitchShiftPreserveDuration(samples, sampleRate, semitones) {
-    if (!samples || !samples.length || Math.abs(semitones) < 0.25) {
-      return new Float32Array(samples || 0);
+  /**
+   * Ước lượng chu kỳ cơ bản T0 (tính theo số mẫu) tại vị trí `center` bằng tương quan tự động chuẩn hóa
+   * có nội suy đỉnh parabol — phân biệt chính xác đoạn hữu thanh (voiced) và phụ âm vô thanh (unvoiced).
+   */
+  function estimateLocalPeriodSamples(samples, sampleRate, center) {
+    const winLen = Math.min(1024, Math.max(384, Math.round(sampleRate * 0.03)));
+    const half = Math.floor(winLen / 2);
+    const start = Math.max(0, Math.min(samples.length - winLen, center - half));
+    if (start < 0 || start + winLen > samples.length) {
+      return { voiced: false, period: Math.round(sampleRate / 155), corr: 0 };
     }
-    const clampedSt = Math.max(-5.2, Math.min(5.2, semitones));
-    const ratio = Math.pow(2, clampedSt / 12);
-    const grainSize = Math.max(512, Math.round(sampleRate * 0.036));
-    const hopOut = Math.floor(grainSize / 2);
-    const out = new Float32Array(samples.length);
-    const norm = new Float32Array(samples.length);
 
-    for (let outPos = 0; outPos + grainSize < samples.length; outPos += hopOut) {
-      for (let i = 0; i < grainSize; i += 1) {
-        const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (grainSize - 1));
-        const readIdx = outPos + i * ratio;
-        const idx0 = Math.floor(readIdx);
-        const frac = readIdx - idx0;
-        const s0 = idx0 >= 0 && idx0 < samples.length ? samples[idx0] : 0;
-        const s1 = idx0 + 1 >= 0 && idx0 + 1 < samples.length ? samples[idx0 + 1] : s0;
-        const val = s0 + (s1 - s0) * frac;
-        out[outPos + i] += val * w;
-        norm[outPos + i] += w;
+    let rms = 0;
+    for (let i = 0; i < winLen; i += 1) {
+      const v = samples[start + i];
+      rms += v * v;
+    }
+    rms = Math.sqrt(rms / winLen);
+    if (rms < 0.012) {
+      return { voiced: false, period: Math.round(sampleRate / 155), corr: 0 };
+    }
+
+    const minLag = Math.max(16, Math.floor(sampleRate / 340));
+    const maxLag = Math.min(winLen - 8, Math.floor(sampleRate / 68));
+    let bestLag = -1;
+    let bestCorr = 0.34;
+
+    for (let lag = minLag; lag <= maxLag; lag += 2) {
+      let dot = 0;
+      let e1 = 0;
+      let e2 = 0;
+      const limit = winLen - lag;
+      for (let i = 0; i < limit; i += 2) {
+        const a = samples[start + i];
+        const b = samples[start + i + lag];
+        dot += a * b;
+        e1 += a * a;
+        e2 += b * b;
+      }
+      const corr = dot / (Math.sqrt(e1 * e2) + 1e-9);
+      if (corr > bestCorr) {
+        bestCorr = corr;
+        bestLag = lag;
       }
     }
-    for (let i = 0; i < out.length; i += 1) {
-      out[i] = norm[i] > 1e-4 ? out[i] / norm[i] : samples[i];
+
+    if (bestLag < 0) {
+      return { voiced: false, period: Math.round(sampleRate / 155), corr: bestCorr };
+    }
+
+    // Tinh chỉnh từng mẫu quanh bestLag để tránh giật pha
+    let refinedLag = bestLag;
+    let refinedCorr = bestCorr;
+    for (let lag = Math.max(minLag, bestLag - 2); lag <= Math.min(maxLag, bestLag + 2); lag += 1) {
+      let dot = 0;
+      let e1 = 0;
+      let e2 = 0;
+      const limit = winLen - lag;
+      for (let i = 0; i < limit; i += 1) {
+        const a = samples[start + i];
+        const b = samples[start + i + lag];
+        dot += a * b;
+        e1 += a * a;
+        e2 += b * b;
+      }
+      const corr = dot / (Math.sqrt(e1 * e2) + 1e-9);
+      if (corr > refinedCorr) {
+        refinedCorr = corr;
+        refinedLag = lag;
+      }
+    }
+
+    return { voiced: refinedCorr >= 0.38, period: refinedLag, corr: refinedCorr };
+  }
+
+  /**
+   * Thuật toán Pitch-Synchronous TD-PSOLA (v187):
+   * - Gắn mốc chu kỳ (pitch marks) khớp đúng đỉnh sóng thanh quản trong đoạn hữu thanh.
+   * - Giữ nguyên đoạn vô thanh/phụ âm (s, x, t, ch, kh) không bẻ cao độ → 0 tiếng rè kim loại!
+   * - Chồng cửa sổ Hann đúng chiều dài 2×T0 đồng pha tại từng chu kỳ mục tiêu.
+   */
+  function tdPsolaPitchShift(samples, sampleRate, semitones) {
+    if (!samples || !samples.length || Math.abs(semitones) < 0.2) {
+      return new Float32Array(samples || 0);
+    }
+    const sr = Number(sampleRate) || 24000;
+    const clampedSt = Math.max(-5.0, Math.min(5.0, Number(semitones) || 0));
+    const ratio = Math.pow(2, clampedSt / 12);
+    const n = samples.length;
+    const defaultPeriod = Math.max(48, Math.round(sr / 155));
+
+    // Bước 1: Dò chuỗi mốc chu kỳ (analysis pitch marks) bám đúng đỉnh sóng từng chu kỳ
+    const marks = [];
+    let pos = Math.min(defaultPeriod, Math.floor(n / 4));
+    while (pos < n - 8) {
+      const est = estimateLocalPeriodSamples(samples, sr, pos);
+      const period = Math.max(32, Math.min(Math.round(sr / 65), est.period || defaultPeriod));
+      let snappedPos = pos;
+      if (est.voiced) {
+        const searchR = Math.max(4, Math.floor(period * 0.25));
+        const lo = Math.max(0, pos - searchR);
+        const hi = Math.min(n - 1, pos + searchR);
+        let bestIdx = pos;
+        let bestVal = -Infinity;
+        for (let k = lo; k <= hi; k += 1) {
+          if (samples[k] > bestVal) {
+            bestVal = samples[k];
+            bestIdx = k;
+          }
+        }
+        snappedPos = bestIdx;
+      }
+      marks.push({ pos: snappedPos, period, voiced: est.voiced });
+      pos = snappedPos + period;
+    }
+
+    if (marks.length < 3) {
+      return new Float32Array(samples);
+    }
+
+    // Bước 2: Tổng hợp đồng pha TD-PSOLA theo chu kỳ mục tiêu T_syn = T0 / ratio
+    const out = new Float32Array(n);
+    const norm = new Float32Array(n);
+    let synPos = marks[0].pos;
+    let anaIdx = 0;
+
+    while (synPos < n - 8) {
+      while (anaIdx + 1 < marks.length && Math.abs(marks[anaIdx + 1].pos - synPos) < Math.abs(marks[anaIdx].pos - synPos)) {
+        anaIdx += 1;
+      }
+      const mk = marks[anaIdx];
+      const period = mk.period;
+      const halfWin = period;
+      const winLen = halfWin * 2;
+      const anaCenter = mk.pos;
+      const synCenter = Math.round(synPos);
+
+      for (let i = -halfWin; i <= halfWin; i += 1) {
+        const dst = synCenter + i;
+        const src = anaCenter + i;
+        if (dst < 0 || dst >= n || src < 0 || src >= n) continue;
+        const w = 0.5 * (1 + Math.cos((Math.PI * i) / Math.max(1, halfWin)));
+        out[dst] += samples[src] * w;
+        norm[dst] += w;
+      }
+
+      const step = mk.voiced ? Math.max(24, period / ratio) : period;
+      synPos += step;
+    }
+
+    for (let i = 0; i < n; i += 1) {
+      if (norm[i] > 1e-4) {
+        const v = out[i] / norm[i];
+        out[i] = Number.isFinite(v) ? Math.max(-0.99, Math.min(0.99, v)) : samples[i];
+      } else {
+        out[i] = samples[i];
+      }
     }
     return out;
+  }
+
+  function pitchShiftPreserveDuration(samples, sampleRate, semitones) {
+    return tdPsolaPitchShift(samples, sampleRate, semitones);
   }
 
   function normalizePeakGentle(samples, targetPeak = 0.92) {
@@ -368,17 +505,25 @@
       for (let b = 0; b < TIMBRE_BAND_FREQS.length; b += 1) {
         const freq = TIMBRE_BAND_FREQS[b];
         if (freq >= sr * 0.45) continue;
-        const diffDb = (Number(tgtBands[b]) - Number(srcBands[b])) * 0.62;
-        const clampedGain = Math.max(-8.0, Math.min(8.0, diffDb));
+        const diffDb = (Number(tgtBands[b]) - Number(srcBands[b])) * 0.54;
+        const clampedGain = Math.max(-6.5, Math.min(6.5, diffDb));
         if (Math.abs(clampedGain) < 0.45) continue;
         const eq = offCtx.createBiquadFilter();
         eq.type = 'peaking';
         eq.frequency.value = freq;
-        eq.Q.value = b <= 2 ? 1.4 : 1.8;
+        eq.Q.value = b <= 2 ? 1.15 : 1.35;
         eq.gain.value = clampedGain;
         chainHead.connect(eq);
         chainHead = eq;
       }
+
+      // Lọc dịu âm chói kim loại (4.6 kHz) để giọng luôn ấm tự nhiên, không chói gắt
+      const deHarsh = offCtx.createBiquadFilter();
+      deHarsh.type = 'highshelf';
+      deHarsh.frequency.value = 4600;
+      deHarsh.gain.value = -1.4;
+      chainHead.connect(deHarsh);
+      chainHead = deHarsh;
 
       if (!lightweightMode) {
         const comp = offCtx.createDynamicsCompressor();
@@ -551,6 +696,8 @@
     estimateMedianF0Hz,
     measureTenBandSpectralDb,
     extractTimbreProfileFromClips,
+    estimateLocalPeriodSamples,
+    tdPsolaPitchShift,
     pitchShiftPreserveDuration,
     normalizePeakGentle,
     concatSegmentsClean,

@@ -4293,6 +4293,7 @@
   const dangScammer = new DangScammerStudioController();
   dangScammer.TOOL_GROUPS = TOOL_GROUPS;
   dangScammer.ALL_TOOLS = ALL_TOOLS;
+  dangScammer.getToolGroups = () => TOOL_GROUPS;
   NS.dangScammer = dangScammer;
   global.NoirDangScammer = dangScammer;
 
