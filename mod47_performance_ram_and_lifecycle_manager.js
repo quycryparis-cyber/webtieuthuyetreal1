@@ -523,14 +523,10 @@
       this.refreshPanelUI();
     }
 
-    openPerfManagerPanel() {
-      try {
-        if (NS.navigator?.navigateToScreen) {
-          NS.navigator.navigateToScreen('SCREEN_6_SYSTEM');
-        } else {
-          document.querySelector('[data-s14-tab="SCREEN_6_SYSTEM"]')?.click?.();
-        }
-      } catch (_e) {}
+    openPerfManagerPanel(initialSubTab = null) {
+      if (initialSubTab && ['perf', 'speed', 'storage'].includes(initialSubTab)) {
+        this._activeSubTab = initialSubTab;
+      }
       this.mountTab6Card();
       const bodyEl = document.getElementById('tab6-perf-ram-body');
       const toggleBtn = document.getElementById('btn-toggle-tab6-perf-ram');
@@ -541,7 +537,37 @@
         if (ch) ch.textContent = '▲ Thu gọn';
       }
       this.refreshPanelUI();
-      document.getElementById('tab6-acc-perf-ram-manager')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (this._activeSubTab === 'storage' && typeof this.refreshOssLibrariesStatus === 'function') {
+        this.refreshOssLibrariesStatus(true).catch?.(() => {});
+      }
+
+      // v187-r3: Ưu tiên mở bằng Cửa Sổ Nổi Universal Modal Portal (tránh bị ẩn dưới body.noir-subhub-active!)
+      const cardEl = document.getElementById('tab6-acc-perf-ram-manager');
+      if (cardEl && typeof NS.cardHub?.openPortalModal === 'function') {
+        const isOss = this._activeSubTab === 'storage';
+        NS.cardHub.openPortalModal({
+          title: isOss ? 'Kho 67 Gói OSS & Bộ Nhớ Ứng Dụng' : 'Quản Lý RAM, Hiệu Suất & 67 Gói OSS',
+          icon: isOss ? '📦' : '⚡',
+          targetElId: 'tab6-acc-perf-ram-manager',
+          expandIds: ['tab6-perf-ram-body'],
+          maxWidth: 'max-w-5xl',
+          onOpen: () => {
+            this.refreshPanelUI();
+            if (isOss) this.refreshOssLibrariesStatus?.(true)?.catch?.(() => {});
+          },
+        });
+        return true;
+      }
+
+      try {
+        if (NS.navigator?.navigateToScreen) {
+          NS.navigator.navigateToScreen('SCREEN_6_SYSTEM');
+        } else {
+          document.querySelector('[data-s14-tab="SCREEN_6_SYSTEM"]')?.click?.();
+        }
+      } catch (_e) {}
+      cardEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return true;
     }
 
     formatSize(bytes) {

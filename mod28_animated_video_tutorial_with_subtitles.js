@@ -25,19 +25,19 @@
     {
       id: 'CHAP_01_ENTRY_GATE_AND_ARCHITECTURE',
       index: 1,
-      title: '1. Cổng Kết Nối Đầu Vào, Ủng Hộ Đăng, Tải App PWA & 6 Màn Hình (Mod 01-05, 29, 30, 35)',
+      title: '1. Giao Diện Mới v187: Trang Chủ 4 Cụm Card Grid Đa Tầng, Viết Tập Trung / Chi Tiết & Kho 67 Gói OSS',
       durationSec: 30,
       startSec: 0,
       endSec: 30,
       accentColor: '#10b981',
-      badgeLabel: 'CỔNG KẾT NỐI · TẢI APP PWA · MOD 01-05 · MOD 29-30',
+      badgeLabel: 'GIAO DIỆN MỚI v187 · 4 CỤM CARD GRID ĐA TẦNG · 55 MODULE',
       sceneType: 'SIX_SCREENS_MAP',
       summary:
-        'Giới thiệu cụm nút đầu cổng ("Web do Mai Hải Đăng (Bi) phát triển", nút to nổi bật "Ủng hộ Đăng để Đăng có động lực phát triển web :D", nút "Tải App về thiết bị ngay"), xác thực API Key 3 tầng & 6 Tab.',
+        'Khám phá kiến trúc v187 mới nhất: ngay sau Cổng Kết Nối là Trang Chủ 4 Cụm Lớn (1. Viết Tiểu Thuyết Tập Trung/Chi Tiết · 2. Giải Trí · 3. Học Tập & Thế Giới · 4. Công Cụ & Quản Lý), chạm từng cụm mở Card Grid Đa Tầng & Cửa Sổ Nổi có nút ✕ Đóng rõ ràng trên cả Mobile lẫn PC.',
       keyActionSteps: [
-        'Ngay phía trên Cổng Kết Nối An Toàn là cụm nút tác giả Mai Hải Đăng (Bi), nút "☕ Ủng hộ Đăng để Đăng có động lực phát triển web :D" nổi bật và nút "📲 Tải App về thiết bị ngay".',
-        'Dán Gemini API Key (bấm Xác thực Flash-Lite) & Chọn thư mục ổ cứng thật (Mod 04-05) hoặc dùng trên Mobile PWA để bật sao lưu 3 tầng.',
-        'Chọn gói Standard / Pro / Ultra tương ứng AI và chuyển nhanh giữa 6 Tab độc lập bằng phím Alt+1..6 hoặc thanh đáy điện thoại.',
+        'Mở khóa Cổng API Key (hoặc vào Chế Độ Khách) để vào Trang Chủ 4 Cụm Lớn: Viết Tiểu Thuyết, Giải Trí, Học Tập & Thế Giới Xung Quanh, Công Cụ Làm Việc & Quản Lý Ứng Dụng.',
+        'Bấm vào cụm bất kỳ để mở lưới Card Grid Đa Tầng (ĐăngLovePDF 7 nhóm/50 công cụ, ĐăngScammer 5 nhóm, ĐăngLườiChépTay 3 bước 0-tofu NFD, Giọng Đăng 100% OSS VieNeu-TTS, Kho 67 Gói OSS...).',
+        'Chạm khung xanh góc trên trái (Lưu 3 Tầng) → bấm "⚡ 1 số chức năng thời gian thực" để mở nhanh 5 Card Grid (Múi giờ, Thời tiết, Báo thức, Đầu tư, 20 Phút Thông Thái).',
       ],
     },
     {
@@ -645,30 +645,30 @@
       chapterId: 'CHAP_01_ENTRY_GATE_AND_ARCHITECTURE',
       startSec: 0,
       endSec: 10.0,
-      speaker: 'Cổng Kết Nối & Nút Ủng Hộ Đăng',
-      speakerEn: 'Entry Gate & Creator Bar',
-      text: 'Chào mừng bạn tới Web Viết Tiểu Thuyết Của Bi với bộ biểu tượng chân dung mới! Ngay đầu cổng là nút Mai Hải Đăng (Bi), nút to Ủng hộ Đăng và nút Tải App về thiết bị ngay.',
-      textEn: 'Welcome to Bi’s Light Novel Studio with the new portrait icon set! Right at the top sit Mai Hai Dang credits, the prominent Support Dang button, and the Install App button.',
+      speaker: 'Giao Diện Mới v187 — Trang Chủ 4 Cụm',
+      speakerEn: 'New v187 UI — 4-Hub Home Screen',
+      text: 'Chào mừng bạn tới Noir Studio v187! Ngay sau Cổng API Key là Trang Chủ 4 Cụm Lớn siêu gọn: Viết Tiểu Thuyết, Giải Trí, Học Tập & Thế Giới, và Công Cụ & Quản Lý.',
+      textEn: 'Welcome to Noir Studio v187! Right after the API Gate sits the clean 4-Hub Home Screen: Novel Writing, Entertainment, Learning & World, and Work & System Tools.',
     },
     {
       id: 'SUB_02',
       chapterId: 'CHAP_01_ENTRY_GATE_AND_ARCHITECTURE',
       startSec: 10.0,
       endSec: 20.0,
-      speaker: 'Mod 01-05 & Liên Kết Nhanh',
-      speakerEn: 'Kernel & Quick Utility',
-      text: 'Dán Gemini API Key, chọn thư mục ổ cứng để bật lưu 3 tầng, chọn gói Standard/Pro/Ultra và bấm link ngay dưới để chỉnh múi giờ, đặt báo thức, xem thời tiết.',
-      textEn: 'Link your Gemini API Key and local folder for 3-tier backup, pick Standard/Pro/Ultra, or click the quick link right below for timezone, alarm, and weather.',
+      speaker: 'Card Grid Đa Tầng & Cửa Sổ Nổi',
+      speakerEn: 'Nested Card Grids & Floating Portals',
+      text: 'Mọi cụm lớn như ĐăngLovePDF 7 nhóm, ĐăngScammer 5 nhóm, ĐăngLườiChépTay 3 bước 0 lỗi ô vuông, Giọng Đăng 100% OSS và Kho 67 Gói OSS đều mở dạng thẻ gọn có nút Đóng rõ ràng.',
+      textEn: 'Every major suite — 7-group DangLovePDF, 5-group DangScammer, 3-step zero-tofu Handwriting, 100% OSS Giong Dang, and 67 OSS Hub — opens as clean nested card grids with pinned Close buttons.',
     },
     {
       id: 'SUB_03',
       chapterId: 'CHAP_01_ENTRY_GATE_AND_ARCHITECTURE',
       startSec: 20.0,
       endSec: 30.0,
-      speaker: '6 Màn Hình Tách Biệt (Mod 29-30)',
-      speakerEn: '6-Screen Architecture',
-      text: 'Bên trong chia gọn 6 Tab độc lập cho Web & App PWA; nhấn Alt cộng 1 đến 6 trên máy tính hoặc chạm thanh đáy trên điện thoại để chuyển Tab tức thì.',
-      textEn: 'Inside, 6 clean dedicated tabs keep Desktop & Mobile PWA crisp; press Alt+1..6 on keyboard or tap the bottom bar on phones to switch instantly.',
+      speaker: 'Viết Tập Trung / Chi Tiết & 5 Card Thời Gian Thực',
+      speakerEn: 'Focus/Detail Modes & 5 Realtime Cards',
+      text: 'Bấm khung xanh góc trái trên cùng rồi chọn "1 số chức năng thời gian thực" để mở 5 thẻ Múi giờ, Thời tiết, Báo thức, Đầu tư và 20 Phút Thông Thái mượt mà trên cả Mobile lẫn PC!',
+      textEn: 'Tap the top-left green status pill and pick "Realtime Utilities" to open the 5-Card Grid for Timezone, Weather, Alarm, Invest Today, and 20-Min Wisdom on both Mobile and PC!',
     },
     {
       id: 'SUB_04',
@@ -1667,9 +1667,22 @@
    */
   const SYSTEM_CHANGELOG_V38 = Object.freeze([
     {
+      version: 'v187 — Đại Tu Giao Diện 4 Cụm Card Grid Đa Tầng, ĐăngLườiChépTay 3 Bước 0-Tofu NFD, Giọng Đăng 100% OSS VieNeu-TTS 48kHz & Bảo Vệ Nút Đóng Toàn Bộ 55 Module',
+      date: '04/12/2026',
+      dateLabel: 'Mới nhất',
+      badgeTone: 'emerald',
+      highlights: [
+        '🗂️ Trang Chủ 4 Cụm Lớn & Card Grid Đa Tầng (Tầng 1 → Tầng 2 → Cửa Sổ Nổi): Tổ chức khoa học toàn bộ 55 module vào 4 cụm rõ ràng (Viết Tiểu Thuyết Tập Trung/Chi Tiết · Giải Trí · Học Tập & Thế Giới · Công Cụ & Quản Lý); mở sâu theo nhóm cho ĐăngLovePDF (7 nhóm · 50 công cụ), ĐăngScammer (5 nhóm · 30 công cụ), Giọng Đăng (4 phân khu), Hình Nền (6 cụm), Nhạc (5 cụm), Đầu Tư (6 phân khu), 20 Phút (4 phân khu), Ngoại Ngữ (4 phân khu)...',
+        '📱 Tối Ưu Toàn Diện Mobile (320–414px): Header 2 hàng gọn gàng (~85px), khóa đồng hồ 1 dòng ngang chống vỡ chữ, mở Cụm 2–3–4 & Tab 2–3–4 Chi Tiết cuộn mượt như Desktop; nút "⚡ 1 số chức năng thời gian thực" nằm gọn trong popup Lưu 3 Tầng mở Lưới 5 Card Grid.',
+        '✍️ ĐăngLườiChépTay v187 (Mod 54): Diệt vĩnh viễn lỗi ô vuông đen (.notdef tofu), động cơ Mực Thật NFD ghép đủ 134 chữ tiếng Việt có dấu chỉ từ Tờ Mẫu 45 Ô hoặc Bảng Vẽ Trực Tiếp bằng chuột/ngón tay, giao diện 3 Bước hướng dẫn cực dễ dùng kèm chỉnh độ đậm nét bút, cỡ chữ & độ nghiêng.',
+        '🎙️ Giọng Đăng v187 (Mod 55 — 100% Code + OSS): Tích hợp VieNeu-TTS v3 Turbo 48kHz (0 Cloud API Key, nhân bản cả chất giọng lẫn nhấn nhá tự nhiên) + OpenVoice v2 (5 ngoại ngữ) + thuật toán Pitch-Synchronous TD-PSOLA sạch trong không rè trên trình duyệt Mobile.',
+        '📦 Kho 67 Gói OSS & Khiên Nút Đóng Toàn Hệ Thống: Bấm thẻ Kho 67 Gói OSS mở trực tiếp Cửa Sổ Nổi tải bù/dọn RAM; lắp Khiên UniversalDialogCloseGuard bảo chứng 100% mọi hộp thoại & cửa sổ nổi ở cả 55 module luôn có nút ✕ Đóng rõ nét!',
+      ],
+    },
+    {
       version: 'v131.0 — Siêu Bản 51 Module: Học Ngoại Ngữ Qua Trang Web + Flashcard 6 Chế Độ (Mod 51), 20 Phút Thông Thái 8 Trụ Cột + Xuất PDF Bìa/Biểu Đồ (Mod 50), ĐăngLovePDF Căn Giữa + Font Gốc 3 Tầng & Autotester Kiểm Dịch 5 Ngôn Ngữ',
       date: '24/11/2026',
-      dateLabel: 'Mới nhất',
+      dateLabel: 'Đã tích hợp',
       badgeTone: 'emerald',
       highlights: [
         '🎓 Học Ngoại Ngữ Qua Trang Web (Mod 51 — Zero-Idle RAM): Mục mới cuối menu Ngôn ngữ bằng cả 6 thứ tiếng ngăn cách bởi dấu `/`; chọn ngôn ngữ mẹ đẻ & nhiều ngoại ngữ mục tiêu cùng lúc; bảng từ vựng trích từ chính dịch thuật web (ẩn/hiện cột tối thiểu 2 ngôn ngữ), phiên âm 6 thứ tiếng + đọc giọng bản xứ 🔊, 10 bảng Ngữ pháp đối chiếu, dấu ⭐ yêu thích, tạo Flashcard 6 chế độ lưu nội bộ và xuất PDF Sổ tay / PDF Thẻ In Cắt 2 Mặt / Anki-Quizlet .TSV / .HTML Offline!',
@@ -2687,67 +2700,64 @@
   // =========================================================================
   Object.assign(AnimatedCanvasTutorialPlayer.prototype, {
     renderSceneSixScreensMap(ctx, x, y, w, h, t, accent) {
-      const tabs = [
-        { code: '1. Viết', desc: 'Soạn thảo & Diff AI' },
-        { code: '2. Chương', desc: 'Nguồn & BM25 RAG' },
-        { code: '3. AI 5 Chế Độ', desc: 'Prompt Tổng & SVG' },
-        { code: '4. Story Bible', desc: 'Hồ sơ & Duyệt' },
-        { code: '5. Nhạc & Pomo', desc: 'MP3 A-B & Pomodoro' },
-        { code: '6. Phiên Bản', desc: 'Time-Machine & PDF' },
+      const hubs = [
+        { code: '✍️ 1. Viết Tiểu Thuyết', desc: 'Tập Trung & Chi Tiết 4 Tab (Đóng 2 tầng)', color: '#10b981' },
+        { code: '🎵 2. Giải Trí (6 Cụm)', desc: 'YouTube, Nhạc 5 cụm, Nền 6 cụm, SaLưới', color: '#f43f5e' },
+        { code: '🌍 3. Học Tập & Thế Giới', desc: 'Đầu Tư, 20 Phút, Ngoại Ngữ, Dịch, Casio', color: '#38bdf8' },
+        { code: '🧰 4. Công Cụ & Quản Lý', desc: 'PDF 7 nhóm, Scan 5 nhóm, Chép Tay, Giọng OSS', color: '#f59e0b' },
       ];
-      const activeIdx = Math.floor((t * 6) % 6);
-      const cols = 3;
+      const activeIdx = Math.floor((t * 4) % 4);
+      const cols = 2;
       const gap = 12;
       const cardW = (w - gap * (cols + 1)) / cols;
-      const cardH = (h - 62) / 2;
+      const cardH = (h - 68) / 2;
 
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = 'bold 11px Inter, system-ui, sans-serif';
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = 'bold 11px "Be Vietnam Pro", system-ui, sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillText('SƠ ĐỒ 6 MÀN HÌNH ĐỘC LẬP — TƯƠNG THÍCH DESKTOP & MOBILE BOTTOM NAV', x + 12, y + 6);
+      ctx.fillText('GIAO DIỆN MỚI v187 — TRANG CHỦ 4 CỤM CARD GRID ĐA TẦNG (PC & MOBILE)', x + 12, y + 6);
 
-      tabs.forEach((item, idx) => {
+      hubs.forEach((item, idx) => {
         const col = idx % cols;
         const row = Math.floor(idx / cols);
         const cx = x + gap + col * (cardW + gap);
         const cy = y + 28 + row * (cardH + 10);
         const isHot = idx === activeIdx;
 
-        this.drawRoundedRect(ctx, cx, cy, cardW, cardH, 10);
-        ctx.fillStyle = isHot ? `${accent}22` : 'rgba(15, 23, 42, 0.82)';
+        this.drawRoundedRect(ctx, cx, cy, cardW, cardH, 12);
+        ctx.fillStyle = isHot ? `${item.color}26` : 'rgba(15, 23, 42, 0.86)';
         ctx.fill();
-        ctx.strokeStyle = isHot ? accent : 'rgba(148, 163, 184, 0.25)';
+        ctx.strokeStyle = isHot ? item.color : 'rgba(148, 163, 184, 0.28)';
         ctx.lineWidth = isHot ? 2 : 1;
         ctx.stroke();
 
-        ctx.fillStyle = isHot ? accent : '#e2e8f0';
-        ctx.font = 'bold 12px Inter, system-ui, sans-serif';
+        ctx.fillStyle = isHot ? '#ffffff' : '#e2e8f0';
+        ctx.font = 'bold 12px "Be Vietnam Pro", system-ui, sans-serif';
         ctx.textAlign = 'left';
         ctx.fillText(item.code, cx + 12, cy + 12);
 
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '11px Inter, system-ui, sans-serif';
-        ctx.fillText(item.desc, cx + 12, cy + 32);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '10.5px "Be Vietnam Pro", system-ui, sans-serif';
+        ctx.fillText(item.desc, cx + 12, cy + 34);
 
         if (isHot) {
-          this.drawAnimatedPointer(ctx, cx + cardW - 28, cy + cardH - 22, (t * 6) % 1, accent);
+          this.drawAnimatedPointer(ctx, cx + cardW - 26, cy + cardH - 20, (t * 4) % 1, item.color);
         }
       });
 
-      // Thanh Mobile Bottom Nav mô phỏng ở cạnh dưới
-      const mobBarY = y + h - 22;
-      this.drawRoundedRect(ctx, x + 12, mobBarY, w - 24, 20, 8);
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.9)';
+      const mobBarY = y + h - 24;
+      this.drawRoundedRect(ctx, x + 12, mobBarY, w - 24, 22, 8);
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.92)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
       ctx.lineWidth = 1;
       ctx.stroke();
       ctx.fillStyle = '#a7f3d0';
-      ctx.font = 'bold 10px Inter, system-ui, sans-serif';
+      ctx.font = 'bold 10px "Be Vietnam Pro", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('📱 Mobile Bottom Nav 6 nút + Đã xóa ô Chương 2 dư thừa tại Tab 1', x + w / 2, mobBarY + 10);
+      ctx.fillText('⚡ Khung Xanh → 5 Card Thời Gian Thực · Kho 67 Gói OSS · Mọi cửa sổ nổi luôn ghim nút ✕ Đóng', x + w / 2, mobBarY + 11);
     },
 
     renderSceneTab1DiffReview(ctx, x, y, w, h, t, accent) {
@@ -3774,7 +3784,7 @@
 
       const tabs = [
         { key: 'VIDEO', label: '🎬 Video Hướng Dẫn (Có Phụ Đề Tiếng Việt)' },
-        { key: 'CHANGELOG', label: '📜 Nhật Ký Đại Tu & Vá Lỗi v38.0' },
+        { key: 'CHANGELOG', label: '📜 Nhật Ký Đại Tu & Vá Lỗi v187' },
         { key: 'MODELS', label: '🤖 Chọn Mô Hình Gemini Up-to-Date' },
         { key: 'SHORTCUTS', label: '⌨️ Phím Tắt & Mẹo Điện Thoại / PC' },
       ];

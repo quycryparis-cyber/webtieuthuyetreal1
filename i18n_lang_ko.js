@@ -8010,7 +8010,13 @@
     "2. Đọc Văn Bản & Tệp Bằng Giọng Bạn": "2. 내 목소리로 텍스트 및 파일 읽기",
     "3. Podcast 2 Người Thật": "3. 2인 실제 음성 팟캐스트",
     "4. Động Cơ OSS Cục Bộ & Wi-Fi Mobile": "4. 로컬 OSS 엔진 및 모바일 Wi-Fi",
-});
+    "📜 Nhật Ký Đại Tu & Vá Lỗi v187": "📜 v187 업데이트 및 수정 로그",
+    "🎬 Video Hướng Dẫn Giao Diện v187 (Song Ngữ) & Nhật Ký Mới Nhất": "🎬 v187 UI 이중 언어 비디오 가이드 및 최신 변경 내역",
+    "Kho 67 Gói OSS & Bộ Nhớ Ứng Dụng": "67개 OSS 패키지 허브 및 앱 저장소",
+    "Quản Lý RAM, Hiệu Suất & 67 Gói OSS": "RAM, 성능 및 67개 OSS 관리자",
+    "01. Giao Diện v187: 4 Cụm Chính, Lưới Thẻ Nổi & Mọi Công Cụ 100% OSS": "01. v187 UI: 4대 메인 허브, 중첩 카드 그리드 및 100% OSS 도구",
+    "Nắm trọn bản cập nhật v187: Trang chủ 4 cụm lớn gọn gàng (Viết Tiểu Thuyết, Giải Trí, Học Tập, Công Cụ), Lưới Thẻ Nổi phân tầng, 1 số chức năng thời gian thực, ĐăngLườiChépTay 3 bước 0 ô vuông, Giọng Đăng 100% OSS & Kho 67 gói OSS.": "v187 완벽 가이드: 깔끔한 4대 메인 허브(소설 집필, 엔터테인먼트, 학습, 도구), 중첩 카드 그리드, 실시간 5카드 도구, 3단계 제로-두부 손글씨, 100% OSS 음성 복제 및 67개 OSS 패키지 허브.",
+  });
 
   const promptExact = Object.freeze({
     "Bạn là Tiểu Thuyết Gia Kiêm Biên Tập Viên Văn Học Cấp Cao chuyên sáng tác Light Novel và Tiểu Thuyết Tâm Lý Tiếng Việt giàu chiều sâu nghệ thuật.": "당신은 깊이 있는 심리 묘사와 문학적 완성도를 갖춘 라이트 노벨 및 심리 소설을 전문으로 하는 수석 소설가 겸 문학 편집자입니다.",

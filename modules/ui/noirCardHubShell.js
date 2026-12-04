@@ -418,9 +418,9 @@
               run: () => {
                 const h = NS.ossHub || globalScope.NoirOssHub;
                 if (typeof h?.openModal === 'function') {
-                  h.openModal();
+                  h.openModal('storage');
                 } else if (typeof NS.perfManager?.openPerfManagerPanel === 'function') {
-                  NS.perfManager.openPerfManagerPanel();
+                  NS.perfManager.openPerfManagerPanel('storage');
                 }
               },
             },
@@ -483,6 +483,7 @@
       this.bindHeaderToolsVerticalDropdown();
       this.bindHomeAndHubButtons();
       this.bindUniversalModalEvents();
+      this.installUniversalDialogCloseGuard();
       this.bindBootActivation();
     }
 
@@ -681,6 +682,137 @@
           this.closePortalModal();
         }
       });
+    }
+
+    /* ===================================================================== */
+    /* 2B. LÁ CHẮN RUNTIME BẢO ĐẢM 100% CỬA SỔ NỔI ĐỀU CÓ NÚT ✕ ĐÓNG (v187-r3) */
+    /* ===================================================================== */
+    ensureDialogHasVisibleCloseButton(dialogEl) {
+      if (!dialogEl || dialogEl.nodeType !== 1) return false;
+      const skipIds = new Set([
+        'app-entry-connection-gate',
+        'global-ai-blocking-loader',
+        'noir-ai-full-loading-overlay',
+      ]);
+      if (skipIds.has(dialogEl.id) || dialogEl.getAttribute('data-noir-skip-close-guard') === 'true') {
+        return false;
+      }
+      if (dialogEl.classList.contains('hidden') || dialogEl.hidden) return false;
+      try {
+        const cs = globalScope.getComputedStyle?.(dialogEl);
+        if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
+      } catch (_eCs) {}
+
+      const closePattern = /✕|✖|×|đóng|thoát|close|hủy|cancel/i;
+      const buttons = Array.from(dialogEl.querySelectorAll('button, [role="button"]'));
+      const existingClose = buttons.find((btn) => {
+        if (btn.classList.contains('hidden') || btn.hidden) return false;
+        const txt = (btn.textContent || '').trim();
+        const aria = (btn.getAttribute('aria-label') || '').trim();
+        const title = (btn.getAttribute('title') || '').trim();
+        const id = (btn.id || '').trim();
+        const expect = (btn.getAttribute('data-at-expect') || '').trim();
+        if (btn.getAttribute('data-noir-auto-close') === 'true') return true;
+        return (
+          /closes:/i.test(expect) ||
+          /close/i.test(id) ||
+          closePattern.test(aria) ||
+          closePattern.test(title) ||
+          (txt.length <= 28 && closePattern.test(txt))
+        );
+      });
+
+      if (existingClose) {
+        existingClose.classList.add('shrink-0');
+        return true;
+      }
+
+      // Chưa có nút Đóng khả kiến → Tự gắn nút ✕ Đóng nổi bật ở góc trên bên phải
+      const panel = dialogEl.firstElementChild && dialogEl.firstElementChild.nodeType === 1
+        ? dialogEl.firstElementChild
+        : dialogEl;
+      if (panel && panel.style && (!panel.style.position || panel.style.position === 'static')) {
+        panel.style.position = 'relative';
+      }
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-noir-auto-close', 'true');
+      btn.setAttribute('data-at-id', `auto-close-${dialogEl.id || 'dialog'}`);
+      btn.setAttribute('aria-label', tr('Đóng cửa sổ'));
+      btn.className =
+        'px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-lg cursor-pointer shrink-0 whitespace-nowrap transition';
+      btn.style.cssText = 'position:absolute;top:10px;right:10px;z-index:60;';
+      btn.textContent = `✕ ${tr('Đóng')}`;
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const hiddenClose = dialogEl.querySelector(
+          'button[id*="close" i]:not([data-noir-auto-close="true"]), button[data-at-expect*="closes:"]:not([data-noir-auto-close="true"])'
+        );
+        if (hiddenClose && hiddenClose !== btn && typeof hiddenClose.click === 'function') {
+          hiddenClose.click();
+        }
+        if (!dialogEl.classList.contains('hidden')) {
+          try {
+            dialogEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          } catch (_eKey) {}
+          dialogEl.classList.add('hidden');
+        }
+      });
+      panel.appendChild(btn);
+      return true;
+    }
+
+    scanVisibleDialogsForCloseButtons() {
+      if (typeof document === 'undefined') return 0;
+      const list = document.querySelectorAll('[role="dialog"]:not(.hidden), [aria-modal="true"]:not(.hidden)');
+      let checked = 0;
+      list.forEach((el) => {
+        if (this.ensureDialogHasVisibleCloseButton(el)) checked += 1;
+      });
+      return checked;
+    }
+
+    installUniversalDialogCloseGuard() {
+      if (this._dialogCloseGuardInstalled || typeof document === 'undefined' || !document.body) return;
+      this._dialogCloseGuardInstalled = true;
+      let timer = null;
+      const scheduleScan = () => {
+        if (timer) return;
+        timer = setTimeout(() => {
+          timer = null;
+          this.scanVisibleDialogsForCloseButtons();
+        }, 80);
+      };
+      if (typeof MutationObserver !== 'undefined') {
+        this._dialogCloseObserver = new MutationObserver((mutations) => {
+          for (const m of mutations) {
+            if (m.type === 'childList' && m.addedNodes.length > 0) {
+              scheduleScan();
+              return;
+            }
+            if (m.type === 'attributes') {
+              const t = m.target;
+              if (
+                t &&
+                t.nodeType === 1 &&
+                (t.getAttribute('role') === 'dialog' || t.getAttribute('aria-modal') === 'true')
+              ) {
+                scheduleScan();
+                return;
+              }
+            }
+          }
+        });
+        this._dialogCloseObserver.observe(document.body, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['class', 'style', 'hidden'],
+        });
+      }
+      scheduleScan();
     }
 
     /* ===================================================================== */
@@ -1682,7 +1814,7 @@
             accent: 'cyan',
             run: () => {
               if (typeof NS.perfManager?.openPerfManagerPanel === 'function') {
-                NS.perfManager.openPerfManagerPanel();
+                NS.perfManager.openPerfManagerPanel('perf');
               } else {
                 this.openPortalModal({
                   title: 'Quản Lý RAM & Hiệu Suất',

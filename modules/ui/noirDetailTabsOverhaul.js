@@ -281,9 +281,9 @@
           'hidden fixed inset-0 z-[110] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
         modal.innerHTML = `
           <div class="w-full max-w-sm rounded-2xl border-2 border-emerald-500/60 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden">
-            <div class="px-4 py-3 border-b border-zinc-800 bg-emerald-950/55 flex items-center justify-between gap-2">
-              <h3 class="text-sm font-bold text-emerald-300">🎯 ${esc(tr('Chuyển Chế Độ Viết Tập Trung'))}</h3>
-              <button type="button" id="btn-close-confirm-focus-x" data-at-expect="closes:#modal-confirm-switch-focus" class="px-2.5 py-1 min-h-[32px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-white font-bold text-xs cursor-pointer">✕</button>
+            <div class="px-4 py-3 border-b border-zinc-800 bg-emerald-950/55 flex items-center justify-between gap-2 shrink-0">
+              <h3 class="min-w-0 flex-1 break-words text-sm font-bold text-emerald-300">🎯 ${esc(tr('Chuyển Chế Độ Viết Tập Trung'))}</h3>
+              <button type="button" id="btn-close-confirm-focus-x" data-at-expect="closes:#modal-confirm-switch-focus" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow whitespace-nowrap">✕ ${esc(tr('Đóng'))}</button>
             </div>
             <div class="p-4 space-y-4">
               <p class="text-xs sm:text-sm text-zinc-200 leading-relaxed">${esc(tr('Bạn có muốn chuyển qua Chế Độ Viết Tập Trung chứ?'))}</p>

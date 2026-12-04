@@ -8010,7 +8010,13 @@
     "2. Đọc Văn Bản & Tệp Bằng Giọng Bạn": "2. 用您的声音朗读文本与文件",
     "3. Podcast 2 Người Thật": "3. 双人真声播客",
     "4. Động Cơ OSS Cục Bộ & Wi-Fi Mobile": "4. 本地开源引擎与手机 Wi-Fi 连接",
-});
+    "📜 Nhật Ký Đại Tu & Vá Lỗi v187": "📜 v187 更新日志与修复记录",
+    "🎬 Video Hướng Dẫn Giao Diện v187 (Song Ngữ) & Nhật Ký Mới Nhất": "🎬 v187 界面双语视频教程与最新日志",
+    "Kho 67 Gói OSS & Bộ Nhớ Ứng Dụng": "67个开源组件库与应用存储",
+    "Quản Lý RAM, Hiệu Suất & 67 Gói OSS": "内存、性能与67个开源包管理",
+    "01. Giao Diện v187: 4 Cụm Chính, Lưới Thẻ Nổi & Mọi Công Cụ 100% OSS": "01. v187 界面：4大主分区、嵌套卡片网格与100%开源工具",
+    "Nắm trọn bản cập nhật v187: Trang chủ 4 cụm lớn gọn gàng (Viết Tiểu Thuyết, Giải Trí, Học Tập, Công Cụ), Lưới Thẻ Nổi phân tầng, 1 số chức năng thời gian thực, ĐăngLườiChépTay 3 bước 0 ô vuông, Giọng Đăng 100% OSS & Kho 67 gói OSS.": "全面掌握 v187：简洁四大主区（小说创作、娱乐、学习、工具）、分层浮窗卡片网格、实时5卡片工具、3步零乱码手写仿真、100%开源人声克隆与67个开源组件库。",
+  });
 
   const promptExact = Object.freeze({
     "Bạn là Tiểu Thuyết Gia Kiêm Biên Tập Viên Văn Học Cấp Cao chuyên sáng tác Light Novel và Tiểu Thuyết Tâm Lý Tiếng Việt giàu chiều sâu nghệ thuật.": "你是一位专攻轻小说与深度心理文学的资深小说家兼高级文学编辑。",

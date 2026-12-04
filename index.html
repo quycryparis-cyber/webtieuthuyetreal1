@@ -266,6 +266,36 @@
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
     }
+    /* v187-r3: Lá chắn CSS toàn cục bảo vệ nút ✕ Đóng trên mọi Dialog (320px–1920px) */
+    [role="dialog"]:not(#app-entry-connection-gate) > div > div:first-child,
+    [aria-modal="true"]:not(#app-entry-connection-gate) > div > div:first-child {
+      min-width: 0;
+      gap: 0.5rem;
+    }
+    [role="dialog"]:not(#app-entry-connection-gate) > div > div:first-child > h2,
+    [role="dialog"]:not(#app-entry-connection-gate) > div > div:first-child > h3,
+    [role="dialog"]:not(#app-entry-connection-gate) > div > div:first-child > div:first-child,
+    [aria-modal="true"]:not(#app-entry-connection-gate) > div > div:first-child > h2,
+    [aria-modal="true"]:not(#app-entry-connection-gate) > div > div:first-child > h3,
+    [aria-modal="true"]:not(#app-entry-connection-gate) > div > div:first-child > div:first-child {
+      min-width: 0;
+      flex: 1 1 auto;
+      overflow-wrap: anywhere;
+    }
+    [role="dialog"]:not(#app-entry-connection-gate) button[id*="close" i],
+    [role="dialog"]:not(#app-entry-connection-gate) button[data-at-expect*="closes:"],
+    [role="dialog"]:not(#app-entry-connection-gate) button[data-noir-auto-close="true"],
+    [role="dialog"]:not(#app-entry-connection-gate) button[aria-label*="Đóng" i],
+    [role="dialog"]:not(#app-entry-connection-gate) button[aria-label*="Close" i],
+    [aria-modal="true"]:not(#app-entry-connection-gate) button[id*="close" i],
+    [aria-modal="true"]:not(#app-entry-connection-gate) button[data-noir-auto-close="true"] {
+      flex-shrink: 0 !important;
+      min-width: 36px !important;
+      min-height: 36px !important;
+      position: relative;
+      z-index: 25;
+      white-space: nowrap;
+    }
     #modal-fullscreen-ai-command-dialog.max-w-none {
       max-width: 100% !important;
       width: 100% !important;
@@ -1504,7 +1534,7 @@
         }, true);
       } catch (_eSub) {}
       try {
-        var TARGET_SW_CACHE = 'bi-novel-studio-pwa-v187-r2';
+        var TARGET_SW_CACHE = 'bi-novel-studio-pwa-v187-r3';
         var KEEP_OSS_CACHE = 'noir-oss-libs-v1';
         window.__noirAppUserEntered = false;
         if (typeof window !== 'undefined' && 'caches' in window && window.caches && typeof window.caches.keys === 'function') {
@@ -2039,13 +2069,13 @@
   <div id="modal-focus-chapter-drawer" class="hidden fixed inset-0 z-[102] bg-black/80 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="focus-chapter-drawer-title" data-at-id="modal-focus-chapter-drawer">
     <div class="my-auto w-full max-w-2xl rounded-2xl border-2 border-teal-400/65 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]">
       <div class="px-4 py-3 border-b border-zinc-800 bg-teal-950/60 flex items-center justify-between gap-2 shrink-0">
-        <div class="min-w-0">
-          <h3 id="focus-chapter-drawer-title" class="text-xs sm:text-sm font-bold text-teal-200">📚 Danh Sách Chương (Đã Duyệt &amp; Chưa Duyệt)</h3>
+        <div class="min-w-0 flex-1">
+          <h3 id="focus-chapter-drawer-title" class="text-xs sm:text-sm font-bold text-teal-200 break-words">📚 Danh Sách Chương (Đã Duyệt &amp; Chưa Duyệt)</h3>
           <p class="text-[11px] text-zinc-400">Chạm bất kỳ chương nào để chuyển ngay sang viết, hoặc duyệt nhanh tại chỗ.</p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" id="btn-focus-create-new-chapter" class="px-2.5 py-1.5 min-h-[34px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer">+ Tạo chương</button>
-          <button type="button" id="btn-close-focus-chapter-drawer" data-at-id="btn-close-focus-chapter-drawer" data-at-expect="closes:#modal-focus-chapter-drawer" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer">✕ Đóng</button>
+          <button type="button" id="btn-focus-create-new-chapter" class="px-2.5 py-1.5 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer shrink-0 whitespace-nowrap">+ Tạo chương</button>
+          <button type="button" id="btn-close-focus-chapter-drawer" data-at-id="btn-close-focus-chapter-drawer" data-at-expect="closes:#modal-focus-chapter-drawer" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow whitespace-nowrap">✕ Đóng</button>
         </div>
       </div>
       <div id="focus-chapter-drawer-list" class="p-3 sm:p-4 overflow-y-auto flex-1 space-y-2 text-xs"></div>
@@ -4328,13 +4358,16 @@
   <!-- HỘP THOẠI XÁC NHẬN KHI NHẤN ENTER TRONG KHUNG GÕ PROMPT TAB 3 -->
   <div id="modal-confirm-enter-run-prompt" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
     <div class="my-auto w-full max-w-md rounded-2xl border-2 border-emerald-500/60 bg-studioLightPanel dark:bg-zinc-900 shadow-2xl p-5 space-y-4 text-xs">
-      <div class="space-y-1.5">
-        <h3 class="font-extrabold text-sm sm:text-base text-emerald-300 uppercase">
-          ⚡ Bạn Có Đồng Ý Chạy Prompt Ngay Không?
-        </h3>
-        <p class="text-zinc-300 leading-relaxed">
-          Hệ thống chuẩn bị tổng hợp câu lệnh bạn vừa nhập cùng với Story Bible, Mốc chuyển phân cảnh và thông số AI để chạy ngay.
-        </p>
+      <div class="flex items-start justify-between gap-2">
+        <div class="space-y-1.5 min-w-0 flex-1">
+          <h3 class="font-bold text-sm sm:text-base text-emerald-300 uppercase break-words">
+            ⚡ Bạn Có Đồng Ý Chạy Prompt Ngay Không?
+          </h3>
+          <p class="text-zinc-300 leading-relaxed">
+            Hệ thống chuẩn bị tổng hợp câu lệnh bạn vừa nhập cùng với Story Bible, Mốc chuyển phân cảnh và thông số AI để chạy ngay.
+          </p>
+        </div>
+        <button type="button" id="btn-close-enter-run-prompt-x" data-at-expect="closes:#modal-confirm-enter-run-prompt" onclick="var c=document.getElementById('btn-cancel-enter-run-prompt');if(c){c.click();}else{document.getElementById('modal-confirm-enter-run-prompt')?.classList.add('hidden');}" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow whitespace-nowrap" aria-label="Đóng hộp thoại xác nhận chạy Prompt">✕ Đóng</button>
       </div>
       <label class="flex items-center gap-2 p-2.5 rounded-xl border border-zinc-700/80 bg-zinc-950/60 cursor-pointer select-none text-[11px] text-amber-200 font-semibold">
         <input type="checkbox" id="chk-skip-enter-prompt-confirm" class="accent-emerald-500 w-4 h-4 shrink-0" />
@@ -4355,16 +4388,16 @@
   <!-- (CÓ KHUYẾN CÁO DÙNG TỪ FLASH TRỞ LÊN THAY VÌ FLASH-LITE!)            -->
   <div id="modal-confirm-synthesized-prompt" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[60] bg-black/85 backdrop-blur-md flex items-start justify-center p-2 sm:p-4 overflow-y-auto">
     <div class="my-auto w-full max-w-5xl max-h-[94dvh] rounded-2xl border-2 border-emerald-500/50 bg-studioLightPanel dark:bg-zinc-900 shadow-2xl flex flex-col overflow-hidden text-xs">
-      <div class="px-5 py-3.5 border-b border-studioLightBorder dark:border-zinc-800 bg-emerald-950/70 flex items-center justify-between shrink-0">
-        <div>
-          <h3 id="confirm-synthesized-modal-title" class="font-extrabold uppercase text-sm sm:text-base text-emerald-300">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-studioLightBorder dark:border-zinc-800 bg-emerald-950/70 flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0 flex-1">
+          <h3 id="confirm-synthesized-modal-title" class="font-bold uppercase text-xs sm:text-base text-emerald-300 break-words">
             ✅ Xác Nhận Prompt Tổng Hợp Chính Thức & Chọn Mô Hình Viết Truyện
           </h3>
           <p id="confirm-synthesized-modal-subtitle" class="text-[11px] text-emerald-200/80 mt-0.5">
             Prompt tổng hợp bên dưới đã được gắn kết đầy đủ: Story Bible + Hồ sơ nhân vật + Ma trận Ai Biết Gì + Phục bút + Mốc chuyển phân cảnh + Câu lệnh của bạn.
           </p>
         </div>
-        <button type="button" id="btn-close-confirm-synthesized" class="px-3 py-1 rounded-xl bg-zinc-800 hover:bg-rose-600 text-white font-bold">✕</button>
+        <button type="button" id="btn-close-confirm-synthesized" data-at-expect="closes:#modal-confirm-synthesized-prompt" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow whitespace-nowrap" aria-label="Đóng cửa sổ xác nhận Prompt">✕ Đóng</button>
       </div>
 
       <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
@@ -4477,11 +4510,11 @@
   <!-- 3. CỬA SỔ DUYỆT & CHỐT BẢN THẢO TỨC THÌ (KHÔNG DÙNG AI, CHỐT CỤC BỘ 100%) -->
   <div id="modal-approve-chapter-smart" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start justify-center p-3 overflow-y-auto">
     <div class="my-auto w-full max-w-2xl rounded-2xl border border-emerald-500/40 bg-studioLightPanel dark:bg-zinc-900 shadow-2xl overflow-hidden text-xs flex flex-col max-h-[92dvh]">
-      <div class="px-5 py-3.5 border-b border-studioLightBorder dark:border-zinc-800 bg-emerald-600/15 flex items-center justify-between shrink-0">
-        <h3 class="font-extrabold uppercase text-sm text-emerald-400">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-studioLightBorder dark:border-zinc-800 bg-emerald-600/15 flex items-center justify-between gap-2 shrink-0">
+        <h3 class="min-w-0 flex-1 break-words font-bold uppercase text-sm text-emerald-400">
           ✅ Duyệt &amp; Chốt Bản Thảo
         </h3>
-        <button type="button" id="btn-close-approve-modal" class="px-2.5 py-1 rounded-lg hover:bg-zinc-800 font-bold">✕</button>
+        <button type="button" id="btn-close-approve-modal" data-at-expect="closes:#modal-approve-chapter-smart" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow whitespace-nowrap" aria-label="Đóng cửa sổ duyệt bản thảo">✕ Đóng</button>
       </div>
 
       <div class="p-5 overflow-y-auto flex-1 min-h-0 space-y-4">
@@ -4513,11 +4546,11 @@
   <!-- 3B. HỘP THOẠI NHẮC CẬP NHẬT STORY BIBLE SAU KHI DUYỆT CHỐT BẢN THẢO (NHẢY THẲNG TAB 4 MỤC 2 & NHẤP NHÁY 3 GIÂY) -->
   <div id="modal-post-approval-bible-confirm" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[72] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
     <div class="my-auto w-full max-w-md rounded-2xl border-2 border-emerald-500/65 bg-studioLightPanel dark:bg-zinc-900 shadow-2xl overflow-hidden text-xs flex flex-col">
-      <div class="px-5 py-3.5 border-b border-studioLightBorder dark:border-zinc-800 bg-gradient-to-r from-emerald-950/75 to-zinc-900 flex items-center justify-between gap-2 shrink-0">
-        <h3 class="font-extrabold uppercase text-sm text-emerald-300 flex items-center gap-2">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-studioLightBorder dark:border-zinc-800 bg-gradient-to-r from-emerald-950/75 to-zinc-900 flex items-center justify-between gap-2 shrink-0">
+        <h3 class="min-w-0 flex-1 break-words font-bold uppercase text-sm text-emerald-300 flex items-center gap-2">
           <span>✅ Đã Duyệt &amp; Chốt Bản Thảo Thành Công!</span>
         </h3>
-        <button type="button" id="btn-post-approve-close-x" class="px-2.5 py-1 rounded-lg hover:bg-zinc-800 text-zinc-300 font-extrabold transition shrink-0">✕</button>
+        <button type="button" id="btn-post-approve-close-x" data-at-expect="closes:#modal-post-approval-bible-confirm" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow whitespace-nowrap" aria-label="Đóng hộp thoại">✕ Đóng</button>
       </div>
       <div class="p-5 space-y-4">
         <div id="post-approval-chapter-badge" class="px-3 py-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-200 font-bold">
@@ -4544,11 +4577,11 @@
   <!-- 4. CỬA SỔ XUẤT BẢN THẢO (.PDF CHỌN FONT & CỠ CHỮ, .DOCX, .TXT) -->
   <div id="modal-s6-custom-exporter" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start justify-center p-2 sm:p-4 overflow-y-auto">
     <div class="my-auto w-full max-w-3xl rounded-2xl border-2 border-indigo-500/50 bg-studioLightPanel dark:bg-zinc-900 shadow-2xl overflow-hidden text-xs flex flex-col max-h-[92dvh]">
-      <div class="px-5 py-3.5 border-b border-studioLightBorder dark:border-zinc-800 bg-indigo-600/20 flex items-center justify-between shrink-0">
-        <h3 class="font-extrabold uppercase text-sm text-indigo-300">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-studioLightBorder dark:border-zinc-800 bg-indigo-600/20 flex items-center justify-between gap-2 shrink-0">
+        <h3 class="min-w-0 flex-1 break-words font-bold uppercase text-xs sm:text-sm text-indigo-300">
           📕 Xuất Truyện Qua PDF &amp; Bản In (.PDF Tùy Chỉnh Font / .DOCX / .TXT)
         </h3>
-        <button type="button" id="btn-close-exporter-modal" class="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-100 font-extrabold transition" aria-label="Đóng cửa sổ xuất PDF">✕</button>
+        <button type="button" id="btn-close-exporter-modal" data-at-expect="closes:#modal-s6-custom-exporter" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow whitespace-nowrap transition" aria-label="Đóng cửa sổ xuất PDF">✕ Đóng</button>
       </div>
 
       <div class="p-5 space-y-4 overflow-y-auto flex-1">
@@ -4622,11 +4655,11 @@
   <!-- 5. CỬA SỔ CHÈN MỐC CHUYỂN PHÂN CẢNH / ĐỔI GÓC NHÌN POV (SCENE BUILDER) -->
   <div id="modal-scene-transition-builder" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[55] bg-black/80 backdrop-blur-sm flex items-start justify-center p-3 overflow-y-auto">
     <div class="my-auto w-full max-w-2xl rounded-2xl border border-amber-500/40 bg-studioLightPanel dark:bg-zinc-900 shadow-2xl overflow-hidden text-xs flex flex-col max-h-[92dvh]">
-      <div class="px-5 py-3.5 border-b border-studioLightBorder dark:border-zinc-800 bg-amber-600/15 flex items-center justify-between shrink-0">
-        <h3 class="font-extrabold uppercase text-sm text-amber-400">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-studioLightBorder dark:border-zinc-800 bg-amber-600/15 flex items-center justify-between gap-2 shrink-0">
+        <h3 class="min-w-0 flex-1 break-words font-bold uppercase text-xs sm:text-sm text-amber-400">
           🎬 Chèn Mốc Chuyển Phân Cảnh & Đổi Góc Nhìn (Tự Động Đưa Vào Prompt Tổng)
         </h3>
-        <button type="button" id="btn-close-scene-builder" class="px-2.5 py-1 rounded hover:bg-zinc-800 font-bold shrink-0">✕</button>
+        <button type="button" id="btn-close-scene-builder" data-at-expect="closes:#modal-scene-transition-builder" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow whitespace-nowrap" aria-label="Đóng cửa sổ mốc chuyển cảnh">✕ Đóng</button>
       </div>
       <div class="p-5 overflow-y-auto flex-1 min-h-0 space-y-3.5">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -4664,11 +4697,11 @@
   <!-- 6. CỬA SỔ QUẢN LÝ GEMINI API KEY (LIÊN KẾT GOOGLE STUDIO & XÁC THỰC FLASH-LITE) -->
   <div id="modal-api-key-vault" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[65] bg-black/80 backdrop-blur-sm flex items-start justify-center p-3 overflow-y-auto">
     <div class="my-auto w-full max-w-lg max-h-[92dvh] rounded-2xl border border-emerald-500/40 bg-studioLightPanel dark:bg-zinc-900 shadow-2xl overflow-hidden flex flex-col text-xs">
-      <div class="px-5 py-3.5 border-b border-studioLightBorder dark:border-zinc-800 bg-emerald-600/15 flex items-center justify-between shrink-0">
-        <h3 class="font-extrabold uppercase text-sm text-emerald-400">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-studioLightBorder dark:border-zinc-800 bg-emerald-600/15 flex items-center justify-between gap-2 shrink-0">
+        <h3 class="min-w-0 flex-1 break-words font-bold uppercase text-xs sm:text-sm text-emerald-400">
           🔑 Két Sắt Gemini API Key &amp; Định Tuyến Mô Hình
         </h3>
-        <button type="button" id="btn-close-apikey-modal" class="px-2.5 py-1 rounded hover:bg-zinc-800 font-bold shrink-0">✕</button>
+        <button type="button" id="btn-close-apikey-modal" data-at-expect="closes:#modal-api-key-vault" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow whitespace-nowrap" aria-label="Đóng cửa sổ két sắt API Key">✕ Đóng</button>
       </div>
       <div class="p-5 space-y-4 overflow-y-auto flex-1 min-h-0">
         <div class="flex items-center justify-between gap-2">
@@ -4738,16 +4771,16 @@
   <!-- 8. BẢNG CẤU HÌNH KHUNG PROMPT HỆ THỐNG ĐẦY ĐỦ CHO CẢ 5 CHẾ ĐỘ (TAB 3) -->
   <div id="modal-system-prompts-config" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[70] bg-black/85 backdrop-blur-md flex items-start justify-center p-2 sm:p-4 overflow-y-auto">
     <div class="my-auto w-full max-w-5xl max-h-[92dvh] rounded-2xl border border-purple-500/50 bg-studioLightPanel dark:bg-zinc-900 shadow-2xl flex flex-col overflow-hidden text-xs">
-      <div class="px-5 py-3.5 border-b border-studioLightBorder dark:border-zinc-800 bg-purple-950/60 flex items-center justify-between shrink-0">
-        <div>
-          <h3 class="font-extrabold uppercase text-sm sm:text-base text-purple-300">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-studioLightBorder dark:border-zinc-800 bg-purple-950/60 flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0 flex-1">
+          <h3 class="font-bold uppercase text-xs sm:text-base text-purple-300 break-words">
             📜 Bảng Cấu Hình Khung Prompt Hệ Thống Cho 5 Chế Độ AI
           </h3>
           <p class="text-[11px] text-purple-200/80 mt-0.5">
             Tùy chỉnh chỉ thị hệ thống (System Prompt) riêng biệt cho từng chế độ từ Chế độ 1 đến Chế độ 5. Tự động ghép nối vào Prompt Tổng Hợp!
           </p>
         </div>
-        <button type="button" id="btn-close-sysprompt-modal" class="px-3 py-1 rounded-xl bg-zinc-800 hover:bg-rose-600 text-white font-bold">✕</button>
+        <button type="button" id="btn-close-sysprompt-modal" data-at-expect="closes:#modal-system-prompts-config" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow whitespace-nowrap" aria-label="Đóng bảng cấu hình Prompt">✕ Đóng</button>
       </div>
 
       <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
@@ -4781,20 +4814,20 @@
   <!-- 9. CỬA SỔ XEM TRƯỚC (PREVIEW) TOÀN MÀN HÌNH PHIÊN BẢN CŨ CỦA TRANG WEB (TAB 6) -->
   <div id="modal-fullscreen-version-preview" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[75] bg-black/90 backdrop-blur-md flex items-start justify-center p-2 sm:p-4 overflow-y-auto">
     <div class="my-auto w-full max-w-6xl max-h-[94dvh] rounded-2xl border-2 border-indigo-500/50 bg-studioLightPanel dark:bg-zinc-900 shadow-2xl flex flex-col overflow-hidden text-xs">
-      <div class="px-5 py-3.5 border-b border-studioLightBorder dark:border-zinc-800 bg-indigo-950/70 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div>
-          <h3 id="fs-version-preview-header" class="font-extrabold uppercase text-sm sm:text-base text-indigo-300">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-studioLightBorder dark:border-zinc-800 bg-indigo-950/70 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0 flex-1">
+          <h3 id="fs-version-preview-header" class="font-bold uppercase text-xs sm:text-base text-indigo-300 break-words">
             🕒 Xem Trước Trạng Thái Trang Web Ở Phiên Bản Cũ (Time-Machine Preview)
           </h3>
           <p id="fs-version-preview-subheader" class="text-[11px] text-indigo-200/80 mt-0.5">
             Bạn đang xem lại trạng thái được lưu trong quá khứ. Bấm "⏪ Khôi Phục Phiên Bản Này" nếu muốn đưa toàn bộ bàn viết quay về đúng thời điểm này.
           </p>
         </div>
-        <div class="flex items-center gap-2">
-          <button type="button" id="btn-fs-restore-version-now" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow-lg">
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="btn-fs-restore-version-now" class="px-3.5 py-2 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-lg whitespace-nowrap">
             ⏪ Khôi Phục Phiên Bản Này Ngay
           </button>
-          <button type="button" id="btn-close-fs-version-preview" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-rose-600 text-white font-bold">✕ Đóng</button>
+          <button type="button" id="btn-close-fs-version-preview" data-at-expect="closes:#modal-fullscreen-version-preview" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow whitespace-nowrap">✕ Đóng</button>
         </div>
       </div>
 
@@ -4850,11 +4883,11 @@
   <!-- 11. CỬA SỔ BẢNG TRẮNG NHÁP NHANH Ý TƯỞNG & PHÂN TÍCH NHỊP VĂN / TỪ SÁO RỖNG -->
   <div id="modal-quick-scratchpad" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-start justify-center p-3 overflow-y-auto">
     <div class="my-auto w-full max-w-3xl max-h-[92dvh] rounded-2xl border border-amber-500/40 bg-studioLightPanel dark:bg-zinc-900 shadow-2xl flex flex-col overflow-hidden text-xs">
-      <div class="px-5 py-3 border-b border-studioLightBorder dark:border-zinc-800 bg-amber-950/50 flex items-center justify-between shrink-0">
-        <h3 id="scratchpad-modal-title" class="font-extrabold uppercase text-sm text-amber-400">
+      <div class="px-4 sm:px-5 py-3 border-b border-studioLightBorder dark:border-zinc-800 bg-amber-950/50 flex items-center justify-between gap-2 shrink-0">
+        <h3 id="scratchpad-modal-title" class="min-w-0 flex-1 break-words font-bold uppercase text-xs sm:text-sm text-amber-400">
           💡 Bảng Trắng Nháp Nhanh Ý Tưởng & Kiểm Tra Nhịp Văn
         </h3>
-        <button type="button" id="btn-close-scratchpad" class="px-3 py-1 rounded-xl bg-zinc-800 hover:bg-rose-600 text-white font-bold">✕</button>
+        <button type="button" id="btn-close-scratchpad" data-at-expect="closes:#modal-quick-scratchpad" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow whitespace-nowrap" aria-label="Đóng bảng trắng nháp nhanh">✕ Đóng</button>
       </div>
       <div class="p-4 overflow-y-auto flex-1 space-y-4">
         <div class="space-y-1.5">
@@ -4866,14 +4899,14 @@
     </div>
   </div>
 
-  <!-- 12. CỬA SỔ CẨM NANG HƯỚNG DẪN A-Z, VIDEO CÓ PHỤ ĐỀ & NHẬT KÝ ĐẠI TU V38.0 -->
+  <!-- 12. CỬA SỔ CẨM NANG HƯỚNG DẪN A-Z, VIDEO CÓ PHỤ ĐỀ & NHẬT KÝ ĐẠI TU v187 -->
   <div id="modal-tutorial-changelog-az" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[75] bg-black/85 backdrop-blur-md flex items-start justify-center p-2 sm:p-4 overflow-y-auto">
     <div id="tutorial-changelog-dialog" class="my-auto w-full max-w-7xl max-h-[95dvh] min-w-0 rounded-2xl border border-emerald-500/40 bg-studioLightPanel dark:bg-zinc-900 shadow-2xl flex flex-col overflow-hidden text-xs">
-      <div class="px-4 sm:px-5 py-3.5 border-b border-studioLightBorder dark:border-zinc-800 bg-emerald-950/60 flex items-center justify-between gap-2 shrink-0">
-        <h3 class="font-extrabold uppercase text-xs sm:text-base text-emerald-400 leading-snug">
-          🎬 Video Hướng Dẫn Chi Tiết Toàn Bộ Tính Năng (~12+ Phút, Song Ngữ Ngoài Khung Hình) &amp; Nhật Ký Mới Nhất
+      <div class="px-3.5 sm:px-5 py-3 border-b border-studioLightBorder dark:border-zinc-800 bg-emerald-950/70 flex items-center justify-between gap-2 shrink-0">
+        <h3 class="min-w-0 flex-1 break-words font-bold uppercase text-xs sm:text-base text-emerald-300 leading-snug">
+          🎬 Video Hướng Dẫn Giao Diện v187 (Song Ngữ) &amp; Nhật Ký Mới Nhất
         </h3>
-        <button type="button" id="btn-close-tutorial-modal" class="px-3 py-1 rounded-xl bg-zinc-800 hover:bg-rose-600 text-white font-bold shrink-0">✕</button>
+        <button type="button" id="btn-close-tutorial-modal" data-at-id="btn-close-tutorial-modal" data-at-expect="closes:#modal-tutorial-changelog-az" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow whitespace-nowrap" aria-label="Đóng Video hướng dẫn">✕ Đóng</button>
       </div>
       <div id="tutorial-changelog-body" class="p-3 sm:p-5 overflow-y-auto overflow-x-hidden flex-1 min-h-0 min-w-0 space-y-4 leading-relaxed select-text"></div>
     </div>
@@ -4882,11 +4915,11 @@
   <!-- 13. CỬA SỔ TỪ ĐIỂN NGŨ QUAN (SHOW-DON'T-TELL) & KHUNG LỜI TÁC GIẢ KIỂU WEB NOVEL -->
   <div id="modal-sensory-and-author-notes" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[72] bg-black/80 backdrop-blur-sm flex items-start justify-center p-2 sm:p-4 overflow-y-auto">
     <div class="my-auto w-full max-w-4xl max-h-[92dvh] rounded-2xl border border-teal-500/40 bg-studioLightPanel dark:bg-zinc-900 shadow-2xl flex flex-col overflow-hidden text-xs">
-      <div class="px-5 py-3.5 border-b border-studioLightBorder dark:border-zinc-800 bg-teal-950/60 flex items-center justify-between shrink-0">
-        <h3 class="font-extrabold uppercase text-sm text-teal-300">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-studioLightBorder dark:border-zinc-800 bg-teal-950/60 flex items-center justify-between gap-2 shrink-0">
+        <h3 class="min-w-0 flex-1 break-words font-bold uppercase text-xs sm:text-sm text-teal-300">
           ✨ Từ Điển Miêu Tả Ngũ Quan (Show-Don't-Tell) & Lời Tác Giả Đầu/Cuối Chương
         </h3>
-        <button type="button" id="btn-close-sensory-modal" class="px-3 py-1 rounded-xl bg-zinc-800 hover:bg-rose-600 text-white font-bold">✕</button>
+        <button type="button" id="btn-close-sensory-modal" data-at-expect="closes:#modal-sensory-and-author-notes" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow whitespace-nowrap" aria-label="Đóng từ điển ngũ quan">✕ Đóng</button>
       </div>
       <div id="sensory-and-author-notes-body" class="p-5 overflow-y-auto flex-1 space-y-4 select-text"></div>
     </div>
@@ -4927,11 +4960,11 @@
   <div id="modal-mode1-missing-mode2-check" class="hidden fixed inset-0 z-[72] bg-black/80 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true">
     <div class="my-auto w-full max-w-lg rounded-2xl border-2 border-amber-500/60 bg-studioLightPanel dark:bg-zinc-900 p-5 sm:p-6 shadow-2xl space-y-4">
       <div class="flex items-start justify-between gap-2 border-b border-zinc-800 pb-3">
-        <div class="space-y-0.5">
-          <h3 class="text-sm sm:text-base font-extrabold text-amber-300">🧭 Gợi Ý Nâng Chất Lượng Trước Khi Viết (Chế độ 1)</h3>
+        <div class="space-y-0.5 min-w-0 flex-1">
+          <h3 class="text-sm sm:text-base font-bold text-amber-300 break-words">🧭 Gợi Ý Nâng Chất Lượng Trước Khi Viết (Chế độ 1)</h3>
           <p class="text-[11px] text-zinc-400">Chế độ 1 đạt chiều sâu cao nhất khi kết hợp cùng dàn ý từ Chế độ 2</p>
         </div>
-        <button type="button" id="btn-close-mode1-missing-mode2-check" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200">✕ Đóng</button>
+        <button type="button" id="btn-close-mode1-missing-mode2-check" data-at-expect="closes:#modal-mode1-missing-mode2-check" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-xs font-bold text-white cursor-pointer shrink-0 shadow whitespace-nowrap">✕ Đóng</button>
       </div>
       <p class="text-xs sm:text-sm text-zinc-100 leading-relaxed bg-indigo-950/45 border border-indigo-500/35 rounded-xl p-3.5">
         Mình thấy bạn chưa có 1 diễn biến truyện cụ thể để viết chương tiếp theo nè, bạn có muốn phát triển cốt truyện cụ thể cho chương tiếp theo ở
@@ -4952,11 +4985,11 @@
   <!-- CỬA SỔ MODAL BÁO LỖI NGƯỜI DÙNG (MODULE 34 — MỞ TỪ GÓC TRÁI TAB 6) -->
   <div id="modal-mod34-bug-report" class="hidden fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-start justify-center p-2 sm:p-4 overflow-y-auto" role="dialog" aria-modal="true">
     <div class="my-auto w-full max-w-3xl rounded-2xl border-2 border-rose-500/60 bg-studioLightPanel dark:bg-zinc-900 shadow-2xl overflow-hidden text-xs flex flex-col max-h-[92dvh]">
-      <div class="px-4 sm:px-5 py-3 border-b border-zinc-800 bg-rose-950/45 flex items-center justify-between shrink-0">
-        <h3 class="font-extrabold uppercase text-xs sm:text-sm text-rose-300">
+      <div class="px-4 sm:px-5 py-3 border-b border-zinc-800 bg-rose-950/45 flex items-center justify-between gap-2 shrink-0">
+        <h3 class="min-w-0 flex-1 break-words font-bold uppercase text-xs sm:text-sm text-rose-300">
           🐞 Báo lỗi, góp ý và kiểm thử Web/App (Gửi Tự Động Google Sheet / Gmail)
         </h3>
-        <button type="button" id="btn-close-modal-mod34" class="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-100 font-extrabold transition" aria-label="Đóng cửa sổ báo lỗi">✕</button>
+        <button type="button" id="btn-close-modal-mod34" data-at-expect="closes:#modal-mod34-bug-report" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow whitespace-nowrap transition" aria-label="Đóng cửa sổ báo lỗi">✕ Đóng</button>
       </div>
       <div class="p-3 sm:p-5 overflow-y-auto flex-1">
         <div id="tab6-bug-report-card-root" class="rounded-2xl border border-rose-500/35 bg-zinc-950/70 p-3 sm:p-4 space-y-3"></div>
@@ -4967,11 +5000,11 @@
   <!-- CỬA SỔ MODAL NGƯỜI LÀM TRANG WEB & CREDITS (MODULE 35 — MỞ TỪ GÓC PHẢI TAB 6) -->
   <div id="modal-mod35-credits-hub" class="hidden fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-start justify-center p-2 sm:p-4 overflow-y-auto" role="dialog" aria-modal="true">
     <div class="my-auto w-full max-w-3xl rounded-2xl border-2 border-amber-400/70 bg-studioLightPanel dark:bg-zinc-900 shadow-2xl overflow-hidden text-xs flex flex-col max-h-[92dvh]">
-      <div class="px-4 sm:px-5 py-3 border-b border-zinc-800 bg-gradient-to-r from-amber-950/60 to-violet-950/60 flex items-center justify-between shrink-0">
-        <h3 class="font-extrabold uppercase text-xs sm:text-sm text-amber-200">
+      <div class="px-4 sm:px-5 py-3 border-b border-zinc-800 bg-gradient-to-r from-amber-950/60 to-violet-950/60 flex items-center justify-between gap-2 shrink-0">
+        <h3 class="min-w-0 flex-1 break-words font-bold uppercase text-xs sm:text-sm text-amber-200">
           👑 Người Làm Trang Web (Mai Hải Đăng · Bi) &amp; Kết Nối Tác Giả
         </h3>
-        <button type="button" id="btn-close-modal-mod35" class="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-100 font-extrabold transition" aria-label="Đóng cửa sổ tác giả">✕</button>
+        <button type="button" id="btn-close-modal-mod35" data-at-expect="closes:#modal-mod35-credits-hub" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow whitespace-nowrap transition" aria-label="Đóng cửa sổ tác giả">✕ Đóng</button>
       </div>
       <div class="p-3 sm:p-5 overflow-y-auto flex-1">
         <div id="tab6-author-credits-card-root" class="rounded-2xl border border-amber-400/50 bg-gradient-to-br from-violet-950/35 via-zinc-950 to-amber-950/25 p-3 sm:p-4 space-y-3"></div>
@@ -4982,11 +5015,11 @@
   <!-- CỬA SỔ MODAL ĐỒNG BỘ DỮ LIỆU SANG MÁY KHÁC (MODULE 37 — MỞ TỪ THANH CÔNG CỤ TAB 6) -->
   <div id="modal-mod37-workspace-sync" class="hidden fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-start justify-center p-2 sm:p-4 overflow-y-auto" role="dialog" aria-modal="true">
     <div class="my-auto w-full max-w-3xl rounded-2xl border-2 border-teal-400/70 bg-studioLightPanel dark:bg-zinc-900 shadow-2xl overflow-hidden text-xs flex flex-col max-h-[92dvh]">
-      <div class="px-4 sm:px-5 py-3 border-b border-zinc-800 bg-teal-950/55 flex items-center justify-between shrink-0">
-        <h3 class="font-extrabold uppercase text-xs sm:text-sm text-teal-200">
+      <div class="px-4 sm:px-5 py-3 border-b border-zinc-800 bg-teal-950/55 flex items-center justify-between gap-2 shrink-0">
+        <h3 class="min-w-0 flex-1 break-words font-bold uppercase text-xs sm:text-sm text-teal-200">
           🔄 Đồng Bộ Dữ Liệu &amp; Trạng Thái Sang Máy Khác (.ZIP / Google Drive)
         </h3>
-        <button type="button" id="btn-close-modal-mod37" class="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-100 font-extrabold transition" aria-label="Đóng cửa sổ đồng bộ">✕</button>
+        <button type="button" id="btn-close-modal-mod37" data-at-expect="closes:#modal-mod37-workspace-sync" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow whitespace-nowrap transition" aria-label="Đóng cửa sổ đồng bộ">✕ Đóng</button>
       </div>
       <div class="p-3 sm:p-5 overflow-y-auto flex-1 space-y-4">
         <div id="mod37-sync-devices-callout" class="p-4 rounded-2xl border-2 border-teal-400/65 bg-gradient-to-r from-teal-950/75 via-emerald-950/55 to-cyan-950/55 text-xs sm:text-sm text-teal-50 leading-relaxed font-semibold shadow-lg">

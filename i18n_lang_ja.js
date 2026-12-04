@@ -8010,7 +8010,13 @@
     "2. Đọc Văn Bản & Tệp Bằng Giọng Bạn": "2. 自分の声で文章・ファイルを朗読",
     "3. Podcast 2 Người Thật": "3. 2人実声ポッドキャスト",
     "4. Động Cơ OSS Cục Bộ & Wi-Fi Mobile": "4. ローカルOSSエンジン＆モバイルWi-Fi",
-});
+    "📜 Nhật Ký Đại Tu & Vá Lỗi v187": "📜 v187 更新履歴・修正ログ",
+    "🎬 Video Hướng Dẫn Giao Diện v187 (Song Ngữ) & Nhật Ký Mới Nhất": "🎬 v187 UI バイリンガル動画ガイド＆最新更新履歴",
+    "Kho 67 Gói OSS & Bộ Nhớ Ứng Dụng": "67個のOSSパッケージ＆アプリ記憶領域",
+    "Quản Lý RAM, Hiệu Suất & 67 Gói OSS": "RAM・パフォーマンス＆67 OSS管理",
+    "01. Giao Diện v187: 4 Cụm Chính, Lưới Thẻ Nổi & Mọi Công Cụ 100% OSS": "01. v187 UI：4大ハブ、ネストカードグリッド＆100% OSSツール",
+    "Nắm trọn bản cập nhật v187: Trang chủ 4 cụm lớn gọn gàng (Viết Tiểu Thuyết, Giải Trí, Học Tập, Công Cụ), Lưới Thẻ Nổi phân tầng, 1 số chức năng thời gian thực, ĐăngLườiChépTay 3 bước 0 ô vuông, Giọng Đăng 100% OSS & Kho 67 gói OSS.": "v187を完全マスター：スッキリした4大ハブ（小説執筆・エンタメ・学習・ツール）、階層カードグリッド、リアルタイム5カード、3ステップ文字化けゼロ手書き、100% OSS音声＆67 OSSライブラリ。",
+  });
 
   const promptExact = Object.freeze({
     "Bạn là Tiểu Thuyết Gia Kiêm Biên Tập Viên Văn Học Cấp Cao chuyên sáng tác Light Novel và Tiểu Thuyết Tâm Lý Tiếng Việt giàu chiều sâu nghệ thuật.": "あなたは深い心理描写と芸術的厚みを備えたライトノベルおよび心理文学を専門とするシニア小説家兼文芸編集者です。",

@@ -2948,7 +2948,7 @@
           modal.innerHTML = `
             <div class="w-full max-w-lg max-h-[92dvh] rounded-2xl border border-indigo-400/60 bg-zinc-950 shadow-2xl flex flex-col overflow-hidden">
               <div class="px-4 py-3 border-b border-zinc-800 bg-zinc-900 flex items-center justify-between gap-2 shrink-0">
-                <h3 class="text-sm sm:text-base font-bold text-indigo-200 leading-snug">${escHtml(titleText)}</h3>
+                <h3 class="text-sm sm:text-base font-bold text-indigo-200 leading-snug min-w-0 flex-1 break-words">${escHtml(titleText)}</h3>
                 <button type="button" id="btn-oss-prompt-close-top" data-at-expect="closes:#modal-noir-oss-prompt" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shrink-0 cursor-pointer">✕ Đóng</button>
               </div>
               <div class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 text-xs">
@@ -3107,6 +3107,16 @@
         needsReload: false,
         force: Boolean(opts.force),
       });
+    }
+
+    openModal(initialTab = 'storage') {
+      if (typeof NS.perfManager?.openPerfManagerPanel === 'function') {
+        return NS.perfManager.openPerfManagerPanel(initialTab || 'storage');
+      }
+      if (typeof this.showFirstRunPrompt === 'function') {
+        return this.showFirstRunPrompt({ force: true });
+      }
+      return false;
     }
 
     maybeShowFirstRunPrompt() {

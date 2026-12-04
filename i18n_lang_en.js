@@ -8010,7 +8010,13 @@
     "2. Đọc Văn Bản & Tệp Bằng Giọng Bạn": "2. Read Text & Files In Your Voice",
     "3. Podcast 2 Người Thật": "3. Two-Host Real Voice Podcast",
     "4. Động Cơ OSS Cục Bộ & Wi-Fi Mobile": "4. Local OSS Engine & Mobile Wi-Fi",
-});
+    "📜 Nhật Ký Đại Tu & Vá Lỗi v187": "📜 Changelog & Fixes v187",
+    "🎬 Video Hướng Dẫn Giao Diện v187 (Song Ngữ) & Nhật Ký Mới Nhất": "🎬 v187 UI Video Guide (Bilingual) & Latest Changelog",
+    "Kho 67 Gói OSS & Bộ Nhớ Ứng Dụng": "67 OSS Packages Hub & App Storage",
+    "Quản Lý RAM, Hiệu Suất & 67 Gói OSS": "RAM, Performance & 67 OSS Manager",
+    "01. Giao Diện v187: 4 Cụm Chính, Lưới Thẻ Nổi & Mọi Công Cụ 100% OSS": "01. v187 UI: 4 Main Hubs, Nested Card Grids & 100% OSS Tools",
+    "Nắm trọn bản cập nhật v187: Trang chủ 4 cụm lớn gọn gàng (Viết Tiểu Thuyết, Giải Trí, Học Tập, Công Cụ), Lưới Thẻ Nổi phân tầng, 1 số chức năng thời gian thực, ĐăngLườiChépTay 3 bước 0 ô vuông, Giọng Đăng 100% OSS & Kho 67 gói OSS.": "Master v187: Clean 4-Hub Home (Novel Writing, Entertainment, Study, Tools), Nested Card Grids, Realtime 5-Card Grid, 3-Step Zero-Tofu DangLuoiChepTay, 100% OSS GiongDang & 67 OSS Packages Hub.",
+  });
 
   const promptExact = Object.freeze({
     "Bạn là Tiểu Thuyết Gia Kiêm Biên Tập Viên Văn Học Cấp Cao chuyên sáng tác Light Novel và Tiểu Thuyết Tâm Lý Tiếng Việt giàu chiều sâu nghệ thuật.": "You are a Senior Novelist & Literary Editor specializing in deeply crafted, psychologically rich Light Novels and Literary Fiction.",
