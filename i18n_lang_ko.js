@@ -8217,6 +8217,16 @@
     "🚀 Mở Trạm Giọng Thật (1 Chạm)": "🚀 실제 음성 스테이션 열기 (원클릭)",
     "📥 Cập nhật .BAT": "📥 .BAT 업데이트",
     "Tải lại bản .BAT v190 mới nhất": "최신 v190 .BAT 실행 파일 다시 다운로드",
+    // === v191 Upgrade: Mod 49 Live Refresh & Mod 55 ElevenLabs/Fish/Cartesia Cloud Voice Cloning ===
+    "🔄 Quét lại dữ liệu hôm nay": "🔄 오늘 실시간 데이터 다시 스캔",
+    "🔒 Chỉ dùng Giọng Thật (Cấm tự nhảy sang giọng Google)": "🔒 실제 복제 음성만 사용 (Google 음성 자동 전환 차단)",
+    "Phân tích ngữ khí AI bổ sung": "추가 AI 억양 분석",
+    "📋 Lấy danh sách giọng có sẵn": "📋 사용 가능한 음성 목록 불러오기",
+    "💾 Lưu chốt thông số": "💾 설정 저장 및 고정",
+    "Động cơ phát ưu tiên": "우선 음성 엔진",
+    "Nền tảng Cloud Clone đang cấu hình": "구성 중인 클라우드 복제 플랫폼",
+    "Voice ID / Reference ID đã chốt cố định": "고정된 Voice ID / Reference ID",
+    "Model đọc": "음성 모델",
   });
 
   const promptExact = Object.freeze({

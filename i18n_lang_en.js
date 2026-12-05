@@ -8217,6 +8217,16 @@
     "🚀 Mở Trạm Giọng Thật (1 Chạm)": "🚀 Launch True Voice Station (1-Click)",
     "📥 Cập nhật .BAT": "📥 Update .BAT",
     "Tải lại bản .BAT v190 mới nhất": "Re-download the latest v190 .BAT launcher",
+    // === v191 Upgrade: Mod 49 Live Refresh & Mod 55 ElevenLabs/Fish/Cartesia Cloud Voice Cloning ===
+    "🔄 Quét lại dữ liệu hôm nay": "🔄 Rescan Today’s Live Data",
+    "🔒 Chỉ dùng Giọng Thật (Cấm tự nhảy sang giọng Google)": "🔒 True Voice Only (Block Fallback to Google Voice)",
+    "Phân tích ngữ khí AI bổ sung": "Extra AI Prosody Analysis",
+    "📋 Lấy danh sách giọng có sẵn": "📋 Fetch Available Voices",
+    "💾 Lưu chốt thông số": "💾 Save & Lock Settings",
+    "Động cơ phát ưu tiên": "Preferred Voice Engine",
+    "Nền tảng Cloud Clone đang cấu hình": "Active Cloud Cloning Provider",
+    "Voice ID / Reference ID đã chốt cố định": "Locked Voice ID / Reference ID",
+    "Model đọc": "Speech Model",
   });
 
   const promptExact = Object.freeze({

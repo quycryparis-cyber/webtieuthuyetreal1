@@ -322,6 +322,7 @@
       goldSilverRatio,
       dxyLive,
       fxRates,
+      extraBrands,
       worldLive: Number.isFinite(worldPriceUsd),
       fxLive: Number.isFinite(vcbSellRate),
       domesticLive,
@@ -332,6 +333,7 @@
 
     if (payload.worldLive || payload.fxLive || payload.domesticLive) {
       INV.storageAdapter.setSession('gold_live', payload);
+      INV.stateManager.goldData = payload;
     }
     return { ...payload, fromCache: false, ageMinutes: 0 };
   }
@@ -673,56 +675,127 @@
     let maxPpm2 = NaN;
     let avgRentMo = NaN;
 
-    const shortArea = String(baseObj.areaLabel || '').replace(/Thành phố\s+|Đường\s+|Phường\s+/gi, '').split(',').slice(-2).join(' ').trim();
+    const shortArea = String(baseObj.areaLabel || '')
+      .replace(/Tổ dân phố\s*\d+[,\s]*/gi, '')
+      .replace(/Thành phố\s+|Đường\s+|Phường\s+|Quận\s+|Huyện\s+/gi, '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(-2)
+      .join(' ')
+      .trim();
+
+    // Tầng 1: Lấy Chợ Tốt Nhà Đất qua Electron Native IPC hoặc Local Sidecar CORS-Free (v191: KHÔNG gọi thẳng gateway.chotot.com trên Web vì trình duyệt chặn ACAO=null!)
     const chototPromise = (async () => {
       if (!shortArea) return;
-      try {
-        const chototUrl = `https://gateway.chotot.com/v1/public/ad-listing?cg=1000&limit=12&q=${encodeURIComponent(shortArea)}`;
-        const res = await INV.networkAdapter.fetchJson(chototUrl, { signal, timeoutMs: 6500 });
-        const ads = Array.isArray(res?.data?.ads) ? res.data.ads : [];
-        const salePpm2 = [];
-        const rents = [];
-        ads.forEach((a) => {
-          const ppm2 = Number(a.price_million_per_m2);
-          const isRent = /thuê|phòng trọ/i.test(String(a.subject || '') + ' ' + String(a.price_string || ''));
-          if (!isRent && Number.isFinite(ppm2) && ppm2 >= 5 && ppm2 <= 1000) salePpm2.push(ppm2);
-          if (isRent && Number(a.price) >= 1e6 && Number(a.price) <= 200e6) rents.push(Number(a.price));
-          if (liveAds.length < 5 && a.subject && a.price_string) {
-            liveAds.push({
-              title: a.subject,
-              price: a.price_string,
-              size: a.size ? `${a.size} m²` : '',
-              ppm2: !isRent && Number.isFinite(ppm2) && ppm2 > 1 ? `${ppm2.toFixed(1)} tr/m²` : '',
-              area: [a.area_name, a.region_name].filter(Boolean).join(', '),
-              url: a.list_id ? `https://www.nhatot.com/${a.list_id}.htm` : 'https://mogi.vn/',
+      const chototUrl = `https://gateway.chotot.com/v1/public/ad-listing?cg=1000&limit=12&q=${encodeURIComponent(shortArea)}`;
+      let dataObj = null;
+      if (INV.networkAdapter?.isDesktopElectron?.() && globalScope.NoirDesktopLocalEngine?.investFetch) {
+        try {
+          const elRes = await globalScope.NoirDesktopLocalEngine.investFetch({ url: chototUrl, timeoutMs: 6500 });
+          if (elRes?.ok && elRes.text) dataObj = JSON.parse(elRes.text);
+        } catch (_eElCt) {}
+      }
+      if (!dataObj) {
+        try {
+          const proxyRes = await INV.networkAdapter.fetchJson(
+            `http://127.0.0.1:7865/api/v1/market-proxy?url=${encodeURIComponent(chototUrl)}`,
+            { signal, timeoutMs: 2600, preferDirect: true }
+          );
+          if (proxyRes?.data?.ok && proxyRes.data.text) dataObj = JSON.parse(proxyRes.data.text);
+        } catch (_eScCt) {}
+      }
+      // Tầng 2 (Web tĩnh 100% CORS-Free): đọc thẳng kết quả Chợ Tốt JSON qua Jina Read Mode (`r.jina.ai` ACAO=origin)
+      if (!dataObj) {
+        try {
+          const ctrl = new AbortController();
+          const tmr = setTimeout(() => ctrl.abort(), 7000);
+          const onAb = () => ctrl.abort();
+          if (signal) signal.addEventListener('abort', onAb, { once: true });
+          try {
+            const resp = await fetch(`https://r.jina.ai/${chototUrl}`, {
+              signal: ctrl.signal,
+              headers: { Accept: 'text/plain, application/json' },
             });
+            if (resp.ok) {
+              const rawTxt = await resp.text();
+              const jIdx = rawTxt.indexOf('{"total":');
+              if (jIdx >= 0) {
+                dataObj = JSON.parse(rawTxt.slice(jIdx));
+              }
+            }
+          } finally {
+            clearTimeout(tmr);
+            if (signal) signal.removeEventListener('abort', onAb);
           }
-        });
-        if (salePpm2.length) {
-          salePpm2.sort((x, y) => x - y);
-          minPpm2 = salePpm2[0];
-          maxPpm2 = salePpm2[salePpm2.length - 1];
-          medianPpm2 = salePpm2[Math.floor(salePpm2.length / 2)];
+        } catch (_eJinaCt) {}
+      }
+      const ads = Array.isArray(dataObj?.ads) ? dataObj.ads : [];
+      const salePpm2 = [];
+      const rents = [];
+      ads.forEach((a) => {
+        const ppm2 = Number(a.price_million_per_m2);
+        const isRent = /thuê|phòng trọ/i.test(String(a.subject || '') + ' ' + String(a.price_string || ''));
+        if (!isRent && Number.isFinite(ppm2) && ppm2 >= 5 && ppm2 <= 1000) salePpm2.push(ppm2);
+        if (isRent && Number(a.price) >= 1e6 && Number(a.price) <= 200e6) rents.push(Number(a.price));
+        if (liveAds.length < 6 && a.subject && a.price_string) {
+          liveAds.push({
+            title: a.subject,
+            price: a.price_string,
+            size: a.size ? `${a.size} m²` : '',
+            ppm2: !isRent && Number.isFinite(ppm2) && ppm2 > 1 ? `${ppm2.toFixed(1)} tr/m²` : '',
+            area: [a.area_name, a.region_name].filter(Boolean).join(', '),
+            url: a.list_id ? `https://www.nhatot.com/${a.list_id}.htm` : 'https://www.nhatot.com/',
+          });
         }
-        if (rents.length) {
-          avgRentMo = rents.reduce((s, x) => s + x, 0) / rents.length;
-        }
-      } catch (_eCt) {}
+      });
+      if (salePpm2.length) {
+        salePpm2.sort((x, y) => x - y);
+        minPpm2 = salePpm2[0];
+        maxPpm2 = salePpm2[salePpm2.length - 1];
+        medianPpm2 = salePpm2[Math.floor(salePpm2.length / 2)];
+      }
+      if (rents.length) {
+        avgRentMo = rents.reduce((s, x) => s + x, 0) / rents.length;
+      }
     })();
 
     const newsPromise = fetchRealEstate5StreamNews(baseObj.areaLabel || shortArea || 'Việt Nam', signal).catch(() => []);
     const [, rssNews] = await Promise.all([chototPromise, newsPromise]);
     const livePriceSignals = extractRealEstatePriceSignals(rssNews);
 
-    return {
+    // Nếu tin rao Chợ Tốt không trả về số liệu m², tự rút trung vị giá/m² từ bài báo BĐS sống vừa đọc
+    if (!Number.isFinite(medianPpm2) && livePriceSignals.length) {
+      const nums = [];
+      for (const sig of livePriceSignals) {
+        const m = String(sig.quote || '').match(/(\d+(?:[.,]\d+)?)\s*(?:triệu\s*đồng\/m2|triệu\/m2|triệu\/m²|tr\/m2|tr\/m²)/i);
+        if (m) {
+          const v = Number(m[1].replace(',', '.'));
+          if (Number.isFinite(v) && v >= 5 && v <= 900) nums.push(v);
+        }
+      }
+      if (nums.length) {
+        nums.sort((a, b) => a - b);
+        minPpm2 = nums[0];
+        maxPpm2 = nums[nums.length - 1];
+        medianPpm2 = nums[Math.floor(nums.length / 2)];
+      }
+    }
+
+    const enriched = {
       ...baseObj,
       liveAds,
       rssNews: Array.isArray(rssNews) ? rssNews : [],
       livePriceSignals,
       liveStats: Number.isFinite(medianPpm2)
-        ? { minPpm2, medianPpm2, maxPpm2, avgRentMo, sampleCount: liveAds.length }
+        ? { minPpm2, medianPpm2, maxPpm2, avgRentMo, sampleCount: Math.max(liveAds.length, livePriceSignals.length) }
         : null,
+      enrichedAt: Date.now(),
+      asOfDate: INV.utils.todayIso(),
     };
+    INV.storageAdapter.setSession('re_enriched_live', enriched);
+    INV.stateManager.realEstateData = enriched;
+    return enriched;
   }
 
   async function resolveGpsLocation(signal) {
@@ -1519,12 +1592,136 @@
     lookupStockTicker,
     computeTechnicalIndicators,
   };
+  /**
+   * v191: Quét trực tiếp VN-Index + Bảng lãi suất gửi tiết kiệm ngân hàng VN hôm nay (100% CORS-Free)
+   * Tầng 1: Local Sidecar 127.0.0.1:7865/api/v1/market-intel (SSI iBoard live)
+   * Tầng 2: Jina Read Mode (`r.jina.ai` ACAO=origin) đọc thẳng CafeF / VnExpress lãi suất & VN-Index!
+   */
+  async function fetchLiveVnBankAndIndexSnapshot({ force = false, signal } = {}) {
+    if (!force) {
+      const cached = INV.storageAdapter.getSession('vn_bank_index_live', TTL_MARKET_MS);
+      if (cached?.data && (cached.data.vnIndex || cached.data.bankRates)) {
+        return cached.data;
+      }
+    }
+    let vnIndex = null;
+    let bankRates = null;
+
+    const pSidecar = (async () => {
+      try {
+        const res = await INV.networkAdapter.fetchJson('http://127.0.0.1:7865/api/v1/market-intel', {
+          signal,
+          timeoutMs: 2400,
+          preferDirect: true,
+        });
+        const d = res?.data?.vnindex_ssi?.data;
+        if (d && Number(d.indexValue) > 100) {
+          vnIndex = {
+            points: Number(d.indexValue),
+            change: Number(d.change || 0),
+            changePct: Number(d.changePercent || 0),
+            valueTrillion: Number(d.allValue || d.totalValue || 0) / 1e12,
+            advances: Number(d.advances || 0),
+            declines: Number(d.declines || 0),
+            source: 'SSI iBoard (Local Sidecar Live)',
+            asOfDate: INV.utils.todayIso(),
+          };
+        }
+      } catch (_eSc) {}
+    })();
+
+    const pJinaBank = (async () => {
+      try {
+        const ctrl = new AbortController();
+        const tmr = setTimeout(() => ctrl.abort(), 7000);
+        const onAb = () => ctrl.abort();
+        if (signal) signal.addEventListener('abort', onAb, { once: true });
+        try {
+          const resp = await fetch('https://r.jina.ai/https://cafef.vn/du-lieu/lai-suat-ngan-hang.chn', {
+            signal: ctrl.signal,
+            headers: { Accept: 'text/plain, text/markdown;q=0.9' },
+          });
+          if (resp.ok) {
+            const md = await resp.text();
+            const vcbM = md.match(/Vietcombank[^\n]{0,120}?(\d+[.,]\d+)\s*%?[^\n]{0,60}?(\d+[.,]\d+)/i);
+            const allRates = [...md.matchAll(/\b([2-8][.,]\d{1,2})\s*%/g)]
+              .map((x) => Number(x[1].replace(',', '.')))
+              .filter((n) => n >= 1.5 && n <= 8.5);
+            if (allRates.length >= 3) {
+              allRates.sort((a, b) => a - b);
+              const med = allRates[Math.floor(allRates.length / 2)];
+              const high = allRates[Math.min(allRates.length - 1, Math.floor(allRates.length * 0.85))];
+              const low = allRates[Math.floor(allRates.length * 0.15)];
+              bankRates = {
+                depositLowPct: low,
+                depositMedianPct: med,
+                depositHighPct: high,
+                vcbNote: vcbM ? `VCB tham chiếu ${vcbM[1]}%–${vcbM[2]}%` : '',
+                source: 'CafeF Bảng Lãi Suất Ngân Hàng (Live)',
+                url: 'https://cafef.vn/du-lieu/lai-suat-ngan-hang.chn',
+                asOfDate: INV.utils.todayIso(),
+              };
+            }
+          }
+        } finally {
+          clearTimeout(tmr);
+          if (signal) signal.removeEventListener('abort', onAb);
+        }
+      } catch (_eJb) {}
+    })();
+
+    await Promise.allSettled([pSidecar, pJinaBank]);
+
+    // Nếu Sidecar không bật -> đọc nhanh VN-Index qua Jina CafeF (CORS-Free 100%)
+    if (!vnIndex) {
+      try {
+        const ctrl = new AbortController();
+        const tmr = setTimeout(() => ctrl.abort(), 6500);
+        const onAb = () => ctrl.abort();
+        if (signal) signal.addEventListener('abort', onAb, { once: true });
+        try {
+          const resp = await fetch('https://r.jina.ai/https://cafef.vn/thi-truong-chung-khoan.chn', {
+            signal: ctrl.signal,
+            headers: { Accept: 'text/plain, text/markdown;q=0.9' },
+          });
+          if (resp.ok) {
+            const md = await resp.text();
+            const m = md.match(/VN-?Index[^\d]{0,25}(\d{1}[.,]?\d{3}[.,]\d{1,2})/i);
+            if (m) {
+              const pts = Number(m[1].replace(/\.(?=\d{3})/g, '').replace(',', '.'));
+              if (Number.isFinite(pts) && pts >= 800 && pts <= 3500) {
+                vnIndex = {
+                  points: pts,
+                  change: 0,
+                  changePct: 0,
+                  valueTrillion: 0,
+                  source: 'CafeF Chứng khoán (Live CORS-Free)',
+                  asOfDate: INV.utils.todayIso(),
+                };
+              }
+            }
+          }
+        } finally {
+          clearTimeout(tmr);
+          if (signal) signal.removeEventListener('abort', onAb);
+        }
+      } catch (_eJvn) {}
+    }
+
+    const out = { vnIndex, bankRates, asOfDate: INV.utils.todayIso(), fetchedAt: Date.now() };
+    if (vnIndex) INV.stateManager.vnIndexData = vnIndex;
+    if (bankRates) INV.stateManager.bankRatesData = bankRates;
+    if (vnIndex || bankRates) INV.storageAdapter.setSession('vn_bank_index_live', out);
+    return out;
+  }
+
   INV.intelHelpers = {
     parseRssXmlVerbatim,
     fetchVerbatimRssStreams,
     fetchArticleBodyExcerpt,
     cleanArticleBodyToExcerpt,
     extractRealEstatePriceSignals,
+    fetchLiveVnBankAndIndexSnapshot,
     checkSourcesHealth,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

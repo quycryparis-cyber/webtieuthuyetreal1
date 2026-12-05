@@ -534,6 +534,43 @@ async def market_live_intel(area: str = ""):
     return JSONResponse(data)
 
 
+@app.post("/api/v1/cloud-voice-proxy")
+async def cloud_voice_cors_proxy(payload: Dict):
+    """
+    Cầu nối dự phòng cho ElevenLabs / Fish Audio / Cartesia khi mạng doanh nghiệp hoặc trình duyệt chặn CORS.
+    Chỉ allowlist đúng 3 tên miền Voice Cloning tin cậy, không lưu API Key ra đĩa!
+    """
+    import urllib.parse
+    import urllib.request
+    import urllib.error
+
+    target = str(payload.get("url") or "").strip()
+    method = str(payload.get("method") or "GET").upper()
+    if method not in ("GET", "POST"):
+        raise HTTPException(status_code=405, detail="Chỉ hỗ trợ GET/POST.")
+    parsed = urllib.parse.urlparse(target)
+    host = (parsed.hostname or "").lower()
+    if host not in ("api.elevenlabs.io", "api.fish.audio", "api.cartesia.ai"):
+        raise HTTPException(status_code=403, detail=f"Tên miền không nằm trong danh sách Voice Cloning tin cậy: {host}")
+
+    raw_headers = payload.get("headers") if isinstance(payload.get("headers"), dict) else {}
+    safe_headers = {str(k): str(v) for k, v in raw_headers.items() if str(k).lower() not in ("host", "origin", "referer", "content-length")}
+    body_bytes = str(payload.get("body_text") or "").encode("utf-8") if method == "POST" else None
+
+    def _call_sync():
+        req = urllib.request.Request(target, data=body_bytes, headers=safe_headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=45.0) as resp:
+                ct = resp.headers.get("Content-Type") or "application/octet-stream"
+                return resp.status, ct, resp.read(25_000_000)
+        except urllib.error.HTTPError as he:
+            ct = he.headers.get("Content-Type") or "application/json"
+            return he.code, ct, he.read(500_000)
+
+    status_code, content_type, data = await asyncio.to_thread(_call_sync)
+    return Response(content=data, status_code=status_code, media_type=content_type.split(";")[0].strip())
+
+
 @app.websocket("/ws/progress")
 async def websocket_progress(ws: WebSocket):
     await ws.accept()

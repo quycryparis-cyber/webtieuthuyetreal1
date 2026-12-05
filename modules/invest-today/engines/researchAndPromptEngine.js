@@ -468,31 +468,52 @@ ${checklistLines}`;
     pushHn(hnMacroCorpRes, bundle.corpHeadlines, 'Tin Lạm phát, Fed & Kinh tế (Live)', 30, /inflation|fed|rate|recession|economy|bank|price|gdp|cpi|oil|gold/i);
     pushHn(hnLeaderRes, bundle.corpHeadlines, 'Tin Tập đoàn & Chính sách (Live)', 30, /nvidia|apple|microsoft|google|openai|anthropic|trump|ceo|ipo|chip|ai/i);
 
-    // 8b) DỰ PHÒNG 4 TẦNG CHỐNG RỖNG TIN TỨC (v190 — giống Mod 50: dùng GDELT Doc 2.0 + r.jina.ai + Local Sidecar 7865 khi rss2json bị 429!)
+    // 8b) DỰ PHÒNG CHỐNG RỖNG TIN TỨC 100% CORS-FREE (v191: bỏ GDELT 429, dùng r.jina.ai đọc trực tiếp VnExpress Kinh doanh / CafeF + 5 luồng BĐS!)
     if (bundle.corpHeadlines.length < 6) {
-      try {
-        const gdelt = globalScope.NoirOssCluster5?.fetchGdeltLiveNews || NS.ossCluster5?.fetchGdeltLiveNews;
-        if (typeof gdelt === 'function') {
-          const gdRes = await gdelt(`Vietnam economy gold VN-Index ${areaHint}`, 8).catch(() => []);
-          (Array.isArray(gdRes) ? gdRes : []).forEach((it) => {
-            if (it?.title && it?.url) {
-              addUnique(bundle.corpHeadlines, {
-                title: it.title,
-                snippet: String(it.snippet || '').slice(0, 220),
-                source: `GDELT Live (${it.domain || 'News'})`,
-                url: it.url,
-                date: String(it.date || `${y}-${m}-${day}`).slice(0, 10),
-                published_at: `${y}-${m}-${day}T08:00:00Z`,
-              }, 30);
-            }
-          });
-        }
-      } catch (_eGd) {}
-      if (bundle.corpHeadlines.length < 5 && INV.realEstateEngine?.fetchRealEstate5StreamNews) {
+      if (INV.realEstateEngine?.fetchRealEstate5StreamNews) {
         try {
           const fallbackStreams = await INV.realEstateEngine.fetchRealEstate5StreamNews(areaHint, signal).catch(() => []);
           (fallbackStreams || []).forEach((it) => addUnique(bundle.corpHeadlines, it, 30));
         } catch (_eFbNews) {}
+      }
+      if (bundle.corpHeadlines.length < 6) {
+        const jinaPages = [
+          { url: 'https://vnexpress.net/kinh-doanh', src: 'VnExpress Kinh doanh (Jina Live)' },
+          { url: 'https://cafef.vn/tai-chinh-ngan-hang.chn', src: 'CafeF Tài chính Ngân hàng (Jina Live)' },
+        ];
+        await Promise.allSettled(
+          jinaPages.map(async (pg) => {
+            try {
+              const ctrl = new AbortController();
+              const tmr = setTimeout(() => ctrl.abort(), 6500);
+              const onAb = () => ctrl.abort();
+              if (signal) signal.addEventListener('abort', onAb, { once: true });
+              try {
+                const resp = await fetch(`https://r.jina.ai/${pg.url}`, {
+                  signal: ctrl.signal,
+                  headers: { Accept: 'text/plain, text/markdown;q=0.9' },
+                });
+                if (resp.ok) {
+                  const md = await resp.text();
+                  const matches = [...md.matchAll(/\[([^\]\n]{24,160})\]\((https?:\/\/[^\s)]+\.(?:html|chn))\)/g)];
+                  matches.slice(0, 6).forEach((mt) => {
+                    addUnique(bundle.corpHeadlines, {
+                      title: String(mt[1] || '').replace(/\s+/g, ' ').trim(),
+                      snippet: '',
+                      source: pg.src,
+                      url: mt[2],
+                      date: `${y}-${m}-${day}`,
+                      published_at: `${y}-${m}-${day}T08:00:00Z`,
+                    }, 30);
+                  });
+                }
+              } finally {
+                clearTimeout(tmr);
+                if (signal) signal.removeEventListener('abort', onAb);
+              }
+            } catch (_eJp) {}
+          })
+        );
       }
     }
 
@@ -534,8 +555,8 @@ ${checklistLines}`;
     async runEvaluation({ depth = 'quick', force = false, onProgress } = {}) {
       const cacheKey = `eval_report_${depth}`;
       if (!force) {
-        const cached = INV.storageAdapter.getSession(cacheKey, TTL_REPORT_MS);
-        if (cached?.data) {
+        const cached = INV.storageAdapter.getSession(cacheKey, TTL_REPORT_MS, { requireToday: true });
+        if (cached?.data && cached.data.as_of_date === INV.utils.todayIso() && Number(cached.data.live_count || 0) >= 3) {
           INV.stateManager.evaluationReport = cached.data;
           return { ...cached.data, fromCache: true, ageMinutes: cached.ageMinutes };
         }
@@ -564,10 +585,13 @@ ${checklistLines}`;
           expandedQuery: expandQueryTemplate(it.query_template),
         }));
 
-        emit(35, 'Bước 3/6: Đang gọi đồng thời API Kho bạc Mỹ, Ngân hàng Thế giới, Vàng/Bạc/DXY & Tin địa chính trị toàn cầu...');
-        const [goldSnapRes, liveBundleRes, groundedRes] = await Promise.allSettled([
+        emit(35, 'Bước 3/6: Đang gọi đồng thời API Kho bạc Mỹ, Ngân hàng Thế giới, Vàng/Bạc/DXY, VN-Index, Lãi suất NH & Tin địa chính trị...');
+        const [goldSnapRes, liveBundleRes, vnBankIdxRes, groundedRes] = await Promise.allSettled([
           INV.goldEngine.fetchLiveGoldSnapshot({ force: true, signal }),
           fetchLiveMacroAndGeopoliticsBundle(reg, signal),
+          INV.intelHelpers?.fetchLiveVnBankAndIndexSnapshot
+            ? INV.intelHelpers.fetchLiveVnBankAndIndexSnapshot({ force: true, signal })
+            : Promise.resolve(null),
           runGeminiGroundedSearch(prepared, kb, signal),
         ]);
 
@@ -577,6 +601,15 @@ ${checklistLines}`;
         const goldSnap = goldSnapRes.status === 'fulfilled' ? goldSnapRes.value : INV.stateManager.goldData;
         if (goldSnap) INV.stateManager.goldData = goldSnap;
         const bundle = liveBundleRes.status === 'fulfilled' ? liveBundleRes.value : { geoHeadlines: [], corpHeadlines: [] };
+        const vnBankIdx = vnBankIdxRes.status === 'fulfilled' ? vnBankIdxRes.value : null;
+        if (vnBankIdx?.vnIndex && !bundle.vnIndex) {
+          bundle.vnIndex = vnBankIdx.vnIndex;
+        }
+        if (bundle.vnIndex) INV.stateManager.vnIndexData = bundle.vnIndex;
+        if (vnBankIdx?.bankRates) {
+          bundle.bankRates = vnBankIdx.bankRates;
+          INV.stateManager.bankRatesData = vnBankIdx.bankRates;
+        }
 
         const groundedMap = new Map();
         const usedGeminiSearch = groundedRes.status === 'fulfilled' && Array.isArray(groundedRes.value);
@@ -814,6 +847,20 @@ ${checklistLines}`;
               status: 'ok',
               signal: 'neutral',
               plain_explanation: `Đã quét ${bundle.corpHeadlines.length + bundle.geoHeadlines.length} tiêu đề trực tiếp mới nhất về tập đoàn lớn, AI, thuế quan, địa chính trị & năng lượng (xem trọn danh sách tin sống bên dưới).`,
+            };
+          }
+
+          if (item.id === 'vn_omo_interbank' && bundle.bankRates) {
+            const br = bundle.bankRates;
+            return {
+              id: item.id, layer: item.layer, plain_label: item.plain_label, technical_label: item.technical_label,
+              value: `Lãi suất huy động ngân hàng VN hôm nay: ${br.depositLowPct.toFixed(2)}%–${br.depositHighPct.toFixed(2)}%/năm (trung vị ${br.depositMedianPct.toFixed(2)}%)${br.vcbNote ? ` · ${br.vcbNote}` : ''}`,
+              unit: '%/năm', as_of_date: br.asOfDate || today,
+              source_name: br.source || 'CafeF Bảng Lãi Suất Ngân Hàng (Live)',
+              source_url: br.url || 'https://cafef.vn/du-lieu/lai-suat-ngan-hang.chn',
+              status: 'ok',
+              signal: br.depositHighPct >= 6.5 ? 'caution' : 'neutral',
+              plain_explanation: 'Mặt bằng lãi suất gửi tiết kiệm trực tiếp từ bảng tổng hợp ngân hàng Việt Nam hôm nay.',
             };
           }
 
@@ -1110,7 +1157,10 @@ ${checklistLines}`;
         emit(100, 'Bước 6/6: Hoàn tất lọc tất định 0% bịa đặt & tổng hợp biểu đồ!');
         INV.stateManager.evaluationReport = report;
         INV.stateManager.lastRunAt = Date.now();
-        INV.storageAdapter.setSession(cacheKey, report);
+        // v191: CHỈ lưu cache khi đã lấy được >= 3 nguồn live thật (không đóng băng bản rỗng vào cache!)
+        if (liveCount >= 3) {
+          INV.storageAdapter.setSession(cacheKey, report);
+        }
         return { ...report, fromCache: false, ageMinutes: 0 };
       } finally {
         INV.stateManager.releaseController(controller);
@@ -1135,22 +1185,45 @@ ${checklistLines}`;
   }
 
   function buildPrecomputedGoldText(gold) {
-    if (!gold) return '- Chưa mở thẻ Giá vàng trong phiên này (DATA_MISSING).';
-    return [
-      `- Giá vàng thế giới XAU/USD: ${Number.isFinite(gold.worldPriceUsd) ? gold.worldPriceUsd.toFixed(2) + ' USD/oz' : 'DATA_MISSING'}`,
-      `- Tỷ giá USD/VND tham chiếu: ${Number.isFinite(gold.vcbSellRate) ? INV.utils.formatVnd(gold.vcbSellRate, 0) + ' đ' : 'DATA_MISSING'}`,
+    if (!gold || (!gold.worldLive && !gold.domesticLive && !gold.fxLive)) {
+      return '- Dữ liệu vàng tự động chưa nạp xong (yêu cầu dùng Google Search tra cứu ngay giá XAU/USD, SJC 1L, Nhẫn 9999 & tỷ giá VCB hôm nay).';
+    }
+    const lines = [
+      `- Giá vàng thế giới XAU/USD (Live ${gold.asOfDate || INV.utils.todayIso()}): ${Number.isFinite(gold.worldPriceUsd) ? gold.worldPriceUsd.toFixed(2) + ' USD/oz' : 'Tra cứu Google Search'}`,
+      `- Tỷ giá USD/VND tham chiếu (Live): ${Number.isFinite(gold.vcbSellRate) ? INV.utils.formatVnd(gold.vcbSellRate, 0) + ' đ' : 'Tra cứu Google Search'}${Number.isFinite(gold.dxyLive) ? ` | Chỉ số ICE DXY: ${gold.dxyLive.toFixed(2)}` : ''}`,
       `- Giá thế giới quy đổi thô (1 lượng = 1,205653 oz): ${INV.utils.formatMillions(gold.rawWorldPriceVnd)}/lượng`,
       `- Giá nhập khẩu ước tính (Landed Parity): ${INV.utils.formatMillions(gold.landedParityVnd)}/lượng`,
-      `- Vàng miếng SJC: Mua ${INV.utils.formatMillions(gold.sjc?.buyVnd)} | Bán ${INV.utils.formatMillions(gold.sjc?.sellVnd)} | Chênh thế giới thô: ${Number.isFinite(gold.sjc?.diffRawPercent) ? `+${gold.sjc.diffRawPercent.toFixed(2)}% (${INV.utils.formatMillions(gold.sjc.diffRawVnd)})` : '—'} | Spread mua-bán: ${Number.isFinite(gold.sjc?.spreadPercent) ? `${gold.sjc.spreadPercent.toFixed(2)}%` : '—'}`,
+      `- Vàng miếng SJC 1L (${gold.domesticLive ? 'Live' : 'Tham chiếu'}): Mua ${INV.utils.formatMillions(gold.sjc?.buyVnd)} | Bán ${INV.utils.formatMillions(gold.sjc?.sellVnd)} | Chênh thế giới thô: ${Number.isFinite(gold.sjc?.diffRawPercent) ? `+${gold.sjc.diffRawPercent.toFixed(2)}% (${INV.utils.formatMillions(gold.sjc.diffRawVnd)})` : '—'} | Spread mua-bán: ${Number.isFinite(gold.sjc?.spreadPercent) ? `${gold.sjc.spreadPercent.toFixed(2)}%` : '—'}`,
+      `- Vàng nhẫn 9999: Mua ${INV.utils.formatMillions(gold.ring9999?.buyVnd)} | Bán ${INV.utils.formatMillions(gold.ring9999?.sellVnd)}`,
       `- Trạng thái Chốt chặn 4 (Vàng): ${gold.breakerTriggered ? 'VI PHẠM / BÁO ĐỎ' : 'AN TOÀN'}`,
-    ].join('\n');
+    ];
+    if (Array.isArray(gold.extraBrands) && gold.extraBrands.length) {
+      const topBrands = gold.extraBrands
+        .slice(0, 4)
+        .map((b) => `${b.name}: ${INV.utils.formatMillions(b.buy, 1)}–${INV.utils.formatMillions(b.sell, 1)}`)
+        .join(' | ');
+      lines.push(`- Thương hiệu khác (DOJI / PNJ / BTMC Live): ${topBrands}`);
+    }
+    return lines.join('\n');
   }
 
   function buildPrecomputedStockText(stock, anonymize = false) {
-    const vn = INV.stockEngine.calculateVnIndexValuation();
+    const liveVn = INV.stateManager.vnIndexData;
+    const bankRates = INV.stateManager.bankRatesData;
+    const vn = INV.stockEngine.calculateVnIndexValuation(
+      liveVn && Number.isFinite(liveVn.points) ? { vnIndexPoints: liveVn.points } : {}
+    );
+    const livePointStr = liveVn && Number.isFinite(liveVn.points)
+      ? `VN-Index LIVE ${liveVn.points.toFixed(2)} điểm${Number.isFinite(liveVn.changePct) && liveVn.changePct !== 0 ? ` (${liveVn.changePct >= 0 ? '+' : ''}${liveVn.changePct.toFixed(2)}%)` : ''}${Number.isFinite(liveVn.valueTrillion) && liveVn.valueTrillion > 0 ? ` · GTGD ${liveVn.valueTrillion.toFixed(1)} nghìn tỷ` : ''} [${liveVn.source || 'Live'}]`
+      : 'VN-Index tham chiếu';
     const lines = [
-      `- Thị trường chung (VN-Index tham chiếu): P/E ${vn.pe}x (TB 10Y: 14,0x), Earnings Yield ${vn.earningsYieldPct.toFixed(2)}% vs TPCP 10Y ${vn.bond10yPct}%, Chi phí vốn Damodaran Ke = ${vn.damodaranKe.toFixed(2)}%, Margin/Thanh khoản: ~${vn.marginSessions.toFixed(0)} phiên.`,
+      `- Thị trường chung (${livePointStr}): P/E ${vn.pe}x (TB 10Y: 14,0x), Earnings Yield ${vn.earningsYieldPct.toFixed(2)}% vs TPCP 10Y ${vn.bond10yPct}%, Chi phí vốn Damodaran Ke = ${vn.damodaranKe.toFixed(2)}%, Margin/Thanh khoản: ~${vn.marginSessions.toFixed(0)} phiên.`,
     ];
+    if (bankRates) {
+      lines.push(
+        `- Lãi suất gửi tiết kiệm ngân hàng VN (${bankRates.asOfDate || INV.utils.todayIso()} · ${bankRates.source || 'Live'}): ${bankRates.depositLowPct.toFixed(2)}% – ${bankRates.depositHighPct.toFixed(2)}%/năm (trung vị ${bankRates.depositMedianPct.toFixed(2)}%/năm${bankRates.vcbNote ? `; ${bankRates.vcbNote}` : ''}).`
+      );
+    }
     if (stock) {
       const label = anonymize ? 'TÀI SẢN X (ĐÃ ẨN DANH THEO KỸ THUẬT GLASSERMAN–LIN)' : `${stock.symbol} (${stock.companyName} · ${stock.exchange || 'HOSE'})`;
       lines.push(
@@ -1790,10 +1863,106 @@ ${knowledgeDigest}
     },
   };
 
+  /**
+   * v191: Cửa gác Đảm Bảo Dữ Liệu Sống Hôm Nay Trước Khi Tạo Prompt (Chống 100% DATA_MISSING & Reset qua ngày mới!)
+   */
+  async function ensureFreshMarketDataBeforePrompt({ areaLabel = '', stockTicker = '', force = false, signal, onStatus } = {}) {
+    const today = INV.utils.todayIso();
+    const emitStatus = (msg) => {
+      if (typeof onStatus === 'function') onStatus(msg);
+    };
+
+    const goldOk =
+      !force &&
+      INV.stateManager.goldData &&
+      INV.stateManager.goldData.asOfDate === today &&
+      (INV.stateManager.goldData.worldLive || INV.stateManager.goldData.domesticLive);
+
+    const reportOk =
+      !force &&
+      INV.stateManager.evaluationReport &&
+      INV.stateManager.evaluationReport.as_of_date === today &&
+      Number(INV.stateManager.evaluationReport.live_count || 0) >= 3 &&
+      (INV.stateManager.evaluationReport.items?.length || 0) > 0;
+
+    const targetArea = String(areaLabel || INV.stateManager.realEstateData?.areaLabel || INV.stateManager.userRegion?.areaLabel || '').trim();
+    const curRe = INV.stateManager.realEstateData;
+    const reOk =
+      !force &&
+      curRe &&
+      curRe.asOfDate === today &&
+      (!targetArea || curRe.areaLabel === targetArea) &&
+      Boolean(curRe.enrichedAt);
+
+    const vnBankOk =
+      !force &&
+      ((INV.stateManager.vnIndexData && INV.stateManager.vnIndexData.asOfDate === today) ||
+        (INV.stateManager.bankRatesData && INV.stateManager.bankRatesData.asOfDate === today));
+
+    const tasks = [];
+    if (!goldOk && INV.goldEngine?.fetchLiveGoldSnapshot) {
+      emitStatus('🥇 Đang cập nhật giá Vàng SJC/DOJI/PNJ, XAU/USD & Tỷ giá hôm nay...');
+      tasks.push(
+        INV.goldEngine.fetchLiveGoldSnapshot({ force: true, signal })
+          .then((g) => { if (g) INV.stateManager.goldData = g; })
+          .catch(() => null)
+      );
+    }
+    if (!reportOk && INV.researchEvaluator?.runEvaluation && !INV.stateManager.runningEval) {
+      emitStatus('🌍 Đang quét 34 chỉ tiêu Vĩ mô & Tin nóng chính thống hôm nay...');
+      tasks.push(
+        INV.researchEvaluator.runEvaluation({ depth: 'full', force: true }).catch(() => null)
+      );
+    }
+    if (!vnBankOk && INV.intelHelpers?.fetchLiveVnBankAndIndexSnapshot) {
+      tasks.push(
+        INV.intelHelpers.fetchLiveVnBankAndIndexSnapshot({ force: true, signal }).catch(() => null)
+      );
+    }
+    if (!reOk && targetArea && INV.realEstateEngine?.enrichRealEstateLiveMetrics) {
+      const baseRe =
+        curRe && curRe.areaLabel === targetArea
+          ? curRe
+          : INV.realEstateEngine.resolveManualArea(targetArea);
+      emitStatus(`🏘️ Đang quét giá bán & cho thuê thực tế tại ${targetArea}...`);
+      tasks.push(
+        INV.realEstateEngine.enrichRealEstateLiveMetrics(baseRe, signal)
+          .then((r) => { if (r) INV.stateManager.realEstateData = r; })
+          .catch(() => null)
+      );
+    }
+    if (stockTicker && INV.stockEngine?.lookupStockTicker) {
+      const up = String(stockTicker).trim().toUpperCase();
+      if (up && INV.stateManager.stockData?.symbol !== up) {
+        tasks.push(
+          INV.stockEngine.lookupStockTicker(up, { signal })
+            .then((st) => { if (st) INV.stateManager.stockData = st; })
+            .catch(() => null)
+        );
+      }
+    }
+
+    if (tasks.length) {
+      await Promise.allSettled(tasks);
+    }
+
+    return {
+      asOfDate: today,
+      goldReady: Boolean(INV.stateManager.goldData?.worldLive || INV.stateManager.goldData?.domesticLive),
+      fxReady: Boolean(INV.stateManager.goldData?.fxLive),
+      vnIndexReady: Boolean(INV.stateManager.vnIndexData?.points),
+      bankRatesReady: Boolean(INV.stateManager.bankRatesData?.depositMedianPct),
+      newsCount: (INV.stateManager.evaluationReport?.live_headlines?.length || 0) + (INV.stateManager.realEstateData?.rssNews?.length || 0),
+      realEstateSignalsCount: (INV.stateManager.realEstateData?.liveAds?.length || 0) + (INV.stateManager.realEstateData?.livePriceSignals?.length || 0),
+      liveMetricsCount: Number(INV.stateManager.evaluationReport?.live_count || 0),
+    };
+  }
+
   INV.MANDATORY_DISCLAIMER = MANDATORY_DISCLAIMER;
   INV.COUNTRY_PROFILES = COUNTRY_PROFILES;
   INV.resolveCountryProfile = resolveCountryProfile;
   INV.detectUserRegionByGps = detectUserRegionByGps;
+  INV.ensureFreshMarketDataBeforePrompt = ensureFreshMarketDataBeforePrompt;
   INV.researchEvaluator = researchEvaluator;
   INV.promptComposer = promptComposer;
 })(typeof window !== 'undefined' ? window : globalThis);

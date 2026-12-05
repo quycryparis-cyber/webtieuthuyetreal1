@@ -238,9 +238,20 @@
       entries.push({ path: 'best_reference_transcript.txt', data: String(bestClip.promptText || '') });
     }
 
+    const sanitizedCloudClone = profile.cloudClone
+      ? (NS.giongDangCloudClone?.sanitizeConfigForExport?.(profile.cloudClone) || {
+          provider: profile.cloudClone.provider,
+          voiceId: profile.cloudClone.voiceId,
+          voiceName: profile.cloudClone.voiceName,
+          modelId: profile.cloudClone.modelId,
+          seed: profile.cloudClone.seed,
+          voiceSettings: profile.cloudClone.voiceSettings,
+        })
+      : null;
+
     const manifest = {
       format: 'GIONG_DANG_VOICE_PACK_V2',
-      appVersion: 'v188',
+      appVersion: 'v191',
       exportedAt: new Date().toISOString(),
       profile: {
         id: profile.id,
@@ -251,6 +262,7 @@
         trainedEngine: profile.trainedEngine || (profile.speakerEmbeddingB64 ? 'openvoice_v2_clone' : 'browser_timbre_transfer'),
         fingerprint: profile.fingerprint || null,
         timbreProfile: timbreProfile || null,
+        cloudClone: sanitizedCloudClone,
         lockedGeminiVoice: timbreProfile?.recommendedGeminiVoice || profile.lockedGeminiVoice || null,
         customPrompts: Array.isArray(profile.customPrompts) ? profile.customPrompts : [],
         hasNeuralEmbedding: Boolean(profile.speakerEmbeddingB64),
@@ -344,6 +356,7 @@
         ...manifest.profile,
         speakerEmbeddingB64,
         timbreProfile,
+        cloudClone: manifest.profile.cloudClone || null,
         trained: Boolean(manifest.profile.trained || speakerEmbeddingB64 || timbreProfile || restoredClips.length >= 1),
       },
       clips: restoredClips,

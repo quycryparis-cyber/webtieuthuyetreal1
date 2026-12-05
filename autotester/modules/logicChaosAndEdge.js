@@ -3360,6 +3360,54 @@
           };
         },
       });
+
+      this.registerUnitTest({
+        id: 'unit_dot37_v191_invest_zero_missing_and_cloud_voice_clone',
+        moduleRef: 'modules/giongdang/giongDangCloudCloneBridge.js',
+        label: 'v191: Mod49 Cửa gác dữ liệu sống theo ngày (0% DATA_MISSING & 0% reset) + Giọng Đăng Cloud True Voice Cloning (ElevenLabs/Fish/Cartesia) & Khóa chống nhảy giọng Google',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          // 1. Mod 55: kiểm tra NoirStudio.giongDangCloudClone đủ 3 nhà cung cấp + bảo mật không rò rỉ API Key khi xuất .zip
+          const cb = NS.giongDangCloudClone;
+          if (!cb || !cb.PROVIDERS?.elevenlabs || !cb.PROVIDERS?.fish_audio || !cb.PROVIDERS?.cartesia) {
+            throw new Error('Thiếu NoirStudio.giongDangCloudClone hoặc thiếu 3 nhà cung cấp ElevenLabs / Fish Audio / Cartesia');
+          }
+          const sanitized = cb.sanitizeConfigForExport({
+            provider: 'elevenlabs',
+            voiceId: 'vid_demo_123',
+            apiKey: 'sk_secret_must_not_export',
+            modelId: 'eleven_multilingual_v2',
+          });
+          if (!sanitized || sanitized.voiceId !== 'vid_demo_123' || 'apiKey' in sanitized) {
+            throw new Error('sanitizeConfigForExport rò rỉ apiKey hoặc làm mất voiceId');
+          }
+
+          // 2. Mod 55: mặc định bật khóa strictRealVoiceOnly (không tự nhảy sang giọng Google)
+          const gd = NS.giongDang || globalScope.NoirGiongDang;
+          if (!gd || gd.prefs?.strictRealVoiceOnly === undefined) {
+            throw new Error('Mod 55 thiếu tùy chọn strictRealVoiceOnly');
+          }
+
+          // 3. Mod 49: kiểm tra ensureFreshMarketDataBeforePrompt & fetchLiveVnBankAndIndexSnapshot
+          const INV = NS.investToday || globalScope.NoirInvestToday;
+          if (INV && INV.promptComposer && typeof INV.ensureFreshMarketDataBeforePrompt !== 'function') {
+            throw new Error('Mod 49 thiếu cửa gác INV.ensureFreshMarketDataBeforePrompt chống DATA_MISSING theo ngày');
+          }
+
+          // 4. Kiểm tra đủ 5 gói ngoại ngữ cho nhãn v191
+          const packs = NS.i18nPacks || {};
+          for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+            if (!packs[lc]?.exact?.['🔒 Chỉ dùng Giọng Thật (Cấm tự nhảy sang giọng Google)']) {
+              throw new Error(`Thiếu bản dịch v191 cho nhãn khóa giọng thật trong gói ${lc}`);
+            }
+          }
+
+          return {
+            ok: true,
+            detail: 'v191 PASS: CloudClone(ElevenLabs+Fish+Cartesia, 0-key-leak) + StrictAntiGoogle + Mod49 FreshGate + 5-Lang',
+          };
+        },
+      });
     }
 
     async runAll() {

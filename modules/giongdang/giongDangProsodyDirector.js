@@ -672,13 +672,75 @@
       const baseSpeed = Math.max(0.75, Math.min(1.45, Number(options.speed) || 1.0));
       const sidecarUrl = String(options.sidecarUrl || '').trim().replace(/\/+$/, '');
       const strictRealVoiceOnly = options.strictRealVoiceOnly !== false;
+      const engineMode = String(options.engineMode || 'auto').trim();
+      const cloudCfg = options.cloudClone || profile?.cloudClone || null;
       const onProgress = typeof options.onProgress === 'function' ? options.onProgress : () => {};
       const onSentenceActive = typeof options.onSentenceActive === 'function' ? options.onSentenceActive : () => {};
       const onComplete = typeof options.onComplete === 'function' ? options.onComplete : () => {};
 
-      // === TẦNG 1: MÁY CHỦ TẠO GIỌNG THẬT (OPENVOICE v2 6 NGÔN NGỮ / F5-TTS-VIETNAMESE) ===
+      // === TẦNG 1 (v191): CLOUD TRUE VOICE CLONING (ELEVENLABS / FISH AUDIO / CARTESIA SONIC) ===
+      let cloudFailureReason = '';
+      let cloudFailureCode = '';
+      const cloudBridge = NS.giongDangCloudClone;
+      const wantsCloud =
+        engineMode === 'elevenlabs' ||
+        engineMode === 'fish_audio' ||
+        engineMode === 'cartesia' ||
+        (engineMode === 'auto' && cloudBridge?.isCloudCloneReady?.(cloudCfg));
+      if (wantsCloud && cloudBridge) {
+        const effectiveCloudCfg =
+          engineMode !== 'auto'
+            ? { ...(cloudCfg || {}), provider: engineMode }
+            : cloudCfg;
+        if (cloudBridge.isCloudCloneReady(effectiveCloudCfg)) {
+          const cRes = await this._runViaCloudVoiceClone(plan, {
+            cloudCfg: effectiveCloudCfg,
+            lang,
+            profile,
+            baseSpeed,
+            breathLevel: Number.isFinite(Number(options.breathLevel)) ? Number(options.breathLevel) : 0.55,
+            voiceSeed: options.voiceSeed || effectiveCloudCfg.seed || profile?.lockedVoiceSeed || 104729,
+            sidecarUrl,
+            myToken,
+            onProgress,
+            onSentenceActive,
+          });
+          if (cRes?.ok && myToken === this.activeToken) {
+            this.isPlaying = false;
+            onComplete({
+              engine: cRes.engine,
+              engineLabel: cRes.engineLabel,
+              isCloned: true,
+              hasDownloadableAudio: Boolean(this.lastRenderedWavBlob),
+            });
+            return { ok: true, engine: cRes.engine, engineLabel: cRes.engineLabel, isCloned: true };
+          }
+          cloudFailureReason = cRes?.reason || 'Không tổng hợp được qua Cloud Voice Cloning.';
+          cloudFailureCode = cRes?.errorCode || 'CLOUD_CLONE_ERROR';
+          if (engineMode !== 'auto') {
+            this.isPlaying = false;
+            onComplete({
+              engine: 'blocked_cloud_clone',
+              isCloned: false,
+              blocked: true,
+              errorCode: cloudFailureCode,
+              reason: cloudFailureReason,
+              hasDownloadableAudio: false,
+            });
+            return { ok: false, engine: 'blocked_cloud_clone', isCloned: false, blocked: true, errorCode: cloudFailureCode, reason: cloudFailureReason };
+          }
+        } else if (engineMode !== 'auto') {
+          const pName = cloudBridge.PROVIDERS?.[engineMode]?.shortLabel || engineMode;
+          const msg = `Chưa đủ API Key hoặc Voice ID cho ${pName}. Hãy dán API Key rồi bấm "Lấy danh sách giọng" hoặc "Phân tích & Tạo voice_id (1 chạm)" ngay phía trên.`;
+          this.isPlaying = false;
+          onComplete({ engine: 'blocked_no_cloud_key', isCloned: false, blocked: true, errorCode: 'NO_CLOUD_CONFIG', reason: msg, hasDownloadableAudio: false });
+          return { ok: false, engine: 'blocked_no_cloud_key', isCloned: false, blocked: true, errorCode: 'NO_CLOUD_CONFIG', reason: msg };
+        }
+      }
+
+      // === TẦNG 2: MÁY CHỦ TẠO GIỌNG THẬT 0 ĐỒNG LOCAL (VIENEU-TTS 48KHZ / OPENVOICE v2) ===
       let sidecarFailureReason = '';
-      if (sidecarUrl && options.preferSidecar !== false) {
+      if (sidecarUrl && options.preferSidecar !== false && (engineMode === 'auto' || engineMode === 'local_48khz')) {
         const probe = await this.probeLocalGpuSidecar(sidecarUrl);
         if (probe.ok && myToken === this.activeToken) {
           const scRes = await this._runViaLocalGpuSidecar(plan, {
@@ -697,11 +759,12 @@
           if (scRes?.ok && myToken === this.activeToken) {
             this.isPlaying = false;
             onComplete({
-              engine: scRes.engine || 'openvoice_v2_clone',
+              engine: scRes.engine || 'vieneu_tts_vi',
+              engineLabel: `🖥️ Trạm Local 48kHz (${scRes.engine || 'VieNeu-TTS'})`,
               isCloned: Boolean(scRes.isCloned),
               hasDownloadableAudio: Boolean(this.lastRenderedWavBlob),
             });
-            return { ok: true, engine: scRes.engine || 'openvoice_v2_clone', isCloned: Boolean(scRes.isCloned) };
+            return { ok: true, engine: scRes.engine || 'vieneu_tts_vi', isCloned: Boolean(scRes.isCloned) };
           }
           sidecarFailureReason = scRes?.reason || 'Không tổng hợp được giọng thật trên máy chủ Local.';
         } else {
@@ -709,6 +772,11 @@
         }
       } else {
         sidecarFailureReason = 'Chưa cấu hình địa chỉ máy chủ Tạo Giọng Local.';
+      }
+      if (engineMode === 'local_48khz') {
+        this.isPlaying = false;
+        onComplete({ engine: 'blocked_local_offline', isCloned: false, blocked: true, errorCode: 'LOCAL_OFFLINE', reason: sidecarFailureReason, hasDownloadableAudio: false });
+        return { ok: false, engine: 'blocked_local_offline', isCloned: false, blocked: true, errorCode: 'LOCAL_OFFLINE', reason: sidecarFailureReason };
       }
 
       // === TẦNG 2 (v185-B — CHẠY NGAY TRÊN TRÌNH DUYỆT MOBILE & PC, KHÔNG CẦN .BAT!):
@@ -758,14 +826,14 @@
         browserFailureCode = browserRes?.errorCode || '';
       }
 
-      // === TẦNG 3 (v190 ZERO-HANG 0-API-KEY FALLBACK): KHÔNG BAO GIỜ TREO HOẶC IM BẶT KHI GEMINI 429! ===
-      // Khi Trạm Local .BAT chưa bật VÀ Gemini API hết lượt 429/không có key -> phát ngay qua giọng Neural 0-API-Key
-      // khớp âm vực F0 hồ sơ (ưu tiên Windows/Edge Natural Voice hoặc Google TTS miễn phí), kèm nhắc bật Trạm .BAT 48kHz!
-      if (myToken === this.activeToken && (browserFailureCode === 'RATE_LIMIT_429' || browserFailureCode === 'NO_API_KEY' || browserFailureCode === 'NETWORK_ERROR' || browserFailureCode === 'TIMEOUT' || !timbreProfile)) {
+      // === TẦNG 4 (v191 — KHÓA CỨNG CHỐNG NHẢY GIỌNG GOOGLE!):
+      // CHỈ cho phép rơi về giọng trình duyệt / Google khi người dùng CHỦ ĐỘNG TẮT strictRealVoiceOnly!
+      // Khi đang BẬT strictRealVoiceOnly, tuyệt đối KHÔNG lén phát giọng Google!
+      if (!strictRealVoiceOnly && myToken === this.activeToken && (browserFailureCode === 'RATE_LIMIT_429' || browserFailureCode === 'NO_API_KEY' || browserFailureCode === 'NETWORK_ERROR' || browserFailureCode === 'TIMEOUT' || !timbreProfile)) {
         try {
           onProgress({
             pct: 45,
-            label: '⚡ Gemini đang giới hạn 429 — tự động chuyển sang Giọng Đọc 0-API-Key tức thì (bật Trạm .BAT để dùng VieNeu-TTS 48kHz không giới hạn)...',
+            label: '⚡ Đang chuyển sang Giọng Dự Phòng trình duyệt (do bạn đã tắt khóa Chỉ dùng Giọng Thật)...',
           });
           const fbRes = await this._runViaLockedSingleVoiceFallback(plan, {
             lang,
@@ -777,9 +845,10 @@
           });
           if (fbRes?.ok && myToken === this.activeToken) {
             this.isPlaying = false;
-            const note = 'Đã phát bằng Giọng Dự Phòng 0-API-Key (do Gemini chạm giới hạn 429). Hãy bấm nút Mở Trạm .BAT ở trên để dùng VieNeu-TTS 48kHz giống giọng thật 0% giới hạn!';
+            const note = 'Đã phát bằng Giọng Dự Phòng trình duyệt (không phải giọng clone thật). Hãy kết nối ElevenLabs / Fish Audio / Cartesia hoặc bật Trạm Local .BAT để dùng 100% giọng thật của bạn!';
             onComplete({
               engine: fbRes.engine || 'zero_key_neural_fallback',
+              engineLabel: '⚠️ Giọng dự phòng trình duyệt (Không phải giọng clone)',
               isCloned: false,
               fallbackNote: note,
               hasDownloadableAudio: false,
@@ -792,8 +861,10 @@
       this.isPlaying = false;
       const friendlyReason = !timbreProfile
         ? 'Bạn chưa tạo hoặc chưa nhập gói giọng (.zip) của mình.'
-        : browserFailureReason ||
-          'Chưa tạo được luồng ngữ điệu (hãy bấm Mở Trạm .BAT để dùng VieNeu-TTS 48kHz không giới hạn, hoặc kiểm tra Gemini API Key).';
+        : cloudFailureReason ||
+          (strictRealVoiceOnly
+            ? `${browserFailureReason || sidecarFailureReason || 'Chưa kết nối động cơ Giọng Thật.'} — Đã CHẶN rơi về giọng Google theo khóa bảo vệ! Hãy kết nối ElevenLabs / Fish Audio / Cartesia hoặc bấm 🚀 Mở Trạm Local 48kHz (0 đồng) ngay phía trên.`
+            : browserFailureReason || 'Chưa tạo được âm thanh.');
       onComplete({
         engine: 'blocked_no_real_clone',
         isCloned: false,
@@ -810,6 +881,99 @@
         errorCode: !timbreProfile ? 'NO_VOICE_PACK' : browserFailureCode || 'GUIDE_ERROR',
         reason: friendlyReason,
       };
+    }
+
+    async _runViaCloudVoiceClone(plan, ctx) {
+      const bridge = NS.giongDangCloudClone;
+      const bt = NS.giongDangBrowserTransfer;
+      if (!bridge) return { ok: false, errorCode: 'MISSING_BRIDGE', reason: 'Chưa nạp cầu nối Cloud Voice Cloning.' };
+      const provider = String(ctx.cloudCfg?.provider || 'elevenlabs');
+      const pMeta = bridge.PROVIDERS?.[provider] || { shortLabel: provider };
+
+      // Gộp các câu liên tiếp thành cụm <= 750 ký tự để giữ mạch ngữ điệu & tiết kiệm request
+      const batches = [];
+      for (let i = 0; i < plan.length; i += 1) {
+        const item = plan[i];
+        const prev = batches[batches.length - 1];
+        const pauseMs = item.isParagraphEnd ? 520 : Math.max(220, Math.min(440, Number(item.pauseAfterMs) || 300));
+        if (prev && prev.text.length + item.text.length + 2 <= 750 && (!prev.isParagraphEnd || prev.text.length < 320)) {
+          prev.text += (prev.isParagraphEnd ? '\n' : ' ') + item.text;
+          prev.pauseAfterMs = pauseMs;
+          prev.isParagraphEnd = Boolean(item.isParagraphEnd);
+          prev.indices.push(item.index);
+        } else {
+          batches.push({
+            text: item.text,
+            pauseAfterMs: pauseMs,
+            isParagraphEnd: Boolean(item.isParagraphEnd),
+            indices: [item.index],
+          });
+        }
+      }
+
+      const chunks = [];
+      let sampleRate = 44100;
+      let playbackChain = Promise.resolve();
+      let startedPlaying = false;
+
+      for (let b = 0; b < batches.length; b += 1) {
+        if (ctx.myToken !== this.activeToken) return { ok: false, errorCode: 'CANCELLED', reason: 'Đã dừng.' };
+        const batch = batches[b];
+        const prevText = b > 0 ? batches[b - 1].text : '';
+        const nextText = b < batches.length - 1 ? batches[b + 1].text : '';
+        ctx.onProgress({
+          pct: Math.round(10 + ((b + 0.35) / batches.length) * 82),
+          label: startedPlaying
+            ? `🏆 ${pMeta.shortLabel} đang phát & tổng hợp đoạn ${b + 1}/${batches.length}...`
+            : `🏆 Đang tổng hợp GIỌNG THẬT qua ${pMeta.shortLabel} (${b + 1}/${batches.length})...`,
+        });
+
+        const res = await bridge.synthesizeSegment(ctx.cloudCfg, {
+          text: batch.text,
+          previousText: prevText,
+          nextText,
+          speed: ctx.baseSpeed,
+          seed: ctx.voiceSeed,
+          lang: ctx.lang,
+          sidecarUrl: ctx.sidecarUrl,
+        });
+        if (!res.ok) {
+          if (chunks.length === 0) return res;
+          break;
+        }
+        if (res.samples && res.samples.length > 0) {
+          sampleRate = res.sampleRate || 44100;
+          chunks.push({ samples: res.samples, pauseAfterMs: batch.pauseAfterMs });
+        }
+        startedPlaying = true;
+        const blobToPlay = res.blob;
+        const firstIdx = batch.indices[0] || 0;
+        playbackChain = playbackChain.then(async () => {
+          if (ctx.myToken !== this.activeToken) return;
+          ctx.onSentenceActive(firstIdx);
+          await this._playAudioBlob(blobToPlay, 1.0, ctx.myToken);
+        });
+      }
+
+      if (!startedPlaying || ctx.myToken !== this.activeToken) {
+        return { ok: false, errorCode: 'NO_AUDIO', reason: `${pMeta.shortLabel} không tạo được âm thanh.` };
+      }
+
+      if (chunks.length && NS.giongDangAudio?.encodeFloat32ToWavBlob) {
+        const stitched = bt?.concatSegmentsWithBreath
+          ? bt.concatSegmentsWithBreath(chunks, sampleRate, Math.min(0.25, ctx.breathLevel * 0.4), ctx.voiceSeed)
+          : bt?.concatSegmentsClean
+          ? bt.concatSegmentsClean(chunks, sampleRate, 15)
+          : chunks[0].samples;
+        this.lastRenderedSamples = stitched;
+        this.lastRenderedRate = sampleRate;
+        this.lastRenderedWavBlob = NS.giongDangAudio.encodeFloat32ToWavBlob(stitched, sampleRate);
+      }
+
+      const engineLabel = `🏆 ${pMeta.shortLabel} · Voice ID ${String(ctx.cloudCfg?.voiceId || '').slice(0, 10)}…`;
+      ctx.onProgress({ pct: 100, label: `🔊 Đang phát 100% GIỌNG THẬT qua ${pMeta.shortLabel}!` });
+      await playbackChain;
+      return { ok: true, engine: `cloud_${provider}`, engineLabel, isCloned: true };
     }
 
     async _runViaLocalGpuSidecar(plan, ctx) {

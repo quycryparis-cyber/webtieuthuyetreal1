@@ -17,16 +17,17 @@
   if (NS.__MOD49_INVEST_LOADER_READY__) return;
   NS.__MOD49_INVEST_LOADER_READY__ = true;
 
+  const ASSET_VER = 'v191';
   const STYLE_ID = 'inv-today-v123-style';
-  const STYLE_HREF = 'modules/invest-today/styles/invest-today.css';
+  const STYLE_HREF = `modules/invest-today/styles/invest-today.css?v=${ASSET_VER}`;
   const SCRIPTS = [
-    'modules/invest-today/core/coreAdapters.js',
-    'modules/invest-today/engines/deterministicExtractor.js',
-    'modules/invest-today/engines/marketEngines.js',
-    'modules/invest-today/engines/researchAndPromptEngine.js',
-    'modules/invest-today/engines/investPdfExporter.js',
-    'modules/invest-today/ui/investCharts.js',
-    'modules/invest-today/ui/investUI.js',
+    `modules/invest-today/core/coreAdapters.js?v=${ASSET_VER}`,
+    `modules/invest-today/engines/deterministicExtractor.js?v=${ASSET_VER}`,
+    `modules/invest-today/engines/marketEngines.js?v=${ASSET_VER}`,
+    `modules/invest-today/engines/researchAndPromptEngine.js?v=${ASSET_VER}`,
+    `modules/invest-today/engines/investPdfExporter.js?v=${ASSET_VER}`,
+    `modules/invest-today/ui/investCharts.js?v=${ASSET_VER}`,
+    `modules/invest-today/ui/investUI.js?v=${ASSET_VER}`,
   ];
 
   let loadingPromise = null;

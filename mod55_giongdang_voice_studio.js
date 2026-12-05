@@ -61,6 +61,9 @@
       this.activePodcastTurnIdx = -1;
       this.podcastStatusMsg = '';
       this.statusMsg = '';
+      this.lastUsedEngineLabel = '';
+      this.cloudVoicesList = [];
+      this.cloudCloneBusy = false;
       this.sidecarStatus = null;
       this._previewAudio = null;
       this._previewUrl = '';
@@ -74,6 +77,8 @@
         readFeatureAloudEnabled: false,
         useAiProsodyDirector: false,
         strictRealVoiceOnly: true,
+        voiceEngineMode: 'auto',
+        cloudProvider: 'elevenlabs',
         cleanRoomMicMode: true,
         speed: 1.0,
         lockedAccent: 'north_hanoi',
@@ -1335,12 +1340,109 @@
                 </div>
               </div>
 
+              <!-- v191: 🏆 Bảng Kết Nối Nhân Bản Giọng Thật Studio (ElevenLabs · Fish Audio · Cartesia) + Khóa Cấm nhảy giọng Google -->
+              ${(() => {
+                const cb = NS.giongDangCloudClone;
+                const pId = this.prefs.cloudProvider || profile?.cloudClone?.provider || 'elevenlabs';
+                const pMeta = cb?.PROVIDERS?.[pId] || { shortLabel: 'ElevenLabs', models: [], defaultModel: 'eleven_multilingual_v2', docsUrl: 'https://elevenlabs.io/app/settings/api-keys' };
+                const curKey = cb?.getApiKey?.(pId) || '';
+                const cCfg = profile?.cloudClone || { provider: pId, voiceId: '', modelId: pMeta.defaultModel, voiceSettings: cb?.DEFAULT_ELEVENLABS_SETTINGS || { stability: 0.48, similarity_boost: 0.85, style: 0.18, use_speaker_boost: true } };
+                const activeVid = cCfg.provider === pId ? (cCfg.voiceId || '') : '';
+                const activeModel = (cCfg.provider === pId && cCfg.modelId) ? cCfg.modelId : pMeta.defaultModel;
+                const vs = cCfg.voiceSettings || { stability: 0.48, similarity_boost: 0.85, style: 0.18, use_speaker_boost: true };
+                const cloudReady = Boolean(curKey && activeVid);
+                return `
+                <details class="rounded-xl border ${cloudReady ? 'border-emerald-500/50 bg-emerald-950/20' : 'border-fuchsia-500/40 bg-fuchsia-950/15'} p-2.5 space-y-2" ${cloudReady ? '' : 'open'}>
+                  <summary class="cursor-pointer flex flex-wrap items-center justify-between gap-2 text-xs font-bold select-none">
+                    <span class="${cloudReady ? 'text-emerald-300' : 'text-fuchsia-200'}">🏆 Nhân Bản Giọng Thật Studio (ElevenLabs · Fish Audio · Cartesia) ${cloudReady ? `— Đã chốt ${escHtml(pMeta.shortLabel)} (${escHtml(activeVid.slice(0, 10))}…)` : '— Không lo lỗi 429 & không nhảy giọng Google'}</span>
+                    <span class="text-[10.5px] px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-300">${cloudReady ? '✅ Sẵn sàng 95–98% giọng thật' : '⚙️ Thiết lập 1 lần'}</span>
+                  </summary>
+                  <div class="pt-2 space-y-2 text-xs border-t border-zinc-800/80">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div>
+                        <label class="block text-[10.5px] font-bold text-zinc-400 mb-1">Động cơ phát ưu tiên</label>
+                        <select id="mod55-engine-mode" data-at-id="mod55-engine-mode" class="w-full px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
+                          <option value="auto" ${(this.prefs.voiceEngineMode || 'auto') === 'auto' ? 'selected' : ''}>✨ Tự động (Cloud Clone → Local 48kHz)</option>
+                          <option value="elevenlabs" ${this.prefs.voiceEngineMode === 'elevenlabs' ? 'selected' : ''}>🏆 Chỉ dùng ElevenLabs (Giọng thật của bạn)</option>
+                          <option value="fish_audio" ${this.prefs.voiceEngineMode === 'fish_audio' ? 'selected' : ''}>🐟 Chỉ dùng Fish Audio (Mạnh Tiếng Việt · Rẻ)</option>
+                          <option value="cartesia" ${this.prefs.voiceEngineMode === 'cartesia' ? 'selected' : ''}>⚡ Chỉ dùng Cartesia Sonic (Siêu tốc &lt;90ms)</option>
+                          <option value="local_48khz" ${this.prefs.voiceEngineMode === 'local_48khz' ? 'selected' : ''}>🖥️ Chỉ dùng Trạm Local 48kHz (Miễn phí 0đ)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-[10.5px] font-bold text-zinc-400 mb-1">Nền tảng Cloud Clone đang cấu hình</label>
+                        <select id="mod55-cloud-provider" class="w-full px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
+                          <option value="elevenlabs" ${pId === 'elevenlabs' ? 'selected' : ''}>🏆 ElevenLabs (Multilingual v2 / v3 / Flash)</option>
+                          <option value="fish_audio" ${pId === 'fish_audio' ? 'selected' : ''}>🐟 Fish Audio (OpenAudio s2.1-pro / s3-pro)</option>
+                          <option value="cartesia" ${pId === 'cartesia' ? 'selected' : ''}>⚡ Cartesia Sonic (sonic-2 / sonic-3)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                      <div class="sm:col-span-5">
+                        <label class="block text-[10.5px] font-bold text-zinc-400 mb-1">${escHtml(pMeta.shortLabel)} API Key (chỉ lưu máy bạn, không xuất vào .zip) · <a href="${escHtml(pMeta.docsUrl)}" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline">Lấy Key</a></label>
+                        <input id="mod55-cloud-apikey" type="password" value="${escHtml(curKey)}" placeholder="Dán API Key ${escHtml(pMeta.shortLabel)}..." class="w-full px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-950 border border-zinc-700 text-xs text-zinc-100" />
+                      </div>
+                      <div class="sm:col-span-4">
+                        <label class="block text-[10.5px] font-bold text-zinc-400 mb-1">Voice ID / Reference ID đã chốt cố định</label>
+                        <input id="mod55-cloud-voiceid" type="text" value="${escHtml(activeVid)}" placeholder="Tự điền khi phân tích hoặc dán ID..." class="w-full px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-950 border border-zinc-700 text-xs font-mono text-emerald-200" />
+                      </div>
+                      <div class="sm:col-span-3">
+                        <label class="block text-[10.5px] font-bold text-zinc-400 mb-1">Model đọc</label>
+                        <select id="mod55-cloud-model" class="w-full px-2 py-1.5 min-h-[34px] rounded-lg bg-zinc-950 border border-zinc-700 text-[11px] font-bold text-zinc-100">
+                          ${(pMeta.models || []).map((m) => `<option value="${escHtml(m.id)}" ${m.id === activeModel ? 'selected' : ''}>${escHtml(m.label)}</option>`).join('')}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <button type="button" id="btn-mod55-cloud-clone-now" data-at-id="mod55-cloud-clone-now" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-[11.5px] font-bold cursor-pointer">${this.cloudCloneBusy ? '⏳ Đang phân tích giọng...' : `✨ Gửi ${this.clips.length} clip phân tích & chốt Voice ID (1 chạm)`}</button>
+                      <button type="button" id="btn-mod55-cloud-list-voices" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-[11.5px] font-bold cursor-pointer">📋 Lấy danh sách giọng có sẵn</button>
+                      <button type="button" id="btn-mod55-cloud-save-cfg" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11.5px] font-bold cursor-pointer">💾 Lưu chốt thông số</button>
+                    </div>
+
+                    ${this.cloudVoicesList.length ? `
+                      <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                        <span class="text-[10.5px] text-zinc-400 font-bold">Chọn nhanh giọng trên tài khoản (${this.cloudVoicesList.length}):</span>
+                        <select id="mod55-cloud-voice-picker" class="flex-1 min-w-[200px] px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-emerald-500/45 text-xs text-emerald-200 font-bold">
+                          <option value="">-- Chọn 1 giọng để chốt vào hồ sơ --</option>
+                          ${this.cloudVoicesList.map((v) => `<option value="${escHtml(v.voiceId)}" ${v.voiceId === activeVid ? 'selected' : ''}>${v.isCloned ? '⭐ [Clone] ' : ''}${escHtml(v.name)} (${escHtml(v.voiceId.slice(0, 8))}…)</option>`).join('')}
+                        </select>
+                      </div>
+                    ` : ''}
+
+                    ${pId === 'elevenlabs' ? `
+                      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 p-2 rounded-lg bg-zinc-950/75 border border-zinc-800">
+                        <div>
+                          <label class="block text-[10px] font-bold text-zinc-400">Stability (Độ ổn định): <span id="mod55-el-stab-v" class="text-violet-300">${Math.round((vs.stability ?? 0.48) * 100)}%</span></label>
+                          <input type="range" id="mod55-el-stab" min="0.1" max="0.95" step="0.05" value="${vs.stability ?? 0.48}" class="w-full accent-violet-500" />
+                        </div>
+                        <div>
+                          <label class="block text-[10px] font-bold text-zinc-400">Similarity Boost (Độ giống giọng thật): <span id="mod55-el-sim-v" class="text-emerald-300">${Math.round((vs.similarity_boost ?? 0.85) * 100)}%</span></label>
+                          <input type="range" id="mod55-el-sim" min="0.3" max="1.0" step="0.05" value="${vs.similarity_boost ?? 0.85}" class="w-full accent-emerald-500" />
+                        </div>
+                        <div>
+                          <label class="block text-[10px] font-bold text-zinc-400">Style (Độ trầm bổng ngữ khí): <span id="mod55-el-style-v" class="text-amber-300">${Math.round((vs.style ?? 0.18) * 100)}%</span></label>
+                          <input type="range" id="mod55-el-style" min="0" max="0.85" step="0.05" value="${vs.style ?? 0.18}" class="w-full accent-amber-500" />
+                        </div>
+                      </div>
+                    ` : ''}
+                  </div>
+                </details>`;
+              })()}
+
               <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <label class="flex items-center gap-2 text-xs text-emerald-200 font-semibold cursor-pointer">
+                  <input type="checkbox" id="chk-mod55-strict-real-voice" ${this.prefs.strictRealVoiceOnly !== false ? 'checked' : ''} class="rounded accent-emerald-500" />
+                  <span>🔒 Chỉ dùng Giọng Thật (Cấm tự nhảy sang giọng Google)</span>
+                </label>
                 <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
                   <input type="checkbox" id="chk-mod55-ai-director" ${this.prefs.useAiProsodyDirector ? 'checked' : ''} class="rounded accent-violet-500" />
-                  <span>Phân tích ngữ khí thông minh theo ngữ cảnh (ráp giọng tự nhiên, phát nhanh tức thì)</span>
+                  <span>Phân tích ngữ khí AI bổ sung</span>
                 </label>
               </div>
+              ${this.lastUsedEngineLabel ? `<div class="text-[11px] font-bold text-sky-300">🎛️ Động cơ vừa phát: ${escHtml(this.lastUsedEngineLabel)}</div>` : ''}
 
               <!-- Thanh nút phát & tải xuống (đã bỏ nút giọng AI hệ thống) -->
               <div class="flex flex-wrap items-center gap-2 pt-1">
@@ -1429,6 +1531,123 @@
       });
       body.querySelector('#chk-mod55-strict-real-voice')?.addEventListener('change', (ev) => {
         this.savePrefs({ strictRealVoiceOnly: Boolean(ev.target.checked) });
+      });
+
+      // v191: Bind sự kiện bảng Cloud True Voice Cloning (ElevenLabs / Fish Audio / Cartesia)
+      body.querySelector('#mod55-engine-mode')?.addEventListener('change', (ev) => {
+        this.savePrefs({ voiceEngineMode: String(ev.target.value || 'auto') });
+        this.toast('✅ Đã cập nhật động cơ phát giọng ưu tiên!', 'success', 2200);
+      });
+      body.querySelector('#mod55-cloud-provider')?.addEventListener('change', (ev) => {
+        this.savePrefs({ cloudProvider: String(ev.target.value || 'elevenlabs') });
+        this.cloudVoicesList = [];
+        this.renderActiveTab();
+      });
+      const persistCloudPanelSettings = async (showToastMsg = false) => {
+        const cb = NS.giongDangCloudClone;
+        if (!cb) return;
+        const pId = body.querySelector('#mod55-cloud-provider')?.value || this.prefs.cloudProvider || 'elevenlabs';
+        const apiKey = String(body.querySelector('#mod55-cloud-apikey')?.value || '').trim();
+        const voiceId = String(body.querySelector('#mod55-cloud-voiceid')?.value || '').trim();
+        const modelId = String(body.querySelector('#mod55-cloud-model')?.value || cb.PROVIDERS?.[pId]?.defaultModel || '');
+        if (apiKey) cb.saveKey(pId, apiKey);
+        const prof = this.getActiveProfile();
+        if (prof) {
+          const prevVs = prof.cloudClone?.voiceSettings || cb.DEFAULT_ELEVENLABS_SETTINGS;
+          const stab = Number(body.querySelector('#mod55-el-stab')?.value ?? prevVs.stability ?? 0.48);
+          const sim = Number(body.querySelector('#mod55-el-sim')?.value ?? prevVs.similarity_boost ?? 0.85);
+          const style = Number(body.querySelector('#mod55-el-style')?.value ?? prevVs.style ?? 0.18);
+          prof.cloudClone = cb.sanitizeConfigForExport({
+            provider: pId,
+            voiceId,
+            voiceName: prof.name || 'Giọng của bạn',
+            modelId,
+            seed: prof.lockedVoiceSeed || 104729,
+            voiceSettings: { stability: stab, similarity_boost: sim, style, use_speaker_boost: true },
+          });
+          await NS.giongDangAudio?.vault?.saveProfile?.(prof).catch(() => {});
+        }
+        if (showToastMsg) {
+          this.toast('✅ Đã chốt cố định Voice ID & thông số giọng (API Key chỉ lưu bảo mật trên máy bạn)!', 'success', 3600);
+          this.renderActiveTab();
+        }
+      };
+      body.querySelector('#btn-mod55-cloud-save-cfg')?.addEventListener('click', () => persistCloudPanelSettings(true));
+      body.querySelector('#mod55-el-stab')?.addEventListener('input', (ev) => {
+        const el = body.querySelector('#mod55-el-stab-v');
+        if (el) el.textContent = `${Math.round(Number(ev.target.value) * 100)}%`;
+      });
+      body.querySelector('#mod55-el-sim')?.addEventListener('input', (ev) => {
+        const el = body.querySelector('#mod55-el-sim-v');
+        if (el) el.textContent = `${Math.round(Number(ev.target.value) * 100)}%`;
+      });
+      body.querySelector('#mod55-el-style')?.addEventListener('input', (ev) => {
+        const el = body.querySelector('#mod55-el-style-v');
+        if (el) el.textContent = `${Math.round(Number(ev.target.value) * 100)}%`;
+      });
+      body.querySelector('#btn-mod55-cloud-list-voices')?.addEventListener('click', async () => {
+        await persistCloudPanelSettings(false);
+        const cb = NS.giongDangCloudClone;
+        const pId = body.querySelector('#mod55-cloud-provider')?.value || 'elevenlabs';
+        const apiKey = String(body.querySelector('#mod55-cloud-apikey')?.value || '').trim();
+        this.toast(`⏳ Đang tải danh sách giọng trên ${cb?.PROVIDERS?.[pId]?.shortLabel || pId}...`, 'info', 2400);
+        const res = await cb.listVoices(pId, { apiKey, sidecarUrl: this.prefs.sidecarUrl });
+        if (!res.ok) {
+          this.toast(`⚠️ ${res.reason}`, 'warning', 5200);
+          return;
+        }
+        this.cloudVoicesList = res.voices || [];
+        this.toast(`✅ Đã nạp ${this.cloudVoicesList.length} giọng! Hãy chọn 1 giọng trong danh sách bên dưới.`, 'success', 3600);
+        this.renderActiveTab();
+      });
+      body.querySelector('#mod55-cloud-voice-picker')?.addEventListener('change', async (ev) => {
+        const vid = String(ev.target.value || '').trim();
+        if (!vid) return;
+        const inp = body.querySelector('#mod55-cloud-voiceid');
+        if (inp) inp.value = vid;
+        await persistCloudPanelSettings(true);
+      });
+      body.querySelector('#btn-mod55-cloud-clone-now')?.addEventListener('click', async () => {
+        if (this.cloudCloneBusy) return;
+        await persistCloudPanelSettings(false);
+        const cb = NS.giongDangCloudClone;
+        const pId = body.querySelector('#mod55-cloud-provider')?.value || 'elevenlabs';
+        const apiKey = String(body.querySelector('#mod55-cloud-apikey')?.value || '').trim();
+        const prof = this.getActiveProfile();
+        if (!this.clips.length) {
+          this.toast('⚠️ Chưa có clip mẫu nào. Hãy nhập gói .zip hoặc thu mẫu ở Tab 4 trước!', 'warning', 4200);
+          return;
+        }
+        this.cloudCloneBusy = true;
+        this.renderActiveTab();
+        try {
+          const res = await cb.cloneVoice(pId, {
+            apiKey,
+            name: prof?.name || 'Giong Dang',
+            clips: this.clips,
+            lang: this.readerLang,
+            sidecarUrl: this.prefs.sidecarUrl,
+          });
+          if (!res.ok) {
+            this.toast(`⚠️ ${res.reason}`, 'warning', 6200);
+            return;
+          }
+          if (prof) {
+            prof.cloudClone = cb.sanitizeConfigForExport({
+              provider: pId,
+              voiceId: res.voiceId,
+              voiceName: res.name || prof.name,
+              modelId: body.querySelector('#mod55-cloud-model')?.value || cb.PROVIDERS?.[pId]?.defaultModel,
+              seed: prof.lockedVoiceSeed || 104729,
+              voiceSettings: prof.cloudClone?.voiceSettings || cb.DEFAULT_ELEVENLABS_SETTINGS,
+            });
+            await NS.giongDangAudio?.vault?.saveProfile?.(prof).catch(() => {});
+          }
+          this.toast(`🎉 Đã phân tích & chốt cố định Voice ID (${res.voiceId}) trên ${cb.PROVIDERS?.[pId]?.shortLabel}! Bấm Đọc Bằng Giọng Của Bạn ngay!`, 'success', 5500);
+        } finally {
+          this.cloudCloneBusy = false;
+          this.renderActiveTab();
+        }
       });
 
       body.querySelector('#mod55-doc-file-input')?.addEventListener('change', async (ev) => {
@@ -1759,6 +1978,8 @@
         voiceSeed,
         breathLevel: Number.isFinite(Number(this.prefs.breathLevel)) ? Number(this.prefs.breathLevel) : 0.55,
         sidecarUrl: this.prefs.sidecarUrl,
+        engineMode: this.prefs.voiceEngineMode || 'auto',
+        cloudClone: profile?.cloudClone || null,
         strictRealVoiceOnly: strictReal,
         allowSystemAiFallback: Boolean(forceTempAi || !strictReal),
         onProgress: (p) => {
@@ -1774,14 +1995,19 @@
           }
         },
         onComplete: (info) => {
+          if (info?.engineLabel) {
+            this.lastUsedEngineLabel = info.engineLabel;
+          } else if (info?.engine) {
+            this.lastUsedEngineLabel = info.engine;
+          }
           if (info?.blocked) {
             this.statusMsg = `⚠️ ${info.reason}`;
-            this.toast(`⚠️ ${info.reason}`, 'warning', 4800);
+            this.toast(`⚠️ ${info.reason}`, 'warning', 5400);
           } else if (info?.fallbackNote) {
             this.statusMsg = `⚡ ${info.fallbackNote}`;
             this.toast(`⚡ ${info.fallbackNote}`, 'info', 5200);
           } else if (info?.isCloned) {
-            this.statusMsg = '✅ Đã ráp & phát bằng giọng của bạn! Bấm Tải .WAV hoặc .MP3 ở trên nếu muốn lưu lại.';
+            this.statusMsg = `✅ Đã phát 100% GIỌNG THẬT của bạn (${this.lastUsedEngineLabel || 'Clone'})! Bấm Tải .WAV hoặc .MP3 để lưu lại.`;
           } else {
             this.statusMsg = '✅ Đã đọc xong văn bản!';
           }

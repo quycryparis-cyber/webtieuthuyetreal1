@@ -71,6 +71,7 @@
     goldData: null,
     stockData: null,
     vnIndexData: null,
+    bankRatesData: null,
     realEstateData: null,
     evaluationReport: null,
     unifiedAnalytics: null, // Hợp đồng dữ liệu thống nhất INVEST_INTEL_SYNC_V2 (từ Code Bước 1 hoặc Gemini Bước 3)
@@ -115,6 +116,7 @@
       this.goldData = null;
       this.stockData = null;
       this.vnIndexData = null;
+      this.bankRatesData = null;
       this.realEstateData = null;
       this.evaluationReport = null;
       this.unifiedAnalytics = null;
@@ -129,18 +131,23 @@
   // 2. 3-TIER STORAGE ADAPTER (sessionStorage TTL + IndexedDB + localStorage)
   // --------------------------------------------------------------------------
   const storageAdapter = {
-    // Tier 1: sessionStorage with TTL
-    getSession(key, ttlMs) {
+    // Tier 1: sessionStorage with TTL + Khóa ngày mới (v191: tự vô hiệu hóa cache hôm qua khi qua ngày mới!)
+    getSession(key, ttlMs, opts = {}) {
       try {
         const raw = sessionStorage.getItem(SESSION_PREFIX + key);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
         if (!parsed || typeof parsed.savedAt !== 'number') return null;
+        const requireToday = opts.requireToday !== false;
+        if (requireToday && parsed.savedDate && parsed.savedDate !== todayIso()) {
+          return null;
+        }
         const ageMs = Date.now() - parsed.savedAt;
         if (ttlMs && ageMs > ttlMs) return null;
         return {
           data: parsed.data,
           savedAt: parsed.savedAt,
+          savedDate: parsed.savedDate || todayIso(),
           ageMinutes: Math.max(0, Math.round(ageMs / 60000)),
         };
       } catch (_e) {
@@ -152,7 +159,7 @@
       try {
         sessionStorage.setItem(
           SESSION_PREFIX + key,
-          JSON.stringify({ savedAt: Date.now(), data })
+          JSON.stringify({ savedAt: Date.now(), savedDate: todayIso(), data })
         );
       } catch (_e) {}
     },

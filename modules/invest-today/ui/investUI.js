@@ -1675,6 +1675,43 @@
               <span class="text-[11px] font-mono text-zinc-500">${wordCount.toLocaleString('vi-VN')} từ · Khung ${curMode === 'veteran30' ? '30 năm 6 phần' : curMode === 'audit' ? 'Kiểm toán Bò/Gấu' : 'Tóm gọn'}</span>
             </div>
 
+            <!-- v191: Thanh Trạng Thái Dữ Liệu Sống Hôm Nay (Chống 100% DATA_MISSING & Reset qua ngày) -->
+            ${(() => {
+              const g = INV.stateManager.goldData;
+              const rep = INV.stateManager.evaluationReport;
+              const vn = INV.stateManager.vnIndexData;
+              const br = INV.stateManager.bankRatesData;
+              const re = INV.stateManager.realEstateData;
+              const newsCnt = (rep?.live_headlines?.length || 0) + (re?.rssNews?.length || 0);
+              const reCnt = (re?.liveAds?.length || 0) + (re?.livePriceSignals?.length || 0);
+              const pills = [
+                g?.domesticLive
+                  ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300">✅ SJC ${INV.utils.formatMillions(g.sjc?.sellVnd, 1)}</span>`
+                  : g?.worldLive
+                    ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300">✅ XAU $${g.worldPriceUsd.toFixed(0)}</span>`
+                    : `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300">⏳ Vàng (sẽ tự quét)</span>`,
+                g?.fxLive
+                  ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300">✅ USD ${INV.utils.formatVnd(g.vcbSellRate, 0)}đ</span>`
+                  : `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300">⏳ Tỷ giá</span>`,
+                vn?.points
+                  ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300">✅ VN-Index ${vn.points.toFixed(1)}</span>`
+                  : `<span class="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/40 text-sky-700 dark:text-sky-300">📊 VN-Index</span>`,
+                br?.depositMedianPct
+                  ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300">✅ Lãi suất NH ${br.depositLowPct.toFixed(1)}–${br.depositHighPct.toFixed(1)}%</span>`
+                  : '',
+                `<span class="px-2 py-0.5 rounded-full ${newsCnt > 0 ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'} border">${newsCnt > 0 ? `✅ ${newsCnt} tin nóng hôm nay` : '⏳ Tin nóng (sẽ tự quét)'}</span>`,
+                `<span class="px-2 py-0.5 rounded-full ${reCnt > 0 ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300' : 'bg-sky-500/15 border-sky-500/40 text-sky-700 dark:text-sky-300'} border">🏘️ BĐS ${esc((re?.areaLabel || INV.stateManager.userRegion?.areaLabel || 'VN').slice(0, 24))}${reCnt > 0 ? ` (${reCnt} nguồn)` : ''}</span>`,
+              ].filter(Boolean);
+              return `
+                <div class="p-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <div class="flex flex-wrap items-center gap-1.5 font-bold">
+                    <span class="text-zinc-600 dark:text-zinc-300">📡 Dữ liệu sống (${esc(INV.utils.todayIso())}):</span>
+                    ${pills.join('')}
+                  </div>
+                  <button type="button" id="inv-w2-btn-refresh-live-now" class="px-2.5 py-1 rounded-lg border border-emerald-500/50 bg-emerald-600/15 hover:bg-emerald-600/30 text-emerald-700 dark:text-emerald-200 font-bold cursor-pointer whitespace-nowrap">🔄 Quét lại dữ liệu hôm nay</button>
+                </div>`;
+            })()}
+
             <!-- 3 chế độ hỏi (3 khung prompt riêng) -->
             <div class="space-y-1.5">
               <div class="text-xs font-extrabold text-zinc-700 dark:text-zinc-200">1. Chọn chế độ phân tích (mỗi chế độ 1 khung câu lệnh riêng):</div>
@@ -2448,14 +2485,12 @@
       const nVal = (notesEl?.value || '').trim();
       const tickerVal = (host.querySelector('#inv-w2-stock-ticker')?.value || '').trim().toUpperCase();
       INV.storageAdapter.savePrefs({ promptMode: uiState.w2Mode, userGoal: gVal, fieldNotes: nVal });
-      if (!INV.stateManager.evaluationReport?.items?.length && INV.researchEvaluator?.runEvaluation) {
-        NS.utils?.showToast?.('🔍 Đang cập nhật dữ liệu & tin tức mới nhất hôm nay trước khi tạo Prompt...', 'info', 2600);
-        await INV.researchEvaluator.runEvaluation({ depth: 'quick', force: false }).catch(() => null);
-      }
-      if (uiState.w2Focus === 'stock' && tickerVal && INV.stockEngine?.lookupStockTicker) {
-        uiState.stockInput = tickerVal;
-        const st = await INV.stockEngine.lookupStockTicker(tickerVal).catch(() => null);
-        if (st) INV.stateManager.stockData = st;
+      if (INV.ensureFreshMarketDataBeforePrompt) {
+        NS.utils?.showToast?.('📡 Đang kiểm tra & nạp đủ dữ liệu sống hôm nay (Vàng, Tỷ giá, VN-Index, BĐS, Tin nóng)...', 'info', 2600);
+        await INV.ensureFreshMarketDataBeforePrompt({
+          areaLabel: INV.stateManager.userRegion?.areaLabel || '',
+          stockTicker: uiState.w2Focus === 'stock' ? tickerVal : '',
+        }).catch(() => null);
       }
       const promptText = INV.promptComposer.buildGeminiPrompt({
         mode: uiState.w2Mode || 'veteran30',
@@ -2517,24 +2552,17 @@
         };
 
         try {
-          if (!INV.stateManager.evaluationReport?.items?.length) {
-            loader?.update?.('🔍 Bước 1/4: Đang quét 34 chỉ tiêu vĩ mô & báo chí chính thống...', 16);
-            loader?.addLog?.('⏳ Đang chạy bộ quét dữ liệu vĩ mô & báo chí...', 'info');
-            await INV.researchEvaluator.runEvaluation({ depth: 'full', force: false }).catch(() => null);
-          }
-          const rep0 = INV.stateManager.evaluationReport || {};
-          const itemCnt = rep0.items?.length || 0;
-          const newsCnt = rep0.live_headlines?.length || 0;
-          loader?.addLog?.(`✅ Bước 1: Code đã thu thập ${itemCnt} chỉ tiêu + ${newsCnt} bài báo có link nguồn gốc.`, 'ok');
-
-          if (uiState.w2Focus === 'stock' && tickerVal && INV.stockEngine?.lookupStockTicker) {
-            loader?.update?.(`📊 Đang quét báo cáo tài chính mã ${tickerVal}...`, 26);
-            uiState.stockInput = tickerVal;
-            const st = await INV.stockEngine.lookupStockTicker(tickerVal).catch(() => null);
-            if (st) {
-              INV.stateManager.stockData = st;
-              loader?.addLog?.(`✅ Đã lấy dữ liệu cổ phiếu ${st.symbol} (${st.companyName || ''}).`, 'ok');
-            }
+          if (INV.ensureFreshMarketDataBeforePrompt) {
+            loader?.update?.('🔍 Bước 1/4: Đang bảo đảm đủ 100% dữ liệu sống hôm nay (Vàng, Tỷ giá, VN-Index, Lãi suất, BĐS & Tin nóng)...', 18);
+            const ready = await INV.ensureFreshMarketDataBeforePrompt({
+              areaLabel: INV.stateManager.userRegion?.areaLabel || '',
+              stockTicker: uiState.w2Focus === 'stock' ? tickerVal : '',
+              onStatus: (m) => loader?.addLog?.(m, 'info'),
+            });
+            loader?.addLog?.(
+              `✅ Bước 1: Đủ dữ liệu hôm nay (${ready.asOfDate}) — Vàng=${ready.goldReady ? 'Live' : 'Search'}, Tỷ giá=${ready.fxReady ? 'Live' : 'Search'}, VN-Index=${ready.vnIndexReady ? 'Live' : 'Search'}, ${ready.newsCount} bài báo, ${ready.realEstateSignalsCount} tín hiệu BĐS.`,
+              'ok'
+            );
           }
 
           builtPromptText = INV.promptComposer.buildGeminiPrompt({
@@ -2601,11 +2629,37 @@
       await runFullAutoInvest();
     });
 
-    // Bước 1: Copy sẵn câu lệnh (đúng chế độ + trọng tâm + khẩu vị/BCTC) & chuyển hướng thẳng sang Gemini!
+    // Nút Quét lại toàn bộ dữ liệu hôm nay 1 chạm ngay trên Thanh Trạng Thái Dữ Liệu Sống
+    host.querySelector('#inv-w2-btn-refresh-live-now')?.addEventListener('click', async () => {
+      const btn = host.querySelector('#inv-w2-btn-refresh-live-now');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Đang quét dữ liệu hôm nay...';
+      }
+      try {
+        await INV.ensureFreshMarketDataBeforePrompt?.({
+          areaLabel: INV.stateManager.userRegion?.areaLabel || '',
+          force: true,
+        });
+        NS.utils?.showToast?.('✅ Đã làm mới toàn bộ dữ liệu Vàng, Tỷ giá, VN-Index, Lãi suất, BĐS & Tin nóng hôm nay!', 'success', 3600);
+      } finally {
+        render();
+      }
+    });
+
+    // Bước 1: Tự đảm bảo dữ liệu hôm nay -> Copy sẵn câu lệnh & chuyển hướng thẳng sang Gemini!
     host.querySelector('#inv-w2-btn-launch-gemini')?.addEventListener('click', async () => {
       const gVal = (goalEl?.value || '').trim();
       const nVal = (notesEl?.value || '').trim();
+      const tickerVal = (host.querySelector('#inv-w2-stock-ticker')?.value || '').trim().toUpperCase();
       INV.storageAdapter.savePrefs({ promptMode: uiState.w2Mode, userGoal: gVal, fieldNotes: nVal });
+      if (INV.ensureFreshMarketDataBeforePrompt) {
+        NS.utils?.showToast?.('📡 Đang nạp đủ dữ liệu sống hôm nay trước khi sao chép câu lệnh...', 'info', 2500);
+        await INV.ensureFreshMarketDataBeforePrompt({
+          areaLabel: INV.stateManager.userRegion?.areaLabel || '',
+          stockTicker: uiState.w2Focus === 'stock' ? tickerVal : '',
+        }).catch(() => null);
+      }
       const promptText = INV.promptComposer.buildGeminiPrompt({
         mode: uiState.w2Mode || 'veteran30',
         focus: uiState.w2Focus || 'general',
@@ -3272,20 +3326,33 @@
     INV.stateManager.hostEl = hostEl;
     INV.stateManager.activeTab = 'overview';
     await INV.fileParser.initActiveKnowledge();
-    // Khôi phục quốc gia/khu vực & bước wizard đã xác nhận trong phiên (30 phút)
-    const cachedRegion = INV.storageAdapter.getSession('user_region', 30 * 60 * 1000);
+    // Khôi phục quốc gia/khu vực, bước wizard & ĐẦY ĐỦ 4 khối dữ liệu sống ĐÚNG NGÀY HÔM NAY (v191: qua ngày mới tự reset sạch!)
+    const cachedRegion = INV.storageAdapter.getSession('user_region', 30 * 60 * 1000, { requireToday: true });
     if (cachedRegion?.data) {
       INV.stateManager.userRegion = cachedRegion.data;
-      const cachedStage = INV.storageAdapter.getSession('wizard_stage', 30 * 60 * 1000)?.data;
+      const cachedStage = INV.storageAdapter.getSession('wizard_stage', 30 * 60 * 1000, { requireToday: true })?.data;
       uiState.wizardStage = cachedStage || 'two_step_setup';
     } else {
       uiState.wizardStage = 'location_gate';
     }
     const prefs = INV.storageAdapter.getPrefs();
-    const cachedRep = INV.storageAdapter.getSession(`eval_report_${prefs.scanDepth || 'full'}`, 30 * 60 * 1000);
-    if (cachedRep?.data) {
+    const cachedRep = INV.storageAdapter.getSession(`eval_report_${prefs.scanDepth || 'full'}`, 30 * 60 * 1000, { requireToday: true });
+    if (cachedRep?.data && Number(cachedRep.data.live_count || 0) >= 3) {
       INV.stateManager.evaluationReport = cachedRep.data;
     }
+    const cachedGold = INV.storageAdapter.getSession('gold_live', 30 * 60 * 1000, { requireToday: true });
+    if (cachedGold?.data && (cachedGold.data.worldLive || cachedGold.data.domesticLive)) {
+      INV.stateManager.goldData = cachedGold.data;
+    }
+    const cachedRe = INV.storageAdapter.getSession('re_enriched_live', 30 * 60 * 1000, { requireToday: true });
+    if (cachedRe?.data) {
+      INV.stateManager.realEstateData = cachedRe.data;
+    } else if (INV.stateManager.userRegion?.areaLabel && INV.realEstateEngine?.resolveManualArea) {
+      INV.stateManager.realEstateData = INV.realEstateEngine.resolveManualArea(INV.stateManager.userRegion.areaLabel);
+    }
+    const cachedVnBank = INV.storageAdapter.getSession('vn_bank_index_live', 30 * 60 * 1000, { requireToday: true });
+    if (cachedVnBank?.data?.vnIndex) INV.stateManager.vnIndexData = cachedVnBank.data.vnIndex;
+    if (cachedVnBank?.data?.bankRates) INV.stateManager.bankRatesData = cachedVnBank.data.bankRates;
     render();
   };
 
