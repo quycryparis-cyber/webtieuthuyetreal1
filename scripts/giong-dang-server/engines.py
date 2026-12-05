@@ -430,8 +430,17 @@ class VoiceEngineOrchestrator:
         segments: List[Tuple[np.ndarray, int]] = []
         total = max(1, len(plan))
 
+        import re
+        import unicodedata
+
         for idx, item in enumerate(plan):
-            text = str(item.get("text") or "").strip()
+            raw_text = str(item.get("text") or "").strip()
+            # v192: Chuẩn hóa NFC + rút gọn dấu lặp (!!! -> !, ??? -> ?) tránh cắt/lỗi token ở câu 2+ trong bài dài!
+            text = unicodedata.normalize("NFC", raw_text)
+            text = re.sub(r"[!！]{2,}", "!", text)
+            text = re.sub(r"[?？]{2,}", "?", text)
+            text = re.sub(r"\.{3,}", "…", text)
+            text = re.sub(r"\s+", " ", text).strip()
             if not text:
                 continue
             speaker = str(item.get("speaker") or "A").upper()
@@ -469,10 +478,11 @@ class VoiceEngineOrchestrator:
             if ref_txt:
                 infer_kwargs["ref_text"] = ref_txt
 
+            wav_np = None
             try:
                 wav_np = await asyncio.to_thread(model.infer, **infer_kwargs)
-            except TypeError:
-                # Fallback an toàn cho các phiên bản VieNeu cũ hơn không nhận ref_codes/temperature
+            except Exception:
+                # Fallback an toàn cho từng câu đơn lẻ (không bao giờ làm đứt toàn bộ bài dài ở câu #2!)
                 fallback_kw = {
                     "text": text,
                     "ref_audio": ref_wav_path,
@@ -484,7 +494,7 @@ class VoiceEngineOrchestrator:
                     fallback_kw["ref_text"] = ref_txt
                 try:
                     wav_np = await asyncio.to_thread(model.infer, **fallback_kw)
-                except TypeError:
+                except Exception:
                     fallback_kw.pop("ref_text", None)
                     fallback_kw.pop("temperature", None)
                     wav_np = await asyncio.to_thread(model.infer, **fallback_kw)

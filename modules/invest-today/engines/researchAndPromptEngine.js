@@ -552,7 +552,8 @@ ${checklistLines}`;
   // DÂY CHUYỀN 6 BƯỚC: TÌM KIẾM THÔNG TIN, TỔNG HỢP & ĐÁNH GIÁ
   // ==========================================================================
   const researchEvaluator = {
-    async runEvaluation({ depth = 'quick', force = false, onProgress } = {}) {
+    _inflightPromise: null,
+    async runEvaluation({ depth = 'quick', force = false, includeGeminiGrounding = false, onProgress } = {}) {
       const cacheKey = `eval_report_${depth}`;
       if (!force) {
         const cached = INV.storageAdapter.getSession(cacheKey, TTL_REPORT_MS, { requireToday: true });
@@ -562,18 +563,30 @@ ${checklistLines}`;
         }
       }
 
-      if (INV.stateManager.runningEval) {
-        throw new Error('Hệ thống đang chạy tìm kiếm và đánh giá, vui lòng chờ hoàn tất hoặc bấm Dừng lại.');
+      // v192: Nếu đang có 1 phiên quét chạy song song -> chờ chung Promise tối đa 9 giây, KHÔNG ném lỗi chết đứng!
+      if (INV.stateManager.runningEval && this._inflightPromise) {
+        try {
+          const shared = await Promise.race([
+            this._inflightPromise,
+            new Promise((resolve) => setTimeout(() => resolve(INV.stateManager.evaluationReport || null), 9000)),
+          ]);
+          if (shared) return shared;
+        } catch (_eSh) {}
       }
 
       INV.stateManager.runningEval = true;
       const { controller, signal } = INV.stateManager.createSignal();
+      // Hard abort safety net (12 giây) chống mọi API bên thứ 3 làm treo 5 phút!
+      const hardTimer = setTimeout(() => {
+        try { controller.abort(); } catch (_eAb) {}
+      }, 12000);
       const emit = (pct, label) => {
         if (typeof onProgress === 'function') onProgress({ pct, label });
       };
 
+      const runWork = (async () => {
       try {
-        emit(5, 'Bước 1/6: Đang đọc 30 đề mục từ bộ kiến thức (Vĩ mô, Địa chính trị, Vàng, CK, Nhà đất)...');
+        emit(5, 'Bước 1/6: Đang đọc 34 đề mục từ bộ kiến thức (Vĩ mô, Địa chính trị, Vàng, CK, Nhà đất)...');
         const kb = await INV.fileParser.initActiveKnowledge();
         const reg = INV.stateManager.userRegion || resolveCountryProfile('VN', 'Việt Nam', 'Việt Nam', 'default');
         const allItems = Array.isArray(kb.search_checklist) ? kb.search_checklist : [];
@@ -585,14 +598,15 @@ ${checklistLines}`;
           expandedQuery: expandQueryTemplate(it.query_template),
         }));
 
-        emit(35, 'Bước 3/6: Đang gọi đồng thời API Kho bạc Mỹ, Ngân hàng Thế giới, Vàng/Bạc/DXY, VN-Index, Lãi suất NH & Tin địa chính trị...');
+        emit(35, 'Bước 3/6: Đang gọi đồng thời API Kho bạc Mỹ, Ngân hàng Thế giới, Vàng/Bạc/DXY, VN-Index, Lãi suất NH & Tin địa chính trị (0-Token · 3–5 giây)...');
+        // v192: TÁCH HOÀN TOÀN runGeminiGroundedSearch khỏi luồng quét 0-Token (chấm dứt 100% lỗi treo 5 phút & 429!)
         const [goldSnapRes, liveBundleRes, vnBankIdxRes, groundedRes] = await Promise.allSettled([
           INV.goldEngine.fetchLiveGoldSnapshot({ force: true, signal }),
           fetchLiveMacroAndGeopoliticsBundle(reg, signal),
           INV.intelHelpers?.fetchLiveVnBankAndIndexSnapshot
             ? INV.intelHelpers.fetchLiveVnBankAndIndexSnapshot({ force: true, signal })
             : Promise.resolve(null),
-          runGeminiGroundedSearch(prepared, kb, signal),
+          includeGeminiGrounding ? runGeminiGroundedSearch(prepared, kb, signal) : Promise.resolve(null),
         ]);
 
         if (signal.aborted) throw new DOMException('Đã dừng theo yêu cầu của bạn.', 'AbortError');
@@ -1163,9 +1177,14 @@ ${checklistLines}`;
         }
         return { ...report, fromCache: false, ageMinutes: 0 };
       } finally {
+        clearTimeout(hardTimer);
         INV.stateManager.releaseController(controller);
         INV.stateManager.runningEval = false;
+        this._inflightPromise = null;
       }
+      })();
+      this._inflightPromise = runWork;
+      return runWork;
     },
   };
 
@@ -1174,14 +1193,32 @@ ${checklistLines}`;
   // ==========================================================================
   function formatLayerSnapshot(items, layer) {
     const rows = (items || []).filter((it) => it.layer === layer);
-    if (!rows.length) return '- Chưa chạy tìm kiếm trong phiên này (yêu cầu Gemini tra cứu dữ liệu mới nhất hôm nay và gắn link nguồn chính thức `[Tên nguồn](https://...)` ngay trong câu trả lời).';
-    return rows
-      .map((r) =>
-        r.value
-          ? `- ${r.plain_label} (${r.technical_label}): ${r.value} [Ngày: ${r.as_of_date} | Nguồn: ${r.source_name}](${r.source_url})`
-          : `- ${r.plain_label}: Chưa có số liệu API tự động — kiểm tra trực tiếp tại [${r.source_name || 'Cổng chính thức'}](${r.source_url})`
-      )
-      .join('\n');
+    if (rows.length) {
+      return rows
+        .map((r) =>
+          r.value
+            ? `- ${r.plain_label} (${r.technical_label}): ${r.value} [Ngày: ${r.as_of_date} | Nguồn: ${r.source_name}](${r.source_url})`
+            : `- ${r.plain_label}: Kiểm tra nhanh qua Google Search tại [${r.source_name || 'Cổng chính thức'}](${r.source_url})`
+        )
+        .join('\n');
+    }
+    // v192: Tự bơm ngược dữ liệu sống từ stateManager nếu evaluationReport chưa xong (KHÔNG bao giờ để trống khi ngoài giao diện đã có số!)
+    const fallbackLines = [];
+    const today = INV.utils.todayIso();
+    const g = INV.stateManager.goldData;
+    const br = INV.stateManager.bankRatesData;
+    const vn = INV.stateManager.vnIndexData;
+    if (layer === 'global_macro') {
+      if (Number.isFinite(g?.dxyLive)) fallbackLines.push(`- Chỉ số sức mạnh USD (ICE DXY Live ${today}): ${g.dxyLive.toFixed(2)} điểm`);
+      if (g?.worldLive) fallbackLines.push(`- Giá vàng thế giới XAU/USD (Live ${today}): ${g.worldPriceUsd.toFixed(2)} USD/oz`);
+    }
+    if (layer === 'vn_macro') {
+      if (g?.fxLive) fallbackLines.push(`- Tỷ giá USD/VND (Live ${today}): ${INV.utils.formatVnd(g.vcbSellRate, 0)} đ/USD`);
+      if (br?.depositMedianPct) fallbackLines.push(`- Lãi suất gửi tiết kiệm ngân hàng VN (Live ${today}): ${br.depositLowPct.toFixed(2)}%–${br.depositHighPct.toFixed(2)}%/năm (trung vị ${br.depositMedianPct.toFixed(2)}%${br.vcbNote ? `; ${br.vcbNote}` : ''}) [CafeF](${br.url || 'https://cafef.vn/du-lieu/lai-suat-ngan-hang.chn'})`);
+      if (vn?.points) fallbackLines.push(`- VN-Index (Live ${today}): ${vn.points.toFixed(2)} điểm (${vn.source || 'Live'})`);
+    }
+    if (fallbackLines.length) return fallbackLines.join('\n');
+    return '- Hãy dùng công cụ Google Search trực tiếp để bổ sung số liệu mới nhất ngày ' + today + ' cho tầng này và trích rõ nguồn + ngày xác minh.';
   }
 
   function buildPrecomputedGoldText(gold) {
@@ -1264,9 +1301,19 @@ ${checklistLines}`;
       lines.push('- Khu vực: Thị trường BĐS Việt Nam tổng quát (chưa chọn phường/quận cụ thể).');
     }
     if (reData?.liveStats && Number.isFinite(reData.liveStats.medianPpm2)) {
+      const st = reData.liveStats;
+      const iqrStr = Number.isFinite(st.p25Ppm2) && Number.isFinite(st.p75Ppm2)
+        ? ` · Khoảng phổ biến P25–P75: ${st.p25Ppm2.toFixed(1)}–${st.p75Ppm2.toFixed(1)} tr/m²`
+        : '';
       lines.push(
-        `- Giá rao thực tế quét trực tiếp (${reData.liveStats.sampleCount || 0} tin rao): Trung vị ${reData.liveStats.medianPpm2.toFixed(1)} tr/m² (Dao động ${reData.liveStats.minPpm2.toFixed(1)} – ${reData.liveStats.maxPpm2.toFixed(1)} tr/m²)${Number.isFinite(reData.liveStats.avgRentMo) ? ` · Giá thuê TB ~${(reData.liveStats.avgRentMo / 1e6).toFixed(1)} tr/tháng` : ''}.`
+        `- Giá rao thực tế quét trực tiếp & lọc ngoại lai IQR (${st.sampleCount || 0} nguồn tại ${reData.areaTiers?.districtCity || reData.areaLabel}): Trung vị ${st.medianPpm2.toFixed(1)} tr/m² (Dao động ${st.minPpm2.toFixed(1)} – ${st.maxPpm2.toFixed(1)} tr/m²${iqrStr})${Number.isFinite(st.avgRentMo) ? ` · Giá thuê TB ~${(st.avgRentMo / 1e6).toFixed(1)} tr/tháng` : ''}.`
       );
+    }
+    if (Array.isArray(reData?.liveAds) && reData.liveAds.length) {
+      lines.push('- Tin rao bán / cho thuê thực tế mới quét trong khu vực:');
+      reData.liveAds.slice(0, 5).forEach((ad, idx) => {
+        lines.push(`  • [Tin rao #${idx + 1}] ${ad.title} — Giá: ${ad.price}${ad.size ? ` (${ad.size})` : ''}${ad.ppm2 ? ` · ${ad.ppm2}` : ''}${ad.area ? ` [${ad.area}]` : ''} (${ad.url})`);
+      });
     }
     const allPriceSignals = [...(reData?.livePriceSignals || []), ...(Array.isArray(extraPriceSignals) ? extraPriceSignals : [])];
     if (allPriceSignals.length) {
@@ -1943,7 +1990,11 @@ ${knowledgeDigest}
     }
 
     if (tasks.length) {
-      await Promise.allSettled(tasks);
+      // v192: HARD TIMEOUT 9 GIÂY — TUYỆT ĐỐI KHÔNG BAO GIỜ TREO 5 PHÚT!
+      await Promise.race([
+        Promise.allSettled(tasks),
+        new Promise((resolve) => setTimeout(resolve, 9000)),
+      ]);
     }
 
     return {

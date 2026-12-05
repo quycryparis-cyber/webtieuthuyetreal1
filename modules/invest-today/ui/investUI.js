@@ -1662,7 +1662,18 @@
             <button type="button" id="inv-btn-change-region" class="inv-change-loc-btn">📍 Đổi vị trí</button>
           </div>
           <span class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-            ✅ Đã tra cứu xong ${rep?.items?.length || 34} chỉ tiêu (${rep?.live_count || 0} API sống · 0% bịa đặt)
+            ${(() => {
+              const liveFloor =
+                (INV.stateManager.goldData?.domesticLive ? 2 : 0) +
+                (INV.stateManager.goldData?.worldLive ? 1 : 0) +
+                (INV.stateManager.goldData?.fxLive ? 2 : 0) +
+                (INV.stateManager.vnIndexData?.points ? 1 : 0) +
+                (INV.stateManager.bankRatesData?.depositMedianPct ? 1 : 0) +
+                ((INV.stateManager.realEstateData?.rssNews?.length || 0) > 0 ? 1 : 0) +
+                ((INV.stateManager.realEstateData?.liveAds?.length || 0) > 0 ? 1 : 0);
+              const liveTotal = Math.max(Number(rep?.live_count || 0), liveFloor);
+              return `✅ Đã tra cứu xong ${rep?.items?.length || 34} chỉ tiêu (${liveTotal} API sống · 0% bịa đặt)`;
+            })()}
           </span>
         </div>
 
@@ -1700,7 +1711,7 @@
                   ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300">✅ Lãi suất NH ${br.depositLowPct.toFixed(1)}–${br.depositHighPct.toFixed(1)}%</span>`
                   : '',
                 `<span class="px-2 py-0.5 rounded-full ${newsCnt > 0 ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'} border">${newsCnt > 0 ? `✅ ${newsCnt} tin nóng hôm nay` : '⏳ Tin nóng (sẽ tự quét)'}</span>`,
-                `<span class="px-2 py-0.5 rounded-full ${reCnt > 0 ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300' : 'bg-sky-500/15 border-sky-500/40 text-sky-700 dark:text-sky-300'} border">🏘️ BĐS ${esc((re?.areaLabel || INV.stateManager.userRegion?.areaLabel || 'VN').slice(0, 24))}${reCnt > 0 ? ` (${reCnt} nguồn)` : ''}</span>`,
+                `<span class="px-2 py-0.5 rounded-full ${reCnt > 0 || (re?.rssNews?.length || 0) > 0 ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300' : 'bg-sky-500/15 border-sky-500/40 text-sky-700 dark:text-sky-300'} border">🏘️ BĐS ${esc((re?.areaTiers?.districtCity || re?.areaLabel || INV.stateManager.userRegion?.areaLabel || 'VN').slice(0, 26))}${Number.isFinite(re?.liveStats?.medianPpm2) ? ` (~${re.liveStats.medianPpm2.toFixed(0)} tr/m²)` : ''}${reCnt + (re?.rssNews?.length || 0) > 0 ? ` · ${reCnt + (re?.rssNews?.length || 0)} nguồn` : ''}</span>`,
               ].filter(Boolean);
               return `
                 <div class="p-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
@@ -2485,12 +2496,30 @@
       const nVal = (notesEl?.value || '').trim();
       const tickerVal = (host.querySelector('#inv-w2-stock-ticker')?.value || '').trim().toUpperCase();
       INV.storageAdapter.savePrefs({ promptMode: uiState.w2Mode, userGoal: gVal, fieldNotes: nVal });
-      if (INV.ensureFreshMarketDataBeforePrompt) {
-        NS.utils?.showToast?.('📡 Đang kiểm tra & nạp đủ dữ liệu sống hôm nay (Vàng, Tỷ giá, VN-Index, BĐS, Tin nóng)...', 'info', 2600);
-        await INV.ensureFreshMarketDataBeforePrompt({
-          areaLabel: INV.stateManager.userRegion?.areaLabel || '',
-          stockTicker: uiState.w2Focus === 'stock' ? tickerVal : '',
-        }).catch(() => null);
+      const manBtn = host.querySelector('#inv-w2-btn-manual-ai-0token');
+      const manOrig = manBtn ? manBtn.innerHTML : '';
+      const todayIsoNow = INV.utils.todayIso();
+      const alreadyHasLive =
+        INV.stateManager.goldData?.asOfDate === todayIsoNow &&
+        (INV.stateManager.goldData?.worldLive || INV.stateManager.goldData?.domesticLive) &&
+        INV.stateManager.evaluationReport?.as_of_date === todayIsoNow &&
+        Number(INV.stateManager.evaluationReport?.live_count || 0) >= 3;
+      if (!alreadyHasLive && INV.ensureFreshMarketDataBeforePrompt) {
+        if (manBtn) {
+          manBtn.disabled = true;
+          manBtn.textContent = '⏳ Đang nạp nhanh dữ liệu sống hôm nay (tối đa 9 giây)...';
+        }
+        try {
+          await INV.ensureFreshMarketDataBeforePrompt({
+            areaLabel: INV.stateManager.userRegion?.areaLabel || '',
+            stockTicker: uiState.w2Focus === 'stock' ? tickerVal : '',
+          }).catch(() => null);
+        } finally {
+          if (manBtn && manBtn.isConnected) {
+            manBtn.disabled = false;
+            manBtn.innerHTML = manOrig;
+          }
+        }
       }
       const promptText = INV.promptComposer.buildGeminiPrompt({
         mode: uiState.w2Mode || 'veteran30',

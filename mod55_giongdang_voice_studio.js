@@ -1362,11 +1362,12 @@
                       <div>
                         <label class="block text-[10.5px] font-bold text-zinc-400 mb-1">Động cơ phát ưu tiên</label>
                         <select id="mod55-engine-mode" data-at-id="mod55-engine-mode" class="w-full px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
-                          <option value="auto" ${(this.prefs.voiceEngineMode || 'auto') === 'auto' ? 'selected' : ''}>✨ Tự động (Cloud Clone → Local 48kHz)</option>
-                          <option value="elevenlabs" ${this.prefs.voiceEngineMode === 'elevenlabs' ? 'selected' : ''}>🏆 Chỉ dùng ElevenLabs (Giọng thật của bạn)</option>
+                          <option value="auto" ${(this.prefs.voiceEngineMode || 'auto') === 'auto' ? 'selected' : ''}>✨ Tự động (Cloud → Local 48kHz → OSS Offline 0 API Key)</option>
+                          <option value="offline_wasm" ${this.prefs.voiceEngineMode === 'offline_wasm' ? 'selected' : ''}>🧩 OSS Offline trên trình duyệt (Piper vi_VN + Giọng bạn · 0 API Key)</option>
+                          <option value="local_48khz" ${this.prefs.voiceEngineMode === 'local_48khz' ? 'selected' : ''}>🖥️ Chỉ dùng Trạm Local 48kHz (VieNeu-TTS · Miễn phí 0đ)</option>
+                          <option value="elevenlabs" ${this.prefs.voiceEngineMode === 'elevenlabs' ? 'selected' : ''}>🏆 Chỉ dùng ElevenLabs (Giọng thật Studio)</option>
                           <option value="fish_audio" ${this.prefs.voiceEngineMode === 'fish_audio' ? 'selected' : ''}>🐟 Chỉ dùng Fish Audio (Mạnh Tiếng Việt · Rẻ)</option>
                           <option value="cartesia" ${this.prefs.voiceEngineMode === 'cartesia' ? 'selected' : ''}>⚡ Chỉ dùng Cartesia Sonic (Siêu tốc &lt;90ms)</option>
-                          <option value="local_48khz" ${this.prefs.voiceEngineMode === 'local_48khz' ? 'selected' : ''}>🖥️ Chỉ dùng Trạm Local 48kHz (Miễn phí 0đ)</option>
                         </select>
                       </div>
                       <div>
@@ -1400,6 +1401,7 @@
                       <button type="button" id="btn-mod55-cloud-clone-now" data-at-id="mod55-cloud-clone-now" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-[11.5px] font-bold cursor-pointer">${this.cloudCloneBusy ? '⏳ Đang phân tích giọng...' : `✨ Gửi ${this.clips.length} clip phân tích & chốt Voice ID (1 chạm)`}</button>
                       <button type="button" id="btn-mod55-cloud-list-voices" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-[11.5px] font-bold cursor-pointer">📋 Lấy danh sách giọng có sẵn</button>
                       <button type="button" id="btn-mod55-cloud-save-cfg" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11.5px] font-bold cursor-pointer">💾 Lưu chốt thông số</button>
+                      <button type="button" id="btn-mod55-predownload-offline-wasm" data-at-id="mod55-predownload-offline-wasm" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11.5px] font-bold cursor-pointer">📥 Tải mô hình OSS Tiếng Việt Offline (0 API Key)</button>
                     </div>
 
                     ${this.cloudVoicesList.length ? `
@@ -1573,6 +1575,29 @@
         }
       };
       body.querySelector('#btn-mod55-cloud-save-cfg')?.addEventListener('click', () => persistCloudPanelSettings(true));
+      body.querySelector('#btn-mod55-predownload-offline-wasm')?.addEventListener('click', async () => {
+        const btn = body.querySelector('#btn-mod55-predownload-offline-wasm');
+        if (!NS.giongDangOfflineWasm?.predownloadOfflineModel) return;
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '⏳ Đang tải mô hình OSS Tiếng Việt Offline...';
+        }
+        try {
+          const res = await NS.giongDangOfflineWasm.predownloadOfflineModel(this.readerLang || 'vi', (p) => {
+            if (btn) btn.textContent = `📥 Đang tải OSS Offline (${p.pct || 0}%)...`;
+            const el = document.getElementById('mod55-synth-status');
+            if (el) el.textContent = p.label || '';
+          });
+          if (res.ok) {
+            this.savePrefs({ voiceEngineMode: 'offline_wasm' });
+            this.toast(`✅ Đã tải xong mô hình OSS Tiếng Việt Offline (${res.voiceId})! Từ giờ đọc bài dài 0 API Key, 0 .BAT!`, 'success', 5500);
+          } else {
+            this.toast(`⚠️ ${res.reason}`, 'warning', 4800);
+          }
+        } finally {
+          this.renderActiveTab();
+        }
+      });
       body.querySelector('#mod55-el-stab')?.addEventListener('input', (ev) => {
         const el = body.querySelector('#mod55-el-stab-v');
         if (el) el.textContent = `${Math.round(Number(ev.target.value) * 100)}%`;

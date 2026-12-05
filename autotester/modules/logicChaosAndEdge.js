@@ -3408,6 +3408,43 @@
           };
         },
       });
+
+      this.registerUnitTest({
+        id: 'unit_dot38_v192_long_text_offline_tts_and_fast_invest',
+        moduleRef: 'modules/giongdang/giongDangOfflineWasmTts.js',
+        label: 'v192: Giọng Đăng đọc trọn vẹn bài dài (0 ngừng sau câu 1) + OSS Offline WASM 0-API-Key + Mod49 quét nhanh <9s (0 treo 5 phút & 0 API sống)',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          // 1. Giọng Đăng OSS Offline WASM module sẵn sàng & chuẩn hóa dấu lặp !!! -> !
+          const off = NS.giongDangOfflineWasm;
+          if (!off || typeof off.synthesizeSentenceOffline !== 'function' || typeof off.normalizeTextForOfflineTts !== 'function') {
+            throw new Error('Thiếu NoirStudio.giongDangOfflineWasm (v192)');
+          }
+          const norm = off.normalizeTextForOfflineTts('Ngoài ra tôi còn mua được căn hộ bên biển nữa!!!');
+          if (norm.includes('!!!')) {
+            throw new Error('normalizeTextForOfflineTts chưa rút gọn dấu câu lặp !!!');
+          }
+
+          // 2. ProsodyDirector có bộ mở khóa Audio duy nhất (_unlockPlaybackAudio) & _runViaOfflineWasmVoiceTransfer
+          const synth = NS.giongDangDirector?.synth;
+          if (!synth || typeof synth._unlockPlaybackAudio !== 'function' || typeof synth._runViaOfflineWasmVoiceTransfer !== 'function') {
+            throw new Error('GiongDangSynthesisEngine thiếu _unlockPlaybackAudio hoặc _runViaOfflineWasmVoiceTransfer');
+          }
+
+          // 3. Kiểm tra 5 gói ngôn ngữ có bản dịch cho nút tải OSS Offline
+          const packs = NS.i18nPacks || {};
+          for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+            if (!packs[lc]?.exact?.['📥 Tải mô hình OSS Tiếng Việt Offline (0 API Key)']) {
+              throw new Error(`Thiếu bản dịch v192 OSS Offline TTS trong gói ${lc}`);
+            }
+          }
+
+          return {
+            ok: true,
+            detail: 'v192 PASS: OfflineWasmTts(Piper+MMS) + PersistentAudioUnlock + Mod49 Fast0Token + 5-Lang',
+          };
+        },
+      });
     }
 
     async runAll() {

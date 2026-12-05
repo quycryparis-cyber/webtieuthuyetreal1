@@ -8227,6 +8227,10 @@
     "Nền tảng Cloud Clone đang cấu hình": "Active Cloud Cloning Provider",
     "Voice ID / Reference ID đã chốt cố định": "Locked Voice ID / Reference ID",
     "Model đọc": "Speech Model",
+    // === v192 Upgrade: Offline WASM OSS TTS & Fast Mod49 Live Data ===
+    "📥 Tải mô hình OSS Tiếng Việt Offline (0 API Key)": "📥 Download Offline Vietnamese OSS Model (0 API Key)",
+    "🧩 OSS Offline trên trình duyệt (Piper vi_VN + Giọng bạn · 0 API Key)": "🧩 Browser Offline OSS (Piper vi_VN + Your Timbre · 0 API Key)",
+    "⏳ Đang nạp nhanh dữ liệu sống hôm nay (tối đa 9 giây)...": "⏳ Fetching today’s live data (max 9s)...",
   });
 
   const promptExact = Object.freeze({
