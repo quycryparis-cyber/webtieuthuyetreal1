@@ -238,6 +238,22 @@
       entries.push({ path: 'best_reference_transcript.txt', data: String(bestClip.promptText || '') });
     }
 
+    // v193: Luôn đính kèm Hộ Chiếu Âm Học 12 chỉ số (acoustic_passport.json)
+    let acousticPassport = profile.acousticPassport || null;
+    if (!acousticPassport && NS.giongDangVoiceAnalyzerPro?.buildAcousticPassportFromClips && Array.isArray(clips) && clips.length > 0) {
+      try {
+        acousticPassport = await NS.giongDangVoiceAnalyzerPro.buildAcousticPassportFromClips(clips, {
+          lockedAccent: profile.lockedAccent || 'north_hanoi',
+        });
+      } catch (_eAp) {}
+    }
+    if (acousticPassport) {
+      entries.push({
+        path: 'acoustic_passport.json',
+        data: JSON.stringify(acousticPassport, null, 2),
+      });
+    }
+
     const sanitizedCloudClone = profile.cloudClone
       ? (NS.giongDangCloudClone?.sanitizeConfigForExport?.(profile.cloudClone) || {
           provider: profile.cloudClone.provider,
@@ -250,8 +266,8 @@
       : null;
 
     const manifest = {
-      format: 'GIONG_DANG_VOICE_PACK_V2',
-      appVersion: 'v191',
+      format: 'GIONG_DANG_VOICE_PACK_V3',
+      appVersion: 'v193',
       exportedAt: new Date().toISOString(),
       profile: {
         id: profile.id,
@@ -259,14 +275,18 @@
         lang: profile.lang || 'vi',
         trained: Boolean(profile.trained || timbreProfile || clipMetas.length >= 1),
         trainedAt: profile.trainedAt || Date.now(),
-        trainedEngine: profile.trainedEngine || (profile.speakerEmbeddingB64 ? 'openvoice_v2_clone' : 'browser_timbre_transfer'),
+        trainedEngine: profile.trainedEngine || (sanitizedCloudClone?.voiceId ? `cloud_${sanitizedCloudClone.provider}` : profile.speakerEmbeddingB64 ? 'openvoice_v2_clone' : 'browser_timbre_transfer'),
         fingerprint: profile.fingerprint || null,
         timbreProfile: timbreProfile || null,
+        acousticPassport: acousticPassport || null,
         cloudClone: sanitizedCloudClone,
+        canonicalVoice: profile.canonicalVoice || null,
+        lockedAccent: profile.lockedAccent || 'north_hanoi',
+        lockedVoiceSeed: Number(profile.lockedVoiceSeed || 0),
         lockedGeminiVoice: timbreProfile?.recommendedGeminiVoice || profile.lockedGeminiVoice || null,
         customPrompts: Array.isArray(profile.customPrompts) ? profile.customPrompts : [],
         hasNeuralEmbedding: Boolean(profile.speakerEmbeddingB64),
-        bestReferenceClipId: timbreProfile?.bestReferenceClipId || bestClip?.anchorId || '',
+        bestReferenceClipId: acousticPassport?.bestReferenceClipId || timbreProfile?.bestReferenceClipId || bestClip?.anchorId || '',
       },
       clips: clipMetas,
     };
@@ -305,13 +325,21 @@
       throw new Error('Không tìm thấy voice_pack_manifest.json trong gói giọng.');
     }
     const manifest = JSON.parse(decodeUtf8(manifestBytes));
-    const validFormats = new Set(['GIONG_DANG_VOICE_PACK_V1', 'GIONG_DANG_VOICE_PACK_V2']);
+    const validFormats = new Set(['GIONG_DANG_VOICE_PACK_V1', 'GIONG_DANG_VOICE_PACK_V2', 'GIONG_DANG_VOICE_PACK_V3']);
     if (!validFormats.has(manifest.format) || !manifest.profile) {
       throw new Error('Định dạng gói giọng không hợp lệ.');
     }
 
     const embBytes = byPath.get('speaker_embedding.b64');
     const speakerEmbeddingB64 = embBytes ? decodeUtf8(embBytes).trim() : '';
+
+    const passportBytes = byPath.get('acoustic_passport.json');
+    let acousticPassport = manifest.profile.acousticPassport || null;
+    if (!acousticPassport && passportBytes) {
+      try {
+        acousticPassport = JSON.parse(decodeUtf8(passportBytes));
+      } catch (_eApParse) {}
+    }
 
     const timbreBytes = byPath.get('voice_timbre_profile.json');
     const prosodyDnaBytes = byPath.get('prosody_dna.json');
@@ -351,12 +379,24 @@
       } catch (_eBack) {}
     }
 
+    if (!acousticPassport && restoredClips.length > 0 && NS.giongDangVoiceAnalyzerPro?.buildAcousticPassportFromClips) {
+      try {
+        acousticPassport = await NS.giongDangVoiceAnalyzerPro.buildAcousticPassportFromClips(restoredClips, {
+          lockedAccent: manifest.profile.lockedAccent || 'north_hanoi',
+        });
+      } catch (_eApBack) {}
+    }
+
     return {
       profile: {
         ...manifest.profile,
         speakerEmbeddingB64,
         timbreProfile,
+        acousticPassport,
         cloudClone: manifest.profile.cloudClone || null,
+        canonicalVoice: manifest.profile.canonicalVoice || null,
+        lockedAccent: manifest.profile.lockedAccent || 'north_hanoi',
+        lockedVoiceSeed: Number(manifest.profile.lockedVoiceSeed || 0),
         trained: Boolean(manifest.profile.trained || speakerEmbeddingB64 || timbreProfile || restoredClips.length >= 1),
       },
       clips: restoredClips,

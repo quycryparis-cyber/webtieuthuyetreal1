@@ -1340,7 +1340,57 @@
                 </div>
               </div>
 
-              <!-- v191: 🏆 Bảng Kết Nối Nhân Bản Giọng Thật Studio (ElevenLabs · Fish Audio · Cartesia) + Khóa Cấm nhảy giọng Google -->
+              <!-- v193: 🔬 TRÌNH PHÂN TÍCH GIỌNG NÓI KHOA HỌC 12 CHỈ SỐ & KHÓA GIỌNG CHUẨN TOÀN TRANG WEB -->
+              ${(() => {
+                const pass = profile?.acousticPassport || null;
+                const fp = profile?.fingerprint || null;
+                const cb = NS.giongDangCloudClone;
+                const cCfg = profile?.cloudClone || null;
+                const hasCloud = Boolean(cb?.isCloudCloneReady?.(cCfg));
+                const hasLocal = Boolean(this.sidecarStatus?.ok);
+                const canonicalLabel = hasCloud
+                  ? `🏆 ${cb.PROVIDERS?.[cCfg.provider]?.shortLabel || cCfg.provider} (${String(cCfg.voiceId).slice(0, 10)}…)`
+                  : hasLocal
+                  ? `🖥️ Trạm Local 48kHz (${(this.sidecarStatus.engines || ['VieNeu-TTS'])[0]})`
+                  : '⚠️ Chưa chốt nguồn Giọng Thật (hãy bật Local 48kHz hoặc chốt Cloud)';
+                return `
+                <div class="rounded-xl border border-cyan-500/45 bg-gradient-to-br from-cyan-950/30 via-zinc-950/90 to-violet-950/25 p-3 space-y-2.5" data-at-id="mod55-voice-analyzer-pro-card">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="space-y-0.5 min-w-0">
+                      <div class="text-xs font-bold text-cyan-200">🔬 Trình Phân Tích Giọng Nói Khoa Học (12 Chỉ Số) &amp; Giọng Chuẩn Toàn Web</div>
+                      <div class="text-[11px] text-zinc-300">Nguồn Giọng Chuẩn hiện tại: <strong class="${hasCloud || hasLocal ? 'text-emerald-300' : 'text-amber-300'}">${escHtml(canonicalLabel)}</strong></div>
+                    </div>
+                    <button type="button" id="btn-mod55-toggle-sitewide-canonical" data-at-id="mod55-toggle-sitewide-canonical" class="px-3 py-1.5 min-h-[34px] rounded-xl text-[11.5px] font-bold cursor-pointer whitespace-nowrap border ${this.prefs.useAsAppDefaultVoice ? 'bg-emerald-600 hover:bg-emerald-500 border-emerald-400 text-white shadow' : 'bg-zinc-800 hover:bg-zinc-700 border-zinc-600 text-zinc-200'}">
+                      ${this.prefs.useAsAppDefaultVoice ? '🌐 Giọng Chuẩn Toàn Web: ĐANG BẬT' : '🌐 Bật làm Giọng Chuẩn Toàn Web'}
+                    </button>
+                  </div>
+
+                  ${pass ? `
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10.5px]">
+                      <div class="p-2 rounded-lg bg-zinc-900/90 border border-zinc-800"><div class="text-zinc-400">Cao độ F0 (YIN)</div><div class="font-bold text-emerald-300">${pass.medianF0Hz} Hz (${pass.f0MinHz}–${pass.f0MaxHz})</div></div>
+                      <div class="p-2 rounded-lg bg-zinc-900/90 border border-zinc-800"><div class="text-zinc-400">Formants F1–F3</div><div class="font-bold text-sky-300">${pass.formantsHz?.f1 || 0} / ${pass.formantsHz?.f2 || 0} / ${pass.formantsHz?.f3 || 0} Hz</div></div>
+                      <div class="p-2 rounded-lg bg-zinc-900/90 border border-zinc-800"><div class="text-zinc-400">Độ sạch HNR / SNR</div><div class="font-bold text-violet-300">${pass.hnrDb} dB · ${pass.avgSnrDb} dB</div></div>
+                      <div class="p-2 rounded-lg bg-zinc-900/90 border border-zinc-800"><div class="text-zinc-400">Điểm Studio / LUFS</div><div class="font-bold ${pass.overallScore >= 75 ? 'text-emerald-300' : 'text-amber-300'}">${pass.overallScore}/100 · ${pass.avgLufs} LUFS</div></div>
+                    </div>
+                    <div class="text-[10.5px] text-zinc-300 leading-snug">
+                      📌 <strong>Chất giọng:</strong> ${escHtml(pass.registerLabelVi)} · Jitter <strong>${pass.jitterLocalPct}%</strong> · Shimmer <strong>${pass.shimmerLocalPct}%</strong> · Nhịp <strong>${pass.speakingRateSps} âm tiết/s</strong> · <span class="${pass.elevenLabsReady ? 'text-emerald-300' : 'text-amber-300'} font-bold">${escHtml(pass.elevenLabsReadinessNote)}</span>
+                    </div>
+                  ` : `
+                    <div class="text-[11px] text-zinc-300">
+                      ${fp ? `Đã có ${fp.clipCount || this.clips.length} clip mẫu (F0 ~${fp.medianF0Hz} Hz). Bấm nút bên dưới để chạy <strong>Phân tích 12 chỉ số âm học</strong> &amp; tạo <strong>Master WAV 44.1kHz -16 LUFS</strong> chuẩn ElevenLabs!` : 'Hãy nhập gói giọng .zip hoặc thu mẫu ở Tab 4 để chạy Trình Phân Tích Giọng Nói Khoa Học.'}
+                    </div>
+                  `}
+
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" id="btn-mod55-run-deep-analysis" data-at-id="mod55-run-deep-analysis" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-[11.5px] font-bold cursor-pointer">🔬 Phân tích 12 chỉ số âm học</button>
+                    <button type="button" id="btn-mod55-export-master-elevenlabs" data-at-id="mod55-export-master-elevenlabs" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11.5px] font-bold cursor-pointer">📥 Xuất Master WAV chuẩn ElevenLabs</button>
+                    ${pass?.voiceDesignPrompt ? `<button type="button" id="btn-mod55-copy-voice-prompt" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-[11px] font-bold cursor-pointer">📋 Chép Voice Design Prompt</button>` : ''}
+                    ${this.clips.length ? `<button type="button" id="btn-mod55-ab-play-orig" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/50 text-emerald-200 text-[11px] font-bold cursor-pointer">🎧 Nghe mẫu gốc (Đối chiếu A/B)</button>` : ''}
+                  </div>
+                </div>`;
+              })()}
+
+              <!-- v193: 🏆 Bảng Kết Nối Nhân Bản Giọng Thật Studio (ElevenLabs · Fish Audio · Cartesia · Gemini Voices) + Khóa Cấm nhảy giọng AI -->
               ${(() => {
                 const cb = NS.giongDangCloudClone;
                 const pId = this.prefs.cloudProvider || profile?.cloudClone?.provider || 'elevenlabs';
@@ -1354,7 +1404,7 @@
                 return `
                 <details class="rounded-xl border ${cloudReady ? 'border-emerald-500/50 bg-emerald-950/20' : 'border-fuchsia-500/40 bg-fuchsia-950/15'} p-2.5 space-y-2" ${cloudReady ? '' : 'open'}>
                   <summary class="cursor-pointer flex flex-wrap items-center justify-between gap-2 text-xs font-bold select-none">
-                    <span class="${cloudReady ? 'text-emerald-300' : 'text-fuchsia-200'}">🏆 Nhân Bản Giọng Thật Studio (ElevenLabs · Fish Audio · Cartesia) ${cloudReady ? `— Đã chốt ${escHtml(pMeta.shortLabel)} (${escHtml(activeVid.slice(0, 10))}…)` : '— Không lo lỗi 429 & không nhảy giọng Google'}</span>
+                    <span class="${cloudReady ? 'text-emerald-300' : 'text-fuchsia-200'}">🏆 Nhân Bản Giọng Thật Studio (ElevenLabs · Fish Audio · Cartesia · Gemini Voices) ${cloudReady ? `— Đã chốt ${escHtml(pMeta.shortLabel)} (${escHtml(activeVid.slice(0, 10))}…)` : '— Không lo lỗi 429 & không nhảy giọng AI hệ thống'}</span>
                     <span class="text-[10.5px] px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-300">${cloudReady ? '✅ Sẵn sàng 95–98% giọng thật' : '⚙️ Thiết lập 1 lần'}</span>
                   </summary>
                   <div class="pt-2 space-y-2 text-xs border-t border-zinc-800/80">
@@ -1362,12 +1412,13 @@
                       <div>
                         <label class="block text-[10.5px] font-bold text-zinc-400 mb-1">Động cơ phát ưu tiên</label>
                         <select id="mod55-engine-mode" data-at-id="mod55-engine-mode" class="w-full px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
-                          <option value="auto" ${(this.prefs.voiceEngineMode || 'auto') === 'auto' ? 'selected' : ''}>✨ Tự động (Cloud → Local 48kHz → OSS Offline 0 API Key)</option>
-                          <option value="offline_wasm" ${this.prefs.voiceEngineMode === 'offline_wasm' ? 'selected' : ''}>🧩 OSS Offline trên trình duyệt (Piper vi_VN + Giọng bạn · 0 API Key)</option>
+                          <option value="auto" ${(this.prefs.voiceEngineMode || 'auto') === 'auto' ? 'selected' : ''}>✨ Tự động Giọng Thật (Cloud Clone → Local 48kHz · Cấm AI hệ thống)</option>
                           <option value="local_48khz" ${this.prefs.voiceEngineMode === 'local_48khz' ? 'selected' : ''}>🖥️ Chỉ dùng Trạm Local 48kHz (VieNeu-TTS · Miễn phí 0đ)</option>
                           <option value="elevenlabs" ${this.prefs.voiceEngineMode === 'elevenlabs' ? 'selected' : ''}>🏆 Chỉ dùng ElevenLabs (Giọng thật Studio)</option>
                           <option value="fish_audio" ${this.prefs.voiceEngineMode === 'fish_audio' ? 'selected' : ''}>🐟 Chỉ dùng Fish Audio (Mạnh Tiếng Việt · Rẻ)</option>
                           <option value="cartesia" ${this.prefs.voiceEngineMode === 'cartesia' ? 'selected' : ''}>⚡ Chỉ dùng Cartesia Sonic (Siêu tốc &lt;90ms)</option>
+                          <option value="gemini_voices" ${this.prefs.voiceEngineMode === 'gemini_voices' ? 'selected' : ''}>✨ Chỉ dùng Gemini Voices API (Voice Design / Replication)</option>
+                          <option value="offline_wasm" ${this.prefs.voiceEngineMode === 'offline_wasm' ? 'selected' : ''}>⚠️ Chế độ tạm OSS Offline (Piper + Mô phỏng EQ · Không phải Clone thật)</option>
                         </select>
                       </div>
                       <div>
@@ -1376,6 +1427,7 @@
                           <option value="elevenlabs" ${pId === 'elevenlabs' ? 'selected' : ''}>🏆 ElevenLabs (Multilingual v2 / v3 / Flash)</option>
                           <option value="fish_audio" ${pId === 'fish_audio' ? 'selected' : ''}>🐟 Fish Audio (OpenAudio s2.1-pro / s3-pro)</option>
                           <option value="cartesia" ${pId === 'cartesia' ? 'selected' : ''}>⚡ Cartesia Sonic (sonic-2 / sonic-3)</option>
+                          <option value="gemini_voices" ${pId === 'gemini_voices' ? 'selected' : ''}>✨ Gemini Voices API (v1beta/voices · Design / Replication)</option>
                         </select>
                       </div>
                     </div>
@@ -1446,10 +1498,11 @@
               </div>
               ${this.lastUsedEngineLabel ? `<div class="text-[11px] font-bold text-sky-300">🎛️ Động cơ vừa phát: ${escHtml(this.lastUsedEngineLabel)}</div>` : ''}
 
-              <!-- Thanh nút phát & tải xuống (đã bỏ nút giọng AI hệ thống) -->
+              <!-- Thanh nút phát & tải xuống (tách bạch Giọng Thật vs Đọc Tạm AI) -->
               <div class="flex flex-wrap items-center gap-2 pt-1">
                 <button type="button" id="btn-mod55-preview-plan" data-at-id="mod55-analyze-prosody" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer">🎬 Xem kịch bản ngữ khí</button>
                 <button type="button" id="btn-mod55-speak-now" data-at-id="mod55-speak-now" class="flex-1 sm:flex-initial px-4 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-lg">🎙️ Đọc Bằng Giọng Của Bạn</button>
+                <button type="button" id="btn-mod55-speak-temp-ai" data-at-id="mod55-speak-temp-ai" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-amber-500/45 text-amber-200 text-xs font-bold cursor-pointer" title="Chỉ dùng khi muốn nghe tạm mà chưa bật Local/ElevenLabs">🔊 Đọc tạm AI</button>
                 <button type="button" id="btn-mod55-stop-reader" class="px-3 py-2 min-h-[40px] rounded-xl bg-rose-600/80 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">⏹️ Dừng</button>
                 ${hasWav ? `
                   <button type="button" id="btn-mod55-dl-wav" class="px-3 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">💾 Tải .WAV</button>
@@ -1535,7 +1588,95 @@
         this.savePrefs({ strictRealVoiceOnly: Boolean(ev.target.checked) });
       });
 
-      // v191: Bind sự kiện bảng Cloud True Voice Cloning (ElevenLabs / Fish Audio / Cartesia)
+      // v193: Bind Trình Phân Tích Giọng Nói Khoa Học 12 Chỉ Số + Xuất Master WAV ElevenLabs + Khóa Toàn Web
+      body.querySelector('#btn-mod55-toggle-sitewide-canonical')?.addEventListener('click', () => {
+        const nextVal = !this.prefs.useAsAppDefaultVoice;
+        this.savePrefs({ useAsAppDefaultVoice: nextVal });
+        this.toast(
+          nextVal
+            ? '🌐 Đã khóa Giọng Đăng làm Giọng Chuẩn cho TOÀN BỘ trang web (Tab 1, Đầu Tư, Tin Tức, Trợ lý Bi, Ngoại Ngữ, Dịch)!'
+            : 'ℹ️ Đã tắt chế độ Giọng Chuẩn toàn trang web.',
+          nextVal ? 'success' : 'info',
+          4600
+        );
+        this.renderActiveTab();
+      });
+      body.querySelector('#btn-mod55-run-deep-analysis')?.addEventListener('click', async () => {
+        if (!this.clips.length) {
+          this.toast('⚠️ Chưa có clip giọng mẫu nào để phân tích. Hãy nhập gói .zip hoặc thu mẫu trước!', 'warning', 4000);
+          return;
+        }
+        if (!NS.giongDangVoiceAnalyzerPro?.buildAcousticPassportFromClips) {
+          this.toast('⚠️ Chưa nạp lõi Phân Tích Giọng Nói Khoa Học.', 'error');
+          return;
+        }
+        this.toast('🔬 Đang phân tích 12 chỉ số âm học (YIN F0, LPC Formants F1–F4, Jitter, Shimmer, HNR, LUFS)...', 'info', 2800);
+        const prof = this.getActiveProfile();
+        const passport = await NS.giongDangVoiceAnalyzerPro.buildAcousticPassportFromClips(this.clips, {
+          lockedAccent: this.prefs.lockedAccent || prof?.lockedAccent || 'north_hanoi',
+        });
+        if (!passport) {
+          this.toast('⚠️ Không phân tích được âm thanh từ các clip hiện có.', 'warning');
+          return;
+        }
+        if (prof) {
+          prof.acousticPassport = passport;
+          prof.bestReferenceClipId = passport.bestReferenceClipId || prof.bestReferenceClipId || '';
+          await NS.giongDangAudio?.vault?.saveProfile?.(prof).catch(() => {});
+          this.profiles = await NS.giongDangAudio?.vault?.listProfiles?.().catch(() => this.profiles);
+        }
+        this.toast(`✅ Đã hoàn tất Hộ Chiếu Âm Học (${passport.overallScore}/100 · F0 ${passport.medianF0Hz} Hz · HNR ${passport.hnrDb} dB)!`, 'success', 4800);
+        this.renderActiveTab();
+      });
+      body.querySelector('#btn-mod55-export-master-elevenlabs')?.addEventListener('click', async () => {
+        if (!this.clips.length) {
+          this.toast('⚠️ Chưa có clip mẫu nào để đóng gói Master WAV.', 'warning');
+          return;
+        }
+        if (!NS.giongDangVoiceAnalyzerPro?.buildMasterReferencePack) return;
+        this.toast('🎚️ Đang lọc Highpass 75Hz, chuẩn hóa -16 LUFS & ghép Master WAV 44.1kHz chuẩn ElevenLabs...', 'info', 3000);
+        const prof = this.getActiveProfile();
+        const pack = await NS.giongDangVoiceAnalyzerPro.buildMasterReferencePack(this.clips, {
+          passport: prof?.acousticPassport || null,
+          lockedAccent: this.prefs.lockedAccent || prof?.lockedAccent || 'north_hanoi',
+        });
+        if (!pack?.ok || !pack.masterElevenLabsWavBlob) {
+          this.toast(`⚠️ ${pack?.reason || 'Không xuất được Master WAV.'}`, 'warning');
+          return;
+        }
+        if (prof && pack.passport) {
+          prof.acousticPassport = pack.passport;
+          await NS.giongDangAudio?.vault?.saveProfile?.(prof).catch(() => {});
+        }
+        const url = URL.createObjectURL(pack.masterElevenLabsWavBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Master_ElevenLabs_IVC_${pack.masterDurationSec}s_44k1.wav`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+        this.toast(`✅ Đã tải Master WAV (${pack.masterDurationSec}s · 44.1kHz · -16 LUFS · ${pack.includedAnchors.length} clip sạch nhất)! Bạn có thể tải thẳng lên elevenlabs.io rồi dán voice_id vào ô bên dưới.`, 'success', 7000);
+        this.renderActiveTab();
+      });
+      body.querySelector('#btn-mod55-copy-voice-prompt')?.addEventListener('click', () => {
+        const promptTxt = this.getActiveProfile()?.acousticPassport?.voiceDesignPrompt || '';
+        if (!promptTxt) return;
+        try {
+          global.navigator?.clipboard?.writeText?.(promptTxt);
+          this.toast('📋 Đã chép Voice Design Prompt (chuẩn ElevenLabs & Gemini Voice Design)!', 'success', 3800);
+        } catch (_eCp) {}
+      });
+      body.querySelector('#btn-mod55-ab-play-orig')?.addEventListener('click', () => {
+        const bestId = this.getActiveProfile()?.bestReferenceClipId || 'neutral_warm';
+        const c = this.clips.find((x) => x.anchorId === bestId && x.wavBlob) || this.clips.find((x) => x.wavBlob);
+        if (c?.wavBlob) {
+          this.playPreviewBlob(c.wavBlob);
+          this.toast(`🎧 Đang phát mẫu giọng gốc (${c.anchorId}) để bạn đối chiếu A/B!`, 'info', 2800);
+        }
+      });
+
+      // v191: Bind sự kiện bảng Cloud True Voice Cloning (ElevenLabs / Fish Audio / Cartesia / Gemini Voices)
       body.querySelector('#mod55-engine-mode')?.addEventListener('change', (ev) => {
         this.savePrefs({ voiceEngineMode: String(ev.target.value || 'auto') });
         this.toast('✅ Đã cập nhật động cơ phát giọng ưu tiên!', 'success', 2200);
@@ -1651,6 +1792,9 @@
             name: prof?.name || 'Giong Dang',
             clips: this.clips,
             lang: this.readerLang,
+            passport: prof?.acousticPassport || null,
+            lockedAccent: this.prefs.lockedAccent || prof?.lockedAccent || 'north_hanoi',
+            modelId: body.querySelector('#mod55-cloud-model')?.value || cb.PROVIDERS?.[pId]?.defaultModel,
             sidecarUrl: this.prefs.sidecarUrl,
           });
           if (!res.ok) {
@@ -1664,9 +1808,10 @@
               voiceName: res.name || prof.name,
               modelId: body.querySelector('#mod55-cloud-model')?.value || cb.PROVIDERS?.[pId]?.defaultModel,
               seed: prof.lockedVoiceSeed || 104729,
-              voiceSettings: prof.cloudClone?.voiceSettings || cb.DEFAULT_ELEVENLABS_SETTINGS,
+              voiceSettings: res.recommendedSettings || prof.cloudClone?.voiceSettings || cb.DEFAULT_ELEVENLABS_SETTINGS,
             });
             await NS.giongDangAudio?.vault?.saveProfile?.(prof).catch(() => {});
+            this.profiles = await NS.giongDangAudio?.vault?.listProfiles?.().catch(() => this.profiles);
           }
           this.toast(`🎉 Đã phân tích & chốt cố định Voice ID (${res.voiceId}) trên ${cb.PROVIDERS?.[pId]?.shortLabel}! Bấm Đọc Bằng Giọng Của Bạn ngay!`, 'success', 5500);
         } finally {
@@ -1725,6 +1870,7 @@
       });
 
       body.querySelector('#btn-mod55-speak-now')?.addEventListener('click', () => this.runReaderPlayback(false));
+      body.querySelector('#btn-mod55-speak-temp-ai')?.addEventListener('click', () => this.runReaderPlayback(true));
       body.querySelector('#btn-mod55-stop-reader')?.addEventListener('click', () => {
         this.stopAllAudio();
         this.statusMsg = '⏹️ Đã dừng đọc.';
@@ -2839,14 +2985,31 @@
       });
       if (!plan.length) return false;
       const profile = this.getActiveProfile();
+      const strictReal = options.strictRealVoiceOnly !== undefined
+        ? Boolean(options.strictRealVoiceOnly)
+        : this.prefs.strictRealVoiceOnly !== false;
+      const lockedAccent = this.prefs.lockedAccent || profile?.lockedAccent || 'north_hanoi';
+      const voiceSeed =
+        profile?.lockedVoiceSeed ||
+        NS.giongDangBrowserTransfer?.deriveVoiceSeed?.(profile?.id || 'default', 0) ||
+        104729;
       const res = await NS.giongDangDirector.synth.synthesizeAndPlay(plan, {
         lang: cleanLang,
         profile,
         clips: this.clips.filter((c) => c.lang === cleanLang || c.lang === 'vi'),
         speed: Number(options.rate || this.prefs.speed) || 1.0,
+        lockedAccent,
+        voiceSeed,
+        breathLevel: Number.isFinite(Number(this.prefs.breathLevel)) ? Number(this.prefs.breathLevel) : 0.55,
         sidecarUrl: this.prefs.sidecarUrl,
-        onComplete: () => {
-          if (typeof options.onComplete === 'function') options.onComplete();
+        engineMode: options.engineMode || this.prefs.voiceEngineMode || 'auto',
+        cloudClone: profile?.cloudClone || null,
+        strictRealVoiceOnly: strictReal,
+        onComplete: (info) => {
+          if (info?.blocked && info?.reason) {
+            this.toast(info.reason, 'warning', 5200);
+          }
+          if (typeof options.onComplete === 'function') options.onComplete(info);
         },
       });
       return Boolean(res?.ok);

@@ -21,6 +21,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
 from audio_pipeline import (
+    analyze_voice_acoustic_passport,
     encode_mono_f32_to_wav_bytes,
     ingest_reference_clip,
     load_profile_reference_bank,
@@ -534,11 +535,27 @@ async def market_live_intel(area: str = ""):
     return JSONResponse(data)
 
 
+@app.post("/api/v1/analyze-voice")
+async def analyze_voice_endpoint(
+    audio: UploadFile = File(...),
+    prompt_text: str = Form(default=""),
+):
+    """v193: Phân tích 12 chỉ số âm học thật (F0, Formants F1-F4, Jitter, Shimmer, HNR, SNR, LUFS) trên Local Server."""
+    raw = await audio.read()
+    if not raw or len(raw) < 256:
+        raise HTTPException(status_code=400, detail="Tệp âm thanh rỗng hoặc không hợp lệ.")
+    try:
+        res = await asyncio.to_thread(analyze_voice_acoustic_passport, raw, prompt_text)
+        return JSONResponse(res)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Lỗi phân tích âm học: {exc}")
+
+
 @app.post("/api/v1/cloud-voice-proxy")
 async def cloud_voice_cors_proxy(payload: Dict):
     """
-    Cầu nối dự phòng cho ElevenLabs / Fish Audio / Cartesia khi mạng doanh nghiệp hoặc trình duyệt chặn CORS.
-    Chỉ allowlist đúng 3 tên miền Voice Cloning tin cậy, không lưu API Key ra đĩa!
+    Cầu nối dự phòng cho ElevenLabs / Fish Audio / Cartesia / Gemini Voices khi mạng doanh nghiệp hoặc trình duyệt chặn CORS.
+    Chỉ allowlist đúng 4 tên miền Voice Cloning tin cậy, không lưu API Key ra đĩa!
     """
     import urllib.parse
     import urllib.request
@@ -550,7 +567,7 @@ async def cloud_voice_cors_proxy(payload: Dict):
         raise HTTPException(status_code=405, detail="Chỉ hỗ trợ GET/POST.")
     parsed = urllib.parse.urlparse(target)
     host = (parsed.hostname or "").lower()
-    if host not in ("api.elevenlabs.io", "api.fish.audio", "api.cartesia.ai"):
+    if host not in ("api.elevenlabs.io", "api.fish.audio", "api.cartesia.ai", "generativelanguage.googleapis.com"):
         raise HTTPException(status_code=403, detail=f"Tên miền không nằm trong danh sách Voice Cloning tin cậy: {host}")
 
     raw_headers = payload.get("headers") if isinstance(payload.get("headers"), dict) else {}

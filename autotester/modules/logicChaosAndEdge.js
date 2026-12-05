@@ -3445,6 +3445,96 @@
           };
         },
       });
+
+      this.registerUnitTest({
+        id: 'unit_dot39_v193_voice_analyzer_pro_and_canonical_lock',
+        moduleRef: 'modules/giongdang/giongDangVoiceAnalyzerPro.js',
+        label: 'v193: Trình Phân Tích Giọng Nói 12 chỉ số (YIN F0 + Formants F1-F4 + HNR/LUFS) + Vault bảo toàn cloudClone + Khóa cứng cấm rơi Piper nữ/AI + 4 Cloud (ElevenLabs/Fish/Cartesia/Gemini Voices)',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          // 1. Kiểm tra VoiceAnalyzerPro đo chính xác sóng 131Hz (không nhân đôi quãng 8)
+          const vp = NS.giongDangVoiceAnalyzerPro;
+          if (!vp || typeof vp.analyzeClipDeep !== 'function' || typeof vp.buildMasterReferencePack !== 'function') {
+            throw new Error('Thiếu NoirStudio.giongDangVoiceAnalyzerPro (v193)');
+          }
+          const sr = 24000;
+          const n = sr; // 1.0s sóng tổng hợp hài âm 131Hz
+          const wave = new Float32Array(n);
+          for (let i = 0; i < n; i += 1) {
+            const t = i / sr;
+            wave[i] =
+              0.42 * Math.sin(2 * Math.PI * 131 * t) +
+              0.24 * Math.sin(2 * Math.PI * 262 * t) +
+              0.14 * Math.sin(2 * Math.PI * 524 * t) +
+              0.08 * Math.sin(2 * Math.PI * 1441 * t);
+          }
+          const deep = vp.analyzeClipDeep(wave, sr, 'Xin chào đây là giọng nam trầm chuẩn phòng thu');
+          if (!deep || deep.medianF0Hz < 120 || deep.medianF0Hz > 145) {
+            throw new Error(`YIN F0 đo sai sóng 131Hz (trả về ${deep?.medianF0Hz} Hz)`);
+          }
+          if (!deep.formantsHz || !deep.formantsHz.f1 || !deep.formantsHz.f2 || !Number.isFinite(deep.hnrDb) || !Number.isFinite(deep.loudnessLufs)) {
+            throw new Error('analyzeClipDeep thiếu Formants F1-F4 / HNR / LUFS');
+          }
+
+          // 2. Kiểm tra CloudClone hỗ trợ đủ 4 nhà cung cấp (thêm gemini_voices + language_code='vi')
+          const cb = NS.giongDangCloudClone;
+          if (!cb?.PROVIDERS?.gemini_voices || cb.mapToElevenLabsLangCode?.('vi') !== 'vi') {
+            throw new Error('giongDangCloudClone thiếu gemini_voices hoặc mapToElevenLabsLangCode("vi")');
+          }
+
+          // 3. Kiểm tra Vault saveProfile bảo toàn cloudClone & acousticPassport (không ghi đè mất dữ liệu!)
+          const vault = NS.giongDangAudio?.vault;
+          if (vault && typeof vault.saveProfile === 'function') {
+            const tmpId = '__at_v193_preserve_test__';
+            await vault.saveProfile({
+              id: tmpId,
+              name: 'AT Test Voice',
+              cloudClone: { provider: 'elevenlabs', voiceId: 'el_vid_keep_999', modelId: 'eleven_v3' },
+              lockedAccent: 'north_hanoi',
+            });
+            // Gọi saveProfile lần 2 chỉ cập nhật fingerprint -> PHẢI giữ nguyên cloudClone!
+            const saved2 = await vault.saveProfile({ id: tmpId, name: 'AT Test Voice', fingerprint: { medianF0Hz: 131 } });
+            await vault.deleteProfile(tmpId).catch(() => {});
+            if (saved2?.cloudClone?.voiceId !== 'el_vid_keep_999') {
+              throw new Error('vault.saveProfile làm mất cloudClone.voiceId khi cập nhật hồ sơ!');
+            }
+          }
+
+          // 4. Kiểm tra Khóa Giọng Thật (strictRealVoiceOnly=true) CHẶN tuyệt đối không rơi sang Piper nữ/Google
+          const synth = NS.giongDangDirector?.synth;
+          if (!synth || typeof synth.synthesizeAndPlay !== 'function') {
+            throw new Error('Thiếu GiongDangSynthesisEngine');
+          }
+          const blockRes = await synth.synthesizeAndPlay(
+            [{ index: 0, text: 'Kiểm tra khóa giọng thật.', emotionTag: 'neutral_warm', emotionLabel: 'Trần thuật' }],
+            {
+              lang: 'vi',
+              profile: { id: '__at_block_test__', name: 'AT', timbreProfile: { medianF0Hz: 131 } },
+              clips: [],
+              sidecarUrl: '',
+              engineMode: 'auto',
+              cloudClone: null,
+              strictRealVoiceOnly: true,
+            }
+          );
+          if (!blockRes || blockRes.ok !== false || blockRes.blocked !== true || blockRes.isCloned !== false) {
+            throw new Error(`strictRealVoiceOnly KHÔNG chặn rơi tự do sang giọng AI (nhận về: ${JSON.stringify(blockRes)})`);
+          }
+
+          // 5. Kiểm tra đủ 5 gói ngoại ngữ cho nhãn v193
+          const packs = NS.i18nPacks || {};
+          for (const lc of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+            if (!packs[lc]?.exact?.['🔬 Phân tích 12 chỉ số âm học'] || !packs[lc]?.exact?.['📥 Xuất Master WAV chuẩn ElevenLabs']) {
+              throw new Error(`Thiếu bản dịch v193 Voice Analyzer Pro trong gói ${lc}`);
+            }
+          }
+
+          return {
+            ok: true,
+            detail: `v193 PASS: YIN(${deep.medianF0Hz}Hz) + Formants(${deep.formantsHz.f1}/${deep.formantsHz.f2}Hz) + VaultPreserve + StrictLockBlocked + 4Cloud + 5-Lang`,
+          };
+        },
+      });
     }
 
     async runAll() {

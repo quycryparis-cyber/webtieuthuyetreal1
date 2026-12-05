@@ -177,7 +177,12 @@
     };
   }
 
-  function analyzeVocalProsody(samples, sampleRate) {
+  function analyzeVocalProsody(samples, sampleRate, promptText = '') {
+    if (NS.giongDangVoiceAnalyzerPro?.analyzeClipDeep && samples?.length >= 1024) {
+      try {
+        return NS.giongDangVoiceAnalyzerPro.analyzeClipDeep(samples, sampleRate, promptText);
+      } catch (_ePro) {}
+    }
     const frameSize = 1024;
     const hop = 512;
     const f0List = [];
@@ -374,21 +379,41 @@
 
     async saveProfile(profile) {
       const db = await this.openDb();
+      const targetId = profile.id || `voice_${Date.now()}`;
+      // v193 FIX: Đọc bản ghi hiện có để KHÔNG BAO GIỜ ghi đè mất cloudClone, canonicalVoice, acousticPassport, lockedAccent!
+      let existing = null;
+      try {
+        existing = await new Promise((resolve) => {
+          const rtx = db.transaction(STORE_PROFILES, 'readonly');
+          const rreq = rtx.objectStore(STORE_PROFILES).get(targetId);
+          rreq.onsuccess = () => resolve(rreq.result || null);
+          rreq.onerror = () => resolve(null);
+        });
+      } catch (_eGet) {}
+
+      const merged = { ...(existing || {}), ...(profile || {}) };
       const rec = {
-        id: profile.id || `voice_${Date.now()}`,
-        name: String(profile.name || 'Giọng Đăng Chính').trim(),
-        lang: profile.lang || 'vi',
-        createdAt: profile.createdAt || Date.now(),
+        ...merged,
+        id: targetId,
+        name: String(merged.name || 'Giọng Đăng Chính').trim(),
+        lang: merged.lang || 'vi',
+        createdAt: merged.createdAt || Date.now(),
         updatedAt: Date.now(),
-        fingerprint: profile.fingerprint || null,
-        timbreProfile: profile.timbreProfile || null,
-        lockedGeminiVoice: profile.lockedGeminiVoice || null,
-        customPrompts: Array.isArray(profile.customPrompts) ? profile.customPrompts : [],
-        trained: Boolean(profile.trained),
-        trainedAt: Number(profile.trainedAt) || 0,
-        trainedEngine: String(profile.trainedEngine || ''),
-        speakerEmbeddingB64: String(profile.speakerEmbeddingB64 || ''),
-        voicePackFileName: String(profile.voicePackFileName || ''),
+        fingerprint: merged.fingerprint || null,
+        timbreProfile: merged.timbreProfile || null,
+        acousticPassport: merged.acousticPassport || null,
+        cloudClone: merged.cloudClone !== undefined ? merged.cloudClone : (existing?.cloudClone || null),
+        canonicalVoice: merged.canonicalVoice !== undefined ? merged.canonicalVoice : (existing?.canonicalVoice || null),
+        lockedGeminiVoice: merged.lockedGeminiVoice || null,
+        lockedAccent: String(merged.lockedAccent || existing?.lockedAccent || 'north_hanoi'),
+        lockedVoiceSeed: Number(merged.lockedVoiceSeed || existing?.lockedVoiceSeed || 0),
+        bestReferenceClipId: String(merged.bestReferenceClipId || existing?.bestReferenceClipId || ''),
+        customPrompts: Array.isArray(merged.customPrompts) ? merged.customPrompts : [],
+        trained: Boolean(merged.trained),
+        trainedAt: Number(merged.trainedAt) || 0,
+        trainedEngine: String(merged.trainedEngine || ''),
+        speakerEmbeddingB64: String(merged.speakerEmbeddingB64 || ''),
+        voicePackFileName: String(merged.voicePackFileName || ''),
       };
       await new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_PROFILES, 'readwrite');
@@ -512,6 +537,21 @@
       if (target) {
         target.fingerprint = fingerprint;
         target.lockedGeminiVoice = lockedGeminiVoice;
+        if (NS.giongDangVoiceAnalyzerPro?.buildAcousticPassportFromClips) {
+          try {
+            const passport = await NS.giongDangVoiceAnalyzerPro.buildAcousticPassportFromClips(clips, {
+              lockedAccent: target.lockedAccent || 'north_hanoi',
+            });
+            if (passport) {
+              target.acousticPassport = passport;
+              target.bestReferenceClipId = passport.bestReferenceClipId || target.bestReferenceClipId || '';
+              target.fingerprint.medianF0Hz = passport.medianF0Hz || target.fingerprint.medianF0Hz;
+              target.fingerprint.formantsHz = passport.formantsHz;
+              target.fingerprint.hnrDb = passport.hnrDb;
+              target.fingerprint.overallScore = passport.overallScore;
+            }
+          } catch (_ePass) {}
+        }
         await this.saveProfile(target);
       }
       return fingerprint;

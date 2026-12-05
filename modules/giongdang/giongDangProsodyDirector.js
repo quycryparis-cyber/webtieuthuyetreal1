@@ -515,6 +515,110 @@
   }
 
   // --------------------------------------------------------------------------
+  // 3B. BỘ NHỚ ĐỆM ÂM THANH CHUẨN (INDEXEDDB CANONICAL AUDIO CACHE — 0 CREDIT LẶP)
+  // --------------------------------------------------------------------------
+  const AUDIO_CACHE_DB = 'noir_giongdang_audio_cache_v1';
+  const AUDIO_CACHE_STORE = 'segments';
+  const AUDIO_CACHE_MAX = 120;
+
+  function hashCacheKey(str) {
+    let h1 = 0xdeadbeef ^ str.length;
+    let h2 = 0x41c6ce57 ^ str.length;
+    for (let i = 0; i < str.length; i += 1) {
+      const ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return `${(h2 >>> 0).toString(16)}_${(h1 >>> 0).toString(16)}`;
+  }
+
+  class CanonicalAudioCache {
+    constructor() {
+      this._dbPromise = null;
+      this._mem = new Map();
+    }
+    openDb() {
+      if (this._dbPromise) return this._dbPromise;
+      this._dbPromise = new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') return reject(new Error('no_idb'));
+        const req = indexedDB.open(AUDIO_CACHE_DB, 1);
+        req.onupgradeneeded = (ev) => {
+          const db = ev.target.result;
+          if (!db.objectStoreNames.contains(AUDIO_CACHE_STORE)) {
+            db.createObjectStore(AUDIO_CACHE_STORE, { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      return this._dbPromise;
+    }
+    async get(cacheKey) {
+      if (this._mem.has(cacheKey)) return this._mem.get(cacheKey);
+      try {
+        const db = await this.openDb();
+        const rec = await new Promise((resolve) => {
+          const tx = db.transaction(AUDIO_CACHE_STORE, 'readonly');
+          const req = tx.objectStore(AUDIO_CACHE_STORE).get(cacheKey);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+        if (rec?.blob) {
+          this._mem.set(cacheKey, rec.blob);
+          return rec.blob;
+        }
+      } catch (_eG) {}
+      return null;
+    }
+    async put(cacheKey, blob) {
+      if (!blob || blob.size < 256) return;
+      this._mem.set(cacheKey, blob);
+      if (this._mem.size > 40) {
+        const first = this._mem.keys().next().value;
+        if (first) this._mem.delete(first);
+      }
+      try {
+        const db = await this.openDb();
+        await new Promise((resolve) => {
+          const tx = db.transaction(AUDIO_CACHE_STORE, 'readwrite');
+          const st = tx.objectStore(AUDIO_CACHE_STORE);
+          st.put({ key: cacheKey, blob, ts: Date.now() });
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        });
+        // Giữ tối đa AUDIO_CACHE_MAX bản ghi nhẹ nhàng
+        const allKeys = await new Promise((resolve) => {
+          const tx = db.transaction(AUDIO_CACHE_STORE, 'readonly');
+          const req = tx.objectStore(AUDIO_CACHE_STORE).getAllKeys();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        });
+        if (allKeys.length > AUDIO_CACHE_MAX) {
+          const txDel = db.transaction(AUDIO_CACHE_STORE, 'readwrite');
+          const stDel = txDel.objectStore(AUDIO_CACHE_STORE);
+          allKeys.slice(0, allKeys.length - AUDIO_CACHE_MAX).forEach((k) => stDel.delete(k));
+        }
+      } catch (_eP) {}
+    }
+    async clear() {
+      this._mem.clear();
+      try {
+        const db = await this.openDb();
+        await new Promise((resolve) => {
+          const tx = db.transaction(AUDIO_CACHE_STORE, 'readwrite');
+          tx.objectStore(AUDIO_CACHE_STORE).clear();
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        });
+      } catch (_eC) {}
+    }
+  }
+
+  const canonicalAudioCache = new CanonicalAudioCache();
+
+  // --------------------------------------------------------------------------
   // 4. BỘ TỔNG HỢP & PHÁT KHÓA ÂM SẮC (ZERO-VOICE-FLIP SYNTHESIS ENGINE)
   // --------------------------------------------------------------------------
   class GiongDangSynthesisEngine {
@@ -710,7 +814,7 @@
       const onSentenceActive = typeof options.onSentenceActive === 'function' ? options.onSentenceActive : () => {};
       const onComplete = typeof options.onComplete === 'function' ? options.onComplete : () => {};
 
-      // === TẦNG 1 (v191): CLOUD TRUE VOICE CLONING (ELEVENLABS / FISH AUDIO / CARTESIA SONIC) ===
+      // === TẦNG 1 (v193): CLOUD TRUE VOICE CLONING (ELEVENLABS / FISH AUDIO / CARTESIA / GEMINI VOICES) ===
       let cloudFailureReason = '';
       let cloudFailureCode = '';
       const cloudBridge = NS.giongDangCloudClone;
@@ -718,6 +822,7 @@
         engineMode === 'elevenlabs' ||
         engineMode === 'fish_audio' ||
         engineMode === 'cartesia' ||
+        engineMode === 'gemini_voices' ||
         (engineMode === 'auto' && cloudBridge?.isCloudCloneReady?.(cloudCfg));
       if (wantsCloud && cloudBridge) {
         const effectiveCloudCfg =
@@ -811,7 +916,35 @@
         return { ok: false, engine: 'blocked_local_offline', isCloned: false, blocked: true, errorCode: 'LOCAL_OFFLINE', reason: sidecarFailureReason };
       }
 
-      // === TẦNG 2B (v192 — 100% OSS OFFLINE TRÊN TRÌNH DUYỆT · 0 API KEY · 0 .BAT · ĐỌC BÀI DÀI VÔ HẠN!) ===
+      // === LÁ CHẮN KHÓA GIỌNG THẬT TUYỆT ĐỐI (v193 CANONICAL VOICE LOCK) ===
+      // Khi đang BẬT strictRealVoiceOnly (mặc định) và engineMode là 'auto':
+      // TUYỆT ĐỐI KHÔNG tự ý rơi về Piper nữ WASM, Gemini giọng mẫu chưa clone, hay Google TTS!
+      // Chỉ có Cloud True Voice Clone (Tầng 1) hoặc Trạm Local 48kHz VieNeu-TTS/OpenVoice v2 (Tầng 2) mới là Giọng Thật!
+      if (strictRealVoiceOnly && engineMode === 'auto') {
+        this.isPlaying = false;
+        const lockedReason =
+          cloudFailureReason ||
+          `🔒 Đã CHẶN rơi về giọng AI hệ thống để bảo vệ Giọng Chuẩn của bạn! Hiện chưa kết nối động cơ Giọng Thật nào (${sidecarFailureReason || 'Trạm Local 48kHz đang tắt và chưa chốt API Key + Voice ID Cloud'}). Hãy bật Trạm Local 48kHz (.BAT — 0 đồng), HOẶC chốt ElevenLabs / Fish Audio / Cartesia / Gemini Voices ngay ở bảng trên (hoặc bấm nút "Đọc tạm AI" nếu chỉ muốn nghe thử).`;
+        onComplete({
+          engine: 'blocked_no_real_clone',
+          engineLabel: '🔒 Đã khóa bảo vệ Giọng Thật (Chưa kết nối Cloud / Local 48kHz)',
+          isCloned: false,
+          blocked: true,
+          errorCode: cloudFailureCode || 'STRICT_REAL_VOICE_REQUIRED',
+          reason: lockedReason,
+          hasDownloadableAudio: false,
+        });
+        return {
+          ok: false,
+          engine: 'blocked_no_real_clone',
+          isCloned: false,
+          blocked: true,
+          errorCode: cloudFailureCode || 'STRICT_REAL_VOICE_REQUIRED',
+          reason: lockedReason,
+        };
+      }
+
+      // === TẦNG 2B (CHỈ CHẠY KHI NGƯỜI DÙNG CHỦ ĐỘNG CHỌN 'offline_wasm' HOẶC TẮT KHÓA GIỌNG THẬT) ===
       if (engineMode === 'offline_wasm' && myToken === this.activeToken) {
         const offRes = await this._runViaOfflineWasmVoiceTransfer(plan, {
           lang,
@@ -827,12 +960,14 @@
         if (offRes?.ok && myToken === this.activeToken) {
           this.isPlaying = false;
           onComplete({
-            engine: offRes.engine || 'offline_wasm_clone',
-            engineLabel: offRes.engineLabel || '🧩 OSS Offline (Piper vi_VN + Giọng bạn · 0 API Key)',
-            isCloned: true,
+            engine: offRes.engine || 'offline_wasm_simulated',
+            engineLabel: offRes.engineLabel || '⚠️ OSS Offline (Piper + Mô phỏng EQ · Không phải Voice Clone thật)',
+            isCloned: false,
+            isSimulatedTimbre: true,
+            fallbackNote: 'Đang phát chế độ OSS Offline trên trình duyệt (chỉ mô phỏng EQ/Pitch, không phải nhân bản giọng thật 100%).',
             hasDownloadableAudio: Boolean(this.lastRenderedWavBlob),
           });
-          return { ok: true, engine: offRes.engine || 'offline_wasm_clone', isCloned: true };
+          return { ok: true, engine: offRes.engine || 'offline_wasm_simulated', isCloned: false, isSimulatedTimbre: true };
         }
         this.isPlaying = false;
         const msg = offRes?.reason || 'Chưa tải được lõi OSS Offline trên trình duyệt.';
@@ -840,7 +975,7 @@
         return { ok: false, engine: 'blocked_offline_wasm', isCloned: false, blocked: true, reason: msg };
       }
 
-      // === TẦNG 3 (v185-B — GEMINI TTS + CHUYỂN MÀU GIỌNG, nếu có API Key) ===
+      // === TẦNG 3 (CHỈ KHI NGƯỜI DÙNG TẮT strictRealVoiceOnly / BẤM ĐỌC TẠM AI) ===
       const bt = NS.giongDangBrowserTransfer;
       let timbreProfile = profile?.timbreProfile || null;
       if (!timbreProfile && clips.length > 0 && bt?.extractTimbreProfileFromClips) {
@@ -860,7 +995,7 @@
 
       let browserFailureReason = '';
       let browserFailureCode = '';
-      if (timbreProfile && bt?.transferAudioToUserTimbre && myToken === this.activeToken) {
+      if (!strictRealVoiceOnly && timbreProfile && bt?.transferAudioToUserTimbre && myToken === this.activeToken) {
         const browserRes = await this._runViaBrowserTimbreTransfer(plan, {
           lang,
           profile,
@@ -877,19 +1012,20 @@
           this.isPlaying = false;
           onComplete({
             engine: 'browser_timbre_transfer',
-            isCloned: true,
+            engineLabel: '⚠️ Giọng tạm trình duyệt (Gemini + Mô phỏng 10-Band EQ · Không phải Clone thật)',
+            isCloned: false,
+            isSimulatedTimbre: true,
+            fallbackNote: 'Đang phát bằng giọng tạm trình duyệt đã áp EQ mô phỏng (không phải Voice Clone thật). Hãy bật Trạm Local 48kHz hoặc chốt ElevenLabs/Fish Audio để dùng 100% giọng thật!',
             hasDownloadableAudio: Boolean(this.lastRenderedWavBlob),
           });
-          return { ok: true, engine: 'browser_timbre_transfer', isCloned: true };
+          return { ok: true, engine: 'browser_timbre_transfer', isCloned: false, isSimulatedTimbre: true };
         }
         browserFailureReason = browserRes?.reason || '';
         browserFailureCode = browserRes?.errorCode || '';
       }
 
-      // === TẦNG 3B (v192 — TỰ ĐỘNG DÙNG OSS NEURAL TTS OFFLINE 0-API-KEY + CHUYỂN ÂM SẮC GIỌNG BẠN!) ===
-      // Khi chưa bật .BAT & chưa gắn ElevenLabs/Gemini (hoặc Gemini bị 429) -> chạy ngay Piper VITS WASM / MMS-TTS-VIE
-      // 100% 0 API Key ngay trên trình duyệt, đọc trọn vẹn cả bài văn dài bằng màu giọng của bạn!
-      if (myToken === this.activeToken && NS.giongDangOfflineWasm?.synthesizeSentenceOffline) {
+      // === TẦNG 3B: CHỈ fallback OSS Offline khi strictRealVoiceOnly === false ===
+      if (!strictRealVoiceOnly && myToken === this.activeToken && NS.giongDangOfflineWasm?.synthesizeSentenceOffline) {
         const offAutoRes = await this._runViaOfflineWasmVoiceTransfer(plan, {
           lang,
           profile,
@@ -904,12 +1040,14 @@
         if (offAutoRes?.ok && myToken === this.activeToken) {
           this.isPlaying = false;
           onComplete({
-            engine: offAutoRes.engine || 'offline_wasm_clone',
-            engineLabel: offAutoRes.engineLabel || '🧩 OSS Offline (Piper vi_VN + Chuyển giọng bạn · 0 API Key)',
-            isCloned: true,
+            engine: offAutoRes.engine || 'offline_wasm_simulated',
+            engineLabel: '⚠️ Giọng tạm OSS Offline (Piper + Mô phỏng EQ · Không phải Clone thật)',
+            isCloned: false,
+            isSimulatedTimbre: true,
+            fallbackNote: 'Đang phát bằng giọng tạm OSS Offline (không phải giọng clone thật).',
             hasDownloadableAudio: Boolean(this.lastRenderedWavBlob),
           });
-          return { ok: true, engine: offAutoRes.engine || 'offline_wasm_clone', isCloned: true };
+          return { ok: true, engine: offAutoRes.engine || 'offline_wasm_simulated', isCloned: false, isSimulatedTimbre: true };
         }
       }
 
@@ -1015,37 +1153,57 @@
             : `🏆 Đang tổng hợp GIỌNG THẬT qua ${pMeta.shortLabel} (${b + 1}/${batches.length})...`,
         });
 
-        const res = await bridge.synthesizeSegment(ctx.cloudCfg, {
-          text: batch.text,
-          previousText: prevText,
-          nextText,
-          speed: ctx.baseSpeed,
-          seed: ctx.voiceSeed,
-          lang: ctx.lang,
-          sidecarUrl: ctx.sidecarUrl,
-        });
-        if (!res.ok) {
-          // v192: KHÔNG `break` cắt ngang bài dài! Nếu batch giữa bài bị lỗi 429/mạng -> tổng hợp bù bằng OSS Offline WASM!
-          if (chunks.length === 0) return res;
-          if (NS.giongDangOfflineWasm?.synthesizeSentenceOffline) {
-            const fbOff = await NS.giongDangOfflineWasm.synthesizeSentenceOffline({ text: batch.text, lang: ctx.lang });
-            if (fbOff?.ok && fbOff.samples?.length) {
-              const convFb = bt?.transferAudioToUserTimbre && ctx.profile?.timbreProfile
-                ? await bt.transferAudioToUserTimbre(fbOff.samples, fbOff.sampleRate, ctx.profile.timbreProfile, { lightweightMode: true })
-                : { samples: fbOff.samples, sampleRate: fbOff.sampleRate };
-              const wavFb = NS.giongDangAudio?.encodeFloat32ToWavBlob?.(convFb.samples, convFb.sampleRate || fbOff.sampleRate);
-              if (wavFb) {
-                chunks.push({ samples: convFb.samples, pauseAfterMs: batch.pauseAfterMs });
-                const firstIdxFb = batch.indices[0] || 0;
-                playbackChain = playbackChain.then(async () => {
-                  if (ctx.myToken !== this.activeToken) return;
-                  ctx.onSentenceActive(firstIdxFb);
-                  await this._playAudioBlob(wavFb, 1.0, ctx.myToken);
-                });
-              }
+        const segCacheKey = hashCacheKey(
+          `${provider}::${ctx.cloudCfg?.voiceId || ''}::${ctx.cloudCfg?.modelId || ''}::${ctx.lang}::${Number(ctx.baseSpeed).toFixed(2)}::${batch.text}`
+        );
+        let res = null;
+        const cachedBlob = await canonicalAudioCache.get(segCacheKey);
+        if (cachedBlob) {
+          const decCached = bt?.decodeAudioBlobToMono ? await bt.decodeAudioBlobToMono(cachedBlob).catch(() => null) : null;
+          res = {
+            ok: true,
+            blob: cachedBlob,
+            samples: decCached?.samples || null,
+            sampleRate: decCached?.sampleRate || 44100,
+            fromCache: true,
+          };
+        } else {
+          res = await bridge.synthesizeSegment(ctx.cloudCfg, {
+            text: batch.text,
+            previousText: prevText,
+            nextText,
+            speed: ctx.baseSpeed,
+            seed: ctx.voiceSeed,
+            lang: ctx.lang,
+            sidecarUrl: ctx.sidecarUrl,
+          });
+          // Retry 1 lần nếu gặp 429 tạm thời (TUYỆT ĐỐI KHÔNG chèn giọng Piper nữ vào giữa bài!)
+          if (!res.ok && res.errorCode === 'RATE_LIMIT_429' && ctx.myToken === this.activeToken) {
+            ctx.onProgress({
+              pct: Math.round(10 + ((b + 0.35) / batches.length) * 82),
+              label: `⏳ ${pMeta.shortLabel} tạm chạm giới hạn phút — đợi 2.5s rồi giữ đúng giọng thật của bạn...`,
+            });
+            await new Promise((r) => setTimeout(r, 2500));
+            if (ctx.myToken === this.activeToken) {
+              res = await bridge.synthesizeSegment(ctx.cloudCfg, {
+                text: batch.text,
+                previousText: prevText,
+                nextText,
+                speed: ctx.baseSpeed,
+                seed: ctx.voiceSeed,
+                lang: ctx.lang,
+                sidecarUrl: ctx.sidecarUrl,
+              });
             }
           }
-          continue;
+          if (res?.ok && res.blob) {
+            canonicalAudioCache.put(segCacheKey, res.blob).catch(() => {});
+          }
+        }
+        if (!res.ok) {
+          // v193: KHÔNG lén chèn giọng Piper nữ vào giữa bài Cloud! Báo lỗi rõ ràng để bảo vệ 100% danh tính giọng!
+          if (chunks.length === 0) return res;
+          break;
         }
         if (res.samples && res.samples.length > 0) {
           sampleRate = res.sampleRate || 44100;
@@ -1412,21 +1570,7 @@
           if (chunks.length === 0) {
             return { ok: false, errorCode: guideRes.errorCode, reason: guideRes.reason };
           }
-          // v192: KHÔNG `break` bỏ dở bài dài! Nếu batch #2..#N gặp 429 -> tự bù bằng OSS Offline WASM!
-          if (NS.giongDangOfflineWasm?.synthesizeSentenceOffline) {
-            const fbOff = await NS.giongDangOfflineWasm.synthesizeSentenceOffline({ text: batch.text, lang: ctx.lang });
-            if (fbOff?.ok && fbOff.samples?.length) {
-              const srFb = fbOff.sampleRate || 22050;
-              const convFb = await bt.transferAudioToUserTimbre(fbOff.samples, srFb, ctx.timbreProfile, {
-                lightweightMode: true,
-                voiceName: lockedVoice,
-              });
-              chunks.push({ samples: convFb.samples, pauseAfterMs: batch.pauseAfterMs });
-              startedPlaying = true;
-              enqueuePlaySegment(convFb.samples, srFb, batch.indices[0] || 0, batch.pauseAfterMs, b === batches.length - 1);
-            }
-          }
-          continue;
+          break;
         }
 
         sampleRate = guideRes.sampleRate || 24000;
@@ -1737,6 +1881,7 @@
         : stitchChunksWithCrossfadeAndRoomTone(chunks, sr),
     masterVoiceAudioWithProfile,
     masterAudioWithWebAudio: masterVoiceAudioWithProfile,
+    canonicalAudioCache,
     synth: new GiongDangSynthesisEngine(),
   };
 })(typeof window !== 'undefined' ? window : globalThis);

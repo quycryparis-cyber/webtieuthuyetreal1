@@ -8231,6 +8231,22 @@
     "📥 Tải mô hình OSS Tiếng Việt Offline (0 API Key)": "📥 오프라인 베트남어 OSS 모델 다운로드 (API 키 불필요)",
     "🧩 OSS Offline trên trình duyệt (Piper vi_VN + Giọng bạn · 0 API Key)": "🧩 브라우저 오프라인 OSS (Piper vi_VN + 내 음색 · API 키 불필요)",
     "⏳ Đang nạp nhanh dữ liệu sống hôm nay (tối đa 9 giây)...": "⏳ 오늘의 실시간 데이터를 빠르게 불러오는 중 (최대 9초)...",
+    // === v193 Upgrade: Scientific Voice Analyzer Pro & Site-Wide Canonical Voice Lock ===
+    "🔬 Trình Phân Tích Giọng Nói Khoa Học (12 Chỉ Số) & Giọng Chuẩn Toàn Web": "🔬 과학적 음성 분석기 (12개 지표) & 사이트 전체 표준 음성",
+    "🌐 Giọng Chuẩn Toàn Web: ĐANG BẬT": "🌐 전체 사이트 표준 음성: 켜짐",
+    "🌐 Bật làm Giọng Chuẩn Toàn Web": "🌐 전체 사이트 표준 음성으로 고정",
+    "🔬 Phân tích 12 chỉ số âm học": "🔬 12개 음향 지표 분석",
+    "📥 Xuất Master WAV chuẩn ElevenLabs": "📥 ElevenLabs용 마스터 WAV 내보내기",
+    "📋 Chép Voice Design Prompt": "📋 Voice Design 프롬프트 복사",
+    "🎧 Nghe mẫu gốc (Đối chiếu A/B)": "🎧 원본 샘플 듣기 (A/B 비교)",
+    "🔊 Đọc tạm AI": "🔊 임시 AI 미리듣기",
+    "Cao độ F0 (YIN)": "기본 주파수 F0 (YIN)",
+    "Formants F1–F3": "포먼트 F1–F3",
+    "Độ sạch HNR / SNR": "선명도 HNR / SNR",
+    "Điểm Studio / LUFS": "스튜디오 점수 / LUFS",
+    "✨ Tự động Giọng Thật (Cloud Clone → Local 48kHz · Cấm AI hệ thống)": "✨ 자동 실제 음성 (클라우드 클론 → 로컬 48kHz · 시스템 AI 차단)",
+    "✨ Chỉ dùng Gemini Voices API (Voice Design / Replication)": "✨ Gemini Voices API 전용 (보이스 디자인 / 복제)",
+    "⚠️ Chế độ tạm OSS Offline (Piper + Mô phỏng EQ · Không phải Clone thật)": "⚠️ 임시 오프라인 OSS (Piper + EQ 시뮬레이션 · 실제 클론 아님)",
   });
 
   const promptExact = Object.freeze({

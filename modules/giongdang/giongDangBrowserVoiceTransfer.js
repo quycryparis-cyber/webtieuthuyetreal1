@@ -780,25 +780,22 @@
       } catch (_eStLoad) {}
     }
 
-    // KHÓA CỐ ĐỊNH độ lệch cao độ & EQ theo hồ sơ giọng thay vì đo nhảy loạn trên từng câu ngắn!
+    // v193 FIX: Đo F0 THỰC TẾ của âm thanh đầu vào (không còn đoán mù theo tên giọng Charon!)
     const targetF0 = Number(userTimbreProfile.medianF0Hz) || 155;
     let semitones = 0;
     if (Number.isFinite(Number(userTimbreProfile.lockedPitchOffsetSt))) {
       semitones = Number(userTimbreProfile.lockedPitchOffsetSt);
     } else {
-      const voiceNominalF0 = {
-        Orus: 112,
-        Charon: 128,
-        Fenrir: 145,
-        Puck: 158,
-        Kore: 192,
-        Aoede: 215,
-      }[opts.voiceName || userTimbreProfile.recommendedGeminiVoice || 'Charon'] || 135;
-      const rawSt = 12 * Math.log2(Math.max(75, targetF0) / voiceNominalF0);
-      semitones = Math.max(-1.4, Math.min(1.4, rawSt * 0.32));
+      const measuredSrcF0 = estimateMedianF0Hz(samples, sr);
+      const srcF0 = measuredSrcF0 >= 75 && measuredSrcF0 <= 360 ? measuredSrcF0 : 155;
+      const rawSt = 12 * Math.log2(Math.max(75, targetF0) / srcF0);
+      // Kẹp biên độ dịch cao độ trong vùng tự nhiên tránh méo kim loại, nhưng vẫn theo đúng hướng giọng người dùng
+      semitones = Math.max(-4.5, Math.min(4.5, rawSt * 0.72));
     }
 
-    const shifted = applyZeroBuzzPitchFineTune(samples, sr, semitones);
+    const shifted = Math.abs(semitones) > 2.2
+      ? tdPsolaPitchShift(samples, sr, semitones)
+      : applyZeroBuzzPitchFineTune(samples, sr, semitones);
 
     const OfflineCtx = global.OfflineAudioContext || global.webkitOfflineAudioContext;
     if (!OfflineCtx) {
@@ -806,6 +803,7 @@
         samples: normalizePeakGentle(shifted, 0.92),
         sampleRate: sr,
         transferred: true,
+        isSimulatedTimbre: true,
         appliedSemitones: Number(semitones.toFixed(2)),
       };
     }
@@ -817,43 +815,41 @@
       const srcNode = offCtx.createBufferSource();
       srcNode.buffer = buf;
 
-      // Chuỗi EQ chống ồm & giữ độ vang trầm ấm rõ chữ (cố định tuyệt đối — không tự nhảy theo từng câu!)
+      // 1. Highpass 72Hz cắt ù nền
       const hp = offCtx.createBiquadFilter();
       hp.type = 'highpass';
       hp.frequency.value = 72;
-
-      const warmChest = offCtx.createBiquadFilter();
-      warmChest.type = 'peaking';
-      warmChest.frequency.value = targetF0 < 155 ? 145 : 190;
-      warmChest.Q.value = 1.1;
-      warmChest.gain.value = targetF0 < 155 ? 1.1 : 0.6;
-
-      // Cắt nhẹ vùng ồm/đục 255 Hz (giải quyết triệt để tiếng bị ồm bí!)
-      const deMud = offCtx.createBiquadFilter();
-      deMud.type = 'peaking';
-      deMud.frequency.value = 255;
-      deMud.Q.value = 1.25;
-      deMud.gain.value = -2.1;
-
-      // Tăng độ rõ phụ âm & nét chữ 2.85 kHz
-      const presence = offCtx.createBiquadFilter();
-      presence.type = 'peaking';
-      presence.frequency.value = 2850;
-      presence.Q.value = 1.1;
-      presence.gain.value = 1.85;
-
-      // Giữ độ vang & hơi thở thoáng ở dải cao 6.5 kHz (KHÔNG cắt -1.8dB ở 5.2kHz nữa!)
-      const air = offCtx.createBiquadFilter();
-      air.type = 'highshelf';
-      air.frequency.value = 6500;
-      air.gain.value = 1.05;
-
       srcNode.connect(hp);
-      hp.connect(warmChest);
-      warmChest.connect(deMud);
-      deMud.connect(presence);
-      presence.connect(air);
-      let chainHead = air;
+      let chainHead = hp;
+
+      // 2. v193 FIX: Áp thật sự 10-Band Formant Spectral EQ từ `userTimbreProfile.spectralBandsDb`!
+      const targetBands = Array.isArray(userTimbreProfile.spectralBandsDb) && userTimbreProfile.spectralBandsDb.length === TIMBRE_BAND_FREQS.length
+        ? userTimbreProfile.spectralBandsDb
+        : null;
+      if (targetBands) {
+        const srcBands = measureTenBandSpectralDb(shifted, sr);
+        for (let b = 0; b < TIMBRE_BAND_FREQS.length; b += 1) {
+          const freq = TIMBRE_BAND_FREQS[b];
+          if (freq >= sr * 0.45) continue;
+          const deltaDb = Math.max(-4.5, Math.min(4.5, (Number(targetBands[b]) - Number(srcBands[b])) * 0.42));
+          if (Math.abs(deltaDb) < 0.35) continue;
+          const eqNode = offCtx.createBiquadFilter();
+          eqNode.type = b === 0 ? 'lowshelf' : b === TIMBRE_BAND_FREQS.length - 1 ? 'highshelf' : 'peaking';
+          eqNode.frequency.value = freq;
+          eqNode.Q.value = 1.35;
+          eqNode.gain.value = Number(deltaDb.toFixed(2));
+          chainHead.connect(eqNode);
+          chainHead = eqNode;
+        }
+      } else {
+        const warmChest = offCtx.createBiquadFilter();
+        warmChest.type = 'peaking';
+        warmChest.frequency.value = targetF0 < 155 ? 145 : 190;
+        warmChest.Q.value = 1.1;
+        warmChest.gain.value = targetF0 < 155 ? 1.4 : 0.6;
+        chainHead.connect(warmChest);
+        chainHead = warmChest;
+      }
 
       if (!lightweightMode) {
         const comp = offCtx.createDynamicsCompressor();
@@ -874,6 +870,7 @@
         samples: normalizePeakGentle(new Float32Array(rendered.getChannelData(0)), 0.92),
         sampleRate: sr,
         transferred: true,
+        isSimulatedTimbre: true,
         appliedSemitones: Number(semitones.toFixed(2)),
       };
     } catch (_eWebAudio) {
@@ -881,6 +878,7 @@
         samples: normalizePeakGentle(shifted, 0.92),
         sampleRate: sr,
         transferred: true,
+        isSimulatedTimbre: true,
         appliedSemitones: Number(semitones.toFixed(2)),
       };
     }
