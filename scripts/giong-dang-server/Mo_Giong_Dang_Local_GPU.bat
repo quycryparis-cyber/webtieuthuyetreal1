@@ -74,6 +74,9 @@ if not exist "%VENV_PY%" (
 
 echo [2/2] Dang khoi dong may chu Giong Dang 48kHz tai http://127.0.0.1:7865 ...
 echo (Giu cua so nay mo khi dung nhan ban giong that + du lieu Dau Tu khong bi CORS)
+echo [MEO MOBILE HTTPS] Neu dung dien thoai truy cap ban Web HTTPS va muon noi ve PC 0 dong:
+echo   Chay them trong cua so CMD khac: cloudflared tunnel --url http://127.0.0.1:7865
+echo   roi dan link https://*.trycloudflare.com vao o Dia chi may chu trong Giong Dang!
 echo.
 cd /d "%SERVER_DIR%"
 "%VENV_PY%" -u "%SERVER_DIR%\server.py"

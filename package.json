@@ -1,7 +1,7 @@
 {
   "name": "bi-novel-writing-studio",
-  "version": "117.0.0",
-  "description": "Sổ Tay Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (48 Module, ĐăngLovePDF & Autotester Nội Bộ)",
+  "version": "194.0.0",
+  "description": "Sổ Tay Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (55 Module, ĐăngLovePDF & Autotester Nội Bộ)",
   "author": "Mai Hải Đăng (Bi)",
   "license": "MIT",
   "main": "electron/main.cjs",

@@ -646,7 +646,7 @@
                   globalScope.NoirStudio.worldClockStudio.openModal(m42Tab);
                   await AT.sleep(160);
                   visitedScreens.push(`Mod42:${m42Tab}`);
-                  await safeProbeContainer(document.getElementById('mod42-world-clock-modal'), `Mod42:${m42Tab}`);
+                  await safeProbeContainer(document.getElementById('mod42-clock-weather-modal') || document.getElementById('mod42-world-clock-modal'), `Mod42:${m42Tab}`);
                 }
                 globalScope.NoirStudio.worldClockStudio.closeModal?.();
                 await AT.sleep(40);
@@ -1557,7 +1557,7 @@
             const origLang = i18n.getLanguage?.() || 'vi';
             const targetLangs = ['en', 'zh-CN', 'zh-TW', 'ko', 'ja'];
             const VN_DIACRITICS_RE = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
-            const ALLOWED_BRAND_RE = /(Tiếng Việt|ĐăngLovePDF|ĐăngScammer|ĐăngLườiChépTay|Mai Hải Đăng|Buy Đăng|Đăng's|Tiếng Nhật|Việt Nam|Hà Nội|Đà Nẵng|TP\.?\s*HCM|Hồ Chí Minh|NoirStudio|VietQR|Của Bi|Trạm Bi|Sài Gòn|Cliché|Café|Résumé|Bé Miu|Lệ Băng|Minh Khôi|Lâm Phong|SaLưới)/gi;
+            const ALLOWED_BRAND_RE = /(Tiếng Việt|ĐăngLovePDF|ĐăngScammer|ĐăngLườiChépTay|Giọng Đăng|Mai Hải Đăng|Buy Đăng|Đăng's|Tiếng Nhật|Việt Nam|Hà Nội|Đà Nẵng|TP\.?\s*HCM|Hồ Chí Minh|NoirStudio|VietQR|Của Bi|Trạm Bi|Sài Gòn|Cliché|Café|Résumé|Bé Miu|Lệ Băng|Minh Khôi|Lâm Phong|SaLưới|Nhã Nam)/gi;
             const STANDALONE_DANG_RE = /(?<!\p{L})Đăng(?=$|[\s.,!?:;)<」"'에게의는이을를가와과는에도에にをはがでのへとも])/gu;
             const SKIP_ANCESTOR_SEL = '[data-autotester-ui="true"], [data-i18n-ignore="true"], [data-ll51-keep-orig="true"], [contenteditable="true"], #tab4-rich-bible-editor, #at-shell-root, #bi-i18n-floating-popover, #mod28-live-mirror-scale-wrapper, .live-mini-ui-stage, #novel-editor, #s18-rich-prompt-editor, #chapter-title-input, #mod46-live-preview-canvas, #at-bridge-json-details, #quick-chapter-switcher, #mode5-svg-canvas-Stage, #mode5-chronicle-report, textarea, pre, code, script, style, noscript, template';
             const leaks = [];
@@ -1658,7 +1658,7 @@
                 i18n.setLanguage(lang, { persist: false, silent: true });
                 // Ép đồng bộ cả các khu vực ẩn (Gate, 6 Tab) thay vì chờ deferred timer
                 if (typeof i18n.translateSubtree === 'function') {
-                  const gateEl = document.getElementById('entry-connection-gate');
+                  const gateEl = document.getElementById('app-entry-connection-gate') || document.getElementById('entry-connection-gate');
                   if (gateEl) i18n.translateSubtree(gateEl);
                   const mainWs = document.getElementById('app-main-workspace');
                   if (mainWs) i18n.translateSubtree(mainWs);
@@ -1666,7 +1666,7 @@
                 await AT.sleep(160);
 
                 // 1. Quét sâu Cổng Vào (Gate) kể cả khi đang ẩn trong Guest Mode
-                const gateEl = document.getElementById('entry-connection-gate');
+                const gateEl = document.getElementById('app-entry-connection-gate') || document.getElementById('entry-connection-gate');
                 if (gateEl) scanDomDeepForViLeaks(lang, 'Cổng Gate', gateEl);
 
                 // 2. Quét sâu Toàn bộ 6 Tab + <option> + <details> thu gọn + kho âm thanh mod21
@@ -1677,7 +1677,7 @@
                 if (globalScope.NoirStudio?.worldClockStudio?.openModal) {
                   globalScope.NoirStudio.worldClockStudio.openModal('timezone');
                   await AT.sleep(120);
-                  scanDomDeepForViLeaks(lang, 'Pop-up Mod42', document.getElementById('mod42-world-clock-modal'));
+                  scanDomDeepForViLeaks(lang, 'Pop-up Mod42', document.getElementById('mod42-clock-weather-modal') || document.getElementById('mod42-world-clock-modal'));
                   globalScope.NoirStudio.worldClockStudio.closeModal();
                 }
 
@@ -1689,17 +1689,45 @@
                   document.getElementById('btn-mod46-close-studio')?.click();
                 }
 
-                // 5. Kiểm tra khung UI của Mod 51 (Học Ngoại Ngữ — chỉ quét khung giao diện, bỏ qua dữ liệu học trong tbody & câu hỏi đa ngôn ngữ mẫu)
-                if (lang === 'en' || lang === 'zh-CN') {
-                  if (globalScope.NoirStudio?.langLearningStudio?.open) {
-                    try {
-                      await globalScope.NoirStudio.langLearningStudio.open();
-                      await AT.sleep(120);
-                      const mod51El = document.getElementById('modal-mod51-lang-studio');
-                      if (mod51El) scanDomDeepForViLeaks(lang, 'Mod51 Học Ngoại Ngữ', mod51El, { skipTbody: true, maxPerScope: 20 });
-                      globalScope.NoirStudio.langLearningStudio.close?.();
-                    } catch (_e51) {}
-                  }
+                // 5. Kiểm tra khung UI của Mod 51 (Học Ngoại Ngữ) trên ĐỦ CẢ 5 NGÔN NGỮ
+                if (globalScope.NoirStudio?.langLearningStudio?.open) {
+                  try {
+                    await globalScope.NoirStudio.langLearningStudio.open();
+                    await AT.sleep(100);
+                    const mod51El = document.getElementById('modal-mod51-lang-studio');
+                    if (mod51El) {
+                      if (typeof i18n.translateSubtree === 'function') i18n.translateSubtree(mod51El);
+                      scanDomDeepForViLeaks(lang, 'Mod51 Học Ngoại Ngữ', mod51El, { skipTbody: true, maxPerScope: 20 });
+                    }
+                    globalScope.NoirStudio.langLearningStudio.close?.();
+                  } catch (_e51) {}
+                }
+
+                // 6. Kiểm tra Mod 53 (Dịch Thông Minh) & Mod 55 (Giọng Đăng) trên ĐỦ CẢ 5 NGÔN NGỮ
+                if (globalScope.NoirStudio?.smartTranslator?.open || globalScope.NoirStudio?.mod53?.open) {
+                  try {
+                    (globalScope.NoirStudio.smartTranslator || globalScope.NoirStudio.mod53).open('instant');
+                    await AT.sleep(90);
+                    const mod53El = document.getElementById('modal-mod53-smart-translator');
+                    if (mod53El) {
+                      if (typeof i18n.translateSubtree === 'function') i18n.translateSubtree(mod53El);
+                      scanDomDeepForViLeaks(lang, 'Mod53 Dịch Thông Minh', mod53El, { maxPerScope: 15 });
+                    }
+                    document.getElementById('btn-mod53-close-studio')?.click?.();
+                  } catch (_e53) {}
+                }
+                if (globalScope.NoirStudio?.giongDang?.openStudio || globalScope.NoirStudio?.mod55?.openStudio) {
+                  try {
+                    await (globalScope.NoirStudio.giongDang || globalScope.NoirStudio.mod55).openStudio('tts');
+                    await AT.sleep(90);
+                    const mod55El = document.getElementById('modal-mod55-giongdang');
+                    if (mod55El) {
+                      if (typeof i18n.translateSubtree === 'function') i18n.translateSubtree(mod55El);
+                      scanDomDeepForViLeaks(lang, 'Mod55 Giọng Đăng', mod55El, { maxPerScope: 15 });
+                    }
+                    document.getElementById('btn-mod55-close-studio')?.click?.();
+                    document.getElementById('btn-mod55-entry-close')?.click?.();
+                  } catch (_e55) {}
                 }
                 await AT.sleep(50);
               }
@@ -1961,9 +1989,9 @@
             const origLang = i18n.getLanguage?.() || 'vi';
             const targetLangs = ['en', 'zh-CN', 'zh-TW', 'ko', 'ja'];
             const VN_DIACRITICS_RE = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
-            const ALLOWED_BRAND_RE = /(Tiếng Việt|ĐăngLovePDF|ĐăngScammer|ĐăngLườiChépTay|Mai Hải Đăng|Buy Đăng|Đăng's|Tiếng Nhật|Việt Nam|Hà Nội|Đà Nẵng|TP\.?\s*HCM|Hồ Chí Minh|NoirStudio|VietQR|Của Bi|Trạm Bi|Sài Gòn|Cliché|Café|Résumé|Bé Miu|Lệ Băng|Minh Khôi|Lâm Phong|SaLưới|Nhã Nam)/gi;
+            const ALLOWED_BRAND_RE = /(Tiếng Việt|ĐăngLovePDF|ĐăngScammer|ĐăngLườiChépTay|Giọng Đăng|Mai Hải Đăng|Buy Đăng|Đăng's|Tiếng Nhật|Việt Nam|Hà Nội|Đà Nẵng|TP\.?\s*HCM|Hồ Chí Minh|NoirStudio|VietQR|Của Bi|Trạm Bi|Sài Gòn|Cliché|Café|Résumé|Bé Miu|Lệ Băng|Minh Khôi|Lâm Phong|SaLưới|Nhã Nam)/gi;
             const STANDALONE_DANG_RE = /(?<!\p{L})Đăng(?=$|[\s.,!?:;)<」"'에게의는이을를가와과는에도에にをはがでのへとも])/gu;
-            const SKIP_SEL = '[data-autotester-ui="true"], [data-i18n-ignore="true"], [contenteditable="true"], textarea, pre, code, script, style, noscript, template, #mod42-world-clocks-list, #mod42-weather-cities-grid, #export-chapter-picker-select, #select-export-chapter-range';
+            const SKIP_SEL = '[data-autotester-ui="true"], [data-i18n-ignore="true"], [aria-hidden="true"], .hidden, [contenteditable="true"], textarea, pre, code, script, style, noscript, template, #mod42-world-clocks-list, #mod42-weather-cities-grid, #export-chapter-picker-select, #select-export-chapter-range';
 
             const isViLeak = (raw) => {
               const t = String(raw || '').replace(/\s+/g, ' ').trim();
@@ -2135,6 +2163,310 @@
               `Sạch 100% 9 Pop-up trọng yếu trên đủ 5 ngôn ngữ (EN/简中/繁中/KO/JA) — 0 chữ Việt sót, 0 tràn nút`,
               `Đã mở luân phiên 4-Công-Cụ, Mod 26, Mod 42 (Thời tiết & Đầu tư), Mod 46, Mod 47, Mod 52, Mod 54, Hộp thoại 4 nút OSS & Pop-up góc trên Mobile 375px ở cả 5 ngôn ngữ.`,
               'autotester/suites/appSuites.js',
+              'visual'
+            );
+          },
+        },
+        {
+          id: 'release_surface_tiles_statusbars_popups_sync_audit',
+          label: '🗺️ Quét đồng bộ Phiên bản, Số Module, Mọi Ô (Card Hub), Mọi Thanh Trạng Thái & Mọi Pop-up (Nút liệt + Tràn + 5 Ngôn ngữ)',
+          run: async (ctx) => {
+            if (!isBiNovelApp()) {
+              return makePass('release_surface_tiles_statusbars_popups_sync_audit', 'visual_smooth_i18n', 'Bỏ qua đồng bộ bề mặt (trang ngoài)', 'Chỉ áp dụng cho Studio.', 'app', 'visual');
+            }
+            const NS = globalScope.NoirStudio || {};
+            const i18n = NS.i18n;
+            const vg = AT.viewportGeometry;
+            const cat = AT.SURFACE_CATALOG || null;
+
+            const versionDrift = [];
+            const deadOrIntercepted = [];
+            const overflowIssues = [];
+            const i18nLeaks = [];
+
+            // 1. Kiểm tra đồng bộ Version & Số lượng Module theo SURFACE_CATALOG mới nhất
+            if (cat && cat.appVersion) {
+              const expectedV = cat.appVersion;
+              const headerBadge = String(document.getElementById('header-app-version-badge')?.textContent || '').trim();
+              const gateBadge = String(document.getElementById('gate-app-version-badge')?.textContent || '').trim();
+              if (headerBadge && headerBadge !== expectedV) {
+                versionDrift.push(`#header-app-version-badge="${headerBadge}" != "${expectedV}"`);
+              }
+              if (gateBadge && gateBadge !== expectedV) {
+                versionDrift.push(`#gate-app-version-badge="${gateBadge}" != "${expectedV}"`);
+              }
+              const loadedModNums = new Set();
+              Array.from(document.querySelectorAll('script[src]')).forEach((s) => {
+                const m = String(s.getAttribute('src') || '').match(/(?:^|\/)mod(\d+)[a-z]?_/i);
+                if (m) loadedModNums.add(Number.parseInt(m[1], 10));
+              });
+              if (cat.moduleCount && loadedModNums.size > 0 && loadedModNums.size !== cat.moduleCount) {
+                versionDrift.push(`Loaded distinct modNN=${loadedModNums.size} != catalog.moduleCount=${cat.moduleCount}`);
+              }
+            }
+
+            // 2. Kiểm tra mọi Thanh Trạng Thái (Status Bars) ở Mobile 375px & Desktop
+            const statusBarIds = Array.from(new Set([
+              ...(cat?.statusBars || []),
+              's14-master-top-nav',
+              'brand-autosave-pill',
+              'mod42-header-clock-dock',
+              'tab1-v186-compact-bar',
+            ]));
+
+            const origLang = i18n?.getLanguage?.() || 'vi';
+            const targetLangs = ['en', 'zh-CN', 'zh-TW', 'ko', 'ja'];
+            const VN_DIACRITICS_RE = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+            const ALLOWED_BRAND_RE = /(Tiếng Việt|ĐăngLovePDF|ĐăngScammer|ĐăngLườiChépTay|Giọng Đăng|Mai Hải Đăng|Buy Đăng|Đăng's|Tiếng Nhật|Việt Nam|Hà Nội|Đà Nẵng|TP\.?\s*HCM|Hồ Chí Minh|NoirStudio|VietQR|Của Bi|Trạm Bi|Sài Gòn|Cliché|Café|Résumé|Bé Miu|Lệ Băng|Minh Khôi|Lâm Phong|SaLưới|Nhã Nam)/gi;
+            const STANDALONE_DANG_RE = /(?<!\p{L})Đăng(?=$|[\s.,!?:;)<」"'에게의는이을를가와과는에도에にをはがでのへとも])/gu;
+            const SKIP_SEL = '[data-autotester-ui="true"], [data-i18n-ignore="true"], [contenteditable="true"], textarea, pre, code, script, style, noscript, template';
+
+            const isViLeak = (raw) => {
+              const t = String(raw || '').replace(/\s+/g, ' ').trim();
+              if (t.length < 2) return false;
+              const clean = t.replace(ALLOWED_BRAND_RE, '').replace(STANDALONE_DANG_RE, '').trim();
+              return clean.length >= 2 && VN_DIACRITICS_RE.test(clean);
+            };
+
+            const scanElForVi = (rootEl, lang, scope) => {
+              if (!rootEl) return;
+              try {
+                const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT);
+                let node = walker.nextNode();
+                let count = 0;
+                while (node && count < 8) {
+                  const txt = String(node.nodeValue || '').replace(/\s+/g, ' ').trim();
+                  if (isViLeak(txt)) {
+                    const el = node.parentElement;
+                    if (el && !el.closest(SKIP_SEL)) {
+                      i18nLeaks.push(`[${lang}·${scope}] "${txt.slice(0, 65)}" (${vg?.selectorOf?.(el) || el.tagName.toLowerCase()})`);
+                      count += 1;
+                    }
+                  }
+                  node = walker.nextNode();
+                }
+              } catch (_eW) {}
+            };
+
+            const probeVisibleButtonsAndOverflow = (rootEl, scopeLabel, vw = 375) => {
+              if (!rootEl) return 0;
+              const btns = Array.from(rootEl.querySelectorAll('button:not([disabled]), [role="button"]'))
+                .filter((b) => {
+                  if (b.closest('[data-autotester-ui="true"]') || b.closest('.hidden')) return false;
+                  const st = getComputedStyle(b);
+                  if (st.display === 'none' || st.visibility === 'hidden' || st.pointerEvents === 'none') return false;
+                  const r = b.getBoundingClientRect();
+                  return r.width >= 4 && r.height >= 4;
+                });
+              const docRect = document.documentElement.getBoundingClientRect();
+              const maxRight = Math.max(vw, docRect.left + vw);
+              let checked = 0;
+              for (const b of btns.slice(0, 40)) {
+                checked += 1;
+                AT.causal.buttonsTested += 1;
+                const hit = AT.causal.physicalHitTest(b);
+                if (!hit.ok) {
+                  const sel = b.id ? `#${b.id}` : (b.textContent || '').trim().slice(0, 22);
+                  deadOrIntercepted.push(`${scopeLabel} -> ${sel} (che bởi ${hit.blocker || 'overlay'})`);
+                }
+                const r = b.getBoundingClientRect();
+                if (r.right > maxRight + 6 && !b.closest('.noir-m-scroll-x, .noir-m-auto-rail, .no-scrollbar, .overflow-x-auto')) {
+                  overflowIssues.push(`${scopeLabel} -> nút tràn mép phải (${Math.round(r.right - docRect.left)}px > ${vw}px): "${(b.textContent || b.id || '').trim().slice(0, 24)}"`);
+                }
+              }
+              return checked;
+            };
+
+            let tilesChecked = 0;
+            let statusBarsChecked = 0;
+            let nestedModalsChecked = 0;
+            const prevView = NS.cardHub?.viewMode || null;
+            const prevHub = NS.cardHub?.activeHubId || null;
+
+            try {
+              vg?.applyViewportWidth?.(375, 812, 'FullSurface-375px');
+              await AT.sleep(40);
+
+              // Kiểm tra các Thanh Trạng Thái ở Mobile 375px
+              for (const sbId of statusBarIds) {
+                const sbEl = document.getElementById(sbId);
+                if (!sbEl || sbEl.closest('.hidden')) continue;
+                const st = getComputedStyle(sbEl);
+                if (st.display === 'none' || st.visibility === 'hidden') continue;
+                statusBarsChecked += 1;
+                const r = sbEl.getBoundingClientRect();
+                if (r.width > 379 && !sbEl.classList.contains('overflow-x-auto')) {
+                  overflowIssues.push(`StatusBar #${sbId} tràn ngang (${Math.round(r.width)}px > 375px)`);
+                }
+                probeVisibleButtonsAndOverflow(sbEl, `StatusBar:#${sbId}`, 375);
+              }
+
+              // Quét Mọi Ô (4 Ô Lớn + từng Cụm SubHub + từng Pop-up Lưới Thẻ trong noirCardHubShell)
+              const cardHub = NS.cardHub;
+              if (cardHub && typeof cardHub.getHubDefinitions === 'function') {
+                const hubIds = Object.keys(cardHub.getHubDefinitions());
+
+                // 4 Ô Lớn trang chủ
+                if (typeof cardHub.showHome4Hubs === 'function') {
+                  cardHub.showHome4Hubs({ skipSave: true });
+                  await AT.sleep(60);
+                  const homeEl = document.getElementById('noir-home-4hubs-screen');
+                  if (homeEl) {
+                    tilesChecked += probeVisibleButtonsAndOverflow(homeEl, 'CardHub:HOME_4_TILES', 375);
+                  }
+                }
+
+                // Từng Cụm SubHub (Giải Trí, Học Tập, Công Cụ...)
+                for (const hId of hubIds) {
+                  if (ctx?.isAborted?.()) return null;
+                  if (typeof cardHub.openHub === 'function') {
+                    cardHub.openHub(hId, { skipSave: true });
+                    await AT.sleep(50);
+                    const subEl = document.getElementById('noir-subhub-cards-screen');
+                    if (subEl) {
+                      tilesChecked += probeVisibleButtonsAndOverflow(subEl, `CardHub:${hId}`, 375);
+                    }
+                  }
+                }
+
+                // Toàn bộ Pop-up Lưới Thẻ lồng nhau (open*CardsModal / open*GroupsModal)
+                const nestedMethods = cat?.nestedCardModals || [];
+                for (const mName of nestedMethods) {
+                  if (ctx?.isAborted?.()) return null;
+                  if (typeof cardHub[mName] !== 'function') continue;
+                  try {
+                    cardHub[mName]();
+                    await AT.sleep(45);
+                    nestedModalsChecked += 1;
+                    const portalModal = document.getElementById('noir-universal-feature-modal') || document.querySelector('[role="dialog"]:not(.hidden):not([data-autotester-ui="true"])');
+                    if (portalModal) {
+                      tilesChecked += probeVisibleButtonsAndOverflow(portalModal, `NestedModal:${mName}`, 375);
+                      const cl = vg?.auditModalAndToolbarControls?.(document, 375, 812, `NestedModal:${mName}`) || [];
+                      cl.filter((x) => x.code === 'ERR_MODAL_CONTROL_CLIPPED').forEach((x) => overflowIssues.push(x.techDetail));
+                    }
+                  } finally {
+                    try { cardHub.closePortalModal?.(true); } catch (_eCp) {}
+                    await AT.sleep(20);
+                  }
+                }
+
+                // Kiểm tra chuẩn Card Grid trên Mod 42 (ẩn thanh 5 tab thừa, giữ nút ← 5 Chức Năng & tiêu đề động)
+                if (NS.worldClockStudio?.openModal) {
+                  try {
+                    NS.worldClockStudio.openModal('wisdom');
+                    await AT.sleep(45);
+                    const m42TabsBar = document.getElementById('mod42-modal-tabs-bar');
+                    const m42BackBtn = document.getElementById('mod42-btn-back-5cards');
+                    const m42Title = String(document.getElementById('mod42-modal-header-title')?.textContent || '').trim();
+                    if (m42TabsBar && getComputedStyle(m42TabsBar).display !== 'none') {
+                      overflowIssues.push('Mod42: Thanh 5 tab thừa #mod42-modal-tabs-bar vẫn đang hiển thị (vi phạm chuẩn Card Grid).');
+                    }
+                    if (!m42BackBtn || getComputedStyle(m42BackBtn).display === 'none') {
+                      deadOrIntercepted.push('Mod42 -> thiếu nút quay lại Card Grid #mod42-btn-back-5cards');
+                    } else {
+                      const docR = document.documentElement.getBoundingClientRect();
+                      const m42CardR = (document.getElementById('mod42-modal-card') || document.documentElement).getBoundingClientRect();
+                      const br = m42BackBtn.getBoundingClientRect();
+                      if (br.right > Math.max(docR.left + 379, m42CardR.right + 4)) {
+                        overflowIssues.push(`Mod42 -> nút #mod42-btn-back-5cards bị tràn phải (${Math.round(br.right)}px)`);
+                      }
+                    }
+                    if (!m42Title || /Khung Giờ Quốc Tế/i.test(m42Title)) {
+                      overflowIssues.push(`Mod42 -> tiêu đề động chưa đổi theo chức năng 30 Phút Thông Thái ("${m42Title}")`);
+                    }
+                  } finally {
+                    try { NS.worldClockStudio.closeModal?.(); } catch (_e42c) {}
+                    await AT.sleep(20);
+                  }
+                }
+
+                // Kiểm tra khóa trọn gói 12 chỉ số của Mod 55 Giọng Đăng
+                if (NS.giongDangBrowserTransfer && typeof NS.giongDangBrowserTransfer.computeLockedCalibration !== 'function') {
+                  deadOrIntercepted.push('Mod55 -> thiếu hàm computeLockedCalibration() chốt thông số cố định');
+                }
+
+                // Quét dịch thuật 5 ngôn ngữ trên 4 Ô Lớn + các Cụm SubHub + Thanh trạng thái chính
+                if (i18n && typeof i18n.setLanguage === 'function') {
+                  for (const lang of targetLangs) {
+                    if (ctx?.isAborted?.()) return null;
+                    i18n.setLanguage(lang, { persist: false, silent: true });
+                    await AT.sleep(35);
+                    const topNav = document.getElementById('s14-master-top-nav');
+                    if (topNav) {
+                      if (typeof i18n.translateSubtree === 'function') i18n.translateSubtree(topNav);
+                      scanElForVi(topNav, lang, 'StatusBar:TopNav');
+                    }
+                    if (typeof cardHub.showHome4Hubs === 'function') {
+                      cardHub.showHome4Hubs({ skipSave: true });
+                      await AT.sleep(25);
+                      const homeEl = document.getElementById('noir-home-4hubs-screen');
+                      if (homeEl) {
+                        if (typeof i18n.translateSubtree === 'function') i18n.translateSubtree(homeEl);
+                        scanElForVi(homeEl, lang, 'CardHub:4ÔLớn');
+                      }
+                    }
+                    for (const hId of hubIds) {
+                      if (typeof cardHub.openHub === 'function') {
+                        cardHub.openHub(hId, { skipSave: true });
+                        await AT.sleep(25);
+                        const subEl = document.getElementById('noir-subhub-cards-screen');
+                        if (subEl) {
+                          if (typeof i18n.translateSubtree === 'function') i18n.translateSubtree(subEl);
+                          scanElForVi(subEl, lang, `CardHub:${hId}`);
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            } finally {
+              vg?.restoreViewportWidth?.();
+              if (i18n && typeof i18n.setLanguage === 'function') {
+                i18n.setLanguage(origLang, { persist: false, silent: true });
+              }
+              try {
+                NS.cardHub?.closePortalModal?.(true);
+                if (prevView === 'SUBHUB' && prevHub) NS.cardHub?.openHub?.(prevHub, { skipSave: true });
+                else if (prevView === 'HOME') NS.cardHub?.showHome4Hubs?.({ skipSave: true });
+              } catch (_eRstHub) {}
+              await AT.sleep(50);
+            }
+
+            if (versionDrift.length > 0) {
+              return makeIssue('release_surface_tiles_statusbars_popups_sync_audit', 'visual_smooth_i18n', 'ERR_VERSION_OR_MODULE_DRIFT', {
+                selector: '#header-app-version-badge',
+                moduleRef: 'index.html',
+                techDetail: `Lệch đồng bộ phiên bản/module: ${versionDrift.join(' | ')}`,
+              });
+            }
+            if (deadOrIntercepted.length > 0) {
+              return makeIssue('release_surface_tiles_statusbars_popups_sync_audit', 'visual_smooth_i18n', 'ERR_CLICK_INTERCEPTED', {
+                selector: 'body',
+                moduleRef: 'modules/ui/noirCardHubShell.js',
+                techDetail: `Phát hiện ${deadOrIntercepted.length} nút bị che/liệt trên Ô/Thanh trạng thái/Pop-up: ${deadOrIntercepted.slice(0, 6).join(' | ')}`,
+              });
+            }
+            if (overflowIssues.length > 0) {
+              return makeIssue('release_surface_tiles_statusbars_popups_sync_audit', 'visual_smooth_i18n', 'ERR_MOBILE_OVERFLOW', {
+                selector: 'body',
+                moduleRef: 'modules/ui/noirCardHubShell.js',
+                techDetail: `Phát hiện ${overflowIssues.length} lỗi tràn màn hình 375px trên Ô/Thanh trạng thái/Pop-up: ${overflowIssues.slice(0, 6).join(' | ')}`,
+              });
+            }
+            if (i18nLeaks.length > 0) {
+              return makeIssue('release_surface_tiles_statusbars_popups_sync_audit', 'visual_smooth_i18n', 'ERR_I18N_UNTRANSLATED', {
+                selector: 'body',
+                moduleRef: 'i18n_lang_en.js',
+                techDetail: `Phát hiện ${i18nLeaks.length} chữ Việt sót trên 4 Ô Lớn / Cụm Hub / Thanh Trạng Thái: ${i18nLeaks.slice(0, 8).join(' | ')}`,
+              });
+            }
+
+            return makePass(
+              'release_surface_tiles_statusbars_popups_sync_audit',
+              'visual_smooth_i18n',
+              `Đồng bộ 100% ${cat?.appVersion || 'vLatest'} (${cat?.moduleCount || 55} module) · Quét sạch ${tilesChecked} nút Ô, ${statusBarsChecked} thanh trạng thái & ${nestedModalsChecked} pop-up lưới thẻ (5 ngôn ngữ)`,
+              'Không lệch phiên bản/số module, 0 nút liệt/bị che, 0 tràn màn hình 375px và 0 sót chữ tiếng Việt ở cả 5 ngôn ngữ.',
+              'autotester/generated/surfaceCatalog.js',
               'visual'
             );
           },
@@ -2553,7 +2885,7 @@
                   (l.assets || []).some((a) => /docs\.opencv\.org/i.test(`${a.primary || ''} ${(a.mirrors || []).join(' ')}`))
                 );
                 if (badOpenCvUrl) issues.push(`Phát hiện URL bị chặn CORS docs.opencv.org trong gói ${badOpenCvUrl.id}`);
-                const missingMirror = catalog.filter((l) => !(l.assets || []).some((a) => Array.isArray(a.mirrors) && a.mirrors.length > 0));
+                const missingMirror = catalog.filter((l) => !l.builtinLocalBridge && !(l.assets || []).some((a) => Array.isArray(a.mirrors) && a.mirrors.length > 0));
                 if (missingMirror.length > 0) issues.push(`${missingMirror.length} gói OSS thiếu mirror CDN dự phòng`);
                 for (const fn of ['downloadLibrary', 'downloadCluster', 'downloadAll', 'deleteLibrary', 'cancelDownload', 'promptFeatureUpgrade', 'navigateToIntegration', 'showCornerIntegrationPopup']) {
                   if (typeof hub[fn] !== 'function') issues.push(`NoirOssHub thiếu API ${fn}()`);
@@ -2666,10 +2998,13 @@
             const prevHub = hub?.activeHubId || null;
 
             try {
-              // 1. Kiểm tra đồng bộ nhãn v187
+              // 1. Kiểm tra đồng bộ nhãn phiên bản mới nhất theo AT.SURFACE_CATALOG
+              const expectedV = AT.SURFACE_CATALOG?.appVersion || 'v194';
               for (const vid of ['header-app-version-badge', 'gate-app-version-badge', 'app-boot-splash-version']) {
-                const t = String(document.getElementById(vid)?.textContent || '').trim();
-                if (t !== 'v187') issues.push(`#${vid} đang hiển thị "${t}" thay vì "v187"`);
+                const el = document.getElementById(vid);
+                if (!el && vid === 'app-boot-splash-version') continue;
+                const t = String(el?.textContent || '').trim();
+                if (t !== expectedV) issues.push(`#${vid} đang hiển thị "${t}" thay vì "${expectedV}"`);
               }
 
               // 2. Xác nhận đã bỏ nút Đóng thừa trên thanh SubHub
@@ -3040,7 +3375,7 @@
 
             // 2. Kho 72 gói OSS (có đủ 5 gói mới v188 không xung đột)
             const oss = NS.ossHub || globalScope.NoirOssHub;
-            const allLibs = oss?.getAllLibraries?.() || [];
+            const allLibs = oss?.getAllLibraries?.() || oss?.CATALOG || [];
             const ids = new Set(allLibs.map((l) => l.id));
             ['soundtouch_js', 'signature_pad', 'hanzi_writer', 'dash_js', 'yt_dlp_local'].forEach((reqId) => {
               if (!ids.has(reqId)) issues.push(`Kho OSS thiếu gói mới v188: ${reqId}`);

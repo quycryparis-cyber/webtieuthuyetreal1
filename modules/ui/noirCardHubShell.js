@@ -155,7 +155,7 @@
             {
               id: 'learn_wisdom20',
               icon: '🧠',
-              title: '20 Phút Thông Thái',
+              title: '30 Phút Thông Thái',
               desc: 'Tin tức chọn lọc, tri thức & Podcast.',
               accent: 'emerald',
               getBadge: () => '4 phân khu',
@@ -1328,7 +1328,7 @@
         {
           id: 'rt_wisdom20',
           icon: '🧠',
-          title: '20 Phút Thông Thái',
+          title: '30 Phút Thông Thái',
           desc: 'Bản tin chọn lọc, tri thức chuyên sâu & nghe Podcast nhanh.',
           accent: 'indigo',
           run: () => {
@@ -1898,7 +1898,7 @@
         this.clickDelayedSelector(`[data-wis20-tab="${tabKey}"]`);
       };
       return this.openNestedCardsModal({
-        title: '20 Phút Thông Thái (4 Phân Khu)',
+        title: '30 Phút Thông Thái (4 Phân Khu)',
         icon: '🧠',
         subtitle: 'Chọn chế độ đọc tin & nạp tri thức sâu mỗi ngày.',
         colsClass: 'grid-cols-1 sm:grid-cols-2',
@@ -2291,7 +2291,7 @@
           targetSelector: '#s14-master-top-nav',
           icon: '⚡',
           title: 'Thanh Đầu Trang, Lưu 3 Tầng & Chức Năng Thời Gian Thực',
-          desc: 'Chạm vào khung xanh góc trên trái để xem sức khỏe lưu tự động và mở nhanh 5 công cụ thời gian thực (Múi giờ, Thời tiết, Báo thức, Đầu tư, 20 Phút Thông Thái).',
+          desc: 'Chạm vào khung xanh góc trên trái để xem sức khỏe lưu tự động và mở nhanh 5 công cụ thời gian thực (Múi giờ, Thời tiết, Báo thức, Đầu tư, 30 Phút Thông Thái).',
           bullets: [
             'Nút 🌐 đổi ngay 6 ngôn ngữ toàn giao diện mà giữ nguyên 100% nội dung truyện của bạn.',
             'Nút Aa đổi cỡ chữ toàn web, nút 🛠️ mở nhanh các tiện ích hệ thống.',
@@ -2312,7 +2312,7 @@
           targetSelector: '[data-home-hub="ENTERTAINMENT"]',
           icon: '🎵',
           title: 'Cụm 2 & Cụm 3: Giải Trí, Học Tập & Thế Giới Xung Quanh',
-          desc: 'Vừa sáng tác vừa nghe YouTube không quảng cáo (hỗ trợ phát nền & xoay ngang/dọc Mobile), Nhạc nền, 20 Phút Thông Thái, Học Ngoại Ngữ 6 thứ tiếng & Dịch văn học.',
+          desc: 'Vừa sáng tác vừa nghe YouTube không quảng cáo (hỗ trợ phát nền & xoay ngang/dọc Mobile), Nhạc nền, 30 Phút Thông Thái, Học Ngoại Ngữ 6 thứ tiếng & Dịch văn học.',
           bullets: [
             'Cụm 3 còn có Đầu Tư Hôm Nay 6 biểu đồ, Thời Tiết 60FPS & Máy tính khoa học Casio fx-570.',
           ],

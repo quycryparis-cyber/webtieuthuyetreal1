@@ -63,15 +63,26 @@ app.add_middleware(
 
 @app.middleware("http")
 async def _allow_private_network_cors(request: Request, call_next):
-    """Cho phép trang Web HTTPS (GitHub Pages / PWA) gọi thẳng 127.0.0.1:7865 chuẩn Chrome Private Network Access."""
+    """
+    v194: Chuẩn CORS + Chrome Private Network Access (PNA / Local Network Access):
+    - Phản chiếu chính xác `Origin` & `Access-Control-Request-Headers` thay vì trả wildcard `*`
+      bị Chromium 130+ từ chối trên preflight từ HTTPS GitHub Pages/PWA -> 127.0.0.1:7865.
+    """
+    origin = request.headers.get("origin") or "*"
+    req_headers = request.headers.get("access-control-request-headers") or "Content-Type, Authorization, X-Requested-With"
     if request.method == "OPTIONS":
         resp = Response(status_code=204)
     else:
         resp = await call_next(request)
+    resp.headers["Access-Control-Allow-Origin"] = origin
     resp.headers["Access-Control-Allow-Private-Network"] = "true"
-    resp.headers.setdefault("Access-Control-Allow-Origin", "*")
-    resp.headers.setdefault("Access-Control-Allow-Methods", "*")
-    resp.headers.setdefault("Access-Control-Allow-Headers", "*")
+    resp.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
+    resp.headers["Access-Control-Allow-Headers"] = req_headers
+    resp.headers["Access-Control-Max-Age"] = "86400"
+    resp.headers["Access-Control-Expose-Headers"] = (
+        "X-GiongDang-Engine, X-GiongDang-Device, X-GiongDang-Latency-Ms, X-GiongDang-Is-Cloned"
+    )
+    resp.headers["Vary"] = "Origin, Access-Control-Request-Headers, Access-Control-Request-Private-Network"
     return resp
 
 _active_ws_clients: Set[WebSocket] = set()
@@ -114,6 +125,7 @@ async def health_check():
             "engines": [e["id"] for e in engines if e["ready"]],
             "vieneu_ready": any(e["id"] == "vieneu_tts_vi" and e["ready"] for e in engines),
             "openvoice_ready": any(e["id"] == "openvoice_v2_clone" and e["ready"] for e in engines),
+            "acoustic_postprocess_ready": True,
             "engine_details": engines,
             "local_url": f"http://127.0.0.1:{DEFAULT_PORT}",
             "lan_urls": lan_urls,
@@ -241,6 +253,7 @@ async def synthesize_voice(
     preferred_anchor: str = Form(default=""),
     embedding_b64: str = Form(default=""),
     embedding_b64_host_b: str = Form(default=""),
+    acoustic_passport_json: str = Form(default=""),
     plan_json: str = Form(...),
     ref_audio: List[UploadFile] = File(default=[]),
     ref_meta: List[str] = Form(default=[]),
@@ -252,6 +265,15 @@ async def synthesize_voice(
             raise ValueError("plan_json rỗng hoặc sai định dạng mảng.")
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Lỗi phân tích plan_json: {exc}")
+
+    acoustic_passport: Optional[Dict] = None
+    if acoustic_passport_json:
+        try:
+            parsed_ap = json.loads(acoustic_passport_json)
+            if isinstance(parsed_ap, dict):
+                acoustic_passport = parsed_ap
+        except Exception:
+            acoustic_passport = None
 
     if embedding_b64:
         try:
@@ -306,6 +328,7 @@ async def synthesize_voice(
             voice_seed=int(voice_seed or 0),
             breath_level=max(0.0, min(1.0, float(breath_level))),
             preferred_anchor=str(preferred_anchor or "").strip(),
+            acoustic_passport=acoustic_passport,
             progress_cb=on_progress,
         )
     except Exception as exc:

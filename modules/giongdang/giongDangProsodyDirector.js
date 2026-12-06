@@ -683,30 +683,93 @@
 
     async probeLocalGpuSidecar(baseUrl) {
       const cleanUrl = String(baseUrl || '').trim().replace(/\/+$/, '');
-      if (!cleanUrl) return { ok: false, reason: 'Chưa cấu hình địa chỉ máy chủ GPU.' };
-      try {
-        const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 2800);
-        const res = await fetch(`${cleanUrl}/health`, { signal: ctrl.signal });
-        clearTimeout(t);
-        if (!res.ok) return { ok: false, reason: `HTTP ${res.status}` };
-        const data = await res.json().catch(() => ({}));
+      const isHttpsPage = String(global.location?.protocol || '').toLowerCase() === 'https:';
+      const isMobileUa = /android|iphone|ipad|ipod|mobile/i.test(String(global.navigator?.userAgent || ''));
+
+      // Phát hiện ngay Mixed Content (Trang HTTPS gọi HTTP LAN 192.168.x.x bị trình duyệt chặn cứng)
+      if (isHttpsPage && cleanUrl && /^http:\/\/(?!127\.0\.0\.1(?::|\/|$)|localhost(?::|\/|$))/i.test(cleanUrl)) {
         return {
-          ok: true,
-          gpuName: data.gpu || 'NVIDIA CUDA GPU',
-          vramTotalMb: Number(data.vram_total_mb) || 0,
-          device: data.device || 'cpu',
-          driverVersion: data.driver_version || '',
-          driverUpgradeHint: data.driver_upgrade_hint || '',
-          engines: data.engines || ['f5_tts_vi'],
-          engineDetails: Array.isArray(data.engine_details) ? data.engine_details : [],
-          lanUrls: Array.isArray(data.lan_urls) ? data.lan_urls : [],
-          localUrl: data.local_url || cleanUrl,
-          version: data.version || '2.0',
+          ok: false,
+          errorCode: 'MIXED_CONTENT_LAN',
+          reason:
+            'Trình duyệt HTTPS chặn gọi địa chỉ HTTP nội bộ (192.168.x.x). Trên điện thoại hãy dùng link HTTPS Tunnel (https://*.trycloudflare.com), hoặc chuyển sang Chế độ Mobile Khóa 12 Chỉ Số (0-.BAT) / Cloud Clone!',
         };
-      } catch (err) {
-        return { ok: false, reason: err?.name === 'AbortError' ? 'Hết thời gian chờ' : 'Chưa bật máy chủ Local GPU' };
       }
+
+      const candidates = [];
+      const pushCand = (u) => {
+        const s = String(u || '').trim().replace(/\/+$/, '');
+        if (s && !candidates.includes(s)) candidates.push(s);
+      };
+      if (cleanUrl) pushCand(cleanUrl);
+      if (!isMobileUa) {
+        pushCand('http://127.0.0.1:7865');
+        pushCand('http://localhost:7865');
+      }
+      if (!candidates.length) {
+        return { ok: false, errorCode: 'NO_URL', reason: 'Chưa cấu hình địa chỉ máy chủ Giọng Thật.' };
+      }
+
+      let lastErrName = '';
+      for (let i = 0; i < candidates.length; i += 1) {
+        const url = candidates[i];
+        const isLoopback = /^http:\/\/(127\.0\.0\.1|localhost)(?::|\/|$)/i.test(url);
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 3800);
+          const fetchOpts = { method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal };
+          if (isHttpsPage && isLoopback) {
+            fetchOpts.targetAddressSpace = 'loopback';
+          }
+          let res;
+          try {
+            res = await fetch(`${url}/health`, fetchOpts);
+          } catch (_ePnaOpt) {
+            if (fetchOpts.targetAddressSpace) {
+              delete fetchOpts.targetAddressSpace;
+              res = await fetch(`${url}/health`, fetchOpts);
+            } else {
+              throw _ePnaOpt;
+            }
+          }
+          clearTimeout(t);
+          if (!res.ok) continue;
+          const data = await res.json().catch(() => ({}));
+          return {
+            ok: true,
+            resolvedUrl: url,
+            gpuName: data.gpu || 'NVIDIA CUDA GPU',
+            vramTotalMb: Number(data.vram_total_mb) || 0,
+            device: data.device || 'cpu',
+            driverVersion: data.driver_version || '',
+            driverUpgradeHint: data.driver_upgrade_hint || '',
+            engines: data.engines || ['vieneu_tts_vi'],
+            engineDetails: Array.isArray(data.engine_details) ? data.engine_details : [],
+            lanUrls: Array.isArray(data.lan_urls) ? data.lan_urls : [],
+            localUrl: data.local_url || url,
+            acousticPostprocessReady: Boolean(data.acoustic_postprocess_ready),
+            version: data.version || '2.1',
+          };
+        } catch (err) {
+          lastErrName = err?.name || String(err?.message || '');
+        }
+      }
+
+      if (isHttpsPage && !isMobileUa) {
+        return {
+          ok: false,
+          errorCode: 'PNA_OR_SERVER_OFFLINE',
+          reason:
+            lastErrName === 'AbortError'
+              ? 'Máy chủ Local 7865 phản hồi quá chậm (timeout 3.8s).'
+              : 'Không nối được tới http://127.0.0.1:7865 (nếu cửa sổ .BAT đã bật xanh, hãy tắt & mở lại .BAT mới để nhận bản vá CORS/PNA hoặc bấm biểu tượng ổ khóa trên thanh địa chỉ Chrome → Cho phép "Truy cập mạng cục bộ / Local Network Access").',
+        };
+      }
+      return {
+        ok: false,
+        errorCode: 'SERVER_OFFLINE',
+        reason: lastErrName === 'AbortError' ? 'Hết thời gian chờ kết nối máy chủ Local.' : 'Chưa bật máy chủ Local 48kHz (cổng 7865).',
+      };
     }
 
     async syncVoiceBankToSidecar(baseUrl, profileId, clips = []) {
@@ -875,13 +938,14 @@
         }
       }
 
-      // === TẦNG 2: MÁY CHỦ TẠO GIỌNG THẬT 0 ĐỒNG LOCAL (VIENEU-TTS 48KHZ / OPENVOICE v2) ===
+      // === TẦNG 2: MÁY CHỦ TẠO GIỌNG THẬT 0 ĐỒNG LOCAL (VIENEU-TTS 48KHZ / OPENVOICE v2 + HẬU KỲ 12 CHỈ SỐ) ===
       let sidecarFailureReason = '';
-      if (sidecarUrl && options.preferSidecar !== false && (engineMode === 'auto' || engineMode === 'local_48khz')) {
-        const probe = await this.probeLocalGpuSidecar(sidecarUrl);
+      if ((sidecarUrl || !/android|iphone|ipad|ipod|mobile/i.test(String(global.navigator?.userAgent || ''))) && options.preferSidecar !== false && (engineMode === 'auto' || engineMode === 'local_48khz')) {
+        const probe = await this.probeLocalGpuSidecar(sidecarUrl || 'http://127.0.0.1:7865');
         if (probe.ok && myToken === this.activeToken) {
+          const activeSidecarUrl = probe.resolvedUrl || sidecarUrl || 'http://127.0.0.1:7865';
           const scRes = await this._runViaLocalGpuSidecar(plan, {
-            sidecarUrl,
+            sidecarUrl: activeSidecarUrl,
             lang,
             profile,
             clips,
@@ -897,7 +961,7 @@
             this.isPlaying = false;
             onComplete({
               engine: scRes.engine || 'vieneu_tts_vi',
-              engineLabel: `🖥️ Trạm Local 48kHz (${scRes.engine || 'VieNeu-TTS'})`,
+              engineLabel: `🖥️ Trạm Local 48kHz (${scRes.engine || 'VieNeu-TTS'} + 12 chỉ số âm học)`,
               isCloned: Boolean(scRes.isCloned),
               hasDownloadableAudio: Boolean(this.lastRenderedWavBlob),
             });
@@ -916,18 +980,91 @@
         return { ok: false, engine: 'blocked_local_offline', isCloned: false, blocked: true, errorCode: 'LOCAL_OFFLINE', reason: sidecarFailureReason };
       }
 
-      // === LÁ CHẮN KHÓA GIỌNG THẬT TUYỆT ĐỐI (v193 CANONICAL VOICE LOCK) ===
-      // Khi đang BẬT strictRealVoiceOnly (mặc định) và engineMode là 'auto':
-      // TUYỆT ĐỐI KHÔNG tự ý rơi về Piper nữ WASM, Gemini giọng mẫu chưa clone, hay Google TTS!
-      // Chỉ có Cloud True Voice Clone (Tầng 1) hoặc Trạm Local 48kHz VieNeu-TTS/OpenVoice v2 (Tầng 2) mới là Giọng Thật!
+      // === TẦNG 2B (v194): CHẾ ĐỘ MOBILE / TRÌNH DUYỆT 0-.BAT KHÓA 12 CHỈ SỐ (0% RÈ · 0% NHẢY GIỌNG GOOGLE!) ===
+      const isMobileEnv = /android|iphone|ipad|ipod|mobile/i.test(String(global.navigator?.userAgent || '')) || Number(global.innerWidth || 1024) < 768;
+      const hasAnalyzedVoiceData = Boolean(profile?.acousticPassport || profile?.timbreProfile || clips.length > 0);
+      const wantsMobileLockedMode =
+        engineMode === 'mobile_locked_acoustic' ||
+        (engineMode === 'auto' && isMobileEnv && hasAnalyzedVoiceData);
+
+      if (wantsMobileLockedMode && myToken === this.activeToken) {
+        const btM = NS.giongDangBrowserTransfer;
+        let tpM = profile?.timbreProfile || null;
+        if (!tpM && clips.length > 0 && btM?.extractTimbreProfileFromClips) {
+          try { tpM = await btM.extractTimbreProfileFromClips(clips); if (profile) profile.timbreProfile = tpM; } catch (_eTpM) {}
+        }
+        if (!tpM && (profile?.acousticPassport?.medianF0Hz || profile?.fingerprint?.medianF0Hz)) {
+          tpM = {
+            version: 'v194_passport_timbre',
+            medianF0Hz: Number(profile.acousticPassport?.medianF0Hz || profile.fingerprint?.medianF0Hz) || 155,
+            spectralBandsDb: null,
+          };
+        }
+        if (tpM && btM?.transferAudioToUserTimbre) {
+          const bRes = await this._runViaBrowserTimbreTransfer(plan, {
+            lang,
+            profile,
+            timbreProfile: tpM,
+            acousticPassport: profile?.acousticPassport || null,
+            baseSpeed,
+            lockedAccent: options.lockedAccent || profile?.lockedAccent || 'north_hanoi',
+            voiceSeed: options.voiceSeed || profile?.lockedVoiceSeed || 0,
+            breathLevel: Number.isFinite(Number(options.breathLevel)) ? Number(options.breathLevel) : 0.55,
+            myToken,
+            onProgress,
+            onSentenceActive,
+          });
+          if (bRes?.ok && myToken === this.activeToken) {
+            this.isPlaying = false;
+            onComplete({
+              engine: 'mobile_locked_acoustic_wsola',
+              engineLabel: '📱 Chế độ Mobile/0-.BAT (Khóa cứng 12 chỉ số + SoundTouchJS WSOLA · 0% rè · 0% giọng Google)',
+              isCloned: true,
+              isSimulatedTimbre: true,
+              hasDownloadableAudio: Boolean(this.lastRenderedWavBlob),
+            });
+            return { ok: true, engine: 'mobile_locked_acoustic_wsola', isCloned: true };
+          }
+          // Nếu chưa có Gemini Key hoặc 429 -> thử OSS Offline WASM + Khóa 12 chỉ số (vẫn CẤM tuyệt đối giọng Google!)
+          if (NS.giongDangOfflineWasm?.synthesizeSentenceOffline && myToken === this.activeToken) {
+            const oRes = await this._runViaOfflineWasmVoiceTransfer(plan, {
+              lang,
+              profile,
+              timbreProfile: tpM,
+              acousticPassport: profile?.acousticPassport || null,
+              baseSpeed,
+              voiceSeed: options.voiceSeed || profile?.lockedVoiceSeed || 101,
+              breathLevel: Number.isFinite(Number(options.breathLevel)) ? Number(options.breathLevel) : 0.55,
+              myToken,
+              onProgress,
+              onSentenceActive,
+            });
+            if (oRes?.ok && myToken === this.activeToken) {
+              this.isPlaying = false;
+              onComplete({
+                engine: 'mobile_offline_wasm_locked',
+                engineLabel: '📱 Mobile Offline 0-Key (OSS WASM + Khóa cứng 12 chỉ số · 0% giọng Google)',
+                isCloned: true,
+                isSimulatedTimbre: true,
+                hasDownloadableAudio: Boolean(this.lastRenderedWavBlob),
+              });
+              return { ok: true, engine: 'mobile_offline_wasm_locked', isCloned: true };
+            }
+          }
+        }
+      }
+
+      // === LÁ CHẮN KHÓA GIỌNG THẬT TUYỆT ĐỐI (v194 CANONICAL VOICE LOCK) ===
+      // Khi đang BẬT strictRealVoiceOnly trên PC ở chế độ 'auto':
+      // TUYỆT ĐỐI KHÔNG tự ý rơi về giọng Google!
       if (strictRealVoiceOnly && engineMode === 'auto') {
         this.isPlaying = false;
         const lockedReason =
           cloudFailureReason ||
-          `🔒 Đã CHẶN rơi về giọng AI hệ thống để bảo vệ Giọng Chuẩn của bạn! Hiện chưa kết nối động cơ Giọng Thật nào (${sidecarFailureReason || 'Trạm Local 48kHz đang tắt và chưa chốt API Key + Voice ID Cloud'}). Hãy bật Trạm Local 48kHz (.BAT — 0 đồng), HOẶC chốt ElevenLabs / Fish Audio / Cartesia / Gemini Voices ngay ở bảng trên (hoặc bấm nút "Đọc tạm AI" nếu chỉ muốn nghe thử).`;
+          `🔒 Đã CHẶN rơi về giọng Google! Hiện chưa kết nối được động cơ Giọng Thật (${sidecarFailureReason}). Bạn có thể: (1) Bật/khởi động lại Trạm Local 48kHz (.BAT — 0 đồng), (2) Chọn "📱 Chế độ Mobile / 0-.BAT (Khóa 12 chỉ số)" ở mục Động cơ phát, hoặc (3) Chốt ElevenLabs / Fish Audio / Cartesia.`;
         onComplete({
           engine: 'blocked_no_real_clone',
-          engineLabel: '🔒 Đã khóa bảo vệ Giọng Thật (Chưa kết nối Cloud / Local 48kHz)',
+          engineLabel: '🔒 Đã khóa bảo vệ Giọng Thật (Cấm rơi về giọng Google)',
           isCloned: false,
           blocked: true,
           errorCode: cloudFailureCode || 'STRICT_REAL_VOICE_REQUIRED',
@@ -1051,10 +1188,9 @@
         }
       }
 
-      // === TẦNG 4 (v191 — KHÓA CỨNG CHỐNG NHẢY GIỌNG GOOGLE!):
-      // CHỈ cho phép rơi về giọng trình duyệt / Google khi người dùng CHỦ ĐỘNG TẮT strictRealVoiceOnly!
-      // Khi đang BẬT strictRealVoiceOnly, tuyệt đối KHÔNG lén phát giọng Google!
-      if (!strictRealVoiceOnly && myToken === this.activeToken && (browserFailureCode === 'RATE_LIMIT_429' || browserFailureCode === 'NO_API_KEY' || browserFailureCode === 'NETWORK_ERROR' || browserFailureCode === 'TIMEOUT' || !timbreProfile)) {
+      // === TẦNG 4 (v194 — CẤM TUYỆT ĐỐI RƠI VỀ GIỌNG GOOGLE TRONG LUỒNG GIỌNG CỦA BẠN!):
+      // CHỈ cho phép phát giọng hệ thống khi người dùng BẤM THẲNG nút "🔊 Đọc tạm AI" (`allowSystemAiFallback === true`)!
+      if (options.allowSystemAiFallback === true && !strictRealVoiceOnly && myToken === this.activeToken && (browserFailureCode === 'RATE_LIMIT_429' || browserFailureCode === 'NO_API_KEY' || browserFailureCode === 'NETWORK_ERROR' || browserFailureCode === 'TIMEOUT' || !timbreProfile)) {
         try {
           onProgress({
             pct: 45,
@@ -1290,6 +1426,9 @@
           try {
             const conv = await bt.transferAudioToUserTimbre(rawRes.samples, sampleRate, ctx.timbreProfile, {
               lightweightMode: true,
+              profileId: ctx.profile?.id || 'default',
+              baseVoiceId: rawRes.voiceId || usedEngineName,
+              acousticPassport: ctx.acousticPassport || ctx.profile?.acousticPassport || null,
             });
             if (conv?.samples?.length) finalSamples = conv.samples;
           } catch (_eTr) {}
@@ -1360,11 +1499,14 @@
         fd.append('require_real_clone', ctx.requireRealClone ? 'true' : 'false');
         fd.append('voice_seed', String(ctx.voiceSeed || ctx.profile?.lockedVoiceSeed || 0));
         fd.append('breath_level', String(Number.isFinite(Number(ctx.breathLevel)) ? Number(ctx.breathLevel) : 0.55));
-        if (ctx.profile?.timbreProfile?.bestReferenceClipId) {
-          fd.append('preferred_anchor', String(ctx.profile.timbreProfile.bestReferenceClipId));
+        if (ctx.profile?.timbreProfile?.bestReferenceClipId || ctx.profile?.acousticPassport?.bestReferenceClipId) {
+          fd.append('preferred_anchor', String(ctx.profile.acousticPassport?.bestReferenceClipId || ctx.profile.timbreProfile?.bestReferenceClipId));
         }
         if (ctx.profile?.speakerEmbeddingB64) {
           fd.append('embedding_b64', ctx.profile.speakerEmbeddingB64);
+        }
+        if (ctx.profile?.acousticPassport) {
+          fd.append('acoustic_passport_json', JSON.stringify(ctx.profile.acousticPassport));
         }
         fd.append('plan_json', JSON.stringify(subPlan));
         // Chỉ cần gửi clip ở cụm đầu tiên (server đã lưu vào voice_bank_cache ngay sau cụm 1!)
@@ -1577,6 +1719,9 @@
         const conv = await bt.transferAudioToUserTimbre(guideRes.samples, sampleRate, ctx.timbreProfile, {
           lightweightMode: true,
           voiceName: lockedVoice,
+          baseVoiceId: lockedVoice,
+          profileId: ctx.profile?.id || 'default',
+          acousticPassport: ctx.acousticPassport || ctx.profile?.acousticPassport || null,
         });
         chunks.push({ samples: conv.samples, pauseAfterMs: batch.pauseAfterMs });
 
@@ -1867,6 +2012,7 @@
     }
   }
 
+  const synthInstance = new GiongDangSynthesisEngine();
   NS.giongDangDirector = {
     EMOTION_STYLE_MAP,
     normalizeSpeechText6Lang,
@@ -1882,6 +2028,9 @@
     masterVoiceAudioWithProfile,
     masterAudioWithWebAudio: masterVoiceAudioWithProfile,
     canonicalAudioCache,
-    synth: new GiongDangSynthesisEngine(),
+    synth: synthInstance,
+    probeLocalGpuSidecar: (...args) => synthInstance.probeLocalGpuSidecar(...args),
+    syncVoiceBankToSidecar: (...args) => synthInstance.syncVoiceBankToSidecar(...args),
+    trainUserVoiceOnSidecar: (...args) => synthInstance.trainUserVoiceOnSidecar(...args),
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -3059,28 +3059,28 @@
 
       wrapper.innerHTML = `
         <div id="mod42-modal-card" class="my-auto w-full max-w-4xl max-h-[92dvh] rounded-2xl border border-zinc-300 dark:border-zinc-700/80 bg-studioLightPanel dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
-          <!-- Thanh tiêu đề có nút X góc trên bên phải để đóng/mở linh hoạt -->
+          <!-- Thanh tiêu đề có nút Quay lại 5 Chức Năng (Card Grid) + nút X góc trên bên phải -->
           <div class="px-4 py-3 border-b border-zinc-300/80 dark:border-zinc-800 bg-zinc-100/80 dark:bg-zinc-900/90 flex items-center justify-between gap-3 shrink-0">
             <div class="min-w-0">
               <div class="flex items-center gap-2">
-                <span class="text-base">🕒</span>
-                <h2 class="text-sm sm:text-base font-extrabold tracking-tight text-zinc-900 dark:text-white truncate">Khung Giờ Quốc Tế, Thời Tiết &amp; Báo Thức</h2>
+                <span id="mod42-modal-header-icon" class="text-base">🕒</span>
+                <h2 id="mod42-modal-header-title" class="text-sm sm:text-base font-extrabold tracking-tight text-zinc-900 dark:text-white truncate">Múi Giờ &amp; Định Dạng Ngày Giờ</h2>
               </div>
-              <p class="text-[11px] text-zinc-600 dark:text-zinc-400 truncate">Chỉnh múi giờ, đổi định dạng ngày giờ, xem thời tiết và đặt chuông báo thức (MP3 hoặc mặc định)</p>
+              <p id="mod42-modal-header-subtitle" class="text-[11px] text-zinc-600 dark:text-zinc-400 truncate">Chỉnh múi giờ quốc tế và định dạng ngày giờ hiển thị trên thanh đầu trang</p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" id="mod42-btn-back-5cards" class="px-2.5 py-1.5 min-h-[34px] rounded-xl border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-700 dark:text-emerald-200 font-bold text-[11px] cursor-pointer whitespace-nowrap transition" title="Quay về 5 chức năng thời gian thực">← 5 Chức Năng</button>
-              <button type="button" id="${CLOSE_BTN_ID}" aria-label="Đóng cửa sổ" title="Đóng cửa sổ (có thể bấm lại dòng chữ trên đầu trang để mở lại bất kỳ lúc nào)" class="w-9 h-9 rounded-xl border border-rose-500/40 bg-rose-500/15 hover:bg-rose-600 hover:text-white text-rose-700 dark:text-rose-300 font-black text-base flex items-center justify-center transition shrink-0 cursor-pointer">✕</button>
+              <button type="button" id="mod42-btn-back-5cards" data-at-id="mod42-btn-back-5cards" class="px-2.5 py-1.5 min-h-[34px] rounded-xl border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-700 dark:text-emerald-200 font-bold text-[11px] cursor-pointer whitespace-nowrap transition" title="Quay về lưới thẻ 5 chức năng thời gian thực">← 5 Chức Năng</button>
+              <button type="button" id="${CLOSE_BTN_ID}" data-at-id="mod42-btn-close-modal" data-at-expect="closes:#mod42-clock-weather-modal" aria-label="Đóng cửa sổ" title="Đóng cửa sổ (có thể bấm lại dòng chữ trên đầu trang để mở lại bất kỳ lúc nào)" class="w-9 h-9 rounded-xl border border-rose-500/40 bg-rose-500/15 hover:bg-rose-600 hover:text-white text-rose-700 dark:text-rose-300 font-black text-base flex items-center justify-center transition shrink-0 cursor-pointer">✕</button>
             </div>
           </div>
 
-          <!-- 5 Tab Chức Năng Trong Cửa Sổ -->
-          <div id="mod42-modal-tabs-bar" class="px-4 py-2 border-b border-zinc-300/70 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-900/50 flex flex-wrap items-center gap-1.5 shrink-0">
-            <button type="button" data-mod42-tab="timezone" class="mod42-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition">🕒 Múi Giờ &amp; Định Dạng</button>
-            <button type="button" data-mod42-tab="weather" class="mod42-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition">🌤️ Xem Thời Tiết</button>
-            <button type="button" data-mod42-tab="alarm" class="mod42-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition">⏰ Báo Thức &amp; Chuông MP3</button>
-            <button type="button" data-mod42-tab="market" class="mod42-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition inline-flex items-center gap-1.5"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg><span>Đầu tư hôm nay</span></button>
-            <button type="button" data-mod42-tab="wisdom" class="mod42-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition inline-flex items-center gap-1.5"><span>🧠</span><span>20 phút thông thái</span></button>
+          <!-- v194: Ẩn thanh 5 tab thừa theo kiến trúc Card Grid (chỉ dùng nút ← 5 Chức Năng quay về lưới thẻ) -->
+          <div id="mod42-modal-tabs-bar" data-card-grid-hidden="true" class="hidden" aria-hidden="true">
+            <button type="button" data-mod42-tab="timezone" class="mod42-tab-btn">🕒 Múi Giờ &amp; Định Dạng</button>
+            <button type="button" data-mod42-tab="weather" class="mod42-tab-btn">🌤️ Xem Thời Tiết</button>
+            <button type="button" data-mod42-tab="alarm" class="mod42-tab-btn">⏰ Báo Thức &amp; Chuông MP3</button>
+            <button type="button" data-mod42-tab="market" class="mod42-tab-btn">📈 Đầu tư hôm nay</button>
+            <button type="button" data-mod42-tab="wisdom" class="mod42-tab-btn">🧠 30 phút thông thái</button>
           </div>
 
           <!-- Nội dung cuộn -->
@@ -3214,12 +3214,45 @@
     renderModalTabButtons() {
       const modal = document.getElementById(MODAL_ID);
       if (!modal) return;
+      const HEADER_META = {
+        timezone: {
+          icon: '🕒',
+          title: 'Múi Giờ & Định Dạng Ngày Giờ',
+          subtitle: 'Chỉnh múi giờ quốc tế và định dạng ngày giờ hiển thị trên thanh đầu trang',
+        },
+        weather: {
+          icon: '🌤️',
+          title: 'Thời Tiết & Bầu Trời Trực Quan',
+          subtitle: 'Xem dự báo thời tiết thời gian thực, chất lượng không khí & biểu đồ chi tiết',
+        },
+        alarm: {
+          icon: '⏰',
+          title: 'Báo Thức & Chuông MP3',
+          subtitle: 'Đặt lịch nhắc nhở, chuông báo thức tùy chỉnh (MP3 hoặc mặc định)',
+        },
+        market: {
+          icon: '📈',
+          title: 'Đầu Tư Hôm Nay (Vàng · BĐS · Chứng Khoán)',
+          subtitle: 'Cập nhật giá vàng, lãi suất, thị trường chứng khoán & phân tích đầu tư trực tiếp',
+        },
+        wisdom: {
+          icon: '🧠',
+          title: '30 Phút Thông Thái Mỗi Ngày',
+          subtitle: 'Tổng hợp tri thức & tin tức 8 trụ cột theo đúng khu vực và quốc gia của bạn',
+        },
+      };
+      const meta = HEADER_META[this.activeModalTab] || HEADER_META.timezone;
+      const tr = (s) => (NS.i18n?.translateText ? NS.i18n.translateText(s) : s);
+      const iconEl = modal.querySelector('#mod42-modal-header-icon');
+      const titleEl = modal.querySelector('#mod42-modal-header-title');
+      const subEl = modal.querySelector('#mod42-modal-header-subtitle');
+      if (iconEl) iconEl.textContent = meta.icon;
+      if (titleEl) titleEl.textContent = tr(meta.title);
+      if (subEl) subEl.textContent = tr(meta.subtitle);
       modal.querySelectorAll('.mod42-tab-btn').forEach((btn) => {
         const key = btn.getAttribute('data-mod42-tab');
         const active = key === this.activeModalTab;
-        btn.className = active
-          ? 'mod42-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition bg-emerald-600 text-white shadow'
-          : 'mod42-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition border border-zinc-300 dark:border-zinc-700 bg-white/70 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:border-emerald-500/60';
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
       });
     }
 

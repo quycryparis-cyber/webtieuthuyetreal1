@@ -232,16 +232,22 @@ async function runGdrive(args, retries = 6) {
   throw lastErr;
 }
 
-function extractDriveId(json, stdout) {
+function extractDriveId(json, stdout, forbiddenName = '') {
   if (json) {
-    if (typeof json.id === 'string' && json.id) return json.id;
-    if (json.file?.id) return json.file.id;
-    if (json.folder?.id) return json.folder.id;
-    if (Array.isArray(json) && json[0]?.id) return json[0].id;
-    if (Array.isArray(json.files) && json.files[0]?.id) return json.files[0].id;
+    const direct = json.id || json.ID || json.Id || json.fileId || json.folderId
+      || json.file?.id || json.folder?.id || json.data?.id
+      || (Array.isArray(json) && json[0]?.id)
+      || (Array.isArray(json.files) && json.files[0]?.id);
+    if (typeof direct === 'string' && direct && direct !== forbiddenName) return direct;
   }
-  const m = String(stdout || '').match(/\b([A-Za-z0-9_-]{22,})\b/);
-  return m ? m[1] : '';
+  const raw = String(stdout || '');
+  const mKey = raw.match(/"(?:id|ID|fileId|folderId)"\s*:\s*"([A-Za-z0-9_-]{18,})"/);
+  if (mKey && mKey[1] !== forbiddenName) return mKey[1];
+  const tokens = raw.match(/\b([A-Za-z0-9_-]{25,})\b/g) || [];
+  const best = tokens.find((t) => t !== forbiddenName && /[0-9]/.test(t) && /[A-Za-z]/.test(t));
+  if (best) return best;
+  const fallback = tokens.find((t) => t !== forbiddenName);
+  return fallback || '';
 }
 
 function extractItemMeta(json) {
@@ -391,8 +397,13 @@ async function ensureRemoteFolder(relDir, manifest, remoteFolders) {
   const parentId = parentRel ? await ensureRemoteFolder(parentRel, manifest, remoteFolders) : manifest.rootFolderId;
 
   const res = await runGdrive(['mutate', 'mkdir', folderName, '--parent', parentId]);
-  const id = extractDriveId(res.json, res.stdout);
-  if (!id) throw new Error(`Không tạo được thư mục Drive "${relDir}": ${res.stdout}`);
+  let id = extractDriveId(res.json, res.stdout, folderName);
+  if (!id || id === folderName) {
+    const kids = await listRemoteFolderChildren(parentId);
+    const match = kids.find((k) => isFolderItem(k) && k.name === folderName);
+    if (match?.id) id = match.id;
+  }
+  if (!id || id === folderName) throw new Error(`Không tạo được thư mục Drive "${relDir}": ${res.stdout}`);
   remoteFolders.set(relDir, id);
   manifest.folders[relDir] = id;
   return id;

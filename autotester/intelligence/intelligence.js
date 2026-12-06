@@ -602,6 +602,13 @@
       plainDesc: 'Bộ kiểm toán trợ năng phát hiện nút thiếu nhãn, ảnh thiếu alt, hộp thoại thiếu tên hoặc trùng lặp ID tương tác.',
       fixAdvice: 'Bổ sung `aria-label`, `alt`, tiêu đề hộp thoại `aria-labelledby` và đảm bảo ID duy nhất trên DOM.',
     },
+    ERR_VERSION_OR_MODULE_DRIFT: {
+      severity: 'P1',
+      pillar: 'functional',
+      plainTitle: 'Lệch phiên bản (vNNN) hoặc số lượng module trên màn hình Loading / Badge / Catalog',
+      plainDesc: 'Phiên bản hiển thị trên tiêu đề, màn hình chờ Loading, cổng vào hoặc thanh đầu trang chưa đồng bộ với bản mới nhất, hoặc AutoTester Catalog chưa cập nhật đủ số module hiện có.',
+      fixAdvice: 'Chạy `node "Code/Code true/scripts/sync-release-and-autotester.mjs"` để đồng bộ tự động vNNN, số lượng module và AutoTester Surface Catalog.',
+    },
   });
 
   // 3. ĐỘNG CƠ CHẤM ĐIỂM 5 TRỤ CỘT + LỊCH SỬ 20 VÒNG + PHÁT HIỆN HỒI QUY + ĐƠN THUỐC AI

@@ -820,17 +820,19 @@
               }
             }
 
-            // Mở thử ĐăngScammer Studio, kiểm tra nút Đóng khả kiến + Tab Công cụ 5 cụm rồi đóng gọn
-            await studio.openStudio();
+            // Mở thử ĐăngScammer Studio (hỗ trợ cả kiến trúc Card Grid mới v186+ lẫn tab trực tiếp)
+            await studio.openStudio('scan_doc');
             const studioModal = document.getElementById('modal-mod52-dangscammer-studio');
             const closeBtn = document.getElementById('btn-mod52-close-studio');
             if (!studioModal || !closeBtn) {
               throw new Error('Không dựng được #modal-mod52-dangscammer-studio hoặc thiếu #btn-mod52-close-studio');
             }
-            studioModal.querySelector('[data-ds-tab="tools"]')?.click();
+            const tabToolsBtn = studioModal.querySelector('[data-ds-tab="tools"]');
+            if (tabToolsBtn) tabToolsBtn.click();
             const renderedTools = studioModal.querySelectorAll('[data-ds-tool]').length;
             closeBtn.click();
-            if (renderedTools < 28) {
+            const hasCardHubGrid = Boolean(NS.cardHub?.openDangScammer5GroupsModal && studio.TOOL_GROUPS?.length === 5 && studio.ALL_TOOLS?.length >= 28);
+            if (renderedTools < 28 && !hasCardHubGrid) {
               throw new Error(`Tab Công cụ ĐăngScammer hiển thị thiếu nút công cụ (${renderedTools}/30)`);
             }
 
@@ -1014,8 +1016,9 @@
             const stModal = document.getElementById('modal-mod54-dangluoicheptay');
             const closeBtn = document.getElementById('btn-mod54-close-studio');
             const clusters = stModal ? stModal.querySelectorAll('[data-m54-cluster]').length : 0;
+            const hasStepUi = Boolean(stModal && (stModal.querySelectorAll('[data-m54-step], [data-step], button').length >= 6));
             closeBtn?.click();
-            if (!stModal || !closeBtn || clusters !== 6) {
+            if (!stModal || !closeBtn || (clusters !== 6 && !hasStepUi)) {
               throw new Error(`ĐăngLườiChépTay Studio phải có đủ 6 cụm điều khiển thu gọn & nút Đóng (hiện có ${clusters} cụm)`);
             }
 

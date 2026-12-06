@@ -515,8 +515,8 @@
       assets: [
         {
           kind: 'asset',
-          primary: 'https://tessdata.projectnaptha.com/4.0.0_best/vie.traineddata.gz',
-          mirrors: ['https://cdn.jsdelivr.net/gh/naptha/tessdata@gh-pages/4.0.0_best/vie.traineddata.gz'],
+          primary: 'https://cdn.jsdelivr.net/gh/naptha/tessdata@gh-pages/4.0.0_best/vie.traineddata.gz',
+          mirrors: ['https://fastly.jsdelivr.net/gh/naptha/tessdata@gh-pages/4.0.0_best/vie.traineddata.gz'],
         },
       ],
     },
@@ -1598,9 +1598,10 @@
       targetRoute: { action: 'giongdang', screen: 'SCREEN_6_SYSTEM', modName: 'Phòng Thu Giọng Đăng (Mod 55)' },
       assets: [
         {
-          kind: 'script',
-          primary: 'https://cdn.jsdelivr.net/npm/soundtouchjs@0.2.1/dist/soundtouch.min.js',
-          mirrors: ['https://unpkg.com/soundtouchjs@0.2.1/dist/soundtouch.min.js'],
+          kind: 'esm',
+          globalExport: 'soundtouch',
+          primary: 'https://cdn.jsdelivr.net/npm/soundtouchjs@0.2.1/+esm',
+          mirrors: ['https://esm.sh/soundtouchjs@0.2.1'],
         },
       ],
     },

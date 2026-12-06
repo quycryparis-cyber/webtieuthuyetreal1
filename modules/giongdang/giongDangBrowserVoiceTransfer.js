@@ -765,6 +765,96 @@
 
   const _browserGuideCache = new Map();
   const MAX_GUIDE_CACHE = 64;
+  // v194: Khóa cố định hệ số chuyển đổi (pitchSt + 10-Band EQ) theo từng cặp (profileId, baseVoiceId)
+  // để TUYỆT ĐỐI không bị đo lại F0/EQ nhảy loạn giữa các câu trong cùng một bài đọc!
+  const _lockedSessionCalibration = new Map();
+
+  function computeLockedCalibration(acousticPassport, timbreProfile, profileId = 'default') {
+    const targetF0 = Number(acousticPassport?.medianF0Hz || timbreProfile?.medianF0Hz || 155);
+    const spectralTiltDb = Number(acousticPassport?.spectralTiltDb ?? timbreProfile?.spectralTiltDb ?? 0);
+    const baseVoice =
+      timbreProfile?.recommendedGeminiVoice ||
+      pickClosestCleanBaseVoice(targetF0, spectralTiltDb);
+    const targetBands =
+      Array.isArray(timbreProfile?.spectralBandsDb) && timbreProfile.spectralBandsDb.length === TIMBRE_BAND_FREQS.length
+        ? timbreProfile.spectralBandsDb.map((v) => Number(Number(v).toFixed(2)))
+        : null;
+    return {
+      version: 'v194_locked_calibration',
+      profileId: String(profileId || 'default'),
+      targetF0Hz: Number(targetF0.toFixed(1)),
+      spectralTiltDb: Number(spectralTiltDb.toFixed(2)),
+      lockedBaseVoice: baseVoice,
+      lockedSpectralBandsDb: targetBands,
+      speakingRateSps: Number(acousticPassport?.speakingRateSps || timbreProfile?.naturalSyllablesPerSec || 4.8),
+      avgClausePauseMs: Number(acousticPassport?.avgClausePauseMs || timbreProfile?.avgClausePauseMs || 220),
+      lockedAt: Date.now(),
+    };
+  }
+
+  function applyCleanWsolaOrHermitePitchShift(samples, sampleRate, semitones) {
+    if (!samples || !samples.length || Math.abs(semitones) <= 0.35) {
+      return new Float32Array(samples || 0);
+    }
+    // Kẹp chặt ±2.5 nửa cung để bảo toàn 100% thanh điệu Tiếng Việt & 0% tiếng rè kim loại
+    const clampedSt = Math.max(-2.5, Math.min(2.5, Number(semitones) || 0));
+
+    // Ưu tiên 1: SoundTouchJS (WSOLA/TDHS phòng thu — sạch, không rè lọc lược)
+    const stMod = global.soundtouch || global.SoundTouch;
+    if (stMod?.SoundTouch && stMod?.SimpleFilter) {
+      try {
+        const st = new stMod.SoundTouch();
+        st.pitchSemitones = clampedSt;
+        st.tempo = 1.0;
+        const src = {
+          extract(target, numFrames, position) {
+            const avail = Math.min(numFrames, samples.length - position);
+            if (avail <= 0) return 0;
+            for (let i = 0; i < avail; i += 1) {
+              const v = samples[position + i];
+              target[i * 2] = v;
+              target[i * 2 + 1] = v;
+            }
+            return avail;
+          },
+        };
+        const filter = new stMod.SimpleFilter(src, st);
+        const out = new Float32Array(samples.length);
+        const buf = new Float32Array(4096 * 2);
+        let written = 0;
+        while (written < samples.length) {
+          const got = filter.extract(buf, Math.min(4096, samples.length - written));
+          if (got <= 0) break;
+          for (let i = 0; i < got && written < samples.length; i += 1) {
+            out[written++] = buf[i * 2];
+          }
+        }
+        if (written > samples.length * 0.85) return out;
+      } catch (_eSt) {}
+    }
+
+    // Ưu tiên 2: Nội suy Catmull-Rom 4 điểm mượt không vỡ pha (kẹp ±1.6st tránh biến dạng nhịp)
+    const safeSt = Math.max(-1.6, Math.min(1.6, clampedSt * 0.65));
+    const ratio = Math.pow(2, safeSt / 12);
+    const outLen = Math.max(64, Math.round(samples.length / ratio));
+    const out = new Float32Array(outLen);
+    const lastIdx = samples.length - 1;
+    for (let i = 0; i < outLen; i += 1) {
+      const pos = i * ratio;
+      const i1 = Math.floor(pos);
+      const t = pos - i1;
+      const y0 = samples[Math.max(0, i1 - 1)];
+      const y1 = samples[Math.min(lastIdx, i1)];
+      const y2 = samples[Math.min(lastIdx, i1 + 1)];
+      const y3 = samples[Math.min(lastIdx, i1 + 2)];
+      const a0 = -0.5 * y0 + 1.5 * y1 - 1.5 * y2 + 0.5 * y3;
+      const a1 = y0 - 2.5 * y1 + 2.0 * y2 - 0.5 * y3;
+      const a2 = -0.5 * y0 + 0.5 * y2;
+      const a3 = y1;
+      out[i] = ((a0 * t + a1) * t + a2) * t + a3;
+    }
+    return out;
+  }
 
   async function transferAudioToUserTimbre(samples, sampleRate, userTimbreProfile, opts = {}) {
     if (!samples || !samples.length || !userTimbreProfile) {
@@ -773,34 +863,39 @@
     const sr = Number(sampleRate) || 24000;
     const lightweightMode = opts.lightweightMode !== false;
 
-    // Nạp trước SoundTouchJS nếu đã có trong OSS Hub để dịch pitch bảo toàn formant (không ồm!)
+    // Nạp trước SoundTouchJS từ OSS Hub để dịch pitch WSOLA sạch 0% rè
     if (!(global.soundtouch || global.SoundTouch) && NS.ossHub?.ensureLoaded) {
       try {
         await NS.ossHub.ensureLoaded('soundtouch_js');
       } catch (_eStLoad) {}
     }
 
-    // v193 FIX: Đo F0 THỰC TẾ của âm thanh đầu vào (không còn đoán mù theo tên giọng Charon!)
-    const targetF0 = Number(userTimbreProfile.medianF0Hz) || 155;
+    const calKey = `${opts.profileId || userTimbreProfile.profileId || 'default'}::${opts.baseVoiceId || opts.voiceName || 'base'}`;
+    const targetF0 = Number(opts.acousticPassport?.medianF0Hz || userTimbreProfile.medianF0Hz) || 155;
+    let lockedCal = _lockedSessionCalibration.get(calKey) || null;
+
     let semitones = 0;
     if (Number.isFinite(Number(userTimbreProfile.lockedPitchOffsetSt))) {
       semitones = Number(userTimbreProfile.lockedPitchOffsetSt);
+    } else if (lockedCal && Number.isFinite(lockedCal.semitones)) {
+      semitones = lockedCal.semitones;
     } else {
       const measuredSrcF0 = estimateMedianF0Hz(samples, sr);
       const srcF0 = measuredSrcF0 >= 75 && measuredSrcF0 <= 360 ? measuredSrcF0 : 155;
       const rawSt = 12 * Math.log2(Math.max(75, targetF0) / srcF0);
-      // Kẹp biên độ dịch cao độ trong vùng tự nhiên tránh méo kim loại, nhưng vẫn theo đúng hướng giọng người dùng
-      semitones = Math.max(-4.5, Math.min(4.5, rawSt * 0.72));
+      // Dịch sạch trong biên độ tự nhiên ±2.5st (0% rè kim loại, giữ nguyên thanh điệu Tiếng Việt!)
+      semitones = Math.max(-2.5, Math.min(2.5, rawSt * 0.65));
+      lockedCal = { ...(lockedCal || {}), semitones, srcF0 };
+      _lockedSessionCalibration.set(calKey, lockedCal);
     }
 
-    const shifted = Math.abs(semitones) > 2.2
-      ? tdPsolaPitchShift(samples, sr, semitones)
-      : applyZeroBuzzPitchFineTune(samples, sr, semitones);
+    // LUÔN dùng WSOLA / Catmull-Rom sạch — tuyệt đối KHÔNG rơi về TD-PSOLA JS thô gây rè!
+    const shifted = applyCleanWsolaOrHermitePitchShift(samples, sr, semitones);
 
     const OfflineCtx = global.OfflineAudioContext || global.webkitOfflineAudioContext;
     if (!OfflineCtx) {
       return {
-        samples: normalizePeakGentle(shifted, 0.92),
+        samples: normalizePeakGentle(shifted, 0.90),
         sampleRate: sr,
         transferred: true,
         isSimulatedTimbre: true,
@@ -822,22 +917,30 @@
       srcNode.connect(hp);
       let chainHead = hp;
 
-      // 2. v193 FIX: Áp thật sự 10-Band Formant Spectral EQ từ `userTimbreProfile.spectralBandsDb`!
+      // 2. 10-Band Formant Spectral EQ KHÓA CỐ ĐỊNH theo (profileId, baseVoiceId) — 0% dao động âm sắc giữa các câu!
       const targetBands = Array.isArray(userTimbreProfile.spectralBandsDb) && userTimbreProfile.spectralBandsDb.length === TIMBRE_BAND_FREQS.length
         ? userTimbreProfile.spectralBandsDb
         : null;
       if (targetBands) {
-        const srcBands = measureTenBandSpectralDb(shifted, sr);
+        let lockedDeltas = lockedCal?.bandDeltasDb || null;
+        if (!lockedDeltas) {
+          const srcBands = measureTenBandSpectralDb(shifted, sr);
+          lockedDeltas = TIMBRE_BAND_FREQS.map((_, b) =>
+            Number(Math.max(-4.2, Math.min(4.2, (Number(targetBands[b]) - Number(srcBands[b])) * 0.42)).toFixed(2))
+          );
+          lockedCal = { ...(lockedCal || {}), semitones, bandDeltasDb: lockedDeltas };
+          _lockedSessionCalibration.set(calKey, lockedCal);
+        }
         for (let b = 0; b < TIMBRE_BAND_FREQS.length; b += 1) {
           const freq = TIMBRE_BAND_FREQS[b];
           if (freq >= sr * 0.45) continue;
-          const deltaDb = Math.max(-4.5, Math.min(4.5, (Number(targetBands[b]) - Number(srcBands[b])) * 0.42));
+          const deltaDb = Number(lockedDeltas[b] || 0);
           if (Math.abs(deltaDb) < 0.35) continue;
           const eqNode = offCtx.createBiquadFilter();
           eqNode.type = b === 0 ? 'lowshelf' : b === TIMBRE_BAND_FREQS.length - 1 ? 'highshelf' : 'peaking';
           eqNode.frequency.value = freq;
           eqNode.Q.value = 1.35;
-          eqNode.gain.value = Number(deltaDb.toFixed(2));
+          eqNode.gain.value = deltaDb;
           chainHead.connect(eqNode);
           chainHead = eqNode;
         }
@@ -849,6 +952,24 @@
         warmChest.gain.value = targetF0 < 155 ? 1.4 : 0.6;
         chainHead.connect(warmChest);
         chainHead = warmChest;
+      }
+
+      // 3. De-Harshing dịu tai chống tiếng rít/rè dải cao (4.2 kHz peaking -1.8dB + lowpass 7.8 kHz)
+      const deHarsh = offCtx.createBiquadFilter();
+      deHarsh.type = 'peaking';
+      deHarsh.frequency.value = 4200;
+      deHarsh.Q.value = 1.4;
+      deHarsh.gain.value = -1.8;
+      chainHead.connect(deHarsh);
+      chainHead = deHarsh;
+
+      if (sr >= 18000) {
+        const lpSmooth = offCtx.createBiquadFilter();
+        lpSmooth.type = 'lowpass';
+        lpSmooth.frequency.value = 7800;
+        lpSmooth.Q.value = 0.7;
+        chainHead.connect(lpSmooth);
+        chainHead = lpSmooth;
       }
 
       if (!lightweightMode) {
@@ -867,7 +988,7 @@
       srcNode.start(0);
       const rendered = await offCtx.startRendering();
       return {
-        samples: normalizePeakGentle(new Float32Array(rendered.getChannelData(0)), 0.92),
+        samples: normalizePeakGentle(new Float32Array(rendered.getChannelData(0)), 0.90),
         sampleRate: sr,
         transferred: true,
         isSimulatedTimbre: true,
@@ -875,7 +996,7 @@
       };
     } catch (_eWebAudio) {
       return {
-        samples: normalizePeakGentle(shifted, 0.92),
+        samples: normalizePeakGentle(shifted, 0.90),
         sampleRate: sr,
         transferred: true,
         isSimulatedTimbre: true,
@@ -1100,7 +1221,12 @@
     deriveVoiceSeed,
     synthesizeBrowserSoftBreath,
     concatSegmentsWithBreath,
-    clearGuideCache: () => _browserGuideCache.clear(),
+    clearGuideCache: () => {
+      _browserGuideCache.clear();
+      _lockedSessionCalibration.clear();
+    },
+    computeLockedCalibration,
+    applyCleanWsolaOrHermitePitchShift,
     decodeWavPcm16Sync,
     decodeAudioBlobToMono,
     estimateMedianF0Hz,

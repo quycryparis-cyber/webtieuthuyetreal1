@@ -37,6 +37,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 import numpy as np
 
 from audio_pipeline import (
+    align_output_to_acoustic_passport,
     clean_reference_transcript,
     decode_audio_bytes_to_mono_f32,
     stitch_and_master_podcast,
@@ -242,16 +243,35 @@ class VoiceEngineOrchestrator:
         voice_seed: int = 0,
         breath_level: float = 0.55,
         preferred_anchor: str = "",
+        acoustic_passport: Optional[Dict] = None,
         progress_cb: Optional[Callable[[Dict], None]] = None,
     ) -> Tuple[np.ndarray, int, str, bool]:
         """
         Tổng hợp trọn vẹn bản kịch bản nhiều câu với CAM KẾT KHÓA 1 NGƯỜI NÓI DUY NHẤT + SEED CỐ ĐỊNH:
         - Giữ nguyên danh tính giọng nói & vùng miền giữa mọi lần bấm phát (0% trôi giọng).
+        - Dùng 12 chỉ số âm học (`acoustic_passport`) chọn mẫu neo chuẩn nhất & hậu xử lý librosa khớp F0/nhịp nghỉ.
         - Có bộ nhớ đệm LRU: bấm lại cùng đoạn văn cho ra đúng 100% giọng ổn định tức thì.
         """
         locked_seed = _derive_profile_seed(profile_id, voice_seed)
         available = {e["id"]: e for e in self.get_available_engines()}
         has_refs = len(ref_bank) > 0 or self.openvoice.has_trained_embedding(profile_id)
+
+        passport_obj = acoustic_passport if isinstance(acoustic_passport, dict) else {}
+        if not preferred_anchor and passport_obj.get("bestReferenceClipId"):
+            preferred_anchor = str(passport_obj.get("bestReferenceClipId") or "").strip()
+
+        # Căn chỉnh khoảng nghỉ mặc định theo nhịp nghỉ thực tế trong 12 chỉ số âm học
+        passport_pause_ms = int(passport_obj.get("avgClausePauseMs") or 0)
+        if 120 <= passport_pause_ms <= 520:
+            plan = [
+                {
+                    **it,
+                    "pauseAfterMs": int(it.get("pauseAfterMs") or (passport_pause_ms + (180 if it.get("isParagraphEnd") else 40))),
+                }
+                for it in plan
+            ]
+
+        passport_sig = f"{passport_obj.get('medianF0Hz', '')}:{passport_obj.get('speakingRateSps', '')}:{passport_pause_ms}"
 
         # Kiểm tra cache xác định trước khi tổng hợp lại
         canonical_key_payload = json.dumps(
@@ -264,6 +284,7 @@ class VoiceEngineOrchestrator:
                 "seed": locked_seed,
                 "breath": round(float(breath_level), 2),
                 "anchor": preferred_anchor,
+                "passport": passport_sig,
                 "plan": [(str(it.get("text") or "").strip(), str(it.get("speaker") or "A")) for it in plan],
             },
             ensure_ascii=False,
@@ -277,11 +298,15 @@ class VoiceEngineOrchestrator:
             return self._synth_lru_cache[cache_key]
 
         def _store_and_return(res: Tuple[np.ndarray, int, str, bool]) -> Tuple[np.ndarray, int, str, bool]:
-            self._synth_lru_cache[cache_key] = res
+            arr_out, sr_out, eng_out, is_cl = res
+            if is_cl and passport_obj:
+                arr_out = align_output_to_acoustic_passport(arr_out, sr_out, passport_obj)
+            final_res = (arr_out, sr_out, eng_out, is_cl)
+            self._synth_lru_cache[cache_key] = final_res
             self._synth_lru_cache.move_to_end(cache_key)
             while len(self._synth_lru_cache) > self._synth_cache_max:
                 self._synth_lru_cache.popitem(last=False)
-            return res
+            return final_res
 
         chosen_engine = "edge_neural_matched"
         if engine_preference == "vieneu_tts_vi" and available["vieneu_tts_vi"]["ready"] and len(ref_bank) > 0:

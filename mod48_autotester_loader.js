@@ -37,6 +37,7 @@
     'autotester/modules/viewportAndGeometry.js',
     'autotester/modules/logicChaosAndEdge.js',
     'autotester/modules/securityA11ySeoAndPerf.js',
+    'autotester/generated/surfaceCatalog.js',
     'autotester/modules/bridgeAndCoEvolution.js',
     'autotester/suites/appSuites.js',
     'autotester/ui/shell.js',

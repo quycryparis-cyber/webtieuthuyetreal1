@@ -2767,9 +2767,9 @@
             if (wLines.length > maxLines) maxLines = wLines.length;
           }
           const rowH = Math.max(step, maxLines * step + 6);
-          const pageBefore = pages.length;
+          const pageBefore = rawPages.length;
           ensureSpace(rowH + 6);
-          const startedNewPage = pages.length !== pageBefore;
+          const startedNewPage = rawPages.length !== pageBefore;
           const rowTop = cursorY - step * 0.72;
           const rowBot = rowTop + rowH;
 
@@ -2819,7 +2819,7 @@
                   paperBg: cfg.paperBg,
                   seed: cfg.seed,
                   lineIndex: rIdx * 4 + li,
-                  pageProgress: Math.min(1, Math.max(0, (cursorY - topY) / Math.max(1, bottomY - topY))),
+                  pageProgress: Math.min(1, Math.max(0, (cursorY - topY) / Math.max(1, botY - topY))),
                 }, rng);
               }
             });
@@ -2896,7 +2896,7 @@
             paperBg: cfg.paperBg,
             seed: cfg.seed,
             lineIndex: Math.round((cursorY - topY) / Math.max(1, step)),
-            pageProgress: Math.min(1, Math.max(0, (cursorY - topY) / Math.max(1, bottomY - topY))),
+            pageProgress: Math.min(1, Math.max(0, (cursorY - topY) / Math.max(1, botY - topY))),
           }, rng);
         }
         cursorY += step;

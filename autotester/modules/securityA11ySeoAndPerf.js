@@ -873,6 +873,7 @@
   // --------------------------------------------------------------------------
   const APPROVED_OSS_CDN_HOSTS = new Set([
     'cdn.jsdelivr.net',
+    'fastly.jsdelivr.net',
     'cdnjs.cloudflare.com',
     'unpkg.com',
     'esm.sh',
@@ -930,7 +931,9 @@
           libOk = false;
           badUrls.push(`${lib.id}: clusterId "${lib.clusterId}" không tồn tại`);
         }
-        if (!Array.isArray(lib.assets) || lib.assets.length === 0) {
+        if (lib.builtinLocalBridge) {
+          // Gói cầu nối OSS chạy trên máy chủ Local Python (ví dụ yt_dlp_local) không nạp qua CDN trình duyệt
+        } else if (!Array.isArray(lib.assets) || lib.assets.length === 0) {
           libOk = false;
           badUrls.push(`${lib.id}: Thiếu assets[]`);
         } else {

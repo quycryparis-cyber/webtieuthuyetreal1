@@ -178,6 +178,70 @@
       });
     } catch (_eSc) {}
 
+    // Lớp 6: Toàn bộ Card Hub, mọi Ô (Tiles) & Pop-up Lưới Thẻ từ NS.cardHub & AT.SURFACE_CATALOG
+    try {
+      const hubDefs = globalScope.NoirStudio?.cardHub?.getHubDefinitions?.() || {};
+      Object.entries(hubDefs).forEach(([hubId, def]) => {
+        surfaces[`hub:${hubId}`] = {
+          kind: 'card_hub',
+          tag: 'hub',
+          role: 'navigation',
+          hasContract: true,
+          expect: `open-hub:${hubId}`,
+          label: String(def?.title || hubId).slice(0, 40),
+        };
+        for (const grp of def?.groups || []) {
+          for (const card of grp?.cards || []) {
+            if (!card?.id) continue;
+            surfaces[`tile:${card.id}`] = {
+              kind: 'card_tile',
+              tag: 'button',
+              role: hubId,
+              hasContract: true,
+              expect: `card-action:${card.action || 'open'}`,
+              label: String(card.title || card.id).slice(0, 40),
+            };
+          }
+        }
+      });
+    } catch (_eHub) {}
+
+    // Lớp 7: Toàn bộ Thanh Trạng Thái (Status Bars) & Pop-up Studio từ AT.SURFACE_CATALOG
+    try {
+      const cat = AT.SURFACE_CATALOG || {};
+      (cat.statusBars || []).forEach((sbId) => {
+        surfaces[`statusbar:#${sbId}`] = {
+          kind: 'status_bar',
+          tag: 'status',
+          role: 'status',
+          hasContract: true,
+          expect: 'status-visible-clean',
+          label: `#${sbId}`.slice(0, 40),
+        };
+      });
+      (cat.nestedCardModals || []).forEach((methodName) => {
+        surfaces[`nested_modal:${methodName}`] = {
+          kind: 'nested_modal',
+          tag: 'dialog',
+          role: 'dialog',
+          hasContract: true,
+          expect: `cardHub.${methodName}`,
+          label: methodName.slice(0, 40),
+        };
+      });
+      (cat.studioModals || []).forEach((sm) => {
+        if (!sm?.id) return;
+        surfaces[`popup:${sm.id}`] = {
+          kind: 'studio_popup',
+          tag: 'dialog',
+          role: 'dialog',
+          hasContract: true,
+          expect: `modal:#${sm.modalId || sm.id}`,
+          label: String(sm.name || sm.id).slice(0, 40),
+        };
+      });
+    } catch (_eCat) {}
+
     return surfaces;
   }
 

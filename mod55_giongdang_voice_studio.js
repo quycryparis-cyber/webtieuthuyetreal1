@@ -316,6 +316,63 @@
       NS.modalStack?.bringToFront?.(modal);
       try { NS.sessionVault?.setActiveModal?.('giongdang', this.activeTab); } catch (_eSv) {}
       this.renderActiveTab();
+      // v194: Tự động kiểm tra ngầm Trạm Local 48kHz ngay khi mở Giọng Đăng để tự nhận xanh tức thì khi .BAT đã chạy!
+      if (!global.__AUTOTESTER_RUNNING__) {
+        this.refreshSidecarStatusQuietly();
+      }
+    }
+
+    async refreshSidecarStatusQuietly() {
+      if (!NS.giongDangDirector?.synth?.probeLocalGpuSidecar) return;
+      try {
+        const probe = await NS.giongDangDirector.synth.probeLocalGpuSidecar(this.prefs.sidecarUrl || 'http://127.0.0.1:7865');
+        const prevOk = Boolean(this.sidecarStatus?.ok);
+        this.sidecarStatus = probe;
+        if (probe.ok && probe.resolvedUrl && probe.resolvedUrl !== this.prefs.sidecarUrl) {
+          this.savePrefs({ sidecarUrl: probe.resolvedUrl });
+        }
+        if (probe.ok !== prevOk && this.viewStage === 'APP' && (this.activeTab === 'reader' || this.activeTab === 'gpu')) {
+          this.renderActiveTab();
+        }
+      } catch (_ePr) {}
+    }
+
+    async ensureCompleteVoiceAnalysisLocked(profile, clips) {
+      if (!profile || !Array.isArray(clips) || !clips.length) return profile;
+      if (NS.giongDangAudio?.vault?.recomputeProfileFingerprint) {
+        await NS.giongDangAudio.vault.recomputeProfileFingerprint(profile.id).catch(() => {});
+      }
+      if (NS.giongDangBrowserTransfer?.extractTimbreProfileFromClips) {
+        try {
+          profile.timbreProfile = await NS.giongDangBrowserTransfer.extractTimbreProfileFromClips(clips);
+        } catch (_eTp) {}
+      }
+      if (NS.giongDangVoiceAnalyzerPro?.buildAcousticPassportFromClips) {
+        try {
+          profile.acousticPassport = await NS.giongDangVoiceAnalyzerPro.buildAcousticPassportFromClips(clips, {
+            lockedAccent: profile.lockedAccent || this.prefs.lockedAccent || 'north_hanoi',
+          });
+        } catch (_eAp) {}
+      }
+      if (NS.giongDangBrowserTransfer?.computeLockedCalibration) {
+        try {
+          profile.lockedCalibration = NS.giongDangBrowserTransfer.computeLockedCalibration(
+            profile.acousticPassport,
+            profile.timbreProfile,
+            profile.id
+          );
+          profile.lockedGeminiVoice =
+            profile.lockedCalibration?.lockedBaseVoice ||
+            profile.timbreProfile?.recommendedGeminiVoice ||
+            profile.lockedGeminiVoice ||
+            null;
+        } catch (_eLc) {}
+      }
+      if (!profile.lockedVoiceSeed) {
+        profile.lockedVoiceSeed = NS.giongDangBrowserTransfer?.deriveVoiceSeed?.(profile.id, 0) || 104729;
+      }
+      NS.giongDangBrowserTransfer?.clearGuideCache?.();
+      return profile;
     }
 
     showMissingVoicePackEntryModal() {
@@ -1412,8 +1469,9 @@
                       <div>
                         <label class="block text-[10.5px] font-bold text-zinc-400 mb-1">Động cơ phát ưu tiên</label>
                         <select id="mod55-engine-mode" data-at-id="mod55-engine-mode" class="w-full px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
-                          <option value="auto" ${(this.prefs.voiceEngineMode || 'auto') === 'auto' ? 'selected' : ''}>✨ Tự động Giọng Thật (Cloud Clone → Local 48kHz · Cấm AI hệ thống)</option>
-                          <option value="local_48khz" ${this.prefs.voiceEngineMode === 'local_48khz' ? 'selected' : ''}>🖥️ Chỉ dùng Trạm Local 48kHz (VieNeu-TTS · Miễn phí 0đ)</option>
+                          <option value="auto" ${(this.prefs.voiceEngineMode || 'auto') === 'auto' ? 'selected' : ''}>✨ Tự động Giọng Thật (Cloud → Local 48kHz · Mobile tự mở 0-.BAT · Cấm Google)</option>
+                          <option value="local_48khz" ${this.prefs.voiceEngineMode === 'local_48khz' ? 'selected' : ''}>🖥️ Chỉ dùng Trạm Local 48kHz (VieNeu-TTS + Hậu kỳ 12 chỉ số · Miễn phí 0đ)</option>
+                          <option value="mobile_locked_acoustic" ${this.prefs.voiceEngineMode === 'mobile_locked_acoustic' ? 'selected' : ''}>📱 Chế độ Mobile / 0-.BAT (Khóa cứng 12 chỉ số + WSOLA · 0% rè · 0% Google)</option>
                           <option value="elevenlabs" ${this.prefs.voiceEngineMode === 'elevenlabs' ? 'selected' : ''}>🏆 Chỉ dùng ElevenLabs (Giọng thật Studio)</option>
                           <option value="fish_audio" ${this.prefs.voiceEngineMode === 'fish_audio' ? 'selected' : ''}>🐟 Chỉ dùng Fish Audio (Mạnh Tiếng Việt · Rẻ)</option>
                           <option value="cartesia" ${this.prefs.voiceEngineMode === 'cartesia' ? 'selected' : ''}>⚡ Chỉ dùng Cartesia Sonic (Siêu tốc &lt;90ms)</option>
@@ -1893,24 +1951,23 @@
 
       const statusEl = document.getElementById('mod55-train-status-line');
       if (statusEl) {
-        statusEl.textContent = '⏳ Bước 1/3: Đang tổng hợp 9 mẫu sạch & gửi lên lõi OpenVoice v2 tạo dấu vân tay giọng thật...';
+        statusEl.textContent = '⏳ Bước 1/3: Đang phân tích trọn gói 9 clip + 12 chỉ số âm học & chốt cứng thông số giọng...';
       }
-      this.toast('⏳ Đang xử lý & tạo mô hình giọng thật của bạn...', 'info', 3000);
+      this.toast('⏳ Đang phân tích trọn gói 9 clip + 12 chỉ số âm học & tạo hồ sơ giọng cố định...', 'info', 3400);
 
-      // 1. Tính dấu vân tay âm học cục bộ
-      await NS.giongDangAudio.vault.recomputeProfileFingerprint(profile.id);
+      // 1. LUÔN phân tích TRỌN GÓI 100% (Fingerprint + 10-Band EQ + 12 chỉ số YIN/LPC/LUFS + Chốt Calibration cố định)
+      // TRƯỚC KHI lưu & xuất file .giongdang.zip — chạy mượt trên cả Mobile & PC!
+      await this.ensureCompleteVoiceAnalysisLocked(profile, this.clips);
+      await NS.giongDangAudio.vault.saveProfile(profile);
       this.profiles = await NS.giongDangAudio.vault.listProfiles();
-      const freshProfile = this.getActiveProfile();
+      const freshProfile = this.getActiveProfile() || profile;
+      freshProfile.timbreProfile = profile.timbreProfile;
+      freshProfile.acousticPassport = profile.acousticPassport;
+      freshProfile.lockedCalibration = profile.lockedCalibration;
+      freshProfile.lockedGeminiVoice = profile.lockedGeminiVoice;
+      freshProfile.lockedVoiceSeed = profile.lockedVoiceSeed;
 
-      // 2. Gọi máy chủ Local OpenVoice v2 (/train-voice) để trích xuất Neural Speaker Embedding thật (6 ngôn ngữ!)
-      // 1. LUÔN trích xuất Hồ Sơ Âm Sắc trực tiếp trên trình duyệt (chạy mượt cả Mobile & PC không cần .bat!)
-      if (NS.giongDangBrowserTransfer?.extractTimbreProfileFromClips) {
-        try {
-          freshProfile.timbreProfile = await NS.giongDangBrowserTransfer.extractTimbreProfileFromClips(this.clips);
-        } catch (_eTp) {}
-      }
-
-      // 2. Nếu có bật thêm máy chủ Local GPU (.bat) → đồng bộ thêm OpenVoice v2 Neural 95%+
+      // 2. Nếu có bật thêm máy chủ Local 48kHz (.bat) → đồng bộ thêm OpenVoice v2 Neural Embedding 95%+
       const trainRes = await NS.giongDangDirector.synth.trainUserVoiceOnSidecar(
         this.prefs.sidecarUrl,
         freshProfile.id,
@@ -1925,7 +1982,7 @@
         freshProfile.trainedEngine = trainRes.engine || 'openvoice_v2_clone';
         freshProfile.speakerEmbeddingB64 = trainRes.embeddingB64 || freshProfile.speakerEmbeddingB64 || '';
       } else {
-        freshProfile.trainedEngine = 'browser_timbre_transfer';
+        freshProfile.trainedEngine = 'locked_12metric_voice_pack';
       }
 
       // 3. Tự động lưu bản sao vào thư mục ổ cứng `08_Ho_So_Giong_Dang/` & cập nhật AutoSave toàn cục
@@ -1964,6 +2021,12 @@
         return this.toast('⚠️ Thiếu bộ đóng gói .zip.', 'error');
       }
       try {
+        // v194: Đảm bảo 100% file .zip xuất ra LUÔN đã phân tích đủ 9 clip + 12 chỉ số âm học + chốt thông số cố định!
+        if (!profile.acousticPassport || !profile.lockedCalibration || !profile.timbreProfile) {
+          this.toast('🔬 Đang hoàn tất phân tích 12 chỉ số âm học trước khi xuất gói giọng...', 'info', 2600);
+          await this.ensureCompleteVoiceAnalysisLocked(profile, this.clips);
+          await NS.giongDangAudio?.vault?.saveProfile?.(profile).catch(() => {});
+        }
         const { blob, fileName } = await NS.giongDangVoicePack.buildVoicePackZipBlob(profile, this.clips);
         // Ưu tiên hộp thoại chọn thư mục lưu tệp nếu trình duyệt hỗ trợ File System Access API
         if (typeof global.showSaveFilePicker === 'function') {

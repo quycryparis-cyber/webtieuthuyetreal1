@@ -254,6 +254,18 @@
       });
     }
 
+    // v194: Chốt cứng bộ hiệu chuẩn cố định (lockedCalibration) từ 12 chỉ số + 10-Band EQ ngay khi xuất file!
+    let lockedCalibration = profile.lockedCalibration || null;
+    if (!lockedCalibration && NS.giongDangBrowserTransfer?.computeLockedCalibration && (acousticPassport || timbreProfile)) {
+      try {
+        lockedCalibration = NS.giongDangBrowserTransfer.computeLockedCalibration(
+          acousticPassport,
+          timbreProfile,
+          profile.id
+        );
+      } catch (_eLc) {}
+    }
+
     const sanitizedCloudClone = profile.cloudClone
       ? (NS.giongDangCloudClone?.sanitizeConfigForExport?.(profile.cloudClone) || {
           provider: profile.cloudClone.provider,
@@ -267,23 +279,24 @@
 
     const manifest = {
       format: 'GIONG_DANG_VOICE_PACK_V3',
-      appVersion: 'v193',
+      appVersion: 'v194',
       exportedAt: new Date().toISOString(),
       profile: {
         id: profile.id,
         name: profile.name,
         lang: profile.lang || 'vi',
-        trained: Boolean(profile.trained || timbreProfile || clipMetas.length >= 1),
+        trained: Boolean(profile.trained || timbreProfile || acousticPassport || clipMetas.length >= 1),
         trainedAt: profile.trainedAt || Date.now(),
         trainedEngine: profile.trainedEngine || (sanitizedCloudClone?.voiceId ? `cloud_${sanitizedCloudClone.provider}` : profile.speakerEmbeddingB64 ? 'openvoice_v2_clone' : 'browser_timbre_transfer'),
         fingerprint: profile.fingerprint || null,
         timbreProfile: timbreProfile || null,
         acousticPassport: acousticPassport || null,
+        lockedCalibration: lockedCalibration || null,
         cloudClone: sanitizedCloudClone,
         canonicalVoice: profile.canonicalVoice || null,
         lockedAccent: profile.lockedAccent || 'north_hanoi',
         lockedVoiceSeed: Number(profile.lockedVoiceSeed || 0),
-        lockedGeminiVoice: timbreProfile?.recommendedGeminiVoice || profile.lockedGeminiVoice || null,
+        lockedGeminiVoice: lockedCalibration?.lockedBaseVoice || timbreProfile?.recommendedGeminiVoice || profile.lockedGeminiVoice || null,
         customPrompts: Array.isArray(profile.customPrompts) ? profile.customPrompts : [],
         hasNeuralEmbedding: Boolean(profile.speakerEmbeddingB64),
         bestReferenceClipId: acousticPassport?.bestReferenceClipId || timbreProfile?.bestReferenceClipId || bestClip?.anchorId || '',
@@ -387,17 +400,30 @@
       } catch (_eApBack) {}
     }
 
+    let lockedCalibration = manifest.profile.lockedCalibration || null;
+    if (!lockedCalibration && NS.giongDangBrowserTransfer?.computeLockedCalibration && (acousticPassport || timbreProfile)) {
+      try {
+        lockedCalibration = NS.giongDangBrowserTransfer.computeLockedCalibration(
+          acousticPassport,
+          timbreProfile,
+          manifest.profile.id
+        );
+      } catch (_eLcBack) {}
+    }
+
     return {
       profile: {
         ...manifest.profile,
         speakerEmbeddingB64,
         timbreProfile,
         acousticPassport,
+        lockedCalibration,
+        lockedGeminiVoice: lockedCalibration?.lockedBaseVoice || manifest.profile.lockedGeminiVoice || timbreProfile?.recommendedGeminiVoice || null,
         cloudClone: manifest.profile.cloudClone || null,
         canonicalVoice: manifest.profile.canonicalVoice || null,
         lockedAccent: manifest.profile.lockedAccent || 'north_hanoi',
         lockedVoiceSeed: Number(manifest.profile.lockedVoiceSeed || 0),
-        trained: Boolean(manifest.profile.trained || speakerEmbeddingB64 || timbreProfile || restoredClips.length >= 1),
+        trained: Boolean(manifest.profile.trained || speakerEmbeddingB64 || timbreProfile || acousticPassport || restoredClips.length >= 1),
       },
       clips: restoredClips,
     };
