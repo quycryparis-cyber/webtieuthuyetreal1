@@ -8352,6 +8352,13 @@
     "Chọn chương cụ thể từ danh sách (tạo hoặc tải lên):": "Select specific chapters from the list (created or uploaded):",
     "📚 Danh sách chương xuất PDF": "📚 Chapters to Export as PDF",
     "📕 Xuất Sách PDF, ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay & Giọng Đăng": "📕 Export Novel PDF, ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay & Giọng Đăng",
+    "Bảng trắng Nháp nhanh": "Quick Scratchpad",
+    "Lịch sử Phiên bản": "Version History",
+    "Toàn màn hình (Zen)": "Fullscreen (Zen)",
+    "Đổi nền Sáng / Tối": "Toggle Light / Dark Theme",
+    "📺 Đang xem YouTube No-Cookie mặc định — Bấm nút cam sáng trên để bật phát nhạc nền (tắt màn hình) & cửa sổ nổi.": "📺 Watching default YouTube No-Cookie — Tap the bright orange button above for background play (screen off) & floating PiP.",
+    "mặc định — Bấm nút cam sáng trên để bật phát nhạc nền (tắt màn hình) & cửa sổ nổi.": "default — Tap the bright orange button above for background play (screen off) & floating PiP.",
+    "Khóa 12 Chỉ Số": "12-Metric Lock",
   });
 
   const promptExact = Object.freeze({

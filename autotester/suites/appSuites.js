@@ -2380,9 +2380,32 @@
                   }
                 }
 
-                // Kiểm tra khóa trọn gói 12 chỉ số của Mod 55 Giọng Đăng
+                // Kiểm tra khóa trọn gói 12 chỉ số & vị trí thanh phát ngay dưới khung nhập văn bản của Mod 55 Giọng Đăng
                 if (NS.giongDangBrowserTransfer && typeof NS.giongDangBrowserTransfer.computeLockedCalibration !== 'function') {
                   deadOrIntercepted.push('Mod55 -> thiếu hàm computeLockedCalibration() chốt thông số cố định');
+                }
+                if (NS.giongDang?.openStudio) {
+                  try {
+                    await NS.giongDang.openStudio('reader');
+                    await AT.sleep(45);
+                    const gdTa = document.getElementById('mod55-reader-textarea');
+                    const gdBar = document.getElementById('mod55-reader-playback-bar');
+                    const gdEng = document.getElementById('mod55-engine-mode');
+                    if (gdTa && gdBar) {
+                      const prevSiblingOk = gdTa.nextElementSibling === gdBar;
+                      if (!prevSiblingOk) {
+                        overflowIssues.push('Mod55 -> Thanh phát & tải xuống #mod55-reader-playback-bar chưa nằm ngay dưới khung nhập văn bản #mod55-reader-textarea');
+                      }
+                      const m55Ov = probeVisibleButtonsAndOverflow(gdBar, 'Mod55:PlaybackBar', 375);
+                      tilesChecked += m55Ov;
+                    }
+                    if (gdEng && !gdBar) {
+                      deadOrIntercepted.push('Mod55 -> thiếu #mod55-reader-playback-bar');
+                    }
+                  } finally {
+                    try { NS.giongDang.closeStudio?.(); } catch (_e55c) {}
+                    await AT.sleep(20);
+                  }
                 }
 
                 // Quét dịch thuật 5 ngôn ngữ trên 4 Ô Lớn + các Cụm SubHub + Thanh trạng thái chính

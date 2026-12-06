@@ -12,7 +12,7 @@
   const AT = (globalScope.__NoirAutoTesterNS = globalScope.__NoirAutoTesterNS || {});
   AT.SURFACE_CATALOG = Object.freeze({
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-06T01:27:30.873Z",
+  "generatedAt": "2026-12-06T03:01:11.732Z",
   "appVersion": "v194",
   "appVersionNumber": 194,
   "moduleCount": 55,

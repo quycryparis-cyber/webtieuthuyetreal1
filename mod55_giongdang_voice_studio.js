@@ -1344,6 +1344,34 @@
 
               <textarea id="mod55-reader-textarea" rows="8" class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-zinc-100 leading-relaxed focus:outline-none focus:border-violet-400" placeholder="Dán văn bản, chương tiểu thuyết, báo cáo hoặc tải tệp ở trên...">${escHtml(this.readerText)}</textarea>
 
+              <!-- Thanh phát & tải xuống đặt ngay dưới khung nhập văn bản để 1 chạm đọc liền -->
+              <div id="mod55-reader-playback-bar" data-at-id="mod55-reader-playback-bar" class="rounded-xl border border-violet-500/35 bg-zinc-950/75 p-2.5 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <label class="flex items-center gap-2 text-xs text-emerald-200 font-semibold cursor-pointer">
+                    <input type="checkbox" id="chk-mod55-strict-real-voice" ${this.prefs.strictRealVoiceOnly !== false ? 'checked' : ''} class="rounded accent-emerald-500" />
+                    <span>🔒 Chỉ dùng Giọng Thật (Cấm tự nhảy sang giọng Google)</span>
+                  </label>
+                  <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                    <input type="checkbox" id="chk-mod55-ai-director" ${this.prefs.useAiProsodyDirector ? 'checked' : ''} class="rounded accent-violet-500" />
+                    <span>Phân tích ngữ khí AI bổ sung</span>
+                  </label>
+                </div>
+                ${this.lastUsedEngineLabel ? `<div class="text-[11px] font-bold text-sky-300">🎛️ Động cơ vừa phát: ${escHtml(this.lastUsedEngineLabel)}</div>` : ''}
+
+                <!-- Thanh nút phát & tải xuống (tách bạch Giọng Thật vs Đọc Tạm AI) -->
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" id="btn-mod55-preview-plan" data-at-id="mod55-analyze-prosody" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer">🎬 Xem kịch bản ngữ khí</button>
+                  <button type="button" id="btn-mod55-speak-now" data-at-id="mod55-speak-now" class="flex-1 sm:flex-initial px-4 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-lg">🎙️ Đọc Bằng Giọng Của Bạn</button>
+                  <button type="button" id="btn-mod55-speak-temp-ai" data-at-id="mod55-speak-temp-ai" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-amber-500/45 text-amber-200 text-xs font-bold cursor-pointer" title="Chỉ dùng khi muốn nghe tạm mà chưa bật Local/ElevenLabs">🔊 Đọc tạm AI</button>
+                  <button type="button" id="btn-mod55-stop-reader" class="px-3 py-2 min-h-[40px] rounded-xl bg-rose-600/80 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">⏹️ Dừng</button>
+                  ${hasWav ? `
+                    <button type="button" id="btn-mod55-dl-wav" class="px-3 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">💾 Tải .WAV</button>
+                    <button type="button" id="btn-mod55-dl-mp3" class="px-3 py-2 min-h-[40px] rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold cursor-pointer">🎵 Tải .MP3</button>
+                  ` : ''}
+                </div>
+                <div id="mod55-synth-status" class="text-xs font-semibold text-emerald-300 min-h-[18px]">${escHtml(this.statusMsg)}</div>
+              </div>
+
               <!-- Tùy chọn ngôn ngữ, sắc thái, tốc độ, vùng miền khóa cứng & hơi thở -->
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div>
@@ -1543,31 +1571,6 @@
                   </div>
                 </details>`;
               })()}
-
-              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <label class="flex items-center gap-2 text-xs text-emerald-200 font-semibold cursor-pointer">
-                  <input type="checkbox" id="chk-mod55-strict-real-voice" ${this.prefs.strictRealVoiceOnly !== false ? 'checked' : ''} class="rounded accent-emerald-500" />
-                  <span>🔒 Chỉ dùng Giọng Thật (Cấm tự nhảy sang giọng Google)</span>
-                </label>
-                <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
-                  <input type="checkbox" id="chk-mod55-ai-director" ${this.prefs.useAiProsodyDirector ? 'checked' : ''} class="rounded accent-violet-500" />
-                  <span>Phân tích ngữ khí AI bổ sung</span>
-                </label>
-              </div>
-              ${this.lastUsedEngineLabel ? `<div class="text-[11px] font-bold text-sky-300">🎛️ Động cơ vừa phát: ${escHtml(this.lastUsedEngineLabel)}</div>` : ''}
-
-              <!-- Thanh nút phát & tải xuống (tách bạch Giọng Thật vs Đọc Tạm AI) -->
-              <div class="flex flex-wrap items-center gap-2 pt-1">
-                <button type="button" id="btn-mod55-preview-plan" data-at-id="mod55-analyze-prosody" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer">🎬 Xem kịch bản ngữ khí</button>
-                <button type="button" id="btn-mod55-speak-now" data-at-id="mod55-speak-now" class="flex-1 sm:flex-initial px-4 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-lg">🎙️ Đọc Bằng Giọng Của Bạn</button>
-                <button type="button" id="btn-mod55-speak-temp-ai" data-at-id="mod55-speak-temp-ai" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-amber-500/45 text-amber-200 text-xs font-bold cursor-pointer" title="Chỉ dùng khi muốn nghe tạm mà chưa bật Local/ElevenLabs">🔊 Đọc tạm AI</button>
-                <button type="button" id="btn-mod55-stop-reader" class="px-3 py-2 min-h-[40px] rounded-xl bg-rose-600/80 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">⏹️ Dừng</button>
-                ${hasWav ? `
-                  <button type="button" id="btn-mod55-dl-wav" class="px-3 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">💾 Tải .WAV</button>
-                  <button type="button" id="btn-mod55-dl-mp3" class="px-3 py-2 min-h-[40px] rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold cursor-pointer">🎵 Tải .MP3</button>
-                ` : ''}
-              </div>
-              <div id="mod55-synth-status" class="text-xs font-semibold text-emerald-300 min-h-[18px]">${escHtml(this.statusMsg)}</div>
             </div>
           </div>
 

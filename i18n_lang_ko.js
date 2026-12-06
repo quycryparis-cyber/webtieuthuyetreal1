@@ -8352,6 +8352,13 @@
     "Chọn chương cụ thể từ danh sách (tạo hoặc tải lên):": "목록에서 특정 챕터 선택 (작성 또는 업로드):",
     "📚 Danh sách chương xuất PDF": "📚 PDF로 내보낼 챕터 목록",
     "📕 Xuất Sách PDF, ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay & Giọng Đăng": "📕 소설 PDF 내보내기, ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay & Giọng Đăng",
+    "Bảng trắng Nháp nhanh": "빠른 메모 화이트보드",
+    "Lịch sử Phiên bản": "버전 기록",
+    "Toàn màn hình (Zen)": "전체 화면 (Zen)",
+    "Đổi nền Sáng / Tối": "라이트 / 다크 테마 전환",
+    "📺 Đang xem YouTube No-Cookie mặc định — Bấm nút cam sáng trên để bật phát nhạc nền (tắt màn hình) & cửa sổ nổi.": "📺 기본 YouTube No-Cookie 시청 중 — 위 주황색 버튼을 누르면 화면 꺼짐 백그라운드 재생 및 플로팅 PiP가 켜집니다.",
+    "mặc định — Bấm nút cam sáng trên để bật phát nhạc nền (tắt màn hình) & cửa sổ nổi.": "기본 — 위 주황색 버튼을 누르면 화면 꺼짐 백그라운드 재생 및 플로팅 PiP가 켜집니다.",
+    "Khóa 12 Chỉ Số": "12개 음향 지표 고정",
   });
 
   const promptExact = Object.freeze({

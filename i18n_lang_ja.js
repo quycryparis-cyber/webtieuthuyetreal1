@@ -8352,6 +8352,13 @@
     "Chọn chương cụ thể từ danh sách (tạo hoặc tải lên):": "一覧から特定の章を選択（作成または読込）：",
     "📚 Danh sách chương xuất PDF": "📚 PDF出力する章一覧",
     "📕 Xuất Sách PDF, ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay & Giọng Đăng": "📕 小説PDF出力・ĐăngLovePDF・ĐăngScammer・ĐăngLườiChépTay・Giọng Đăng",
+    "Bảng trắng Nháp nhanh": "クイックスクラッチパッド",
+    "Lịch sử Phiên bản": "バージョン履歴",
+    "Toàn màn hình (Zen)": "全画面（Zenモード）",
+    "Đổi nền Sáng / Tối": "ライト / ダーク切替",
+    "📺 Đang xem YouTube No-Cookie mặc định — Bấm nút cam sáng trên để bật phát nhạc nền (tắt màn hình) & cửa sổ nổi.": "📺 標準のYouTube No-Cookieで視聴中 — 上のオレンジボタンを押すと画面オフ背景再生とPiPが有効になります。",
+    "mặc định — Bấm nút cam sáng trên để bật phát nhạc nền (tắt màn hình) & cửa sổ nổi.": "標準 — 上のオレンジボタンを押すと画面オフ背景再生とPiPが有効になります。",
+    "Khóa 12 Chỉ Số": "12指標ロック",
   });
 
   const promptExact = Object.freeze({

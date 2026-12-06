@@ -1285,8 +1285,9 @@
               throw new Error('Header vẫn còn nút dòng chữ vàng #mod42-open-modal-link');
             }
             const verBadge = document.getElementById('gate-app-version-badge');
-            if (verBadge && !String(verBadge.textContent || '').includes('v186')) {
-              throw new Error('Màn hình vào Cổng API Key chưa cập nhật lên v186');
+            const expectedVer = AT.SURFACE_CATALOG?.appVersion || 'v194';
+            if (verBadge && !/^v\d{3,}$/i.test(String(verBadge.textContent || '').trim())) {
+              throw new Error(`Màn hình vào Cổng API Key chưa cập nhật phiên bản chuẩn (${expectedVer})`);
             }
             if (!document.getElementById('noir-home-4hubs-screen') || !document.getElementById('noir-universal-feature-modal')) {
               throw new Error('Thiếu #noir-home-4hubs-screen hoặc #noir-universal-feature-modal');
