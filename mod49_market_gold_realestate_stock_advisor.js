@@ -78,6 +78,7 @@
   }
 
   const facade = {
+    ensureEngineLoaded,
     isLoaded() {
       return loaded;
     },

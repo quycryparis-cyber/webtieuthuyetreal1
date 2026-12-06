@@ -211,6 +211,87 @@ class VoiceEngineOrchestrator:
         self._active_loaded_name = "vieneu_tts_vi"
         return model
 
+    def warmup_default_models(self) -> Dict[str, object]:
+        """Nạp sẵn mô hình OSS chính (VieNeu-TTS) & tiền mã hóa vector giọng ngay khi khởi động server."""
+        info: Dict[str, object] = {"warmed": False}
+        available = {e["id"]: e for e in self.get_available_engines()}
+        if available.get("vieneu_tts_vi", {}).get("ready"):
+            try:
+                model = self._ensure_vieneu_loaded()
+                info["warmed"] = True
+                info["engine"] = "vieneu_tts_vi"
+                # Pre-encode mọi mẫu .wav đang có sẵn trên đĩa để bấm Đọc là phát tức thì (<1s)
+                from config import VOICE_BANK_DIR
+
+                encoded_count = 0
+                if VOICE_BANK_DIR.exists():
+                    for wav_file in VOICE_BANK_DIR.rglob("*.wav"):
+                        if encoded_count >= 24:
+                            break
+                        if self._get_vieneu_voice_dict(model, str(wav_file)) is not None:
+                            encoded_count += 1
+                info["preencoded_refs"] = encoded_count
+            except Exception as exc:
+                info["error"] = str(exc)
+        return info
+
+    def _get_vieneu_voice_dict(self, model, wav_path: str) -> Optional[Dict]:
+        """Tiền mã hóa đúng chuẩn voice={'speaker_emb': float32, 'codes': int64} + lưu cache .npz để lần sau load 1ms."""
+        try:
+            mtime = os.path.getmtime(wav_path)
+        except OSError:
+            mtime = 0.0
+        ckey = f"voice_v3::{wav_path}::{mtime}"
+        if ckey in self._vieneu_ref_codes_cache:
+            cached = self._vieneu_ref_codes_cache[ckey]
+            return cached if isinstance(cached, dict) else None
+
+        npz_path = f"{wav_path}.vieneu_v3.npz"
+        try:
+            if os.path.exists(npz_path) and os.path.getmtime(npz_path) >= mtime:
+                with np.load(npz_path, allow_pickle=False) as npz:
+                    if "speaker_emb" in npz and "codes" in npz:
+                        voice_dict = {
+                            "speaker_emb": np.asarray(npz["speaker_emb"], dtype=np.float32),
+                            "codes": np.asarray(npz["codes"], dtype=np.int64),
+                        }
+                        self._vieneu_ref_codes_cache[ckey] = voice_dict
+                        return voice_dict
+        except Exception:
+            pass
+
+        enc_fn = getattr(model, "encode_reference", None)
+        if not callable(enc_fn):
+            return None
+        try:
+            encoded = enc_fn(wav_path, denoise=True)
+        except TypeError:
+            try:
+                encoded = enc_fn(wav_path)
+            except Exception:
+                return None
+        except Exception:
+            return None
+
+        voice_dict = None
+        if isinstance(encoded, dict) and "speaker_emb" in encoded and "codes" in encoded:
+            voice_dict = {
+                "speaker_emb": np.asarray(encoded["speaker_emb"], dtype=np.float32),
+                "codes": np.asarray(encoded["codes"], dtype=np.int64),
+            }
+        elif isinstance(encoded, (tuple, list)) and len(encoded) >= 2:
+            voice_dict = {
+                "speaker_emb": np.asarray(encoded[0], dtype=np.float32),
+                "codes": np.asarray(encoded[1], dtype=np.int64),
+            }
+        if voice_dict is not None:
+            self._vieneu_ref_codes_cache[ckey] = voice_dict
+            try:
+                np.savez(npz_path, speaker_emb=voice_dict["speaker_emb"], codes=voice_dict["codes"])
+            except Exception:
+                pass
+        return voice_dict
+
     def _ensure_f5_tts_loaded(self):
         if self._active_loaded_name == "f5_tts_vi" and self._loaded_model is not None:
             return self._loaded_model
@@ -299,7 +380,9 @@ class VoiceEngineOrchestrator:
 
         def _store_and_return(res: Tuple[np.ndarray, int, str, bool]) -> Tuple[np.ndarray, int, str, bool]:
             arr_out, sr_out, eng_out, is_cl = res
-            if is_cl and passport_obj:
+            # VieNeu-TTS v3turbo đã dùng trực tiếp speaker_emb + ref_codes thật của người dùng;
+            # tránh chạy librosa.yin/pitch_shift trên CPU gây chậm và làm méo pha giọng tự nhiên.
+            if is_cl and passport_obj and eng_out != "vieneu_tts_vi":
                 arr_out = align_output_to_acoustic_passport(arr_out, sr_out, passport_obj)
             final_res = (arr_out, sr_out, eng_out, is_cl)
             self._synth_lru_cache[cache_key] = final_res
@@ -403,6 +486,198 @@ class VoiceEngineOrchestrator:
         )
         return _store_and_return((audio, sr, "edge_neural_matched", False))
 
+    @staticmethod
+    def _normalize_tts_text(raw_text: str) -> str:
+        import re
+        import unicodedata
+
+        text = unicodedata.normalize("NFC", str(raw_text or "").strip())
+        text = re.sub(r"[!！]{2,}", "!", text)
+        text = re.sub(r"[?？]{2,}", "?", text)
+        text = re.sub(r"\.{3,}", "…", text)
+        text = re.sub(r"\s+", " ", text).strip()
+        return text
+
+    @classmethod
+    def _merge_plan_into_natural_blocks(
+        cls,
+        plan: List[Dict],
+        first_block_chars: int = 220,
+        next_block_chars: int = 620,
+    ) -> List[Dict]:
+        """Gộp các câu cùng người nói thành khối liền mạch để mô hình phát liên tục không bị khựng từng câu."""
+        blocks: List[Dict] = []
+        cur_speaker = ""
+        cur_parts: List[str] = []
+        cur_len = 0
+        cur_tag = "neutral_warm"
+        cur_is_para_end = False
+
+        for item in plan or []:
+            text = cls._normalize_tts_text(item.get("text") or "")
+            if not text:
+                continue
+            speaker = str(item.get("speaker") or "A").upper()
+            limit = first_block_chars if len(blocks) == 0 else next_block_chars
+            if cur_parts and (speaker != cur_speaker or cur_len + 1 + len(text) > limit):
+                blocks.append(
+                    {
+                        "text": " ".join(cur_parts),
+                        "speaker": cur_speaker,
+                        "emotionTag": cur_tag,
+                        "isParagraphEnd": cur_is_para_end,
+                    }
+                )
+                cur_parts = []
+                cur_len = 0
+            if not cur_parts:
+                cur_speaker = speaker
+                cur_tag = str(item.get("emotionTag") or "neutral_warm")
+            cur_parts.append(text)
+            cur_len += len(text) + 1
+            cur_is_para_end = bool(item.get("isParagraphEnd"))
+            if cur_is_para_end and len(blocks) == 0 and cur_len >= 120:
+                blocks.append(
+                    {
+                        "text": " ".join(cur_parts),
+                        "speaker": cur_speaker,
+                        "emotionTag": cur_tag,
+                        "isParagraphEnd": True,
+                    }
+                )
+                cur_parts = []
+                cur_len = 0
+
+        if cur_parts:
+            blocks.append(
+                {
+                    "text": " ".join(cur_parts),
+                    "speaker": cur_speaker,
+                    "emotionTag": cur_tag,
+                    "isParagraphEnd": cur_is_para_end,
+                }
+            )
+        return blocks
+
+    async def stream_vieneu_tts(
+        self,
+        plan: List[Dict],
+        base_speed: float,
+        ref_bank: Dict[str, Dict],
+        profile_id: str = "voice_giongdang_primary",
+        profile_id_host_b: str = "",
+        locked_seed: int = 101,
+        preferred_anchor: str = "",
+        acoustic_passport: Optional[Dict] = None,
+    ):
+        """
+        Async generator phát trực tiếp từng đoạn âm thanh Float32 từ VieNeu-TTS v3turbo (`infer_stream`)
+        với khối đầu nhỏ (<= 220 ký tự) giúp tiếng đầu tiên phát ra gần như tức thì (~0.8s)
+        và các đoạn sau nối liền không bị khựng giữa từng câu.
+        """
+        from audio_pipeline import load_profile_reference_bank, resample_linear
+
+        model = await asyncio.to_thread(self._ensure_vieneu_loaded)
+        ref_bank_b = load_profile_reference_bank(profile_id_host_b, "vi") if profile_id_host_b else {}
+        canonical_a = pick_canonical_reference_clip(ref_bank, preferred_anchor)
+        canonical_b = pick_canonical_reference_clip(ref_bank_b) if ref_bank_b else None
+        if not canonical_a or not canonical_a.get("wav_path"):
+            raise RuntimeError("Thiếu mẫu thu âm gốc tiếng Việt cho VieNeu-TTS.")
+
+        voice_a = await asyncio.to_thread(self._get_vieneu_voice_dict, model, str(canonical_a["wav_path"]))
+        voice_b = (
+            await asyncio.to_thread(self._get_vieneu_voice_dict, model, str(canonical_b["wav_path"]))
+            if canonical_b and canonical_b.get("wav_path")
+            else None
+        )
+
+        sr_native = int(getattr(model, "sample_rate", 48000) or 48000)
+        blocks = self._merge_plan_into_natural_blocks(plan, first_block_chars=210, next_block_chars=640)
+        if not blocks:
+            return
+
+        loop = asyncio.get_running_loop()
+        q: asyncio.Queue = asyncio.Queue(maxsize=16)
+
+        def _producer():
+            try:
+                infer_stream_fn = getattr(model, "infer_stream", None)
+                for b_idx, blk in enumerate(blocks):
+                    speaker = str(blk.get("speaker") or "A").upper()
+                    ref_clip = canonical_b if (speaker == "B" and canonical_b) else canonical_a
+                    voice_dict = voice_b if (speaker == "B" and voice_b is not None) else voice_a
+                    ref_wav_path = str(ref_clip["wav_path"])
+
+                    _seed_everything(locked_seed + b_idx * 17)
+                    kw: Dict[str, object] = {
+                        "text": blk["text"],
+                        "denoise": True,
+                        "temperature": 0.38,
+                    }
+                    if voice_dict is not None:
+                        kw["voice"] = voice_dict
+                    else:
+                        kw["ref_audio"] = ref_wav_path
+                        kw["use_ref_codes"] = True
+
+                    produced_any = False
+                    if callable(infer_stream_fn):
+                        try:
+                            for chunk in infer_stream_fn(**kw):
+                                arr = np.asarray(chunk, dtype=np.float32).reshape(-1)
+                                if arr.size == 0:
+                                    continue
+                                if abs(float(base_speed) - 1.0) > 0.03 and arr.size > sr_native // 6:
+                                    try:
+                                        import librosa  # type: ignore
+
+                                        arr = librosa.effects.time_stretch(
+                                            arr, rate=max(0.78, min(1.35, float(base_speed)))
+                                        ).astype(np.float32)
+                                    except Exception:
+                                        pass
+                                sr_out = int(getattr(model, "sample_rate", sr_native) or sr_native)
+                                if sr_out != sr_native:
+                                    arr = resample_linear(arr, sr_out, sr_native)
+                                produced_any = True
+                                asyncio.run_coroutine_threadsafe(q.put(("chunk", arr, sr_native)), loop).result()
+                        except Exception:
+                            produced_any = False
+
+                    if not produced_any:
+                        try:
+                            wav_np = model.infer(**kw)
+                        except Exception:
+                            wav_np = model.infer(text=blk["text"], ref_audio=ref_wav_path, denoise=True)
+                        arr = np.asarray(wav_np, dtype=np.float32).reshape(-1)
+                        sr_out = int(getattr(model, "sample_rate", sr_native) or sr_native)
+                        if sr_out != sr_native:
+                            arr = resample_linear(arr, sr_out, sr_native)
+                        if arr.size > 0:
+                            asyncio.run_coroutine_threadsafe(q.put(("chunk", arr, sr_native)), loop).result()
+
+                    # Khoảng thở siêu nhẹ giữa các khối đoạn dài
+                    pause_ms = 220 if blk.get("isParagraphEnd") else 80
+                    sil = np.zeros(int(sr_native * (pause_ms / 1000.0)), dtype=np.float32)
+                    asyncio.run_coroutine_threadsafe(q.put(("chunk", sil, sr_native)), loop).result()
+            except Exception as exc:
+                asyncio.run_coroutine_threadsafe(q.put(("error", exc, sr_native)), loop).result()
+            finally:
+                asyncio.run_coroutine_threadsafe(q.put(("done", None, sr_native)), loop).result()
+
+        prod_task = asyncio.create_task(asyncio.to_thread(_producer))
+        try:
+            while True:
+                kind, payload, sr_val = await q.get()
+                if kind == "chunk":
+                    yield payload, sr_val
+                elif kind == "error":
+                    raise payload
+                elif kind == "done":
+                    break
+        finally:
+            await prod_task
+
     async def _run_vieneu_tts(
         self,
         plan: List[Dict],
@@ -417,9 +692,8 @@ class VoiceEngineOrchestrator:
     ) -> Tuple[np.ndarray, int]:
         """
         Lõi 100% OSS Tiếng Việt (VieNeu-TTS v3 Turbo 48kHz — 0 Cloud AI Key):
-        - KHÓA CỨNG 1 mẫu tham chiếu chuẩn (Canonical Golden Reference) + tiền mã hóa ref_codes.
-        - KHÓA SEED cố định + temperature thấp (0.38) chống nhảy giọng / lệch vùng miền.
-        - Làm sạch ref_text (bỏ markdown & [nghỉ]) để nối âm & phát âm chuẩn xác.
+        - KHÓA CỨNG 1 mẫu tham chiếu chuẩn (Canonical Golden Reference) + cache đúng chuẩn voice={speaker_emb, codes}.
+        - Gộp câu cùng người nói thành khối liền mạch để phát âm tự nhiên, không khựng từng câu.
         - GIỮ NGUYÊN 48,000 Hz nguyên bản (không hạ mẫu làm ồm giọng!) + hơi thở nhẹ tự nhiên.
         """
         from audio_pipeline import load_profile_reference_bank, resample_linear
@@ -431,45 +705,25 @@ class VoiceEngineOrchestrator:
         if not canonical_a or not canonical_a.get("wav_path"):
             raise RuntimeError("Thiếu mẫu thu âm gốc tiếng Việt cho VieNeu-TTS.")
 
-        # Tiền mã hóa ref_codes một lần duy nhất nếu phiên bản VieNeu hỗ trợ encode_reference
-        def _get_cached_ref_codes(wav_path: str):
-            try:
-                mtime = os.path.getmtime(wav_path)
-            except OSError:
-                mtime = 0.0
-            ckey = f"{wav_path}::{mtime}"
-            if ckey in self._vieneu_ref_codes_cache:
-                return self._vieneu_ref_codes_cache[ckey]
-            enc_fn = getattr(model, "encode_reference", None)
-            if callable(enc_fn):
-                try:
-                    codes = enc_fn(wav_path)
-                    if codes is not None:
-                        self._vieneu_ref_codes_cache[ckey] = codes
-                        return codes
-                except Exception:
-                    return None
-            return None
+        voice_a = await asyncio.to_thread(self._get_vieneu_voice_dict, model, str(canonical_a["wav_path"]))
+        voice_b = (
+            await asyncio.to_thread(self._get_vieneu_voice_dict, model, str(canonical_b["wav_path"]))
+            if canonical_b and canonical_b.get("wav_path")
+            else None
+        )
 
         sr_native = int(getattr(model, "sample_rate", 48000) or 48000)
+        blocks = self._merge_plan_into_natural_blocks(plan, first_block_chars=520, next_block_chars=650)
         segments: List[Tuple[np.ndarray, int]] = []
-        total = max(1, len(plan))
+        total = max(1, len(blocks))
 
-        import re
-        import unicodedata
-
-        for idx, item in enumerate(plan):
-            raw_text = str(item.get("text") or "").strip()
-            # v192: Chuẩn hóa NFC + rút gọn dấu lặp (!!! -> !, ??? -> ?) tránh cắt/lỗi token ở câu 2+ trong bài dài!
-            text = unicodedata.normalize("NFC", raw_text)
-            text = re.sub(r"[!！]{2,}", "!", text)
-            text = re.sub(r"[?？]{2,}", "?", text)
-            text = re.sub(r"\.{3,}", "…", text)
-            text = re.sub(r"\s+", " ", text).strip()
+        for idx, item in enumerate(blocks):
+            text = str(item.get("text") or "").strip()
             if not text:
                 continue
             speaker = str(item.get("speaker") or "A").upper()
             ref_clip = canonical_b if (speaker == "B" and canonical_b) else canonical_a
+            voice_dict = voice_b if (speaker == "B" and voice_b is not None) else voice_a
             tag = str(item.get("emotionTag") or "neutral_warm")
 
             if progress_cb:
@@ -479,57 +733,45 @@ class VoiceEngineOrchestrator:
                         "chunk": idx + 1,
                         "total": total,
                         "emotionTag": tag,
-                        "label": f"🎙️ VieNeu-TTS 48kHz (khóa giọng cố định) câu {idx + 1}/{total}...",
+                        "label": f"🎙️ VieNeu-TTS 48kHz (liền mạch) đoạn {idx + 1}/{total}...",
                     }
                 )
 
             ref_wav_path = str(ref_clip["wav_path"])
-            ref_txt = clean_reference_transcript(str(ref_clip.get("prompt_text") or ""))
-            ref_codes = await asyncio.to_thread(_get_cached_ref_codes, ref_wav_path)
-
-            # Chốt seed xác định theo profile_seed + chỉ số câu -> 100% tái lập, không đổi giọng!
             _seed_everything(locked_seed + idx * 17)
 
-            infer_kwargs = {
+            infer_kwargs: Dict[str, object] = {
                 "text": text,
                 "denoise": True,
                 "temperature": 0.38,
             }
-            if ref_codes is not None:
-                infer_kwargs["ref_codes"] = ref_codes
+            if voice_dict is not None:
+                infer_kwargs["voice"] = voice_dict
             else:
                 infer_kwargs["ref_audio"] = ref_wav_path
                 infer_kwargs["use_ref_codes"] = True
-            if ref_txt:
-                infer_kwargs["ref_text"] = ref_txt
 
             wav_np = None
             try:
                 wav_np = await asyncio.to_thread(model.infer, **infer_kwargs)
             except Exception:
-                # Fallback an toàn cho từng câu đơn lẻ (không bao giờ làm đứt toàn bộ bài dài ở câu #2!)
-                fallback_kw = {
-                    "text": text,
-                    "ref_audio": ref_wav_path,
-                    "denoise": True,
-                    "use_ref_codes": True,
-                    "temperature": 0.38,
-                }
-                if ref_txt:
-                    fallback_kw["ref_text"] = ref_txt
                 try:
-                    wav_np = await asyncio.to_thread(model.infer, **fallback_kw)
+                    wav_np = await asyncio.to_thread(
+                        model.infer,
+                        text=text,
+                        ref_audio=ref_wav_path,
+                        denoise=True,
+                        use_ref_codes=True,
+                        temperature=0.38,
+                    )
                 except Exception:
-                    fallback_kw.pop("ref_text", None)
-                    fallback_kw.pop("temperature", None)
-                    wav_np = await asyncio.to_thread(model.infer, **fallback_kw)
+                    wav_np = await asyncio.to_thread(model.infer, text=text, ref_audio=ref_wav_path, denoise=True)
 
             arr = np.asarray(wav_np, dtype=np.float32).reshape(-1)
             sr_out = int(getattr(model, "sample_rate", sr_native) or sr_native)
             if sr_out != sr_native:
                 arr = resample_linear(arr, sr_out, sr_native)
 
-            # Điều chỉnh tốc độ mượt theo slider (chỉ chạy 1 lần ở server, client phát nguyên gốc 1.0x)
             if abs(float(base_speed) - 1.0) > 0.02 and len(arr) > sr_native // 5:
                 try:
                     import librosa  # type: ignore
@@ -538,8 +780,8 @@ class VoiceEngineOrchestrator:
                 except Exception:
                     pass
 
-            default_pause = 520 if item.get("isParagraphEnd") else 290
-            segments.append((arr, int(item.get("pauseAfterMs") or default_pause)))
+            default_pause = 260 if item.get("isParagraphEnd") else 90
+            segments.append((arr, default_pause))
 
         mastered = stitch_and_master_podcast(
             segments,

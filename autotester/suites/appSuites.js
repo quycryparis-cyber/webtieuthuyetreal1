@@ -1383,9 +1383,10 @@
 
             if (unitRes.failedCount > 0) {
               const f0 = unitRes.failed[0];
+              const allFails = unitRes.failed.map((f) => `[${f.id}]: ${f.error}`).join(' | ');
               return makeIssue('bucket2_unit_and_invariants', 'core_features', 'ERR_UNIT_HARNESS_FAIL', {
                 moduleRef: f0.moduleRef || 'autotester/modules/logicChaosAndEdge.js',
-                techDetail: `${unitRes.failedCount}/${unitRes.total} bài kiểm thử hàm lõi Rổ 2 thất bại — [${f0.id}]: ${f0.error}`,
+                techDetail: `${unitRes.failedCount}/${unitRes.total} bài kiểm thử hàm lõi Rổ 2 thất bại — ${allFails}`,
               });
             }
             if (uiInv.violations.length > 0) {

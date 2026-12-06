@@ -71,6 +71,29 @@
       return this.savedProjects;
     }
 
+    pullChapterFromTab1() {
+      const novelTa =
+        document.getElementById('textarea-chapter-content') ||
+        document.getElementById('novel-editor');
+      const activeChap = NS.chapters?.getActiveChapter?.() || NS.state?.chapters?.find?.((c) => c.id === NS.state?.activeChapterId) || null;
+      const chapTitle =
+        document.getElementById('input-chapter-title')?.value?.trim() ||
+        document.getElementById('chapter-title-input')?.value?.trim() ||
+        activeChap?.title?.trim() ||
+        '';
+      const novelVal = String(novelTa?.value || activeChap?.content || '').trim();
+      if (!novelVal) {
+        this.toast('⚠️ Bản thảo ở Tab 1 đang trống.', 'warning');
+        return false;
+      }
+      this.text = (chapTitle ? `# ${chapTitle}\n\n` : '') + novelVal;
+      if (chapTitle) this.docTitle = chapTitle;
+      this.activeStep = 2;
+      this.renderWorkspace();
+      this.toast('✅ Đã nạp nguyên văn chương hiện tại từ Tab 1!', 'success', 2600);
+      return true;
+    }
+
     async saveProjectToVault(kind = 'draft') {
       if (!this.renderedCanvases.length) this.refreshPreviewNow();
       const firstCv = this.renderedCanvases[0] || null;
@@ -506,7 +529,7 @@
           this.toast('🎲 Đã tạo lại độ tự nhiên nét viết & ánh sáng mới!', 'info', 2000);
         });
         modal.querySelector('#btn-mod54-quick-tab1')?.addEventListener('click', () => {
-          document.getElementById('btn-m54-pull-tab1')?.click();
+          this.pullChapterFromTab1();
         });
         modal.querySelector('#btn-mod54-quick-jpg')?.addEventListener('click', () => {
           document.getElementById('btn-m54-exp-jpg')?.click();
@@ -1438,21 +1461,7 @@
       body.querySelector('#btn-m54-ins-hl')?.addEventListener('click', () => insertSnippet(' ==đoạn tô dạ quang== '));
       body.querySelector('#btn-m54-ins-strike')?.addEventListener('click', () => insertSnippet(' ~~chữ gạch bỏ~~ '));
       body.querySelector('#btn-m54-pull-tab1')?.addEventListener('click', () => {
-        const novelTa =
-          document.getElementById('textarea-chapter-content') ||
-          document.getElementById('novel-editor');
-        const activeChap = NS.chapters?.getActiveChapter?.() || NS.state?.chapters?.find?.((c) => c.id === NS.state?.activeChapterId) || null;
-        const chapTitle =
-          document.getElementById('input-chapter-title')?.value?.trim() ||
-          document.getElementById('chapter-title-input')?.value?.trim() ||
-          activeChap?.title?.trim() ||
-          '';
-        const novelVal = String(novelTa?.value || activeChap?.content || '').trim();
-        if (!novelVal) return this.toast('⚠️ Bản thảo ở Tab 1 đang trống.', 'warning');
-        this.text = (chapTitle ? `# ${chapTitle}\n\n` : '') + novelVal;
-        if (chapTitle) this.docTitle = chapTitle;
-        this.renderWorkspace();
-        this.toast('✅ Đã nạp nguyên văn chương hiện tại từ Tab 1!', 'success', 2600);
+        this.pullChapterFromTab1();
       });
       body.querySelector('#inp-m54-import-doc')?.addEventListener('change', async (ev) => {
         const f = ev.target.files?.[0];

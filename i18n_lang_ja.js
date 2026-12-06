@@ -8240,6 +8240,13 @@
     "📋 Chép Voice Design Prompt": "📋 Voice Designプロンプトをコピー",
     "🎧 Nghe mẫu gốc (Đối chiếu A/B)": "🎧 元サンプル再生（A/B比較）",
     "🔊 Đọc tạm AI": "🔊 一時AI試聴",
+    "🎙️ Đang khởi phát trực tuyến & chuyển đổi sang GIỌNG THẬT của bạn...": "🎙️ リアルタイム配信を開始し、あなたのリアル音声に切り替えています...",
+    "⚡ Đang stream trực tiếp 48kHz từ Trạm Local (phát tức thì)...": "⚡ ローカルステーションから48kHzをライブ配信中（即時再生）...",
+    "🎙️ Đang phát trực tuyến liền mạch 100% GIỌNG THẬT 48kHz!": "🎙️ 100%あなたのリアル48kHz音声を途切れなくストリーミング再生中！",
+    "🎙️ Đang phát trọn bài liền mạch bằng GIỌNG THẬT 48kHz của bạn!": "🎙️ あなたのリアル48kHz音声で全文を途切れなく滑らかに朗読中！",
+    "🔊 Đang phát liền mạch bằng giọng của bạn!": "🔊 あなたの声で途切れなく滑らかに再生中！",
+    "3 chế độ": "3モード",
+    "🎛️ Tốc độ phát, Âm lượng & Lặp đoạn A–B": "🎛️ 再生速度・音量・A–Bリピート",
     "Cao độ F0 (YIN)": "基本周波数 F0（YIN）",
     "Formants F1–F3": "フォルマント F1–F3",
     "Độ sạch HNR / SNR": "明瞭度 HNR / SNR",
@@ -8556,6 +8563,8 @@
   });
 
   const patterns = Object.freeze([
+    [/^\((\d+)\s*đã duyệt\s*·\s*(\d+)\s*chưa duyệt\s*·\s*đang chọn\s*(\d+)\)$/, "（$1 承認済み · $2 下書き · $3 選択中）"],
+    [/^#(\d+):\s*Chương\s*(\d+):\s*(.+)$/, "#$1: 第$2章：$3"],
     // --- v183 Dynamic Patterns ---
     [/^🗣️ Kịch Bản Tung Hứng \((\d+) lượt thoại\)$/, "🗣️ 掛け合い台本（$1ターン）"],
     [/^✅ Đã tạo kịch bản Podcast (\d+) lượt tung hứng sẵn sàng phát!$/, "✅ $1ターンのポッドキャスト台本を作成しました！"],

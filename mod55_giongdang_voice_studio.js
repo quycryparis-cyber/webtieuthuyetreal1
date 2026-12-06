@@ -1579,7 +1579,7 @@
             <div class="rounded-2xl border border-zinc-800 bg-zinc-900/90 p-3.5 space-y-2.5 h-full">
               <div class="flex items-center justify-between gap-2">
                 <h3 class="text-xs sm:text-sm font-bold text-amber-200">🎬 Kịch Bản Ngữ Khí &amp; Nhịp Thở</h3>
-                <span class="text-[11px] text-zinc-400">${this.lastPlan.length} cụm hơi thở</span>
+                <span id="mod55-plan-count" class="text-[11px] text-zinc-400">${this.lastPlan.length} cụm hơi thở</span>
               </div>
               <div id="mod55-plan-list" class="space-y-2 max-h-[430px] overflow-y-auto pr-1">
                 ${this.lastPlan.length
@@ -2179,16 +2179,46 @@
       return '';
     }
 
+    _updatePlanDomInPlace() {
+      try {
+        const countEl = document.getElementById('mod55-plan-count');
+        if (countEl) countEl.textContent = `${this.lastPlan.length} cụm hơi thở`;
+        const listEl = document.getElementById('mod55-plan-list');
+        if (!listEl) return;
+        if (!this.lastPlan.length) {
+          listEl.innerHTML =
+            '<div class="p-6 text-center rounded-xl border border-dashed border-zinc-800 text-xs text-zinc-400">Bấm "🎬 Xem kịch bản ngữ khí" hoặc "▶️ Đọc Ngay" để hệ thống phân tích cụm hơi thở, điểm nhấn và chống lặp điệu cuối câu!</div>';
+          return;
+        }
+        listEl.innerHTML = this.lastPlan
+          .map(
+            (it) => `
+            <div data-plan-idx="${it.index}" class="p-2.5 rounded-xl border ${it.index === this.activeSentenceIdx ? 'border-emerald-400 bg-emerald-950/40' : 'border-zinc-800 bg-zinc-950/75'} space-y-1">
+              <div class="flex flex-wrap items-center justify-between gap-1 text-[10.5px]">
+                <span class="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 font-bold">#${it.index + 1} · ${escHtml(it.emotionLabel)}</span>
+                <span class="text-zinc-400">Nhịp ${it.speedRatio}x · Nghỉ ${it.pauseAfterMs}ms</span>
+              </div>
+              <p class="text-xs text-zinc-100 leading-relaxed">${escHtml(it.text)}</p>
+            </div>`
+          )
+          .join('');
+      } catch (_eDom) {}
+    }
+
     async runReaderPlayback(forceTempAi = false) {
       const text = String(this.readerText || '').trim();
       if (!text) {
         this.toast('⚠️ Vui lòng nhập hoặc nạp văn bản trước khi đọc.', 'warning');
         return;
       }
+      // Mở khóa WebAudio & Persistent Audio NGAY trong cử chỉ click trước mọi thao tác async!
+      NS.giongDangDirector?.synth?._unlockPlaybackAudio?.();
+
       this.statusMsg = forceTempAi
         ? '🔊 Đang đọc tạm bằng giọng AI mẫu (theo yêu cầu)...'
-        : '🎙️ Đang đạo diễn ngữ khí & chuyển đổi sang GIỌNG THẬT của bạn...';
-      this.renderActiveTab();
+        : '🎙️ Đang khởi phát trực tuyến & chuyển đổi sang GIỌNG THẬT của bạn...';
+      const statusEl = document.getElementById('mod55-synth-status');
+      if (statusEl) statusEl.textContent = this.statusMsg;
 
       const plan = await NS.giongDangDirector.buildProsodyPlan(text, {
         lang: this.readerLang,
@@ -2197,7 +2227,7 @@
       });
       this.lastPlan = plan;
       this.activeSentenceIdx = 0;
-      this.renderActiveTab();
+      this._updatePlanDomInPlace();
 
       const profile = this.getActiveProfile();
       const strictReal = !forceTempAi && this.prefs.strictRealVoiceOnly !== false;
@@ -2288,6 +2318,10 @@
         this.renderActiveTab();
       }
       return { online: Boolean(probe?.ok), batDetected: foundBat };
+    }
+
+    getEmbeddedBatContent() {
+      return this.buildFixedLocalBatContent();
     }
 
     buildFixedLocalBatContent() {

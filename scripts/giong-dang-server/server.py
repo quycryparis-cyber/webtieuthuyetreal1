@@ -18,7 +18,7 @@ from typing import Dict, List, Optional, Set
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from audio_pipeline import (
     analyze_voice_acoustic_passport,
@@ -80,7 +80,7 @@ async def _allow_private_network_cors(request: Request, call_next):
     resp.headers["Access-Control-Allow-Headers"] = req_headers
     resp.headers["Access-Control-Max-Age"] = "86400"
     resp.headers["Access-Control-Expose-Headers"] = (
-        "X-GiongDang-Engine, X-GiongDang-Device, X-GiongDang-Latency-Ms, X-GiongDang-Is-Cloned"
+        "X-GiongDang-Engine, X-GiongDang-Device, X-GiongDang-Latency-Ms, X-GiongDang-Is-Cloned, X-GiongDang-Sample-Rate"
     )
     resp.headers["Vary"] = "Origin, Access-Control-Request-Headers, Access-Control-Request-Private-Network"
     return resp
@@ -100,6 +100,11 @@ async def broadcast_progress(payload: Dict) -> None:
             dead.append(ws)
     for ws in dead:
         _active_ws_clients.discard(ws)
+
+
+@app.on_event("startup")
+async def _warmup_models_on_startup():
+    asyncio.create_task(asyncio.to_thread(orchestrator.warmup_default_models))
 
 
 @app.get("/health")
@@ -345,6 +350,142 @@ async def synthesize_voice(
             "X-GiongDang-Device": hw_profile.device,
             "X-GiongDang-Latency-Ms": str(elapsed_ms),
             "X-GiongDang-Is-Cloned": "true" if is_cloned else "false",
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@app.post("/api/v1/synthesize-stream")
+async def synthesize_voice_stream(
+    profile_id: str = Form(default="voice_giongdang_primary"),
+    profile_id_host_b: str = Form(default=""),
+    lang: str = Form(default="vi"),
+    speed: float = Form(default=1.0),
+    engine_preference: str = Form(default="auto"),
+    require_real_clone: str = Form(default="true"),
+    voice_seed: int = Form(default=0),
+    breath_level: float = Form(default=0.55),
+    preferred_anchor: str = Form(default=""),
+    embedding_b64: str = Form(default=""),
+    embedding_b64_host_b: str = Form(default=""),
+    acoustic_passport_json: str = Form(default=""),
+    plan_json: str = Form(...),
+    ref_audio: List[UploadFile] = File(default=[]),
+    ref_meta: List[str] = Form(default=[]),
+):
+    """
+    v194: Endpoint Streaming PCM16 thời gian thực (GDA1 frame: 4B magic | 4B sr | 4B byteLen | PCM16).
+    Phát âm thanh ngay từ ~0.85s đầu tiên bằng Vieneu.infer_stream() và nối mượt 0ms gap!
+    """
+    import struct
+    import numpy as np
+    from engines import _derive_profile_seed
+
+    try:
+        plan = json.loads(plan_json)
+        if not isinstance(plan, list) or not plan:
+            raise ValueError("plan_json rỗng hoặc sai định dạng mảng.")
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Lỗi phân tích plan_json: {exc}")
+
+    acoustic_passport: Optional[Dict] = None
+    if acoustic_passport_json:
+        try:
+            parsed_ap = json.loads(acoustic_passport_json)
+            if isinstance(parsed_ap, dict):
+                acoustic_passport = parsed_ap
+        except Exception:
+            acoustic_passport = None
+
+    if embedding_b64:
+        try:
+            orchestrator.openvoice.save_embedding_from_base64(profile_id, embedding_b64)
+        except Exception:
+            pass
+    if embedding_b64_host_b and profile_id_host_b:
+        try:
+            orchestrator.openvoice.save_embedding_from_base64(profile_id_host_b, embedding_b64_host_b)
+        except Exception:
+            pass
+
+    for idx, up in enumerate(ref_audio):
+        raw = await up.read()
+        if not raw:
+            continue
+        meta_obj = {}
+        if idx < len(ref_meta):
+            try:
+                meta_obj = json.loads(ref_meta[idx])
+            except Exception:
+                meta_obj = {}
+        anchor_id = str(meta_obj.get("anchorId") or up.filename or f"anchor_{idx}").replace(".wav", "")
+        clip_lang = str(meta_obj.get("lang") or lang or "vi")
+        prompt_text = str(meta_obj.get("promptText") or "")
+        try:
+            ingest_reference_clip(profile_id, clip_lang, anchor_id, prompt_text, raw)
+        except Exception:
+            continue
+
+    ref_bank = load_profile_reference_bank(profile_id, lang)
+    strict_clone = str(require_real_clone).lower() in ("1", "true", "yes")
+    available = {e["id"]: e for e in orchestrator.get_available_engines()}
+    use_vieneu_stream = (
+        lang == "vi"
+        and available.get("vieneu_tts_vi", {}).get("ready")
+        and len(ref_bank) > 0
+        and engine_preference in ("auto", "vieneu_tts_vi", "local_48khz")
+    )
+
+    locked_seed = _derive_profile_seed(profile_id, int(voice_seed or 0))
+    clamped_speed = max(0.75, min(1.45, float(speed)))
+    clamped_breath = max(0.0, min(1.0, float(breath_level)))
+
+    async def _frame_generator():
+        if use_vieneu_stream:
+            async for arr_f32, sr_val in orchestrator.stream_vieneu_tts(
+                plan=plan,
+                base_speed=clamped_speed,
+                ref_bank=ref_bank,
+                profile_id=profile_id,
+                profile_id_host_b=profile_id_host_b,
+                locked_seed=locked_seed,
+                preferred_anchor=str(preferred_anchor or "").strip(),
+                acoustic_passport=acoustic_passport,
+            ):
+                if arr_f32 is None or len(arr_f32) == 0:
+                    continue
+                clipped = np.clip(arr_f32, -0.98, 0.98)
+                pcm16 = (clipped * 32767.0).astype("<i2").tobytes()
+                yield struct.pack("<4sII", b"GDA1", int(sr_val), len(pcm16)) + pcm16
+        else:
+            audio_f32, sr_val, _eng, _cl = await orchestrator.synthesize_plan(
+                plan=plan,
+                lang=lang,
+                speed=clamped_speed,
+                ref_bank=ref_bank,
+                profile_id=profile_id,
+                profile_id_host_b=profile_id_host_b,
+                engine_preference=engine_preference,
+                require_real_clone=strict_clone,
+                voice_seed=int(voice_seed or 0),
+                breath_level=clamped_breath,
+                preferred_anchor=str(preferred_anchor or "").strip(),
+                acoustic_passport=acoustic_passport,
+            )
+            step = max(4096, int(sr_val * 0.4))
+            for off in range(0, len(audio_f32), step):
+                part = np.clip(audio_f32[off : off + step], -0.98, 0.98)
+                pcm16 = (part * 32767.0).astype("<i2").tobytes()
+                yield struct.pack("<4sII", b"GDA1", int(sr_val), len(pcm16)) + pcm16
+
+    return StreamingResponse(
+        _frame_generator(),
+        media_type="application/octet-stream",
+        headers={
+            "X-GiongDang-Engine": "vieneu_tts_vi_stream" if use_vieneu_stream else engine_preference,
+            "X-GiongDang-Device": hw_profile.device,
+            "X-GiongDang-Is-Cloned": "true",
+            "X-GiongDang-Sample-Rate": "48000" if use_vieneu_stream else "24000",
             "Cache-Control": "no-store",
         },
     )

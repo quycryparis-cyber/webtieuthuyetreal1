@@ -2902,6 +2902,7 @@
             try {
               taTab1.value = 'Nội dung kiểm chứng Đợt 3 từ Tab 1';
               await dl.openStudio();
+              document.querySelector('[data-m54-goto-step="2"]')?.click();
               document.getElementById('btn-m54-pull-tab1')?.click();
               const pulledOk = String(dl.text || '').includes('Nội dung kiểm chứng Đợt 3 từ Tab 1');
               document.getElementById('btn-mod54-close-studio')?.click();
@@ -3311,23 +3312,25 @@
             throw new Error(`PaperDewarp v2 bẻ cong nhầm trang vở ô ly phẳng (engine=${flatRes.engine}, sag=${flatRes.sagRatio})`);
           }
 
-          // 2. Mod 49 (Đầu Tư Hôm Nay): prompt veteran30 phải mở khóa Google Search & yêu cầu 3.200–4.500 từ
-          const INV = NS.investToday || globalScope.NoirInvestToday;
-          if (!INV?.researchEngine?.buildAiPrompt || !INV?.marketEngines?.fetchLiveGoldSnapshot) {
-            throw new Error('Thiếu INV.researchEngine.buildAiPrompt hoặc INV.marketEngines.fetchLiveGoldSnapshot');
+          // 2. Mod 49 (Đầu Tư Hôm Nay): nạp động nếu chưa mở, kiểm tra goldEngine & prompt mở khóa Google Search >= 3.200 từ
+          await NS.mod49?.ensureEngineLoaded?.().catch(() => null);
+          const INV = globalScope.NoirInvestToday || NS.investToday;
+          if (!INV?.promptComposer?.buildGeminiPrompt || !INV?.goldEngine?.fetchLiveGoldSnapshot) {
+            throw new Error('Thiếu INV.promptComposer.buildGeminiPrompt hoặc INV.goldEngine.fetchLiveGoldSnapshot');
           }
-          const testPrompt49 = INV.researchEngine.buildAiPrompt({
-            mode: 'veteran30',
-            snapshot: { dateLabel: '04/12/2026', area: { fullLabel: 'Phường An Hải, Đà Nẵng' }, geo: {}, stocks: {}, gold: {}, realEstate: {} },
+          const testPrompt49 = INV.promptComposer.buildGeminiPrompt({
+            mode: 'audit',
+            focus: 'general',
           });
           if (!/3\.200|3200/.test(testPrompt49) || !/Google Search/i.test(testPrompt49)) {
             throw new Error('Mod 49 prompt chưa nâng cấp định mức >= 3.200 từ hoặc chưa bật chỉ thị Google Search Grounding');
           }
 
-          // 3. Mod 50 (20/30 Phút Thông Thái): prompt phải yêu cầu 150–250 từ/tin & tổng 3.500–5.000 từ
-          const W20 = NS.twentyMinWisdom || globalScope.NoirTwentyMinWisdom;
+          // 3. Mod 50 (20/30 Phút Thông Thái): nạp động nếu chưa mở, prompt phải yêu cầu 150–250 từ/tin & tổng 3.500–5.000 từ
+          await NS.mod50?.ensureEngineLoaded?.().catch(() => null);
+          const W20 = globalScope.NoirWisdom20 || NS.twentyMinWisdom;
           if (!W20?.buildGeminiWisdomPrompt) {
-            throw new Error('Thiếu NoirTwentyMinWisdom.buildGeminiWisdomPrompt');
+            throw new Error('Thiếu NoirWisdom20.buildGeminiWisdomPrompt');
           }
           const testPrompt50 = W20.buildGeminiWisdomPrompt({
             dateLabel: '04/12/2026',
@@ -3536,6 +3539,61 @@
           return {
             ok: true,
             detail: `v193 PASS: YIN(${deep.medianF0Hz}Hz) + Formants(${deep.formantsHz.f1}/${deep.formantsHz.f2}Hz) + VaultPreserve + StrictLockBlocked + 4Cloud + 5-Lang`,
+          };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_dot40_v194_gda1_streaming_and_adaptive_batches',
+        moduleRef: 'modules/giongdang/giongDangProsodyDirector.js',
+        label: 'v194: Giải mã luồng nhị phân GDA1 (cắt gói lẻ) + Chia lô thích ứng <220 ký tự & WebAudio Gapless Scheduler',
+        fn: () => {
+          const NS = globalScope.NoirStudio || {};
+          const dir = NS.giongDangDirector;
+          if (!dir?.Gda1StreamParser || !dir?.synth?._splitPlanIntoAdaptiveBatches) {
+            throw new Error('Thiếu Gda1StreamParser hoặc _splitPlanIntoAdaptiveBatches');
+          }
+          const parser = new dir.Gda1StreamParser();
+          const sr = 48000;
+          const samplesCount = 16;
+          const payload = new ArrayBuffer(12 + samplesCount * 2);
+          const u8 = new Uint8Array(payload);
+          u8.set([71, 68, 65, 49], 0); // GDA1
+          const dv = new DataView(payload);
+          dv.setUint32(4, sr, true);
+          dv.setUint32(8, samplesCount * 2, true);
+          for (let i = 0; i < samplesCount; i += 1) {
+            dv.setInt16(12 + i * 2, i === 0 ? 16384 : -8192, true);
+          }
+          // Đẩy làm 3 gói TCP bị cắt ngang để kiểm chứng reassembly không mất byte
+          const f1 = parser.push(u8.slice(0, 7));
+          const f2 = parser.push(u8.slice(7, 21));
+          const f3 = parser.push(u8.slice(21));
+          const allFrames = [...f1, ...f2, ...f3];
+          if (allFrames.length !== 1 || allFrames[0].sampleRate !== 48000 || allFrames[0].samples.length !== samplesCount) {
+            throw new Error(`Gda1StreamParser giải mã sai gói cắt ngang: len=${allFrames.length}`);
+          }
+          if (Math.abs(allFrames[0].samples[0] - 0.5) > 0.002) {
+            throw new Error(`Gda1StreamParser sai biên độ PCM16: ${allFrames[0].samples[0]}`);
+          }
+
+          const longPlan = Array.from({ length: 8 }, (_, idx) => ({
+            index: idx,
+            text: 'Mưa tháng Mười ở Đà Nẵng không giống những cơn mưa phùn rả rích ngoài đất Bắc, nặng hạt và dai dẳng suốt từ sáng sớm.',
+            emotionTag: 'neutral_warm',
+            pauseAfterMs: 300,
+            isParagraphEnd: idx % 3 === 2,
+          }));
+          const batches = dir.synth._splitPlanIntoAdaptiveBatches(longPlan, { firstMaxChars: 210, nextMaxChars: 620 });
+          if (batches.length < 2 || batches[0].text.length > 210) {
+            throw new Error(`_splitPlanIntoAdaptiveBatches sai kích thước Batch 0: ${batches[0]?.text?.length}`);
+          }
+          if (typeof dir.synth._createGaplessScheduler !== 'function') {
+            throw new Error('Thiếu _createGaplessScheduler trong GiongDangSynthesisEngine');
+          }
+          return {
+            ok: true,
+            detail: `GDA1(48kHz/${samplesCount}smp split-3-pkt) + AdaptiveBatches(${batches.length}, b0=${batches[0].text.length}c) PASS`,
           };
         },
       });

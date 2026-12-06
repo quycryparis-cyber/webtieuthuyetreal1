@@ -8237,6 +8237,13 @@
     "📋 Chép Voice Design Prompt": "📋 Copy Voice Design Prompt",
     "🎧 Nghe mẫu gốc (Đối chiếu A/B)": "🎧 Play Original Sample (A/B Compare)",
     "🔊 Đọc tạm AI": "🔊 Temp AI Preview",
+    "🎙️ Đang khởi phát trực tuyến & chuyển đổi sang GIỌNG THẬT của bạn...": "🎙️ Starting real-time stream & switching to your REAL VOICE...",
+    "⚡ Đang stream trực tiếp 48kHz từ Trạm Local (phát tức thì)...": "⚡ Streaming live 48kHz from Local Station (instant playback)...",
+    "🎙️ Đang phát trực tuyến liền mạch 100% GIỌNG THẬT 48kHz!": "🎙️ Streaming seamlessly with 100% YOUR REAL 48kHz VOICE!",
+    "🎙️ Đang phát trọn bài liền mạch bằng GIỌNG THẬT 48kHz của bạn!": "🎙️ Playing full text seamlessly with YOUR REAL 48kHz VOICE!",
+    "🔊 Đang phát liền mạch bằng giọng của bạn!": "🔊 Playing seamlessly in your voice!",
+    "3 chế độ": "3 modes",
+    "🎛️ Tốc độ phát, Âm lượng & Lặp đoạn A–B": "🎛️ Speed, Volume & A–B Loop",
     "Cao độ F0 (YIN)": "Pitch F0 (YIN)",
     "Formants F1–F3": "Formants F1–F3",
     "Độ sạch HNR / SNR": "Clarity HNR / SNR",
@@ -8556,6 +8563,8 @@
   });
 
   const patterns = Object.freeze([
+    [/^\((\d+)\s*đã duyệt\s*·\s*(\d+)\s*chưa duyệt\s*·\s*đang chọn\s*(\d+)\)$/, "($1 approved · $2 drafts · $3 selected)"],
+    [/^#(\d+):\s*Chương\s*(\d+):\s*(.+)$/, "#$1: Chapter $2: $3"],
     // --- v183 Dynamic Patterns ---
     [/^🗣️ Kịch Bản Tung Hứng \((\d+) lượt thoại\)$/, "🗣️ Dialogue Script ($1 turns)"],
     [/^✅ Đã tạo kịch bản Podcast (\d+) lượt tung hứng sẵn sàng phát!$/, "✅ Generated $1-turn podcast script ready to play!"],
