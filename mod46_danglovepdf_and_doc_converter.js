@@ -5328,15 +5328,16 @@
         saveVaultBtn.classList.toggle('hidden', !(this.resultItems?.length || this.files?.length));
       }
       this._savedToVaultForCurrentJob = false;
+      const tr = (s) => (typeof NS.i18n?.translateText === 'function' ? NS.i18n.translateText(String(s || '')) : String(s || ''));
 
       body.innerHTML = `
         <div class="max-w-2xl mx-auto py-4 space-y-4">
           <div class="rounded-3xl border-2 border-emerald-500/50 bg-zinc-900/90 p-6 text-center space-y-4 shadow-2xl">
             <div class="text-5xl">🎉</div>
             <div>
-              <h3 class="text-lg font-black text-emerald-300">Xử lý hoàn tất 100% trên máy!</h3>
+              <h3 class="text-lg font-black text-emerald-300">${escHtml(tr('Xử lý hoàn tất 100% trên máy!'))}</h3>
               <p class="text-xs text-zinc-300 mt-1 font-bold">${escHtml(primary.name)} · ${formatBytes(primary.size)}</p>
-              ${savedPct !== null ? `<div class="inline-block mt-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-black">${savedPct >= 0 ? `Đã giảm ${savedPct}%` : 'Đã tối ưu'} (${formatBytes(inputTotalSize)} → ${formatBytes(primary.size)})</div>` : ''}
+              ${savedPct !== null ? `<div class="inline-block mt-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-black">${escHtml(savedPct >= 0 ? tr(`Đã giảm ${savedPct}%`) : tr('Đã tối ưu'))} (${formatBytes(inputTotalSize)} → ${formatBytes(primary.size)})</div>` : ''}
               ${this.lastPreFlightReport && this.activeTool?.id === 'beautify_10_themes' ? `
                 <div id="mod46-preflight-badge" class="mt-2.5 mx-auto max-w-lg px-3 py-2 rounded-xl border ${this.lastPreFlightReport.ok ? 'border-emerald-500/45 bg-emerald-950/35 text-emerald-200' : 'border-amber-500/50 bg-amber-950/35 text-amber-200'} text-[11px] font-bold leading-relaxed">
                   🛡️ ${escHtml(this.lastPreFlightReport.summaryLine || '')}
@@ -5345,26 +5346,26 @@
 
             <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
               <a href="${primary.url}" download="${escHtml(primary.name)}" class="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm shadow-xl transition">
-                ⬇️ ${this.resultZipItem ? 'Tải tất cả (.ZIP)' : 'Tải xuống tệp ngay'}
+                ⬇️ ${escHtml(this.resultZipItem ? tr('Tải tất cả (.ZIP)') : tr('Tải xuống tệp ngay'))}
               </a>
-              <button type="button" id="btn-mod46-result-save-vault" data-at-id="mod46-result-save-vault" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 font-bold text-xs shadow-lg ring-2 ring-amber-300/75 cursor-pointer">💾 Lưu Kho Dự Án</button>
-              ${canPreviewPrimary ? `<button type="button" id="btn-mod46-preview-result" class="px-4 py-3 rounded-2xl border border-sky-400/60 bg-sky-500/15 hover:bg-sky-500/30 text-sky-200 font-extrabold text-xs cursor-pointer">👁️ ${isSinglePdf ? 'Xem trước PDF' : 'Xem trước kết quả'}</button>` : ''}
-              <button type="button" id="btn-mod46-do-another" class="px-4 py-3 rounded-2xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-extrabold text-xs cursor-pointer">🔄 Làm tệp mới</button>
+              <button type="button" id="btn-mod46-result-save-vault" data-at-id="mod46-result-save-vault" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 font-bold text-xs shadow-lg ring-2 ring-amber-300/75 cursor-pointer">${escHtml(tr('💾 Lưu Kho Dự Án'))}</button>
+              ${canPreviewPrimary ? `<button type="button" id="btn-mod46-preview-result" class="px-4 py-3 rounded-2xl border border-sky-400/60 bg-sky-500/15 hover:bg-sky-500/30 text-sky-200 font-extrabold text-xs cursor-pointer">👁️ ${escHtml(isSinglePdf ? tr('Xem trước PDF') : tr('Xem trước kết quả'))}</button>` : ''}
+              <button type="button" id="btn-mod46-do-another" class="px-4 py-3 rounded-2xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-extrabold text-xs cursor-pointer">${escHtml(tr('🔄 Làm tệp mới'))}</button>
             </div>
 
             ${isSinglePdf ? `
               <div class="pt-3 border-t border-zinc-800 flex flex-wrap items-center justify-center gap-2 text-xs">
-                <span class="text-zinc-400 font-bold">✨ Tiếp tục xử lý tệp này với:</span>
+                <span class="text-zinc-400 font-bold">${escHtml(tr('✨ Tiếp tục xử lý tệp này với:'))}</span>
                 <select id="sel-mod46-chain-tool" class="px-2.5 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100 font-bold">
-                  ${chainTools.map((ct) => `<option value="${ct.id}">${ct.icon} ${escHtml(ct.name)}</option>`).join('')}
+                  ${chainTools.map((ct) => `<option value="${ct.id}">${ct.icon} ${escHtml(tr(ct.name))}</option>`).join('')}
                 </select>
-                <button type="button" id="btn-mod46-chain-go" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold cursor-pointer">Đi tới →</button>
+                <button type="button" id="btn-mod46-chain-go" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold cursor-pointer">${escHtml(tr('Đi tới →'))}</button>
               </div>` : ''}
           </div>
 
           ${this.resultItems.length > 1 ? `
             <div class="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3.5 space-y-2">
-              <div class="text-xs font-extrabold text-zinc-300">📂 Hoặc xem trước / tải lẻ từng tệp (${this.resultItems.length} tệp):</div>
+              <div class="text-xs font-extrabold text-zinc-300">${escHtml(tr(`📂 Hoặc xem trước / tải lẻ từng tệp (${this.resultItems.length} tệp):`))}</div>
               <div class="max-h-56 overflow-y-auto space-y-1.5">
                 ${this.resultItems
                   .map(
@@ -5372,8 +5373,8 @@
                   <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs">
                     <span class="truncate text-zinc-200 font-semibold">${escHtml(it.name)} <span class="text-zinc-500">(${formatBytes(it.size)})</span></span>
                     <div class="flex items-center gap-1.5 shrink-0">
-                      ${/\.(pdf|html?|txt|md|json|csv|png|jpe?g|webp)$/i.test(it.name) ? `<button type="button" data-mod46-preview-idx="${idx}" class="px-2 py-1 rounded-lg bg-sky-900/60 hover:bg-sky-600 text-sky-100 font-bold cursor-pointer">👁️ Xem</button>` : ''}
-                      <a href="${it.url}" download="${escHtml(it.name)}" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-emerald-600 text-zinc-100 font-bold">⬇️ Tải</a>
+                      ${/\.(pdf|html?|txt|md|json|csv|png|jpe?g|webp)$/i.test(it.name) ? `<button type="button" data-mod46-preview-idx="${idx}" class="px-2 py-1 rounded-lg bg-sky-900/60 hover:bg-sky-600 text-sky-100 font-bold cursor-pointer">${escHtml(tr('👁️ Xem'))}</button>` : ''}
+                      <a href="${it.url}" download="${escHtml(it.name)}" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-emerald-600 text-zinc-100 font-bold">${escHtml(tr('⬇️ Tải'))}</a>
                     </div>
                   </div>`
                   )

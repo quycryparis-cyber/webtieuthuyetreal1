@@ -712,7 +712,7 @@
                 </div>
                 <div class="text-base sm:text-lg font-bold text-sky-200">Nhập gói giọng (.zip)</div>
                 <p class="text-xs text-zinc-300 leading-relaxed">
-                  Nạp tệp <strong>.zip / .giongdang.zip</strong> chứa đủ 9 mẫu ghi âm, dấu vân tay tốc độ &amp; cao độ F0 (tự động chuyển sang Đọc Giọng Đăng sau 3 giây!).
+                  Nạp tệp .zip / .giongdang.zip chứa đủ 9 mẫu ghi âm, dấu vân tay tốc độ &amp; cao độ F0 (tự động chuyển sang Đọc Giọng Đăng sau 3 giây!).
                 </p>
               </div>
               <div class="px-4 py-2.5 rounded-xl bg-sky-600 group-hover:bg-sky-500 text-white text-xs sm:text-sm font-bold text-center shadow">
@@ -729,7 +729,7 @@
                 </div>
                 <div class="text-base sm:text-lg font-bold text-emerald-200">Tạo giọng mới</div>
                 <p class="text-xs text-zinc-300 leading-relaxed">
-                  Mở phòng thu 9 đoạn mẫu (kể chuyện, câu hỏi, nhấn nhá, podcast...) để máy đo chính xác tốc độ nói, dải cao độ F0 &amp; xuất gói <strong>.zip V2</strong> trọn bộ.
+                  Mở phòng thu 9 đoạn mẫu (kể chuyện, câu hỏi, nhấn nhá, podcast...) để máy đo chính xác tốc độ nói, dải cao độ F0 &amp; xuất gói .zip V2 trọn bộ.
                 </p>
               </div>
               <div class="px-4 py-2.5 rounded-xl bg-emerald-600 group-hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold text-center shadow">
@@ -854,21 +854,22 @@
       const doneCoreCount = scripts.filter((s) => clipMap.has(s.id)).length;
       const pct = Math.round((doneCoreCount / Math.max(1, scripts.length)) * 100);
 
+      const tr = (s) => (typeof NS.i18n?.translateText === 'function' ? NS.i18n.translateText(String(s || '')) : String(s || ''));
       const allCards = [
         ...scripts,
         ...customPrompts.map((cp) => ({
           id: cp.id,
           icon: '✨',
-          name: cp.title || 'Ngữ khí tự thêm',
-          badge: 'Tự chọn',
+          name: cp.title || tr('Ngữ khí tự thêm'),
+          badge: tr('Tự chọn'),
           accent: 'fuchsia',
-          useCases: 'Câu ngữ khí riêng bạn bổ sung thêm',
-          cadenceRule: 'Đọc đúng sắc thái bạn mong muốn.',
+          useCases: tr('Câu ngữ khí riêng bạn bổ sung thêm'),
+          cadenceRule: tr('Đọc đúng sắc thái bạn mong muốn.'),
           text: cp.text,
-          coach: cp.coach || 'Đọc tự nhiên theo cảm xúc riêng của câu này.',
+          coach: cp.coach || tr('Đọc tự nhiên theo cảm xúc riêng của câu này.'),
           isCustom: true,
         })),
-      ];
+      ].map((c) => (c.isCustom ? c : { ...c, name: tr(c.name), badge: tr(c.badge), useCases: tr(c.useCases), coach: tr(c.coach) }));
 
       body.innerHTML = `
         <!-- Thanh Hồ sơ & Chọn Ngôn Ngữ Mẫu -->
@@ -1003,13 +1004,13 @@
                   </div>
 
                   <!-- Đoạn văn mẫu cần đọc -->
-                  <div class="p-3 rounded-xl bg-zinc-950/90 border border-zinc-800 text-[13px] sm:text-sm leading-relaxed text-zinc-100 select-text">
+                  <div data-i18n-ignore="true" class="p-3 rounded-xl bg-zinc-950/90 border border-zinc-800 text-[13px] sm:text-sm leading-relaxed text-zinc-100 select-text">
                     ${formatPromptRichHtml(card.text)}
                   </div>
 
                   <!-- Hướng dẫn cách nhấn nhá -->
                   <div class="p-2.5 rounded-xl bg-amber-950/25 border border-amber-500/30 text-[11.5px] text-amber-100/95 leading-relaxed">
-                    <strong class="text-amber-300">💡 Hướng dẫn đọc:</strong> ${escHtml(card.coach)}
+                    <strong class="text-amber-300">💡 Hướng dẫn đọc:</strong> <span${!card.isCustom && this.activeRecordLang === 'vi' ? ' data-i18n-ignore="true"' : ''}>${escHtml(card.coach)}</span>
                   </div>
 
                   ${saved ? `
@@ -1429,6 +1430,7 @@
               ${(() => {
                 const pass = profile?.acousticPassport || null;
                 const fp = profile?.fingerprint || null;
+                const tr = (s) => (typeof NS.i18n?.translateText === 'function' ? NS.i18n.translateText(String(s || '')) : String(s || ''));
                 const cb = NS.giongDangCloudClone;
                 const cCfg = profile?.cloudClone || null;
                 const hasCloud = Boolean(cb?.isCloudCloneReady?.(cCfg));
@@ -1436,8 +1438,8 @@
                 const canonicalLabel = hasCloud
                   ? `🏆 ${cb.PROVIDERS?.[cCfg.provider]?.shortLabel || cCfg.provider} (${String(cCfg.voiceId).slice(0, 10)}…)`
                   : hasLocal
-                  ? `🖥️ Trạm Local 48kHz (${(this.sidecarStatus.engines || ['VieNeu-TTS'])[0]})`
-                  : '⚠️ Chưa chốt nguồn Giọng Thật (hãy bật Local 48kHz hoặc chốt Cloud)';
+                  ? tr(`🖥️ Trạm Local 48kHz (${(this.sidecarStatus.engines || ['VieNeu-TTS'])[0]})`)
+                  : tr('⚠️ Chưa chốt nguồn Giọng Thật (hãy bật Local 48kHz hoặc chốt Cloud)');
                 return `
                 <div class="rounded-xl border border-cyan-500/45 bg-gradient-to-br from-cyan-950/30 via-zinc-950/90 to-violet-950/25 p-3 space-y-2.5" data-at-id="mod55-voice-analyzer-pro-card">
                   <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1458,11 +1460,11 @@
                       <div class="p-2 rounded-lg bg-zinc-900/90 border border-zinc-800"><div class="text-zinc-400">Điểm Studio / LUFS</div><div class="font-bold ${pass.overallScore >= 75 ? 'text-emerald-300' : 'text-amber-300'}">${pass.overallScore}/100 · ${pass.avgLufs} LUFS</div></div>
                     </div>
                     <div class="text-[10.5px] text-zinc-300 leading-snug">
-                      📌 <strong>Chất giọng:</strong> ${escHtml(pass.registerLabelVi)} · Jitter <strong>${pass.jitterLocalPct}%</strong> · Shimmer <strong>${pass.shimmerLocalPct}%</strong> · Nhịp <strong>${pass.speakingRateSps} âm tiết/s</strong> · <span class="${pass.elevenLabsReady ? 'text-emerald-300' : 'text-amber-300'} font-bold">${escHtml(pass.elevenLabsReadinessNote)}</span>
+                      📌 <strong>${escHtml(tr('Chất giọng:'))}</strong> ${escHtml(tr(pass.registerLabelVi))} · Jitter <strong>${pass.jitterLocalPct}%</strong> · Shimmer <strong>${pass.shimmerLocalPct}%</strong> · ${escHtml(tr('Nhịp'))} <strong>${pass.speakingRateSps} ${escHtml(tr('âm tiết/s'))}</strong> · <span class="${pass.elevenLabsReady ? 'text-emerald-300' : 'text-amber-300'} font-bold">${escHtml(tr(pass.elevenLabsReadinessNote))}</span>
                     </div>
                   ` : `
                     <div class="text-[11px] text-zinc-300">
-                      ${fp ? `Đã có ${fp.clipCount || this.clips.length} clip mẫu (F0 ~${fp.medianF0Hz} Hz). Bấm nút bên dưới để chạy <strong>Phân tích 12 chỉ số âm học</strong> &amp; tạo <strong>Master WAV 44.1kHz -16 LUFS</strong> chuẩn ElevenLabs!` : 'Hãy nhập gói giọng .zip hoặc thu mẫu ở Tab 4 để chạy Trình Phân Tích Giọng Nói Khoa Học.'}
+                      ${fp ? escHtml(tr(`Đã có ${fp.clipCount || this.clips.length} clip mẫu (F0 ~${fp.medianF0Hz} Hz). Bấm nút bên dưới để chạy Phân tích 12 chỉ số âm học & tạo Master WAV 44.1kHz -16 LUFS chuẩn ElevenLabs!`)) : 'Hãy nhập gói giọng .zip hoặc thu mẫu ở Tab 4 để chạy Trình Phân Tích Giọng Nói Khoa Học.'}
                     </div>
                   `}
 
@@ -1477,6 +1479,7 @@
 
               <!-- v193: 🏆 Bảng Kết Nối Nhân Bản Giọng Thật Studio (ElevenLabs · Fish Audio · Cartesia · Gemini Voices) + Khóa Cấm nhảy giọng AI -->
               ${(() => {
+                const tr = (s) => (typeof NS.i18n?.translateText === 'function' ? NS.i18n.translateText(String(s || '')) : String(s || ''));
                 const cb = NS.giongDangCloudClone;
                 const pId = this.prefs.cloudProvider || profile?.cloudClone?.provider || 'elevenlabs';
                 const pMeta = cb?.PROVIDERS?.[pId] || { shortLabel: 'ElevenLabs', models: [], defaultModel: 'eleven_multilingual_v2', docsUrl: 'https://elevenlabs.io/app/settings/api-keys' };
@@ -1489,8 +1492,8 @@
                 return `
                 <details class="rounded-xl border ${cloudReady ? 'border-emerald-500/50 bg-emerald-950/20' : 'border-fuchsia-500/40 bg-fuchsia-950/15'} p-2.5 space-y-2" ${cloudReady ? '' : 'open'}>
                   <summary class="cursor-pointer flex flex-wrap items-center justify-between gap-2 text-xs font-bold select-none">
-                    <span class="${cloudReady ? 'text-emerald-300' : 'text-fuchsia-200'}">🏆 Nhân Bản Giọng Thật Studio (ElevenLabs · Fish Audio · Cartesia · Gemini Voices) ${cloudReady ? `— Đã chốt ${escHtml(pMeta.shortLabel)} (${escHtml(activeVid.slice(0, 10))}…)` : '— Không lo lỗi 429 & không nhảy giọng AI hệ thống'}</span>
-                    <span class="text-[10.5px] px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-300">${cloudReady ? '✅ Sẵn sàng 95–98% giọng thật' : '⚙️ Thiết lập 1 lần'}</span>
+                    <span class="${cloudReady ? 'text-emerald-300' : 'text-fuchsia-200'}">${escHtml(cloudReady ? tr(`🏆 Nhân Bản Giọng Thật Studio (ElevenLabs · Fish Audio · Cartesia · Gemini Voices) — Đã chốt ${pMeta.shortLabel} (${activeVid.slice(0, 10)}…)`) : tr('🏆 Nhân Bản Giọng Thật Studio (ElevenLabs · Fish Audio · Cartesia · Gemini Voices) — Không lo lỗi 429 & không nhảy giọng AI hệ thống'))}</span>
+                    <span class="text-[10.5px] px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-300">${escHtml(cloudReady ? tr('✅ Sẵn sàng 95–98% giọng thật') : tr('⚙️ Thiết lập 1 lần'))}</span>
                   </summary>
                   <div class="pt-2 space-y-2 text-xs border-t border-zinc-800/80">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1520,8 +1523,8 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
                       <div class="sm:col-span-5">
-                        <label class="block text-[10.5px] font-bold text-zinc-400 mb-1">${escHtml(pMeta.shortLabel)} API Key (chỉ lưu máy bạn, không xuất vào .zip) · <a href="${escHtml(pMeta.docsUrl)}" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline">Lấy Key</a></label>
-                        <input id="mod55-cloud-apikey" type="password" value="${escHtml(curKey)}" placeholder="Dán API Key ${escHtml(pMeta.shortLabel)}..." class="w-full px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-950 border border-zinc-700 text-xs text-zinc-100" />
+                        <label class="block text-[10.5px] font-bold text-zinc-400 mb-1">${escHtml(tr(`${pMeta.shortLabel} API Key (chỉ lưu máy bạn, không xuất vào .zip)`))} · <a href="${escHtml(pMeta.docsUrl)}" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline">${escHtml(tr('Lấy Key'))}</a></label>
+                        <input id="mod55-cloud-apikey" type="password" value="${escHtml(curKey)}" placeholder="${escHtml(tr(`Dán API Key ${pMeta.shortLabel}...`))}" class="w-full px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-950 border border-zinc-700 text-xs text-zinc-100" />
                       </div>
                       <div class="sm:col-span-4">
                         <label class="block text-[10.5px] font-bold text-zinc-400 mb-1">Voice ID / Reference ID đã chốt cố định</label>
@@ -2576,8 +2579,9 @@
       const hasPodWav = Boolean(NS.giongDangPodcast?.synth?.lastPodcastWavBlob);
       const profileB = this.getHostBProfile(profile);
       const hostBCandidates = (this.profiles || []).filter((p) => p && p.id !== profile?.id);
-      const hostAName = profile?.name || 'Người 1';
-      const hostBName = profileB?.name || 'Chưa thêm Người 2';
+      const tr = (s) => (typeof NS.i18n?.translateText === 'function' ? NS.i18n.translateText(String(s || '')) : String(s || ''));
+      const hostAName = profile?.name || tr('Người 1');
+      const hostBName = profileB?.name || tr('Chưa thêm Người 2');
 
       body.innerHTML = `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -2631,7 +2635,7 @@
                 <div>
                   <label class="block text-[11px] font-bold text-zinc-400 mb-1">Phong cách trò chuyện</label>
                   <select id="mod55-pod-style" class="w-full px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
-                    ${styles.map((s) => `<option value="${escHtml(s.id)}" ${s.id === this.podcastStyleId ? 'selected' : ''}>${s.icon} ${escHtml(s.name)}</option>`).join('')}
+                    ${styles.map((s) => `<option value="${escHtml(s.id)}" ${s.id === this.podcastStyleId ? 'selected' : ''}>${s.icon} ${escHtml(tr(s.name))}</option>`).join('')}
                   </select>
                 </div>
               </div>
@@ -2858,11 +2862,12 @@
     // TAB 4: TÍCH HỢP TOÀN HỆ THỐNG & CHẾ ĐỘ ĐỌC TO CHỨC NĂNG
     // ------------------------------------------------------------------------
     renderIntegrateTab(body, profile) {
+      const tr = (s) => (typeof NS.i18n?.translateText === 'function' ? NS.i18n.translateText(String(s || '')) : String(s || ''));
       body.innerHTML = `
         <div class="rounded-2xl border border-emerald-500/40 bg-zinc-900/90 p-4 space-y-4">
           <div>
             <h3 class="text-sm font-bold text-emerald-200">🔗 Kết Nối Giọng Đăng Cho Toàn Bộ Ứng Dụng</h3>
-            <p class="text-xs text-zinc-300 mt-0.5">Khi bật công tắc bên dưới, mọi tính năng phát giọng nói trong Studio đều tự động dùng hồ sơ <strong>${escHtml(profile?.name || 'Giọng Đăng')}</strong> với khóa âm sắc đồng nhất 6 ngôn ngữ.</p>
+            <p class="text-xs text-zinc-300 mt-0.5">${escHtml(tr(`Khi bật công tắc bên dưới, mọi tính năng phát giọng nói trong Studio đều tự động dùng hồ sơ ${profile?.name || 'Giọng Đăng'} với khóa âm sắc đồng nhất 6 ngôn ngữ.`))}</p>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -2887,8 +2892,8 @@
           <details class="rounded-xl border border-amber-500/35 bg-zinc-950/80 p-3 text-xs space-y-2.5">
             <summary class="cursor-pointer font-bold text-amber-200 select-none">⚡ Tùy Chọn Nâng Cao (Không Bắt Buộc): Kết Nối Máy Chủ Local RTX GPU OpenVoice v2 (95%+)</summary>
             <p class="text-[11px] text-zinc-300 leading-relaxed pt-1">
-              Mặc định Giọng Đăng đã tự chạy <strong>100% ngay trên trình duyệt</strong> (cả Điện thoại &amp; PC, không cần cài thêm gì). Nếu bạn đang ngồi trên PC có card RTX và muốn chất lượng phòng thu 95%+ bằng OpenVoice v2, hãy chạy tệp <code>Mo_Giong_Dang_Local_GPU.bat</code> rồi bấm kiểm tra bên dưới:
-              ${typeof location !== 'undefined' && location.protocol === 'https:' ? '<br/><span class="text-amber-300">⚠️ Lưu ý: Trang đang mở bằng HTTPS — trình duyệt có thể chặn gọi cổng HTTP nội bộ (Mixed Content) trừ địa chỉ <code>http://127.0.0.1:7865</code> trên chính PC đó.</span>' : ''}
+              Mặc định Giọng Đăng đã tự chạy 100% ngay trên trình duyệt (cả Điện thoại &amp; PC, không cần cài thêm gì). Nếu bạn đang ngồi trên PC có card RTX và muốn chất lượng phòng thu 95%+ bằng OpenVoice v2, hãy chạy tệp Mo_Giong_Dang_Local_GPU.bat rồi bấm kiểm tra bên dưới:
+              ${typeof location !== 'undefined' && location.protocol === 'https:' ? '<br/><span class="text-amber-300">⚠️ Lưu ý: Trang đang mở bằng HTTPS — trình duyệt có thể chặn gọi cổng HTTP nội bộ (Mixed Content) trừ địa chỉ http://127.0.0.1:7865 trên chính PC đó.</span>' : ''}
             </p>
             <div class="flex flex-col sm:flex-row gap-2">
               <input type="url" id="mod55-sidecar-url-inline" value="${escHtml(this.prefs.sidecarUrl)}" placeholder="http://127.0.0.1:7865" class="flex-1 px-3 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-zinc-100 font-mono" />

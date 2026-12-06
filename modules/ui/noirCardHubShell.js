@@ -327,7 +327,7 @@
               accent: 'cyan',
               getBadge: () => {
                 const k = safeText('tab6-live-key-pill', '');
-                return k ? k.slice(0, 20) : '';
+                return k ? k.slice(0, 48) : '';
               },
               action: 'portal',
               targetElId: 'tab6-acc-1-api-folder',
@@ -1146,21 +1146,25 @@
               const accentClass = ACCENT_STYLES[card.accent] || ACCENT_STYLES.emerald;
               const badgeVal = typeof card.getBadge === 'function' ? String(card.getBadge() || '').trim() : '';
               const badgeHtml = `<span data-subhub-badge-id="${escHtml(card.id)}" class="${badgeVal ? '' : 'hidden '}px-2 py-0.5 rounded-full bg-black/35 border border-white/15 text-[10px] font-bold text-zinc-100 whitespace-nowrap shrink-0">${escHtml(tr(badgeVal))}</span>`;
+              const tTitle = tr(card.title);
+              const tDesc = tr(card.desc);
               return `
                 <button
                   type="button"
                   data-subhub-card-id="${escHtml(card.id)}"
                   data-at-id="hub-card-${escHtml(card.id)}"
+                  data-noir-tooltip-title="${escHtml(tTitle)}"
+                  data-noir-tooltip-desc="${escHtml(tDesc)}"
                   class="noir-hub-card-minimal text-left p-4 sm:p-5 rounded-2xl border-2 ${accentClass} shadow-lg cursor-pointer flex flex-col gap-2 min-w-0"
                 >
                   <div class="flex items-start justify-between gap-2 min-w-0">
                     <div class="flex items-center gap-2.5 min-w-0">
                       <span class="text-2xl sm:text-3xl leading-none shrink-0">${card.icon}</span>
-                      <span class="text-sm sm:text-[15px] font-bold leading-snug break-words">${escHtml(tr(card.title))}</span>
+                      <span class="text-sm sm:text-[15px] font-bold leading-snug break-words">${escHtml(tTitle)}</span>
                     </div>
                     ${badgeHtml}
                   </div>
-                  <p class="text-xs text-zinc-300/90 leading-snug">${escHtml(tr(card.desc))}</p>
+                  <p class="text-xs text-zinc-300/90 leading-snug">${escHtml(tDesc)}</p>
                 </button>`;
             })
             .join('');
@@ -1245,6 +1249,13 @@
       } else {
         NS.focusWritingCtrl?.setFocusWritingMode?.(false);
         NS.navigator?.navigateToScreen?.(targetScreenId || 'SCREEN_1_WRITE', { skipCardHubSync: true });
+      }
+
+      if (NS.i18n?.currentLang && NS.i18n.currentLang !== 'vi') {
+        setTimeout(() => {
+          const ws = document.getElementById('app-main-workspace') || document.body;
+          if (ws) NS.i18n.translateElement?.(ws);
+        }, 40);
       }
 
       if (!options.skipSave) this.saveViewState(this.viewMode, null);
@@ -1356,21 +1367,25 @@
           const badgeHtml = badgeTxt
             ? `<span class="px-2 py-0.5 rounded-full bg-black/35 border border-white/15 text-[10px] font-bold text-zinc-100 whitespace-nowrap shrink-0">${escHtml(tr(badgeTxt))}</span>`
             : '';
+          const tTitle = tr(c.title);
+          const tDesc = tr(c.desc || '');
           return `
             <button
               type="button"
               data-nested-card-id="${escHtml(c.id)}"
               data-at-id="nested-card-${escHtml(c.id)}"
+              data-noir-tooltip-title="${escHtml(tTitle)}"
+              data-noir-tooltip-desc="${escHtml(tDesc)}"
               class="noir-hub-card-minimal text-left p-4 sm:p-5 rounded-2xl border-2 ${accentClass} shadow-lg cursor-pointer flex flex-col gap-2 min-w-0"
             >
               <div class="flex items-start justify-between gap-2 min-w-0">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <span class="text-2xl sm:text-3xl leading-none shrink-0">${c.icon || '✨'}</span>
-                  <span class="text-sm sm:text-[15px] font-bold leading-snug break-words">${escHtml(tr(c.title))}</span>
+                  <span class="text-sm sm:text-[15px] font-bold leading-snug break-words">${escHtml(tTitle)}</span>
                 </div>
                 ${badgeHtml}
               </div>
-              <p class="text-xs text-zinc-300/90 leading-snug">${escHtml(tr(c.desc || ''))}</p>
+              <p class="text-xs text-zinc-300/90 leading-snug">${escHtml(tDesc)}</p>
             </button>`;
         })
         .join('');
@@ -1480,17 +1495,18 @@
         NS.dangLovePdf?.openStudio?.();
         return false;
       }
+      const tr = (s) => (typeof NS.i18n?.translateText === 'function' ? NS.i18n.translateText(String(s || '')) : String(s || ''));
       const accents = ['emerald', 'sky', 'amber', 'violet', 'rose', 'cyan', 'indigo'];
       const cards = rawGroups.map((g, idx) => {
         const isConvertGroup = g.id === 'convert' || idx === 1;
         return {
           id: `pdf_grp_${g.id || idx}`,
           icon: g.icon || '📄',
-          title: g.title || `Nhóm ${idx + 1}`,
+          title: tr(g.title || `Nhóm ${idx + 1}`),
           desc: isConvertGroup
-            ? 'Tải 1 hoặc nhiều tệp lên — tự nhận diện định dạng & chọn mọi định dạng chuyển đổi theo độ phổ biến (giao diện 2 cột).'
-            : (g.tools || []).slice(0, 3).map((t) => t.name).join(' · ') + ((g.tools || []).length > 3 ? '...' : ''),
-          badge: isConvertGroup ? '2 cột đa tệp' : `${(g.tools || []).length} công cụ`,
+            ? tr('Tải 1 hoặc nhiều tệp lên — tự nhận diện định dạng & chọn mọi định dạng chuyển đổi theo độ phổ biến (giao diện 2 cột).')
+            : (g.tools || []).slice(0, 3).map((t) => tr(t.name)).join(' · ') + ((g.tools || []).length > 3 ? '...' : ''),
+          badge: isConvertGroup ? tr('2 cột đa tệp') : tr(`${(g.tools || []).length} công cụ`),
           accent: g.accent || accents[idx % accents.length],
           keepModalOpen: !isConvertGroup,
           run: () => {
@@ -1524,13 +1540,14 @@
         });
         return true;
       }
+      const tr = (s) => (typeof NS.i18n?.translateText === 'function' ? NS.i18n.translateText(String(s || '')) : String(s || ''));
       const tools = Array.isArray(group?.tools) ? group.tools : [];
       const cards = tools.map((t) => ({
         id: `pdf_tool_${t.id}`,
         icon: t.icon || '📄',
-        title: t.name || t.id,
-        desc: t.desc || '',
-        badge: t.badge || '',
+        title: tr(t.name || t.id),
+        desc: tr(t.desc || ''),
+        badge: tr(t.badge || ''),
         accent: group?.accent || fallbackAccent,
         run: () => {
           this.setReturnTarget('danglovepdf', () => this.openDangLovePdfToolsOfGroupModal(group, fallbackAccent));
@@ -1562,13 +1579,14 @@
         NS.dangScammer?.openStudio?.('scan_doc');
         return false;
       }
+      const tr = (s) => (typeof NS.i18n?.translateText === 'function' ? NS.i18n.translateText(String(s || '')) : String(s || ''));
       const accents = ['emerald', 'sky', 'indigo', 'amber', 'violet'];
       const cards = rawGroups.map((g, idx) => ({
         id: `scam_grp_${g.id || idx}`,
         icon: (g.title || '📸').slice(0, 2),
-        title: g.title || `Nhóm ${idx + 1}`,
-        desc: g.subtitle || (g.tools || []).slice(0, 3).map((t) => t.name).join(' · '),
-        badge: `${(g.tools || []).length} công cụ`,
+        title: tr(g.title || `Nhóm ${idx + 1}`),
+        desc: g.subtitle ? tr(g.subtitle) : (g.tools || []).slice(0, 3).map((t) => tr(t.name)).join(' · '),
+        badge: tr(`${(g.tools || []).length} công cụ`),
         accent: g.accent || accents[idx % accents.length],
         keepModalOpen: true,
         run: () => this.openDangScammerToolsOfGroupModal(g, accents[idx % accents.length]),
@@ -1592,12 +1610,13 @@
     }
 
     openDangScammerToolsOfGroupModal(group, fallbackAccent = 'emerald') {
+      const tr = (s) => (typeof NS.i18n?.translateText === 'function' ? NS.i18n.translateText(String(s || '')) : String(s || ''));
       const tools = Array.isArray(group?.tools) ? group.tools : [];
       const cards = tools.map((t) => ({
         id: `scam_tool_${t.id}`,
         icon: t.icon || '📸',
-        title: t.name || t.id,
-        desc: t.desc || '',
+        title: tr(t.name || t.id),
+        desc: tr(t.desc || ''),
         accent: group?.accent || fallbackAccent,
         run: () => {
           this.setReturnTarget('dangscammer', () => this.openDangScammerToolsOfGroupModal(group, fallbackAccent));

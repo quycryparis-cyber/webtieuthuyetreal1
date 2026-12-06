@@ -4415,6 +4415,155 @@
         if (map[code]) return lead + map[code] + trail;
       }
 
+      // 16. OSS Status Banner, Card Hub Badges & Mod 54/55 Dynamic Counters
+      const mOssBanner = norm.match(/^(?:📦\s*)?Đã nhận diện\s+(\d+)\/(\d+)\s+công cụ mã nguồn mở trên máy\s*·\s*Còn thiếu\s+(\d+)\s+gói chưa tải\s*\(([^)]+)\)$/iu);
+      if (mOssBanner) {
+        const [, okC, totC, missC, szStr] = mOssBanner;
+        const prefix = norm.startsWith('📦') ? '📦 ' : '';
+        const map = {
+          en: `${prefix}Detected ${okC}/${totC} local OSS tools · ${missC} packs not yet downloaded (${szStr})`,
+          'zh-CN': `${prefix}已识别本机 ${okC}/${totC} 个开源组件 · 尚缺 ${missC} 个扩展包待下载 (${szStr})`,
+          'zh-TW': `${prefix}已識別本機 ${okC}/${totC} 個開源元件 · 尚缺 ${missC} 個擴充包待下載 (${szStr})`,
+          ko: `${prefix}로컬 OSS 도구 ${okC}/${totC}개 감지됨 · 미설치 ${missC}개 팩 (${szStr})`,
+          ja: `${prefix}ローカルOSSツール ${okC}/${totC}件を検出 · 未取得 ${missC}パック (${szStr})`
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+
+      const mOssDlRest = norm.match(/^⬇️\s*Tải nốt\s+(\d+)\s+gói còn thiếu$/iu);
+      if (mOssDlRest) {
+        const n = mOssDlRest[1];
+        const map = {
+          en: `⬇️ Download Remaining ${n} Packs`,
+          'zh-CN': `⬇️ 下载剩余 ${n} 个扩展包`,
+          'zh-TW': `⬇️ 下載剩餘 ${n} 個擴充包`,
+          ko: `⬇️ 남은 ${n}개 팩 다운로드`,
+          ja: `⬇️ 残り ${n} パックをダウンロード`
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+
+      const mNTools = norm.match(/^(\d+)\s+công cụ$/iu);
+      if (mNTools) {
+        const n = mNTools[1];
+        const map = { en: `${n} tools`, 'zh-CN': `${n} 个工具`, 'zh-TW': `${n} 個工具`, ko: `${n}개 도구`, ja: `${n} ツール` };
+        if (map[code]) return lead + map[code] + trail;
+      }
+
+      const mPageOf = norm.match(/^Trang\s+(\d+)\s*\/\s*(\d+)$/iu);
+      if (mPageOf) {
+        const [, p, tot] = mPageOf;
+        const map = { en: `Page ${p} / ${tot}`, 'zh-CN': `第 ${p} / ${tot} 页`, 'zh-TW': `第 ${p} / ${tot} 頁`, ko: `${p} / ${tot} 페이지`, ja: `${p} / ${tot} ページ` };
+        if (map[code]) return lead + map[code] + trail;
+      }
+
+      const mPageSingle = norm.match(/^Trang\s+(\d+)$/iu);
+      if (mPageSingle) {
+        const p = mPageSingle[1];
+        const map = { en: `Page ${p}`, 'zh-CN': `第 ${p} 页`, 'zh-TW': `第 ${p} 頁`, ko: `${p}페이지`, ja: `${p}ページ` };
+        if (map[code]) return lead + map[code] + trail;
+      }
+
+      const mM54Step1 = norm.match(/^📥\s*Bước 1:\s*Nạp Mẫu\s*\((\d+)\/(\d+)\s*chữ thật\)$/iu);
+      if (mM54Step1) {
+        const [, a, b] = mM54Step1;
+        const map = {
+          en: `📥 Step 1: Load Sample (${a}/${b} real glyphs)`,
+          'zh-CN': `📥 第 1 步：导入样本（${a}/${b} 真实手写字）`,
+          'zh-TW': `📥 第 1 步：匯入樣本（${a}/${b} 真實手寫字）`,
+          ko: `📥 1단계: 샘플 불러오기 (${a}/${b} 실제 글자)`,
+          ja: `📥 ステップ1：見本読込（${a}/${b} 文字）`
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+
+      const mM54Step2 = norm.match(/^✍️\s*Bước 2:\s*Văn Bản & Bút\s*\(([^)]+)\)$/iu);
+      if (mM54Step2) {
+        const meta = mM54Step2[1];
+        const map = {
+          en: `✍️ Step 2: Text & Pen (${meta})`,
+          'zh-CN': `✍️ 第 2 步：文本与笔触 (${meta})`,
+          'zh-TW': `✍️ 第 2 步：文字與筆觸 (${meta})`,
+          ko: `✍️ 2단계: 텍스트 & 펜 (${meta})`,
+          ja: `✍️ ステップ2：文章とペン (${meta})`
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+
+      const mM54Step3 = norm.match(/^📤\s*Bước 3:\s*Xuất PDF\s*\((\d+)\s*trang\s*A4\)$/iu);
+      if (mM54Step3) {
+        const n = mM54Step3[1];
+        const map = {
+          en: `📤 Step 3: Export PDF (${n} A4 pages)`,
+          'zh-CN': `📤 第 3 步：导出 PDF（${n} 页 A4）`,
+          'zh-TW': `📤 第 3 步：匯出 PDF（${n} 頁 A4）`,
+          ko: `📤 3단계: PDF 내보내기 (A4 ${n}페이지)`,
+          ja: `📤 ステップ3：PDF出力（A4 ${n}ページ）`
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+
+      const mM54DrawBtn = norm.match(/^✍️\s*Mở Bảng Vẽ Chữ Tay\s*\((\d+)\/(\d+)\)$/iu);
+      if (mM54DrawBtn) {
+        const [, a, b] = mM54DrawBtn;
+        const map = {
+          en: `✍️ Open Handwriting Canvas (${a}/${b})`,
+          'zh-CN': `✍️ 打开手写绘字板 (${a}/${b})`,
+          'zh-TW': `✍️ 開啟手寫繪字板 (${a}/${b})`,
+          ko: `✍️ 손글씨 캔버스 열기 (${a}/${b})`,
+          ja: `✍️ 手書きキャンバスを開く (${a}/${b})`
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+
+      const mM54Way1 = norm.match(/^(⭐\s*Cách 1:|📋\s*Tải)\s*Tờ Mẫu\s*(\d+)\s*Ô\s*\(([^)]+)\)$/iu);
+      if (mM54Way1) {
+        const isDl = /Tải/i.test(mM54Way1[1]);
+        const [, , cells, lg] = mM54Way1;
+        const map = {
+          en: isDl ? `📋 Download ${cells}-Box Sheet (${lg})` : `⭐ Option 1: ${cells}-Box Sample Sheet (${lg})`,
+          'zh-CN': isDl ? `📋 下载 ${cells} 格模板 (${lg})` : `⭐ 方式 1：${cells} 格手写模板 (${lg})`,
+          'zh-TW': isDl ? `📋 下載 ${cells} 格範本 (${lg})` : `⭐ 方式 1：${cells} 格手寫範本 (${lg})`,
+          ko: isDl ? `📋 ${cells}칸 양식지 다운로드 (${lg})` : `⭐ 방법 1: ${cells}칸 샘플 양식지 (${lg})`,
+          ja: isDl ? `📋 ${cells}マス用紙をダウンロード (${lg})` : `⭐ 方法1：${cells}マス見本用紙 (${lg})`
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+
+      const mM54Coverage = norm.match(/^🔍\s*Lưới Kiểm Tra Độ Phủ Chữ Thật Của Bạn\s*\((\d+)\/(\d+)\s*ô gốc\s*·\s*Chạm ô bất kỳ để vẽ\/sửa ngay\)$/iu);
+      if (mM54Coverage) {
+        const [, a, b] = mM54Coverage;
+        const map = {
+          en: `🔍 Real Glyph Coverage Grid (${a}/${b} core boxes · Tap any box to draw/edit)`,
+          'zh-CN': `🔍 真实字迹覆盖网格（${a}/${b} 基础格 · 点击任意格子手绘或修改）`,
+          'zh-TW': `🔍 真實字跡覆蓋網格（${a}/${b} 基礎格 · 點擊任意格子手繪或修改）`,
+          ko: `🔍 실제 글씨 커버리지 격자 (${a}/${b} 기본 칸 · 클릭하여 바로 그리기/수정)`,
+          ja: `🔍 実筆跡カバレッジ一覧（基本${a}/${b}枠 · タップして描画/編集）`
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+
+      const mM55Prog = norm.match(/^🎙️\s*Đã thu\s*(\d+)\/(\d+)\s*ngữ khí\s*—\s*(.+)$/iu);
+      if (mM55Prog) {
+        const [, a, b, tailTxt] = mM55Prog;
+        const tailTr = this.translateText(tailTxt.trim(), code);
+        const map = {
+          en: `🎙️ Recorded ${a}/${b} moods — ${tailTr}`,
+          'zh-CN': `🎙️ 已录制 ${a}/${b} 种语气 — ${tailTr}`,
+          'zh-TW': `🎙️ 已錄製 ${a}/${b} 種語氣 — ${tailTr}`,
+          ko: `🎙️ ${a}/${b}개 억양 녹음됨 — ${tailTr}`,
+          ja: `🎙️ ${a}/${b}種の声調を収録済み — ${tailTr}`
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+
+      const mM47PkgCount = norm.match(/^(\d+)\s+gói\s+OSS/i);
+      if (mM47PkgCount && norm === mM47PkgCount[0]) {
+        const n = mM47PkgCount[1];
+        const map = { en: `${n} OSS packages`, 'zh-CN': `${n} 个开源包`, 'zh-TW': `${n} 個開源包`, ko: `OSS 패키지 ${n}개`, ja: `${n} OSSパッケージ` };
+        if (map[code]) return lead + map[code] + trail;
+      }
+
       if (Array.isArray(pack.patterns)) {
         for (let i = 0; i < pack.patterns.length; i++) {
           const rule = pack.patterns[i];
@@ -4427,6 +4576,22 @@
             const replaced = typeof repl === 'function' ? norm.replace(regex, repl) : norm.replace(regex, repl);
             const finalOut = sourceHasViOrToken ? this.reformatDatesInText(replaced, code) : replaced;
             return lead + finalOut + trail;
+          }
+        }
+      }
+
+      // 16b. Tách tiền tố emoji/ký hiệu dẫn đầu nếu phần lõi khớp exact hoặc pattern (VD: "⬇️ Tải xuống tệp ngay", "📑 Gộp nhiều PDF...")
+      if (!this._inPrefixSplit && sourceHasViOrToken) {
+        const mLeadSym = norm.match(/^([\p{Extended_Pictographic}\u2600-\u27BF\uFE0F\u200D•·➤►▶◀]+\s+)(.+)$/u);
+        if (mLeadSym) {
+          this._inPrefixSplit = true;
+          try {
+            const subTr = this.translateText(mLeadSym[2], code);
+            if (subTr && subTr !== mLeadSym[2] && !/[À-ỹ]/.test(subTr.replace(/(?:Tiếng Việt|ĐăngLovePDF|ĐăngScammer|ĐăngLườiChépTay|Giọng Đăng|Mai Hải Đăng|Việt Nam|Hà Nội|Đà Nẵng|Sài Gòn|SaLưới)/gi, ''))) {
+              return lead + mLeadSym[1] + subTr + trail;
+            }
+          } finally {
+            this._inPrefixSplit = false;
           }
         }
       }
@@ -5051,6 +5216,11 @@
         this._clickTranslateTimer = null;
         runSweep();
       }, 220);
+      if (this._clickTranslateLateTimer) clearTimeout(this._clickTranslateLateTimer);
+      this._clickTranslateLateTimer = setTimeout(() => {
+        this._clickTranslateLateTimer = null;
+        runSweep();
+      }, 480);
     }
 
     setLanguage(code, options = {}) {
@@ -5061,6 +5231,7 @@
       }
       this.emitLanguageChanged(targetCode);
       this.refreshDom(document.body);
+      this.attachDomObserver();
       if (!options.keepPopoverOpen) {
         this.closePopover();
       }
@@ -5072,10 +5243,82 @@
     }
 
     attachDomObserver() {
-      // Đã ngắt bỏ MutationObserver liên tục để loại bỏ giật lag khi gõ chữ & tick đồng hồ.
-      // Quá trình dịch chỉ chạy đúng lúc bấm đổi ngôn ngữ hoặc khi mở modal/khối động lúc đang chọn ngoại ngữ.
-      this.observer = null;
-      this.observerDisabled = true;
+      // Scoped Lightweight Mutation Hook (debounced ~65ms): chỉ dịch các modal/khối UI MỚI thêm khi đang chọn ngoại ngữ,
+      // bỏ qua tuyệt đối khung soạn thảo và đồng hồ tick từng giây để 0% giật lag.
+      if (typeof document === 'undefined' || !document.body || typeof MutationObserver === 'undefined') {
+        this.observer = null;
+        this.observerDisabled = true;
+        return;
+      }
+      if (this.currentLang === 'vi') {
+        if (this.observer) {
+          try { this.observer.disconnect(); } catch (_eD) {}
+          this.observer = null;
+        }
+        this.observerDisabled = true;
+        return;
+      }
+      if (this.observer) {
+        this.observerDisabled = false;
+        return;
+      }
+      const skipMutSelector = '#textarea-chapter-content, #scratchpad-textarea, #tab4-story-bible-content, #header-live-clock, #tab5-pomo-time-display, #bi-i18n-floating-popover, .live-mini-ui-stage, #mod28-live-mirror-scale-wrapper, [data-autotester-ui="true"], [data-i18n-ignore="true"]';
+      const pending = new Set();
+      let flushTimer = null;
+      const flush = () => {
+        flushTimer = null;
+        if (this.currentLang === 'vi' || this.isApplying || pending.size === 0) {
+          pending.clear();
+          return;
+        }
+        const roots = Array.from(pending);
+        pending.clear();
+        for (let i = 0; i < roots.length; i++) {
+          const r = roots[i];
+          if (r && r.isConnected) {
+            try { this.translateElement(r); } catch (_eTr) {}
+          }
+        }
+      };
+
+      this.observer = new MutationObserver((mutations) => {
+        if (this.currentLang === 'vi' || this.isApplying) return;
+        let queued = false;
+        for (let i = 0; i < mutations.length; i++) {
+          const m = mutations[i];
+          if (m.type === 'childList') {
+            for (let j = 0; j < m.addedNodes.length; j++) {
+              const n = m.addedNodes[j];
+              if (!n || n.nodeType !== 1) continue;
+              if (n.matches?.(skipMutSelector) || n.closest?.(skipMutSelector)) continue;
+              pending.add(n);
+              queued = true;
+            }
+          } else if (m.type === 'attributes') {
+            const t = m.target;
+            if (!t || t.nodeType !== 1) continue;
+            if (t.matches?.(skipMutSelector) || t.closest?.(skipMutSelector)) continue;
+            const isReveal =
+              !t.classList.contains('hidden') &&
+              !t.hidden &&
+              (t.getAttribute('role') === 'dialog' || t.classList.contains('fixed') || /^modal-/i.test(t.id || ''));
+            if (isReveal) {
+              pending.add(t);
+              queued = true;
+            }
+          }
+        }
+        if (queued && !flushTimer) {
+          flushTimer = setTimeout(flush, 65);
+        }
+      });
+      this.observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['class', 'hidden'],
+      });
+      this.observerDisabled = false;
     }
 
     bindGlobalEvents() {
@@ -5143,7 +5386,7 @@
         supported: this.getSupportedLanguages().map((m) => m.code),
         loadedPacksCount: this.packOrder.filter((c) => Boolean(this.getPack(c))).length,
         initialized: this.initialized,
-        observerDisabled: true,
+        observerDisabled: this.observerDisabled,
       };
     }
 
@@ -5176,6 +5419,7 @@
       if (this.currentLang !== 'vi') {
         this.emitLanguageChanged(this.currentLang);
         this.refreshDom(document.body);
+        this.attachDomObserver();
         if (firstInit) {
           setTimeout(() => {
             if (this.currentLang !== 'vi' && document.body) {

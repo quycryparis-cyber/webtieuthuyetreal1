@@ -226,7 +226,7 @@
     if (!clean) return '';
     // Ưu tiên động cơ phiên âm OSS Cụm 6 (wanakana / pinyin-pro / hangul-js) nếu đã cài Offline
     try {
-      const ossPhon = (global.NoirOssCluster6 || NS.ossCluster6)?.getOfflinePhonetic?.(langCode, clean);
+      const ossPhon = (globalScope.NoirOssCluster6 || NS.ossCluster6)?.getOfflinePhonetic?.(langCode, clean);
       if (ossPhon) return ossPhon;
     } catch (_eOssP) {}
     if (langCode === 'ko') return romanizeKorean(clean);

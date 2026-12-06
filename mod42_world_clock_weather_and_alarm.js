@@ -2877,6 +2877,11 @@
       if (!el.hasAttribute('data-i18n-ignore')) {
         el.setAttribute('data-i18n-ignore', 'true');
       }
+      const rawTip = 'Bấm để mở 5 chức năng thời gian thực';
+      const localizedTip = typeof NS.i18n?.translateText === 'function' ? NS.i18n.translateText(rawTip) : rawTip;
+      if (localizedTip && el.title !== localizedTip) {
+        el.title = localizedTip;
+      }
       const snap = this.getFormattedNowSnapshot(new Date());
       const activeAlarmCount = (this.state.alarms || []).filter((a) => a.enabled).length;
       const alarmTag = activeAlarmCount > 0 ? ` · ⏰${activeAlarmCount}` : '';

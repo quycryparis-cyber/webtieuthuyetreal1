@@ -3597,6 +3597,54 @@
           };
         },
       });
+
+      this.registerUnitTest({
+        id: 'unit_dot41_v196_i18n_tooltip_and_subhub_guard',
+        moduleRef: 'mod30_master_bootloader_and_integrity_guard.js',
+        label: 'v196: Tooltip thẻ CardHub tách bạch Title/Desc + Mod 51 globalScope an toàn + Dịch 6 ngôn ngữ & Mẫu Trang/Chữ viết tay',
+        fn: () => {
+          const NS = globalScope.NoirStudio || {};
+          const i18n = NS.i18n;
+          if (!i18n || typeof i18n.translateText !== 'function') {
+            throw new Error('Thiếu NS.i18n.translateText');
+          }
+          const testTargets = [
+            ['Trang 1 / 1', /Page\s*1\s*\/\s*1|第\s*1\s*\/\s*1|1\s*\/\s*1/i],
+            ['0/45 chữ thật', /0\/45/],
+            ['ĐăngLovePDF — 7 Nhóm Công Cụ', /7\s*(Tool Groups|大工具组|个工具组|大工具組|個工具組|개\s*도구\s*그룹|ツールグループ|つのツール群)/i],
+          ];
+          const langs = ['en', 'zh-CN', 'zh-TW', 'ko', 'ja'];
+          for (const lg of langs) {
+            for (const [srcTxt, okRe] of testTargets) {
+              const out = i18n.translateText(srcTxt, lg);
+              if (!out || out === srcTxt || !okRe.test(out)) {
+                throw new Error(`Dịch thất bại [${lg}] "${srcTxt}" -> "${out}"`);
+              }
+            }
+          }
+          // Kiểm chứng Mod 51 globalScope an toàn (không còn ReferenceError: global is not defined)
+          const ll = NS.langLearningStudio || globalScope.NoirLangLearning;
+          if (!ll || (typeof ll.open !== 'function' && typeof ll.openModal !== 'function')) {
+            throw new Error('Thiếu NS.langLearningStudio.open (Mod 51)');
+          }
+          // Kiểm chứng tooltip CardHub tách bạch title & desc (không dính dải（.）。)
+          const tipCtrl = NS.tooltipController || NS.humanizedTooltip;
+          if (tipCtrl && typeof tipCtrl.resolveNoteForElement === 'function' && typeof document !== 'undefined') {
+            const btn = document.createElement('button');
+            btn.setAttribute('data-subhub-card-id', 'at_dummy');
+            btn.setAttribute('data-noir-tooltip-title', 'Thư Viện Demo');
+            btn.setAttribute('data-noir-tooltip-desc', 'Mô tả tách bạch sạch.');
+            const note = tipCtrl.resolveNoteForElement(btn);
+            if (!note || note.title !== 'Thư Viện Demo' || note.desc !== 'Mô tả tách bạch sạch.' || /（\.）。/.test(String(note.desc || ''))) {
+              throw new Error(`Tooltip CardHub sai cấu trúc: ${JSON.stringify(note)}`);
+            }
+          }
+          return {
+            ok: true,
+            detail: 'v196 i18n 5-lang core + Mod51 globalScope + Tooltip separation PASS',
+          };
+        },
+      });
     }
 
     async runAll() {

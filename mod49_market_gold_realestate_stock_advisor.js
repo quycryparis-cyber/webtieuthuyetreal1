@@ -17,7 +17,7 @@
   if (NS.__MOD49_INVEST_LOADER_READY__) return;
   NS.__MOD49_INVEST_LOADER_READY__ = true;
 
-  const ASSET_VER = 'v192';
+  const ASSET_VER = 'v196';
   const STYLE_ID = 'inv-today-v123-style';
   const STYLE_HREF = `modules/invest-today/styles/invest-today.css?v=${ASSET_VER}`;
   const SCRIPTS = [

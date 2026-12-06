@@ -191,8 +191,9 @@
   }
 
   function getCountryOptionsHtml(selectedCode) {
+    const tr = (s) => (typeof NS.i18n?.translateText === 'function' ? NS.i18n.translateText(String(s || '')) : String(s || ''));
     return Object.values(W20.COUNTRY_PROFILES || {})
-      .map((p) => `<option value="${esc(p.code)}" ${p.code === selectedCode ? 'selected' : ''}>${esc(p.flag)} ${esc(p.name)} (${esc(p.currency)})</option>`)
+      .map((p) => `<option value="${esc(p.code)}" ${p.code === selectedCode ? 'selected' : ''}>${esc(p.flag)} ${esc(tr(p.name))} (${esc(p.currency)})</option>`)
       .join('');
   }
 
@@ -418,8 +419,8 @@
           <div class="space-y-1">
             <h3 class="text-base sm:text-lg font-black">30 Phút Thông Thái Mỗi Ngày — Xác nhận Vị trí & Khu vực</h3>
             <p class="text-xs opacity-80 max-w-xl mx-auto">
-              Hệ thống sẽ quét tin tức & tri thức xác thực hôm nay đủ <b>8 Trụ cột (30 phút — dành trọn 13 phút chuyên sâu riêng cho Trụ cột 4 Khu vực & Quốc gia của bạn)</b> theo đúng vị trí hiện tại.
-              Bạn có thể đọc <b>Thông tin thô</b> ngay lập tức hoặc đồng bộ <b>Gemini</b> để vẽ Biểu đồ & Sơ đồ Nhân Quả!
+              Hệ thống sẽ quét tin tức &amp; tri thức xác thực hôm nay đủ 8 Trụ cột (30 phút — dành trọn 13 phút chuyên sâu riêng cho Trụ cột 4 Khu vực &amp; Quốc gia của bạn) theo đúng vị trí hiện tại.
+              Bạn có thể đọc Thông tin thô ngay lập tức hoặc đồng bộ Gemini để vẽ Biểu đồ &amp; Sơ đồ Nhân Quả!
             </p>
           </div>
 

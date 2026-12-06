@@ -3708,6 +3708,34 @@
         };
       }
 
+      if (el.hasAttribute('data-subhub-card-id') || el.hasAttribute('data-nested-card-id') || el.hasAttribute('data-home-hub') || el.hasAttribute('data-writing-mode')) {
+        const cardTitle = this.cleanLabel(
+          el.getAttribute('data-noir-tooltip-title') ||
+            el.querySelector('span.font-bold, .text-base.font-bold, h3')?.textContent ||
+            ''
+        );
+        const cardDesc = this.cleanLabel(
+          el.getAttribute('data-noir-tooltip-desc') ||
+            el.querySelector('p')?.textContent ||
+            ''
+        );
+        if (cardTitle) {
+          return {
+            title: tr(cardTitle),
+            desc: cardDesc ? tr(cardDesc) : tr(cardTitle)
+          };
+        }
+      }
+
+      const explicitTipTitle = el.getAttribute('data-noir-tooltip-title');
+      const explicitTipDesc = el.getAttribute('data-noir-tooltip-desc');
+      if (explicitTipTitle && explicitTipDesc) {
+        return {
+          title: tr(explicitTipTitle),
+          desc: tr(explicitTipDesc)
+        };
+      }
+
       const storedTitle = el.dataset.noirOrigHoverTitle || el.dataset.noirHoverTitle || el.getAttribute('title') || '';
       const rawLabel = this.cleanLabel(el.getAttribute('aria-label') || el.textContent || el.value || '');
       const rawCtxHint = this.detectTabContext(el);
@@ -3785,10 +3813,16 @@
         tmplKey = 'Xuất dữ liệu ra file hoặc sao chép nhanh nội dung "{0}" {1}.';
       }
 
-      const translatedTmpl = tr(tmplKey);
+      let translatedTmpl = tr(tmplKey);
+      if (!ctxTranslated) {
+        translatedTmpl = translatedTmpl
+          .replace(/\s*[（(]\s*\{1\}\s*[)）]/g, '')
+          .replace(/\s*\{1\}\s*/g, '');
+      }
       const formattedDesc = translatedTmpl
         .replace(/\{0\}/g, labelTranslated)
         .replace(/\{1\}/g, ctxTranslated)
+        .replace(/[（(]\s*[.。]*\s*[)）]/g, '')
         .replace(/\s+/g, ' ')
         .replace(/\s+([.。])/g, '$1')
         .trim();

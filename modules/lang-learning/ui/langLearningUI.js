@@ -330,7 +330,7 @@
                 <input type="checkbox" id="ll51-chk-phonetics" ${state.showPhonetics ? 'checked' : ''} />
                 <span>Hiện phiên âm 6 ngôn ngữ</span>
               </label>
-              <button type="button" id="ll51-btn-oss-phonetics" class="ll51-btn text-xs py-1">${(global.NoirOssCluster6 || NS.ossCluster6)?.isAnyCjkPhoneticInstalled?.() ? '🟢 Phiên âm OSS Offline' : '🧩 Phiên âm Nhật/Trung/Hàn (OSS)'}</button>
+              <button type="button" id="ll51-btn-oss-phonetics" class="ll51-btn text-xs py-1">${(globalScope.NoirOssCluster6 || NS.ossCluster6)?.isAnyCjkPhoneticInstalled?.() ? '🟢 Phiên âm OSS Offline' : '🧩 Phiên âm Nhật/Trung/Hàn (OSS)'}</button>
               <button type="button" id="ll51-btn-edit-langs" class="ll51-btn text-xs py-1">⚙️ Đổi ngôn ngữ mẹ đẻ / mục tiêu</button>
             </div>
           </div>
@@ -829,7 +829,7 @@
 
     // Tab 1 events
     root.querySelector('#ll51-btn-oss-phonetics')?.addEventListener('click', async () => {
-      const c6 = global.NoirOssCluster6 || NS.ossCluster6;
+      const c6 = globalScope.NoirOssCluster6 || NS.ossCluster6;
       if (c6?.isAnyCjkPhoneticInstalled?.()) {
         await c6.ensureLangPhoneticsLoaded();
         NS.ossHub?.showCornerIntegrationPopup?.('wanakana');

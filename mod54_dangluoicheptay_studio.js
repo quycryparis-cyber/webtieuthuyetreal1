@@ -591,12 +591,13 @@
       const info = document.getElementById('mod54-preview-page-info');
       const strip = document.getElementById('mod54-preview-thumbs');
       if (!stage || !this.renderedCanvases.length) return;
+      const tr = (s) => (typeof NS.i18n?.translateText === 'function' ? NS.i18n.translateText(String(s || '')) : String(s || ''));
       const curCv = this.renderedCanvases[this.activePageIdx] || this.renderedCanvases[0];
-      if (info) info.textContent = `Trang ${this.activePageIdx + 1} / ${this.renderedCanvases.length}`;
+      if (info) info.textContent = tr(`Trang ${this.activePageIdx + 1} / ${this.renderedCanvases.length}`);
       const widthPct = Math.max(55, Math.min(160, Number(this.previewZoom) || 100));
       try { this._previewPanzoom?.destroy?.(); } catch (_ePz) {}
       this._previewPanzoom = null;
-      stage.innerHTML = `<img id="mod54-preview-page-img" src="${curCv.toDataURL('image/jpeg', 0.9)}" alt="Trang viết tay ${this.activePageIdx + 1}" class="rounded-lg shadow-2xl border border-zinc-700 bg-white block mx-auto cursor-grab touch-none" style="width:${widthPct}%;max-width:none;height:auto;" />`;
+      stage.innerHTML = `<img id="mod54-preview-page-img" src="${curCv.toDataURL('image/jpeg', 0.9)}" alt="${escHtml(tr(`Trang viết tay ${this.activePageIdx + 1}`))}" class="rounded-lg shadow-2xl border border-zinc-700 bg-white block mx-auto cursor-grab touch-none" style="width:${widthPct}%;max-width:none;height:auto;" />`;
       const imgEl = stage.querySelector('#mod54-preview-page-img');
       if (imgEl && NS.ossEnhancements?.attachPanzoom) {
         this._previewPanzoom = NS.ossEnhancements.attachPanzoom(imgEl, {
@@ -635,13 +636,14 @@
       if (!this.renderedCanvases.length) return;
       const urls = this.renderedCanvases.map((c) => c.toDataURL('image/jpeg', 0.92));
       if (!this.scamCore?.buildPdfBlobFromPageDataUrls) {
-        return this.toast('⚠️ Đang nạp bộ xuất PDF — vui lòng thử lại.', 'warning');
+        return this.toast(typeof NS.i18n?.translateText === 'function' ? NS.i18n.translateText('⚠️ Đang nạp bộ xuất PDF — vui lòng thử lại.') : '⚠️ Đang nạp bộ xuất PDF — vui lòng thử lại.', 'warning');
       }
-      this.toast(`⏳ Đang đóng gói ${urls.length} trang viết tay thành PDF A4...`, 'info', 2500);
+      const tr = (s) => (typeof NS.i18n?.translateText === 'function' ? NS.i18n.translateText(String(s || '')) : String(s || ''));
+      this.toast(tr(`⏳ Đang đóng gói ${urls.length} trang viết tay thành PDF A4...`), 'info', 2500);
       const blob = await this.scamCore.buildPdfBlobFromPageDataUrls(urls, { fitA4: true });
       const cleanName = String(this.docTitle || 'DangLuoiChepTay').trim().replace(/[\\/:*?"<>|]/g, '_') || 'DangLuoiChepTay';
       this.downloadBlob(blob, `${cleanName}.pdf`);
-      this.toast(`✅ Đã xuất xong ${cleanName}.pdf (${urls.length} trang viết tay)!`, 'success', 3400);
+      this.toast(tr(`✅ Đã xuất xong ${cleanName}.pdf (${urls.length} trang viết tay)!`), 'success', 3400);
     }
 
     renderClusterCard(id, title, subtitle, accentClass, innerHtml) {
@@ -1042,6 +1044,7 @@
       ];
       const sp = cfg.sampleProfile || null;
       const glyphPool = sp?.glyphPool || {};
+      const tr = (s) => (typeof NS.i18n?.translateText === 'function' ? NS.i18n.translateText(String(s || '')) : String(s || ''));
       const captured45 = slots45.filter((ch) => Boolean(glyphPool[ch]?.length)).length;
 
       // ======================================================================
@@ -1053,7 +1056,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div class="text-xs sm:text-sm font-bold text-emerald-300">📌 Bước 1: Chọn Ngôn Ngữ &amp; Nạp Mẫu Chữ Viết Tay (6 Ngôn Ngữ · Biến Thể Tự Nhiên)</div>
-                <p class="text-[11px] text-zinc-300 mt-0.5">Mỗi ngôn ngữ có tờ mẫu chữ cái &amp; nét riêng; khi xuất văn bản từng chữ lặp (như chữ <strong>a</strong>) tự động biến đổi nhẹ góc/tỷ lệ/mực giống tay người thật 100%!</p>
+                <p class="text-[11px] text-zinc-300 mt-0.5">Mỗi ngôn ngữ có tờ mẫu chữ cái &amp; nét riêng; khi xuất văn bản từng chữ lặp (như chữ a) tự động biến đổi nhẹ góc/tỷ lệ/mực giống tay người thật 100%!</p>
               </div>
               <span id="m54-writevit-status-badge" class="px-2.5 py-1 rounded-full bg-zinc-900 border border-emerald-500/40 text-[10.5px] font-bold text-emerald-200 whitespace-nowrap">⚡ Chạy 100% Trình Duyệt (Mực Thật NFD · 0 ô vuông)</span>
             </div>
@@ -1099,7 +1102,7 @@
               <div class="p-3 rounded-xl border border-emerald-400/50 bg-emerald-950/25 flex flex-col justify-between gap-2">
                 <div class="space-y-1">
                   <div class="text-xs font-bold text-emerald-300">✍️ Cách 2: Vẽ Trực Tiếp Trên Màn Hình</div>
-                  <p class="text-[11px] text-zinc-300 leading-snug">Không cần in giấy! Vẽ nhanh bằng ngón tay hoặc chuột theo bảng chữ ${escHtml(curHwLang.toUpperCase())}.</p>
+                  <p class="text-[11px] text-zinc-300 leading-snug">${escHtml(tr(`Không cần in giấy! Vẽ nhanh bằng ngón tay hoặc chuột theo bảng chữ ${curHwLang.toUpperCase()}.`))}</p>
                 </div>
                 <button type="button" id="btn-m54-open-quickdraw" class="w-full px-3 py-2.5 min-h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer shadow">✍️ Mở Bảng Vẽ Chữ Tay (${captured45}/${slots45.length})</button>
               </div>
@@ -1348,9 +1351,9 @@
           <!-- THANH 3 BƯỚC HƯỚNG DẪN RÕ RÀNG (CHẠM CHUYỂN TỨC THÌ) -->
           <div class="grid grid-cols-3 gap-1.5 sm:gap-2.5 p-1.5 rounded-2xl bg-zinc-900 border border-zinc-800 shadow" data-at-id="m54-3step-nav">
             ${[
-              { n: 1, icon: '📥', title: 'Bước 1: Nạp Mẫu', sub: `${captured45}/45 chữ thật` },
-              { n: 2, icon: '✍️', title: 'Bước 2: Văn Bản & Bút', sub: `${cfg.fontSize}px · ${Number(cfg.penThickness).toFixed(1)}x` },
-              { n: 3, icon: '📤', title: 'Bước 3: Xuất PDF', sub: `${this.renderedCanvases.length || 1} trang A4` },
+              { n: 1, icon: '📥', title: tr('Bước 1: Nạp Mẫu'), sub: tr(`${captured45}/45 chữ thật`) },
+              { n: 2, icon: '✍️', title: tr('Bước 2: Văn Bản & Bút'), sub: `${cfg.fontSize}px · ${Number(cfg.penThickness).toFixed(1)}x` },
+              { n: 3, icon: '📤', title: tr('Bước 3: Xuất PDF'), sub: tr(`${this.renderedCanvases.length || 1} trang A4`) },
             ]
               .map(
                 (st) => `
@@ -1384,7 +1387,7 @@
               <div class="noir-m-scroll-x flex items-center justify-between gap-2 text-xs pb-2 border-b border-zinc-800 overflow-x-auto flex-nowrap">
                 <div class="flex items-center gap-1.5 shrink-0">
                   <button type="button" id="btn-m54-prev-pg" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer">◀</button>
-                  <span id="mod54-preview-page-info" class="px-2 font-bold text-amber-300 whitespace-nowrap">Trang 1 / 1</span>
+                  <span id="mod54-preview-page-info" class="px-2 font-bold text-amber-300 whitespace-nowrap">${escHtml(tr('Trang 1 / 1'))}</span>
                   <button type="button" id="btn-m54-next-pg" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer">▶</button>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">

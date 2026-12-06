@@ -2121,6 +2121,7 @@
       const isBusy = Boolean(this._state.busy);
       const pct = Math.max(0, Math.min(100, Number(this._state.progress?.percent || 0)));
       const curName = String(this._state.progress?.currentLibName || '');
+      const tr = (s) => (typeof NS.i18n?.translateText === 'function' ? NS.i18n.translateText(String(s || '')) : String(s || ''));
 
       slot.innerHTML = `
         <div id="noir-oss-missing-banner" data-at-id="noir-oss-missing-banner" class="w-full px-3 sm:px-4 py-2 border-b border-amber-500/45 bg-gradient-to-r from-amber-950/90 via-zinc-950/95 to-emerald-950/85 text-xs flex flex-wrap items-center justify-between gap-2 shadow-md">
@@ -2129,18 +2130,18 @@
             <div class="min-w-0">
               ${
                 isBusy
-                  ? `<div class="font-bold text-emerald-200 truncate">⏳ Đang tải nốt các gói OSS còn thiếu (${pct}% · ${escapeHtml(curName)})...</div>`
-                  : `<div class="font-bold text-amber-200 leading-snug">Đã nhận diện <span class="text-emerald-300">${info.installedCount}/${info.totalCount}</span> công cụ mã nguồn mở trên máy · Còn thiếu <span class="text-white">${info.missingCount} gói</span> chưa tải (~${info.estMB} MB)</div>`
+                  ? `<div class="font-bold text-emerald-200 truncate">⏳ ${escapeHtml(tr(`Đang tải nốt các gói OSS còn thiếu (${pct}% · ${curName})...`))}</div>`
+                  : `<div class="font-bold text-amber-200 leading-snug">${escapeHtml(tr(`Đã nhận diện ${info.installedCount}/${info.totalCount} công cụ mã nguồn mở trên máy · Còn thiếu ${info.missingCount} gói chưa tải (~${info.estMB} MB)`))}</div>`
               }
             </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
             ${
               isBusy
-                ? `<button type="button" id="btn-oss-banner-cancel" class="px-3 py-1.5 min-h-[32px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-[11px] cursor-pointer">⏹️ Hủy tải</button>`
-                : `<button type="button" id="btn-oss-banner-download-missing" data-at-id="btn-oss-banner-download-missing" class="px-3 py-1.5 min-h-[32px] rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-[11px] shadow cursor-pointer">⬇️ Tải nốt ${info.missingCount} gói còn thiếu</button>
-                   <button type="button" id="btn-oss-banner-open-hub" class="px-2.5 py-1.5 min-h-[32px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-[11px] cursor-pointer">⚙️ Xem kho OSS</button>
-                   <button type="button" id="btn-oss-banner-dismiss" class="px-2 py-1.5 min-h-[32px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-rose-600/80 text-zinc-300 hover:text-white font-bold text-[11px] cursor-pointer" title="Tạm ẩn thông báo này">✕</button>`
+                ? `<button type="button" id="btn-oss-banner-cancel" class="px-3 py-1.5 min-h-[32px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-[11px] cursor-pointer">${escapeHtml(tr('⏹️ Hủy tải'))}</button>`
+                : `<button type="button" id="btn-oss-banner-download-missing" data-at-id="btn-oss-banner-download-missing" class="px-3 py-1.5 min-h-[32px] rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-[11px] shadow cursor-pointer">${escapeHtml(tr(`⬇️ Tải nốt ${info.missingCount} gói còn thiếu`))}</button>
+                   <button type="button" id="btn-oss-banner-open-hub" class="px-2.5 py-1.5 min-h-[32px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-[11px] cursor-pointer">${escapeHtml(tr('⚙️ Xem kho OSS'))}</button>
+                   <button type="button" id="btn-oss-banner-dismiss" class="px-2 py-1.5 min-h-[32px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-rose-600/80 text-zinc-300 hover:text-white font-bold text-[11px] cursor-pointer" title="${escapeHtml(tr('Tạm ẩn thông báo này'))}">✕</button>`
             }
           </div>
         </div>`;

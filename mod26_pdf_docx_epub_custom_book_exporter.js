@@ -589,7 +589,7 @@
             </div>
           </div>
           <div class="text-[10px] text-amber-200/85">
-            ✨ Khi tick chọn: <strong>Trang 1</strong> là ảnh bìa sắc nét vừa khít 1 trang, <strong>Trang 2</strong> tự động sinh trang Thông tin xuất bản riêng biệt (Tên tác phẩm, Tác giả, NXB Web tiểu thuyết của Bi, Số chương).
+            ${(typeof window !== 'undefined' && window.NoirStudio?.i18n?.translateText ? window.NoirStudio.i18n.translateText('✨ Khi tick chọn: Trang 1 là ảnh bìa sắc nét vừa khít 1 trang, Trang 2 tự động sinh trang Thông tin xuất bản riêng biệt (Tên tác phẩm, Tác giả, NXB Web tiểu thuyết của Bi, Số chương).') : '✨ Khi tick chọn: Trang 1 là ảnh bìa sắc nét vừa khít 1 trang, Trang 2 tự động sinh trang Thông tin xuất bản riêng biệt (Tên tác phẩm, Tác giả, NXB Web tiểu thuyết của Bi, Số chương).')}
           </div>
         </div>
 
