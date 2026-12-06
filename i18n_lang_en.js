@@ -10,6 +10,38 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    // v197 Hybrid OCR/ICR + 105-Cell ArUco + Card Grid + Floating Modals
+    "🔤 Trích Xuất Văn Bản & Chữ Viết Tay (OCR/ICR Hybrid)": "🔤 Text & Handwriting Extraction (OCR/ICR Hybrid)",
+    "✂️ Xoay & Cắt Khung Chuẩn Hóa Ảnh OCR": "✂️ Rotate & Crop Image for OCR",
+    "✂️ Xoay / Cắt khung": "✂️ Rotate / Crop Frame",
+    "🖼️ Ảnh gốc": "🖼️ Original Image",
+    "🧼 Soi ảnh sau lọc ô ly": "🧼 Inspect Grid-Removed View",
+    "📡 Đang chờ nạp ảnh để ImageGatekeeper đo góc nghiêng, mờ nhòe & mật độ ô ly...": "📡 Waiting for image so ImageGatekeeper can measure skew, blur & notebook grid density...",
+    "⚡ Luồng 2A — Offline 0-AI (Trên máy)": "⚡ Flow 2A — Offline 0-AI (On-Device)",
+    "🚀 Đọc chữ Offline ngay (0 Token · 0 AI)": "🚀 Run Offline OCR Now (0 Token · 0 AI)",
+    "⚡ 2B · AI Siêu Tốc (API)": "⚡ 2B · Fast AI Vision (API)",
+    "📋 2C · AI Thủ Công (0 Token)": "📋 2C · Manual AI (0 Token)",
+    "📋 AI Thủ Công 0-Token — Quy trình Nổi 3 Bước": "📋 Manual AI 0-Token — Floating 3-Step Flow",
+    "✨ Áp dụng & Auto-Clean vào khung": "✨ Apply & Auto-Clean Result",
+    "✍️ Chép Tay 1-Chạm": "✍️ 1-Tap Handwrite",
+    "📘 Word (TNR 13)": "📘 Word (.docx TNR 13)",
+    "🧹 Xóa bộ đệm ONNX": "🧹 Clear ONNX Cache",
+    "📋 1 · Mẫu Giấy A4 105 Ô ArUco": "📋 1 · A4 105-Cell ArUco Sheet",
+    "✍️ 2 · Bảng Vẽ 120–240Hz S-Pen": "✍️ 2 · 120–240Hz Touch / S-Pen Pad",
+    "📸 3 · 1-Ảnh Lấy Nhanh Phong Cách": "📸 3 · 1-Photo Quick Style Extractor",
+    "🔤 4 · Kho Font & Hồ Sơ Lưu": "🔤 4 · Font Vault & Saved Profiles",
+    "📋 Mẫu Giấy A4 105 Ô ArUco (0% AI · 95% Giống Thật)": "📋 A4 105-Cell ArUco Template (0% AI · 95% Fidelity)",
+    "⬇️ Tải PDF A4 105 Ô Chuẩn": "⬇️ Download A4 105-Cell PDF",
+    "📸 Chụp / Chọn Ảnh Đã Viết": "📸 Snap / Upload Filled Sheet",
+    "🖨️ PDF Siêu Nét 300 DPI (Tuần tự E10)": "🖨️ Ultra-Sharp 300 DPI PDF (Sequential E10)",
+    "⬇️ Xuất PDF Nhanh (150 DPI)": "⬇️ Quick Export PDF (150 DPI)",
+    "🎛️ Bước 2B: Card Grid 5 Nhóm Tùy Chỉnh (Chạm Card để mở Khung Nổi)": "🎛️ Step 2B: 5-Card Option Grid (Tap Any Card for Floating Modal)",
+    "🖋️ 1 · Ngòi Bút & Mực": "🖋️ 1 · Pen Nib & Ink Color",
+    "📓 2 · Giấy & Ô Ly VN": "📓 2 · VN School Grids & Paper",
+    "✋ 3 · Động Học Tay Viết": "✋ 3 · Hand Kinematics & Ligatures",
+    "📸 4 · Quang Học & 3D Curl": "📸 4 · Optics, Ghosting & 3D Curl",
+    "📖 5 · Tiêu Đề Đỏ, Đánh Số Trang & Highlight": "📖 5 · Red Headings, Page # & Highlights",
+    "Vở ô ly 4×4 Hòa Bình (Lề đỏ đứt nét chuẩn VN)": "4×4 Hòa Bình School Grid (VN Dashed Red Margin)",
     // v185-B Voice Transfer + Mod 55 10-Step Wizard + ĐăngScammer Manual Corners & Finger Removal + OCR Best
     "🎙️ 1. Hồ Sơ & Tạo Giọng": "🎙️ 1. Profile & Create Voice",
     "🔗 4. Dùng Toàn Ứng Dụng & Nâng Cao": "🔗 4. Use App-Wide & Advanced",
@@ -9480,6 +9512,9 @@
     "Vế \"thiếu thời gian\" và \"thiếu công cụ\" đọc mạch liên kết hơi nâng nhẹ; dừng sau \"lại...\" rồi nhấn trầm chắc chắn ở vế kết.": "Keep \"thiếu thời gian\" and \"thiếu công cụ\" smoothly linked with a slight rise; pause after \"lại...\" then land firmly on the ending.",
     "Giọng điềm đạm, đáng tin cậy như bản tin tài chính. Phát âm rõ ràng con số \"một phẩy tám phần trăm\" và ngắt nhịp chuẩn dấu phẩy.": "Calm, trustworthy financial anchor tone. Enunciate \"một phẩy tám phần trăm\" clearly and pause cleanly at commas.",
     "Đọc thật đời thường: ngập ngừng tự nhiên ở \"À...\", bật một tiếng cười nhẹ thoáng qua trước \"Đúng rồi!\" rồi kể vui vẻ.": "Read conversationally: hesitate naturally on \"À...\", let out a light chuckle before \"Đúng rồi!\", then finish cheerfully.",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v197)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v197)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v197)...": "⏳ Loading all assets & 55 Studio modules (v197)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v197)...": "Loading all resources & 55 Studio modules (v197)...",
   });
 
   const promptExact = Object.freeze({

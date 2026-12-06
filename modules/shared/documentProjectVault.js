@@ -17,7 +17,10 @@
   const NS = (global.NoirStudio = global.NoirStudio || {});
 
   const DB_NAME = 'NoirUnifiedDocProjectsV1';
+  const DB_VER = 2;
   const STORE_PROJECTS = 'projects';
+  const STORE_PROFILES = 'handwriting_profiles';
+  const STORE_ASSETS_META = 'ocr_assets_meta';
   const MAX_PROJECTS = 120;
   let dbPromise = null;
 
@@ -69,13 +72,20 @@
     if (typeof global.indexedDB === 'undefined') return Promise.resolve(null);
     dbPromise = new Promise((resolve) => {
       try {
-        const req = global.indexedDB.open(DB_NAME, 1);
+        const req = global.indexedDB.open(DB_NAME, DB_VER);
         req.onupgradeneeded = (ev) => {
           const db = ev.target.result;
           if (!db.objectStoreNames.contains(STORE_PROJECTS)) {
             const st = db.createObjectStore(STORE_PROJECTS, { keyPath: 'id' });
             st.createIndex('studioId', 'studioId', { unique: false });
             st.createIndex('updatedAt', 'updatedAt', { unique: false });
+          }
+          if (!db.objectStoreNames.contains(STORE_PROFILES)) {
+            const ps = db.createObjectStore(STORE_PROFILES, { keyPath: 'id' });
+            ps.createIndex('updatedAt', 'updatedAt', { unique: false });
+          }
+          if (!db.objectStoreNames.contains(STORE_ASSETS_META)) {
+            db.createObjectStore(STORE_ASSETS_META, { keyPath: 'id' });
           }
         };
         req.onsuccess = () => resolve(req.result);
@@ -471,12 +481,108 @@
     }
   }
 
+  async function saveHandwritingProfile(profile) {
+    const now = Date.now();
+    const id = profile?.id || `hw_prof_${now}_${Math.random().toString(36).slice(2, 6)}`;
+    const rec = {
+      id,
+      name: String(profile?.name || 'Hồ sơ nét chữ cá nhân').slice(0, 120),
+      sourceType: String(profile?.sourceType || '105_cell'),
+      ttfBuffer: profile?.ttfBuffer || null,
+      skeletonMap: profile?.skeletonMap || null,
+      metrics: profile?.metrics || {},
+      styleSpec: profile?.styleSpec || null,
+      createdAt: Number(profile?.createdAt) || now,
+      updatedAt: now,
+    };
+    const db = await openDb();
+    if (!db || !db.objectStoreNames.contains(STORE_PROFILES)) return rec;
+    await new Promise((resolve) => {
+      try {
+        const tx = db.transaction(STORE_PROFILES, 'readwrite');
+        tx.objectStore(STORE_PROFILES).put(rec);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch (_e) { resolve(); }
+    });
+    return rec;
+  }
+
+  async function listHandwritingProfiles() {
+    const db = await openDb();
+    if (!db || !db.objectStoreNames.contains(STORE_PROFILES)) return [];
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(STORE_PROFILES, 'readonly');
+        const req = tx.objectStore(STORE_PROFILES).getAll();
+        req.onsuccess = () => resolve((req.result || []).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)));
+        req.onerror = () => resolve([]);
+      } catch (_e) { resolve([]); }
+    });
+  }
+
+  async function deleteHandwritingProfile(id) {
+    const db = await openDb();
+    if (!db || !id || !db.objectStoreNames.contains(STORE_PROFILES)) return false;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(STORE_PROFILES, 'readwrite');
+        tx.objectStore(STORE_PROFILES).delete(id);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (_e) { resolve(false); }
+    });
+  }
+
+  async function saveOcrAssetMeta(meta) {
+    const rec = { id: String(meta?.id || 'ocr_asset'), ...(meta || {}), updatedAt: Date.now() };
+    const db = await openDb();
+    if (!db || !db.objectStoreNames.contains(STORE_ASSETS_META)) return rec;
+    await new Promise((resolve) => {
+      try {
+        const tx = db.transaction(STORE_ASSETS_META, 'readwrite');
+        tx.objectStore(STORE_ASSETS_META).put(rec);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch (_e) { resolve(); }
+    });
+    return rec;
+  }
+
+  async function clearOcrAssetCache() {
+    let freedCaches = 0;
+    try {
+      if (typeof global.caches !== 'undefined') {
+        for (const name of ['ocr-onnx-v2', 'transformers-cache']) {
+          if (await global.caches.delete(name)) freedCaches++;
+        }
+      }
+    } catch (_e) {}
+    const db = await openDb();
+    if (db && db.objectStoreNames.contains(STORE_ASSETS_META)) {
+      await new Promise((resolve) => {
+        try {
+          const tx = db.transaction(STORE_ASSETS_META, 'readwrite');
+          tx.objectStore(STORE_ASSETS_META).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (_e) { resolve(); }
+      });
+    }
+    return { freedCaches };
+  }
+
   const api = Object.freeze({
     STUDIO_META,
     saveProject,
     listProjects,
     getProject,
     deleteProject,
+    saveHandwritingProfile,
+    listHandwritingProfiles,
+    deleteHandwritingProfile,
+    saveOcrAssetMeta,
+    clearOcrAssetCache,
     triggerBlobDownload,
     confirmSaveBeforeExit,
     renderProjectsGalleryHtml,

@@ -6,7 +6,7 @@
  * (Windows / macOS / Linux) ngay cả khi mất kết nối mạng.
  * ============================================================================
  */
-const CACHE_NAME = 'bi-novel-studio-pwa-v196';
+const CACHE_NAME = 'bi-novel-studio-pwa-v197';
 const OSS_LIB_CACHE_NAME = 'noir-oss-libs-v1';
 const OFFLINE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -140,10 +140,13 @@ const CORE_ASSETS = [
   './modules/dangscammer/scannerCoreEngine.js',
   './modules/dangscammer/paperDewarpEngine.js',
   './modules/dangscammer/openSourceOcrScanBridge.js',
+  './modules/dangscammer/ocrPipelineWorker.js',
+  './modules/dangscammer/viSpellViterbiPostprocessor.js',
   './modules/dangscammer/localVisionIcrEngine.js',
   './mod52_dangscammer_camscanner_studio.js',
   './mod53_smart_translator_studio.js',
   './modules/dangluoicheptay/handwritingFontForge.js',
+  './modules/dangluoicheptay/handwritingPhysicsAndArUco.js',
   './modules/dangluoicheptay/handwritingEngine.js',
   './mod54_dangluoicheptay_studio.js',
   './modules/session/unifiedSessionPersistence.js',

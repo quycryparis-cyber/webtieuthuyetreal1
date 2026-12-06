@@ -32,6 +32,7 @@
   async function preprocessHandwritingForIcr(inputSource, opts = {}) {
     const core = global.NoirDangScammerCore || NS.dangScammerCore;
     const forge = global.NoirHandwritingFontForge || NS.handwritingFontForge;
+    const pipeline = global.NoirOcrPipeline || NS.ocrPipeline;
 
     let rawCv = null;
     if (typeof HTMLCanvasElement !== 'undefined' && inputSource instanceof HTMLCanvasElement) {
@@ -40,7 +41,10 @@
       const img = await core.loadImageFromUrl(inputSource);
       const nw = img.naturalWidth || img.width || 900;
       const nh = img.naturalHeight || img.height || 1200;
-      const maxDim = Math.max(1400, Math.min(2200, Math.round(Math.max(nw, nh) * (Math.max(nw, nh) < 1100 ? 1.65 : 1))));
+      // E03: Tự động downscale ảnh > 16MP xuống tối đa 2048px chiều lớn để bảo vệ RAM
+      const mp = (nw * nh) / 1e6;
+      const maxCap = mp > 16 ? 2048 : 2200;
+      const maxDim = Math.max(1400, Math.min(maxCap, Math.round(Math.max(nw, nh) * (Math.max(nw, nh) < 1100 ? 1.65 : 1))));
       const sc = maxDim / Math.max(1, Math.max(nw, nh));
       rawCv = document.createElement('canvas');
       rawCv.width = Math.max(64, Math.round(nw * sc));
@@ -60,6 +64,11 @@
 
     if (!rawCv) throw new Error('Không thể đọc ảnh đầu vào cho bộ nhận diện thị giác.');
 
+    let gatekeeper = null;
+    if (pipeline?.analyzeImageGatekeeper) {
+      try { gatekeeper = await pipeline.analyzeImageGatekeeper(rawCv); } catch (_eGk) {}
+    }
+
     let stepCv = rawCv;
     let stepsLog = [];
     if (forge?.preprocessViaDangScammer && opts.skipDewarp !== true) {
@@ -71,6 +80,21 @@
       stepsLog.push('ĐăngScammer Magic Pro HD');
     }
 
+    // Ưu tiên Protected Grid Eraser (cứu điểm giao M_grid & lề đỏ CIELAB)
+    if (pipeline?.eraseNotebookGridProtected && opts.removeGrid !== false) {
+      const prot = await pipeline.eraseNotebookGridProtected(stepCv, { eraseGrid: true, maxDim: 1920 });
+      stepsLog.push(`${prot.gridEngine} (lọc bảo vệ ${prot.gridRemovedCount}px ô ly)`);
+      return {
+        cleanWhiteCanvas: prot.canvas,
+        cleanAlphaCanvas: prot.canvas,
+        inkMask: null,
+        previewUrl: prot.previewUrl,
+        gridRemovedCount: prot.gridRemovedCount,
+        gatekeeper,
+        stepsLog,
+      };
+    }
+
     if (forge?.removeNotebookGridAndLines && opts.removeGrid !== false) {
       const gridRes = forge.removeNotebookGridAndLines(stepCv);
       stepsLog.push(`${gridRes.gridEngine} (đã lọc ${gridRes.gridRemovedCount} điểm ô ly)`);
@@ -80,6 +104,7 @@
         inkMask: gridRes.inkMask,
         previewUrl: gridRes.previewCleanWhiteUrl,
         gridRemovedCount: gridRes.gridRemovedCount,
+        gatekeeper,
         stepsLog,
       };
     }
@@ -90,6 +115,7 @@
       inkMask: null,
       previewUrl: stepCv.toDataURL('image/jpeg', 0.9),
       gridRemovedCount: 0,
+      gatekeeper,
       stepsLog,
     };
   }
@@ -213,6 +239,12 @@
       if (!tf?.pipeline) {
         throw new Error('Trình duyệt chưa nạp được Transformers.js ONNX.');
       }
+      // E02: Ép single-thread WASM khi thiếu crossOriginIsolated (SharedArrayBuffer không bật trên static host)
+      try {
+        if (!global.crossOriginIsolated && tf.env?.backends?.onnx?.wasm) {
+          tf.env.backends.onnx.wasm.numThreads = 1;
+        }
+      } catch (_eWasm) {}
       onProgress?.(36, '🧠 Đang tải mô hình TrOCR chữ viết tay cục bộ (chỉ tải 1 lần, lần sau chạy Offline)...');
       const pipe = await tf.pipeline('image-to-text', 'Xenova/trocr-small-handwritten', {
         progress_callback: (p) => {
@@ -244,7 +276,17 @@
     const onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : () => {};
     const signal = opts.signal || null;
     const engineMode = opts.engineMode || 'auto';
-    const lang = opts.lang || 'vie+eng';
+    // SRS Rule: mặc định chỉ dùng Tiếng Việt ('vie') để chặn triệt để nhiễu ảo giác chữ Anh ('Cheese', 'easing')!
+    const lang = opts.lang || 'vie';
+    const post = global.NoirViSpellViterbi || NS.viSpellViterbi;
+    const finalizeWithViterbi = (rawTxt, wordConfMap = {}) => {
+      const cleanRaw = postProcessHandwrittenText(rawTxt);
+      if (post?.processOcrText) {
+        const res = post.processOcrText(cleanRaw, { wordConfidences: wordConfMap });
+        return { text: res.text || cleanRaw, tokens: res.tokens || [], lowConfidenceCount: res.lowConfidenceCount || 0 };
+      }
+      return { text: cleanRaw, tokens: [], lowConfidenceCount: 0 };
+    };
     const checkAbort = () => {
       if (signal?.aborted) throw new Error('USER_CANCELLED');
     };
@@ -291,9 +333,13 @@
             if (ocrRes.ok) {
               const oj = await ocrRes.json();
               if (oj?.ok && oj?.text) {
+                const vRes = finalizeWithViterbi(oj.text);
                 onProgress(100, '✅ Hoàn tất nhận diện chữ viết tay bằng VietOCR + PaddleOCR Local!');
                 return {
-                  text: postProcessHandwrittenText(oj.text),
+                  text: vRes.text,
+                  tokens: vRes.tokens,
+                  lowConfidenceCount: vRes.lowConfidenceCount,
+                  gatekeeper: prep.gatekeeper,
                   confidence: Number(oj.confidence || 95),
                   engineUsed: oj.engine || 'VietOCR + PaddleOCR Local (95%+)',
                   lineCount: String(oj.text).split('\n').filter(Boolean).length,
@@ -394,6 +440,7 @@
           preserve_interword_spaces: '1',
         });
         const texts = [];
+        const wordConfMap = {};
         let confSum = 0;
         let confCnt = 0;
         for (let i = 0; i < lines.length; i++) {
@@ -405,15 +452,24 @@
           const r = await worker.recognize(lines[i].canvas.toDataURL('image/png'));
           const t = postProcessHandwrittenText(r?.data?.text || '');
           const c = Number(r?.data?.confidence || 0);
+          if (Array.isArray(r?.data?.words)) {
+            for (const w of r.data.words) {
+              const wt = String(w?.text || '').trim().toLowerCase();
+              if (wt) wordConfMap[wt] = Number(w.confidence || c);
+            }
+          }
           if (t) {
             texts.push(t);
             confSum += c;
             confCnt++;
           }
         }
-        finalText = texts.join('\n');
+        const vRes = finalizeWithViterbi(texts.join('\n'), wordConfMap);
+        finalText = vRes.text;
+        var viterbiTokens = vRes.tokens;
+        var viterbiLowCount = vRes.lowConfidenceCount;
         avgConf = confCnt > 0 ? Math.round(confSum / confCnt) : 0;
-        usedModeLabel = `ĐăngScammer + Xóa Ô Ly + Tesseract Best 4.0 Từng Dòng (${lines.length} dòng · 0-AI)`;
+        usedModeLabel = `ĐăngScammer + Xóa Ô Ly + Tesseract Best 4.0 (${lang} · ${lines.length} dòng · 0-AI)`;
       } finally {
         try { await worker?.terminate?.(); } catch (_eTerm) {}
       }
@@ -430,7 +486,17 @@
           }
         },
       });
-      finalText = postProcessHandwrittenText(fullRes?.data?.text || '');
+      const wordConfFull = {};
+      if (Array.isArray(fullRes?.data?.words)) {
+        for (const w of fullRes.data.words) {
+          const wt = String(w?.text || '').trim().toLowerCase();
+          if (wt) wordConfFull[wt] = Number(w.confidence || 0);
+        }
+      }
+      const vFull = finalizeWithViterbi(fullRes?.data?.text || '', wordConfFull);
+      finalText = vFull.text;
+      viterbiTokens = vFull.tokens;
+      viterbiLowCount = vFull.lowConfidenceCount;
       avgConf = Math.round(Number(fullRes?.data?.confidence || 0));
       usedModeLabel = `ĐăngScammer + Xóa Ô Ly + Tesseract.js v5 HD (${lang} · 0-AI)`;
     }
@@ -438,6 +504,9 @@
     onProgress(100, '✅ Đã nhận diện xong 100% bằng Code & Công cụ mã nguồn mở!');
     return {
       text: finalText,
+      tokens: typeof viterbiTokens !== 'undefined' ? viterbiTokens : [],
+      lowConfidenceCount: typeof viterbiLowCount !== 'undefined' ? viterbiLowCount : 0,
+      gatekeeper: prep.gatekeeper,
       confidence: avgConf,
       engineUsed: usedModeLabel,
       lineCount: lines.length || (finalText ? finalText.split('\n').length : 0),

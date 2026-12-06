@@ -1,0 +1,1137 @@
+/**
+ * ============================================================================
+ * ✒️ HANDWRITING PHYSICS, 105-CELL ARUCO & SKELETON ENGINE (v2.0)
+ * File: modules/dangluoicheptay/handwritingPhysicsAndArUco.js
+ * ============================================================================
+ * Chứa toàn bộ lõi thuật toán nâng cấp cho ĐăngLườiChépTay v2.0:
+ *   - Sinh Mẫu Giấy A4 105 Ô (15x7 Cyan #80DEEA + 4 Marker ArUco ID 0..3)
+ *   - Cắt & nắn phẳng Homogeneous 105 Ô (Red-channel Cyan + Fallback B&W E05 + Manual E04)
+ *   - Skeletonizer (Zhang-Suen Thinning + Chamfer Distance Transform + RDP epsilon=1.1px)
+ *   - Dual Compiler: OpenType .TTF (134 dấu Việt + PUA U+E000..E020) + Skeleton Stroke Map
+ *   - 1-Photo Quick Style Extractor (OpenCV Photometry <150ms + K-Means k=2 + E07 Safe Schema)
+ *   - MicroDynamicsLayout (Markov 3-char, Right-Margin Squeeze, Wrist-Arc, Vertical Collision E11,
+ *     Procedural Bezier Ligatures, Curvature Ink Pooling kappa(t))
+ *   - WebGL2 Spine Curl Shader + Auto 2D LinearGradient Fallback (E09)
+ * ============================================================================
+ */
+(function initHandwritingPhysicsAndArUco(global) {
+  'use strict';
+
+  const NS = (global.NoirStudio = global.NoirStudio || {});
+
+  // --------------------------------------------------------------------------
+  // 1. DANH SÁCH ĐÚNG 105 Ô (15 CỘT × 7 HÀNG) CHUẨN A4 CYAN + ARUCO
+  // --------------------------------------------------------------------------
+  const BASE_CELLS_105 = [
+    // Hàng 1 (0..14): Chữ thường a..o
+    'a', 'b', 'c', 'd', 'đ', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n',
+    // Hàng 2 (15..29): Chữ thường o..z + 3 nguyên âm mũ hay dùng
+    'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z', 'ă', 'â', 'ê',
+    // Hàng 3 (30..44): 3 nguyên âm còn lại + chữ hoa A..L
+    'ô', 'ơ', 'ư', 'A', 'B', 'C', 'D', 'Đ', 'E', 'F', 'G', 'H', 'I', 'J', 'K',
+    // Hàng 4 (45..59): Chữ hoa L..Z
+    'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
+    // Hàng 5 (60..74): Số 0..9 + Dấu câu phổ biến
+    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.', ',', '!', '?', ':',
+    // Hàng 6 (75..89): Dấu toán/câu + Thanh & Nguyên âm dấu + Nối chữ th/ng/tr/ch/nh
+    ';', '(', ')', '-', '/', '+', '=', 'á', 'à', 'ả', 'ã', 'ạ', 'th', 'ng', 'ch',
+    // Hàng 7 (90..104): 15 Biến thể (Alternates) cho Markov chống lặp nét!
+    'a_alt', 'e_alt', 'n_alt', 't_alt', 'h_alt', 'o_alt', 'i_alt', 'm_alt',
+    'r_alt', 's_alt', 'u_alt', 'c_alt', 'g_alt', 'đ_alt', 'y_alt',
+  ];
+
+  const CELLS_105 = Object.freeze(BASE_CELLS_105.map((lbl, idx) => ({
+    index: idx,
+    row: Math.floor(idx / 15),
+    col: idx % 15,
+    label: lbl,
+    charKey: lbl.replace(/_alt$/, ''),
+    isAlternate: /_alt$/.test(lbl),
+    puaCode: /_alt$/.test(lbl) ? (0xE000 + (idx - 90)) : null,
+    displayLabel: lbl.replace(/_alt$/, ' (alt)'),
+  })));
+
+  // Bảng ánh xạ chữ có dấu tiếng Việt -> base + tone + hat/horn (134+ chữ)
+  const VI_ACCENT_COMPOSE = Object.freeze({
+    // a
+    'á': ['a', 'acute'], 'à': ['a', 'grave'], 'ả': ['a', 'hook'], 'ã': ['a', 'tilde'], 'ạ': ['a', 'dot'],
+    'ắ': ['ă', 'acute'], 'ằ': ['ă', 'grave'], 'ẳ': ['ă', 'hook'], 'ẵ': ['ă', 'tilde'], 'ặ': ['ă', 'dot'],
+    'ấ': ['â', 'acute'], 'ầ': ['â', 'grave'], 'ẩ': ['â', 'hook'], 'ẫ': ['â', 'tilde'], 'ậ': ['â', 'dot'],
+    // e
+    'é': ['e', 'acute'], 'è': ['e', 'grave'], 'ẻ': ['e', 'hook'], 'ẽ': ['e', 'tilde'], 'ẹ': ['e', 'dot'],
+    'ế': ['ê', 'acute'], 'ề': ['ê', 'grave'], 'ể': ['ê', 'hook'], 'ễ': ['ê', 'tilde'], 'ệ': ['ê', 'dot'],
+    // i
+    'í': ['i', 'acute'], 'ì': ['i', 'grave'], 'ỉ': ['i', 'hook'], 'ĩ': ['i', 'tilde'], 'ị': ['i', 'dot'],
+    // o
+    'ó': ['o', 'acute'], 'ò': ['o', 'grave'], 'ỏ': ['o', 'hook'], 'õ': ['o', 'tilde'], 'ọ': ['o', 'dot'],
+    'ố': ['ô', 'acute'], 'ồ': ['ô', 'grave'], 'ổ': ['ô', 'hook'], 'ỗ': ['ô', 'tilde'], 'ộ': ['ô', 'dot'],
+    'ớ': ['ơ', 'acute'], 'ờ': ['ơ', 'grave'], 'ở': ['ơ', 'hook'], 'ỡ': ['ơ', 'tilde'], 'ợ': ['ơ', 'dot'],
+    // u
+    'ú': ['u', 'acute'], 'ù': ['u', 'grave'], 'ủ': ['u', 'hook'], 'ũ': ['u', 'tilde'], 'ụ': ['u', 'dot'],
+    'ứ': ['ư', 'acute'], 'ừ': ['ư', 'grave'], 'ử': ['ư', 'hook'], 'ữ': ['ư', 'tilde'], 'ự': ['ư', 'dot'],
+    // y
+    'ý': ['y', 'acute'], 'ỳ': ['y', 'grave'], 'ỷ': ['y', 'hook'], 'ỹ': ['y', 'tilde'], 'ỵ': ['y', 'dot'],
+    // UPPER
+    'Á': ['A', 'acute'], 'À': ['A', 'grave'], 'Ả': ['A', 'hook'], 'Ã': ['A', 'tilde'], 'Ạ': ['A', 'dot'],
+    'Ă': ['A', 'breve'], 'Ắ': ['Ă', 'acute'], 'Ằ': ['Ă', 'grave'], 'Ẳ': ['Ă', 'hook'], 'Ẵ': ['Ă', 'tilde'], 'Ặ': ['Ă', 'dot'],
+    'Â': ['A', 'circ'], 'Ấ': ['Â', 'acute'], 'Ầ': ['Â', 'grave'], 'Ẩ': ['Â', 'hook'], 'Ẫ': ['Â', 'tilde'], 'Ậ': ['Â', 'dot'],
+    'É': ['E', 'acute'], 'È': ['E', 'grave'], 'Ẻ': ['E', 'hook'], 'Ẽ': ['E', 'tilde'], 'Ẹ': ['E', 'dot'],
+    'Ê': ['E', 'circ'], 'Ế': ['Ê', 'acute'], 'Ề': ['Ê', 'grave'], 'Ể': ['Ê', 'hook'], 'Ễ': ['Ê', 'tilde'], 'Ệ': ['Ê', 'dot'],
+    'Í': ['I', 'acute'], 'Ì': ['I', 'grave'], 'Ỉ': ['I', 'hook'], 'Ĩ': ['I', 'tilde'], 'Ị': ['I', 'dot'],
+    'Ó': ['O', 'acute'], 'Ò': ['O', 'grave'], 'Ỏ': ['O', 'hook'], 'Õ': ['O', 'tilde'], 'Ọ': ['O', 'dot'],
+    'Ô': ['O', 'circ'], 'Ố': ['Ô', 'acute'], 'Ồ': ['Ô', 'grave'], 'Ổ': ['Ô', 'hook'], 'Ỗ': ['Ô', 'tilde'], 'Ộ': ['Ô', 'dot'],
+    'Ơ': ['O', 'horn'], 'Ớ': ['Ơ', 'acute'], 'Ờ': ['Ơ', 'grave'], 'Ở': ['Ơ', 'hook'], 'Ỡ': ['Ơ', 'tilde'], 'Ợ': ['Ơ', 'dot'],
+    'Ú': ['U', 'acute'], 'Ù': ['U', 'grave'], 'Ủ': ['U', 'hook'], 'Ũ': ['U', 'tilde'], 'Ụ': ['U', 'dot'],
+    'Ư': ['U', 'horn'], 'Ứ': ['Ư', 'acute'], 'Ừ': ['Ư', 'grave'], 'Ử': ['Ư', 'hook'], 'Ữ': ['Ư', 'tilde'], 'Ự': ['Ư', 'dot'],
+    'Ý': ['Y', 'acute'], 'Ỳ': ['Y', 'grave'], 'Ỷ': ['Y', 'hook'], 'Ỹ': ['Y', 'tilde'], 'Ỵ': ['Y', 'dot'],
+  });
+
+  // --------------------------------------------------------------------------
+  // 2. ARUCO GENERATOR & A4 105-CELL PDF SHEET (2480x3508 REF)
+  // --------------------------------------------------------------------------
+  const SHEET_LAYOUT = Object.freeze({
+    refW: 2480,
+    refH: 3508,
+    ptW: 595.28,
+    ptH: 841.89,
+    markerSizeRef: 132,
+    markerMarginRef: 74,
+    gridLeftRef: 168,
+    gridTopRef: 330,
+    gridWRef: 2144,
+    gridHRef: 2898,
+    cols: 15,
+    rows: 7,
+  });
+
+  // Ma trận bit 4×4 cho 4 góc Marker phân biệt ID 0, 1, 2, 3
+  const ARUCO_BITS = [
+    [[1, 0, 1, 0], [0, 1, 1, 0], [1, 1, 0, 0], [0, 0, 1, 1]], // ID 0 (TL)
+    [[0, 1, 1, 1], [1, 0, 0, 1], [0, 1, 0, 1], [1, 1, 1, 0]], // ID 1 (TR)
+    [[1, 1, 0, 1], [1, 0, 1, 0], [0, 1, 1, 1], [1, 0, 0, 1]], // ID 2 (BL)
+    [[0, 1, 0, 1], [1, 1, 1, 0], [1, 0, 1, 1], [0, 1, 0, 0]], // ID 3 (BR)
+  ];
+
+  async function generate105CellA4TemplatePdf(opts = {}) {
+    const core = global.NoirDangScammerCore || NS.dangScammerCore;
+    const PDFLib = global.PDFLib || (core?.ensurePdfLibLocal ? await core.ensurePdfLibLocal() : null);
+    if (!PDFLib) throw new Error('Chưa nạp thư viện PDFLib để tạo mẫu A4 105 ô.');
+
+    const pdfDoc = await PDFLib.PDFDocument.create();
+    const { ptW, ptH, refW, refH } = SHEET_LAYOUT;
+    const page = pdfDoc.addPage([ptW, ptH]);
+    const sx = ptW / refW;
+    const sy = ptH / refH;
+
+    const cyan = PDFLib.rgb(0.502, 0.871, 0.918); // #80DEEA
+    const cyanLight = PDFLib.rgb(0.70, 0.93, 0.95);
+    const black = PDFLib.rgb(0.04, 0.04, 0.05);
+    const white = PDFLib.rgb(1, 1, 1);
+    const inkLabel = PDFLib.rgb(0.22, 0.65, 0.72);
+    const font = await pdfDoc.embedFont(PDFLib.StandardFonts.Helvetica);
+    const boldFont = await pdfDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+
+    // Chuyển tọa độ ref (Top-Left) -> PDF (Bottom-Left)
+    const toPdfY = (refY, hRef = 0) => ptH - (refY + hRef) * sy;
+
+    // Header ASCII rõ nét tránh lỗi font tiêu chuẩn PDFLib
+    const titleTxt = String(opts.sheetTitle || 'DANG LUOI CHEP TAY v2.0 - 105-CELL HANDWRITING TEMPLATE (A4 300DPI)').slice(0, 82);
+    page.drawText(titleTxt, {
+      x: SHEET_LAYOUT.gridLeftRef * sx,
+      y: toPdfY(115, 24),
+      size: 11,
+      font: boldFont,
+      color: black,
+    });
+    page.drawText('Use dark blue/black pen inside Cyan (#80DEEA) boxes. Keep 4 black corner markers uncropped when scanning.', {
+      x: SHEET_LAYOUT.gridLeftRef * sx,
+      y: toPdfY(165, 18),
+      size: 8.2,
+      font,
+      color: inkLabel,
+    });
+
+    // Vẽ 4 concentric high-contrast corner ArUco markers ID 0..3
+    const ms = SHEET_LAYOUT.markerSizeRef;
+    const mm = SHEET_LAYOUT.markerMarginRef;
+    const markerPos = [
+      { id: 0, x: mm, y: mm },
+      { id: 1, x: refW - mm - ms, y: mm },
+      { id: 2, x: mm, y: refH - mm - ms },
+      { id: 3, x: refW - mm - ms, y: refH - mm - ms },
+    ];
+    for (const m of markerPos) {
+      page.drawRectangle({ x: m.x * sx, y: toPdfY(m.y, ms), width: ms * sx, height: ms * sy, color: black });
+      const innerPad = ms * 0.16;
+      page.drawRectangle({
+        x: (m.x + innerPad) * sx,
+        y: toPdfY(m.y + innerPad, ms - innerPad * 2),
+        width: (ms - innerPad * 2) * sx,
+        height: (ms - innerPad * 2) * sy,
+        color: white,
+      });
+      const bits = ARUCO_BITS[m.id];
+      const cellS = (ms - innerPad * 2.5) / 4;
+      const bx0 = m.x + innerPad * 1.25;
+      const by0 = m.y + innerPad * 1.25;
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          if (bits[r][c]) {
+            page.drawRectangle({
+              x: (bx0 + c * cellS) * sx,
+              y: toPdfY(by0 + r * cellS, cellS),
+              width: cellS * sx,
+              height: cellS * sy,
+              color: black,
+            });
+          }
+        }
+      }
+      page.drawText(`ID${m.id}`, {
+        x: m.x * sx,
+        y: toPdfY(m.y + ms + 24, 10),
+        size: 6.5,
+        font: boldFont,
+        color: black,
+      });
+    }
+
+    // Vẽ 15x7 = 105 ô Cyan #80DEEA kèm 4 đường gióng (15%, 45%, 70%, 92%)
+    const cellW = SHEET_LAYOUT.gridWRef / SHEET_LAYOUT.cols;
+    const cellH = SHEET_LAYOUT.gridHRef / SHEET_LAYOUT.rows;
+    const rowPadTop = 44; // chỗ ghi nhãn ở đầu mỗi ô
+    const drawH = cellH - rowPadTop - 16;
+
+    for (let idx = 0; idx < CELLS_105.length; idx++) {
+      const cell = CELLS_105[idx];
+      const xRef = SHEET_LAYOUT.gridLeftRef + cell.col * cellW;
+      const yRef = SHEET_LAYOUT.gridTopRef + cell.row * cellH;
+      const boxY = yRef + rowPadTop;
+
+      // Viền ngoài Cyan #80DEEA
+      page.drawRectangle({
+        x: xRef * sx + 2,
+        y: toPdfY(boxY, drawH),
+        width: cellW * sx - 4,
+        height: drawH * sy,
+        borderColor: cyan,
+        borderWidth: 1.0,
+      });
+
+      // Nhãn ký tự phía trên ô
+      const safeTxt = cell.displayLabel
+        .replace(/đ/g, 'd-').replace(/Đ/g, 'D-')
+        .replace(/ă/g, 'a(').replace(/â/g, 'a^').replace(/ê/g, 'e^')
+        .replace(/ô/g, 'o^').replace(/ơ/g, 'o*').replace(/ư/g, 'u*')
+        .replace(/[áàảãạ]/g, (ch) => ({ 'á': "a'", 'à': 'a`', 'ả': 'a?', 'ã': 'a~', 'ạ': 'a.' }[ch] || ch));
+      page.drawText(`${idx + 1}:${safeTxt}`, {
+        x: (xRef + 8) * sx,
+        y: toPdfY(yRef + 28, 12),
+        size: 6.8,
+        font: boldFont,
+        color: inkLabel,
+      });
+
+      // 4 đường gióng ngang bên trong ô (15% ascender, 45% midline, 70% baseline, 92% descender)
+      const ratios = [0.15, 0.45, 0.70, 0.92];
+      for (let g = 0; g < ratios.length; g++) {
+        const gyRef = boxY + drawH * ratios[g];
+        const py = ptH - gyRef * sy;
+        page.drawLine({
+          start: { x: xRef * sx + 3, y: py },
+          end: { x: (xRef + cellW) * sx - 3, y: py },
+          thickness: g === 2 ? 0.85 : 0.45,
+          color: g === 2 ? cyan : cyanLight,
+          dashArray: g === 2 ? undefined : [2, 2],
+        });
+      }
+    }
+
+    const pdfBytes = await pdfDoc.save();
+    return { pdfBytes, cellSpec: CELLS_105 };
+  }
+
+  // --------------------------------------------------------------------------
+  // 3. ARUCO 4-MARKER DETECTOR, CYAN RED-CHANNEL SLICER & E04/E05 FALLBACK
+  // --------------------------------------------------------------------------
+  function solveHomography(srcPts, dstPts) {
+    // 4 điểm [ {x,y} ] -> ma trận 3x3 chuyển tọa độ đích (dst) về nguồn (src)
+    const A = [];
+    const B = [];
+    for (let i = 0; i < 4; i++) {
+      const sx = srcPts[i].x, sy = srcPts[i].y;
+      const dx = dstPts[i].x, dy = dstPts[i].y;
+      A.push([dx, dy, 1, 0, 0, 0, -dx * sx, -dy * sx]);
+      B.push(sx);
+      A.push([0, 0, 0, dx, dy, 1, -dx * sy, -dy * sy]);
+      B.push(sy);
+    }
+    // Gaussian elimination 8x8
+    const n = 8;
+    const M = A.map((row, i) => [...row, B[i]]);
+    for (let col = 0; col < n; col++) {
+      let maxRow = col;
+      for (let r = col + 1; r < n; r++) {
+        if (Math.abs(M[r][col]) > Math.abs(M[maxRow][col])) maxRow = r;
+      }
+      const tmp = M[col]; M[col] = M[maxRow]; M[maxRow] = tmp;
+      const piv = Math.abs(M[col][col]) < 1e-9 ? 1e-9 : M[col][col];
+      for (let c = col; c <= n; c++) M[col][c] /= piv;
+      for (let r = 0; r < n; r++) {
+        if (r === col) continue;
+        const f = M[r][col];
+        for (let c = col; c <= n; c++) M[r][c] -= f * M[col][c];
+      }
+    }
+    return [M[0][8], M[1][8], M[2][8], M[3][8], M[4][8], M[5][8], M[6][8], M[7][8], 1];
+  }
+
+  function detectCornerBlackMarkers(canvas) {
+    // Tìm 4 hộp Marker đen đặc ở 4 vùng góc ảnh (quét nhanh trên bản thu nhỏ 620px)
+    const W = canvas.width, H = canvas.height;
+    const scale = 620 / Math.max(W, H);
+    const sw = Math.max(80, Math.round(W * scale));
+    const sh = Math.max(80, Math.round(H * scale));
+    const tiny = document.createElement('canvas');
+    tiny.width = sw; tiny.height = sh;
+    tiny.getContext('2d').drawImage(canvas, 0, 0, sw, sh);
+    const d = tiny.getContext('2d').getImageData(0, 0, sw, sh).data;
+    tiny.width = 1; tiny.height = 1;
+
+    // 4 vùng góc: TL, TR, BL, BR (mỗi vùng ~24% cạnh)
+    const zones = [
+      { id: 0, x0: 0, y0: 0, x1: Math.floor(sw * 0.28), y1: Math.floor(sh * 0.25) },
+      { id: 1, x0: Math.floor(sw * 0.72), y0: 0, x1: sw, y1: Math.floor(sh * 0.25) },
+      { id: 2, x0: 0, y0: Math.floor(sh * 0.75), x1: Math.floor(sw * 0.28), y1: sh },
+      { id: 3, x0: Math.floor(sw * 0.72), y0: Math.floor(sh * 0.75), x1: sw, y1: sh },
+    ];
+
+    const found = [];
+    for (const z of zones) {
+      let minX = z.x1, maxX = z.x0, minY = z.y1, maxY = z.y0, darkCnt = 0;
+      for (let y = z.y0; y < z.y1; y++) {
+        for (let x = z.x0; x < z.x1; x++) {
+          const i = (y * sw + x) * 4;
+          const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          if (lum < 78) {
+            darkCnt++;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      const bw = maxX - minX, bh = maxY - minY;
+      const ratio = Math.max(bw, bh) / Math.max(1, Math.min(bw, bh));
+      if (darkCnt > 35 && bw >= 12 && bh >= 12 && ratio < 2.1 && bw < sw * 0.16 && bh < sh * 0.16) {
+        const cx = ((minX + maxX) * 0.5) / scale;
+        const cy = ((minY + maxY) * 0.5) / scale;
+        found.push({ id: z.id, x: cx, y: cy });
+      }
+    }
+
+    return found.length === 4 ? found : null;
+  }
+
+  function sauvolaBinarizeCell(gray, W, H) {
+    // Thresholding cục bộ giữ chấm i, j và nét mảnh
+    const bin = new Uint8Array(W * H);
+    const r = Math.max(5, Math.round(Math.min(W, H) * 0.12));
+    const integ = new Float64Array((W + 1) * (H + 1));
+    const integSq = new Float64Array((W + 1) * (H + 1));
+    for (let y = 0; y < H; y++) {
+      let rowS = 0, rowSq = 0;
+      for (let x = 0; x < W; x++) {
+        const v = gray[y * W + x];
+        rowS += v; rowSq += v * v;
+        integ[(y + 1) * (W + 1) + (x + 1)] = integ[y * (W + 1) + (x + 1)] + rowS;
+        integSq[(y + 1) * (W + 1) + (x + 1)] = integSq[y * (W + 1) + (x + 1)] + rowSq;
+      }
+    }
+    const k = 0.22;
+    const stride = W + 1;
+    for (let y = 0; y < H; y++) {
+      const y0 = Math.max(0, y - r), y1 = Math.min(H, y + r + 1);
+      for (let x = 0; x < W; x++) {
+        const x0 = Math.max(0, x - r), x1 = Math.min(W, x + r + 1);
+        const cnt = (x1 - x0) * (y1 - y0);
+        const sum = integ[y1 * stride + x1] - integ[y0 * stride + x1] - integ[y1 * stride + x0] + integ[y0 * stride + x0];
+        const sq = integSq[y1 * stride + x1] - integSq[y0 * stride + x1] - integSq[y1 * stride + x0] + integSq[y0 * stride + x0];
+        const mean = sum / cnt;
+        const std = Math.sqrt(Math.max(0, sq / cnt - mean * mean));
+        const th = mean * (1 + k * ((std / 128) - 1));
+        if (gray[y * W + x] < Math.min(205, th - 6)) {
+          bin[y * W + x] = 1;
+        }
+      }
+    }
+    return bin;
+  }
+
+  function computeSingleCellInkData(cellCanvas, isBwMode = false) {
+    const W = cellCanvas.width, H = cellCanvas.height;
+    const ctx = cellCanvas.getContext('2d', { willReadFrequently: true });
+    const imgData = ctx.getImageData(0, 0, W, H);
+    const d = imgData.data;
+    const gray = new Float32Array(W * H);
+
+    // Kênh đỏ làm biến mất Cyan #80DEEA khi in màu; nếu B&W fallback dùng Grayscale + khử biên
+    for (let i = 0; i < W * H; i++) {
+      const R = d[i * 4], G = d[i * 4 + 1], B = d[i * 4 + 2];
+      gray[i] = isBwMode ? (0.299 * R + 0.587 * G + 0.114 * B) : R;
+    }
+
+    // Xóa đường gióng mờ nếu ở chế độ đen trắng E05 (cạnh quá sát biên & dài liên tục > 80%)
+    if (isBwMode) {
+      for (let y = 0; y < H; y++) {
+        let darkRow = 0;
+        for (let x = 0; x < W; x++) if (gray[y * W + x] < 165) darkRow++;
+        if (darkRow > W * 0.78) {
+          for (let x = 0; x < W; x++) gray[y * W + x] = 250;
+        }
+      }
+      for (let x = 0; x < W; x++) {
+        if (x < 4 || x > W - 5) {
+          for (let y = 0; y < H; y++) gray[y * W + x] = 250;
+        }
+      }
+    }
+
+    const bin = sauvolaBinarizeCell(gray, W, H);
+    // Dọn nhiễu viền ngoài 3px
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        if (x < 3 || x >= W - 3 || y < 3 || y >= H - 3) bin[y * W + x] = 0;
+      }
+    }
+
+    let inkPixels = 0;
+    let sumY = 0;
+    let maxInkY = 0;
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = W; outCanvas.height = H;
+    const octx = outCanvas.getContext('2d');
+    const oData = octx.createImageData(W, H);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const idx = y * W + x;
+        if (bin[idx]) {
+          inkPixels++;
+          sumY += y;
+          if (y > maxInkY) maxInkY = y;
+          oData.data[idx * 4] = 15;
+          oData.data[idx * 4 + 1] = 23;
+          oData.data[idx * 4 + 2] = 42;
+          oData.data[idx * 4 + 3] = 255;
+        } else {
+          oData.data[idx * 4 + 3] = 0;
+        }
+      }
+    }
+    octx.putImageData(oData, 0, 0);
+
+    const inkRatio = inkPixels / Math.max(1, W * H);
+    const guideBaseY = H * 0.70;
+    const baselineOffset = inkPixels > 8 ? ((maxInkY - guideBaseY) / H) : 0;
+
+    return {
+      cleanCanvas: outCanvas,
+      cleanDataUrl: outCanvas.toDataURL('image/png'),
+      inkPixels,
+      inkRatio,
+      baselineOffset: Math.max(-0.25, Math.min(0.25, baselineOffset)),
+      bin,
+      width: W,
+      height: H,
+    };
+  }
+
+  async function slice105CellSheet(imageInput, manualCornersOpt = null) {
+    const core = global.NoirDangScammerCore || NS.dangScammerCore;
+    let srcCv = null;
+    if (typeof HTMLCanvasElement !== 'undefined' && imageInput instanceof HTMLCanvasElement) {
+      srcCv = imageInput;
+    } else if (typeof imageInput === 'string' && core?.loadImageFromUrl) {
+      const im = await core.loadImageFromUrl(imageInput);
+      srcCv = document.createElement('canvas');
+      srcCv.width = im.naturalWidth || im.width;
+      srcCv.height = im.naturalHeight || im.height;
+      srcCv.getContext('2d').drawImage(im, 0, 0);
+    } else if ((typeof File !== 'undefined' && imageInput instanceof File) || (typeof Blob !== 'undefined' && imageInput instanceof Blob)) {
+      const u = URL.createObjectURL(imageInput);
+      try { return await slice105CellSheet(u, manualCornersOpt); } finally { try { URL.revokeObjectURL(u); } catch (_e) {} }
+    }
+    if (!srcCv) throw new Error('Không đọc được ảnh mẫu 105 ô.');
+
+    const markers = Array.isArray(manualCornersOpt) && manualCornersOpt.length === 4
+      ? manualCornersOpt
+      : detectCornerBlackMarkers(srcCv);
+
+    if (!markers) {
+      const W = srcCv.width, H = srcCv.height;
+      const err = new Error('Không phát hiện đủ 4 ô vuông ArUco ở 4 góc tờ A4. Hãy kéo 4 điểm góc thủ công.');
+      err.code = 'E04_ARUCO_NOT_FOUND';
+      err.needsManualCorners = true;
+      err.fallbackCorners = [
+        { x: W * 0.06, y: H * 0.04 },
+        { x: W * 0.94, y: H * 0.04 },
+        { x: W * 0.06, y: H * 0.96 },
+        { x: W * 0.94, y: H * 0.96 },
+      ];
+      throw err;
+    }
+
+    // Tọa độ chuẩn của tâm 4 marker trên ảnh chuẩn A4 (2480x3508)
+    const { refW, refH, markerSizeRef, markerMarginRef } = SHEET_LAYOUT;
+    const halfM = markerSizeRef * 0.5;
+    const dstMarkers = [
+      { x: markerMarginRef + halfM, y: markerMarginRef + halfM },
+      { x: refW - markerMarginRef - halfM, y: markerMarginRef + halfM },
+      { x: markerMarginRef + halfM, y: refH - markerMarginRef - halfM },
+      { x: refW - markerMarginRef - halfM, y: refH - markerMarginRef - halfM },
+    ];
+
+    // Warp bản A4 ở độ phân giải hợp lý (1240x1754 = nửa 300dpi đủ nét & nhẹ RAM mobile)
+    const wScale = 0.5;
+    const warpW = Math.round(refW * wScale);
+    const warpH = Math.round(refH * wScale);
+    const scaledDst = dstMarkers.map((p) => ({ x: p.x * wScale, y: p.y * wScale }));
+    const Hmat = solveHomography(markers, scaledDst);
+
+    const srcCtx = srcCv.getContext('2d', { willReadFrequently: true });
+    const srcImg = srcCtx.getImageData(0, 0, srcCv.width, srcCv.height).data;
+    const sW = srcCv.width, sH = srcCv.height;
+
+    const warpedCv = document.createElement('canvas');
+    warpedCv.width = warpW; warpedCv.height = warpH;
+    const wCtx = warpedCv.getContext('2d', { willReadFrequently: true });
+    const wImg = wCtx.createImageData(warpW, warpH);
+    const wd = wImg.data;
+
+    for (let y = 0; y < warpH; y++) {
+      for (let x = 0; x < warpW; x++) {
+        const denom = Hmat[6] * x + Hmat[7] * y + Hmat[8];
+        const sx = Math.round((Hmat[0] * x + Hmat[1] * y + Hmat[2]) / denom);
+        const sy = Math.round((Hmat[3] * x + Hmat[4] * y + Hmat[5]) / denom);
+        const di = (y * warpW + x) * 4;
+        if (sx >= 0 && sx < sW && sy >= 0 && sy < sH) {
+          const si = (sy * sW + sx) * 4;
+          wd[di] = srcImg[si];
+          wd[di + 1] = srcImg[si + 1];
+          wd[di + 2] = srcImg[si + 2];
+          wd[di + 3] = 255;
+        } else {
+          wd[di] = wd[di + 1] = wd[di + 2] = 255;
+          wd[di + 3] = 255;
+        }
+      }
+    }
+    wCtx.putImageData(wImg, 0, 0);
+
+    // E05: Kiểm tra ảnh đen trắng (B&W print) via Saturation trung bình vùng lưới
+    let satSum = 0, satCnt = 0;
+    for (let y = Math.round(warpH * 0.15); y < Math.round(warpH * 0.85); y += 8) {
+      for (let x = Math.round(warpW * 0.1); x < Math.round(warpW * 0.9); x += 8) {
+        const idx = (y * warpW + x) * 4;
+        const r = wd[idx], g = wd[idx + 1], b = wd[idx + 2];
+        const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+        if (maxC > 40) {
+          satSum += ((maxC - minC) / maxC) * 255;
+          satCnt++;
+        }
+      }
+    }
+    const isBwFallback = satCnt > 0 && (satSum / satCnt) < 15;
+
+    // Cắt 105 ô
+    const cellW = (SHEET_LAYOUT.gridWRef / SHEET_LAYOUT.cols) * wScale;
+    const cellH = (SHEET_LAYOUT.gridHRef / SHEET_LAYOUT.rows) * wScale;
+    const topPad = 44 * wScale;
+    const botPad = 16 * wScale;
+    const drawH = cellH - topPad - botPad;
+
+    const slicedCells = [];
+    for (let i = 0; i < CELLS_105.length; i++) {
+      const spec = CELLS_105[i];
+      const cx = Math.round(SHEET_LAYOUT.gridLeftRef * wScale + spec.col * cellW + 4);
+      const cy = Math.round(SHEET_LAYOUT.gridTopRef * wScale + spec.row * cellH + topPad + 2);
+      const cw = Math.max(36, Math.round(cellW - 8));
+      const ch = Math.max(40, Math.round(drawH - 4));
+
+      const cellCv = document.createElement('canvas');
+      cellCv.width = cw; cellCv.height = ch;
+      cellCv.getContext('2d').drawImage(warpedCv, cx, cy, cw, ch, 0, 0, cw, ch);
+
+      const inkInfo = computeSingleCellInkData(cellCv, isBwFallback);
+      cellCv.width = 1; cellCv.height = 1;
+
+      slicedCells.push({
+        ...spec,
+        dataUrl: inkInfo.cleanDataUrl,
+        cleanCanvas: inkInfo.cleanCanvas,
+        inkRatio: inkInfo.inkRatio,
+        inkPixels: inkInfo.inkPixels,
+        baselineOffset: inkInfo.baselineOffset,
+        hasInk: inkInfo.inkPixels >= 24 && inkInfo.inkRatio > 0.006,
+      });
+    }
+
+    const warpedPreviewUrl = warpedCv.toDataURL('image/jpeg', 0.82);
+    warpedCv.width = 1; warpedCv.height = 1;
+
+    return {
+      cells: slicedCells,
+      isBwFallback,
+      warpedPreviewUrl,
+      filledCount: slicedCells.filter((c) => c.hasInk).length,
+    };
+  }
+
+  // --------------------------------------------------------------------------
+  // 4. SKELETONIZER (ZHANG-SUEN THINNING + DISTANCE TRANSFORM + RDP epsilon=1.1)
+  // --------------------------------------------------------------------------
+  function zhangSuenThinning(binInput, W, H) {
+    const img = new Uint8Array(binInput);
+    let changed = true;
+    let iter = 0;
+    const get = (x, y) => (x >= 0 && x < W && y >= 0 && y < H ? img[y * W + x] : 0);
+
+    while (changed && iter < 48) {
+      changed = false;
+      iter++;
+      for (let step = 0; step < 2; step++) {
+        const toZero = [];
+        for (let y = 1; y < H - 1; y++) {
+          for (let x = 1; x < W - 1; x++) {
+            if (!img[y * W + x]) continue;
+            const p2 = get(x, y - 1), p3 = get(x + 1, y - 1), p4 = get(x + 1, y), p5 = get(x + 1, y + 1);
+            const p6 = get(x, y + 1), p7 = get(x - 1, y + 1), p8 = get(x - 1, y), p9 = get(x - 1, y - 1);
+            const B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
+            if (B < 2 || B > 6) continue;
+            const seq = [p2, p3, p4, p5, p6, p7, p8, p9, p2];
+            let A = 0;
+            for (let k = 0; k < 8; k++) if (seq[k] === 0 && seq[k + 1] === 1) A++;
+            if (A !== 1) continue;
+            if (step === 0) {
+              if (p2 * p4 * p6 === 0 && p4 * p6 * p8 === 0) toZero.push(y * W + x);
+            } else {
+              if (p2 * p4 * p8 === 0 && p2 * p6 * p8 === 0) toZero.push(y * W + x);
+            }
+          }
+        }
+        if (toZero.length) {
+          changed = true;
+          for (const idx of toZero) img[idx] = 0;
+        }
+      }
+    }
+    return img;
+  }
+
+  function chamferDistanceMap(binInput, W, H) {
+    const dist = new Float32Array(W * H);
+    const INF = 1e6;
+    for (let i = 0; i < W * H; i++) dist[i] = binInput[i] ? INF : 0;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        if (!dist[i]) continue;
+        let m = dist[i];
+        if (x > 0) m = Math.min(m, dist[i - 1] + 1);
+        if (y > 0) m = Math.min(m, dist[i - W] + 1);
+        if (x > 0 && y > 0) m = Math.min(m, dist[i - W - 1] + 1.414);
+        if (x + 1 < W && y > 0) m = Math.min(m, dist[i - W + 1] + 1.414);
+        dist[i] = m;
+      }
+    }
+    for (let y = H - 1; y >= 0; y--) {
+      for (let x = W - 1; x >= 0; x--) {
+        const i = y * W + x;
+        if (!dist[i]) continue;
+        let m = dist[i];
+        if (x + 1 < W) m = Math.min(m, dist[i + 1] + 1);
+        if (y + 1 < H) m = Math.min(m, dist[i + W] + 1);
+        if (x + 1 < W && y + 1 < H) m = Math.min(m, dist[i + W + 1] + 1.414);
+        if (x > 0 && y + 1 < H) m = Math.min(m, dist[i + W - 1] + 1.414);
+        dist[i] = m;
+      }
+    }
+    return dist;
+  }
+
+  function rdpSimplify(pts, epsilon = 1.1) {
+    if (!pts || pts.length <= 2) return pts || [];
+    const first = pts[0], last = pts[pts.length - 1];
+    const dx = last.x - first.x, dy = last.y - first.y;
+    const lenSq = dx * dx + dy * dy;
+    let maxDist = 0, idx = 0;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const px = pts[i].x, py = pts[i].y;
+      let d;
+      if (lenSq < 1e-9) {
+        d = Math.hypot(px - first.x, py - first.y);
+      } else {
+        d = Math.abs(dy * px - dx * py + last.x * first.y - last.y * first.x) / Math.sqrt(lenSq);
+      }
+      if (d > maxDist) { maxDist = d; idx = i; }
+    }
+    if (maxDist > epsilon) {
+      const left = rdpSimplify(pts.slice(0, idx + 1), epsilon);
+      const right = rdpSimplify(pts.slice(idx), epsilon);
+      return [...left.slice(0, -1), ...right];
+    }
+    return [first, last];
+  }
+
+  function extractSingleStrokeSkeleton(canvasOrDataUrl, opts = {}) {
+    // Biến 1 ô nét chữ thành danh sách polyline [{ pts: [{ x, y, r }] }] + anchors chuẩn hóa
+    const maxW = opts.boxW || 84;
+    const maxH = opts.boxH || 108;
+    const cv = document.createElement('canvas');
+    cv.width = maxW; cv.height = maxH;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    if (typeof HTMLCanvasElement !== 'undefined' && canvasOrDataUrl instanceof HTMLCanvasElement) {
+      ctx.drawImage(canvasOrDataUrl, 0, 0, maxW, maxH);
+    }
+    const imgD = ctx.getImageData(0, 0, maxW, maxH).data;
+    cv.width = 1; cv.height = 1;
+
+    const bin = new Uint8Array(maxW * maxH);
+    let minX = maxW, maxX = 0, minY = maxH, maxY = 0;
+    for (let y = 0; y < maxH; y++) {
+      for (let x = 0; x < maxW; x++) {
+        const i = (y * maxW + x) * 4;
+        const alpha = imgD[i + 3];
+        const lum = 0.299 * imgD[i] + 0.587 * imgD[i + 1] + 0.114 * imgD[i + 2];
+        if (alpha > 80 && lum < 180) {
+          bin[y * maxW + x] = 1;
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+
+    const dist = chamferDistanceMap(bin, maxW, maxH);
+    const skel = zhangSuenThinning(bin, maxW, maxH);
+
+    // Trace connected strokes from endpoints first
+    const visited = new Uint8Array(maxW * maxH);
+    const strokes = [];
+    const dirs = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];
+
+    for (let y = 0; y < maxH; y++) {
+      for (let x = 0; x < maxW; x++) {
+        const idx = y * maxW + x;
+        if (!skel[idx] || visited[idx]) continue;
+        const rawChain = [];
+        let cx = x, cy = y;
+        while (true) {
+          visited[cy * maxW + cx] = 1;
+          const rVal = Math.max(0.7, Math.min(3.4, dist[cy * maxW + cx] * 1.15));
+          rawChain.push({ x: cx / maxW, y: cy / maxH, r: Number(rVal.toFixed(2)) });
+          let nextFound = null;
+          for (const [dx, dy] of dirs) {
+            const nx = cx + dx, ny = cy + dy;
+            if (nx >= 0 && nx < maxW && ny >= 0 && ny < maxH) {
+              const ni = ny * maxW + nx;
+              if (skel[ni] && !visited[ni]) {
+                nextFound = [nx, ny];
+                break;
+              }
+            }
+          }
+          if (!nextFound) break;
+          cx = nextFound[0]; cy = nextFound[1];
+        }
+        if (rawChain.length >= 2) {
+          const simp = rdpSimplify(rawChain.map((p) => ({ x: p.x * maxW, y: p.y * maxH, r: p.r })), opts.epsilon || 1.1)
+            .map((p) => ({ x: Number((p.x / maxW).toFixed(4)), y: Number((p.y / maxH).toFixed(4)), r: p.r }));
+          strokes.push({ pts: simp });
+        }
+      }
+    }
+
+    const advanceWidth = Math.max(0.28, Math.min(0.96, (maxX - minX + 10) / maxW));
+    const entryAnchor = strokes[0]?.pts?.[0] || { x: minX / maxW, y: 0.62 };
+    const lastStroke = strokes[strokes.length - 1];
+    const exitAnchor = lastStroke?.pts?.[lastStroke.pts.length - 1] || { x: (maxX + 2) / maxW, y: 0.64 };
+
+    return {
+      strokes,
+      advanceWidth: Number(advanceWidth.toFixed(3)),
+      entryAnchor,
+      exitAnchor,
+      bbox: { minX: minX / maxW, maxX: maxX / maxW, minY: minY / maxH, maxY: maxY / maxH },
+    };
+  }
+
+  async function compileDualProfile(opts = {}) {
+    const cells = Array.isArray(opts.cells) ? opts.cells : [];
+    const name = String(opts.name || 'Dang_Handwriting_v2').trim();
+    const forge = global.NoirHandwritingFontForge || NS.handwritingFontForge;
+
+    const basePool = {};
+    const puaPool = {};
+    const skeletonMap = {};
+    const altSkeletonMap = {};
+
+    for (const c of cells) {
+      if (!c.hasInk || !c.cleanCanvas) continue;
+      const skel = extractSingleStrokeSkeleton(c.cleanCanvas);
+      if (c.isAlternate) {
+        altSkeletonMap[c.charKey] = skel;
+        puaPool[String.fromCodePoint(c.puaCode)] = [c.cleanCanvas];
+      } else {
+        skeletonMap[c.charKey] = skel;
+        basePool[c.charKey] = basePool[c.charKey] || [];
+        basePool[c.charKey].push(c.cleanCanvas);
+      }
+    }
+
+    // Nhánh 1: Compile OpenType .TTF với Top-Anchor +25% rule nếu opentype + ImageTracer có mặt
+    let ttfBuffer = null;
+    if (forge?.compileGlyphPoolToTtfBuffer && Object.keys(basePool).length > 0) {
+      const mergedPool = { ...basePool, ...puaPool };
+      try {
+        const res = await forge.compileGlyphPoolToTtfBuffer(mergedPool, { familyName: name });
+        ttfBuffer = res?.buffer || null;
+      } catch (_eTtf) {}
+    }
+
+    return {
+      name,
+      sourceType: '105_cell',
+      ttfBuffer,
+      skeletonMap,
+      altSkeletonMap,
+      metrics: {
+        baseGlyphCount: Object.keys(skeletonMap).length,
+        altGlyphCount: Object.keys(altSkeletonMap).length,
+        viComposeSupported: Object.keys(VI_ACCENT_COMPOSE).length,
+      },
+      createdAt: Date.now(),
+    };
+  }
+
+  // --------------------------------------------------------------------------
+  // 5. 1-PHOTO QUICK STYLE EXTRACTOR (PHOTOMETRY <150ms & E07 SAFE SCHEMA)
+  // --------------------------------------------------------------------------
+  function rgbToHex(r, g, b) {
+    const clamp = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+    return `#${clamp(r)}${clamp(g)}${clamp(b)}`;
+  }
+
+  async function measurePaperAndInkPhotometry(imgInput) {
+    const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const core = global.NoirDangScammerCore || NS.dangScammerCore;
+    let cv = null;
+    if (typeof HTMLCanvasElement !== 'undefined' && imgInput instanceof HTMLCanvasElement) {
+      cv = imgInput;
+    } else if (typeof imageInput === 'string' || typeof imgInput === 'string') {
+      const im = await core.loadImageFromUrl(imgInput);
+      cv = document.createElement('canvas');
+      cv.width = Math.min(480, im.naturalWidth || im.width);
+      cv.height = Math.min(640, im.naturalHeight || im.height);
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+    } else if ((typeof File !== 'undefined' && imgInput instanceof File) || (typeof Blob !== 'undefined' && imgInput instanceof Blob)) {
+      const u = URL.createObjectURL(imgInput);
+      try { return await measurePaperAndInkPhotometry(u); } finally { try { URL.revokeObjectURL(u); } catch (_e) {} }
+    }
+    if (!cv) throw new Error('Không đọc được ảnh mẫu để trích xuất phong cách.');
+
+    const W = cv.width, H = cv.height;
+    const d = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
+
+    let bgR = 0, bgG = 0, bgB = 0, bgN = 0;
+    const darkPixels = [];
+    let redMarginCols = 0;
+
+    // Quét mẫu nền (pixels sáng > 175) & nét mực (pixels tối < 125)
+    for (let y = 0; y < H; y += 2) {
+      for (let x = 0; x < W; x += 2) {
+        const i = (y * W + x) * 4;
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (lum > 180) {
+          bgR += r; bgG += g; bgB += b; bgN++;
+        } else if (lum < 125) {
+          darkPixels.push([r, g, b]);
+        }
+        if (x < W * 0.24 && r > 145 && r > g * 1.45 && r > b * 1.45) {
+          redMarginCols++;
+        }
+      }
+    }
+
+    const paperTintHex = bgN ? rgbToHex(bgR / bgN, bgG / bgN, bgB / bgN) : '#f8f6ee';
+
+    // K-Means k=2 đơn giản tách mực chính khỏi bóng tối
+    let inkColorHex = '#143a8c';
+    if (darkPixels.length >= 10) {
+      let c1 = darkPixels[0], c2 = darkPixels[Math.floor(darkPixels.length / 2)];
+      for (let iter = 0; iter < 5; iter++) {
+        const g1 = [], g2 = [];
+        for (const p of darkPixels) {
+          const d1 = (p[0] - c1[0]) ** 2 + (p[1] - c1[1]) ** 2 + (p[2] - c1[2]) ** 2;
+          const d2 = (p[0] - c2[0]) ** 2 + (p[1] - c2[1]) ** 2 + (p[2] - c2[2]) ** 2;
+          if (d1 <= d2) g1.push(p); else g2.push(p);
+        }
+        const avg = (arr, def) => arr.length ? [
+          arr.reduce((s, x) => s + x[0], 0) / arr.length,
+          arr.reduce((s, x) => s + x[1], 0) / arr.length,
+          arr.reduce((s, x) => s + x[2], 0) / arr.length,
+        ] : def;
+        c1 = avg(g1, c1);
+        c2 = avg(g2, c2);
+      }
+      // Ưu tiên cụm có sắc xanh/đen rõ (saturation cao hơn nhẹ)
+      const sat = (c) => Math.max(...c) - Math.min(...c);
+      const chosen = sat(c1) >= sat(c2) ? c1 : c2;
+      inkColorHex = rgbToHex(chosen[0], chosen[1], chosen[2]);
+    }
+
+    // Đo gradient ánh sáng góc trên trái vs góc dưới phải
+    const cornerAvg = (x0, y0, x1, y1) => {
+      let sum = 0, cnt = 0;
+      for (let y = y0; y < y1; y += 3) {
+        for (let x = x0; x < x1; x += 3) {
+          const i = (y * W + x) * 4;
+          sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          cnt++;
+        }
+      }
+      return cnt ? sum / cnt : 200;
+    };
+    const tlLum = cornerAvg(0, 0, Math.floor(W * 0.2), Math.floor(H * 0.2));
+    const brLum = cornerAvg(Math.floor(W * 0.8), Math.floor(H * 0.8), W, H);
+    const lightingGrad = Number(((tlLum - brLum) / 255).toFixed(2));
+
+    return {
+      paperTintHex,
+      inkColorHex,
+      gridColorHex: '#93c5fd',
+      hasRedMargin: redMarginCols > 14,
+      lightingGradient: lightingGrad,
+      slantDegEst: -4,
+      elapsedMs: Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0),
+    };
+  }
+
+  function parseStyleJsonSafe(rawText) {
+    // E07: 3-Stage JSON Extractor + Strict Physical Bounds Clamp
+    let cleaned = String(rawText || '').trim();
+    cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+    const match = cleaned.match(/\{[\s\S]*\}/);
+    const jsonStr = match ? match[0] : cleaned;
+    let parsed = {};
+    try {
+      parsed = JSON.parse(jsonStr);
+    } catch (_e) {
+      throw new Error('E07_INVALID_STYLE_JSON: Không phân tách được khối JSON hợp lệ từ câu trả lời AI.');
+    }
+    const clampNum = (v, min, max, def) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : def;
+    };
+    const validHex = (s, def) => (/^#[0-9a-f]{6}$/i.test(String(s || '').trim()) ? String(s).trim() : def);
+
+    return {
+      inkColorHex: validHex(parsed.inkColorHex, '#143a8c'),
+      paperTintHex: validHex(parsed.paperTintHex, '#faf8f2'),
+      slantDeg: clampNum(parsed.slantDeg, -18, 18, -5),
+      cursiveConnectionProb: clampNum(parsed.cursiveConnectionProb, 0, 0.90, 0.35),
+      baselineWaveAmp: clampNum(parsed.baselineWaveAmp, 0, 8, 2.2),
+      mistakeRate: clampNum(parsed.mistakeRate, 0, 0.05, 0.01),
+      nibSizeMm: clampNum(parsed.nibSizeMm, 0.25, 1.2, 0.5),
+      paperType: ['grid_4_hoabinh', 'grid_4', 'grid_5', 'lined_notebook', 'exam_paper', 'plain_a4'].includes(parsed.paperType)
+        ? parsed.paperType : 'grid_4_hoabinh',
+    };
+  }
+
+  // --------------------------------------------------------------------------
+  // 6. MICRO-DYNAMICS LAYOUT, CURVATURE INK POOLING & VERTICAL COLLISION (E11)
+  // --------------------------------------------------------------------------
+  function createMarkovAntiRepeatSelector() {
+    const history = {};
+    return function pickVariant(ch, hasAlt = true) {
+      const prev = history[ch] || [];
+      const maxOptions = hasAlt ? 3 : 2; // 0: base, 1: alt (nếu có), 2: jitter scale
+      let chosen = Math.floor(Math.random() * maxOptions);
+      if (prev.length >= 2 && prev[prev.length - 1] === chosen && prev[prev.length - 2] === chosen) {
+        chosen = (chosen + 1) % maxOptions;
+      }
+      prev.push(chosen);
+      if (prev.length > 4) prev.shift();
+      history[ch] = prev;
+      return chosen;
+    };
+  }
+
+  function computeCurvatureInkRadius(prevPt, currPt, nextPt, baseRadius = 1.35) {
+    if (!prevPt || !nextPt) return baseRadius;
+    const v1x = currPt.x - prevPt.x, v1y = currPt.y - prevPt.y;
+    const v2x = nextPt.x - currPt.x, v2y = nextPt.y - currPt.y;
+    const l1 = Math.hypot(v1x, v1y) || 1, l2 = Math.hypot(v2x, v2y) || 1;
+    const dot = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (l1 * l2)));
+    const angle = Math.acos(dot); // rad: 0 = thẳng, PI = quay ngoắt 180 độ
+    // Càng bẻ góc gắt ở khúc cua -> đầu bút đi chậm lại -> tụ mực nhiều hơn (~1.25x..1.5x)
+    const boost = 1 + (angle / Math.PI) * 0.42;
+    return baseRadius * boost;
+  }
+
+  function evaluateRightMarginSqueeze(currentX, wordWidth, rightLimitX) {
+    const overPx = (currentX + wordWidth) - rightLimitX;
+    if (overPx <= 0) return { shouldWrap: false, scaleX: 1 };
+    const ratioOver = overPx / Math.max(24, wordWidth);
+    if (ratioOver <= 0.14) {
+      return { shouldWrap: false, scaleX: Math.max(0.84, 1 - ratioOver * 0.95) };
+    }
+    return { shouldWrap: true, scaleX: 1 };
+  }
+
+  function computeVerticalCollisionAdjustment(charStr, prevLineDescenderDepthPx, rowGapPx) {
+    // E11: Né va chạm giữa dấu mũ trên (ă/â/ê/ô/ớ/ế/...) và chân chữ dòng trên (g/y/p/q)
+    const hasHighDia = /[ắằẳẵặấầẩẫậếềểễệốồổỗộớờởỡợứừửữựăâêô]/i.test(String(charStr || ''));
+    if (!hasHighDia) return { scaleY: 1, nudgeY: 0 };
+    const clearance = rowGapPx - prevLineDescenderDepthPx;
+    if (clearance < 2) {
+      return { scaleY: 0.88, nudgeY: 1.8 };
+    }
+    return { scaleY: 1, nudgeY: 0 };
+  }
+
+  // --------------------------------------------------------------------------
+  // 7. WEBGL2 BOOK SPINE CURL SHADER + 2D LINEAR-GRADIENT FALLBACK (E09)
+  // --------------------------------------------------------------------------
+  function applyWebGL2CurlOrFallback(targetCanvas, opts = {}) {
+    if (!targetCanvas || !targetCanvas.width) return { engineUsed: 'none' };
+    const intensity = Math.max(0, Math.min(1, Number(opts.curlIntensity ?? 0.55)));
+    if (intensity <= 0.02) return { engineUsed: 'flat' };
+    const spineLeft = opts.spineSide !== 'right';
+    const W = targetCanvas.width, H = targetCanvas.height;
+
+    const apply2DFallback = () => {
+      const ctx = targetCanvas.getContext('2d');
+      ctx.save();
+      const grad = spineLeft
+        ? ctx.createLinearGradient(0, 0, W * 0.16, 0)
+        : ctx.createLinearGradient(W * 0.84, 0, W, 0);
+      const maxA = (0.28 * intensity).toFixed(3);
+      if (spineLeft) {
+        grad.addColorStop(0, `rgba(12,10,8,${maxA})`);
+        grad.addColorStop(0.35, `rgba(255,255,255,${(0.14 * intensity).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W * 0.18, H);
+      } else {
+        grad.addColorStop(0, 'rgba(0,0,0,0)');
+        grad.addColorStop(0.65, `rgba(255,255,255,${(0.14 * intensity).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(12,10,8,${maxA})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(W * 0.82, 0, W * 0.18, H);
+      }
+      ctx.restore();
+      return { engineUsed: '2D LinearGradient Spine Fallback (E09-Safe)' };
+    };
+
+    try {
+      const glCanvas = document.createElement('canvas');
+      glCanvas.width = W; glCanvas.height = H;
+      glCanvas.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); }, false);
+      const gl = glCanvas.getContext('webgl2', { preserveDrawingBuffer: true, premultipliedAlpha: false });
+      if (!gl || gl.isContextLost()) {
+        glCanvas.width = 1; glCanvas.height = 1;
+        return apply2DFallback();
+      }
+
+      const vsSrc = `#version 300 es
+        in vec2 aPos;
+        out vec2 vUv;
+        void main() {
+          vUv = aPos * 0.5 + 0.5;
+          gl_Position = vec4(aPos, 0.0, 1.0);
+        }`;
+      const fsSrc = `#version 300 es
+        precision mediump float;
+        uniform sampler2D uTex;
+        uniform float uCurl;
+        uniform float uLeft;
+        in vec2 vUv;
+        out vec4 fragColor;
+        void main() {
+          vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
+          float d = uLeft > 0.5 ? uv.x : (1.0 - uv.x);
+          float bend = smoothstep(0.16, 0.0, d);
+          uv.y += bend * 0.014 * uCurl * (uv.y - 0.5);
+          vec4 col = texture(uTex, clamp(uv, 0.0, 1.0));
+          float shade = 1.0 - bend * 0.24 * uCurl + smoothstep(0.12, 0.05, abs(d - 0.05)) * 0.05 * uCurl;
+          fragColor = vec4(clamp(col.rgb * shade, 0.0, 1.0), col.a);
+        }`;
+
+      const compile = (type, src) => {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error('Shader fail');
+        return sh;
+      };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('Link fail');
+      gl.useProgram(prog);
+
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'aPos');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, targetCanvas);
+
+      gl.uniform1f(gl.getUniformLocation(prog, 'uCurl'), intensity);
+      gl.uniform1f(gl.getUniformLocation(prog, 'uLeft'), spineLeft ? 1.0 : 0.0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+      const outCtx = targetCanvas.getContext('2d');
+      outCtx.drawImage(glCanvas, 0, 0);
+      gl.getExtension('WEBGL_lose_context')?.loseContext?.();
+      glCanvas.width = 1; glCanvas.height = 1;
+      return { engineUsed: 'WebGL2 Frag-Shader Book Curl' };
+    } catch (_eWebgl) {
+      return apply2DFallback();
+    }
+  }
+
+  const api = Object.freeze({
+    CELLS_105,
+    SHEET_LAYOUT,
+    VI_ACCENT_COMPOSE,
+    generate105CellA4TemplatePdf,
+    slice105CellSheet,
+    computeSingleCellInkData,
+    extractSingleStrokeSkeleton,
+    compileDualProfile,
+    measurePaperAndInkPhotometry,
+    parseStyleJsonSafe,
+    createMarkovAntiRepeatSelector,
+    computeCurvatureInkRadius,
+    evaluateRightMarginSqueeze,
+    computeVerticalCollisionAdjustment,
+    applyWebGL2CurlOrFallback,
+  });
+
+  NS.handwritingPhysics = api;
+  global.NoirHandwritingPhysics = api;
+})(typeof window !== 'undefined' ? window : globalThis);

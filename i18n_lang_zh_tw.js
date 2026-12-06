@@ -10,6 +10,38 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    // v197 Hybrid OCR/ICR + 105-Cell ArUco + Card Grid + Floating Modals
+    "🔤 Trích Xuất Văn Bản & Chữ Viết Tay (OCR/ICR Hybrid)": "🔤 文字與手寫辨識擷取 (OCR/ICR 混合引擎)",
+    "✂️ Xoay & Cắt Khung Chuẩn Hóa Ảnh OCR": "✂️ 旋轉與裁切 OCR 圖片",
+    "✂️ Xoay / Cắt khung": "✂️ 旋轉 / 裁切",
+    "🖼️ Ảnh gốc": "🖼️ 原圖",
+    "🧼 Soi ảnh sau lọc ô ly": "🧼 檢視濾除格線後圖片",
+    "📡 Đang chờ nạp ảnh để ImageGatekeeper đo góc nghiêng, mờ nhòe & mật độ ô ly...": "📡 等待載入圖片，ImageGatekeeper 將量測傾斜角、模糊度與格線密度...",
+    "⚡ Luồng 2A — Offline 0-AI (Trên máy)": "⚡ 通道 2A — 離線本機辨識 (0 AI 零消耗)",
+    "🚀 Đọc chữ Offline ngay (0 Token · 0 AI)": "🚀 立即離線辨識文字 (0 Token · 免聯網)",
+    "⚡ 2B · AI Siêu Tốc (API)": "⚡ 2B · 極速視覺 AI (API)",
+    "📋 2C · AI Thủ Công (0 Token)": "📋 2C · 手動 AI 協作 (0 Token)",
+    "📋 AI Thủ Công 0-Token — Quy trình Nổi 3 Bước": "📋 手動 0-Token AI — 浮動 3 步驟流程",
+    "✨ Áp dụng & Auto-Clean vào khung": "✨ 套用並自動清理結果",
+    "✍️ Chép Tay 1-Chạm": "✍️ 一鍵轉手寫代抄",
+    "📘 Word (TNR 13)": "📘 Word (.docx TNR 13)",
+    "🧹 Xóa bộ đệm ONNX": "🧹 清除 ONNX 快取",
+    "📋 1 · Mẫu Giấy A4 105 Ô ArUco": "📋 1 · A4 105 格 ArUco 採集紙",
+    "✍️ 2 · Bảng Vẽ 120–240Hz S-Pen": "✍️ 2 · 120–240Hz 觸控繪圖板",
+    "📸 3 · 1-Ảnh Lấy Nhanh Phong Cách": "📸 3 · 單張照片快速提取風格",
+    "🔤 4 · Kho Font & Hồ Sơ Lưu": "🔤 4 · 字型庫與已存檔案",
+    "📋 Mẫu Giấy A4 105 Ô ArUco (0% AI · 95% Giống Thật)": "📋 A4 105 格 ArUco 手寫範本 (0% AI · 95% 擬真)",
+    "⬇️ Tải PDF A4 105 Ô Chuẩn": "⬇️ 下載標準 A4 105 格 PDF",
+    "📸 Chụp / Chọn Ảnh Đã Viết": "📸 拍照 / 上傳手寫完稿圖",
+    "🖨️ PDF Siêu Nét 300 DPI (Tuần tự E10)": "🖨️ 超清晰 300 DPI PDF (逐頁省記憶體)",
+    "⬇️ Xuất PDF Nhanh (150 DPI)": "⬇️ 快速匯出 PDF (150 DPI)",
+    "🎛️ Bước 2B: Card Grid 5 Nhóm Tùy Chỉnh (Chạm Card để mở Khung Nổi)": "🎛️ 步驟 2B：5 組卡片網格（點擊卡片開啟浮動設定）",
+    "🖋️ 1 · Ngòi Bút & Mực": "🖋️ 1 · 筆尖規格與墨水顏色",
+    "📓 2 · Giấy & Ô Ly VN": "📓 2 · 越南方格作業本與頁邊距",
+    "✋ 3 · Động Học Tay Viết": "✋ 3 · 手寫動力學與連筆",
+    "📸 4 · Quang Học & 3D Curl": "📸 4 · 透墨、光學與 3D 書脊彎曲",
+    "📖 5 · Tiêu Đề Đỏ, Đánh Số Trang & Highlight": "📖 5 · 紅字標題、頁碼與螢光標記",
+    "Vở ô ly 4×4 Hòa Bình (Lề đỏ đứt nét chuẩn VN)": "4×4 和平練習簿（標準紅色虛線頁邊）",
     // v185-B Voice Transfer + Mod 55 10-Step Wizard + ĐăngScammer Manual Corners & Finger Removal + OCR Best
     "🎙️ 1. Hồ Sơ & Tạo Giọng": "🎙️ 1. 聲音檔案與建立",
     "🔗 4. Dùng Toàn Ứng Dụng & Nâng Cao": "🔗 4. 全應用朗讀與進階設定",
@@ -9480,6 +9512,9 @@
     "Vế \"thiếu thời gian\" và \"thiếu công cụ\" đọc mạch liên kết hơi nâng nhẹ; dừng sau \"lại...\" rồi nhấn trầm chắc chắn ở vế kết.": "「thiếu thời gian」和「thiếu công cụ」連貫讀出並微揚；在「lại...」後停頓，最後句尾穩重下壓。",
     "Giọng điềm đạm, đáng tin cậy như bản tin tài chính. Phát âm rõ ràng con số \"một phẩy tám phần trăm\" và ngắt nhịp chuẩn dấu phẩy.": "保持財經新聞主播般沉穩可信的語氣。清晰讀出數字「một phẩy tám phần trăm」，按逗號標準斷句。",
     "Đọc thật đời thường: ngập ngừng tự nhiên ở \"À...\", bật một tiếng cười nhẹ thoáng qua trước \"Đúng rồi!\" rồi kể vui vẻ.": "生活化自然朗讀：在「À...」處自然微頓，「Đúng rồi!」前輕笑一聲，隨後愉快講述。",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v197)": "✍️ Bi小說創作工作室 — 跨平台全能寫作套件 (v197)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v197)...": "⏳ 正在載入全部資源與 55 個工作室模組 (v197)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v197)...": "正在載入全部資源與 55 個工作室模組 (v197)...",
   });
 
   const promptExact = Object.freeze({

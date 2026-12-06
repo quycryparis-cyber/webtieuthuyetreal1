@@ -10,6 +10,38 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    // v197 Hybrid OCR/ICR + 105-Cell ArUco + Card Grid + Floating Modals
+    "🔤 Trích Xuất Văn Bản & Chữ Viết Tay (OCR/ICR Hybrid)": "🔤 テキスト・手書きハイブリッド抽出 (OCR/ICR)",
+    "✂️ Xoay & Cắt Khung Chuẩn Hóa Ảnh OCR": "✂️ OCR画像の回転・トリミング",
+    "✂️ Xoay / Cắt khung": "✂️ 回転 / 切り抜き",
+    "🖼️ Ảnh gốc": "🖼️ 元画像",
+    "🧼 Soi ảnh sau lọc ô ly": "🧼 罫線除去プレビュー比較",
+    "📡 Đang chờ nạp ảnh để ImageGatekeeper đo góc nghiêng, mờ nhòe & mật độ ô ly...": "📡 画像の読み込み待ち — ImageGatekeeperが傾き・ぼやけ・罫線密度を計測します...",
+    "⚡ Luồng 2A — Offline 0-AI (Trên máy)": "⚡ ルート 2A — オフライン 0-AI (ローカル処理)",
+    "🚀 Đọc chữ Offline ngay (0 Token · 0 AI)": "🚀 今すぐオフライン文字認識 (0トークン)",
+    "⚡ 2B · AI Siêu Tốc (API)": "⚡ 2B · 超高速ビジョン AI (API)",
+    "📋 2C · AI Thủ Công (0 Token)": "📋 2C · 手動 AI 連携 (0トークン)",
+    "📋 AI Thủ Công 0-Token — Quy trình Nổi 3 Bước": "📋 手動 0-Token AI — フローティング3ステップ",
+    "✨ Áp dụng & Auto-Clean vào khung": "✨ 適用＆自動クリーニング",
+    "✍️ Chép Tay 1-Chạm": "✍️ ワンタップ手書き変換",
+    "📘 Word (TNR 13)": "📘 Word (.docx TNR 13)",
+    "🧹 Xóa bộ đệm ONNX": "🧹 ONNX キャッシュ削除",
+    "📋 1 · Mẫu Giấy A4 105 Ô ArUco": "📋 1 · A4 105マス ArUco 用紙",
+    "✍️ 2 · Bảng Vẽ 120–240Hz S-Pen": "✍️ 2 · 120–240Hz ペン描画パッド",
+    "📸 3 · 1-Ảnh Lấy Nhanh Phong Cách": "📸 3 · 1枚の写真からスタイル即時抽出",
+    "🔤 4 · Kho Font & Hồ Sơ Lưu": "🔤 4 · フォント庫・保存済みプロフィール",
+    "📋 Mẫu Giấy A4 105 Ô ArUco (0% AI · 95% Giống Thật)": "📋 A4 105マス ArUco テンプレート (0% AI · 再現度95%)",
+    "⬇️ Tải PDF A4 105 Ô Chuẩn": "⬇️ 標準 A4 105マス PDF を保存",
+    "📸 Chụp / Chọn Ảnh Đã Viết": "📸 記入済み用紙を撮影 / 選択",
+    "🖨️ PDF Siêu Nét 300 DPI (Tuần tự E10)": "🖨️ 超高精細 300 DPI PDF (順次処理 E10)",
+    "⬇️ Xuất PDF Nhanh (150 DPI)": "⬇️ 高速 PDF 出力 (150 DPI)",
+    "🎛️ Bước 2B: Card Grid 5 Nhóm Tùy Chỉnh (Chạm Card để mở Khung Nổi)": "🎛️ ステップ 2B：5グループのカードグリッド（タップで詳細ポップアップ）",
+    "🖋️ 1 · Ngòi Bút & Mực": "🖋️ 1 · ペン先・インク設定",
+    "📓 2 · Giấy & Ô Ly VN": "📓 2 · ベトナム方眼紙・余白反転",
+    "✋ 3 · Động Học Tay Viết": "✋ 3 · 筆跡ダイナミクス・連綿",
+    "📸 4 · Quang Học & 3D Curl": "📸 4 · 裏写り・照明・WebGL2 3D湾曲",
+    "📖 5 · Tiêu Đề Đỏ, Đánh Số Trang & Highlight": "📖 5 · 赤見出し・ページ番号・蛍光ペン",
+    "Vở ô ly 4×4 Hòa Bình (Lề đỏ đứt nét chuẩn VN)": "4×4 ホアビン方眼ノート（ベトナム破線赤余白）",
     // v185-B Voice Transfer + Mod 55 10-Step Wizard + ĐăngScammer Manual Corners & Finger Removal + OCR Best
     "🎙️ 1. Hồ Sơ & Tạo Giọng": "🎙️ 1. プロフィールと音声作成",
     "🔗 4. Dùng Toàn Ứng Dụng & Nâng Cao": "🔗 4. アプリ全体適用と詳細設定",
@@ -9480,6 +9512,9 @@
     "Vế \"thiếu thời gian\" và \"thiếu công cụ\" đọc mạch liên kết hơi nâng nhẹ; dừng sau \"lại...\" rồi nhấn trầm chắc chắn ở vế kết.": "「thiếu thời gian」と「thiếu công cụ」を少し上げ調子で繋げ、「lại...」のあと間を置いて最後を重厚に結びます。",
     "Giọng điềm đạm, đáng tin cậy như bản tin tài chính. Phát âm rõ ràng con số \"một phẩy tám phần trăm\" và ngắt nhịp chuẩn dấu phẩy.": "経済ニュースのように落ち着きと信頼感のある声で。「một phẩy tám phần trăm」を明瞭に発音し読点で正しく区切ります。",
     "Đọc thật đời thường: ngập ngừng tự nhiên ở \"À...\", bật một tiếng cười nhẹ thoáng qua trước \"Đúng rồi!\" rồi kể vui vẻ.": "日常会話のように自然に：「À...」で自然に言葉を詰まらせ、「Đúng rồi!」の前に軽く笑い、楽しく続けます。",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v197)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v197)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v197)...": "⏳ 全リソースと55個のスタジオモジュールを読み込み中 (v197)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v197)...": "全リソースと55個のスタジオモジュールを読み込み中 (v197)...",
   });
 
   const promptExact = Object.freeze({

@@ -331,6 +331,7 @@
   // 3. CẤU HÌNH MẶC ĐỊNH & DANH MỤC GIẤY / MỰC / SCAN PRESETS
   // --------------------------------------------------------------------------
   const PAPER_TYPES = [
+    { id: 'grid_4_hoabinh', label: 'Vở ô ly 4×4 Hòa Bình (Lề đỏ đứt nét chuẩn VN)' },
     { id: 'lined_notebook', label: 'Vở kẻ ngang học sinh (Lề đỏ)' },
     { id: 'grid_4', label: 'Vở ô ly 4 ô (Campus / Hồng Hà)' },
     { id: 'grid_5', label: 'Vở ô ly 5 ô (Toán / Kỹ thuật)' },
@@ -401,6 +402,13 @@
     paperWarmth: 18, // 0 (trắng tinh) .. 100 (vàng ngà cổ)
     lineOpacity: 42, // 10..90%
     lineSpacing: 46, // px giữa 2 dòng kẻ
+    lineSpacingGridRows: 1, // 1 | 1.5 | 2 hàng ô ly mỗi dòng
+    spineMirrorMargins: true, // tự đảo lề gáy trang chẵn / lẻ
+    cursiveConnectionProb: 0.35, // 0..0.90 xác suất nét nối
+    nibSizeMm: 0.5, // 0.38 | 0.5 | 0.7
+    mistakeRate: 0.01, // 0..0.05
+    ghostingPass: true, // Pass 2: mực hằn mặt sau alpha 0.04
+    webglCurlPass: true, // Pass 4: WebGL2 uốn cong gáy sách
     baselineOffset: -5, // dịch cao độ chữ bám khít dòng kẻ
     marginLeft: 135,
     marginRight: 78,
@@ -1617,13 +1625,17 @@
       for (let x = 46; x <= W - 46; x += cell) {
         ctx.beginPath(); ctx.moveTo(x, topStart); ctx.lineTo(x, botLimit); ctx.stroke();
       }
-    } else if (cfg.paperType === 'grid_4' || cfg.paperType === 'grid_5') {
+    } else if (cfg.paperType === 'grid_4' || cfg.paperType === 'grid_5' || cfg.paperType === 'grid_4_hoabinh') {
       const subDiv = cfg.paperType === 'grid_5' ? 5 : 4;
       const cell = step;
       const sub = cell / subDiv;
+      const isHoaBinh = cfg.paperType === 'grid_4_hoabinh';
+      const isOdd = cfg.spineMirrorMargins && (pageIndex % 2 === 1);
       // Đường nhỏ mờ bên trong ô ly
-      ctx.strokeStyle = `rgba(110, 175, 225, ${lineAlpha * 0.28})`;
-      ctx.lineWidth = 0.75;
+      ctx.strokeStyle = isHoaBinh
+        ? `rgba(128, 222, 234, ${Math.min(0.65, lineAlpha * 0.42)})`
+        : `rgba(110, 175, 225, ${lineAlpha * 0.28})`;
+      ctx.lineWidth = isHoaBinh ? 0.85 : 0.75;
       for (let y = topStart; y <= botLimit; y += sub) {
         ctx.beginPath(); ctx.moveTo(46, y); ctx.lineTo(W - 46, y); ctx.stroke();
       }
@@ -1631,7 +1643,9 @@
         ctx.beginPath(); ctx.moveTo(x, topStart); ctx.lineTo(x, botLimit); ctx.stroke();
       }
       // Đường ô ly chính đậm hơn
-      ctx.strokeStyle = `rgba(74, 144, 210, ${lineAlpha * 0.68})`;
+      ctx.strokeStyle = isHoaBinh
+        ? `rgba(56, 152, 212, ${Math.min(0.9, lineAlpha * 0.85)})`
+        : `rgba(74, 144, 210, ${lineAlpha * 0.68})`;
       ctx.lineWidth = 1.25;
       for (let y = topStart; y <= botLimit; y += cell) {
         ctx.beginPath(); ctx.moveTo(46, y); ctx.lineTo(W - 46, y); ctx.stroke();
@@ -1639,11 +1653,14 @@
       for (let x = 46; x <= W - 46; x += cell) {
         ctx.beginPath(); ctx.moveTo(x, topStart); ctx.lineTo(x, botLimit); ctx.stroke();
       }
-      // Lề đỏ dọc
-      const redX = Math.max(50, (Number(cfg.marginLeft) || 135) - 18);
-      ctx.strokeStyle = `rgba(220, 68, 82, ${lineAlpha * 0.65})`;
-      ctx.lineWidth = 1.4;
+      // Lề đỏ dọc (Vở Hòa Bình: đường đứt nét đỏ chuẩn VN + tự đảo chẵn/lẻ nếu bật spineMirrorMargins)
+      const baseRedOffset = Math.max(50, (Number(cfg.marginLeft) || 135) - 18);
+      const redX = isOdd ? (W - baseRedOffset) : baseRedOffset;
+      ctx.strokeStyle = `rgba(220, 68, 82, ${Math.min(0.9, lineAlpha * 0.78)})`;
+      ctx.lineWidth = 1.5;
+      if (isHoaBinh) ctx.setLineDash([7, 5]);
       ctx.beginPath(); ctx.moveTo(redX, 0); ctx.lineTo(redX, H); ctx.stroke();
+      if (isHoaBinh) ctx.setLineDash([]);
     } else if (cfg.paperType === 'dot_grid') {
       ctx.fillStyle = `rgba(100, 116, 139, ${lineAlpha * 0.7})`;
       for (let y = topStart; y <= botLimit; y += step) {
@@ -2199,8 +2216,110 @@
       const glyphPool = activeSample?.glyphPool || null;
       const vectorGlyphs = activeSample?.vectorGlyphs || null;
       const sprites = activeSample?.glyphSprites || null;
+      const skeletonMap = activeSample?.skeletonMap || null;
+      const altSkeletonMap = activeSample?.altSkeletonMap || null;
+      const phys = global.NoirHandwritingPhysics || NS.handwritingPhysics || null;
       const wordChars = Array.from(wordNfc);
       const decompFn = forge?.decomposeVietnameseNfd;
+
+      // Single-Stroke Skeleton Branch (Ưu tiên nét cong liên tục + Curvature Ink Pooling + Procedural Ligatures + E06 Fallback)
+      if (skeletonMap && Object.keys(skeletonMap).length > 5 && phys) {
+        ctx.save();
+        ctx.translate(x, baselineY + dy);
+        if (rot || shearX) ctx.transform(Math.cos(rot), Math.sin(rot), -Math.sin(rot) + shearX, Math.cos(rot), 0, 0);
+        if (isLightPaper) ctx.globalCompositeOperation = 'multiply';
+        let sx = 0;
+        let prevExit = null;
+        const markovPick = phys.createMarkovAntiRepeatSelector();
+        const ligProb = Number(opts.cursiveConnectionProb ?? 0.35);
+        const nibMm = Number(opts.nibSizeMm ?? 0.5);
+        const nibBaseScale = nibMm >= 0.7 ? 1.32 : (nibMm <= 0.38 ? 0.76 : 1.0);
+        const boxH = wordSize * 1.15;
+        const boxW = wordSize * 0.92;
+
+        for (let ci = 0; ci < wordChars.length; ci++) {
+          const ch = wordChars[ci];
+          const baseCh = decompFn ? decompFn(ch).base : ch;
+          const hasAlt = Boolean(altSkeletonMap?.[ch] || altSkeletonMap?.[baseCh]);
+          const vIdx = markovPick(ch, hasAlt);
+          const skel = (vIdx === 1 && hasAlt ? (altSkeletonMap[ch] || altSkeletonMap[baseCh]) : null) || skeletonMap[ch] || skeletonMap[baseCh];
+
+          if (!skel?.strokes?.length) {
+            // E06 Fallback: Ký tự hiếm / CJK / Toán / Emoji mượn font sạch cùng nét mảnh
+            const cw = ctx.measureText(ch).width;
+            ctx.fillStyle = inkFill;
+            ctx.font = `${weight} ${Math.round(wordSize * 0.94)}px "${fontFamily}", "Patrick Hand", sans-serif`;
+            ctx.fillText(ch, sx, 0);
+            prevExit = null;
+            sx += cw + letterSpacing;
+            continue;
+          }
+
+          // Vertical Collision Avoidance E11
+          const colAdj = phys.computeVerticalCollisionAdjustment(ch, wordSize * 0.25, wordSize * 0.38);
+          const glyphScaleY = colAdj.scaleY;
+          const glyphNudgeY = colAdj.nudgeY;
+          const gOffY = -boxH * 0.70 + glyphNudgeY;
+
+          // Procedural Quadratic Bezier Ligature nối từ chữ trước (mảnh hơn 40%, nhạt hơn 15%)
+          const curEntry = {
+            x: sx + (skel.entryAnchor?.x ?? 0.15) * boxW,
+            y: gOffY + (skel.entryAnchor?.y ?? 0.62) * boxH * glyphScaleY,
+          };
+          if (prevExit && rng() < ligProb && /[a-zà-ỹ]/.test(ch)) {
+            ctx.save();
+            ctx.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${Math.max(0.45, inkAlpha * 0.85).toFixed(2)})`;
+            ctx.lineWidth = Math.max(0.75, Number(penThickness) * nibBaseScale * 0.60);
+            ctx.lineCap = 'round';
+            const ctrlX = (prevExit.x + curEntry.x) * 0.5;
+            const ctrlY = Math.max(prevExit.y, curEntry.y) + 2.5;
+            ctx.beginPath();
+            ctx.moveTo(prevExit.x, prevExit.y);
+            ctx.quadraticCurveTo(ctrlX, ctrlY, curEntry.x, curEntry.y);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Vẽ từng nét skeleton với curvature ink pooling
+          ctx.fillStyle = inkFill;
+          ctx.strokeStyle = inkFill;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          for (const st of skel.strokes) {
+            const pts = st.pts || [];
+            if (pts.length < 2) continue;
+            for (let pi = 0; pi < pts.length - 1; pi++) {
+              const p0 = { x: sx + pts[pi].x * boxW, y: gOffY + pts[pi].y * boxH * glyphScaleY };
+              const p1 = { x: sx + pts[pi + 1].x * boxW, y: gOffY + pts[pi + 1].y * boxH * glyphScaleY };
+              const pPrev = pi > 0 ? { x: sx + pts[pi - 1].x * boxW, y: gOffY + pts[pi - 1].y * boxH * glyphScaleY } : null;
+              const pNext = pi + 2 < pts.length ? { x: sx + pts[pi + 2].x * boxW, y: gOffY + pts[pi + 2].y * boxH * glyphScaleY } : null;
+              const pooledR = phys.computeCurvatureInkRadius(pPrev, p0, p1, (pts[pi].r || 1.3) * 0.88 * nibBaseScale * Number(penThickness));
+              ctx.lineWidth = Math.max(1.0, Math.min(4.8, pooledR));
+              ctx.beginPath();
+              ctx.moveTo(p0.x, p0.y);
+              if (pNext) {
+                const midX = (p1.x + pNext.x) * 0.5;
+                const midY = (p1.y + pNext.y) * 0.5;
+                ctx.quadraticCurveTo(p1.x, p1.y, midX, midY);
+              } else {
+                ctx.lineTo(p1.x, p1.y);
+              }
+              ctx.stroke();
+            }
+          }
+
+          prevExit = /[a-zà-ỹ]/.test(ch) ? {
+            x: sx + (skel.exitAnchor?.x ?? 0.78) * boxW,
+            y: gOffY + (skel.exitAnchor?.y ?? 0.64) * boxH * glyphScaleY,
+          } : null;
+          const jitterW = 1 + (vIdx === 2 ? signedRand(rng) * 0.05 : 0);
+          sx += Math.max(wordSize * 0.34, skel.advanceWidth * boxW * jitterW) + letterSpacing;
+        }
+        ctx.restore();
+        x += sx * sampleScaleX + signedRand(rng) * 1.1 * jitter;
+        continue;
+      }
+
       const resolveGlyphForChar = (ch) => {
         if (!glyphPool && !sprites && !vectorGlyphs) return null;
         const pick = (k) => {
@@ -2935,8 +3054,81 @@
       });
     }
 
-    // Áp hậu kỳ ánh sáng, bóng gáy vở, nhiễu camera & bộ lọc scan lên từng trang
-    return rawPages.map((pgCv, idx) => applyScanRealismPass(pgCv, cfg, idx, rng));
+    // Pass 2: GhostingPass (Mực in mờ mặt sau tờ vở, alpha = 0.04)
+    if (cfg.ghostingPass && rawPages.length > 1) {
+      for (let idx = 0; idx < rawPages.length; idx++) {
+        const backIdx = idx % 2 === 0 ? idx + 1 : idx - 1;
+        if (backIdx >= 0 && backIdx < rawPages.length) {
+          const gctx = rawPages[idx].getContext('2d');
+          gctx.save();
+          gctx.globalAlpha = 0.04;
+          gctx.translate(W, 0);
+          gctx.scale(-1, 1);
+          gctx.drawImage(rawPages[backIdx], 0, 0);
+          gctx.restore();
+        }
+      }
+    }
+
+    // Pass 4 + Pass 5: Áp WebGL2 3D Spine Curl (với 2D fallback E09) + hậu kỳ ánh sáng, bóng gáy, grain
+    const physMod = global.NoirHandwritingPhysics || NS.handwritingPhysics;
+    return rawPages.map((pgCv, idx) => {
+      if (cfg.webglCurlPass !== false && physMod?.applyWebGL2CurlOrFallback && cfg.scanMode !== 'clean_digital') {
+        physMod.applyWebGL2CurlOrFallback(pgCv, {
+          curlIntensity: Math.max(0.15, (Number(cfg.spineShadow) || 38) / 100),
+          spineSide: idx % 2 === 0 ? 'left' : 'right',
+        });
+      }
+      return applyScanRealismPass(pgCv, cfg, idx, rng);
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // 9. XUẤT PDF TUẦN TỰ 300 DPI CHỐNG TRÀN RAM (E10 SEQUENTIAL PDF PIPELINE)
+  // --------------------------------------------------------------------------
+  async function exportHandwritingPdfSequential(rawText, userCfg = {}, opts = {}) {
+    const core = global.NoirDangScammerCore || NS.dangScammerCore;
+    const PDFLib = global.PDFLib || (core?.ensurePdfLibLocal ? await core.ensurePdfLibLocal() : null);
+    if (!PDFLib) throw new Error('Chưa nạp PDFLib để xuất PDF.');
+    const onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : () => {};
+    const dpiScale = opts.dpi === 300 ? 2.0 : 1.0; // 150dpi=1.0 (1240x1754), 300dpi=2.0 (2480x3508)
+
+    onProgress(10, '✍️ Đang dàn trang vật lý 5 lượt...');
+    const pages = renderDocumentPages(rawText, userCfg);
+    const pdfDoc = await PDFLib.PDFDocument.create();
+    const ptW = 595.28, ptH = 841.89;
+
+    for (let i = 0; i < pages.length; i++) {
+      onProgress(20 + Math.round(((i + 1) / Math.max(1, pages.length)) * 75), `🖨️ Đang đóng gói trang ${i + 1}/${pages.length} (${opts.dpi === 300 ? '300 DPI' : '150 DPI'})...`);
+      let srcCv = pages[i];
+      if (dpiScale > 1.01) {
+        const hi = document.createElement('canvas');
+        hi.width = Math.round(srcCv.width * dpiScale);
+        hi.height = Math.round(srcCv.height * dpiScale);
+        const hctx = hi.getContext('2d');
+        hctx.imageSmoothingEnabled = true;
+        hctx.imageSmoothingQuality = 'high';
+        hctx.drawImage(srcCv, 0, 0, hi.width, hi.height);
+        srcCv.width = 1; srcCv.height = 1;
+        srcCv = hi;
+      }
+      const dataUrl = srcCv.toDataURL('image/jpeg', opts.quality || 0.90);
+      // Giải phóng bộ nhớ pixel trang ngay lập tức (E10 Guard)!
+      srcCv.width = 1;
+      srcCv.height = 1;
+
+      const b64 = dataUrl.split(',')[1] || '';
+      const bin = atob(b64);
+      const u8 = new Uint8Array(bin.length);
+      for (let j = 0; j < bin.length; j++) u8[j] = bin.charCodeAt(j);
+      const jpgEmbed = await pdfDoc.embedJpg(u8);
+      const page = pdfDoc.addPage([ptW, ptH]);
+      page.drawImage(jpgEmbed, { x: 0, y: 0, width: ptW, height: ptH });
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    onProgress(100, '✅ Xuất PDF viết tay hoàn tất!');
+    const bytes = await pdfDoc.save();
+    return new Blob([bytes], { type: 'application/pdf' });
   }
 
   const engineApi = Object.freeze({
@@ -2967,6 +3159,7 @@
     parseContentToBlocks,
     tokenizeInlineRuns,
     renderDocumentPages,
+    exportHandwritingPdfSequential,
   });
 
   NS.dangLuoiEngine = engineApi;

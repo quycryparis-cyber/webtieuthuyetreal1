@@ -3261,95 +3261,539 @@
     // ------------------------------------------------------------------------
     renderOcrFormulaSolverWorkspace(body, toolId) {
       let imgUrl = '';
+      let gridPreviewUrl = '';
       let resultText = '';
+      let telemetry = null;
+      let tokenItems = [];
+      let viewMode = 'original';
+      let eraseGridOpt = true;
+      let ocrProgress = { pct: 0, msg: '' };
+      let activeSuggestIdx = -1;
+
       const isSolver = toolId === 'solver_ai';
       const isFormula = toolId === 'formula_scan';
       const titleMap = {
-        ocr_text: '🔤 Trích Xuất Văn Bản (OCR)',
+        ocr_text: '🔤 Trích Xuất Văn Bản & Chữ Viết Tay (OCR/ICR Hybrid)',
         formula_scan: '√x Quét Công Thức Toán / Lý / Hóa → LaTeX',
         solver_ai: '🧠 Solver AI — Giải Bài Tập Từng Bước Từ Ảnh Chụp',
       };
 
-      const buildPrompt = (rawCodeOcr) => {
-        if (isSolver) {
+      const buildSixRulePrompt = (modeId, preserveStrike, rawCodeOcr) => {
+        if (modeId === 'solve' || isSolver) {
           return [
             'BẠN LÀ GIA SƯ GIẢI BÀI TẬP CHUYÊN SÂU (SOLVER AI) CỦA ĐĂNGSCAMMER.',
-            'Hãy đọc trực tiếp ẢNH ĐỀ BÀI tôi đính kèm (đối chiếu với bản OCR thô bên dưới nếu có để tự sửa lỗi ký hiệu toán học), sau đó:',
-            '1. Chép lại đề bài chuẩn xác (dùng LaTeX `$...$` / `$$...$$` cho công thức).',
-            '2. Giải chi tiết từng bước rõ ràng, dễ hiểu, kiểm tra lại phép tính 2 lần.',
-            '3. Chốt Đáp án cuối cùng nổi bật và nêu ngắn gọn mẹo nhớ / công thức áp dụng.',
-            rawCodeOcr ? `\n--- BẢN OCR THÔ CỦA CODE (HÃY ĐỐI CHIẾU ẢNH GỐC ĐỂ SỬA SAI SÓT) ---\n${rawCodeOcr}` : '',
+            'QUY TẮC 6 BƯỚC:',
+            '1. Chép lại chính xác đề bài từ ảnh gốc (đặt công thức trong `$...$` / `$$...$$`).',
+            '2. Giữ nguyên đơn vị, số liệu gốc (nếu mờ đặt `[?]`, tuyệt đối không bịa số).',
+            preserveStrike ? '3. Vết gạch xóa giữ nguyên bằng `~~nội dung~~`.' : '3. Bỏ qua chữ gạch xóa rõ ràng.',
+            '4. Giải chi tiết từng bước, kiểm tra phép tính 2 lần.',
+            '5. Dùng bảng Markdown nếu đề bài có bảng số liệu.',
+            '6. Trả lời thẳng nội dung, không chèn lời chào mở đầu hay kết thúc thừa.',
+            rawCodeOcr ? ['', '--- BẢN OCR THÔ THAM KHẢO ---', rawCodeOcr].join('\n') : '',
           ].filter(Boolean).join('\n');
+        }
+        if (modeId === 'table') {
+          return [
+            'HÃY CHUYỂN TOÀN BỘ BẢNG TRONG ẢNH THÀNH MARKDOWN TABLE CHUẨN:',
+            '1. Bảo toàn 100% tiêu đề cột, hàng, số thập phân Việt (`65,95`), mã viết tắt (`BCWS`, `P/án`).',
+            '2. Ô trống giữ trống `| |`, không tự suy diễn dữ liệu.',
+            '3. Chữ mờ không đọc nổi đánh dấu `[?]`.',
+            preserveStrike ? '4. Chữ bị gạch ngang bọc trong `~~...~~`.' : '4. Bỏ phần bị gạch xóa.',
+            '5. Nếu có công thức trong ô, dùng `$...$`.',
+            '6. Chỉ xuất Markdown Table + chú thích dưới bảng (không lời chào).',
+          ].join('\n');
         }
         if (isFormula) {
           return [
-            'BẠN LÀ CHUYÊN GIA NHẬN DIỆN CÔNG THỨC TOÁN / TÀI CHÍNH / HÓA HỌC SANG LATEX CỦA ĐĂNGSCAMMER.',
-            'Hãy đọc trực tiếp ẢNH CÔNG THỨC tôi đính kèm (tự sửa mọi lỗi bản OCR thô bên dưới nếu có) và trả về:',
-            '1. Mã LaTeX chuẩn đặt trong `$$ ... $$` (chính xác 100% phân số, chỉ số trên/dưới, tích phân, căn thức, ma trận).',
-            '2. Giải thích ngắn gọn ý nghĩa từng ký hiệu/biến số trong công thức.',
-            rawCodeOcr ? `\n--- BẢN OCR THÔ CỦA CODE ---\n${rawCodeOcr}` : '',
+            'BẠN LÀ CHUYÊN GIA NHẬN DIỆN CÔNG THỨC TOÁN / LÝ / HÓA SANG LATEX:',
+            '1. Trả về mã LaTeX chuẩn trong `$$ ... $$` (phân số, căn, tích phân, ma trận chính xác 100%).',
+            '2. Giữ đúng tên biến, hệ số, đơn vị vật lý.',
+            '3. Giải thích ngắn gọn ý nghĩa biến số ngay bên dưới.',
+            '4. Ký hiệu mờ không rõ đánh dấu `[?]`.',
+            '5. Giữ nguyên khoảng trắng hợp lý.',
+            '6. Không viết lời chào mở đầu/kết thúc.',
+            rawCodeOcr ? ['', '--- BẢN OCR THÔ ---', rawCodeOcr].join('\n') : '',
           ].filter(Boolean).join('\n');
         }
+        return [
+          'BẠN LÀ ĐỘNG CƠ ICR/OCR ĐỌC CHỮ VIẾT TAY TIẾNG VIỆT CHUẨN XÁC 100%:',
+          '1. Chép nguyên văn từng dòng, đúng chính tả dấu thanh tiếng Việt.',
+          '2. Bảo toàn ký hiệu kỹ thuật, phân số `(5 . 100%)`, tên riêng, số liệu.',
+          preserveStrike ? '3. Chữ bị gạch xóa giữ lại dưới dạng `~~chữ~~`.' : '3. Bỏ qua đoạn bị gạch xóa.',
+          '4. Bảng biểu trình bày bằng Markdown Table `|...|`.',
+          '5. Từ quá mờ không chắc chắn bọc bằng `[?từ_mờ]`, nghiêm cấm tự bịa chữ.',
+          '6. CHỈ xuất văn bản kết quả thuần, KHÔNG thêm lời dẫn giải hay lời chào.',
+          rawCodeOcr ? ['', '--- BẢN OCR THÔ ĐỂ ĐỐI CHIẾU ---', rawCodeOcr].join('\n') : '',
+        ].filter(Boolean).join('\n');
+      };
+
+      const runGatekeeperScan = async (dataUrl) => {
+        telemetry = null;
+        const pipeline = global.NoirOcrPipeline || NS.ocrPipeline;
+        if (!pipeline?.analyzeImageGatekeeper || !dataUrl) return;
+        try {
+          telemetry = await pipeline.analyzeImageGatekeeper(dataUrl);
+          if (telemetry?.gridScore >= 0.25) eraseGridOpt = true;
+        } catch (_eGk) {}
+      };
+
+      const loadInputFileOrBlob = async (fileOrBlob) => {
+        if (!fileOrBlob) return;
+        if (/application\/pdf/i.test(fileOrBlob.type) || /\.pdf$/i.test(fileOrBlob.name || '')) {
+          try {
+            const buf = new Uint8Array(await fileOrBlob.arrayBuffer());
+            const pages = await this.core.renderPdfBytesToPageCanvases(buf, { scale: 2.0, maxPages: 1 });
+            if (pages?.[0]) {
+              const u = pages[0].toDataURL('image/png');
+              pages[0].width = 1; pages[0].height = 1;
+              await setImg(u);
+              return;
+            }
+          } catch (errPdf) {
+            this.toast(`❌ Lỗi đọc PDF: ${errPdf?.message || errPdf}`, 'error');
+            return;
+          }
+        }
+        await setImg(await this.core.fileToDataUrl(fileOrBlob));
+      };
+
+      const setImg = async (u) => {
+        imgUrl = u;
+        gridPreviewUrl = '';
+        viewMode = 'original';
+        activeSuggestIdx = -1;
+        await runGatekeeperScan(u);
+        render();
+      };
+
+      const openCropRotateModal = () => {
+        if (!imgUrl) return this.toast('⚠️ Hãy nạp ảnh trước khi xoay hoặc cắt khung!', 'warning');
+        document.getElementById('m52-ofs-crop-modal')?.remove();
+        const modal = document.createElement('div');
+        modal.id = 'm52-ofs-crop-modal';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.className = 'fixed inset-0 z-[2147483646] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
+        let workingUrl = imgUrl;
+        modal.innerHTML = `
+          <div class="w-full max-w-2xl max-h-[92dvh] rounded-2xl border border-emerald-500/45 bg-zinc-900 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-4 py-3 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between gap-2 shrink-0">
+              <div class="font-bold text-sm text-emerald-300">✂️ Xoay &amp; Cắt Khung Chuẩn Hóa Ảnh OCR</div>
+              <button type="button" id="m52-crop-close" data-at-id="m52-ofs-crop-close" class="px-3 py-1.5 min-h-[38px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0">✕ Đóng</button>
+            </div>
+            <div class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 text-center">
+              <div class="rounded-xl bg-zinc-950 border border-zinc-800 p-2 flex items-center justify-center">
+                <img id="m52-crop-img" src="${workingUrl}" class="max-h-[48dvh] rounded-lg object-contain" />
+              </div>
+              <div class="flex flex-wrap justify-center gap-2 text-xs">
+                <button type="button" id="m52-rot-left" data-at-id="m52-ofs-rot-l" class="px-3 py-2 min-h-[38px] rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer">⟲ Xoay trái 90°</button>
+                <button type="button" id="m52-rot-right" data-at-id="m52-ofs-rot-r" class="px-3 py-2 min-h-[38px] rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer">⟳ Xoay phải 90°</button>
+                <button type="button" id="m52-crop-trim10" data-at-id="m52-ofs-trim" class="px-3 py-2 min-h-[38px] rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-bold cursor-pointer">✂️ Cắt gọn lề 8%</button>
+                <button type="button" id="m52-crop-auto" data-at-id="m52-ofs-dewarp" class="px-3 py-2 min-h-[38px] rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold cursor-pointer">🪄 Bẻ phẳng A4 tự động</button>
+              </div>
+            </div>
+            <div class="px-4 py-3 bg-zinc-950 border-t border-zinc-800 flex justify-end gap-2 shrink-0">
+              <button type="button" id="m52-crop-apply" data-at-id="m52-ofs-crop-apply" class="px-5 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">✅ Áp dụng ảnh này</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+        const imgEl = modal.querySelector('#m52-crop-img');
+        const closeModal = () => modal.remove();
+        modal.querySelector('#m52-crop-close')?.addEventListener('click', closeModal);
+        modal.addEventListener('click', (ev) => { if (ev.target === modal) closeModal(); });
+
+        const applyCanvasTransform = async (fn) => {
+          const im = await this.core.loadImageFromUrl(workingUrl);
+          const cv = document.createElement('canvas');
+          cv.width = im.naturalWidth || im.width;
+          cv.height = im.naturalHeight || im.height;
+          cv.getContext('2d').drawImage(im, 0, 0);
+          const outCv = await fn(cv);
+          workingUrl = outCv.toDataURL('image/png');
+          cv.width = 1; cv.height = 1;
+          if (outCv !== cv) { outCv.width = 1; outCv.height = 1; }
+          if (imgEl) imgEl.src = workingUrl;
+        };
+
+        modal.querySelector('#m52-rot-right')?.addEventListener('click', () => applyCanvasTransform((cv) => {
+          const r = document.createElement('canvas');
+          r.width = cv.height; r.height = cv.width;
+          const ctx = r.getContext('2d');
+          ctx.translate(r.width / 2, r.height / 2);
+          ctx.rotate(Math.PI / 2);
+          ctx.drawImage(cv, -cv.width / 2, -cv.height / 2);
+          return r;
+        }));
+        modal.querySelector('#m52-rot-left')?.addEventListener('click', () => applyCanvasTransform((cv) => {
+          const r = document.createElement('canvas');
+          r.width = cv.height; r.height = cv.width;
+          const ctx = r.getContext('2d');
+          ctx.translate(r.width / 2, r.height / 2);
+          ctx.rotate(-Math.PI / 2);
+          ctx.drawImage(cv, -cv.width / 2, -cv.height / 2);
+          return r;
+        }));
+        modal.querySelector('#m52-crop-trim10')?.addEventListener('click', () => applyCanvasTransform((cv) => {
+          const mx = Math.round(cv.width * 0.08);
+          const my = Math.round(cv.height * 0.08);
+          const r = document.createElement('canvas');
+          r.width = Math.max(64, cv.width - mx * 2);
+          r.height = Math.max(64, cv.height - my * 2);
+          r.getContext('2d').drawImage(cv, mx, my, r.width, r.height, 0, 0, r.width, r.height);
+          return r;
+        }));
+        modal.querySelector('#m52-crop-auto')?.addEventListener('click', () => applyCanvasTransform((cv) => {
+          const forge = global.NoirHandwritingFontForge || NS.handwritingFontForge;
+          if (forge?.preprocessViaDangScammer) {
+            return forge.preprocessViaDangScammer(cv, { filterId: 'original', maxDim: 1920 }).canvas || cv;
+          }
+          return cv;
+        }));
+        modal.querySelector('#m52-crop-apply')?.addEventListener('click', async () => {
+          closeModal();
+          await setImg(workingUrl);
+          this.toast('✅ Đã cập nhật ảnh xoay/cắt khung!', 'success', 2200);
+        });
+      };
+
+      const openFloatingManualAi3StepModal = async () => {
+        if (!imgUrl) return this.toast('⚠️ Hãy nạp ảnh trước khi mở Luồng AI Thủ Công!', 'warning');
         const gBridge = global.NoirGeminiBridge || NS.geminiBridge;
-        return gBridge?.buildTaskManualPrompt?.('ocr_fast', { fileName: 'AnhScan.jpg', text: rawCodeOcr }) || 'Hãy OCR chính xác 100% ảnh đính kèm.';
+        const pipeline = global.NoirOcrPipeline || NS.ocrPipeline;
+        const post = global.NoirViSpellViterbi || NS.viSpellViterbi;
+
+        let normRes = { dataUrl: imgUrl, mimeType: 'image/jpeg', width: 0, height: 0 };
+        if (pipeline?.prepareNormalizedImageForAi) {
+          try {
+            const im = await this.core.loadImageFromUrl(imgUrl);
+            normRes = await pipeline.prepareNormalizedImageForAi(im, { maxDim: 2048 });
+          } catch (_eN) {}
+        }
+
+        document.getElementById('m52-manual-ai-3step-modal')?.remove();
+        const modal = document.createElement('div');
+        modal.id = 'm52-manual-ai-3step-modal';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.className = 'fixed inset-0 z-[2147483646] bg-black/85 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5';
+        let promptMode = isSolver ? 'solve' : 'verbatim';
+        let preserveStrike = true;
+
+        const refreshPromptBox = () => {
+          const box = modal.querySelector('#m52-man-prompt');
+          if (box) box.value = buildSixRulePrompt(promptMode, preserveStrike, resultText);
+        };
+
+        modal.innerHTML = `
+          <div class="w-full max-w-2xl max-h-[92dvh] rounded-2xl border border-sky-500/45 bg-zinc-900 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-4 py-3 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between gap-2 shrink-0">
+              <div class="font-bold text-sm text-sky-300">📋 AI Thủ Công 0-Token — Quy trình Nổi 3 Bước</div>
+              <button type="button" id="m52-man-close" data-at-id="m52-ofs-man-close" class="px-3 py-1.5 min-h-[38px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0">✕ Đóng</button>
+            </div>
+            <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3 text-xs">
+              <div class="p-3 rounded-xl border border-emerald-500/35 bg-zinc-950 space-y-2">
+                <div class="font-bold text-emerald-300">Bước 1 · Chọn chế độ &amp; Tải ảnh chuẩn (&lt;=2048px WebP giữ nguyên dòng kẻ cho Vision AI)</div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <button type="button" data-mode="verbatim" class="m52-man-mode px-3 py-2 rounded-xl border border-emerald-500 bg-emerald-600/30 font-bold cursor-pointer">📝 Chép nguyên văn</button>
+                  <button type="button" data-mode="solve" class="m52-man-mode px-3 py-2 rounded-xl border border-zinc-700 bg-zinc-900 font-bold cursor-pointer">🧠 Giải bài từng bước</button>
+                  <button type="button" data-mode="table" class="m52-man-mode px-3 py-2 rounded-xl border border-zinc-700 bg-zinc-900 font-bold cursor-pointer">📊 Bảng Markdown</button>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <label class="inline-flex items-center gap-2 cursor-pointer font-bold text-zinc-200">
+                    <input id="m52-man-strike" type="checkbox" checked class="accent-emerald-500" /> Giữ vết gạch xóa <code class="text-amber-300">~~chữ~~</code>
+                  </label>
+                  <button type="button" id="m52-man-dl-img" data-at-id="m52-ofs-man-dl" class="px-3.5 py-2 min-h-[38px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold cursor-pointer">💾 Tải Ảnh Chuẩn (${normRes.width || 'HD'}px)</button>
+                </div>
+              </div>
+              <div class="p-3 rounded-xl border border-amber-500/35 bg-zinc-950 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-bold text-amber-300">Bước 2 · Copy Siêu Lệnh 6 Quy Tắc &amp; Dán ảnh vào Gemini Web</span>
+                  <div class="flex gap-1.5">
+                    <button type="button" id="m52-man-copy-prompt" data-at-id="m52-ofs-man-copy" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold cursor-pointer">📋 Copy Siêu Lệnh</button>
+                    <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" data-at-id="m52-ofs-man-gemini" class="px-3 py-1.5 min-h-[36px] inline-flex items-center rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold">🌐 Mở Gemini ↗</a>
+                  </div>
+                </div>
+                <textarea id="m52-man-prompt" rows="5" readonly class="w-full p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-[11px] font-mono text-zinc-300"></textarea>
+              </div>
+              <div class="p-3 rounded-xl border border-violet-500/35 bg-zinc-950 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-violet-300">Bước 3 · Dán kết quả AI trả về (Tự lọc rác Auto-Clean)</span>
+                  <button type="button" id="m52-man-paste" data-at-id="m52-ofs-man-paste" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">📋 Dán nhanh</button>
+                </div>
+                <textarea id="m52-man-reply" rows="5" placeholder="Dán câu trả lời từ Gemini/ChatGPT vào đây..." class="w-full p-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-mono text-zinc-100"></textarea>
+              </div>
+            </div>
+            <div class="px-4 py-3 bg-zinc-950 border-t border-zinc-800 flex justify-end gap-2 shrink-0">
+              <button type="button" id="m52-man-apply" data-at-id="m52-ofs-man-apply" class="px-5 py-2 min-h-[42px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">✨ Áp dụng &amp; Auto-Clean vào khung</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+        refreshPromptBox();
+
+        const closeModal = () => modal.remove();
+        modal.querySelector('#m52-man-close')?.addEventListener('click', closeModal);
+        modal.addEventListener('click', (ev) => { if (ev.target === modal) closeModal(); });
+
+        modal.querySelectorAll('.m52-man-mode').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            promptMode = btn.getAttribute('data-mode') || 'verbatim';
+            modal.querySelectorAll('.m52-man-mode').forEach((b) => {
+              b.className = b === btn
+                ? 'm52-man-mode px-3 py-2 rounded-xl border border-emerald-500 bg-emerald-600/30 font-bold cursor-pointer'
+                : 'm52-man-mode px-3 py-2 rounded-xl border border-zinc-700 bg-zinc-900 font-bold cursor-pointer';
+            });
+            refreshPromptBox();
+          });
+        });
+
+        modal.querySelector('#m52-man-strike')?.addEventListener('change', (ev) => {
+          preserveStrike = Boolean(ev.target.checked);
+          refreshPromptBox();
+        });
+
+        modal.querySelector('#m52-man-dl-img')?.addEventListener('click', () => {
+          const u8 = this.core.dataUrlToUint8(normRes.dataUrl);
+          const ext = /webp/i.test(normRes.mimeType) ? 'webp' : 'jpg';
+          this.downloadBlob(new Blob([u8], { type: normRes.mimeType }), `AnhChuan_DangScammer.${ext}`);
+        });
+
+        modal.querySelector('#m52-man-copy-prompt')?.addEventListener('click', async () => {
+          const val = modal.querySelector('#m52-man-prompt')?.value || '';
+          await global.navigator?.clipboard?.writeText?.(val);
+          this.toast('✅ Đã chép Siêu Lệnh 6 Quy Tắc!', 'success', 2200);
+        });
+
+        modal.querySelector('#m52-man-paste')?.addEventListener('click', async () => {
+          try {
+            const clip = await global.navigator?.clipboard?.readText?.();
+            const rep = modal.querySelector('#m52-man-reply');
+            if (rep && clip) rep.value = clip;
+          } catch (_eC) {
+            this.toast('⚠️ Trình duyệt chặn đọc Clipboard tự động, hãy Ctrl+V vào ô.', 'warning', 2400);
+          }
+        });
+
+        modal.querySelector('#m52-man-apply')?.addEventListener('click', () => {
+          const raw = String(modal.querySelector('#m52-man-reply')?.value || '').trim();
+          if (!raw) return this.toast('⚠️ Hãy dán nội dung từ Gemini trước!', 'warning');
+          const cleaned = post?.cleanAiOcrReply ? post.cleanAiOcrReply(raw, { convertBasicLatex: true }) : { text: raw, uncertainWords: [] };
+          const parsed = gBridge?.parseStructuredOcrIcrReply?.(cleaned.text || raw, 'ocr');
+          resultText = String(parsed?.isStructuredJson ? parsed.fullText : (cleaned.text || raw)).trim();
+          tokenItems = post?.processOcrText ? post.processOcrText(resultText).tokens : [];
+          closeModal();
+          render();
+          const warnMsg = cleaned.uncertainWords?.length ? ` (Có ${cleaned.uncertainWords.length} vị trí [?] cần rà)` : '';
+          this.toast(`✅ Đã áp dụng & Auto-Clean kết quả AI!${warnMsg}`, 'success', 3200);
+        });
+      };
+
+      const renderTelemetryBanner = () => {
+        if (!telemetry) {
+          return `<div class="p-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-[11px] text-zinc-400">📡 Đang chờ nạp ảnh để ImageGatekeeper đo góc nghiêng, mờ nhòe &amp; mật độ ô ly...</div>`;
+        }
+        const typeLabelMap = {
+          grid_handwriting: '✍️ Vở ô ly viết tay',
+          handwriting: '✍️ Chữ viết tay',
+          printed: '🖨️ Văn bản in sắc nét',
+        };
+        const warnHtml = telemetry.warnings?.length
+          ? `<div class="mt-1.5 space-y-1 text-[11px] text-amber-200">${telemetry.warnings.map((w) => `<div>${escHtml(w)}</div>`).join('')}</div>`
+          : '';
+        return `
+          <div class="p-2.5 rounded-xl bg-zinc-950 border border-emerald-500/35 text-left text-[11px] space-y-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-emerald-300">🔬 Telemetry: ${typeLabelMap[telemetry.detectedType] || telemetry.detectedType} (${telemetry.elapsedMs}ms)</span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 font-bold">Dự kiến Offline: ~${telemetry.offlineExpectedAccuracy}%</span>
+            </div>
+            <div class="text-zinc-400">Ô ly: <b>${Math.round((telemetry.gridScore || 0) * 100)}%</b> · Nét tay: <b>${Math.round((telemetry.handwritingScore || 0) * 100)}%</b> · Độ nét (Laplacian): <b>${telemetry.blurVariance}</b></div>
+            ${warnHtml}
+          </div>
+        `;
+      };
+
+      const renderTokenInspectionHtml = () => {
+        const lowTokens = tokenItems
+          .map((tk, idx) => ({ ...tk, idx }))
+          .filter((tk) => tk.lowConfidence && tk.candidates?.length > 1);
+        if (!lowTokens.length) return '';
+        const chips = lowTokens.slice(0, 18).map((tk) => `
+          <span class="relative inline-block">
+            <button type="button" data-tk-idx="${tk.idx}" data-at-id="m52-ofs-low-word-${tk.idx}" class="m52-low-word-btn px-2 py-0.5 rounded-lg bg-amber-500/20 border-b-2 border-amber-400 text-amber-200 text-[11px] font-bold cursor-pointer hover:bg-amber-500/35">${escHtml(tk.text)} ▾</button>
+            ${activeSuggestIdx === tk.idx ? `
+              <span class="absolute left-0 top-full mt-1 z-30 flex items-center gap-1 p-1.5 rounded-xl bg-zinc-950 border border-amber-400 shadow-xl whitespace-nowrap">
+                ${tk.candidates.slice(0, 3).map((cand) => `<button type="button" data-tk-idx="${tk.idx}" data-cand="${escHtml(cand)}" class="m52-cand-pick px-2 py-1 rounded-lg bg-zinc-800 hover:bg-emerald-600 text-white text-[11px] font-bold cursor-pointer">${escHtml(cand)}</button>`).join('')}
+              </span>
+            ` : ''}
+          </span>
+        `).join('');
+        return `
+          <div class="p-2.5 rounded-xl border border-amber-500/40 bg-amber-950/20 space-y-1.5 text-left">
+            <div class="text-[11px] font-bold text-amber-300">🔍 Gợi ý sửa nhanh từ nghi ngờ (Chạm từ gạch vàng để chọn 1-trong-3 phương án Viterbi):</div>
+            <div id="ofs-token-review" class="flex flex-wrap gap-1.5">${chips}</div>
+          </div>
+        `;
       };
 
       const render = () => {
+        const recMode = telemetry?.recommendedMode || (isSolver || isFormula ? 'gemini_api' : 'offline');
+        const activeImg = (viewMode === 'clean_grid' && gridPreviewUrl) ? gridPreviewUrl : imgUrl;
+
         body.innerHTML = `
-          <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <div class="lg:col-span-6 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 space-y-3 text-center">
-              <div class="text-sm font-bold text-emerald-300">${titleMap[toolId]}</div>
-              <div class="min-h-[240px] rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center p-2">
-                ${imgUrl ? `<img src="${imgUrl}" class="max-h-[45dvh] rounded-lg object-contain" />` : '<span class="text-xs text-zinc-400">Chụp ảnh tài liệu / đề bài / công thức hoặc chọn ảnh từ máy</span>'}
-              </div>
-              <div class="flex flex-wrap justify-center gap-2">
-                <button type="button" id="btn-ofs-cam" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">📷 Chụp ảnh</button>
-                <label class="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">🖼️ Chọn ảnh<input id="inp-ofs-file" type="file" accept="image/*" class="hidden" /></label>
-              </div>
-              <!-- TÁCH RIÊNG 3 NÚT: CODE THUẦN · AI SIÊU TỐC · AI THỦ CÔNG -->
-              <div class="pt-2 border-t border-zinc-800 space-y-2 text-left">
-                ${!isSolver ? `
-                  <div class="p-2.5 rounded-xl bg-zinc-950 border border-emerald-500/35 space-y-2 text-xs">
-                    <div class="font-bold text-emerald-300">🔤 Nhận diện chữ ngay trên máy (Không cần mạng):</div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                      <select id="sel-ofs-oss-engine" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-100 font-bold">
-                        <option value="tesseract_hd">⚡ Đọc chữ nhanh ngay trên máy (Không cần mạng)</option>
-                        <option value="paddle_vietocr_local">🧠 Chế độ đọc chữ viết tay tiếng Việt chuyên sâu (Máy tính)</option>
-                      </select>
-                      <select id="sel-ofs-oss-lang" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-100 font-bold">
-                        <option value="vie+eng">🇻🇳 Tiếng Việt + Anh</option>
-                        <option value="eng">🇬🇧 Tiếng Anh</option>
-                        <option value="chi_sim+eng">🇨🇳 Tiếng Trung giản thể</option>
-                        <option value="jpn+eng">🇯🇵 Tiếng Nhật</option>
-                        <option value="kor+eng">🇰🇷 Tiếng Hàn</option>
-                      </select>
-                    </div>
-                    <button type="button" id="btn-ofs-code-ocr" class="w-full py-2.5 min-h-[42px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">🚀 Đọc chữ từ ảnh ngay (Miễn phí · Không cần mạng)</button>
+          <div class="max-w-6xl mx-auto space-y-4">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+              <div class="lg:col-span-6 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="text-sm font-bold text-emerald-300">${titleMap[toolId]}</div>
+                  ${imgUrl ? `<button type="button" id="btn-ofs-crop-modal" data-at-id="m52-ofs-open-crop" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-emerald-700 text-zinc-100 text-[11px] font-bold cursor-pointer">✂️ Xoay / Cắt khung</button>` : ''}
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 text-center">
+                  <button type="button" id="btn-ofs-cam" data-at-id="m52-ofs-cam" class="p-2.5 min-h-[58px] rounded-xl border border-emerald-500/45 bg-emerald-950/30 hover:bg-emerald-900/50 text-emerald-200 text-xs font-bold cursor-pointer flex flex-col items-center justify-center gap-1"><span>📷</span><span>Camera HD</span></button>
+                  <label data-at-id="m52-ofs-file" class="p-2.5 min-h-[58px] rounded-xl border border-sky-500/45 bg-sky-950/30 hover:bg-sky-900/50 text-sky-200 text-xs font-bold cursor-pointer flex flex-col items-center justify-center gap-1"><span>🖼️</span><span>Chọn Ảnh / PDF</span><input id="inp-ofs-file" type="file" accept="image/*,.pdf" class="hidden" /></label>
+                  <button type="button" id="btn-ofs-paste-img" data-at-id="m52-ofs-paste" class="p-2.5 min-h-[58px] rounded-xl border border-violet-500/45 bg-violet-950/30 hover:bg-violet-900/50 text-violet-200 text-xs font-bold cursor-pointer flex flex-col items-center justify-center gap-1"><span>📋</span><span>Dán Ctrl+V</span></button>
+                </div>
+
+                ${gridPreviewUrl ? `
+                  <div class="flex items-center justify-center gap-1.5 text-[11px]">
+                    <button type="button" id="btn-ofs-view-orig" class="px-3 py-1 rounded-lg font-bold cursor-pointer ${viewMode === 'original' ? 'bg-emerald-600 text-white' : 'bg-zinc-800 text-zinc-300'}">🖼️ Ảnh gốc</button>
+                    <button type="button" id="btn-ofs-view-clean" class="px-3 py-1 rounded-lg font-bold cursor-pointer ${viewMode === 'clean_grid' ? 'bg-cyan-600 text-white' : 'bg-zinc-800 text-zinc-300'}">🧼 Soi ảnh sau lọc ô ly</button>
                   </div>
                 ` : ''}
-                <button type="button" id="btn-ofs-ai-fast" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white text-xs font-bold cursor-pointer">⚡ AI Siêu Tốc (${isSolver ? 'Giải bài ngay' : isFormula ? 'Đọc LaTeX chuẩn' : 'OCR/ICR siêu nét'} · Gemini API)</button>
-                <button type="button" id="btn-ofs-ai-manual" class="w-full py-2 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-xs font-bold cursor-pointer">📋 AI Thủ Công (0-Token · Copy Prompt + Gửi ảnh lên Gemini → Dán kết quả)</button>
-              </div>
-            </div>
-            <div class="lg:col-span-6 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-bold text-amber-300">📝 Kết quả trích xuất / lời giải</span>
-                <div class="flex gap-1.5">
-                  <button type="button" id="btn-ofs-copy" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-emerald-600 text-xs font-bold cursor-pointer">📋 Chép</button>
-                  <button type="button" id="btn-ofs-docx" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-sky-600 text-xs font-bold cursor-pointer">📘 Tải Word</button>
+
+                <div class="min-h-[210px] rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center p-2">
+                  ${activeImg ? `<img src="${activeImg}" class="max-h-[42dvh] rounded-lg object-contain" />` : '<span class="text-xs text-zinc-400">Chụp, chọn tệp Ảnh/PDF hoặc nhấn Ctrl+V để dán trực tiếp</span>'}
+                </div>
+
+                ${renderTelemetryBanner()}
+
+                <div class="grid grid-cols-1 gap-2.5 pt-1 text-left">
+                  ${!isSolver ? `
+                    <div class="p-3 rounded-xl border ${recMode === 'offline' ? 'border-emerald-400 bg-emerald-950/25' : 'border-zinc-800 bg-zinc-950'} space-y-2 text-xs">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-emerald-300">⚡ Luồng 2A — Offline 0-AI (Trên máy)</span>
+                        ${recMode === 'offline' ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-zinc-950 text-[10px] font-bold">★ GỢI Ý</span>' : ''}
+                      </div>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                        <select id="sel-ofs-oss-engine" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-100 font-bold">
+                          <option value="auto">⚡ Tự động (Xóa Ô Ly + Tesseract Best + Viterbi)</option>
+                          <option value="tesseract_line">📝 Từng dòng PSM-7 + Viterbi Chính tả</option>
+                          <option value="trocr_onnx">🧠 TrOCR ONNX (Chữ tay tiếng Anh / WebGPU)</option>
+                          <option value="local_vietocr">💻 VietOCR Local GPU (Cổng 7865)</option>
+                        </select>
+                        <select id="sel-ofs-oss-lang" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-100 font-bold">
+                          <option value="vie" selected>🇻🇳 Chỉ Tiếng Việt (Chặn ảo giác Anh)</option>
+                          <option value="vie+eng">🇻🇳+🇬🇧 Song ngữ Việt + Anh</option>
+                          <option value="eng">🇬🇧 Chỉ Tiếng Anh</option>
+                          <option value="chi_sim+eng">🇨🇳 Tiếng Trung giản thể</option>
+                          <option value="jpn+eng">🇯🇵 Tiếng Nhật</option>
+                          <option value="kor+eng">🇰🇷 Tiếng Hàn</option>
+                        </select>
+                      </div>
+                      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer text-zinc-300">
+                          <input id="chk-ofs-erase-grid" type="checkbox" ${eraseGridOpt ? 'checked' : ''} class="accent-emerald-500" /> Xóa ô ly bảo vệ giao điểm &amp; lề đỏ
+                        </label>
+                        <button type="button" id="btn-ofs-clear-cache" class="text-zinc-400 hover:text-rose-300 underline cursor-pointer">🧹 Xóa bộ đệm ONNX</button>
+                      </div>
+                      ${ocrProgress.pct > 0 ? `<div class="text-[11px] text-cyan-300 font-bold">⏳ ${ocrProgress.pct}% — ${escHtml(ocrProgress.msg)}</div>` : ''}
+                      <button type="button" id="btn-ofs-code-ocr" data-at-id="m52-ofs-run-offline" class="w-full py-2.5 min-h-[42px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">🚀 Đọc chữ Offline ngay (0 Token · 0 AI)</button>
+                    </div>
+                  ` : ''}
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button type="button" id="btn-ofs-ai-fast" data-at-id="m52-ofs-ai-fast" class="p-3 min-h-[54px] rounded-xl border ${recMode === 'gemini_api' ? 'border-amber-400' : 'border-violet-500/45'} bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white text-xs font-bold cursor-pointer text-left space-y-0.5">
+                      <div class="flex items-center justify-between gap-1">
+                        <span>⚡ 2B · AI Siêu Tốc (API)</span>
+                        ${recMode === 'gemini_api' ? '<span class="px-1.5 py-0.5 rounded bg-black/40 text-amber-200 text-[10px]">★ GỢI Ý</span>' : ''}
+                      </div>
+                      <div class="text-[10px] font-normal text-white/90">${isSolver ? 'Giải đề LaTeX' : 'Nén WebP 2048px → Gemini Vision'}</div>
+                    </button>
+
+                    <button type="button" id="btn-ofs-ai-manual" data-at-id="m52-ofs-ai-manual" class="p-3 min-h-[54px] rounded-xl border ${recMode === 'manual_0token' ? 'border-sky-400' : 'border-sky-500/45'} bg-sky-950/45 hover:bg-sky-900/60 text-sky-100 text-xs font-bold cursor-pointer text-left space-y-0.5">
+                      <div class="flex items-center justify-between gap-1">
+                        <span>📋 2C · AI Thủ Công (0 Token)</span>
+                        ${recMode === 'manual_0token' ? '<span class="px-1.5 py-0.5 rounded bg-sky-500 text-zinc-950 text-[10px]">★ GỢI Ý</span>' : ''}
+                      </div>
+                      <div class="text-[10px] font-normal text-sky-200/85">Mở Hộp Thoại Nổi 3 Bước + Auto-Clean</div>
+                    </button>
+                  </div>
                 </div>
               </div>
-              <textarea id="ta-ofs-result" rows="12" placeholder="Kết quả sẽ hiện tại đây..." class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-zinc-100 font-mono leading-relaxed">${escHtml(resultText)}</textarea>
-              <div id="ofs-katex-preview" class="hidden p-3 rounded-xl bg-zinc-950 border border-emerald-500/40 text-sm text-emerald-100 overflow-x-auto"></div>
+
+              <div class="lg:col-span-6 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-amber-300">📝 Kết quả trích xuất / Kiểm chứng Viterbi</span>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button type="button" id="btn-ofs-copy" data-at-id="m52-ofs-copy" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-emerald-600 text-xs font-bold cursor-pointer">📋 Chép</button>
+                    <button type="button" id="btn-ofs-docx" data-at-id="m52-ofs-docx" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-sky-600 text-xs font-bold cursor-pointer">📘 Word (TNR 13)</button>
+                    <button type="button" id="btn-ofs-push-handwrite" data-at-id="m52-ofs-push-m54" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold cursor-pointer">✍️ Chép Tay 1-Chạm</button>
+                  </div>
+                </div>
+                ${renderTokenInspectionHtml()}
+                <textarea id="ta-ofs-result" rows="13" placeholder="Kết quả sẽ hiện tại đây..." class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-zinc-100 font-mono leading-relaxed">${escHtml(resultText)}</textarea>
+                <div id="ofs-katex-preview" class="hidden p-3 rounded-xl bg-zinc-950 border border-emerald-500/40 text-sm text-emerald-100 overflow-x-auto"></div>
+              </div>
             </div>
           </div>
         `;
 
-        const setImg = (u) => { imgUrl = u; render(); };
-        body.querySelector('#btn-ofs-cam')?.addEventListener('click', () => this.openLiveCameraModal((u, close) => { close(); setImg(u); }, { singleShotDirect: true, title: titleMap[toolId] }));
-        body.querySelector('#inp-ofs-file')?.addEventListener('change', async (ev) => { if (ev.target.files?.[0]) setImg(await this.core.fileToDataUrl(ev.target.files[0])); });
 
-        // Render KaTeX nếu có $$...$$
+
+
+        body.querySelector('#btn-ofs-cam')?.addEventListener('click', () => this.openLiveCameraModal((u, close) => { close(); setImg(u); }, { singleShotDirect: true, title: titleMap[toolId] }));
+        body.querySelector('#inp-ofs-file')?.addEventListener('change', async (ev) => { if (ev.target.files?.[0]) await loadInputFileOrBlob(ev.target.files[0]); });
+        body.querySelector('#btn-ofs-paste-img')?.addEventListener('click', async () => {
+          try {
+            const items = await global.navigator?.clipboard?.read?.();
+            for (const item of items || []) {
+              const imgType = item.types?.find((t) => t.startsWith('image/'));
+              if (imgType) {
+                const blob = await item.getType(imgType);
+                await loadInputFileOrBlob(blob);
+                return;
+              }
+            }
+            this.toast('⚠️ Chưa thấy ảnh trong Clipboard! Hãy Copy ảnh rồi bấm Ctrl+V.', 'warning', 2600);
+          } catch (_eClip) {
+            this.toast('⚠️ Hãy nhấn Ctrl+V trực tiếp vào khung làm việc để dán ảnh.', 'info', 2600);
+          }
+        });
+        body.querySelector('#btn-ofs-crop-modal')?.addEventListener('click', openCropRotateModal);
+        body.querySelector('#btn-ofs-view-orig')?.addEventListener('click', () => { viewMode = 'original'; render(); });
+        body.querySelector('#btn-ofs-view-clean')?.addEventListener('click', () => { viewMode = 'clean_grid'; render(); });
+        body.querySelector('#chk-ofs-erase-grid')?.addEventListener('change', (ev) => { eraseGridOpt = Boolean(ev.target.checked); });
+        body.querySelector('#btn-ofs-clear-cache')?.addEventListener('click', async () => {
+          const dv = global.NoirUnifiedDocVault || NS.docVault;
+          const res = await dv?.clearOcrAssetCache?.();
+          this.toast(`🧹 Đã dọn bộ đệm mô hình OCR/ONNX (${res?.freedCaches || 0} kho Cache)!`, 'success', 2600);
+        });
+
+        body.querySelectorAll('.m52-low-word-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-tk-idx'));
+            activeSuggestIdx = activeSuggestIdx === idx ? -1 : idx;
+            render();
+          });
+        });
+        body.querySelectorAll('.m52-cand-pick').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-tk-idx'));
+            const cand = btn.getAttribute('data-cand') || '';
+            if (tokenItems[idx] && cand) {
+              const prevWord = tokenItems[idx].text;
+              tokenItems[idx].text = cand;
+              tokenItems[idx].lowConfidence = false;
+              resultText = resultText.replace(prevWord, cand);
+            }
+            activeSuggestIdx = -1;
+            render();
+          });
+        });
+
+        body.querySelector('#ta-ofs-result')?.addEventListener('input', (ev) => { resultText = String(ev.target.value || ''); });
+
         if (resultText && global.katex) {
           const m = resultText.match(/\$\$([\s\S]+?)\$\$|\$([^$\n]+)\$/);
           const pv = body.querySelector('#ofs-katex-preview');
@@ -3362,65 +3806,71 @@
         }
 
         body.querySelector('#btn-ofs-code-ocr')?.addEventListener('click', async () => {
-          if (!imgUrl) return this.toast('⚠️ Hãy chụp hoặc chọn ảnh trước!', 'warning');
-          const oss = global.NoirOpenSourceOcrScanBridge || NS.openSourceOcrScan;
+          if (!imgUrl) return this.toast('⚠️ Hãy chụp, chọn hoặc dán ảnh trước!', 'warning');
+          const localIcr = global.NoirLocalVisionIcr || NS.localVisionIcr;
+          const engineId = body.querySelector('#sel-ofs-oss-engine')?.value || 'auto';
+          const lang = body.querySelector('#sel-ofs-oss-lang')?.value || 'vie';
           const gBridge = global.NoirGeminiBridge || NS.geminiBridge;
-          const engineId = body.querySelector('#sel-ofs-oss-engine')?.value || 'tesseract_hd';
-          const lang = body.querySelector('#sel-ofs-oss-lang')?.value || 'vie+eng';
           const loader = gBridge?.showAiFullLoadingOverlay?.(
-            engineId === 'paddle_vietocr_local' ? '🧠 Chế độ đọc chữ tiếng Việt chuyên sâu (Máy tính)' : '🔤 Đọc chữ trên ảnh ngay trên máy',
-            'Đang làm sạch nền giấy trắng chữ đen & đọc văn bản...'
+            '⚡ Đọc chữ Offline 0-AI (Lọc ô ly + Viterbi)',
+            'Đang khởi chạy 4 bước xử lý hoàn toàn trên máy...'
           );
           try {
             let outRes;
-            if (engineId === 'paddle_vietocr_local' && oss?.runLocalPaddleVietOcr) {
-              const ping = await oss.pingLocalPaddleVietOcr();
-              if (!ping.ok) {
-                loader?.close?.();
-                this.toast('⚠️ Máy chủ đọc chữ trên máy tính chưa bật — đang tự chuyển sang chế độ đọc chữ có sẵn trên trình duyệt!', 'warning', 4500);
-                outRes = await oss.runTesseractHdOcr(imgUrl, { lang, signal: loader?.signal });
-              } else {
-                outRes = await oss.runLocalPaddleVietOcr(imgUrl, {
-                  signal: loader?.signal,
-                  onProgress: (p, msg) => loader?.update?.(msg, p),
-                });
-              }
-            } else if (oss?.runTesseractHdOcr) {
-              outRes = await oss.runTesseractHdOcr(imgUrl, {
+            if (localIcr?.recognizeHandwritingLocally) {
+              outRes = await localIcr.recognizeHandwritingLocally(imgUrl, {
+                engineMode: engineId,
                 lang,
+                removeGrid: eraseGridOpt,
                 signal: loader?.signal,
-                onProgress: (p, msg) => loader?.update?.(msg, p),
+                onProgress: (p, msg) => {
+                  ocrProgress = { pct: p, msg };
+                  loader?.update?.(msg, p);
+                },
               });
             } else {
               const Tesseract = await this.core.ensureTesseractLocal();
               const res = await Tesseract.recognize(imgUrl, lang);
-              outRes = { text: String(res?.data?.text || '').trim(), engine: 'bộ đọc chữ trên máy' };
+              outRes = { text: String(res?.data?.text || '').trim(), tokens: [] };
             }
             if (loader?.isCancelled?.()) return;
             resultText = String(outRes?.text || '').trim();
+            tokenItems = Array.isArray(outRes?.tokens) ? outRes.tokens : [];
+            if (outRes?.preprocessedPreviewUrl) gridPreviewUrl = outRes.preprocessedPreviewUrl;
+            if (outRes?.gatekeeper) telemetry = outRes.gatekeeper;
+            ocrProgress = { pct: 100, msg: 'Hoàn tất!' };
             loader?.close?.();
             render();
-            this.toast('✅ Đã đọc xong chữ từ ảnh!', 'success', 3000);
+            this.toast(`✅ Đã đọc xong bằng ${outRes?.engineUsed || 'Offline OCR'}!`, 'success', 3200);
           } catch (err) {
-            if (loader?.isCancelled?.() || err?.code === 'USER_CANCELLED' || err?.name === 'AbortError') return;
+            ocrProgress = { pct: 0, msg: '' };
+            if (loader?.isCancelled?.() || err?.message === 'USER_CANCELLED' || err?.name === 'AbortError') return;
             loader?.close?.();
             this.toast(`❌ Lỗi OCR: ${err?.message || err}`, 'error', 3600);
           }
         });
 
         body.querySelector('#btn-ofs-ai-fast')?.addEventListener('click', async () => {
-          if (!imgUrl) return this.toast('⚠️ Hãy chụp hoặc chọn ảnh trước!', 'warning');
+          if (!imgUrl) return this.toast('⚠️ Hãy nạp ảnh trước!', 'warning');
           const gBridge = global.NoirGeminiBridge || NS.geminiBridge;
           if (!gBridge?.hasApiKey?.()) {
             gBridge?.openApiKeyQuickModal?.({ onSaved: () => body.querySelector('#btn-ofs-ai-fast')?.click() });
             return;
           }
-          const loader = gBridge.showAiFullLoadingOverlay?.(`⚡ ${titleMap[toolId]}`, 'Đang gửi ảnh trực tiếp tới Gemini API...');
+          const pipeline = global.NoirOcrPipeline || NS.ocrPipeline;
+          const post = global.NoirViSpellViterbi || NS.viSpellViterbi;
+          const loader = gBridge.showAiFullLoadingOverlay?.(`⚡ ${titleMap[toolId]}`, 'Đang nén WebP <=2048px & gửi Gemini Vision...');
           try {
-            const b64 = imgUrl.split(',')[1] || '';
-            const mime = /^data:image\/png/i.test(imgUrl) ? 'image/png' : 'image/jpeg';
+            let normDataUrl = imgUrl;
+            if (pipeline?.prepareNormalizedImageForAi) {
+              const im = await this.core.loadImageFromUrl(imgUrl);
+              const nr = await pipeline.prepareNormalizedImageForAi(im, { maxDim: 2048 });
+              normDataUrl = nr.dataUrl || imgUrl;
+            }
+            const b64 = normDataUrl.split(',')[1] || '';
+            const mime = /^data:image\/(png|webp)/i.test(normDataUrl) ? `image/${RegExp.$1.toLowerCase()}` : 'image/jpeg';
             const out = await gBridge.callGeminiGenerateContent({
-              parts: [{ text: buildPrompt(resultText) }, { inlineData: { mimeType: mime, data: b64 } }],
+              parts: [{ text: buildSixRulePrompt(isSolver ? 'solve' : 'verbatim', true, resultText) }, { inlineData: { mimeType: mime, data: b64 } }],
               taskType: 'doc_multimodal',
               temperature: 0.15,
               maxOutputTokens: 8192,
@@ -3428,40 +3878,21 @@
             });
             if (loader?.isCancelled?.()) return;
             const parsed = gBridge.parseStructuredOcrIcrReply?.(out, 'ocr');
-            resultText = String(parsed?.isStructuredJson ? parsed.fullText : out).trim();
+            const rawOut = String(parsed?.isStructuredJson ? parsed.fullText : out).trim();
+            const cleaned = post?.cleanAiOcrReply ? post.cleanAiOcrReply(rawOut, { convertBasicLatex: true }) : { text: rawOut };
+            resultText = String(cleaned.text || rawOut).trim();
+            tokenItems = post?.processOcrText ? post.processOcrText(resultText).tokens : [];
             loader?.close?.();
             render();
-            this.toast('✅ Gemini AI đã hoàn tất phân tích!', 'success', 3000);
+            this.toast('✅ Gemini Vision API đã hoàn tất!', 'success', 3000);
           } catch (err) {
             if (loader?.isCancelled?.() || err?.name === 'AbortError') return;
-            loader?.showError?.('⚠️ Lỗi gọi Gemini API', String(err?.message || err), {
-              manualFallback: {
-                taskTitle: `${titleMap[toolId]} — AI Thủ công (0-Token)`,
-                promptText: buildPrompt(resultText),
-                attachFileName: 'AnhScan.jpg',
-                attachFileBlob: imgUrl ? new Blob([this.core.dataUrlToUint8(imgUrl)], { type: 'image/jpeg' }) : null,
-                applyBtnLabel: '✅ Nạp kết quả vào khung',
-                onApplyPasted: (raw) => { resultText = String(raw || '').trim(); render(); },
-              },
-            });
+            loader?.close?.();
+            this.toast(`❌ Gemini API lỗi (${err?.message || err}) — Bạn có thể chuyển sang Luồng 2C (0-Token)!`, 'warning', 4000);
           }
         });
 
-        body.querySelector('#btn-ofs-ai-manual')?.addEventListener('click', () => {
-          const gBridge = global.NoirGeminiBridge || NS.geminiBridge;
-          gBridge?.openManualAiAssistantModal?.({
-            taskTitle: `${titleMap[toolId]} — AI Thủ công (0-Token)`,
-            promptText: buildPrompt(resultText),
-            attachFileName: imgUrl ? 'AnhScan_DangScammer.jpg' : '',
-            attachFileBlob: imgUrl ? new Blob([this.core.dataUrlToUint8(imgUrl)], { type: 'image/jpeg' }) : null,
-            applyBtnLabel: '✅ Nạp kết quả vào khung',
-            onApplyPasted: (raw) => {
-              const parsed = gBridge.parseStructuredOcrIcrReply?.(raw, 'ocr');
-              resultText = String(parsed?.isStructuredJson ? parsed.fullText : raw).trim();
-              render();
-            },
-          });
-        });
+        body.querySelector('#btn-ofs-ai-manual')?.addEventListener('click', openFloatingManualAi3StepModal);
 
         body.querySelector('#btn-ofs-copy')?.addEventListener('click', () => {
           const txt = body.querySelector('#ta-ofs-result')?.value || '';
@@ -3474,7 +3905,36 @@
           const bl = await this.core.buildDocxBlobFromText(this.activeTool?.name || 'DangScammer', txt);
           this.downloadBlob(bl, `DangScammer_${toolId}.docx`);
         });
+        body.querySelector('#btn-ofs-push-handwrite')?.addEventListener('click', async () => {
+          const txt = String(body.querySelector('#ta-ofs-result')?.value || resultText || '').trim();
+          if (!txt) return this.toast('⚠️ Chưa có văn bản để đẩy sang ĐăngLườiChépTay!', 'warning');
+          if (NS.dangLuoiChepTay?.openWithText) {
+            this.close();
+            await NS.dangLuoiChepTay.openWithText(txt, { fromTool: 'DangScammer OCR' });
+          } else {
+            this.toast('⚠️ Module ĐăngLườiChépTay chưa sẵn sàng.', 'warning');
+          }
+        });
       };
+
+      const onPasteGlobal = async (ev) => {
+        if (!document.body.contains(body)) {
+          global.removeEventListener('paste', onPasteGlobal);
+          return;
+        }
+        const items = ev.clipboardData?.items || [];
+        for (const it of items) {
+          if (it.type?.startsWith('image/')) {
+            const f = it.getAsFile();
+            if (f) {
+              ev.preventDefault();
+              await loadInputFileOrBlob(f);
+              break;
+            }
+          }
+        }
+      };
+      global.addEventListener('paste', onPasteGlobal);
       render();
     }
 

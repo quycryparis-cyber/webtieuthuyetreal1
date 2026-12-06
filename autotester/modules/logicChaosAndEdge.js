@@ -3645,6 +3645,64 @@
           };
         },
       });
+
+      this.registerUnitTest({
+        id: 'unit_dot42_v197_hybrid_ocr_and_105cell_physics',
+        moduleRef: 'modules/dangluoicheptay/handwritingPhysicsAndArUco.js',
+        label: 'v197: OCR Gatekeeper + Viterbi Token Lock + 105-Cell ArUco + Safe Style JSON E07 + 5-Lang I18n',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const viterbi = NS.viSpellViterbi;
+          const ocrPipe = NS.ocrPipeline;
+          const phys = NS.handwritingPhysics;
+          const i18n = NS.i18n;
+          if (!viterbi || !ocrPipe || !phys) {
+            throw new Error('Thiếu NS.viSpellViterbi / NS.ocrPipeline / NS.handwritingPhysics');
+          }
+          // 1. Token Protection Lock + Clean LLM Preamble
+          const lockedOut = viterbi.processOcrText('Hệ số BCWS là (5 . 100%) trong 36h/tuần và P/án mới.');
+          if (!/\(5 \. 100%\)/.test(lockedOut.text) || !/BCWS/.test(lockedOut.text) || !/36h\/tuần/.test(lockedOut.text) || !/P\/án/.test(lockedOut.text)) {
+            throw new Error(`Token Protection Lock bị phá vỡ: ${lockedOut.text}`);
+          }
+          const cleaned = viterbi.cleanAiOcrReply('Dưới đây là nội dung văn bản từ ảnh:\n```\nXin chào Việt Nam [?từ_mờ]\n```\nHy vọng giúp ích!');
+          if (!/Xin chào Việt Nam/.test(cleaned.text) || /Dưới đây là/.test(cleaned.text) || !cleaned.uncertainWords?.length) {
+            throw new Error(`cleanAiOcrReply lỗi: ${JSON.stringify(cleaned)}`);
+          }
+          // 2. 105-Cell Spec + Safe Schema Merger E07 + Right-Margin Squeeze + Markov + E11
+          if (!Array.isArray(phys.CELLS_105) || phys.CELLS_105.length !== 105) {
+            throw new Error(`CELLS_105 sai số lượng: ${phys.CELLS_105?.length}`);
+          }
+          const safeStyle = phys.parseStyleJsonSafe('```json\n{"inkColorHex":"invalid","slantDeg":999,"cursiveConnectionProb":4.2,"mistakeRate":0.8,"nibSizeMm":0.5}\n```');
+          if (safeStyle.inkColorHex !== '#143a8c' || safeStyle.slantDeg !== 18 || safeStyle.cursiveConnectionProb !== 0.90 || safeStyle.mistakeRate !== 0.05) {
+            throw new Error(`E07 Safe Style Clamp lỗi: ${JSON.stringify(safeStyle)}`);
+          }
+          const sqz = phys.evaluateRightMarginSqueeze(950, 100, 1042);
+          if (sqz.shouldWrap || sqz.scaleX >= 1) {
+            throw new Error(`Right-Margin Squeeze không nén: ${JSON.stringify(sqz)}`);
+          }
+          const colE11 = phys.computeVerticalCollisionAdjustment('ế', 18, 18);
+          if (colE11.scaleY !== 0.88) {
+            throw new Error(`E11 Vertical Collision sai: ${JSON.stringify(colE11)}`);
+          }
+          // 3. I18n check for new v197 labels across 5 langs
+          const newLabels = [
+            '🔤 Trích Xuất Văn Bản & Chữ Viết Tay (OCR/ICR Hybrid)',
+            '📋 AI Thủ Công 0-Token — Quy trình Nổi 3 Bước',
+            '📋 1 · Mẫu Giấy A4 105 Ô ArUco',
+            '✍️ Chép Tay 1-Chạm',
+          ];
+          for (const lg of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+            for (const src of newLabels) {
+              const dst = i18n?.translateText?.(src, lg);
+              if (!dst || dst === src) throw new Error(`Thiếu dịch [${lg}] "${src}"`);
+            }
+          }
+          return {
+            ok: true,
+            detail: 'v197 TokenLock + 105-Cell ArUco + SafeStyle E07 + RightMargin + E11 + 5-Lang PASS',
+          };
+        },
+      });
     }
 
     async runAll() {
