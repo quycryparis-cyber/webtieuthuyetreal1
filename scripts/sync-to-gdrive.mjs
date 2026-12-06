@@ -49,6 +49,7 @@ const ACTIVE_TARGETS = [
   '04_Chi_Muc_Chong_Quen',
   '05_Bang_Trang_Y_Tuong',
   '06_Sao_Luu_Code_Va_Ban_Thao',
+  'Mobile_App_Installers',
   path.join('Code', 'Code true'),
 ];
 

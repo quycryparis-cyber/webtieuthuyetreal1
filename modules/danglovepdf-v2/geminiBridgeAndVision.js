@@ -1577,6 +1577,8 @@
 
     const modal = doc.createElement('div');
     modal.id = 'noir-welcome-api-upsell-modal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
     modal.style.cssText = 'position:fixed;inset:0;z-index:2147483620;background:rgba(5,9,18,0.86);backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:"Be Vietnam Pro",system-ui,-apple-system,sans-serif;';
     modal.innerHTML = `
       <div style="max-width:480px;width:100%;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:linear-gradient(160deg,#0f172a,#1e1b4b 130%);border:1.5px solid rgba(52,211,153,0.5);border-radius:22px;padding:20px;color:#f8fafc;box-shadow:0 24px 64px rgba(0,0,0,0.65);position:relative;box-sizing:border-box;">
@@ -1605,6 +1607,7 @@
       </div>
     `;
     doc.body.appendChild(modal);
+    try { global.NoirStudio?.i18n?.translateElement?.(modal); } catch (_eTrUp) {}
 
     const dismiss = () => {
       try { global.sessionStorage?.setItem(dismissKey, '1'); } catch (_) { /* ignore */ }
@@ -3204,6 +3207,7 @@
       </div>
     `;
     doc.body.appendChild(modal);
+    try { global.NoirStudio?.i18n?.translateElement?.(modal); } catch (_eTrUp) {}
 
     const pvTa = modal.querySelector('#noir-mp-prompt-preview');
     if (pvTa) pvTa.value = String(promptText || '');

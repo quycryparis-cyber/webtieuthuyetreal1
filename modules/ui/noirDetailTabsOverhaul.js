@@ -1017,6 +1017,10 @@
         document.body.classList.contains('noir-subhub-active') ||
         document.body.classList.contains('noir-focus-writing-mode');
 
+      const layoutSig = `${activeScreen}|${inHomeOrSub ? '1' : '0'}`;
+      if (this._lastLayoutSig === layoutSig) return;
+      this._lastLayoutSig = layoutSig;
+
       const showTab2Hub = activeScreen === 'SCREEN_2_FILES' && !inHomeOrSub;
       document.body.classList.toggle('noir-v186-tab2-hub', showTab2Hub);
       document.getElementById('tab2-v186-hub-screen')?.classList.toggle('hidden', !showTab2Hub);
@@ -1039,6 +1043,11 @@
       NS.eventBus?.on?.('screen:changed', onScreenChange);
       NS.bus?.on?.('storyBible:updated', onBibleUpdate);
       NS.eventBus?.on?.('storyBible:updated', onBibleUpdate);
+      globalScope.addEventListener?.('noir:i18n:changed', () => {
+        this.closeActivePopover();
+        this._lastLayoutSig = '';
+        this.renderTab4SevenCards();
+      });
 
       // Bảo đảm chạm/bấm 4 sub-tab trong Chế Độ Chi Tiết trên Mobile & Desktop luôn điều hướng tức thì
       const subNav = document.getElementById('tab1-detail-4tabs-subnav');

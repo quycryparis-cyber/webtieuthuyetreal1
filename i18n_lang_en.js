@@ -10151,6 +10151,27 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v198)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v198)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v198)...": "⏳ Loading all assets & 55 Studio modules (v198)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v198)...": "Loading all resources & 55 Studio modules (v198)...",
+    // === v199 Live Chrome Click-Through Zero-Leak Sweep ===
+    "Lấy Gemini API Key miễn phí (Google AI Studio — 1 chạm)": "Get Free Gemini API Key (Google AI Studio — 1 Tap)",
+    "Lưu & Kích hoạt AI ngay": "Save & Activate AI Now",
+    "📋 Tải Tờ Mẫu 45 Ô": "📋 Download 45-Cell Sheet",
+    "Tải Tờ Mẫu 45 Ô": "Download 45-Cell Sheet",
+    "📸 Nạp Ảnh / PDF 45 Ô": "📸 Load 45-Cell Photo / PDF",
+    "Nạp Ảnh / PDF 45 Ô": "Load 45-Cell Photo / PDF",
+    "+ Nạp Font (.TTF/.OTF)": "+ Load Font (.TTF/.OTF)",
+    "Nạp Font (.TTF/.OTF)": "Load Font (.TTF/.OTF)",
+    "Chúng ta đã đi qua bao nhiêu mùa mưa như thế này rồi nhỉ? (Nhân vật chính)": "How many rainy seasons like this have we walked through together? (Protagonist)",
+    "📝 #1: Chương 1: Khởi đầu trong màn sương": "📝 #1: Chapter 1: Beginning in the Mist",
+    "số chức năng thời gian thực": "Real-Time Utility Tools",
+    "Về mặc định Giờ Hà Nội (GMT +7)": "Reset to Hanoi Time (GMT +7)",
+    "Châu Á": "Asia",
+    "Châu Âu": "Europe",
+    "Châu Mỹ": "Americas",
+    "Châu Úc": "Oceania",
+    "Châu Phi": "Africa",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v199)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v199)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v199)...": "⏳ Loading all assets & 55 Studio modules (v199)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v199)...": "Loading all resources & 55 Studio modules (v199)...",
   });
 
   const promptExact = Object.freeze({
@@ -10660,6 +10681,11 @@
     [/^⏳\s*Tạm giãn nhịp đoạn\s*(\d+)\/(\d+)\s*\(lần\s*(\d+)\/(\d+)\)\s*để giữ 100% giọng cố định\.\.\.$/, "⏳ Pacing API for segment $1/$2 (retry $3/$4) to keep 100% locked voice..."],
     [/^⏳\s*Đang chờ giãn nhịp API\s*\(thử lại\s*(\d+)\/(\d+)\)\s*—\s*giữ nguyên giọng của bạn\.\.\.$/, "⏳ Waiting for API rate window (retry $1/$2) — keeping your exact voice..."],
     [/^⏳\s*(.+)\s+tạm bận\s*—\s*thử lại lần\s*(\d+)\/(\d+)\s*\(giữ nguyên giọng thật\)\.\.\.$/, "⏳ $1 temporarily busy — retry $2/$3 (keeping real voice)..."],
+    // === v199 Dynamic Live-Leak Patterns ===
+    [/^Lưu 3 tầng đang hoạt động\s*\((\d+)\s*chương\s*[•·]\s*(\d+)\s*phiên bản Time-Machine\)\.?$/i, "3-tier auto-save active ($1 chapters • $2 Time-Machine snapshots)."],
+    [/^(\d+)\/(\d+)\s*ô$/i, "$1/$2 cells"],
+    [/^🔍\s*Tờ Mẫu Nhanh\s*(\d+)\s*Ô\s*\(6 Ngôn Ngữ\)\s*&\s*Lưới Kiểm Tra Độ Phủ\s*\((\d+\/\d+)\)$/i, "🔍 Quick $1-Cell Sheet (6 Languages) & Coverage Grid ($2)"],
+    [/^GMT\s*([+-]\d+)\s*\(Cố định theo UTC\)$/i, "GMT $1 (Fixed UTC Offset)"],
   ]);
 
   const promptPatterns = Object.freeze([

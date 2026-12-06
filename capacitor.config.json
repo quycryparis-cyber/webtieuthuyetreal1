@@ -4,9 +4,19 @@
   "webDir": "dist-app",
   "bundledWebRuntime": false,
   "server": {
+    "url": "https://quycryparis-cyber.github.io/webtieuthuyetreal1/",
     "androidScheme": "https",
-    "iosScheme": "capacitor",
-    "cleartext": true
+    "iosScheme": "https",
+    "cleartext": true,
+    "allowNavigation": [
+      "quycryparis-cyber.github.io",
+      "*.github.io",
+      "generativelanguage.googleapis.com",
+      "*.googleapis.com",
+      "127.0.0.1",
+      "localhost",
+      "*.trycloudflare.com"
+    ]
   },
   "android": {
     "allowMixedContent": true,
@@ -16,6 +26,7 @@
   "ios": {
     "contentInset": "automatic",
     "allowsLinkPreview": true,
-    "scrollEnabled": true
+    "scrollEnabled": true,
+    "limitsNavigationsToAppBoundDomains": false
   }
 }

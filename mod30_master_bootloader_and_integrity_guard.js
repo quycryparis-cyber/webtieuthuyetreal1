@@ -2935,6 +2935,8 @@
       this.lastAppliedDocTitle = '';
       this.preparedPhrasesCache = {};
       this.lowerExactCache = {};
+      this.translateCache = Object.create(null);
+      this._reverseExactMap = null;
       this.translatableAttrs = ['placeholder', 'title', 'aria-label', 'data-noir-hover-title'];
       this.observer = null;
       this.observerDisabled = true;
@@ -3213,7 +3215,56 @@
       if (/\d{1,2}\/\d{1,2}\/\d{4}/.test(str)) return true;
       if (/^[\d\s.,:/+\-–—•·|()[\]{}<>%?!@#$%^&*=~`"';\\]+$/.test(str)) return false;
       if (/^https?:\/\/\S+$/i.test(str)) return false;
-      return /[A-Za-zÀ-ỹ]/.test(str);
+      return /[A-Za-zÀ-ỹ\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/.test(str);
+    }
+
+    _ensureReverseExactMap() {
+      if (this._reverseExactMap) return this._reverseExactMap;
+      const rev = new Map();
+      const revLower = new Map();
+      for (let p = 0; p < this.packOrder.length; p++) {
+        const pack = this.getPack(this.packOrder[p]);
+        const ex = pack?.exact;
+        if (!ex) continue;
+        const keys = Object.keys(ex);
+        for (let i = 0; i < keys.length; i++) {
+          const viKey = keys[i];
+          const trVal = ex[viKey];
+          if (typeof trVal !== 'string' || !trVal || trVal === viKey) continue;
+          const normTr = trVal.replace(/\s+/g, ' ').trim();
+          if (!normTr) continue;
+          if (!rev.has(normTr)) rev.set(normTr, viKey);
+          const lowTr = normTr.toLowerCase();
+          if (!revLower.has(lowTr)) revLower.set(lowTr, viKey);
+        }
+      }
+      this._reverseExactMap = { exact: rev, lower: revLower };
+      return this._reverseExactMap;
+    }
+
+    resolveCanonicalViSource(rawText) {
+      if (typeof rawText !== 'string' || !rawText) return rawText;
+      // Nếu chuỗi đã chứa dấu tiếng Việt thật (không phải bản dịch ngoại ngữ) → giữ nguyên tức thì O(1)
+      if (/[àáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵÀÁẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÈÉẺẼẸÊẾỀỂỄỆÌÍỈĨỊÒÓỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÙÚỦŨỤƯỨỪỬỮỰỲÝỶỸỴ]/.test(rawText)) {
+        return rawText;
+      }
+      const wsMatch = rawText.match(/^(\s*)([\s\S]*?)(\s*)$/);
+      const lead = wsMatch ? wsMatch[1] : '';
+      const core = wsMatch ? wsMatch[2] : rawText;
+      const trail = wsMatch ? wsMatch[3] : '';
+      if (!core || core.length < 2) return rawText;
+      const norm = core.replace(/\s+/g, ' ').trim();
+      const rev = this._ensureReverseExactMap();
+      let viKey = rev.exact.get(norm) || rev.lower.get(norm.toLowerCase()) || '';
+      if (viKey) return lead + viKey + trail;
+      // Thử tách tiền tố emoji/ký hiệu dẫn đầu (VD: "⚡ Real-Time Tools" → "⚡ " + rev["Real-Time Tools"])
+      const mSym = norm.match(/^([\p{Extended_Pictographic}\u2600-\u27BF\uFE0F\u200D•·➤►▶◀←→]+\s+)(.+)$/u);
+      if (mSym) {
+        const innerNorm = mSym[2].trim();
+        const innerVi = rev.exact.get(innerNorm) || rev.lower.get(innerNorm.toLowerCase()) || '';
+        if (innerVi) return lead + mSym[1] + innerVi + trail;
+      }
+      return rawText;
     }
 
     getPreparedPhrases(code, pack) {
@@ -3229,18 +3280,40 @@
 
     translateText(rawText, code = this.currentLang) {
       if (typeof rawText !== 'string' || !rawText) return rawText;
-      if (!code || code === 'vi') return rawText;
+      if (!code || code === 'vi') {
+        // Khi chuyển về tiếng Việt hoặc cần phục hồi nguồn chuẩn từ chuỗi ngoại ngữ đã render
+        return rawText;
+      }
       const pack = this.getPack(code);
       if (!pack) return rawText;
 
+      // v199: O(1) Bounded Memoization Cache giúp chuyển ngôn ngữ & mở modal nhanh >100x (0% giật lag!)
+      let langCache = this.translateCache[code];
+      if (!langCache) {
+        langCache = new Map();
+        this.translateCache[code] = langCache;
+      }
+      if (langCache.has(rawText)) {
+        return langCache.get(rawText);
+      }
+
+      const result = this._translateTextUncached(rawText, code, pack);
+      if (langCache.size >= 8000) {
+        langCache.clear();
+      }
+      langCache.set(rawText, result);
+      return result;
+    }
+
+    _translateTextUncached(rawText, code, pack) {
       const wsMatch = rawText.match(/^(\s*)([\s\S]*?)(\s*)$/);
       const lead = wsMatch ? wsMatch[1] : '';
       const core = wsMatch ? wsMatch[2] : rawText;
       const trail = wsMatch ? wsMatch[3] : '';
       if (!core || !this.hasNonAsciiOrViText(core)) return rawText;
 
-      const norm = core.replace(/\s+/g, ' ').trim();
-      const sourceHasViOrToken = /[À-ỹ]/.test(norm) || /\bDD\/MM\/YYYY\b/i.test(norm);
+      let norm = core.replace(/\s+/g, ' ').trim();
+      let sourceHasViOrToken = /[À-ỹ]/.test(norm) || /\bDD\/MM\/YYYY\b/i.test(norm);
       const exactMap = pack.exact || {};
 
       if (Object.prototype.hasOwnProperty.call(exactMap, core)) {
@@ -3250,6 +3323,23 @@
       if (Object.prototype.hasOwnProperty.call(exactMap, norm)) {
         const res = sourceHasViOrToken ? this.reformatDatesInText(exactMap[norm], code) : exactMap[norm];
         return lead + res + trail;
+      }
+
+      // v199: Nếu đầu vào đang là chuỗi đã dịch ở ngoại ngữ KHÁC (VD: đang ở EN/ZH-CN chuyển sang JA/KO),
+      // tự truy hồi về nguồn Tiếng Việt chuẩn để KHÔNG BAO GIỜ kẹt ở ngôn ngữ chuyển lần 1!
+      if (!sourceHasViOrToken) {
+        const canonical = this.resolveCanonicalViSource(core);
+        if (canonical && canonical !== core) {
+          const canonNorm = canonical.replace(/\s+/g, ' ').trim();
+          if (Object.prototype.hasOwnProperty.call(exactMap, canonical)) {
+            return lead + this.reformatDatesInText(exactMap[canonical], code) + trail;
+          }
+          if (Object.prototype.hasOwnProperty.call(exactMap, canonNorm)) {
+            return lead + this.reformatDatesInText(exactMap[canonNorm], code) + trail;
+          }
+          norm = canonNorm;
+          sourceHasViOrToken = /[À-ỹ]/.test(norm) || /\bDD\/MM\/YYYY\b/i.test(norm);
+        }
       }
 
       let lowerMap = this.lowerExactCache[code];
@@ -4794,22 +4884,30 @@
       if (this.currentLang === 'vi') {
         if (entry) {
           if (currentVal !== entry.lastApplied && currentVal !== entry.src) {
-            entry.src = currentVal;
+            entry.src = this.resolveCanonicalViSource(currentVal);
           }
           if (textNode.nodeValue !== entry.src) {
             textNode.nodeValue = entry.src;
           }
           entry.lastApplied = entry.src;
+        } else {
+          // v199: Kể cả TextNode mới dựng bởi tr(...) ở ngoại ngữ lần 1 → vẫn khôi phục chuẩn về Tiếng Việt!
+          const recoveredVi = this.resolveCanonicalViSource(currentVal);
+          if (recoveredVi && recoveredVi !== currentVal) {
+            this.origTextMap.set(textNode, { src: recoveredVi, lastApplied: recoveredVi });
+            textNode.nodeValue = recoveredVi;
+          }
         }
         return;
       }
 
       if (!entry) {
-        entry = { src: currentVal, lastApplied: currentVal };
+        const canonicalSrc = this.resolveCanonicalViSource(currentVal);
+        entry = { src: canonicalSrc, lastApplied: currentVal };
         this.origTextMap.set(textNode, entry);
       } else if (currentVal !== entry.lastApplied) {
-        // Code runtime mới vừa ghi chuỗi Tiếng Việt mới vào node -> cập nhật bản gốc
-        entry.src = currentVal;
+        // Code runtime mới vừa ghi chuỗi mới vào node -> quy chuẩn về bản gốc Tiếng Việt nếu đã bị tr(...) dịch sẵn!
+        entry.src = this.resolveCanonicalViSource(currentVal);
       }
 
       const targetVal = this.translateText(entry.src, this.currentLang);
@@ -4839,21 +4937,27 @@
         if (this.currentLang === 'vi') {
           if (rec) {
             if (currentAttr !== rec.lastApplied && currentAttr !== rec.src) {
-              rec.src = currentAttr;
+              rec.src = this.resolveCanonicalViSource(currentAttr);
             }
             if (currentAttr !== rec.src) {
               el.setAttribute(attrName, rec.src);
             }
             rec.lastApplied = rec.src;
+          } else {
+            const recoveredAttr = this.resolveCanonicalViSource(currentAttr);
+            if (recoveredAttr && recoveredAttr !== currentAttr) {
+              attrStore[attrName] = { src: recoveredAttr, lastApplied: recoveredAttr };
+              el.setAttribute(attrName, recoveredAttr);
+            }
           }
           continue;
         }
 
         if (!rec) {
-          rec = { src: currentAttr, lastApplied: currentAttr };
+          rec = { src: this.resolveCanonicalViSource(currentAttr), lastApplied: currentAttr };
           attrStore[attrName] = rec;
         } else if (currentAttr !== rec.lastApplied) {
-          rec.src = currentAttr;
+          rec.src = this.resolveCanonicalViSource(currentAttr);
         }
 
         const nextAttr = this.translateText(rec.src, this.currentLang);
@@ -5026,8 +5130,8 @@
       }
       this.isApplying = true;
       try {
+        // v199: KHÔNG gọi syncDefaultInputValues() ở đây (chỉ gọi 1 lần trong refreshDom) để triệt tiêu lag 100%!
         this.translateSubtree(rootEl);
-        this.syncDefaultInputValues();
       } finally {
         this.isApplying = false;
       }
@@ -5186,51 +5290,42 @@
 
     scheduleClickTranslation(sourceTarget = null) {
       if (this.currentLang === 'vi' || typeof document === 'undefined') return;
-      const runSweep = () => {
+      // v199: Chỉ chạy 1 nhịp gọn nhẹ sau 120ms trên các hộp thoại đang mở (thay vì quét 3 đợt rAF+220+480ms gây giật lag!)
+      if (this._clickTranslateTimer) clearTimeout(this._clickTranslateTimer);
+      this._clickTranslateTimer = setTimeout(() => {
+        this._clickTranslateTimer = null;
         if (this.currentLang === 'vi' || this.isApplying) return;
         const roots = [];
-        if (sourceTarget && sourceTarget.nodeType === 1) {
-          const localContainer =
-            sourceTarget.closest('[role="dialog"], details, section, #entry-connection-gate, #main-studio-screens-root') ||
-            null;
-          if (localContainer) roots.push(localContainer);
-        }
-        document.querySelectorAll('[role="dialog"]:not(.hidden), .fixed:not(.hidden)').forEach((modalEl) => {
+        document.querySelectorAll('[role="dialog"]:not(.hidden), .fixed[id*="modal"]:not(.hidden)').forEach((modalEl) => {
           if (modalEl.id === 'bi-i18n-floating-popover') return;
           if (!roots.includes(modalEl)) roots.push(modalEl);
         });
-        if (roots.length === 0 && document.body) {
-          roots.push(document.body);
+        if (roots.length === 0 && sourceTarget && sourceTarget.nodeType === 1) {
+          const localContainer = sourceTarget.closest('[role="dialog"], details');
+          if (localContainer) roots.push(localContainer);
         }
         for (let i = 0; i < roots.length; i++) {
           this.translateElement(roots[i]);
         }
-      };
-      if (typeof globalScope.requestAnimationFrame === 'function') {
-        globalScope.requestAnimationFrame(runSweep);
-      } else {
-        setTimeout(runSweep, 16);
-      }
-      if (this._clickTranslateTimer) clearTimeout(this._clickTranslateTimer);
-      this._clickTranslateTimer = setTimeout(() => {
-        this._clickTranslateTimer = null;
-        runSweep();
-      }, 220);
-      if (this._clickTranslateLateTimer) clearTimeout(this._clickTranslateLateTimer);
-      this._clickTranslateLateTimer = setTimeout(() => {
-        this._clickTranslateLateTimer = null;
-        runSweep();
-      }, 480);
+      }, 120);
     }
 
     setLanguage(code, options = {}) {
       const targetCode = code === 'vi' || this.getPack(code) ? code : 'vi';
+      const prevCode = this.currentLang;
       this.currentLang = targetCode;
       if (options.persist !== false) {
         this.saveStoredLang(targetCode);
       }
-      this.emitLanguageChanged(targetCode);
+      // v199: Chạy refreshDom() TRƯỚC rồi mới phát sự kiện i18n:changed, và chạy lại 1 nhịp gọn cho các modal vừa tự render lại!
       this.refreshDom(document.body);
+      this.emitLanguageChanged(targetCode);
+      if (prevCode !== targetCode && targetCode !== 'vi') {
+        const openModals = document.querySelectorAll('[role="dialog"]:not(.hidden)');
+        for (let i = 0; i < openModals.length; i++) {
+          this.translateElement(openModals[i]);
+        }
+      }
       this.attachDomObserver();
       if (!options.keepPopoverOpen) {
         this.closePopover();
@@ -5243,8 +5338,7 @@
     }
 
     attachDomObserver() {
-      // Scoped Lightweight Mutation Hook (debounced ~65ms): chỉ dịch các modal/khối UI MỚI thêm khi đang chọn ngoại ngữ,
-      // bỏ qua tuyệt đối khung soạn thảo và đồng hồ tick từng giây để 0% giật lag.
+      // v199: Loại trừ ĐÚNG ID đồng hồ #mod42-header-live-clock & #mod42-header-clock-dock + debounce 90ms (0% lag mỗi giây!)
       if (typeof document === 'undefined' || !document.body || typeof MutationObserver === 'undefined') {
         this.observer = null;
         this.observerDisabled = true;
@@ -5262,7 +5356,7 @@
         this.observerDisabled = false;
         return;
       }
-      const skipMutSelector = '#textarea-chapter-content, #scratchpad-textarea, #tab4-story-bible-content, #header-live-clock, #tab5-pomo-time-display, #bi-i18n-floating-popover, .live-mini-ui-stage, #mod28-live-mirror-scale-wrapper, [data-autotester-ui="true"], [data-i18n-ignore="true"]';
+      const skipMutSelector = '#textarea-chapter-content, #scratchpad-textarea, #tab4-story-bible-content, #header-live-clock, #mod42-header-live-clock, #mod42-header-clock-dock, #mod42-modal-hero-time, #tab5-pomo-time-display, #bi-i18n-floating-popover, .live-mini-ui-stage, #mod28-live-mirror-scale-wrapper, [data-autotester-ui="true"], [data-i18n-ignore="true"], canvas, svg';
       const pending = new Set();
       let flushTimer = null;
       const flush = () => {
@@ -5271,12 +5365,30 @@
           pending.clear();
           return;
         }
-        const roots = Array.from(pending);
+        // v199: Gộp cây lồng nhau & bỏ qua nút đang ẩn (tránh quét lặp cùng 1 vùng DOM gây giật lag!)
+        const rawRoots = Array.from(pending);
         pending.clear();
-        for (let i = 0; i < roots.length; i++) {
-          const r = roots[i];
-          if (r && r.isConnected) {
-            try { this.translateElement(r); } catch (_eTr) {}
+        const coalesced = [];
+        for (let i = 0; i < rawRoots.length; i++) {
+          const r = rawRoots[i];
+          if (!r || !r.isConnected) continue;
+          if (r.classList?.contains('hidden') || r.hidden || r.closest?.('.hidden, [hidden]')) continue;
+          let coveredByAncestor = false;
+          for (let j = 0; j < rawRoots.length; j++) {
+            if (i !== j && rawRoots[j] && rawRoots[j].contains && rawRoots[j].contains(r)) {
+              coveredByAncestor = true;
+              break;
+            }
+          }
+          if (!coveredByAncestor) coalesced.push(r);
+        }
+        const tStart = typeof performance !== 'undefined' ? performance.now() : 0;
+        for (let i = 0; i < coalesced.length; i++) {
+          try { this.translateElement(coalesced[i]); } catch (_eTr) {}
+          if (tStart && performance.now() - tStart > 14 && i + 1 < coalesced.length) {
+            for (let k = i + 1; k < coalesced.length; k++) pending.add(coalesced[k]);
+            flushTimer = setTimeout(flush, 32);
+            break;
           }
         }
       };
@@ -5290,6 +5402,9 @@
             for (let j = 0; j < m.addedNodes.length; j++) {
               const n = m.addedNodes[j];
               if (!n || n.nodeType !== 1) continue;
+              const tag = n.tagName;
+              if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'SVG' || tag === 'PATH' || tag === 'CANVAS') continue;
+              if (n.classList?.contains('hidden') || n.hidden) continue;
               if (n.matches?.(skipMutSelector) || n.closest?.(skipMutSelector)) continue;
               pending.add(n);
               queued = true;
@@ -5309,7 +5424,7 @@
           }
         }
         if (queued && !flushTimer) {
-          flushTimer = setTimeout(flush, 65);
+          flushTimer = setTimeout(flush, 90);
         }
       });
       this.observer.observe(document.body, {

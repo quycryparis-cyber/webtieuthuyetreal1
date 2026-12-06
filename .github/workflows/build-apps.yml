@@ -1,39 +1,16 @@
-name: Build Desktop (.exe) & Android (.apk) Apps
+name: Build Mobile Auto-Sync Apps (Android .apk & iOS .mobileconfig/.ipa)
 
 on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  build-windows-exe:
-    name: Build Windows Installer & Portable (.exe)
-    runs-on: windows-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Install dependencies
-        run: npm install
-
-      - name: Prepare clean dist-app & Build Windows .exe
-        run: npm run build:win
-
-      - name: Upload Windows .exe Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: So-Tay-Tieu-Thuyet-Bi-Windows-EXE
-          path: |
-            release/*.exe
-          retention-days: 30
-
   build-android-apk:
-    name: Build Android App (.apk via Capacitor)
+    name: Build Android Auto-Sync App (.apk via Capacitor)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -53,28 +30,148 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Prepare clean dist-app & Sync Capacitor Android
+      - name: Prepare dist-app & Sync Capacitor Android
         run: |
           npm run prepare:dist
           if [ ! -d "android" ]; then npx cap add android; fi
           npx cap sync android
 
-      - name: Inject Storage & Download Permissions for PDF/DOCX/EPUB Export
+      - name: Configure Android Permissions, Icons & Cleartext Support
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
-          if ! grep -q "READ_EXTERNAL_STORAGE" "$MANIFEST"; then
-            sed -i 's|<application|<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />\n    <application|' "$MANIFEST"
-          fi
+          node -e '
+            const fs = require("fs");
+            let xml = fs.readFileSync("android/app/src/main/AndroidManifest.xml", "utf8");
+            const perms = [
+              "android.permission.INTERNET",
+              "android.permission.ACCESS_NETWORK_STATE",
+              "android.permission.CAMERA",
+              "android.permission.RECORD_AUDIO",
+              "android.permission.MODIFY_AUDIO_SETTINGS",
+              "android.permission.READ_MEDIA_IMAGES",
+              "android.permission.READ_EXTERNAL_STORAGE",
+              "android.permission.WRITE_EXTERNAL_STORAGE"
+            ];
+            let inject = "";
+            for (const p of perms) {
+              if (!xml.includes(p)) {
+                const extra = p.endsWith("WRITE_EXTERNAL_STORAGE") ? " android:maxSdkVersion=\"29\"" : (p.endsWith("READ_EXTERNAL_STORAGE") ? " android:maxSdkVersion=\"32\"" : "");
+                inject += `    <uses-permission android:name="${p}"${extra} />\n`;
+              }
+            }
+            if (inject) xml = xml.replace("<application", inject + "    <application");
+            if (!xml.includes("usesCleartextTraffic")) {
+              xml = xml.replace("<application", "<application android:usesCleartextTraffic=\"true\"");
+            }
+            fs.writeFileSync("android/app/src/main/AndroidManifest.xml", xml, "utf8");
+          '
+          # Copy HD App Icons into all mipmap densities so Android Launcher displays the crisp Bi icon
+          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+            mkdir -p "android/app/src/main/res/$dir"
+            cp -f assets/app-icon-192.png "android/app/src/main/res/$dir/ic_launcher.png" || true
+            cp -f assets/app-icon-192.png "android/app/src/main/res/$dir/ic_launcher_round.png" || true
+            cp -f assets/app-icon-192.png "android/app/src/main/res/$dir/ic_launcher_foreground.png" || true
+          done
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26 || true
 
-      - name: Build Debug APK
+      - name: Generate Persistent Release Keystore & Build Signed APK
         working-directory: android
         run: |
+          keytool -genkey -v -keystore bi-novel-release.keystore -alias binovel \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass binovel199 -keypass binovel199 \
+            -dname "CN=Mai Hai Dang, OU=Bi Novel Studio, O=Bi Studio, L=Da Nang, ST=VN, C=VN"
           chmod +x ./gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
+          APKSIGNER=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner | sort -V | tail -n 1)
+          ZIPALIGN=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name zipalign | sort -V | tail -n 1)
+          RAW_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          mkdir -p ../mobile-out
+          "$ZIPALIGN" -v -p 4 "$RAW_APK" ../mobile-out/aligned.apk
+          "$APKSIGNER" sign --ks bi-novel-release.keystore --ks-key-alias binovel \
+            --ks-pass pass:binovel199 --key-pass pass:binovel199 \
+            --out ../mobile-out/BiNovelStudio-Android-AutoSync.apk ../mobile-out/aligned.apk
+          rm -f ../mobile-out/aligned.apk
+          ls -lh ../mobile-out/BiNovelStudio-Android-AutoSync.apk
 
-      - name: Upload Android .apk Artifact
+      - name: Generate iOS Auto-Sync .mobileconfig & Guide
+        run: node scripts/generate-ios-mobileconfig.mjs mobile-out
+
+      - name: Upload Android APK & iOS Profile Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: So-Tay-Tieu-Thuyet-Bi-Android-APK
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: BiNovelStudio-Android-And-iOS-Profile
+          path: mobile-out/*
           retention-days: 30
+
+  build-ios-ipa:
+    name: Build iOS Capacitor Unsigned (.ipa via Xcode)
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies & Sync Capacitor iOS
+        run: |
+          npm install
+          npm run prepare:dist
+          if [ ! -d "ios" ]; then npx cap add ios; fi
+          npx cap sync ios
+
+      - name: Build Unsigned iOS .ipa Bundle
+        run: |
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath build build
+          mkdir -p ../../ios-out/Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app ../../ios-out/Payload/
+          cd ../../ios-out
+          zip -qry BiNovelStudio-iOS-Unsigned.ipa Payload
+          rm -rf Payload
+          ls -lh BiNovelStudio-iOS-Unsigned.ipa
+
+      - name: Upload iOS .ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BiNovelStudio-iOS-IPA
+          path: ios-out/BiNovelStudio-iOS-Unsigned.ipa
+          retention-days: 30
+
+  publish-mobile-release:
+    name: Publish Direct Download Mobile Release (Android .apk + iOS)
+    needs: [build-android-apk, build-ios-ipa]
+    if: always() && needs.build-android-apk.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Android & iOS Profile
+        uses: actions/download-artifact@v4
+        with:
+          name: BiNovelStudio-Android-And-iOS-Profile
+          path: release-assets
+
+      - name: Download iOS .ipa (if built)
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: BiNovelStudio-iOS-IPA
+          path: release-assets
+
+      - name: Publish to GitHub Release (mobile-latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mobile-latest
+          name: "Bi Novel Studio — Mobile Auto-Sync Apps (Android .apk & iOS)"
+          body: |
+            Bản cài đặt ứng dụng điện thoại **tự động đồng bộ mọi bản cập nhật mới nhất** từ https://quycryparis-cyber.github.io/webtieuthuyetreal1/:
+            - **Android:** `BiNovelStudio-Android-AutoSync.apk`
+            - **iOS (Khuyên dùng — 2 chạm không hết hạn):** `BiNovelStudio-iOS-AutoSync.mobileconfig`
+            - **iOS (Tùy chọn AltStore/Sideloadly):** `BiNovelStudio-iOS-Unsigned.ipa`
+          files: release-assets/*
+          make_latest: true

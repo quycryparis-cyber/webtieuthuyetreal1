@@ -10151,6 +10151,27 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v198)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v198)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v198)...": "⏳ 全リソースと55個のスタジオモジュールを読み込み中 (v198)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v198)...": "全リソースと55個のスタジオモジュールを読み込み中 (v198)...",
+    // === v199 Live Chrome Click-Through Zero-Leak Sweep ===
+    "Lấy Gemini API Key miễn phí (Google AI Studio — 1 chạm)": "無料Gemini APIキーを取得（Google AI Studio・ワンタップ）",
+    "Lưu & Kích hoạt AI ngay": "保存して今すぐAIを有効化",
+    "📋 Tải Tờ Mẫu 45 Ô": "📋 45マス用紙をダウンロード",
+    "Tải Tờ Mẫu 45 Ô": "マス用紙をダウンロード",
+    "📸 Nạp Ảnh / PDF 45 Ô": "📸 45マス写真 / PDFを読込",
+    "Nạp Ảnh / PDF 45 Ô": "マス写真 / PDFを読込",
+    "+ Nạp Font (.TTF/.OTF)": "+ フォント読込 (.TTF/.OTF)",
+    "Nạp Font (.TTF/.OTF)": "フォント読込 (.TTF/.OTF)",
+    "Chúng ta đã đi qua bao nhiêu mùa mưa như thế này rồi nhỉ? (Nhân vật chính)": "僕たちはこんな雨の季節を何度一緒に歩いてきたんだろうね。（主人公）",
+    "📝 #1: Chương 1: Khởi đầu trong màn sương": "📝 #1：第1章：霧の中の幕開け",
+    "số chức năng thời gian thực": "リアルタイム便利機能",
+    "Về mặc định Giờ Hà Nội (GMT +7)": "ハノイ標準時（GMT +7）に戻す",
+    "Châu Á": "アジア",
+    "Châu Âu": "ヨーロッパ",
+    "Châu Mỹ": "アメリカ",
+    "Châu Úc": "オセアニア",
+    "Châu Phi": "アフリカ",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v199)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v199)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v199)...": "⏳ 全リソースと55個のスタジオモジュールを読み込み中 (v199)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v199)...": "全リソースと55個のスタジオモジュールを読み込み中 (v199)...",
   });
 
   const promptExact = Object.freeze({
@@ -10660,6 +10681,11 @@
     [/^⏳\s*Tạm giãn nhịp đoạn\s*(\d+)\/(\d+)\s*\(lần\s*(\d+)\/(\d+)\)\s*để giữ 100% giọng cố định\.\.\.$/, "⏳ 第$1/$2区間を一時調整中（$3/$4回目再試行・100%同一ボイス維持）..."],
     [/^⏳\s*Đang chờ giãn nhịp API\s*\(thử lại\s*(\d+)\/(\d+)\)\s*—\s*giữ nguyên giọng của bạn\.\.\.$/, "⏳ APIレート制限を待機中（再試行$1/$2）— あなたの声を維持..."],
     [/^⏳\s*(.+)\s+tạm bận\s*—\s*thử lại lần\s*(\d+)\/(\d+)\s*\(giữ nguyên giọng thật\)\.\.\.$/, "⏳ $1 が一時混雑中 — $2/$3回目再試行（リアルボイス維持）..."],
+    // === v199 Dynamic Live-Leak Patterns ===
+    [/^Lưu 3 tầng đang hoạt động\s*\((\d+)\s*chương\s*[•·]\s*(\d+)\s*phiên bản Time-Machine\)\.?$/i, "3層自動保存が稼働中（$1章 • タイムマシン履歴 $2件）。"],
+    [/^(\d+)\/(\d+)\s*ô$/i, "$1/$2マス"],
+    [/^🔍\s*Tờ Mẫu Nhanh\s*(\d+)\s*Ô\s*\(6 Ngôn Ngữ\)\s*&\s*Lưới Kiểm Tra Độ Phủ\s*\((\d+\/\d+)\)$/i, "🔍 クイック$1マス用紙（6言語）＆カバー率グリッド（$2）"],
+    [/^GMT\s*([+-]\d+)\s*\(Cố định theo UTC\)$/i, "GMT $1（UTC固定オフセット）"],
   ]);
 
   const promptPatterns = Object.freeze([

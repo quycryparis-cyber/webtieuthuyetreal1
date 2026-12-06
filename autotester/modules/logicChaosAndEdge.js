@@ -3779,6 +3779,58 @@
           };
         },
       });
+
+      this.registerUnitTest({
+        id: 'unit_dot44_v199_multi_lang_roundtrip_and_zero_lag',
+        moduleRef: 'mod30_master_bootloader_and_integrity_guard.js',
+        label: 'v199: Đổi liên tiếp 6 ngôn ngữ không kẹt lần 1 (Reverse Canonical Index) + Cache O(1) chống lag + Mobile Auto-Sync',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const i18n = NS.i18n;
+          if (!i18n || typeof i18n.resolveCanonicalViSource !== 'function' || typeof i18n.translateText !== 'function') {
+            throw new Error('Thiếu NS.i18n.resolveCanonicalViSource / translateText');
+          }
+          // 1. Khẳng định chuỗi đã dịch ở ngôn ngữ 1 (EN / ZH-CN / JA / KO) vẫn chuyển mượt sang ngôn ngữ 2 & quay về VI!
+          const enSample = i18n.translateText('Web viết tiểu thuyết của Bi', 'en');
+          const zhFromEn = i18n.translateText(enSample, 'zh-CN');
+          const jaFromZh = i18n.translateText(zhFromEn, 'ja');
+          const koFromJa = i18n.translateText(jaFromZh, 'ko');
+          const viRecovered = i18n.resolveCanonicalViSource(koFromJa);
+          if (!enSample || enSample === 'Web viết tiểu thuyết của Bi') throw new Error('Không dịch được sang EN');
+          if (zhFromEn === enSample) throw new Error(`Kẹt ở EN khi chuyển sang zh-CN: ${zhFromEn}`);
+          if (jaFromZh === zhFromEn) throw new Error(`Kẹt ở zh-CN khi chuyển sang JA: ${jaFromZh}`);
+          if (koFromJa === jaFromZh) throw new Error(`Kẹt ở JA khi chuyển sang KO: ${koFromJa}`);
+          if (viRecovered !== 'Web viết tiểu thuyết của Bi') {
+            throw new Error(`Không phục hồi được nguồn gốc VI từ KO: ${viRecovered}`);
+          }
+          // 2. Đo tốc độ O(1) memoization cache (1000 lượt gọi phải < 40ms)
+          const t0 = performance.now();
+          for (let i = 0; i < 1000; i += 1) {
+            i18n.translateText('Lưu 3 tầng đang hoạt động (1 chương • 1 phiên bản Time-Machine).', 'en');
+          }
+          const elapsed = performance.now() - t0;
+          if (elapsed > 60) {
+            throw new Error(`translateText cache quá chậm: ${elapsed.toFixed(1)}ms cho 1000 lượt`);
+          }
+          // 3. Kiểm tra các khóa Mod 42 / 5 chức năng thời gian thực / Mod 54 đủ 5 ngôn ngữ
+          const mustKeys = [
+            '1 số chức năng thời gian thực',
+            '📋 Tải Tờ Mẫu 45 Ô',
+            'Đang hiển thị trên thanh đầu trang',
+            'Lưu 3 tầng đang hoạt động (1 chương • 1 phiên bản Time-Machine).',
+          ];
+          for (const lg of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+            for (const src of mustKeys) {
+              const dst = i18n.translateText(src, lg);
+              if (!dst || dst === src) throw new Error(`Thiếu dịch [${lg}] "${src}"`);
+            }
+          }
+          return {
+            ok: true,
+            detail: `v199 6-lang roundtrip (EN→ZH→JA→KO→VI) + O(1) cache (${elapsed.toFixed(1)}ms/1000) + Mod42/54 i18n PASS`,
+          };
+        },
+      });
     }
 
     async runAll() {

@@ -10151,6 +10151,27 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v198)": "✍️ Bi小说创作工作室 — 跨平台全能写作套件 (v198)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v198)...": "⏳ 正在加载全部资源与 55 个工作室模块 (v198)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v198)...": "正在加载全部资源与 55 个工作室模块 (v198)...",
+    // === v199 Live Chrome Click-Through Zero-Leak Sweep ===
+    "Lấy Gemini API Key miễn phí (Google AI Studio — 1 chạm)": "免费获取 Gemini API 密钥（Google AI Studio — 一键）",
+    "Lưu & Kích hoạt AI ngay": "保存并立即启用 AI",
+    "📋 Tải Tờ Mẫu 45 Ô": "📋 下载 45 格模板",
+    "Tải Tờ Mẫu 45 Ô": "下载 45 格模板",
+    "📸 Nạp Ảnh / PDF 45 Ô": "📸 导入 45 格照片 / PDF",
+    "Nạp Ảnh / PDF 45 Ô": "导入 45 格照片 / PDF",
+    "+ Nạp Font (.TTF/.OTF)": "+ 导入字体 (.TTF/.OTF)",
+    "Nạp Font (.TTF/.OTF)": "导入字体 (.TTF/.OTF)",
+    "Chúng ta đã đi qua bao nhiêu mùa mưa như thế này rồi nhỉ? (Nhân vật chính)": "我们一起走过多少个这样的雨季了呢？（主角）",
+    "📝 #1: Chương 1: Khởi đầu trong màn sương": "📝 #1：第 1 章：迷雾中的序幕",
+    "số chức năng thời gian thực": "实时实用功能",
+    "Về mặc định Giờ Hà Nội (GMT +7)": "恢复默认河内时间 (GMT +7)",
+    "Châu Á": "亚洲",
+    "Châu Âu": "欧洲",
+    "Châu Mỹ": "美洲",
+    "Châu Úc": "大洋洲",
+    "Châu Phi": "非洲",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v199)": "✍️ Bi小说创作工作室 — 跨平台全能写作套件 (v199)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v199)...": "⏳ 正在加载全部资源与 55 个工作室模块 (v199)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v199)...": "正在加载全部资源与 55 个工作室模块 (v199)...",
   });
 
   const promptExact = Object.freeze({
@@ -10660,6 +10681,11 @@
     [/^⏳\s*Tạm giãn nhịp đoạn\s*(\d+)\/(\d+)\s*\(lần\s*(\d+)\/(\d+)\)\s*để giữ 100% giọng cố định\.\.\.$/, "⏳ 第 $1/$2 段短暂限流等待（第 $3/$4 次重试），保持 100% 锁定音色..."],
     [/^⏳\s*Đang chờ giãn nhịp API\s*\(thử lại\s*(\d+)\/(\d+)\)\s*—\s*giữ nguyên giọng của bạn\.\.\.$/, "⏳ 正在等待 API 节奏窗口（重试 $1/$2）— 保持您的原声..."],
     [/^⏳\s*(.+)\s+tạm bận\s*—\s*thử lại lần\s*(\d+)\/(\d+)\s*\(giữ nguyên giọng thật\)\.\.\.$/, "⏳ $1 暂时繁忙 — 第 $2/$3 次重试（保持真实人声）..."],
+    // === v199 Dynamic Live-Leak Patterns ===
+    [/^Lưu 3 tầng đang hoạt động\s*\((\d+)\s*chương\s*[•·]\s*(\d+)\s*phiên bản Time-Machine\)\.?$/i, "三层自动保存运行中（$1 章 • $2 个时光机快照）。"],
+    [/^(\d+)\/(\d+)\s*ô$/i, "$1/$2 格"],
+    [/^🔍\s*Tờ Mẫu Nhanh\s*(\d+)\s*Ô\s*\(6 Ngôn Ngữ\)\s*&\s*Lưới Kiểm Tra Độ Phủ\s*\((\d+\/\d+)\)$/i, "🔍 快捷 $1 格样纸（6 语种）与覆盖度检测网格（$2）"],
+    [/^GMT\s*([+-]\d+)\s*\(Cố định theo UTC\)$/i, "GMT $1（固定 UTC 偏移）"],
   ]);
 
   const promptPatterns = Object.freeze([

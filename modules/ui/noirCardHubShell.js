@@ -853,7 +853,7 @@
           childList: true,
           subtree: true,
           attributes: true,
-          attributeFilter: ['class', 'style', 'hidden'],
+          attributeFilter: ['class', 'hidden'],
         });
       }
       scheduleScan();
@@ -980,16 +980,27 @@
 
       if (typeof MutationObserver !== 'undefined' && document.body) {
         const wasVisibleMap = new WeakMap();
+        let normTimer = null;
+        const scheduleNormalize = () => {
+          if (normTimer) return;
+          normTimer = setTimeout(() => {
+            normTimer = null;
+            normalizeStack();
+          }, 90);
+        };
         this._modalStackObserver = new MutationObserver((mutations) => {
           for (const m of mutations) {
             if (m.type === 'childList') {
-              m.addedNodes.forEach((n) => {
-                if (n && n.nodeType === 1) {
-                  inspectAddedOrRevealed(n);
-                  if (isModalCandidate(n)) wasVisibleMap.set(n, isElementVisible(n));
+              if (m.addedNodes.length > 0) {
+                for (let j = 0; j < m.addedNodes.length; j += 1) {
+                  const n = m.addedNodes[j];
+                  if (n && n.nodeType === 1 && (isModalCandidate(n) || n.querySelector?.('[role="dialog"], [aria-modal="true"]'))) {
+                    inspectAddedOrRevealed(n);
+                    if (isModalCandidate(n)) wasVisibleMap.set(n, isElementVisible(n));
+                  }
                 }
-              });
-              if (m.removedNodes.length > 0) normalizeStack();
+              }
+              if (m.removedNodes.length > 0 && stackOrder.length > 0) scheduleNormalize();
             } else if (m.type === 'attributes') {
               const t = m.target;
               if (!isModalCandidate(t)) continue;
@@ -999,7 +1010,7 @@
               if (nowVis && !prevVis) {
                 bringToFront(t);
               } else if (!nowVis && prevVis) {
-                normalizeStack();
+                scheduleNormalize();
               }
             }
           }
@@ -1008,7 +1019,7 @@
           childList: true,
           subtree: true,
           attributes: true,
-          attributeFilter: ['class', 'style', 'hidden'],
+          attributeFilter: ['class', 'hidden'],
         });
       }
 
@@ -2643,6 +2654,22 @@
       };
       NS.bus?.on?.('gate:unlocked', onUnlocked);
       NS.eventBus?.on?.('gate:unlocked', onUnlocked);
+
+      // v199: Khi người dùng đổi ngôn ngữ, tự động cập nhật lại Sub-Hub / Home 4 Cụm nếu đang hiển thị
+      let lastI18nRefreshLang = '';
+      const onLangChanged = (ev) => {
+        const nextLang = ev?.detail?.lang || ev?.lang || NS.i18n?.getLanguage?.() || 'vi';
+        if (nextLang === lastI18nRefreshLang) return;
+        lastI18nRefreshLang = nextLang;
+        try {
+          if (this.viewMode === 'SUBHUB' && this.activeHubId && typeof this.openSubHub === 'function') {
+            this.openSubHub(this.activeHubId, { skipSave: true });
+          } else if (this.viewMode === 'HOME' && typeof this.renderHome4HubsCards === 'function') {
+            this.renderHome4HubsCards();
+          }
+        } catch (_eHubLang) {}
+      };
+      globalScope.addEventListener?.('noir:i18n:changed', onLangChanged);
     }
 
     getHubDefinitions() {

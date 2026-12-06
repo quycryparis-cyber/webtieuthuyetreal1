@@ -10151,6 +10151,27 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v198)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v198)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v198)...": "⏳ 모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v198)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v198)...": "모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v198)...",
+    // === v199 Live Chrome Click-Through Zero-Leak Sweep ===
+    "Lấy Gemini API Key miễn phí (Google AI Studio — 1 chạm)": "무료 Gemini API 키 받기 (Google AI Studio — 원클릭)",
+    "Lưu & Kích hoạt AI ngay": "저장 후 즉시 AI 활성화",
+    "📋 Tải Tờ Mẫu 45 Ô": "📋 45칸 양식지 다운로드",
+    "Tải Tờ Mẫu 45 Ô": "칸 양식지 다운로드",
+    "📸 Nạp Ảnh / PDF 45 Ô": "📸 45칸 사진 / PDF 불러오기",
+    "Nạp Ảnh / PDF 45 Ô": "칸 사진 / PDF 불러오기",
+    "+ Nạp Font (.TTF/.OTF)": "+ 폰트 불러오기 (.TTF/.OTF)",
+    "Nạp Font (.TTF/.OTF)": "폰트 불러오기 (.TTF/.OTF)",
+    "Chúng ta đã đi qua bao nhiêu mùa mưa như thế này rồi nhỉ? (Nhân vật chính)": "우리가 이런 장마철을 몇 번이나 함께 지나왔을까? (주인공)",
+    "📝 #1: Chương 1: Khởi đầu trong màn sương": "📝 #1: 제1장: 안개 속의 시작",
+    "số chức năng thời gian thực": "실시간 유틸리티 기능",
+    "Về mặc định Giờ Hà Nội (GMT +7)": "하노이 기본 시간으로 복원 (GMT +7)",
+    "Châu Á": "아시아",
+    "Châu Âu": "유럽",
+    "Châu Mỹ": "아메리카",
+    "Châu Úc": "오세아니아",
+    "Châu Phi": "아프리카",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v199)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v199)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v199)...": "⏳ 모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v199)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v199)...": "모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v199)...",
   });
 
   const promptExact = Object.freeze({
@@ -10660,6 +10681,11 @@
     [/^⏳\s*Tạm giãn nhịp đoạn\s*(\d+)\/(\d+)\s*\(lần\s*(\d+)\/(\d+)\)\s*để giữ 100% giọng cố định\.\.\.$/, "⏳ $1/$2 구간 잠시 대기 중 ($3/$4회 재시도, 100% 고정 음성 유지)..."],
     [/^⏳\s*Đang chờ giãn nhịp API\s*\(thử lại\s*(\d+)\/(\d+)\)\s*—\s*giữ nguyên giọng của bạn\.\.\.$/, "⏳ API 속도 제한 대기 중 (재시도 $1/$2) — 사용자 음성 유지..."],
     [/^⏳\s*(.+)\s+tạm bận\s*—\s*thử lại lần\s*(\d+)\/(\d+)\s*\(giữ nguyên giọng thật\)\.\.\.$/, "⏳ $1 일시 혼잡 — $2/$3회 재시도 (실제 음성 유지)..."],
+    // === v199 Dynamic Live-Leak Patterns ===
+    [/^Lưu 3 tầng đang hoạt động\s*\((\d+)\s*chương\s*[•·]\s*(\d+)\s*phiên bản Time-Machine\)\.?$/i, "3단계 자동 저장 작동 중 ($1개 챕터 • 타임머신 스냅샷 $2개)."],
+    [/^(\d+)\/(\d+)\s*ô$/i, "$1/$2칸"],
+    [/^🔍\s*Tờ Mẫu Nhanh\s*(\d+)\s*Ô\s*\(6 Ngôn Ngữ\)\s*&\s*Lưới Kiểm Tra Độ Phủ\s*\((\d+\/\d+)\)$/i, "🔍 빠른 $1칸 양식지 (6개 언어) 및 커버리지 격자 ($2)"],
+    [/^GMT\s*([+-]\d+)\s*\(Cố định theo UTC\)$/i, "GMT $1 (고정 UTC 오프셋)"],
   ]);
 
   const promptPatterns = Object.freeze([
