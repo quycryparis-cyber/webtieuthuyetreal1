@@ -235,35 +235,43 @@
     }
 
     /* ===================================================================== */
-    /* ĐỌC SOÁT LỖI — TRÌNH ĐƠN THẢ XUỐNG 3 TÙY CHỌN (BẬT · TẮT · ĐỔI GIỌNG)*/
+    /* ĐỌC SOÁT LỖI — TRÌNH ĐƠN THẢ XUỐNG (ĐỌC TỪ ĐẦU · ĐOẠN CHỌN · TẮT)     */
     /* ===================================================================== */
     toggleProofreadDropdown(anchorBtn) {
       const speaking = Boolean(NS.voiceProofreader?.isSpeaking?.());
-      this.openAnchoredMenu(
-        anchorBtn,
-        [
-          {
-            icon: '▶️',
-            label: 'Bật đọc soát lỗi',
-            badge: speaking ? 'Đang đọc' : '',
-            highlight: !speaking,
-            onClick: () => NS.voiceProofreader?.start?.(),
-          },
-          {
-            icon: '⏹️',
-            label: 'Tắt đọc',
-            danger: true,
-            onClick: () => NS.voiceProofreader?.stop?.(false),
-          },
-          { divider: true },
-          {
-            icon: '🎙️',
-            label: 'Đổi giọng (Giọng Đăng)',
-            onClick: () => NS.voiceProofreader?.changeVoice?.(),
-          },
-        ],
-        'noir-v186-proofread-menu'
+      const ta = document.getElementById('textarea-chapter-content');
+      const hasSel = Boolean(ta && Number(ta.selectionEnd || 0) > Number(ta.selectionStart || 0) + 2);
+      const items = [
+        {
+          icon: '▶️',
+          label: 'Đọc toàn bộ chương (từ đầu)',
+          badge: speaking ? 'Đang đọc' : '',
+          highlight: !speaking,
+          onClick: () => NS.voiceProofreader?.start?.({ onlySelection: false }),
+        },
+      ];
+      if (hasSel) {
+        items.push({
+          icon: '✂️',
+          label: 'Đọc đoạn đang bôi đen',
+          onClick: () => NS.voiceProofreader?.start?.({ onlySelection: true }),
+        });
+      }
+      items.push(
+        {
+          icon: '⏹️',
+          label: 'Tắt đọc',
+          danger: true,
+          onClick: () => NS.voiceProofreader?.stop?.(false),
+        },
+        { divider: true },
+        {
+          icon: '🎙️',
+          label: 'Đổi giọng (Giọng Đăng)',
+          onClick: () => NS.voiceProofreader?.changeVoice?.(),
+        }
       );
+      this.openAnchoredMenu(anchorBtn, items, 'noir-v186-proofread-menu');
     }
 
     /* ===================================================================== */
@@ -541,6 +549,7 @@
         ev.preventDefault();
         ev.stopPropagation();
         const goalTxt = String(document.getElementById('daily-goal-progress-pill')?.textContent || '').trim();
+        const inlineAiOn = Boolean(NS.inlineAiSelectionBar?.isEnabled?.());
         this.openAnchoredMenu(
           ev.currentTarget,
           [
@@ -549,6 +558,13 @@
               label: 'Viết Tập Trung',
               highlight: true,
               onClick: () => this.openConfirmSwitchToFocusModal(),
+            },
+            {
+              icon: '✨',
+              label: 'AI nhanh khi bôi đen',
+              badge: inlineAiOn ? 'Đang bật' : 'Đang tắt',
+              active: inlineAiOn,
+              onClick: () => NS.inlineAiSelectionBar?.toggle?.(),
             },
             { divider: true },
             {

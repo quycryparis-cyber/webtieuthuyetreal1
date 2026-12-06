@@ -508,47 +508,108 @@
     return true;
   }
 
-  function startVoiceProofreader() {
+  function startVoiceProofreader(opts = {}) {
     stopVoiceProofreader(true);
     const ta = document.getElementById('textarea-chapter-content');
     const raw = String(ta?.value || '').trim();
     if (!raw) return toast('⚠️ Chương hiện tại đang trống.', 'warning');
-    const startPos = ta?.selectionStart || 0;
-    const speakText = (startPos > 0 && startPos < raw.length - 10 ? raw.slice(startPos) : raw).slice(0, 6000);
+
+    // v198: KHÔNG BAO GIỜ tự ý cắt bỏ đoạn đầu vì con trỏ đặt giữa câu 1!
+    // Chỉ đọc đoạn bôi đen khi người dùng chủ động yêu cầu (onlySelection: true) và có vùng chọn thực sự (end > start + 2).
+    const selStart = Number(ta?.selectionStart || 0);
+    const selEnd = Number(ta?.selectionEnd || 0);
+    const hasRealSelection = selEnd > selStart + 2;
+    const onlySelection = Boolean(opts && opts.onlySelection && hasRealSelection);
+    const speakText = onlySelection ? String(ta.value || '').slice(selStart, selEnd).trim() : raw;
+    if (!speakText) return toast('⚠️ Không có nội dung hợp lệ để đọc.', 'warning');
 
     // Ưu tiên dùng Giọng Đăng (Mod 55) nếu người dùng bật giọng mặc định toàn ứng dụng
     if (NS.giongDang?.isDefaultAppVoiceEnabled?.() && typeof NS.giongDang?.speakExternal === 'function') {
       voiceSpeaking = true;
       syncProofreadButtonLabels();
       NS.giongDang.speakExternal(speakText, NS.giongDang.getCurrentUiLang6?.() || 'vi', {
+        lockedSingleNarrator: true,
         onComplete: () => {
           voiceSpeaking = false;
           syncProofreadButtonLabels();
         },
       });
-      return toast('🎙️ Đang đọc soát lỗi bản thảo bằng Giọng Đăng!', 'success', 2800);
+      return toast(
+        onlySelection
+          ? '🎙️ Đang đọc liền mạch đoạn đã bôi đen bằng Giọng Đăng!'
+          : '🎙️ Đang đọc soát lỗi trọn chương liền mạch bằng Giọng Đăng!',
+        'success',
+        2800
+      );
     }
+
+    // v198: Định tuyến qua bộ đọc chia cụm liền mạch NS.neuralVoice (chống lỗi Chromium tự dừng sau 15 giây / mất câu sau dấu phẩy)
+    if (typeof NS.neuralVoice?.speakText === 'function') {
+      voiceSpeaking = true;
+      syncProofreadButtonLabels();
+      const lang6 = NS.giongDang?.getCurrentUiLang6?.() || NS.i18n?.getCurrentLang?.() || 'vi';
+      const bcpMap = { vi: 'vi-VN', en: 'en-US', 'zh-CN': 'zh-CN', 'zh-TW': 'zh-TW', ko: 'ko-KR', ja: 'ja-JP' };
+      const ok = NS.neuralVoice.speakText(speakText, bcpMap[lang6] || 'vi-VN', {
+        skipGiongDangRouter: true,
+        rate: 1.05,
+        onComplete: () => {
+          voiceSpeaking = false;
+          syncProofreadButtonLabels();
+        },
+      });
+      if (ok) {
+        toast('🔊 Đang đọc liền mạch trọn bản thảo — bấm Đọc soát lỗi → Tắt đọc bất cứ lúc nào!', 'success', 2800);
+        return true;
+      }
+      voiceSpeaking = false;
+      syncProofreadButtonLabels();
+    }
+
     if (typeof global.speechSynthesis === 'undefined') {
       return toast('⚠️ Trình duyệt hiện tại chưa hỗ trợ bộ đọc giọng nói.', 'warning');
     }
-    const utt = new SpeechSynthesisUtterance(speakText);
-    utt.lang = 'vi-VN';
-    utt.rate = 1.08;
+
+    // Dự phòng cuối cùng: tự chia câu an toàn (<= 240 ký tự) + khóa 1 giọng duy nhất thay vì nhét cả chương vào 1 Utterance
+    const sentences = speakText
+      .split(/(?<=[.!?。！？…])\s+|\n+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
     const voices = global.speechSynthesis.getVoices?.() || [];
-    const viVoice = voices.find((v) => /vi[-_]?VN/i.test(v.lang));
-    if (viVoice) utt.voice = viVoice;
-    utt.onend = () => {
-      voiceSpeaking = false;
-      syncProofreadButtonLabels();
-    };
-    utt.onerror = () => {
-      voiceSpeaking = false;
-      syncProofreadButtonLabels();
-    };
+    const viVoice =
+      voices.find((v) => /vi[-_]?VN/i.test(v.lang) && /natural|neural|online|google/i.test(v.name || '')) ||
+      voices.find((v) => /vi[-_]?VN/i.test(v.lang)) ||
+      null;
+    let idx = 0;
     voiceSpeaking = true;
     global.speechSynthesis.cancel();
-    global.speechSynthesis.speak(utt);
     syncProofreadButtonLabels();
+
+    const speakNext = () => {
+      if (!voiceSpeaking || idx >= sentences.length) {
+        voiceSpeaking = false;
+        syncProofreadButtonLabels();
+        return;
+      }
+      const utt = new SpeechSynthesisUtterance(sentences[idx]);
+      idx += 1;
+      utt.lang = viVoice?.lang || 'vi-VN';
+      utt.rate = 1.05;
+      if (viVoice) utt.voice = viVoice;
+      utt.onend = () => {
+        if (voiceSpeaking) setTimeout(speakNext, 45);
+      };
+      utt.onerror = () => {
+        if (voiceSpeaking) setTimeout(speakNext, 60);
+      };
+      try {
+        if (global.speechSynthesis.paused) global.speechSynthesis.resume?.();
+        global.speechSynthesis.speak(utt);
+      } catch (_eSp) {
+        voiceSpeaking = false;
+        syncProofreadButtonLabels();
+      }
+    };
+    speakNext();
     toast('🔊 Đang đọc thành tiếng bản thảo — bấm Đọc soát lỗi → Tắt đọc bất cứ lúc nào!', 'success', 2800);
     return true;
   }

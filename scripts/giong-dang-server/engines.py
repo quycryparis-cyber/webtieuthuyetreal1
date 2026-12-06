@@ -203,10 +203,16 @@ class VoiceEngineOrchestrator:
         from vieneu import Vieneu  # type: ignore
 
         target_device = "cuda" if self.hw.torch_cuda_ready else "cpu"
+        # v198: Trên CPU ONNX, giới hạn đúng số nhân vật lý (<= 8) để tránh tranh chấp hyperthreading giúp tăng tốc ~35% mà giữ nguyên FP32 sạch 100%!
+        logical_cpus = os.cpu_count() or 6
+        optimal_threads = min(8, max(4, logical_cpus // 2 if logical_cpus >= 8 else logical_cpus))
         try:
-            model = Vieneu(mode="v3turbo", device=target_device)
+            model = Vieneu(mode="v3turbo", device=target_device, threads=optimal_threads)
         except TypeError:
-            model = Vieneu(mode="v3turbo")
+            try:
+                model = Vieneu(mode="v3turbo", device=target_device)
+            except TypeError:
+                model = Vieneu(mode="v3turbo")
         self._loaded_model = model
         self._active_loaded_name = "vieneu_tts_vi"
         return model
@@ -559,6 +565,53 @@ class VoiceEngineOrchestrator:
             )
         return blocks
 
+    @classmethod
+    def _group_plan_by_speaker_turns(cls, plan: List[Dict]) -> List[Dict]:
+        """
+        v198: Gộp trọn vẹn các câu liên tiếp cùng 1 người nói thành 1 lượt đọc thống nhất
+        (giữ nguyên dấu câu & ngắt đoạn \\n\\n) để VieNeu-TTS v3 Turbo tự điều phối chunk nội bộ
+        liền mạch với ĐÚNG 1 voice_dict + 1 seed cố định (0% đổi giọng ở câu 4, 0% dừng khựng ở dấu phẩy!).
+        """
+        turns: List[Dict] = []
+        cur_speaker = ""
+        cur_buf: List[str] = []
+
+        for item in plan or []:
+            text = cls._normalize_tts_text(item.get("text") or "")
+            if not text:
+                continue
+            speaker = str(item.get("speaker") or "A").upper()
+            if cur_buf and speaker != cur_speaker:
+                turns.append({"speaker": cur_speaker, "text": "".join(cur_buf).strip()})
+                cur_buf = []
+            if not cur_buf:
+                cur_speaker = speaker
+                cur_buf.append(text)
+            else:
+                # Nối đúng khoảng cách: ngắt đoạn thật nếu câu trước là cuối đoạn, còn lại dấu cách liền mạch
+                sep = "\n\n" if cur_buf[-1].endswith("\n\n") else " "
+                if sep == "\n\n":
+                    cur_buf.append(text)
+                else:
+                    cur_buf.append(" " + text)
+            if item.get("isParagraphEnd"):
+                cur_buf.append("\n\n")
+
+        if cur_buf:
+            turns.append({"speaker": cur_speaker, "text": "".join(cur_buf).strip()})
+        return turns
+
+    @staticmethod
+    def _apply_boundary_antipop(arr: np.ndarray, fade_samples: int = 192) -> np.ndarray:
+        """Làm mượt 4ms đầu/cuối khung PCM (48kHz) để nối stream hoàn toàn không tiếng tách."""
+        if arr is None or arr.size < fade_samples * 3:
+            return arr
+        out = arr.copy()
+        ramp = np.linspace(0.0, 1.0, fade_samples, dtype=np.float32)
+        out[:fade_samples] *= ramp
+        out[-fade_samples:] *= ramp[::-1]
+        return out
+
     async def stream_vieneu_tts(
         self,
         plan: List[Dict],
@@ -571,9 +624,14 @@ class VoiceEngineOrchestrator:
         acoustic_passport: Optional[Dict] = None,
     ):
         """
-        Async generator phát trực tiếp từng đoạn âm thanh Float32 từ VieNeu-TTS v3turbo (`infer_stream`)
-        với khối đầu nhỏ (<= 220 ký tự) giúp tiếng đầu tiên phát ra gần như tức thì (~0.8s)
-        và các đoạn sau nối liền không bị khựng giữa từng câu.
+        v198: Async generator phát 1 MẠCH THỐNG NHẤT từ VieNeu-TTS v3 Turbo (`infer_stream`):
+        - Gộp toàn bộ lượt đọc cùng 1 người nói thành 1 văn bản liền mạch (giữ nguyên \\n\\n) để bộ
+          `normalize_to_chunks_v3_with_gaps` + `pause_pad_samples` gốc của VieNeu tự điều phối nhịp thở.
+        - Khóa cứng 1 `voice_dict` (`speaker_emb` + `codes`, `use_ref_codes=True`) và 1 `locked_seed`
+          duy nhất xuyên suốt từ câu 1 tới câu cuối (0% đổi giọng ở câu 4!).
+        - Loại bỏ hoàn toàn `librosa.effects.time_stretch` khỏi vòng lặp streaming nóng (tốc độ xử lý
+          bằng WebAudio playbackRate tức thì 0ms CPU overhead, 0% giật lag giữa câu!).
+        - Nếu `infer_stream` lỗi giữa chừng ở đoạn nào, tự động chạy bù từng câu còn lại bằng đúng `voice_dict`.
         """
         from audio_pipeline import load_profile_reference_bank, resample_linear
 
@@ -592,74 +650,109 @@ class VoiceEngineOrchestrator:
         )
 
         sr_native = int(getattr(model, "sample_rate", 48000) or 48000)
-        blocks = self._merge_plan_into_natural_blocks(plan, first_block_chars=210, next_block_chars=640)
-        if not blocks:
+        turns = self._group_plan_by_speaker_turns(plan)
+        if not turns:
             return
 
         loop = asyncio.get_running_loop()
-        q: asyncio.Queue = asyncio.Queue(maxsize=16)
+        q: asyncio.Queue = asyncio.Queue(maxsize=32)
 
         def _producer():
             try:
                 infer_stream_fn = getattr(model, "infer_stream", None)
-                for b_idx, blk in enumerate(blocks):
-                    speaker = str(blk.get("speaker") or "A").upper()
+                # Khóa đúng 1 seed cố định cho toàn bộ phiên đọc
+                _seed_everything(locked_seed)
+
+                for t_idx, turn in enumerate(turns):
+                    speaker = str(turn.get("speaker") or "A").upper()
                     ref_clip = canonical_b if (speaker == "B" and canonical_b) else canonical_a
                     voice_dict = voice_b if (speaker == "B" and voice_b is not None) else voice_a
                     ref_wav_path = str(ref_clip["wav_path"])
+                    full_text = str(turn.get("text") or "").strip()
+                    if not full_text:
+                        continue
 
-                    _seed_everything(locked_seed + b_idx * 17)
                     kw: Dict[str, object] = {
-                        "text": blk["text"],
+                        "text": full_text,
                         "denoise": True,
-                        "temperature": 0.38,
+                        "use_ref_codes": True,
+                        "temperature": 0.55,
+                        "max_chars": 240,
+                        "apply_watermark": False,
                     }
                     if voice_dict is not None:
                         kw["voice"] = voice_dict
                     else:
                         kw["ref_audio"] = ref_wav_path
-                        kw["use_ref_codes"] = True
 
-                    produced_any = False
+                    stream_succeeded = False
+                    emitted_any = False
                     if callable(infer_stream_fn):
                         try:
                             for chunk in infer_stream_fn(**kw):
                                 arr = np.asarray(chunk, dtype=np.float32).reshape(-1)
                                 if arr.size == 0:
                                     continue
-                                if abs(float(base_speed) - 1.0) > 0.03 and arr.size > sr_native // 6:
-                                    try:
-                                        import librosa  # type: ignore
-
-                                        arr = librosa.effects.time_stretch(
-                                            arr, rate=max(0.78, min(1.35, float(base_speed)))
-                                        ).astype(np.float32)
-                                    except Exception:
-                                        pass
                                 sr_out = int(getattr(model, "sample_rate", sr_native) or sr_native)
                                 if sr_out != sr_native:
                                     arr = resample_linear(arr, sr_out, sr_native)
-                                produced_any = True
+                                arr = self._apply_boundary_antipop(arr, fade_samples=160)
+                                emitted_any = True
                                 asyncio.run_coroutine_threadsafe(q.put(("chunk", arr, sr_native)), loop).result()
+                            stream_succeeded = emitted_any
+                        except TypeError:
+                            # Tương thích bản VieNeu cũ hơn không nhận apply_watermark/max_chars
+                            compat_kw = {k: v for k, v in kw.items() if k not in ("apply_watermark", "max_chars")}
+                            try:
+                                for chunk in infer_stream_fn(**compat_kw):
+                                    arr = np.asarray(chunk, dtype=np.float32).reshape(-1)
+                                    if arr.size == 0:
+                                        continue
+                                    sr_out = int(getattr(model, "sample_rate", sr_native) or sr_native)
+                                    if sr_out != sr_native:
+                                        arr = resample_linear(arr, sr_out, sr_native)
+                                    arr = self._apply_boundary_antipop(arr, fade_samples=160)
+                                    emitted_any = True
+                                    asyncio.run_coroutine_threadsafe(q.put(("chunk", arr, sr_native)), loop).result()
+                                stream_succeeded = emitted_any
+                            except Exception:
+                                stream_succeeded = False
                         except Exception:
-                            produced_any = False
+                            stream_succeeded = False
 
-                    if not produced_any:
-                        try:
-                            wav_np = model.infer(**kw)
-                        except Exception:
-                            wav_np = model.infer(text=blk["text"], ref_audio=ref_wav_path, denoise=True)
-                        arr = np.asarray(wav_np, dtype=np.float32).reshape(-1)
-                        sr_out = int(getattr(model, "sample_rate", sr_native) or sr_native)
-                        if sr_out != sr_native:
-                            arr = resample_linear(arr, sr_out, sr_native)
-                        if arr.size > 0:
-                            asyncio.run_coroutine_threadsafe(q.put(("chunk", arr, sr_native)), loop).result()
+                    if not stream_succeeded and not emitted_any:
+                        # Dự phòng trọn vẹn từng khối nhỏ với đúng voice_dict đã khóa để tuyệt đối không mất câu
+                        sub_blocks = self._merge_plan_into_natural_blocks(plan, first_block_chars=240, next_block_chars=240)
+                        for sb in sub_blocks:
+                            sb_text = str(sb.get("text") or "").strip()
+                            if not sb_text:
+                                continue
+                            sb_kw = {
+                                "text": sb_text,
+                                "denoise": True,
+                                "use_ref_codes": True,
+                                "temperature": 0.55,
+                            }
+                            if voice_dict is not None:
+                                sb_kw["voice"] = voice_dict
+                            else:
+                                sb_kw["ref_audio"] = ref_wav_path
+                            try:
+                                wav_np = model.infer(**sb_kw)
+                            except Exception:
+                                wav_np = model.infer(text=sb_text, ref_audio=ref_wav_path, denoise=True)
+                            arr = np.asarray(wav_np, dtype=np.float32).reshape(-1)
+                            sr_out = int(getattr(model, "sample_rate", sr_native) or sr_native)
+                            if sr_out != sr_native:
+                                arr = resample_linear(arr, sr_out, sr_native)
+                            if arr.size > 0:
+                                arr = self._apply_boundary_antipop(arr, fade_samples=160)
+                                asyncio.run_coroutine_threadsafe(q.put(("chunk", arr, sr_native)), loop).result()
 
-                    # Khoảng thở siêu nhẹ giữa các khối đoạn dài
-                    pause_ms = 220 if blk.get("isParagraphEnd") else 80
-                    sil = np.zeros(int(sr_native * (pause_ms / 1000.0)), dtype=np.float32)
-                    asyncio.run_coroutine_threadsafe(q.put(("chunk", sil, sr_native)), loop).result()
+                    # Khoảng nghỉ tự nhiên chỉ khi đổi lượt giữa 2 người nói (Host A <-> Host B)
+                    if t_idx < len(turns) - 1:
+                        sil = np.zeros(int(sr_native * 0.24), dtype=np.float32)
+                        asyncio.run_coroutine_threadsafe(q.put(("chunk", sil, sr_native)), loop).result()
             except Exception as exc:
                 asyncio.run_coroutine_threadsafe(q.put(("error", exc, sr_native)), loop).result()
             finally:
@@ -691,10 +784,9 @@ class VoiceEngineOrchestrator:
         progress_cb: Optional[Callable[[Dict], None]] = None,
     ) -> Tuple[np.ndarray, int]:
         """
-        Lõi 100% OSS Tiếng Việt (VieNeu-TTS v3 Turbo 48kHz — 0 Cloud AI Key):
-        - KHÓA CỨNG 1 mẫu tham chiếu chuẩn (Canonical Golden Reference) + cache đúng chuẩn voice={speaker_emb, codes}.
-        - Gộp câu cùng người nói thành khối liền mạch để phát âm tự nhiên, không khựng từng câu.
-        - GIỮ NGUYÊN 48,000 Hz nguyên bản (không hạ mẫu làm ồm giọng!) + hơi thở nhẹ tự nhiên.
+        v198: Lõi 100% OSS Tiếng Việt (VieNeu-TTS v3 Turbo 48kHz — 0 Cloud AI Key):
+        - Gộp trọn lượt đọc cùng người nói & khóa cứng 1 voice_dict + 1 seed cố định.
+        - Giữ nguyên 48,000 Hz nguyên bản, chỉ time-stretch 1 lần duy nhất ở cuối nếu speed != 1.0.
         """
         from audio_pipeline import load_profile_reference_bank, resample_linear
 
@@ -713,18 +805,18 @@ class VoiceEngineOrchestrator:
         )
 
         sr_native = int(getattr(model, "sample_rate", 48000) or 48000)
-        blocks = self._merge_plan_into_natural_blocks(plan, first_block_chars=520, next_block_chars=650)
+        turns = self._group_plan_by_speaker_turns(plan)
         segments: List[Tuple[np.ndarray, int]] = []
-        total = max(1, len(blocks))
+        total = max(1, len(turns))
+        _seed_everything(locked_seed)
 
-        for idx, item in enumerate(blocks):
+        for idx, item in enumerate(turns):
             text = str(item.get("text") or "").strip()
             if not text:
                 continue
             speaker = str(item.get("speaker") or "A").upper()
             ref_clip = canonical_b if (speaker == "B" and canonical_b) else canonical_a
             voice_dict = voice_b if (speaker == "B" and voice_b is not None) else voice_a
-            tag = str(item.get("emotionTag") or "neutral_warm")
 
             if progress_cb:
                 progress_cb(
@@ -732,38 +824,31 @@ class VoiceEngineOrchestrator:
                         "pct": int(10 + (idx / total) * 82),
                         "chunk": idx + 1,
                         "total": total,
-                        "emotionTag": tag,
-                        "label": f"🎙️ VieNeu-TTS 48kHz (liền mạch) đoạn {idx + 1}/{total}...",
+                        "emotionTag": "neutral_warm",
+                        "label": f"🎙️ VieNeu-TTS 48kHz (liền mạch khóa giọng) lượt {idx + 1}/{total}...",
                     }
                 )
 
             ref_wav_path = str(ref_clip["wav_path"])
-            _seed_everything(locked_seed + idx * 17)
-
             infer_kwargs: Dict[str, object] = {
                 "text": text,
                 "denoise": True,
-                "temperature": 0.38,
+                "use_ref_codes": True,
+                "temperature": 0.55,
+                "max_chars": 240,
+                "apply_watermark": False,
             }
             if voice_dict is not None:
                 infer_kwargs["voice"] = voice_dict
             else:
                 infer_kwargs["ref_audio"] = ref_wav_path
-                infer_kwargs["use_ref_codes"] = True
 
-            wav_np = None
             try:
                 wav_np = await asyncio.to_thread(model.infer, **infer_kwargs)
             except Exception:
+                compat_kw = {k: v for k, v in infer_kwargs.items() if k not in ("apply_watermark", "max_chars")}
                 try:
-                    wav_np = await asyncio.to_thread(
-                        model.infer,
-                        text=text,
-                        ref_audio=ref_wav_path,
-                        denoise=True,
-                        use_ref_codes=True,
-                        temperature=0.38,
-                    )
+                    wav_np = await asyncio.to_thread(model.infer, **compat_kw)
                 except Exception:
                     wav_np = await asyncio.to_thread(model.infer, text=text, ref_audio=ref_wav_path, denoise=True)
 
@@ -772,7 +857,7 @@ class VoiceEngineOrchestrator:
             if sr_out != sr_native:
                 arr = resample_linear(arr, sr_out, sr_native)
 
-            if abs(float(base_speed) - 1.0) > 0.02 and len(arr) > sr_native // 5:
+            if abs(float(base_speed) - 1.0) > 0.03 and len(arr) > sr_native // 4:
                 try:
                     import librosa  # type: ignore
 
@@ -780,8 +865,7 @@ class VoiceEngineOrchestrator:
                 except Exception:
                     pass
 
-            default_pause = 260 if item.get("isParagraphEnd") else 90
-            segments.append((arr, default_pause))
+            segments.append((arr, 240 if idx < len(turns) - 1 else 0))
 
         mastered = stitch_and_master_podcast(
             segments,

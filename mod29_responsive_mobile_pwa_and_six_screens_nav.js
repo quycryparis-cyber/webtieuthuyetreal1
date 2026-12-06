@@ -4473,12 +4473,42 @@
         if (treeSidebar && !treeSidebar.classList.contains('hidden')) renderQuickTree();
       });
 
-      // Thanh AI Nổi Khi Bôi Đen Đoạn Văn trong Tab 1 (Inline AI Context Bar)
+      // v198: Thanh AI Nổi Khi Bôi Đen Đoạn Văn trong Tab 1 — MẶC ĐỊNH TẮT (chỉ hiện khi người dùng bật và dễ dàng tắt 1 chạm!)
+      const INLINE_AI_STORAGE_KEY = 'noir_tab1_inline_ai_bar_enabled';
       const editorEl = document.getElementById('textarea-chapter-content');
       const inlineBar = document.getElementById('tab1-inline-ai-selection-bar');
       let lastSelectedPassage = '';
+      const isInlineAiEnabled = () => {
+        try {
+          return localStorage.getItem(INLINE_AI_STORAGE_KEY) === '1';
+        } catch (_eLs) {
+          return false;
+        }
+      };
+      const setInlineAiEnabled = (enabled, silent = false) => {
+        const nextVal = Boolean(enabled);
+        try {
+          localStorage.setItem(INLINE_AI_STORAGE_KEY, nextVal ? '1' : '0');
+        } catch (_eLs) {}
+        if (!nextVal && inlineBar) {
+          inlineBar.classList.add('hidden');
+        } else if (nextVal) {
+          syncInlineSelectionBar();
+        }
+        if (!silent) {
+          const msg = nextVal
+            ? '✨ Đã BẬT thanh AI nhanh khi bôi đen (có thể tắt bằng dấu × hoặc trong Chức năng bàn viết).'
+            : '✅ Đã TẮT thanh AI nhanh khi bôi đen (có thể bật lại trong Chức năng bàn viết).';
+          NS.toast?.(NS.i18n?.translateText ? NS.i18n.translateText(msg) : msg, 'info', 2600);
+        }
+        return nextVal;
+      };
       const syncInlineSelectionBar = () => {
         if (!editorEl || !inlineBar) return;
+        if (!isInlineAiEnabled()) {
+          inlineBar.classList.add('hidden');
+          return;
+        }
         const start = editorEl.selectionStart || 0;
         const end = editorEl.selectionEnd || 0;
         const sel = end > start ? editorEl.value.slice(start, end).trim() : '';
@@ -4489,7 +4519,15 @@
           inlineBar.classList.add('hidden');
         }
       };
+      NS.inlineAiSelectionBar = {
+        storageKey: INLINE_AI_STORAGE_KEY,
+        isEnabled: isInlineAiEnabled,
+        setEnabled: setInlineAiEnabled,
+        toggle: () => setInlineAiEnabled(!isInlineAiEnabled(), false),
+        sync: syncInlineSelectionBar,
+      };
       if (editorEl && inlineBar) {
+        if (!isInlineAiEnabled()) inlineBar.classList.add('hidden');
         editorEl.addEventListener('mouseup', () => setTimeout(syncInlineSelectionBar, 25));
         editorEl.addEventListener('keyup', () => setTimeout(syncInlineSelectionBar, 25));
         editorEl.addEventListener('select', () => syncInlineSelectionBar());
@@ -4497,7 +4535,8 @@
           if (document.activeElement === editorEl) syncInlineSelectionBar();
         });
         document.getElementById('btn-close-inline-ai-bar')?.addEventListener('click', () => {
-          inlineBar.classList.add('hidden');
+          // v198: Bấm × trên thanh sẽ tắt luôn tính năng AI nhanh cho tới khi người dùng chủ động bật lại!
+          setInlineAiEnabled(false, false);
         });
         const actionPromptMap = {
           sensory: 'Hãy viết sâu thêm chi tiết ngũ quan (thị giác, thính giác, xúc giác, tâm lý) kiểu Show-Don\'t-Tell cho đoạn trích sau, giữ nguyên giọng văn và tính cách nhân vật:',

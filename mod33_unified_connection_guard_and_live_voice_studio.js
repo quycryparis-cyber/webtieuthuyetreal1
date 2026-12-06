@@ -1347,54 +1347,107 @@
       const langMeta = SUPPORTED_VOICE_LANGS[targetLang] || SUPPORTED_VOICE_LANGS['vi-VN'];
       const voiceName = langMeta.geminiVoice || 'Aoede';
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`;
-      try {
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: String(rawText || '').slice(0, 600) }] }],
-            generationConfig: {
-              responseModalities: ['AUDIO'],
-              speechConfig: {
-                voiceConfig: {
-                  prebuiltVoiceConfig: { voiceName },
-                },
-              },
-            },
-          }),
-        });
-        if (!res.ok || myToken !== this.activePlaybackToken) return false;
-        const data = await res.json();
-        const part = data?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData?.data);
-        if (!part?.inlineData?.data || myToken !== this.activePlaybackToken) return false;
-        const mime = String(part.inlineData.mimeType || 'audio/L16;rate=24000');
-        let audioUrl = '';
-        if (/audio\/(?:L16|pcm)/i.test(mime)) {
-          const rateMatch = mime.match(/rate=(\d+)/i);
-          audioUrl = this._pcm16Base64ToWavBlobUrl(part.inlineData.data, rateMatch ? Number(rateMatch[1]) : 24000);
+
+      // v198: Bỏ cắt cứng .slice(0, 600) — chia lô thông minh <= 620 ký tự & phát nối liền mạch trọn bài với 1 giọng cố định!
+      const fullText = String(rawText || '').trim();
+      if (!fullText) return false;
+      const sentences = fullText.split(/(?<=[.!?。！？…])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+      const chunks = [];
+      let cur = '';
+      for (let i = 0; i < sentences.length; i += 1) {
+        const limit = chunks.length === 0 ? 280 : 620;
+        const cand = cur ? `${cur} ${sentences[i]}` : sentences[i];
+        if (cur && cand.length > limit) {
+          chunks.push(cur);
+          cur = sentences[i];
         } else {
-          const bin = atob(part.inlineData.data);
-          const bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          audioUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
+          cur = cand;
         }
-        const audio = this._getSharedTtsAudio();
-        this.currentGttsAudio = audio;
-        this.isSpeaking = true;
-        audio.playbackRate = Math.max(0.75, Math.min(1.6, Number(baseRate) || 1.0));
-        audio.src = audioUrl;
-        const cleanup = () => {
-          try { URL.revokeObjectURL(audioUrl); } catch (_eRev) {}
-          if (myToken === this.activePlaybackToken) {
-            this.isSpeaking = false;
-            if (typeof options.onComplete === 'function') options.onComplete();
+      }
+      if (cur) chunks.push(cur);
+
+      const fetchChunkUrl = async (chunkText) => {
+        for (let att = 0; att < 3; att += 1) {
+          if (myToken !== this.activePlaybackToken) return '';
+          try {
+            const res = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: chunkText }] }],
+                generationConfig: {
+                  responseModalities: ['AUDIO'],
+                  speechConfig: {
+                    voiceConfig: {
+                      prebuiltVoiceConfig: { voiceName },
+                    },
+                  },
+                },
+              }),
+            });
+            if (res.status === 429 && att < 2) {
+              await new Promise((r) => setTimeout(r, 1800 * (att + 1)));
+              continue;
+            }
+            if (!res.ok || myToken !== this.activePlaybackToken) return '';
+            const data = await res.json();
+            const part = data?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData?.data);
+            if (!part?.inlineData?.data || myToken !== this.activePlaybackToken) return '';
+            const mime = String(part.inlineData.mimeType || 'audio/L16;rate=24000');
+            if (/audio\/(?:L16|pcm)/i.test(mime)) {
+              const rateMatch = mime.match(/rate=(\d+)/i);
+              return this._pcm16Base64ToWavBlobUrl(part.inlineData.data, rateMatch ? Number(rateMatch[1]) : 24000);
+            }
+            const bin = atob(part.inlineData.data);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return URL.createObjectURL(new Blob([bytes], { type: mime }));
+          } catch (_eC) {
+            if (att < 2) await new Promise((r) => setTimeout(r, 900));
           }
-        };
-        audio.onended = cleanup;
-        audio.onerror = cleanup;
-        await audio.play();
-        return true;
+        }
+        return '';
+      };
+
+      try {
+        let nextPromise = fetchChunkUrl(chunks[0]);
+        let playedAny = false;
+        this.isSpeaking = true;
+        for (let cIdx = 0; cIdx < chunks.length; cIdx += 1) {
+          if (myToken !== this.activePlaybackToken) break;
+          const audioUrl = await nextPromise;
+          nextPromise = cIdx + 1 < chunks.length ? fetchChunkUrl(chunks[cIdx + 1]) : null;
+          if (!audioUrl) {
+            if (!playedAny) {
+              this.isSpeaking = false;
+              return false;
+            }
+            continue;
+          }
+          playedAny = true;
+          await new Promise((resolve) => {
+            const audio = this._getSharedTtsAudio();
+            this.currentGttsAudio = audio;
+            audio.playbackRate = Math.max(0.75, Math.min(1.6, Number(baseRate) || 1.0));
+            audio.src = audioUrl;
+            const done = () => {
+              try { URL.revokeObjectURL(audioUrl); } catch (_eRev) {}
+              audio.onended = null;
+              audio.onerror = null;
+              resolve(true);
+            };
+            audio.onended = done;
+            audio.onerror = done;
+            audio.play().catch(done);
+          });
+        }
+        if (myToken === this.activePlaybackToken) {
+          this.isSpeaking = false;
+          if (typeof options.onComplete === 'function') options.onComplete();
+        }
+        return playedAny;
       } catch (_eGem) {
+        this.isSpeaking = false;
         return false;
       }
     }
@@ -1581,6 +1634,7 @@
       });
       this.isSpeaking = true;
       let idx = 0;
+      let lockedSpeechFallback = false;
 
       const playNextChunk = () => {
         if (myToken !== this.activePlaybackToken) {
@@ -1602,31 +1656,49 @@
         idx += 1;
         const candidateUrls = this.buildCloudTtsUrls(item.text, targetLang);
 
-        const tryCandidate = (urlIndex) => {
+        const speakViaLockedWebSpeech = () => {
+          try {
+            if (this.isSupported()) {
+              const u = new globalScope.SpeechSynthesisUtterance(item.text);
+              u.lang = targetLang;
+              const best = this.getRankedVoicesForLanguage(targetLang)[0];
+              if (best) u.voice = best;
+              u.rate = Math.max(0.78, Math.min(1.45, Number(baseRate) || 1.0));
+              const nextFallback = () => {
+                if (myToken !== this.activePlaybackToken) return;
+                this.pendingPauseTimer = setTimeout(playNextChunk, Math.min(90, item.pauseAfterMs || 65));
+              };
+              u.onend = nextFallback;
+              u.onerror = nextFallback;
+              globalScope.speechSynthesis.speak(u);
+              return true;
+            }
+          } catch (_eFallback) {}
+          return false;
+        };
+
+        if (lockedSpeechFallback) {
+          if (!speakViaLockedWebSpeech()) {
+            this.pendingPauseTimer = setTimeout(playNextChunk, 65);
+          }
+          return;
+        }
+
+        const tryCandidate = (urlIndex, retryCount = 0) => {
           if (myToken !== this.activePlaybackToken) {
             this.isSpeaking = false;
             return;
           }
           if (urlIndex >= candidateUrls.length) {
-            // Hết 4 cổng Cloud AI -> fallback sang Web Speech API giọng hệ thống
-            try {
-              if (this.isSupported()) {
-                const u = new globalScope.SpeechSynthesisUtterance(item.text);
-                u.lang = targetLang;
-                const best = this.getRankedVoicesForLanguage(targetLang)[0];
-                if (best) u.voice = best;
-                u.rate = Math.max(0.78, Math.min(1.45, Number(baseRate) || 1.0));
-                const nextFallback = () => {
-                  if (myToken !== this.activePlaybackToken) return;
-                  this.pendingPauseTimer = setTimeout(playNextChunk, item.pauseAfterMs || 90);
-                };
-                u.onend = nextFallback;
-                u.onerror = nextFallback;
-                globalScope.speechSynthesis.speak(u);
-                return;
-              }
-            } catch (_eFallback) {}
-            this.pendingPauseTimer = setTimeout(playNextChunk, item.pauseAfterMs || 90);
+            // v198: Thử lại cùng cổng Cloud 1 nhịp (350ms) chống nghẽn thoáng qua ở câu 4 trước khi khóa hẳn sang Web Speech!
+            if (retryCount < 1 && candidateUrls.length > 0) {
+              this.pendingPauseTimer = setTimeout(() => tryCandidate(0, retryCount + 1), 350);
+              return;
+            }
+            lockedSpeechFallback = true;
+            if (!speakViaLockedWebSpeech()) {
+              this.pendingPauseTimer = setTimeout(playNextChunk, Math.min(90, item.pauseAfterMs || 65));
+            }
             return;
           }
 
@@ -1644,7 +1716,7 @@
             let watchdog = setTimeout(() => {
               if (!settled) {
                 settled = true;
-                tryCandidate(urlIndex + 1);
+                tryCandidate(urlIndex + 1, retryCount);
               }
             }, 7500);
 
@@ -1667,7 +1739,7 @@
                 this.stop();
                 return;
               }
-              this.pendingPauseTimer = setTimeout(playNextChunk, item.pauseAfterMs || 90);
+              this.pendingPauseTimer = setTimeout(playNextChunk, Math.min(80, item.pauseAfterMs || 55));
             };
 
             const onFail = () => {
@@ -1678,7 +1750,7 @@
                 this.isSpeaking = false;
                 return;
               }
-              tryCandidate(urlIndex + 1);
+              tryCandidate(urlIndex + 1, retryCount);
             };
 
             audio.onended = nextStep;
@@ -1689,11 +1761,11 @@
               p.catch(() => onFail());
             }
           } catch (_ePlay) {
-            tryCandidate(urlIndex + 1);
+            tryCandidate(urlIndex + 1, retryCount);
           }
         };
 
-        tryCandidate(0);
+        tryCandidate(0, 0);
       };
 
       playNextChunk();

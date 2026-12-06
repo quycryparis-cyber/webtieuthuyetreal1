@@ -3703,6 +3703,82 @@
           };
         },
       });
+
+      this.registerUnitTest({
+        id: 'unit_dot43_v198_continuous_long_tts_inline_ai_optin_and_6lang_i18n',
+        moduleRef: 'modules/giongdang/giongDangProsodyDirector.js',
+        label: 'v198: Đọc văn bản dài liền mạch (0 cắt câu ở dấu phẩy · 0 mất câu · 0 đổi giọng ở câu 4) + AI nhanh mặc định tắt + I18n 6 ngôn ngữ',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const dir = NS.giongDangDirector;
+          const i18n = NS.i18n;
+          if (!dir || typeof dir.splitIntoBreathSentences !== 'function' || !dir.synth) {
+            throw new Error('Thiếu NS.giongDangDirector hoặc synth');
+          }
+          // 1. Đoạn văn mẫu thực tế 2 đoạn (Đà Nẵng) — phải giữ trọn câu đầu không cắt ở dấu phẩy, 0 mất từ, khóa 1 persona!
+          const sampleText =
+            'Mưa tháng Mười ở Đà Nẵng không giống những cơn mưa phùn rả rích ngoài đất Bắc, càng chẳng giống kiểu mưa bóng mây chợt đến chợt đi của phương Nam. ' +
+            'Nó trút xuống từ bầu trời xám ngoét như màu chì nung chảy, nặng hạt, rát mặt và dai dẳng suốt từ sáng sớm cho tới tận lúc đèn đường bật sáng. ' +
+            'Nước từ mặt đường Nguyễn Văn Linh dội ngược lên vỉa hè, cuốn theo lá bàng mục nát, túi nilon rách và lớp váng dầu loang lổ bốc mùi khói xăng nồng nặc.\n\n' +
+            'Giữa dòng phương tiện đang ken đặc từng xăng-ti-mét trước ngã tư giao với đường Huỳnh Thúc Kháng, Mai Hải Đăng ngồi co ro trên chiếc xe máy Wave Alpha màu xanh nhớt đã bạc phếch cả yếm trước. ' +
+            'Chiếc áo mưa cánh dơi loại rẻ tiền mua vội ở tiệm tạp hóa bị gió tạt rách một đường dài bên hông, để mặc những giọt nước lạnh buốt thấm qua lớp vải quần âu sờn gối, ngấm thẳng vào da thịt. ' +
+            'Bàn tay phải của cậu giữ chặt tay ga, các khớp ngón tay tái nhợt đi vì ngấm nước mưa lâu, trong khi mũi giày da công sở đã bong một góc đế cứ phải rà liên tục xuống mặt nhựa đường ngập nước để giữ thăng bằng mỗi khi chiếc xe tải phía trước nhích lên rồi phanh khự lại.';
+
+          const sents = dir.splitIntoBreathSentences(dir.normalizeSpeechText6Lang(sampleText, 'vi'), 280);
+          if (sents.length !== 6) {
+            throw new Error(`Tách câu sai số lượng (${sents.length} !== 6): câu 1 bị cắt ngang dấu phẩy!`);
+          }
+          if (!sents[0].text.startsWith('Mưa tháng Mười ở Đà Nẵng') || !sents[0].text.endsWith('phương Nam.')) {
+            throw new Error(`Câu 1 bị cắt cụt: ${sents[0].text}`);
+          }
+          if (!sents[5].text.endsWith('phanh khự lại.')) {
+            throw new Error(`Câu cuối bị thiếu: ${sents[5].text}`);
+          }
+          const plan = await dir.buildProsodyPlan(sampleText, { lang: 'vi', useAiDirector: false });
+          const batches = dir.synth._splitPlanIntoAdaptiveBatches(plan, { firstMaxChars: 280, nextMaxChars: 680, lockSinglePersona: true });
+          const uniqueStyles = new Set(batches.map((b) => b.styleInstruction));
+          if (uniqueStyles.size !== 1) {
+            throw new Error(`Không khóa được 1 persona duy nhất giữa các lô (${uniqueStyles.size} styles)`);
+          }
+          const joinedAll = batches.map((b) => b.text).join(' ');
+          if (!joinedAll.includes('Mưa tháng Mười ở Đà Nẵng') || !joinedAll.includes('phanh khự lại.')) {
+            throw new Error('Gộp lô làm mất câu đầu hoặc câu cuối!');
+          }
+
+          // 2. Kiểm tra Thanh AI nhanh mặc định TẮT & bật/tắt mượt qua NS.inlineAiSelectionBar
+          const inlineApi = NS.inlineAiSelectionBar;
+          if (!inlineApi || typeof inlineApi.isEnabled !== 'function' || typeof inlineApi.setEnabled !== 'function') {
+            throw new Error('Thiếu NS.inlineAiSelectionBar');
+          }
+          const prevInline = inlineApi.isEnabled();
+          inlineApi.setEnabled(false, true);
+          const barEl = typeof document !== 'undefined' ? document.getElementById('tab1-inline-ai-selection-bar') : null;
+          if (barEl && !barEl.classList.contains('hidden')) {
+            inlineApi.setEnabled(prevInline, true);
+            throw new Error('#tab1-inline-ai-selection-bar vẫn hiện khi đang tắt!');
+          }
+          inlineApi.setEnabled(prevInline, true);
+
+          // 3. Kiểm tra dịch 5 ngôn ngữ cho nhãn v198 mới
+          const v198Labels = [
+            'Đọc toàn bộ chương (từ đầu)',
+            'Đọc đoạn đang bôi đen',
+            'AI nhanh khi bôi đen',
+            'Đang bật',
+            'Đang tắt',
+          ];
+          for (const lg of ['en', 'zh-CN', 'zh-TW', 'ko', 'ja']) {
+            for (const src of v198Labels) {
+              const dst = i18n?.translateText?.(src, lg);
+              if (!dst || dst === src) throw new Error(`Thiếu dịch [${lg}] "${src}"`);
+            }
+          }
+          return {
+            ok: true,
+            detail: `v198 Continuous 6-sentence TTS (${batches.length} locked batches, 0 drops) + InlineAI opt-in + 5-Lang PASS`,
+          };
+        },
+      });
     }
 
     async runAll() {

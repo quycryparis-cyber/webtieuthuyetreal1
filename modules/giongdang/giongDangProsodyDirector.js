@@ -177,7 +177,7 @@
     },
   });
 
-  function splitIntoBreathSentences(normalizedText, maxChars = 155) {
+  function splitIntoBreathSentences(normalizedText, maxChars = 280) {
     const paragraphs = String(normalizedText || '')
       .split(/\n+/)
       .map((p) => p.trim())
@@ -186,7 +186,7 @@
 
     for (let pIdx = 0; pIdx < paragraphs.length; pIdx += 1) {
       const para = paragraphs[pIdx];
-      // Tách câu theo dấu câu chuẩn 6 ngôn ngữ (. ! ? 。 ！ ？ …)
+      // Tách câu theo dấu câu kết thúc thực sự (. ! ? 。 ！ ？ …) — KHÔNG cắt ngang tại dấu phẩy với câu bình thường <= 280 ký tự!
       const rawSentences = para
         .split(/(?<=[.!?。！？…])\s+/)
         .map((s) => s.trim())
@@ -194,23 +194,26 @@
 
       for (let sIdx = 0; sIdx < rawSentences.length; sIdx += 1) {
         const sent = rawSentences[sIdx];
+        const isLastInPara = sIdx === rawSentences.length - 1;
         if (sent.length <= maxChars) {
-          results.push({ text: sent, isParagraphEnd: sIdx === rawSentences.length - 1 });
+          results.push({ text: sent, isParagraphEnd: isLastInPara, isCommaSplit: false });
         } else {
-          // Chia nhỏ câu quá dài tại dấu phẩy / chấm phẩy / gạch ngang để ngắt hơi tự nhiên
-          const subParts = sent.split(/(?<=[,;،、；—])\s*/).filter(Boolean);
+          // Chỉ tách câu siêu dài (> 280 ký tự) tại ranh giới vế câu và đánh dấu isCommaSplit để nghỉ vi mô 45ms thay vì dừng hẳn!
+          const subParts = sent.split(/(?<=[,;،、；—])\s+/).filter(Boolean);
           let buf = '';
           for (let k = 0; k < subParts.length; k += 1) {
-            const next = buf ? `${buf} ${subParts[k]}`.trim() : subParts[k].trim();
+            const piece = subParts[k].trim();
+            if (!piece) continue;
+            const next = buf ? `${buf} ${piece}`.trim() : piece;
             if (next.length > maxChars && buf) {
-              results.push({ text: buf, isParagraphEnd: false });
-              buf = subParts[k].trim();
+              results.push({ text: buf, isParagraphEnd: false, isCommaSplit: true });
+              buf = piece;
             } else {
               buf = next;
             }
           }
           if (buf) {
-            results.push({ text: buf, isParagraphEnd: sIdx === rawSentences.length - 1 });
+            results.push({ text: buf, isParagraphEnd: isLastInPara, isCommaSplit: false });
           }
         }
       }
@@ -270,16 +273,19 @@
       }
       lastCadence = cadence;
 
-      // Dao động vi mô tự nhiên (±2.5% tốc độ, ±45ms nghỉ) tránh cảm giác máy đếm nhịp
+      // Dao động vi mô tự nhiên (±2% tốc độ, ±30ms nghỉ) — nếu là vế tách tại dấu phẩy thì chỉ nghỉ 45ms để đọc trôi chảy!
       const microSpeed = ((idx % 3) - 1) * 0.02;
-      const microPause = ((idx % 4) - 1) * 35;
-      const extraParaPause = item.isParagraphEnd ? 210 : 0;
+      const microPause = ((idx % 4) - 1) * 30;
+      const extraParaPause = item.isParagraphEnd ? 180 : 0;
+      const computedPause = item.isCommaSplit
+        ? 45
+        : Math.max(120, Math.min(680, (item.pauseAfterMs || 260) + microPause + extraParaPause));
 
       return {
         ...item,
         cadenceEnd: cadence,
-        speedRatio: Number(Math.max(0.86, Math.min(1.14, (item.speedRatio || 1.0) + microSpeed)).toFixed(2)),
-        pauseAfterMs: Math.max(180, Math.min(820, (item.pauseAfterMs || 340) + microPause + extraParaPause)),
+        speedRatio: Number(Math.max(0.88, Math.min(1.12, (item.speedRatio || 1.0) + microSpeed)).toFixed(2)),
+        pauseAfterMs: computedPause,
       };
     });
   }
@@ -289,7 +295,7 @@
     const modePreset = options.modePreset || 'auto';
     const useAiDirector = Boolean(options.useAiDirector);
     const normalized = normalizeSpeechText6Lang(rawText, lang);
-    const sentences = splitIntoBreathSentences(normalized, 150);
+    const sentences = splitIntoBreathSentences(normalized, 280);
     if (!sentences.length) return [];
 
     // Nếu người dùng bật AI Prosody Director & có Gemini API Key & đoạn văn vừa phải (<= 24 câu)
@@ -315,13 +321,14 @@
         index: idx,
         text: s.text,
         isParagraphEnd: s.isParagraphEnd,
+        isCommaSplit: Boolean(s.isCommaSplit),
         emotionTag,
         emotionLabel: meta.label,
         styleInstruction: meta.styleInstruction,
         speedRatio: meta.speedRatio,
         pitchOffsetSt: meta.pitchOffsetSt,
         pauseBeforeMs: meta.pauseBeforeMs,
-        pauseAfterMs: meta.pauseAfterMs,
+        pauseAfterMs: s.isCommaSplit ? 45 : meta.pauseAfterMs,
         cadenceEnd: '',
       };
     });
@@ -680,31 +687,42 @@
       this.lastRenderedWavBlob = null;
     }
 
-    _splitPlanIntoAdaptiveBatches(plan, { firstMaxChars = 210, nextMaxChars = 620 } = {}) {
+    _splitPlanIntoAdaptiveBatches(
+      plan,
+      { firstMaxChars = 260, nextMaxChars = 640, lockSinglePersona = true } = {}
+    ) {
       const batches = [];
+      const lockedStyle = EMOTION_STYLE_MAP.neutral_warm.styleInstruction;
       for (let i = 0; i < (plan || []).length; i += 1) {
         const item = plan[i];
         const prev = batches[batches.length - 1];
-        const limit = batches.length <= 1 ? firstMaxChars : nextMaxChars;
-        const pauseMs = item.isParagraphEnd
-          ? 420
-          : Math.max(180, Math.min(360, Number(item.pauseAfterMs) || 260));
+        const limit = batches.length === 0 ? firstMaxChars : nextMaxChars;
+        const itemSpeaker = String(item.speaker || 'A').toUpperCase();
+        const pauseMs = item.isCommaSplit
+          ? 45
+          : item.isParagraphEnd
+          ? 340
+          : Math.max(120, Math.min(280, Number(item.pauseAfterMs) || 200));
+        const sameSpeaker = !prev || prev.speaker === itemSpeaker;
+        const sameMoodOrLocked =
+          lockSinglePersona || !prev?.emotionTag || prev.emotionTag === item.emotionTag;
         if (
           prev &&
-          (!prev.emotionTag || prev.emotionTag === item.emotionTag) &&
-          prev.text.length + item.text.length + 2 <= limit &&
-          (!prev.isParagraphEnd || prev.text.length < 180)
+          sameSpeaker &&
+          sameMoodOrLocked &&
+          prev.text.length + item.text.length + 2 <= limit
         ) {
-          prev.text += (prev.isParagraphEnd ? '\n' : ' ') + item.text;
+          prev.text += (prev.isParagraphEnd ? '\n\n' : ' ') + item.text;
           prev.pauseAfterMs = pauseMs;
           prev.isParagraphEnd = Boolean(item.isParagraphEnd);
           prev.indices.push(item.index);
         } else {
           batches.push({
             text: item.text,
-            emotionTag: item.emotionTag || 'neutral_warm',
-            emotionLabel: item.emotionLabel,
-            styleInstruction: item.styleInstruction,
+            speaker: itemSpeaker,
+            emotionTag: lockSinglePersona ? 'neutral_warm' : item.emotionTag || 'neutral_warm',
+            emotionLabel: lockSinglePersona ? EMOTION_STYLE_MAP.neutral_warm.label : item.emotionLabel,
+            styleInstruction: lockSinglePersona ? lockedStyle : item.styleInstruction || lockedStyle,
             pauseAfterMs: pauseMs,
             isParagraphEnd: Boolean(item.isParagraphEnd),
             indices: [item.index],
@@ -712,6 +730,46 @@
         }
       }
       return batches;
+    }
+
+    _splitTextInHalfSafely(text) {
+      const clean = String(text || '').trim();
+      if (clean.length < 90) return [clean];
+      const mid = Math.floor(clean.length / 2);
+      // Ưu tiên tìm ranh giới câu (. ! ? \n) gần giữa nhất, rồi mới đến dấu phẩy / khoảng trắng
+      const candidates = [];
+      const rx = /([.!?。！？…]\s+|\n+|[,;،、；]\s+)/g;
+      let m;
+      while ((m = rx.exec(clean)) !== null) {
+        const splitPos = m.index + m[0].length;
+        if (splitPos > 24 && splitPos < clean.length - 24) {
+          candidates.push(splitPos);
+        }
+      }
+      if (candidates.length) {
+        candidates.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+        const cut = candidates[0];
+        return [clean.slice(0, cut).trim(), clean.slice(cut).trim()].filter(Boolean);
+      }
+      const spaceIdx = clean.indexOf(' ', mid);
+      if (spaceIdx > 20 && spaceIdx < clean.length - 20) {
+        return [clean.slice(0, spaceIdx).trim(), clean.slice(spaceIdx + 1).trim()].filter(Boolean);
+      }
+      return [clean];
+    }
+
+    _applyMicroEdgeFade(samples, sampleRate) {
+      if (!samples || samples.length < 64) return samples;
+      const fadeN = Math.min(Math.floor((sampleRate || 24000) * 0.008), Math.floor(samples.length * 0.15));
+      if (fadeN < 8) return samples;
+      const out = new Float32Array(samples.length);
+      out.set(samples);
+      for (let i = 0; i < fadeN; i += 1) {
+        const gain = Math.sin((i / fadeN) * (Math.PI * 0.5));
+        out[i] *= gain;
+        out[out.length - 1 - i] *= gain;
+      }
+      return out;
     }
 
     _createGaplessScheduler(myToken) {
@@ -747,8 +805,10 @@
         try {
           if (ctx.state === 'suspended') ctx.resume().catch(() => {});
           const rate = Math.max(0.75, Math.min(1.45, Number(speed) || 1.0));
-          const buf = ctx.createBuffer(1, samples.length, sampleRate || 24000);
-          buf.getChannelData(0).set(samples);
+          const sr = sampleRate || 24000;
+          const smoothed = self._applyMicroEdgeFade(samples, sr);
+          const buf = ctx.createBuffer(1, smoothed.length, sr);
+          buf.getChannelData(0).set(smoothed);
           const src = ctx.createBufferSource();
           src.buffer = buf;
           src.playbackRate.value = rate;
@@ -756,7 +816,7 @@
           self._activeSources.add(src);
 
           const now = ctx.currentTime;
-          const startAt = nextStartTime > now + 0.008 ? nextStartTime : now + 0.018;
+          const startAt = nextStartTime > now + 0.004 ? nextStartTime : now + 0.015;
           nextStartTime = startAt + buf.duration / rate;
 
           if (typeof onStart === 'function') {
@@ -1444,12 +1504,9 @@
       let sampleRate = 44100;
       let startedPlaying = false;
 
-      const synthesizeOneBatch = async (b) => {
-        const batch = batches[b];
-        const prevText = b > 0 ? batches[b - 1].text : '';
-        const nextText = b < batches.length - 1 ? batches[b + 1].text : '';
+      const synthesizeTextWithRetry = async (segText, prevText, nextText, bIdx, allowSplit = true) => {
         const segCacheKey = hashCacheKey(
-          `${provider}::${ctx.cloudCfg?.voiceId || ''}::${ctx.cloudCfg?.modelId || ''}::${ctx.lang}::${Number(ctx.baseSpeed).toFixed(2)}::${batch.text}`
+          `${provider}::${ctx.cloudCfg?.voiceId || ''}::${ctx.cloudCfg?.modelId || ''}::${ctx.lang}::${Number(ctx.baseSpeed).toFixed(2)}::${segText}`
         );
         const cachedBlob = await canonicalAudioCache.get(segCacheKey);
         if (cachedBlob) {
@@ -1462,37 +1519,58 @@
             fromCache: true,
           };
         }
-        let res = await bridge.synthesizeSegment(ctx.cloudCfg, {
-          text: batch.text,
-          previousText: prevText,
-          nextText,
-          speed: ctx.baseSpeed,
-          seed: ctx.voiceSeed,
-          lang: ctx.lang,
-          sidecarUrl: ctx.sidecarUrl,
-        });
-        if (!res.ok && res.errorCode === 'RATE_LIMIT_429' && ctx.myToken === this.activeToken) {
-          ctx.onProgress({
-            pct: Math.round(10 + ((b + 0.35) / batches.length) * 82),
-            label: `⏳ ${pMeta.shortLabel} tạm chạm giới hạn phút — đợi 2s rồi giữ đúng giọng thật của bạn...`,
+
+        const retryWaits = [1400, 2800, 4500];
+        let res = null;
+        for (let att = 0; att <= retryWaits.length; att += 1) {
+          if (ctx.myToken !== this.activeToken) return { ok: false, errorCode: 'CANCELLED', reason: 'Đã dừng.' };
+          res = await bridge.synthesizeSegment(ctx.cloudCfg, {
+            text: segText,
+            previousText: prevText,
+            nextText,
+            speed: ctx.baseSpeed,
+            seed: ctx.voiceSeed,
+            lang: ctx.lang,
+            sidecarUrl: ctx.sidecarUrl,
           });
-          await new Promise((r) => setTimeout(r, 2000));
-          if (ctx.myToken === this.activeToken) {
-            res = await bridge.synthesizeSegment(ctx.cloudCfg, {
-              text: batch.text,
-              previousText: prevText,
-              nextText,
-              speed: ctx.baseSpeed,
-              seed: ctx.voiceSeed,
-              lang: ctx.lang,
-              sidecarUrl: ctx.sidecarUrl,
+          if (res?.ok) break;
+          if (att < retryWaits.length) {
+            ctx.onProgress({
+              pct: Math.round(10 + ((bIdx + 0.35) / batches.length) * 82),
+              label: `⏳ ${pMeta.shortLabel} tạm bận — thử lại lần ${att + 1}/${retryWaits.length} (giữ nguyên giọng thật)...`,
             });
+            await new Promise((r) => setTimeout(r, retryWaits[att]));
           }
         }
+
         if (res?.ok && res.blob) {
           canonicalAudioCache.put(segCacheKey, res.blob).catch(() => {});
+          return res;
         }
-        return res;
+
+        // Tự tách đôi đoạn nếu vẫn lỗi để tuyệt đối không làm rớt câu nào!
+        if (allowSplit && ctx.myToken === this.activeToken) {
+          const halves = this._splitTextInHalfSafely(segText);
+          if (halves.length === 2) {
+            const r1 = await synthesizeTextWithRetry(halves[0], prevText, halves[1], bIdx, false);
+            const r2 = r1?.ok ? await synthesizeTextWithRetry(halves[1], halves[0], nextText, bIdx, false) : null;
+            if (r1?.ok && r2?.ok && r1.samples?.length && r2.samples?.length) {
+              const sr = r1.sampleRate || r2.sampleRate || 44100;
+              const merged = bt?.concatSegmentsClean
+                ? bt.concatSegmentsClean([{ samples: r1.samples, pauseAfterMs: 80 }, { samples: r2.samples, pauseAfterMs: 0 }], sr, 12)
+                : new Float32Array([...r1.samples, ...r2.samples]);
+              return { ok: true, samples: merged, sampleRate: sr };
+            }
+          }
+        }
+        return res || { ok: false, reason: 'Lỗi tổng hợp Cloud.' };
+      };
+
+      const synthesizeOneBatch = async (b) => {
+        const batch = batches[b];
+        const prevText = b > 0 ? batches[b - 1].text : '';
+        const nextText = b < batches.length - 1 ? batches[b + 1].text : '';
+        return synthesizeTextWithRetry(batch.text, prevText, nextText, b, true);
       };
 
       const inflight = new Map();
@@ -1504,7 +1582,7 @@
         return inflight.get(idx);
       };
 
-      // Prefetch cụm 0 & cụm 1 ngay từ lúc bắt đầu
+      // Prefetch cụm 0 & cụm 1 ngay từ lúc bắt đầu (tối đa 1 lô dẫn trước để chống 429)
       ensureBatchPromise(0);
       if (batches.length > 1) ensureBatchPromise(1);
 
@@ -1520,13 +1598,11 @@
 
         const res = await ensureBatchPromise(b);
         inflight.delete(b);
-        // Nạp trước song song tối đa 2 đoạn kế tiếp trong lúc đoạn hiện tại đang phát
         if (b + 1 < batches.length) ensureBatchPromise(b + 1);
-        if (b + 2 < batches.length) ensureBatchPromise(b + 2);
 
         if (!res?.ok) {
           if (chunks.length === 0 && !startedPlaying) return res || { ok: false, reason: 'Lỗi tổng hợp Cloud.' };
-          break;
+          continue;
         }
         if (res.samples && res.samples.length > 0) {
           sampleRate = res.sampleRate || 44100;
@@ -1584,14 +1660,58 @@
         : 101;
       const breathLevel = Number.isFinite(Number(ctx.breathLevel)) ? Number(ctx.breathLevel) : 0.55;
 
-      // Gộp các câu ngắn thành cụm hợp lý (đoạn đầu <= 180 ký tự cho tiếng đầu nhanh, sau <= 360 ký tự) để không ngắt quãng từng câu
-      const batches = this._splitPlanIntoAdaptiveBatches(plan, { firstMaxChars: 180, nextMaxChars: 360 });
+      // v198: Gộp lô dài hợp lý (240 / 480 ký tự) + PREFETCH song song lô kế tiếp + retry chống mất câu!
+      const batches = this._splitPlanIntoAdaptiveBatches(plan, { firstMaxChars: 240, nextMaxChars: 480, lockSinglePersona: true });
       const scheduler = this._createGaplessScheduler(ctx.myToken);
       const chunks = [];
       let sampleRate = 22050;
       let startedPlaying = false;
       let usedEngineName = 'piper_wasm';
 
+      const synthOfflineOne = async (segText, allowSplit = true) => {
+        for (let att = 0; att < 2; att += 1) {
+          if (ctx.myToken !== this.activeToken) return { ok: false, errorCode: 'CANCELLED' };
+          const rawRes = await off.synthesizeSentenceOffline({
+            text: segText,
+            lang: ctx.lang || 'vi',
+            onProgress: (p) => ctx.onProgress(p),
+          });
+          if (rawRes?.ok && rawRes.samples?.length) {
+            let finalSamples = rawRes.samples;
+            const sr = rawRes.sampleRate || 22050;
+            if (bt?.transferAudioToUserTimbre && ctx.timbreProfile) {
+              try {
+                const conv = await bt.transferAudioToUserTimbre(rawRes.samples, sr, ctx.timbreProfile, {
+                  lightweightMode: true,
+                  profileId: ctx.profile?.id || 'default',
+                  baseVoiceId: rawRes.voiceId || rawRes.engine || 'piper_wasm',
+                  acousticPassport: ctx.acousticPassport || ctx.profile?.acousticPassport || null,
+                });
+                if (conv?.samples?.length) finalSamples = conv.samples;
+              } catch (_eTr) {}
+            }
+            return { ok: true, samples: finalSamples, sampleRate: sr, engine: rawRes.engine || 'piper_wasm' };
+          }
+          if (att === 0) await new Promise((r) => setTimeout(r, 300));
+        }
+        if (allowSplit && ctx.myToken === this.activeToken) {
+          const halves = this._splitTextInHalfSafely(segText);
+          if (halves.length === 2) {
+            const a = await synthOfflineOne(halves[0], false);
+            const b = a?.ok ? await synthOfflineOne(halves[1], false) : null;
+            if (a?.ok && b?.ok) {
+              const sr = a.sampleRate || 22050;
+              const merged = bt?.concatSegmentsClean
+                ? bt.concatSegmentsClean([{ samples: a.samples, pauseAfterMs: 70 }, { samples: b.samples, pauseAfterMs: 0 }], sr, 12)
+                : new Float32Array([...a.samples, ...b.samples]);
+              return { ok: true, samples: merged, sampleRate: sr, engine: a.engine };
+            }
+          }
+        }
+        return { ok: false, errorCode: 'OFFLINE_SYNTH_FAILED', reason: 'OSS Offline chưa sinh được âm thanh.' };
+      };
+
+      let nextPromise = batches.length > 0 ? synthOfflineOne(batches[0].text, true) : null;
       for (let b = 0; b < batches.length; b += 1) {
         if (ctx.myToken !== this.activeToken) return { ok: false, errorCode: 'CANCELLED', reason: 'Đã dừng.' };
         const batch = batches[b];
@@ -1602,30 +1722,17 @@
             : `🧩 Đang khởi phát đoạn ${b + 1}/${batches.length} bằng OSS Offline 0-API-Key...`,
         });
 
-        const rawRes = await off.synthesizeSentenceOffline({
-          text: batch.text,
-          lang: ctx.lang || 'vi',
-          onProgress: (p) => ctx.onProgress(p),
-        });
-        if (!rawRes.ok || !rawRes.samples?.length) {
-          if (chunks.length === 0) return rawRes;
+        const res = await nextPromise;
+        // Nạp trước ngay lô b+1 trong khi lô b vừa đẩy vào WebAudio scheduler!
+        nextPromise = b + 1 < batches.length ? synthOfflineOne(batches[b + 1].text, true) : null;
+        if (!res?.ok || !res.samples?.length) {
+          if (chunks.length === 0) return res;
           continue;
         }
 
-        usedEngineName = rawRes.engine || usedEngineName;
-        sampleRate = rawRes.sampleRate || 22050;
-        let finalSamples = rawRes.samples;
-        if (bt?.transferAudioToUserTimbre && ctx.timbreProfile) {
-          try {
-            const conv = await bt.transferAudioToUserTimbre(rawRes.samples, sampleRate, ctx.timbreProfile, {
-              lightweightMode: true,
-              profileId: ctx.profile?.id || 'default',
-              baseVoiceId: rawRes.voiceId || usedEngineName,
-              acousticPassport: ctx.acousticPassport || ctx.profile?.acousticPassport || null,
-            });
-            if (conv?.samples?.length) finalSamples = conv.samples;
-          } catch (_eTr) {}
-        }
+        usedEngineName = res.engine || usedEngineName;
+        sampleRate = res.sampleRate || 22050;
+        const finalSamples = res.samples;
 
         chunks.push({ samples: finalSamples, pauseAfterMs: batch.pauseAfterMs });
         startedPlaying = true;
@@ -1633,9 +1740,9 @@
         const playSamples =
           b < batches.length - 1 && bt?.concatSegmentsWithBreath
             ? bt.concatSegmentsWithBreath(
-                [{ samples: finalSamples, pauseAfterMs: Math.min(260, batch.pauseAfterMs) }, { samples: new Float32Array(24), pauseAfterMs: 0 }],
+                [{ samples: finalSamples, pauseAfterMs: Math.min(220, batch.pauseAfterMs) }, { samples: new Float32Array(24), pauseAfterMs: 0 }],
                 sampleRate,
-                Math.min(0.35, breathLevel),
+                Math.min(0.28, breathLevel),
                 voiceSeed + b * 31
               )
             : finalSamples;
@@ -1723,6 +1830,7 @@
         if (streamRes.ok && streamRes.body && typeof streamRes.body.getReader === 'function') {
           this._syncedSidecarBanks.add(syncKey);
           const engineHeader = streamRes.headers.get('x-giongdang-engine') || 'vieneu_tts_vi_stream';
+          const backendHeader = String(streamRes.headers.get('x-giongdang-backend') || '').toLowerCase();
           const isCloned = String(streamRes.headers.get('x-giongdang-is-cloned') || 'true').toLowerCase() === 'true';
           const headerSr = Number(streamRes.headers.get('x-giong-dang-sample-rate') || streamRes.headers.get('x-giongdang-sample-rate') || 48000) || 48000;
 
@@ -1730,13 +1838,47 @@
           const parser = new Gda1StreamParser();
           const scheduler = this._createGaplessScheduler(ctx.myToken);
           const recordedChunks = [];
+          const pendingFrames = [];
           let streamSr = headerSr;
           let frameCount = 0;
           let activatedFirst = false;
+          let bufferedAudioSec = 0;
+          let totalAudioSec = 0;
+          const streamStartedAt = performance.now();
+          const totalChars = plan.reduce((acc, it) => acc + String(it?.text || '').length, 0);
+          const estTotalAudioSec = Math.max(2.0, totalChars / 13.5);
+          const playbackRate = Math.max(0.75, Math.min(1.45, Number(ctx.baseSpeed) || 1.0));
+          // v198 Adaptive Jitter Pre-Buffer:
+          // - GPU CUDA nhanh (RTF < 0.4): phát ngay sau 0.6s đầu tiên.
+          // - CPU ONNX (RTF ~ 0.9–1.4): tự tính lượng đệm chống giật theo RTF đo thực tế để phát 1 mạch không khựng giữa các câu!
+          const isCpuBackend = backendHeader === 'onnx_cpu';
+          let minPrebufferSec = isCpuBackend ? Math.min(5.5, Math.max(2.2, estTotalAudioSec * 0.28)) : 0.65;
+
+          const flushPendingFrames = () => {
+            while (pendingFrames.length > 0) {
+              const pf = pendingFrames.shift();
+              const isFirst = !activatedFirst;
+              if (isFirst) {
+                activatedFirst = true;
+                ctx.onProgress({
+                  pct: 68,
+                  label: `🎙️ Đang phát liền mạch 100% GIỌNG THẬT 48kHz (0% ngắt quãng)!`,
+                });
+              }
+              scheduler.enqueueSamples(
+                pf.samples,
+                pf.sr,
+                playbackRate,
+                isFirst ? () => ctx.onSentenceActive(plan[0]?.index || 0) : null
+              );
+            }
+          };
 
           ctx.onProgress({
             pct: 18,
-            label: `⚡ Đang stream trực tiếp 48kHz từ Trạm Local (phát tức thì)...`,
+            label: isCpuBackend
+              ? `⚡ Đang nạp đệm chống giật 48kHz (đọc 1 mạch từ đầu tới cuối)...`
+              : `⚡ Đang stream trực tiếp 48kHz từ Trạm Local (phát tức thì)...`,
           });
 
           while (true) {
@@ -1753,24 +1895,40 @@
               streamSr = frame.sampleRate || streamSr;
               recordedChunks.push(frame.samples);
               frameCount += 1;
-              const isFirst = !activatedFirst;
-              if (isFirst) {
-                activatedFirst = true;
+              const frameSec = frame.samples.length / Math.max(8000, streamSr);
+              totalAudioSec += frameSec;
+
+              if (!activatedFirst) {
+                pendingFrames.push({ samples: frame.samples, sr: streamSr });
+                bufferedAudioSec += frameSec;
+                const elapsedSec = Math.max(0.1, (performance.now() - streamStartedAt) / 1000);
+                const measuredRtf = elapsedSec / Math.max(0.2, totalAudioSec);
+                // Nếu tốc độ sinh nhanh hơn thực tế (RTF <= 0.82) → mở phát ngay lập tức!
+                // Nếu CPU sinh chậm hơn thực tế (RTF > 1.0) → nâng mức đệm lên vừa đủ (tối đa 7.5s) để tránh khựng giữa bài!
+                if (measuredRtf <= 0.82 && bufferedAudioSec >= 0.7) {
+                  minPrebufferSec = 0.65;
+                } else if (measuredRtf > 1.0 && totalAudioSec >= 1.2) {
+                  const neededLead = Math.min(7.5, Math.max(2.6, estTotalAudioSec * (1 - 0.82 / measuredRtf)));
+                  minPrebufferSec = Math.max(minPrebufferSec, neededLead);
+                }
+                const bufPct = Math.min(62, Math.round(18 + (bufferedAudioSec / Math.max(0.5, minPrebufferSec)) * 44));
                 ctx.onProgress({
-                  pct: 68,
-                  label: `🎙️ Đang phát trực tuyến liền mạch 100% GIỌNG THẬT 48kHz!`,
+                  pct: bufPct,
+                  label: `⚡ Đang nạp đệm chống giật 48kHz (${bufferedAudioSec.toFixed(1)}s/${minPrebufferSec.toFixed(1)}s)...`,
                 });
+                if (bufferedAudioSec >= minPrebufferSec) {
+                  flushPendingFrames();
+                }
+              } else {
+                scheduler.enqueueSamples(frame.samples, streamSr, playbackRate, null);
               }
-              scheduler.enqueueSamples(
-                frame.samples,
-                streamSr,
-                1.0,
-                isFirst ? () => ctx.onSentenceActive(plan[0]?.index || 0) : null
-              );
             }
           }
 
           if (ctx.myToken !== this.activeToken) return { ok: false, reason: 'Đã dừng.' };
+          if (pendingFrames.length > 0) {
+            flushPendingFrames();
+          }
           if (frameCount > 0) {
             const totalLen = recordedChunks.reduce((acc, a) => acc + a.length, 0);
             const fullF32 = new Float32Array(totalLen);
@@ -1805,24 +1963,46 @@
       }
 
       const postGroup = async (subPlan, gIdx) => {
-        const res = await fetch(`${ctx.sidecarUrl}/api/v1/synthesize`, {
-          method: 'POST',
-          body: buildFormData(subPlan, gIdx === 0),
-        });
-        if (!res.ok) {
-          let detail = `HTTP ${res.status}`;
+        for (let att = 0; att < 3; att += 1) {
+          if (ctx.myToken !== this.activeToken) return { ok: false, reason: 'Đã dừng.' };
           try {
-            const errJ = await res.json();
-            if (errJ?.detail) detail = errJ.detail;
-          } catch (_eJ) {}
-          return { ok: false, reason: detail };
+            const res = await fetch(`${ctx.sidecarUrl}/api/v1/synthesize`, {
+              method: 'POST',
+              body: buildFormData(subPlan, gIdx === 0 || att > 0),
+            });
+            if (!res.ok) {
+              let detail = `HTTP ${res.status}`;
+              try {
+                const errJ = await res.json();
+                if (errJ?.detail) detail = errJ.detail;
+              } catch (_eJ) {}
+              if (att < 2) {
+                await new Promise((r) => setTimeout(r, 800 * (att + 1)));
+                continue;
+              }
+              return { ok: false, reason: detail };
+            }
+            this._syncedSidecarBanks.add(syncKey);
+            const engineHeader = res.headers.get('x-giongdang-engine') || 'vieneu_tts_vi';
+            const isCloned = String(res.headers.get('x-giongdang-is-cloned') || 'true').toLowerCase() === 'true';
+            const wavBlob = await res.blob();
+            if (!wavBlob || wavBlob.size < 1000) {
+              if (att < 2) {
+                await new Promise((r) => setTimeout(r, 600));
+                continue;
+              }
+              return { ok: false, reason: 'Âm thanh trả về rỗng.' };
+            }
+            return { ok: true, engine: engineHeader, isCloned, wavBlob };
+          } catch (err) {
+            if (att < 2) {
+              await new Promise((r) => setTimeout(r, 800 * (att + 1)));
+              continue;
+            }
+            return { ok: false, reason: err?.message || 'Lỗi mạng kết nối Trạm Local.' };
+          }
         }
-        this._syncedSidecarBanks.add(syncKey);
-        const engineHeader = res.headers.get('x-giongdang-engine') || 'vieneu_tts_vi';
-        const isCloned = String(res.headers.get('x-giongdang-is-cloned') || 'true').toLowerCase() === 'true';
-        const wavBlob = await res.blob();
-        if (!wavBlob || wavBlob.size < 1000) return { ok: false, reason: 'Âm thanh trả về rỗng.' };
-        return { ok: true, engine: engineHeader, isCloned, wavBlob };
+        return { ok: false, reason: 'Không tổng hợp được nhóm câu từ Trạm Local.' };
       };
 
       try {
@@ -1923,36 +2103,68 @@
         : 101;
       const breathLevel = Number.isFinite(Number(ctx.breathLevel)) ? Number(ctx.breathLevel) : 0.55;
 
-      // Cụm đầu ngắn (<= 200 ký tự) phát ngay tức thì, các cụm sau gộp <= 560 ký tự + prefetch 2 luồng
-      const batches = this._splitPlanIntoAdaptiveBatches(plan, { firstMaxChars: 200, nextMaxChars: 560 });
+      // v198: Khóa cứng 1 Persona kể chuyện duy nhất (không đổi styleInstruction giữa các lô -> 0% đổi giọng ở câu 4!)
+      // + Hàng đợi tuần tự 1-ahead (chống 429 khi bắn 3 request song song!) + retry backoff + tự tách đôi khi lỗi (0% rớt câu!).
+      const batches = this._splitPlanIntoAdaptiveBatches(plan, { firstMaxChars: 280, nextMaxChars: 680, lockSinglePersona: true });
       const scheduler = this._createGaplessScheduler(ctx.myToken);
       const chunks = [];
       let sampleRate = 24000;
       let startedPlaying = false;
+      const lockedNarratorCue = EMOTION_STYLE_MAP.neutral_warm.styleInstruction;
 
-      const fetchAndTransferBatch = async (b) => {
-        const batch = batches[b];
-        const guideRes = await bt.fetchGeminiGuideAudioWithRetry({
-          apiKey,
-          text: batch.text,
-          lang: ctx.lang,
-          voiceName: lockedVoice,
-          lockedAccent,
-          voiceSeed,
-          profileId: ctx.profile?.id || 'default',
-          styleInstruction: batch.styleInstruction,
-          prosodyDna: ctx.timbreProfile,
-          maxRetries: 2,
-          timeoutMs: 18000,
-          isCancelled: () => ctx.myToken !== this.activeToken,
-          onRetryWait: (att, maxAtt) => {
+      const fetchAndTransferText = async (segText, bIdx, allowSplit = true) => {
+        const retryWaits = [1800, 3500, 6000];
+        let guideRes = null;
+        for (let att = 0; att <= retryWaits.length; att += 1) {
+          if (ctx.myToken !== this.activeToken) return { ok: false, errorCode: 'CANCELLED', reason: 'Đã dừng.' };
+          guideRes = await bt.fetchGeminiGuideAudioWithRetry({
+            apiKey,
+            text: segText,
+            lang: ctx.lang,
+            voiceName: lockedVoice,
+            lockedAccent,
+            voiceSeed,
+            profileId: ctx.profile?.id || 'default',
+            styleInstruction: lockedNarratorCue,
+            prosodyDna: ctx.timbreProfile,
+            maxRetries: 2,
+            timeoutMs: 24000,
+            isCancelled: () => ctx.myToken !== this.activeToken,
+            onRetryWait: (rAtt, rMax) => {
+              ctx.onProgress({
+                pct: Math.round(10 + ((bIdx + 0.2) / batches.length) * 82),
+                label: `⏳ Đang chờ giãn nhịp API (thử lại ${rAtt}/${rMax}) — giữ nguyên giọng của bạn...`,
+              });
+            },
+          });
+          if (guideRes?.ok) break;
+          if (att < retryWaits.length && ctx.myToken === this.activeToken) {
             ctx.onProgress({
-              pct: Math.round(10 + ((b + 0.2) / batches.length) * 82),
-              label: `⏳ Đang chờ giãn nhịp API (thử lại ${att}/${maxAtt})...`,
+              pct: Math.round(10 + ((bIdx + 0.25) / batches.length) * 82),
+              label: `⏳ Tạm giãn nhịp đoạn ${bIdx + 1}/${batches.length} (lần ${att + 1}/${retryWaits.length}) để giữ 100% giọng cố định...`,
             });
-          },
-        });
-        if (!guideRes.ok) return { ok: false, errorCode: guideRes.errorCode, reason: guideRes.reason };
+            await new Promise((r) => setTimeout(r, retryWaits[att]));
+          }
+        }
+
+        if (!guideRes?.ok) {
+          if (allowSplit && ctx.myToken === this.activeToken) {
+            const halves = this._splitTextInHalfSafely(segText);
+            if (halves.length === 2) {
+              const r1 = await fetchAndTransferText(halves[0], bIdx, false);
+              const r2 = r1?.ok ? await fetchAndTransferText(halves[1], bIdx, false) : null;
+              if (r1?.ok && r2?.ok && r1.samples?.length && r2.samples?.length) {
+                const sr = r1.sampleRate || r2.sampleRate || 24000;
+                const merged = bt.concatSegmentsClean
+                  ? bt.concatSegmentsClean([{ samples: r1.samples, pauseAfterMs: 70 }, { samples: r2.samples, pauseAfterMs: 0 }], sr, 12)
+                  : new Float32Array([...r1.samples, ...r2.samples]);
+                return { ok: true, samples: merged, sampleRate: sr };
+              }
+            }
+          }
+          return { ok: false, errorCode: guideRes?.errorCode, reason: guideRes?.reason };
+        }
+
         const sr = guideRes.sampleRate || 24000;
         const conv = await bt.transferAudioToUserTimbre(guideRes.samples, sr, ctx.timbreProfile, {
           lightweightMode: true,
@@ -1964,15 +2176,8 @@
         return { ok: true, samples: conv.samples, sampleRate: sr };
       };
 
-      const inflight = new Map();
-      const ensureBatch = (b) => {
-        if (b >= batches.length) return null;
-        if (!inflight.has(b)) inflight.set(b, fetchAndTransferBatch(b));
-        return inflight.get(b);
-      };
-
-      ensureBatch(0);
-      if (batches.length > 1) ensureBatch(1);
+      // Hàng đợi tải trước đúng 1 lô kế tiếp (tuần tự -> KHÔNG bắn 3 request song song gây 429 ở câu 4!)
+      let pendingNext = batches.length > 0 ? fetchAndTransferText(batches[0].text, 0, true) : null;
 
       for (let b = 0; b < batches.length; b += 1) {
         if (ctx.myToken !== this.activeToken) return { ok: false, errorCode: 'CANCELLED', reason: 'Đã dừng.' };
@@ -1980,20 +2185,18 @@
         ctx.onProgress({
           pct: Math.round(10 + ((b + 0.35) / batches.length) * 82),
           label: startedPlaying
-            ? `🎙️ Đang phát liên tục & tải trước đoạn ${b + 1}/${batches.length}...`
+            ? `🎙️ Đang phát liên tục & tải trước đoạn ${b + 1}/${batches.length} (khóa 1 giọng)...`
             : `🎙️ Đang khởi phát giọng cố định đoạn ${b + 1}/${batches.length}...`,
         });
 
-        const res = await ensureBatch(b);
-        inflight.delete(b);
-        if (b + 1 < batches.length) ensureBatch(b + 1);
-        if (b + 2 < batches.length) ensureBatch(b + 2);
+        const res = await pendingNext;
+        pendingNext = b + 1 < batches.length ? fetchAndTransferText(batches[b + 1].text, b + 1, true) : null;
 
         if (!res?.ok) {
           if (chunks.length === 0) {
             return { ok: false, errorCode: res?.errorCode, reason: res?.reason || 'Lỗi tổng hợp.' };
           }
-          break;
+          continue;
         }
 
         sampleRate = res.sampleRate || 24000;

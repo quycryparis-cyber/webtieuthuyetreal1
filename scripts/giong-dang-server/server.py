@@ -80,7 +80,7 @@ async def _allow_private_network_cors(request: Request, call_next):
     resp.headers["Access-Control-Allow-Headers"] = req_headers
     resp.headers["Access-Control-Max-Age"] = "86400"
     resp.headers["Access-Control-Expose-Headers"] = (
-        "X-GiongDang-Engine, X-GiongDang-Device, X-GiongDang-Latency-Ms, X-GiongDang-Is-Cloned, X-GiongDang-Sample-Rate"
+        "X-GiongDang-Engine, X-GiongDang-Device, X-GiongDang-Backend, X-GiongDang-Latency-Ms, X-GiongDang-Is-Cloned, X-GiongDang-Sample-Rate"
     )
     resp.headers["Vary"] = "Origin, Access-Control-Request-Headers, Access-Control-Request-Private-Network"
     return resp
@@ -478,12 +478,14 @@ async def synthesize_voice_stream(
                 pcm16 = (part * 32767.0).astype("<i2").tobytes()
                 yield struct.pack("<4sII", b"GDA1", int(sr_val), len(pcm16)) + pcm16
 
+    backend_tag = "pytorch_cuda" if hw_profile.torch_cuda_ready else "onnx_cpu"
     return StreamingResponse(
         _frame_generator(),
         media_type="application/octet-stream",
         headers={
             "X-GiongDang-Engine": "vieneu_tts_vi_stream" if use_vieneu_stream else engine_preference,
             "X-GiongDang-Device": hw_profile.device,
+            "X-GiongDang-Backend": backend_tag,
             "X-GiongDang-Is-Cloned": "true",
             "X-GiongDang-Sample-Rate": "48000" if use_vieneu_stream else "24000",
             "Cache-Control": "no-store",
