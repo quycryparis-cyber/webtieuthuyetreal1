@@ -112,7 +112,7 @@
           if (typeof onProgress === 'function') {
             onProgress({
               pct,
-              label: `📥 Đang tải mô hình OSS Tiếng Việt Offline (${voiceId}) — ${pct}% (chỉ tải 1 lần, dùng mãi mãi không cần API)...`,
+              label: `📥 Đang tải gói đọc tiếng Việt ngoại tuyến — ${pct}% (chỉ tải 1 lần, dùng mãi mãi không cần mạng)...`,
             });
           }
         });
@@ -141,7 +141,7 @@
           _lastStatus = { ready: false, engine: 'mms_tts_wasm', voiceId: modelId, downloadedPct: pct };
           onProgress({
             pct,
-            label: `📥 Đang tải mô hình OSS dự phòng ${modelId} (${pct}%) — chỉ tải 1 lần...`,
+            label: `📥 Đang tải gói đọc dự phòng (${pct}%) — chỉ tải 1 lần...`,
           });
         }
       },
@@ -162,7 +162,7 @@
       } catch (errMms) {
         return {
           ok: false,
-          reason: `Chưa tải được mô hình OSS Offline (${errPiper?.message || errMms?.message || 'Lỗi mạng'}).`,
+          reason: `Chưa tải được gói đọc ngoại tuyến (${errPiper?.message || errMms?.message || 'Lỗi mạng'}).`,
         };
       }
     }
@@ -204,11 +204,11 @@
       return {
         ok: false,
         errorCode: 'OFFLINE_WASM_ERROR',
-        reason: `Không thể chạy OSS Offline WASM trên trình duyệt này: ${errMms?.message || errMms}`,
+        reason: `Trình duyệt này chưa hỗ trợ đọc ngoại tuyến: ${errMms?.message || errMms}`,
       };
     }
 
-    return { ok: false, errorCode: 'EMPTY_AUDIO', reason: 'OSS Offline WASM trả về âm thanh rỗng.' };
+    return { ok: false, errorCode: 'EMPTY_AUDIO', reason: 'Gói đọc ngoại tuyến không tạo ra âm thanh.' };
   }
 
   async function isVoiceCached(lang = 'vi') {

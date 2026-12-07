@@ -42,7 +42,7 @@
     {
       id: 'sb_sec_1_template',
       icon: '📐',
-      title: '1. Khung Cấu Trúc Story Bible',
+      title: '1. Khung Cấu Trúc Sổ Cốt Truyện',
       desc: 'Định hình khuôn mẫu thế giới & quy tắc cốt lõi.',
       accent: 'amber',
       targetElId: 'tab4-story-bible-section-1',
@@ -51,8 +51,8 @@
     {
       id: 'sb_sec_2_official',
       icon: '📖',
-      title: '2. Story Bible Chính Thức',
-      desc: 'Nội dung nạp vào Prompt Tổng & đồng bộ AI.',
+      title: '2. Sổ Cốt Truyện Chính Thức',
+      desc: 'Nội dung AI tự động đọc để giữ mạch truyện nhất quán.',
       accent: 'emerald',
       targetElId: 'tab4-story-bible-section-2',
       expandIds: ['tab4-card-rendered-body'],
@@ -344,10 +344,10 @@
           <div class="space-y-3 text-xs sm:text-sm">
             <div class="p-4 rounded-2xl border border-amber-500/45 bg-amber-950/25 flex flex-wrap items-center justify-between gap-3">
               <div class="space-y-1 min-w-0 flex-1">
-                <div class="font-bold text-amber-300">Bước 1 · Cập nhật Story Bible</div>
+                <div class="font-bold text-amber-300">Bước 1 · Cập nhật Sổ Cốt Truyện</div>
                 <p class="text-xs text-zinc-300">Cập nhật nhân vật, bối cảnh &amp; phục bút nếu bạn đã có sẵn nội dung từ trước.</p>
               </div>
-              <button type="button" data-wf-go="TAB4_BIBLE" class="px-3.5 py-2 min-h-[36px] rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs cursor-pointer shrink-0">Mở Story Bible →</button>
+              <button type="button" data-wf-go="TAB4_BIBLE" class="px-3.5 py-2 min-h-[36px] rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs cursor-pointer shrink-0">Mở Sổ Cốt Truyện →</button>
             </div>
             <div class="p-4 rounded-2xl border border-cyan-500/45 bg-cyan-950/25 flex flex-wrap items-center justify-between gap-3">
               <div class="space-y-1 min-w-0 flex-1">
@@ -358,8 +358,8 @@
             </div>
             <div class="p-4 rounded-2xl border border-emerald-500/45 bg-emerald-950/25 flex flex-wrap items-center justify-between gap-3">
               <div class="space-y-1 min-w-0 flex-1">
-                <div class="font-bold text-emerald-300">Bước 3 · Viết truyện, chạy Prompt tổng hợp (Chế độ 1)</div>
-                <p class="text-xs text-zinc-300">Sinh bản nháp dài giàu cảm xúc tự động khóa chặt Story Bible.</p>
+                <div class="font-bold text-emerald-300">Bước 3 · Viết truyện bằng AI (Chế độ 1)</div>
+                <p class="text-xs text-zinc-300">Tạo bản nháp dài giàu cảm xúc bám sát đúng Sổ Cốt Truyện của bạn.</p>
               </div>
               <button type="button" data-wf-go="MODE_1_DRAFT" class="px-3.5 py-2 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer shrink-0">Mở Chế độ 1 →</button>
             </div>
@@ -910,7 +910,7 @@
             },
             {
               icon: '🏛️',
-              label: 'Lưu vào Story Bible',
+              label: 'Lưu vào Sổ Cốt Truyện',
               onClick: () => document.getElementById('btn-tab3-save-to-bible')?.click(),
             },
             { divider: true },
@@ -941,10 +941,10 @@
       hub.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-studioLightBorder dark:border-zinc-800 pb-3.5">
           <div class="min-w-0">
-            <h2 class="text-base sm:text-lg font-bold text-emerald-400">🏛️ Story Bible &amp; Chống Quên (7 Mục)</h2>
+            <h2 class="text-base sm:text-lg font-bold text-emerald-400">🏛️ Sổ Cốt Truyện &amp; Chống Quên (7 Mục)</h2>
             <p class="text-[11px] text-zinc-400 mt-0.5">Chạm từng ô để mở cửa sổ chỉnh sửa rộng rãi.</p>
           </div>
-          <button type="button" id="btn-tab4-v186-save-all" class="px-3.5 py-2 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow cursor-pointer shrink-0">💾 Lưu Story Bible</button>
+          <button type="button" id="btn-tab4-v186-save-all" class="px-3.5 py-2 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow cursor-pointer shrink-0">💾 Lưu Sổ Cốt Truyện</button>
         </div>
         <div id="tab4-v186-7cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>`;
 

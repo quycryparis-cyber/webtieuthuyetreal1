@@ -37,28 +37,28 @@
       label: 'Cổng Kết Nối & Lưu Trữ',
       shortLabel: 'Cổng API & Thư mục',
       badgeColor: 'amber',
-      description: 'Xác thực Gemini Flash-Lite, ghi nhớ Cookie/IndexedDB và đồng bộ ổ cứng',
+      description: 'Xác thực Gemini Flash-Lite, ghi nhớ Bộ nhớ ứng dụng và đồng bộ ổ cứng',
     },
     {
       id: 'TAB1',
       label: 'Tab 1: Bàn Viết Truyện',
       shortLabel: 'Tab 1 (Bàn viết)',
       badgeColor: 'emerald',
-      description: 'Soạn thảo chuẩn sách, AI Diff Google Docs, Lore Whisper & Từ điển Ngũ quan',
+      description: 'Soạn thảo chuẩn sách, So sánh bản sửa trực quan, Lore Whisper & Từ điển Ngũ quan',
     },
     {
       id: 'TAB2',
       label: 'Tab 2: Chương & Nguồn',
       shortLabel: 'Tab 2 (Chương)',
       badgeColor: 'sky',
-      description: 'Cây chương 2 chiều, nạp DOCX/PDF/TXT, tra cứu BM25 0 Token & làm sạch thoại',
+      description: 'Cây chương 2 chiều, nạp DOCX/PDF/TXT, Tìm nhanh chi tiết cũ Miễn phí & làm sạch thoại',
     },
     {
       id: 'TAB3',
       label: 'Tab 3: Trợ Lý AI & 5 Chế Độ',
       shortLabel: 'Tab 3 (AI 5 Chế Độ)',
       badgeColor: 'indigo',
-      description: 'Mô hình thật, Mức tư duy Thấp/Trung/Cao, Hạn mức 5h/Tuần, Enter chạy lệnh & Mode 5',
+      description: 'Mô hình thật, Mức tư duy Thấp/Trung/Cao, Hạn mức 5h/Tuần, Enter chạy lệnh & Chế độ 5',
     },
     {
       id: 'TAB4',
@@ -98,7 +98,7 @@
       id: 'FEAT_GATE_GOOGLE_STUDIO',
       category: 'GATE',
       categoryLabel: 'Cổng Kết Nối & Lưu Trữ',
-      title: 'Cổng Xác Thực Gemini API Key Qua Flash-Lite & Link AI Studio 1-Click',
+      title: 'Cổng Xác Thực Mã kết nối Gemini Qua Flash-Lite & Link AI Studio 1-Click',
       badge: 'Bắt buộc trước khi vào',
       moduleRef: 'Mod 15 & Mod 30',
       summary:
@@ -106,7 +106,7 @@
       whenToUse:
         'Mỗi lần mở web lần đầu tiên, khi đổi tài khoản Google AI Studio mới hoặc khi vừa quay lại trình duyệt để rà soát nhanh trạng thái Key trước lúc sáng tác.',
       stepByStep: [
-        'Bấm nút "Mở Google AI Studio Để Copy API Key Ngay" để lấy khóa AIza... hoặc AQ... từ tài khoản Google của bạn.',
+        'Bấm nút "Mở Google AI Studio Để Copy Mã kết nối AI Ngay" để lấy khóa AIza... hoặc AQ... từ tài khoản Google của bạn.',
         'Dán khóa vào ô nhập liệu; hệ thống tự động gọi mô hình Flash-Lite nhẹ nhất để kiểm tra sống-chết mà không tốn đáng kể hạn mức.',
         'Nếu trước đó bạn đã lưu Key và Thư mục, Cổng kết nối vẫn hiện lại ngắn gọn để bạn rà soát và bấm nút xanh lá vào Studio.',
       ],
@@ -126,7 +126,7 @@
       badge: 'An toàn dữ liệu',
       moduleRef: 'Mod 05 & Mod 30',
       summary:
-        'Kết nối trực tiếp một thư mục thật trên ổ cứng máy tính (qua File System Access API) để tự động sinh 6 thư mục con lưu bản thảo thô, chương đã duyệt, Story Bible và snapshot JSON. Tự động ghi nhớ bằng IndexedDB + Cookie.',
+        'Kết nối trực tiếp một thư mục thật trên ổ cứng máy tính (qua File System Access API) để tự động sinh 6 thư mục con lưu bản thảo thô, chương đã duyệt, Sổ Cốt Truyện và snapshot JSON. Tự động ghi nhớ bằng Bộ nhớ ứng dụng + Cookie.',
       whenToUse:
         'Ngay ở Cổng kết nối đầu tiên hoặc khi chuyển sang máy tính / ổ đĩa khác muốn sao lưu bản thảo dạng file thật dễ mở bằng Notepad/Word.',
       stepByStep: [
@@ -152,7 +152,7 @@
       summary:
         'Thay thế nút xám gây hiểu nhầm trước đây: nút sẽ giữ màu Đỏ Khóa cứng (không thể bấm vào web) chừng nào thiếu Key, chưa verify Flash-Lite hoặc chưa chọn Thư mục; chỉ khi hoàn tất cả 2 điều kiện mới chuyển Xanh Lá Đậm nhấp nhô mượt.',
       whenToUse:
-        'Khi đứng tại Cổng kết nối đầu vào và muốn biết chắc chắn 100% cả API Key lẫn Thư mục làm việc đã sẵn sàng hay còn thiếu bước nào.',
+        'Khi đứng tại Cổng kết nối đầu vào và muốn biết chắc chắn 100% cả Mã kết nối AI lẫn Thư mục làm việc đã sẵn sàng hay còn thiếu bước nào.',
       stepByStep: [
         'Quan sát 3 huy hiệu kiểm tra: (1) Đã nhập Key, (2) Đã verify Flash-Lite, (3) Đã chọn Thư mục ổ cứng.',
         'Chừng nào còn 1 tiêu chí chưa xanh, nút vào Studio giữ sắc Đỏ cảnh báo kèm dòng nhắc còn thiếu mục nào.',
@@ -208,10 +208,10 @@
       stepByStep: [
         'Chọn hoặc gõ tên chương ngay tại thanh tiêu đề trên đỉnh Tab 1 — tên mới lập tức cập nhật ở Tab 2 và Tab 6.',
         'Bắt đầu gõ nội dung trong khung soạn thảo chính; góc trên liên tục báo giờ lưu gần nhất (Auto-Save 3 tầng).',
-        'Khi viết xong, bấm nút xanh "Duyệt & Chốt Bản Thảo" ở góc phải trên để cập nhật Story Bible lũy tiến.',
+        'Khi viết xong, bấm nút xanh "Duyệt & Chốt Bản Thảo" ở góc phải trên để cập nhật Sổ Cốt Truyện lũy tiến.',
       ],
       proTip:
-        'Nhấn Ctrl + S bất cứ lúc nào để cưỡng bức lưu đồng thời cả LocalStorage, IndexedDB, ổ cứng thật và chụp 1 mốc ảnh trong Kho Phiên Bản.',
+        'Nhấn Ctrl + S bất cứ lúc nào để cưỡng bức lưu đồng thời cả Bộ nhớ ứng dụng, ổ cứng thật và chụp 1 mốc ảnh trong Kho Phiên Bản.',
       relatedIds: ['FEAT_TAB1_AI_DIFF_REVIEW', 'FEAT_TAB1_ZEN_TYPEWRITER'],
       screenKey: 'SCREEN_1_WRITE',
       expandCollapseIds: [],
@@ -298,7 +298,7 @@
       badge: 'Tự động theo nét gõ',
       moduleRef: 'Mod 24',
       summary:
-        'Ngay khoảnh khắc bạn gõ tên một nhân vật hoặc thuật ngữ đang có trong Story Bible Tab 4, một dải nhắc nhẹ sẽ âm thầm hiện lên cho biết tính cách, mục tiêu và bí mật của người đó để bạn không viết sai tính cách.',
+        'Ngay khoảnh khắc bạn gõ tên một nhân vật hoặc thuật ngữ đang có trong Sổ Cốt Truyện Tab 4, một dải nhắc nhẹ sẽ âm thầm hiện lên cho biết tính cách, mục tiêu và bí mật của người đó để bạn không viết sai tính cách.',
       whenToUse:
         'Khi truyện đã dài nhiều chương, có hàng chục nhân vật phụ lâu ngày mới tái xuất và bạn cần nhớ nhanh đặc điểm xưng hô của họ.',
       stepByStep: [
@@ -394,7 +394,7 @@
       badge: 'Chống mất dữ liệu · Mod 09',
       moduleRef: 'Mod 05 & Mod 09',
       summary:
-        'Mỗi thay đổi trên Tab 1 đều lần lượt được ghi vào RAM/LocalStorage, cơ sở dữ liệu IndexedDB và đồng bộ ra thư mục ổ cứng bạn đã chọn. Bấm vào cụm trạng thái đầu trang sẽ mở bảng Sức Khỏe Hệ Thống Tự Lưu 3 Tầng kích thước lớn kèm khung ảnh vuông chân dung tác giả Mai Hải Đăng đang theo dõi bảo vệ bản thảo, dòng Undo Timeline và khôi phục đoạn lỡ xóa.',
+        'Mỗi thay đổi trên Tab 1 đều lần lượt được ghi vào Bộ nhớ ứng dụng và đồng bộ ra thư mục ổ cứng bạn đã chọn. Bấm vào cụm trạng thái đầu trang sẽ mở bảng Sức Khỏe Hệ Thống Tự Lưu 3 Tầng kích thước lớn kèm khung ảnh vuông chân dung tác giả Mai Hải Đăng đang theo dõi bảo vệ bản thảo, dòng Undo Timeline và khôi phục đoạn lỡ xóa.',
       whenToUse:
         'Chạy tự động liên tục mỗi 2 giây và khi bạn muốn kiểm tra độ trễ ghi, dòng thời gian Undo hoặc mở nhanh Đồng hồ/Thời tiết.',
       stepByStep: [
@@ -446,16 +446,16 @@
       badge: 'Quản lý tập trung',
       moduleRef: 'Mod 08',
       summary:
-        'Sắp xếp toàn bộ Chương 1, Chương 2... từ đầu tới cuối truyện, cho phép tạo chương mới, sắp thứ tự, sửa tên trực tiếp và đánh dấu trạng thái Nháp / Đã duyệt đồng bộ hai chiều với Story Bible.',
+        'Sắp xếp toàn bộ Chương 1, Chương 2... từ đầu tới cuối truyện, cho phép tạo chương mới, sắp thứ tự, sửa tên trực tiếp và đánh dấu trạng thái Nháp / Đã duyệt đồng bộ hai chiều với Sổ Cốt Truyện.',
       whenToUse:
         'Khi cần thêm hồi mới, nhảy qua lại đọc đối chiếu giữa các chương hoặc rà soát xem chương nào chưa được duyệt.',
       stepByStep: [
         'Mở Tab 2; danh sách bên trái liệt kê toàn bộ chương cùng số từ và nhãn Nháp / Đã duyệt.',
         'Bấm "+ Chương mới" để thêm chương kế tiếp, hoặc bấm vào tên chương để mở bản thảo xem trước bên phải.',
-        'Gạt nút trạng thái duyệt hoặc bấm "Duyệt & Chốt Bản Thảo" để đưa chương đó vào mạch Story Bible liên hoàn.',
+        'Gạt nút trạng thái duyệt hoặc bấm "Duyệt & Chốt Bản Thảo" để đưa chương đó vào mạch Sổ Cốt Truyện liên hoàn.',
       ],
       proTip:
-        'Khi đánh dấu duyệt trên Cây chương Tab 2, hệ thống cũng đồng bộ kích hoạt rà soát Story Bible lũy tiến từ Chương 1 đến chương mới nhất.',
+        'Khi đánh dấu duyệt trên Cây chương Tab 2, hệ thống cũng đồng bộ kích hoạt rà soát Sổ Cốt Truyện lũy tiến từ Chương 1 đến chương mới nhất.',
       relatedIds: ['FEAT_TAB4_CUMULATIVE_BIBLE', 'FEAT_TAB2_BATCH_IMPORT'],
       screenKey: 'SCREEN_2_SOURCES',
       expandCollapseIds: [],
@@ -476,10 +476,10 @@
       stepByStep: [
         'Tại Tab 2, bấm vào vùng thu gọn "Lọc & Nạp" ở góc trên bên trái.',
         'Bấm nút "Nạp file từ máy" và chọn 1 hoặc nhiều file .TXT, .DOCX, .PDF.',
-        'Kiểm tra danh sách chương vừa tách xuất hiện bên cột trái; từ giờ Tab 4 Story Bible và Tab 6 Exporter đều đọc được ngay.',
+        'Kiểm tra danh sách chương vừa tách xuất hiện bên cột trái; từ giờ Tab 4 Sổ Cốt Truyện và Tab 6 Exporter đều đọc được ngay.',
       ],
       proTip:
-        'Sau khi nạp hàng loạt chương cũ, vào Tab 4 bấm cập nhật Story Bible hoặc dùng thẻ NotebookLM trong Tab 4 để tóm tắt mạch truyện chuẩn xác 100%.',
+        'Sau khi nạp hàng loạt chương cũ, vào Tab 4 bấm cập nhật Sổ Cốt Truyện hoặc dùng thẻ NotebookLM trong Tab 4 để tóm tắt mạch truyện chuẩn xác 100%.',
       relatedIds: ['FEAT_TAB4_NOTEBOOKLM_COMPANION', 'FEAT_TAB6_EXPORT_DOCX_OOXML'],
       screenKey: 'SCREEN_2_SOURCES',
       expandCollapseIds: [['tab2-filter-import-collapsible-body', 'btn-toggle-tab2-filters']],
@@ -490,25 +490,25 @@
       id: 'FEAT_TAB2_BM25_RAG',
       category: 'TAB2',
       categoryLabel: 'Tab 2: Chương & Nguồn',
-      title: 'Tra Cứu Ký Ức Cũ Bằng Thuật Toán BM25 (0 Token API — Chạy Tức Thì Tại Chỗ)',
-      badge: 'Miễn phí 0 Token',
+      title: 'Tra Cứu Ký Ức Cũ Bằng Tìm nhanh chi tiết cũ (Miễn phí hoàn toàn — Chạy Tức Thì Tại Chỗ)',
+      badge: 'Miễn phí',
       moduleRef: 'Mod 07',
       summary:
-        'Tìm kiếm chính xác chi tiết cũ trong hàng trăm chương (ví dụ tên chiếc nhẫn, lời thề ở chương 4, vết sẹo bên vai trái) nhờ chỉ mục BM25 chạy ngay trên trình duyệt mà không tốn một đồng API nào.',
+        'Tìm kiếm chính xác chi tiết cũ trong hàng trăm chương (ví dụ tên chiếc nhẫn, lời thề ở chương 4, vết sẹo bên vai trái) nhờ Tìm nhanh chi tiết cũ chạy ngay trên trình duyệt mà không tốn một đồng API nào.',
       whenToUse:
-        'Bất cứ lúc nào bạn quên một chi tiết nhỏ đã nhắc ở các hồi đầu hoặc muốn AI lôi đúng đoạn văn chứng cứ đó nạp vào Prompt Tổng Hợp.',
+        'Bất cứ lúc nào bạn quên một chi tiết nhỏ đã nhắc ở các hồi đầu hoặc muốn AI lôi đúng đoạn văn chứng cứ đó nạp vào Câu lệnh tổng hợp.',
       stepByStep: [
-        'Tại Tab 2, mở mục thu gọn "Tra cứu chi tiết cũ (BM25)".',
+        'Tại Tab 2, mở mục thu gọn "Tra cứu chi tiết cũ (Tìm nhanh chi tiết cũ)".',
         'Gõ từ khóa (ví dụ: "đồng hồ quả quýt", "công ty Nam Trung") rồi bấm Tìm kiếm.',
         'Các đoạn trích khớp nhất kèm số chương hiện lên ngay lập tức; hệ thống cũng tự chèn ngữ cảnh liên quan khi tổng hợp Prompt Tab 3.',
       ],
       proTip:
-        'BM25 xử lý trên văn bản thuần cục bộ nên phản hồi dưới 50 mili-giây và không phụ thuộc hạn mức Gemini.',
+        'Tìm nhanh chi tiết cũ xử lý trên văn bản thuần cục bộ nên phản hồi dưới 50 mili-giây và không phụ thuộc hạn mức Gemini.',
       relatedIds: ['FEAT_TAB3_TWO_STEP_MASTER', 'FEAT_TAB4_NOTEBOOKLM_COMPANION'],
       screenKey: 'SCREEN_2_SOURCES',
       expandCollapseIds: [['tab2-rag-collapsible-body', 'btn-toggle-tab2-rag']],
       targetDomId: 'btn-rag-search',
-      actionLabel: 'Mở Tra Cứu BM25 tại Tab 2',
+      actionLabel: 'Mở Tìm nhanh chi tiết cũ tại Tab 2',
     },
     {
       id: 'FEAT_TAB2_CLEAN_DIALOGUE',
@@ -546,7 +546,7 @@
       badge: 'Lõi sáng tạo AI',
       moduleRef: 'Mod 16, 17, 18',
       summary:
-        'Thay vì một ô chat chung chung dễ viết nhảm, Studio chia rạch ròi 5 chế độ: (1) Viết bản nháp dài 3.000-4.000+ từ, (2) Biên tập & Tinh chỉnh câu chữ, (3) Bàn mưu cốt truyện / Gỡ bí, (4) Sinh đoạn chuyển cảnh sâu, (5) Vẽ Biểu đồ Cốt Truyện theo Story Bible.',
+        'Thay vì một ô chat chung chung dễ viết nhảm, Studio chia rạch ròi 5 chế độ: (1) Viết bản nháp dài 3.000-4.000+ từ, (2) Biên tập & Tinh chỉnh câu chữ, (3) Bàn mưu cốt truyện / Gỡ bí, (4) Sinh đoạn chuyển cảnh sâu, (5) Vẽ Biểu đồ Cốt Truyện theo Sổ Cốt Truyện.',
       whenToUse:
         'Mỗi lần cần gọi Gemini thực hiện một công đoạn cụ thể trong sáng tác tiểu thuyết.',
       stepByStep: [
@@ -570,16 +570,16 @@
       badge: 'Liên kết Key Real-time',
       moduleRef: 'Mod 02 & Mod 15',
       summary:
-        'Liên kết trực tiếp API Key với đầy đủ mô hình Gemini 4 Hydrogen (tư duy XHIGH), Argon 4, Carbon 4, Pro, Flash và Flash-Lite trên mọi tính năng AI (Tab 3, Chế độ 5, Story Bible Tab 4, Chốt duyệt & Chatbot), đồng bộ 4 mức tư duy LOW / MEDIUM / HIGH / XHIGH an toàn không lỗi 400.',
+        'Liên kết trực tiếp Mã kết nối AI với đầy đủ mô hình Gemini 4 Hydrogen (tư duy XHIGH), Argon 4, Carbon 4, Pro, Flash và Flash-Lite trên mọi tính năng AI (Tab 3, Chế độ 5, Sổ Cốt Truyện Tab 4, Chốt duyệt & Chatbot), đồng bộ 4 mức tư duy LOW / MEDIUM / HIGH / XHIGH an toàn không lỗi 400.',
       whenToUse:
         'Khi cần viết chương sâu sắc hoặc kiểm toán logic nhiều tầng (chọn Gemini 4 Hydrogen + Tư duy Cao/XHIGH), viết đại tự sự (Argon 4), hoặc nháp nhanh tiết kiệm quota (Flash / Flash-Lite).',
       stepByStep: [
         'Trong Trung tâm điều khiển AI Tab 3, Cổng Bước 2, Chế độ 5, Tab 4 Bible hoặc Trợ lý Viên Bi Số 8, chọn mô hình mong muốn ở danh sách "Mô hình Gemini".',
-        'Chọn tiếp mức "Tư duy: Thấp / Trung bình / Cao / XHIGH" để điều chỉnh chiều sâu suy luận của AI đồng bộ tới API Key.',
+        'Chọn tiếp mức "Tư duy: Thấp / Trung bình / Cao / XHIGH" để điều chỉnh chiều sâu suy luận của AI đồng bộ tới Mã kết nối AI.',
         'Nếu mô hình Pro hoặc Argon-4 bị giới hạn endpoint trên Key miễn phí, hộp thoại dự phòng hiện sẵn link copy câu lệnh & link mở thẳng "Gemini của bạn".',
       ],
       proTip:
-        'Khi mở hộp thoại dự phòng Pro/Argon-4, chỉ cần bấm chữ "câu lệnh dưới đây" là toàn văn Prompt Tổng Hợp tự động chép gọn vào clipboard cho bạn dán sang Gemini Web.',
+        'Khi mở hộp thoại dự phòng Pro/Argon-4, chỉ cần bấm chữ "câu lệnh dưới đây" là toàn văn Câu lệnh tổng hợp tự động chép gọn vào clipboard cho bạn dán sang Gemini Web.',
       relatedIds: ['FEAT_TAB3_QUOTA_MONITOR', 'FEAT_TAB3_ENTER_KEY_RUN'],
       screenKey: 'SCREEN_3_AI',
       expandCollapseIds: [],
@@ -594,13 +594,13 @@
       badge: 'Theo dõi Quota',
       moduleRef: 'Mod 15',
       summary:
-        'Góc trên bên phải Trung tâm điều khiển AI và Cổng Bước 2 luôn hiển thị trực tiếp mức tiêu thụ Ngắn hạn (cửa sổ 5 giờ) và Dài hạn (hạn mức theo Tuần) gắn với API Key đang kết nối, kèm link tra cứu thực tế.',
+        'Góc trên bên phải Trung tâm điều khiển AI và Cổng Bước 2 luôn hiển thị trực tiếp mức tiêu thụ Ngắn hạn (cửa sổ 5 giờ) và Dài hạn (hạn mức theo Tuần) gắn với Mã kết nối AI đang kết nối, kèm link tra cứu thực tế.',
       whenToUse:
         'Trước khi chạy một chương dài 4.000 chữ hoặc khi gặp lỗi 429 hết lượt ở một dòng model nào đó.',
       stepByStep: [
         'Mở khung điều khiển AI tại Tab 3 — quan sát dải "Ngắn hạn (5h)" và "Dài hạn (Tuần)" ở phần thông số.',
         'Bấm "Xem Quota Account" để mở trực tiếp trang giới hạn tốc độ & mô hình live trên Google AI Studio.',
-        'Nếu hết hạn mức API Key trên mô hình nặng, chọn chuyển model nhẹ hơn hoặc dùng ngay phương án dán Prompt sang Gemini Web.',
+        'Nếu hết hạn mức Mã kết nối AI trên mô hình nặng, chọn chuyển model nhẹ hơn hoặc dùng ngay phương án dán Prompt sang Gemini Web.',
       ],
       proTip:
         'Hạn mức 5 giờ tự động trượt nhả lượt liên tục; bạn không cần chờ sang ngày hôm sau nếu mới chạm ngưỡng ngắn hạn.',
@@ -614,16 +614,16 @@
       id: 'FEAT_TAB3_TWO_STEP_MASTER',
       category: 'TAB3',
       categoryLabel: 'Tab 3: Trợ Lý AI & 5 Chế Độ',
-      title: 'Quy Trình 2 Bước: Copy Thẳng Story Bible Vào Prompt Tổng Hợp -> Chạy Chính Thức',
+      title: 'Quy Trình 2 Bước: Copy Thẳng Sổ Cốt Truyện Vào Câu lệnh tổng hợp -> Chạy Chính Thức',
       badge: 'Khóa ký ức AI',
       moduleRef: 'Mod 16',
       summary:
-        'Bước 1 lắp ghép nguyên văn toàn bộ Story Bible Tab 4 (loại bỏ đoạn tóm tắt thừa gây tam sao thất bản) + Hồ sơ nhân vật + Ma trận Ai Biết Gì + Phục bút + Câu lệnh thành Prompt Tổng Hợp để bạn kiểm tra kỹ trước Bước 2.',
+        'Bước 1 lắp ghép nguyên văn toàn bộ Sổ Cốt Truyện Tab 4 (loại bỏ đoạn tóm tắt thừa gây tam sao thất bản) + Hồ sơ nhân vật + Ma trận Ai Biết Gì + Phục bút + Câu lệnh thành Câu lệnh tổng hợp để bạn kiểm tra kỹ trước Bước 2.',
       whenToUse:
         'Mọi lần yêu cầu AI viết chương mới hoặc tham mưu cốt truyện để đảm bảo AI nhớ chuẩn 100% thiết lập thế giới.',
       stepByStep: [
         'Gõ ý tưởng cảnh sắp viết vào ô soạn lệnh ở Tab 3 (hoặc nhấn nút Tổng hợp Prompt Bước 1).',
-        'Tại màn hình Xác nhận Prompt Tổng Hợp, đọc lướt lại phần Story Bible đã copy thẳng vào — có thể chỉnh sửa thêm trực tiếp.',
+        'Tại màn hình Xác nhận Câu lệnh tổng hợp, đọc lướt lại phần Sổ Cốt Truyện đã copy thẳng vào — có thể chỉnh sửa thêm trực tiếp.',
         'Chọn mô hình lần cuối và bấm "Bắt Đầu Chạy Prompt Chính Thức" — màn hình chờ giữ ổn định sẽ hiện ra đến khi AI viết xong.',
       ],
       proTip:
@@ -651,7 +651,7 @@
         'Tick vào "Không nhắc lại hộp thoại này nữa" nếu từ sau muốn Enter là chạy thẳng luôn quy trình tổng hợp.',
       ],
       proTip:
-        'Nếu lỡ tick "Không nhắc lại" và muốn bật hỏi lại sau này, bạn vẫn giữ nguyên bước xem trước Prompt Tổng Hợp ở Bước 2 để kiểm duyệt.',
+        'Nếu lỡ tick "Không nhắc lại" và muốn bật hỏi lại sau này, bạn vẫn giữ nguyên bước xem trước Câu lệnh tổng hợp ở Bước 2 để kiểm duyệt.',
       relatedIds: ['FEAT_TAB3_TWO_STEP_MASTER', 'FEAT_TAB3_5_AI_MODES'],
       screenKey: 'SCREEN_3_AI',
       expandCollapseIds: [],
@@ -686,20 +686,20 @@
       id: 'FEAT_TAB3_INSERT_OR_REPLACE',
       category: 'TAB3',
       categoryLabel: 'Tab 3: Trợ Lý AI & 5 Chế Độ',
-      title: 'Chèn Nối Tiếp, Thay Thế, Sao Chép & Đưa Thẳng Kết Quả Vào Story Bible',
+      title: 'Chèn Nối Tiếp, Thay Thế, Sao Chép & Đưa Thẳng Kết Quả Vào Sổ Cốt Truyện',
       badge: 'Thanh tác vụ gọn',
       moduleRef: 'Mod 17',
       summary:
-        'Gộp toàn bộ nút hành động quan trọng lên thanh trên cùng Tab 3: đưa văn bản vừa viết vào cuối chương hiện tại ("Chèn nối tiếp"), thay toàn bộ chương ("Thay thế"), copy ra ngoài hoặc đẩy thẳng vào Story Bible.',
+        'Gộp toàn bộ nút hành động quan trọng lên thanh trên cùng Tab 3: đưa văn bản vừa viết vào cuối chương hiện tại ("Chèn nối tiếp"), thay toàn bộ chương ("Thay thế"), copy ra ngoài hoặc đẩy thẳng vào Sổ Cốt Truyện.',
       whenToUse:
         'Ngay sau khi đọc xong đầu ra AI ở Tab 3 và hài lòng với đoạn truyện đó.',
       stepByStep: [
         'Bấm "Chèn nối tiếp" nếu AI vừa viết phần tiếp theo của chương đang soạn ở Tab 1.',
         'Bấm "Thay thế" nếu AI vừa biên tập lại toàn bộ chương hiện tại.',
-        'Hoặc bấm "Lưu vào Story Bible" nếu bạn vừa dùng Chế độ 3 phân tích nhân vật/thế giới quan mới.',
+        'Hoặc bấm "Lưu vào Sổ Cốt Truyện" nếu bạn vừa dùng Chế độ 3 phân tích nhân vật/thế giới quan mới.',
       ],
       proTip:
-        'Nút "Thêm" ở góc phải thanh trên gom gọn các nút ít dùng (Xóa khung, mở prompt hệ thống) để màn hình chính không bị rối.',
+        'Nút "Thêm" ở góc phải thanh trên gom gọn các nút ít dùng (Xóa khung, mở Hướng dẫn hệ thống) để màn hình chính không bị rối.',
       relatedIds: ['FEAT_TAB1_AI_DIFF_REVIEW', 'FEAT_TAB4_CUMULATIVE_BIBLE'],
       screenKey: 'SCREEN_3_AI',
       expandCollapseIds: [],
@@ -710,25 +710,25 @@
       id: 'FEAT_TAB3_MODE5_DIAGRAM',
       category: 'TAB3',
       categoryLabel: 'Tab 3: Trợ Lý AI & 5 Chế Độ',
-      title: 'Chế Độ 5: Vẽ Biểu Đồ Cốt Truyện & Niên Biểu Dựa Theo Story Bible (Siêu Nhẹ, Chính Xác)',
+      title: 'Chế Độ 5: Vẽ Biểu Đồ Cốt Truyện & Niên Biểu Dựa Theo Sổ Cốt Truyện (Siêu Nhẹ, Chính Xác)',
       badge: 'Story Bible Graph',
       moduleRef: 'Mod 18',
       summary:
-        'Thay vì đọc quét nặng nề hàng trăm file văn bản rời rạc, Chế độ 5 dựa trực tiếp vào Story Bible đã tổng hợp kết hợp các mốc thời gian để dựng sơ đồ SVG quan hệ nhân vật, nhánh nhân quả và cảnh báo mâu thuẫn.',
+        'Thay vì đọc quét nặng nề hàng trăm file văn bản rời rạc, Chế độ 5 dựa trực tiếp vào Sổ Cốt Truyện đã tổng hợp kết hợp các mốc thời gian để dựng sơ đồ trực quan quan hệ nhân vật, nhánh nhân quả và cảnh báo mâu thuẫn.',
       whenToUse:
         'Sau mỗi vài chương duyệt xong khi bạn muốn nhìn toàn cảnh đường dây cốt truyện và phát hiện lỗ hổng logic.',
       stepByStep: [
         'Ở Tab 3, chuyển lựa chọn sang "Chế độ 5: Vẽ Biểu Đồ Cốt Truyện" hoặc bấm "Tiện ích AI & Mốc cảnh".',
-        'Kiểm tra nguồn Story Bible đã liên kết rồi bấm "Phân Tích & Vẽ Biểu Đồ Cốt Truyện Ngay".',
-        'Xem sơ đồ SVG tương tác và bấm "Xuất ảnh PNG/SVG" để lưu về máy làm sơ đồ tác phẩm.',
+        'Kiểm tra nguồn Sổ Cốt Truyện đã liên kết rồi bấm "Phân Tích & Vẽ Biểu Đồ Cốt Truyện Ngay".',
+        'Xem sơ đồ trực quan tương tác và bấm "Xuất ảnh ảnh PNG nét cao" để lưu về máy làm sơ đồ tác phẩm.',
       ],
       proTip:
-        'Khi Story Bible được cập nhật đều đặn (hoặc qua NotebookLM), biểu đồ ở Chế độ 5 vẽ chính xác từng nút thắt ở tận 200-300 chương!',
+        'Khi Sổ Cốt Truyện được cập nhật đều đặn (hoặc qua NotebookLM), biểu đồ ở Chế độ 5 vẽ chính xác từng nút thắt ở tận 200-300 chương!',
       relatedIds: ['FEAT_TAB4_CUMULATIVE_BIBLE', 'FEAT_TAB4_NOTEBOOKLM_COMPANION'],
       screenKey: 'SCREEN_3_AI',
       expandCollapseIds: [],
       targetDomId: 'btn-mode5-generate-diagram',
-      actionLabel: 'Đi tới Trạm Vẽ Biểu Đồ Mode 5',
+      actionLabel: 'Đi tới Trạm Vẽ Biểu Đồ Chế độ 5',
     },
     {
       id: 'FEAT_TAB3_SCENE_TRANSITION_BUILDER',
@@ -738,13 +738,13 @@
       badge: 'Điều hướng góc nhìn',
       moduleRef: 'Mod 16',
       summary:
-        'Công cụ tạo thẻ phân cảnh chuẩn xác (ví dụ chuyển từ góc nhìn nhân vật A ban ngày sang nhân vật B lúc nửa đêm ở địa điểm khác) và tự động kẹp vào Prompt Tổng Hợp.',
+        'Công cụ tạo thẻ phân cảnh chuẩn xác (ví dụ chuyển từ góc nhìn nhân vật A ban ngày sang nhân vật B lúc nửa đêm ở địa điểm khác) và tự động kẹp vào Câu lệnh tổng hợp.',
       whenToUse:
         'Khi một chương cần chuyển cảnh mượt mà hoặc chuyển góc nhìn kể chuyện sang một nhân vật khác mà sợ AI bị lẫn POV.',
       stepByStep: [
         'Bấm nút "Chèn Mốc Chuyển Cảnh" ngay trong Khung Lệnh AI Tab 3 hoặc thanh Tiện ích.',
         'Điền địa điểm, mốc thời gian, nhân vật giữ góc nhìn (POV) và không khí phân cảnh.',
-        'Lưu mốc lại; Bước 1 của Prompt Tổng Hợp sẽ tự động gắn mốc đó cho AI viết chuẩn.',
+        'Lưu mốc lại; Bước 1 của Câu lệnh tổng hợp sẽ tự động gắn mốc đó cho AI viết chuẩn.',
       ],
       proTip:
         'Các thẻ `[CHUYỂN CẢNH ...]` sau này khi xuất PDF hoặc DOCX cũng được định dạng thành hộp chuyển cảnh tinh tế.',
@@ -766,16 +766,16 @@
       badge: 'Gemini Flash AI',
       moduleRef: 'Mod 12 & Mod 19',
       summary:
-        'Sau khi nhận tóm tắt Story Bible chi tiết từ NotebookLM hoặc nhập nội dung vào ô 2. Nội dung Story Bible chính thức, Gemini Flash sẽ tự động bóc tách thành Hồ sơ nhân vật, Ma trận bí mật và Sổ cái phục bút.',
+        'Sau khi nhận tóm tắt Sổ Cốt Truyện chi tiết từ NotebookLM hoặc nhập nội dung vào ô 2. Nội dung Sổ Cốt Truyện chính thức, Gemini Flash sẽ tự động bóc tách thành Hồ sơ nhân vật, Ma trận bí mật và Sổ cái phục bút.',
       whenToUse:
-        'Sau khi dán tóm tắt Story Bible từ NotebookLM hoặc muốn làm mới hồ sơ nhân vật/phục bút nhanh chóng.',
+        'Sau khi dán tóm tắt Sổ Cốt Truyện từ NotebookLM hoặc muốn làm mới hồ sơ nhân vật/phục bút nhanh chóng.',
       stepByStep: [
-        'Vào Tab 4, dán Story Bible tổng hợp vào ô "2. Nội dung Story Bible chính thức".',
+        'Vào Tab 4, dán Sổ Cốt Truyện tổng hợp vào ô "2. Nội dung Sổ Cốt Truyện chính thức".',
         'Bấm nút "⚡ Đồng Bộ Gemini Flash" (hoặc dán văn bản để hệ thống tự nhận diện).',
         'Gemini Flash phân tích và tự động điền các mục 3. Hồ sơ nhân vật đa chiều, 4. Ma trận Ai biết gì và 5. Sổ cái phục bút.',
       ],
       proTip:
-        'Nếu không có mạng, bộ bóc tách ngữ nghĩa nội bộ 0-Token vẫn hoạt động ngay tức thì!',
+        'Nếu không có mạng, bộ bóc tách ngữ nghĩa nội bộ Miễn phí vẫn hoạt động ngay tức thì!',
       relatedIds: ['FEAT_TAB4_CUMULATIVE_BIBLE', 'FEAT_TAB4_NOTEBOOKLM_COMPANION'],
       screenKey: 'SCREEN_4_BIBLE',
       expandCollapseIds: [],
@@ -786,25 +786,25 @@
       id: 'FEAT_TAB4_CUMULATIVE_BIBLE',
       category: 'TAB4',
       categoryLabel: 'Tab 4: Story Bible & NotebookLM',
-      title: 'Cập Nhật Story Bible Lũy Tiến Toàn Mạch (Từ Chương 1 Tới Chương Mới Duyệt Cuối)',
+      title: 'Cập Nhật Sổ Cốt Truyện Lũy Tiến Toàn Mạch (Từ Chương 1 Tới Chương Mới Duyệt Cuối)',
       badge: 'Không bị đứt mạch',
       moduleRef: 'Mod 12 & Mod 19',
       summary:
-        'Khắc phục triệt để lỗi chỉ nhớ mỗi chương vừa duyệt: mỗi lần duyệt bản thảo xong, công cụ trích xuất tổng hợp xuyên suốt từ Chương 1 đến chương mới nhất (kết hợp giữ nguyên thiết lập cũ) để viết nên một bản Story Bible liên hoàn đầy đủ nhất.',
+        'Khắc phục triệt để lỗi chỉ nhớ mỗi chương vừa duyệt: mỗi lần duyệt bản thảo xong, công cụ trích xuất tổng hợp xuyên suốt từ Chương 1 đến chương mới nhất (kết hợp giữ nguyên thiết lập cũ) để viết nên một bản Sổ Cốt Truyện liên hoàn đầy đủ nhất.',
       whenToUse:
         'Mỗi khi hoàn tất một chương mới ở Tab 1 hoặc Tab 2 và bấm "Duyệt & Chốt Bản Thảo".',
       stepByStep: [
         'Bấm nút xanh "Duyệt & Chốt Bản Thảo" trên đỉnh Tab 1 hoặc ở Cây chương Tab 2.',
         'Kiểm tra danh sách các chương (được tự động gom từ Chương 1 tới chương đang chốt) trong hộp xác nhận duyệt.',
-        'Chờ AI phân tích — Story Bible tại Tab 4 tự cập nhật chi tiết và đồng bộ thẳng vào các Prompt sau.',
+        'Chờ AI phân tích — Sổ Cốt Truyện tại Tab 4 tự cập nhật chi tiết và đồng bộ thẳng vào các Prompt sau.',
       ],
       proTip:
-        'Luôn bấm nút "Lưu Toàn Bộ Bible" nếu bạn tự sửa tay thêm các ghi chú riêng vào khung Story Bible để khóa vào ổ cứng.',
+        'Luôn bấm nút "Lưu Toàn Bộ Bible" nếu bạn tự sửa tay thêm các ghi chú riêng vào khung Sổ Cốt Truyện để khóa vào ổ cứng.',
       relatedIds: ['FEAT_TAB4_NOTEBOOKLM_COMPANION', 'FEAT_TAB3_TWO_STEP_MASTER'],
       screenKey: 'SCREEN_4_BIBLE',
       expandCollapseIds: [['tab4-card-rendered-body', '']],
       targetDomId: 'textarea-rendered-bible-content',
-      actionLabel: 'Xem Khung Story Bible Chính Thức Tab 4',
+      actionLabel: 'Xem Khung Sổ Cốt Truyện Chính Thức Tab 4',
     },
     {
       id: 'FEAT_TAB4_NOTEBOOKLM_COMPANION',
@@ -816,11 +816,11 @@
       summary:
         'Cảnh báo chân thành và giải pháp thực tế ngay trong Tab 4: với truyện dài hàng trăm chương dễ vượt giới hạn nhớ của model thường, bạn bấm mở thẳng NotebookLM, tải 1 click file PDF gộp toàn bộ chương và chép ngay câu lệnh Prompt chuẩn mẫu chi tiết nhất.',
       whenToUse:
-        'Khi tác phẩm của bạn đã vượt 15-30 chương trở lên hoặc khi bạn muốn tái tổng hợp một bộ Story Bible siêu chi tiết không sót bất kỳ manh mối nào từ đầu truyện.',
+        'Khi tác phẩm của bạn đã vượt 15-30 chương trở lên hoặc khi bạn muốn tái tổng hợp một bộ Sổ Cốt Truyện siêu chi tiết không sót bất kỳ manh mối nào từ đầu truyện.',
       stepByStep: [
         'Vào Tab 4, nhìn thẻ nổi bật "Mẹo Giữ Ký Ức Cho Truyện Dài Hàng Trăm Chương Với NotebookLM".',
         'Bấm nút "1. Tải PDF Gộp Toàn Bộ Chương" để đóng gói tất cả từ Chương 1 -> Chương cuối thành 1 bản PDF.',
-        'Bấm "2. Mở Ngay Sổ Tay NotebookLM ↗", tải PDF vừa xuất vào đó, rồi bấm "3. Sao Chép Prompt Tổng Hợp Story Bible Chi Tiết" dán vào NotebookLM — nhận lại toàn văn Story Bible chuẩn mực và dán ngược vào khung Tab 4.',
+        'Bấm "2. Mở Ngay Sổ Tay NotebookLM ↗", tải PDF vừa xuất vào đó, rồi bấm "3. Sao Chép Câu lệnh tổng hợp Sổ Cốt Truyện Chi Tiết" dán vào NotebookLM — nhận lại toàn văn Sổ Cốt Truyện chuẩn mực và dán ngược vào khung Tab 4.',
       ],
       proTip:
         'NotebookLM đọc cực khỏe hàng triệu chữ nguồn cùng lúc mà không bị trôi trí nhớ, cực kỳ phù hợp làm bộ nhớ dài hạn song song cùng Studio!',
@@ -834,15 +834,15 @@
       id: 'FEAT_TAB4_TEMPLATE_LOCK',
       category: 'TAB4',
       categoryLabel: 'Tab 4: Story Bible & NotebookLM',
-      title: 'Khóa Khung Cấu Trúc Story Bible (Template Frame Lock)',
+      title: 'Khóa Khung Cấu Trúc Sổ Cốt Truyện (Template Frame Lock)',
       badge: 'Giữ form ổn định',
       moduleRef: 'Mod 12',
       summary:
-        'Cố định dàn mục chuẩn của Story Bible (Mốc thời gian, Địa điểm, Mạch truyện liên hoàn Ch.1->cuối, Quy tắc thế giới, Tuyến ẩn) để AI mỗi khi cập nhật tự động luôn tuân thủ đúng khung, không tự ý đổi bố cục.',
+        'Cố định dàn mục chuẩn của Sổ Cốt Truyện (Mốc thời gian, Địa điểm, Mạch truyện liên hoàn Ch.1->cuối, Quy tắc thế giới, Tuyến ẩn) để AI mỗi khi cập nhật tự động luôn tuân thủ đúng khung, không tự ý đổi bố cục.',
       whenToUse:
-        'Khi bạn có cấu trúc Story Bible riêng theo thể loại (Tu tiên, Trinh thám, Học đường, Đô thị) và không muốn AI tự xóa mất mục nào.',
+        'Khi bạn có cấu trúc Sổ Cốt Truyện riêng theo thể loại (Tu tiên, Trinh thám, Học đường, Đô thị) và không muốn AI tự xóa mất mục nào.',
       stepByStep: [
-        'Trong Tab 4, mở phần "1. Khung Mẫu Cấu Trúc Story Bible".',
+        'Trong Tab 4, mở phần "1. Khung Mẫu Cấu Trúc Sổ Cốt Truyện".',
         'Chỉnh sửa các đầu mục bạn muốn AI luôn phải trích xuất chi tiết.',
         'Bấm "Khóa Khung Mẫu" để chốt cứng khung làm chuẩn cho mọi lần Duyệt chương.',
       ],
@@ -852,7 +852,7 @@
       screenKey: 'SCREEN_4_BIBLE',
       expandCollapseIds: [['tab4-card-template-body', '']],
       targetDomId: 'btn-toggle-bible-template-lock',
-      actionLabel: 'Đi tới Khung Mẫu Story Bible Tab 4',
+      actionLabel: 'Đi tới Khung Mẫu Sổ Cốt Truyện Tab 4',
     },
     {
       id: 'FEAT_TAB4_CHARACTER_PROFILES',
@@ -868,7 +868,7 @@
       stepByStep: [
         'Tại Tab 4, bấm "+ Thêm Nhân Vật" hoặc xem các thẻ do AI tự trích xuất sau khi duyệt chương.',
         'Điền rõ Tên, Vai trò, Tính cách, Động cơ và Giọng điệu đặc trưng.',
-        'Bấm Lưu Story Bible; lập tức Lore Whisper Tab 1 và AI Prompt Tab 3 nhận diện ngay nhân vật này.',
+        'Bấm Lưu Sổ Cốt Truyện; lập tức Lore Whisper Tab 1 và AI Prompt Tab 3 nhận diện ngay nhân vật này.',
       ],
       proTip:
         'Nếu chọn "Kèm Bảng Nhân Vật" trong hộp thoại Xuất Sách Tab 6, toàn bộ thẻ này cũng được chế bản đẹp thành trang Phụ lục cuối sách.',
@@ -892,7 +892,7 @@
       stepByStep: [
         'Thêm mục vào "Ma trận Ai Biết Gì" mỗi khi có một bí mật mới được tiết lộ riêng cho một phe.',
         'Ghi các chi tiết gài bẫy từ sớm vào "Sổ cái Phục bút" kèm số chương đã gieo.',
-        'Cả hai bảng này đều tự động kẹp vào Prompt Tổng Hợp Tab 3 để AI không vô tình cho nhân vật nói lộ điều họ chưa được biết!',
+        'Cả hai bảng này đều tự động kẹp vào Câu lệnh tổng hợp Tab 3 để AI không vô tình cho nhân vật nói lộ điều họ chưa được biết!',
       ],
       proTip:
         'Khi một manh mối đã được giải mã ở chương cao trào, hãy đổi trạng thái phục bút thành Đã Thu Hồi để sạch gọn sổ cái.',
@@ -919,7 +919,7 @@
         'Quay lại Tab 1 sửa những câu bị dính sáo ngữ thành hành động và đối thoại chân thực hơn.',
       ],
       proTip:
-        'Prompt Tổng Hợp tại Tab 3 cũng mặc định kẹp sẵn danh sách từ cấm này để AI né ngay từ lúc vừa viết.',
+        'Câu lệnh tổng hợp tại Tab 3 cũng mặc định kẹp sẵn danh sách từ cấm này để AI né ngay từ lúc vừa viết.',
       relatedIds: ['FEAT_TAB1_SENSORY_DICTIONARY', 'FEAT_TAB3_TWO_STEP_MASTER'],
       screenKey: 'SCREEN_4_BIBLE',
       expandCollapseIds: [['tab4-card-cliche-body', '']],
@@ -958,7 +958,7 @@
       id: 'FEAT_TAB5_WALLPAPERS',
       category: 'TAB5',
       categoryLabel: 'Tab 5: Nhạc, Pomodoro & Nền',
-      title: 'Hiệu Ứng Không Gian Nền 60FPS (Mưa Trên Kính), 6 Tranh Thủy Mặc & Thanh Chỉnh Độ Rõ',
+      title: 'Hiệu Ứng Không Gian Nền mượt mà (Mưa Trên Kính), 6 Tranh Thủy Mặc & Thanh Chỉnh Độ Rõ',
       badge: 'Không bị đen kịt',
       moduleRef: 'Mod 22',
       summary:
@@ -982,7 +982,7 @@
       id: 'FEAT_MOD32_AMBIENT_STAGE',
       category: 'TAB5',
       moduleRef: 'Mod 32',
-      title: '💎 Sân Khấu Nền Đa Tầng Kính Mờ & Lưu Ảnh/Video IndexedDB',
+      title: '💎 Sân Khấu Nền Đa Tầng Kính Mờ & Lưu Ảnh/Video Bộ nhớ ứng dụng',
       shortDesc: 'Vá lỗi nền đen đặc, giữ ảnh/video cá nhân sau khi F5, Preset kính mờ + Soi Rõ Nền 100% + Chẩn đoán live.',
       keywords: [
         'mod 32',
@@ -997,7 +997,7 @@
         'video nền',
       ],
       detailGuide:
-        'Module 32 tách riêng tầng canvas vẽ tranh nghệ thuật (#mod32-procedural-art-canvas), lưu nhị phân ảnh/video cá nhân vào IndexedDB để không mất khi tải lại trang, và tự động kiểm định độ trong suốt kính mờ trên cả Dark/Light mode.',
+        'Module 32 tách riêng tầng canvas vẽ tranh nghệ thuật (#mod32-procedural-art-canvas), lưu nhị phân ảnh/video cá nhân vào Bộ nhớ ứng dụng để không mất khi tải lại trang, và tự động kiểm định độ trong suốt kính mờ trên cả Dark/Light mode.',
       relatedIds: ['FEAT_TAB5_WALLPAPERS', 'FEAT_TAB5_TYPOGRAPHY_CARE'],
       screenKey: 'SCREEN_5_AMBIENCE',
       expandCollapseIds: [['s14-panel-typography-box', '']],
@@ -1009,7 +1009,7 @@
       category: 'TAB3',
       moduleRef: 'Mod 32 & Mod 16',
       title: '⚡ Cầu Nối Viết Sâu 20.000+ Từ: Copy Prompt & Mở Gemini Web Argon 4 / Carbon 4',
-      shortDesc: '1 chạm copy trọn Prompt Tổng Hợp + link thẳng Gemini Web ngay tại màn hình duyệt & chờ bản thảo (Pro -> Argon 4, Ultra -> Carbon 4).',
+      shortDesc: '1 chạm copy trọn Câu lệnh tổng hợp + link thẳng Gemini Web ngay tại màn hình duyệt & chờ bản thảo (Pro -> Argon 4, Ultra -> Carbon 4).',
       keywords: [
         'argon 4',
         'carbon 4',
@@ -1022,7 +1022,7 @@
         'mod 32',
       ],
       detailGuide:
-        'Vì Argon 4 chưa gọi trực tiếp ổn định qua API, Module 32 gắn trực tiếp hộp Cầu Nối trên cả Màn hình Duyệt Prompt Tổng và Màn hình Đang Chạy AI: 1 nút gạch chân bôi đậm chép trọn Prompt Tổng Hợp, 1 link mở thẳng Gemini Web để chạy Argon 4 (gói Pro) hoặc Carbon 4 (gói Ultra).',
+        'Vì Argon 4 chưa gọi trực tiếp ổn định qua API, Module 32 gắn trực tiếp hộp Cầu Nối trên cả Màn hình Duyệt Câu lệnh tổng hợp và Màn hình Đang Chạy AI: 1 nút gạch chân bôi đậm chép trọn Câu lệnh tổng hợp, 1 link mở thẳng Gemini Web để chạy Argon 4 (gói Pro) hoặc Carbon 4 (gói Ultra).',
       relatedIds: ['FEAT_TAB3_MASTER_PROMPT', 'FEAT_MOD32_AMBIENT_STAGE'],
       screenKey: 'SCREEN_3_AI_STUDIO',
       expandCollapseIds: [],
@@ -1137,7 +1137,7 @@
       badge: 'Không bao giờ mất chữ',
       moduleRef: 'Mod 10',
       summary:
-        'Tự động chụp ảnh toàn bộ bản thảo + Story Bible thành từng cột mốc theo thời gian; cho phép bấm vào bất kỳ mốc cũ nào để xem trước (Preview) trạng thái cũ hoặc phóng to so sánh trước-sau rồi khôi phục 1-Click.',
+        'Tự động chụp ảnh toàn bộ bản thảo + Sổ Cốt Truyện thành từng cột mốc theo thời gian; cho phép bấm vào bất kỳ mốc cũ nào để xem trước (Preview) trạng thái cũ hoặc phóng to so sánh trước-sau rồi khôi phục 1-Click.',
       whenToUse:
         'Khi lỡ tay xóa nhầm cả đoạn dài, muốn đọc lại một phiên bản viết nháp cũ tối hôm qua hoặc hoàn tác trước khi chỉnh sửa lớn.',
       stepByStep: [
@@ -1256,15 +1256,15 @@
       id: 'FEAT_TAB6_API_VAULT_AND_CHECK',
       category: 'TAB6',
       categoryLabel: 'Tab 6: Phiên Bản & Xuất Sách',
-      title: 'Két Sắt API Key Gemini & Kiểm Định Hệ Thống Thuần Khiết 31 Module',
+      title: 'Két Sắt Mã kết nối AI Gemini & Kiểm Định Hệ Thống Thuần Khiết 31 Module',
       badge: 'Đồng bộ đa màn',
       moduleRef: 'Mod 15 & Mod 30',
       summary:
         'Xem chi tiết mô hình đang kích hoạt, danh sách endpoint khả dụng trên Key hiện tại, thay Key khẩn cấp và mở bảng Kiểm Định Kiến Trúc xác minh toàn bộ 31 Module + các ID DOM cốt lõi.',
       whenToUse:
-        'Khi muốn đổi API Key dự phòng, kiểm tra xem Key hiện tại có bị giới hạn khu vực hay kiểm tra sức khỏe tổng thể của ứng dụng.',
+        'Khi muốn đổi Mã kết nối AI dự phòng, kiểm tra xem Key hiện tại có bị giới hạn khu vực hay kiểm tra sức khỏe tổng thể của ứng dụng.',
       stepByStep: [
-        'Trong Tab 6, bấm nút "Kiểm Tra / Đổi Key & Thư Mục Kết Nối" hoặc mở Thẻ Công Cụ Hệ Thống -> "API Key".',
+        'Trong Tab 6, bấm nút "Kiểm Tra / Đổi Key & Thư Mục Kết Nối" hoặc mở Thẻ Công Cụ Hệ Thống -> "Mã kết nối AI".',
         'Dán Key mới rồi bấm Lưu & Xác Thực Flash-Lite để tất cả Tab 1, Tab 3, Tab 4 và Chat Bi Số 8 cập nhật tức thời.',
         'Bấm "Mở Kiểm Định Hệ Thống" để xem báo cáo kiểm chứng từng module từ Mod 01 đến Mod 31.',
       ],
@@ -1274,7 +1274,7 @@
       screenKey: 'SCREEN_6_SYSTEM',
       expandCollapseIds: [],
       targetDomId: 'btn-s6-open-connection-gate',
-      actionLabel: 'Đi tới Kiểm Tra API Key & Thư Mục',
+      actionLabel: 'Đi tới Kiểm Tra Mã kết nối AI & Thư Mục',
     },
     {
       id: 'FEAT_TAB6_JSON_BACKUP',
@@ -1284,7 +1284,7 @@
       badge: 'Di chuyển đa thiết bị',
       moduleRef: 'Mod 04 & Mod 05',
       summary:
-        'Đóng gói toàn bộ cây chương, Story Bible, Nhân vật, Ma trận Ai Biết Gì và lịch sử phiên bản thành một tệp .JSON duy nhất để mang sang máy khác, hoặc cài thẳng trang web thành Ứng dụng độc lập trên Desktop/Mobile.',
+        'Đóng gói toàn bộ cây chương, Sổ Cốt Truyện, Nhân vật, Ma trận Ai Biết Gì và lịch sử phiên bản thành một tệp .JSON duy nhất để mang sang máy khác, hoặc cài thẳng trang web thành Ứng dụng độc lập trên Desktop/Mobile.',
       whenToUse:
         'Khi muốn chuyển toàn bộ dự án truyện từ laptop sang điện thoại, sao lưu cuối tuần lên Google Drive, hoặc cài app chạy ngoại tuyến.',
       stepByStep: [
@@ -1308,13 +1308,13 @@
       badge: 'Mới • Đồng bộ đa thiết bị',
       moduleRef: 'Mod 37',
       summary:
-        'Bấm nút "Đồng bộ dữ liệu sang máy khác" ngay đầu Tab 6 để nén toàn bộ chương, Story Bible, Nhân vật, Mốc chuyển cảnh thành tệp .ZIP tải về máy hoặc tải thẳng lên Google Drive qua OAuth cá nhân kèm link chia sẻ.',
+        'Bấm nút "Đồng bộ dữ liệu sang máy khác" ngay đầu Tab 6 để nén toàn bộ chương, Sổ Cốt Truyện, Nhân vật, Mốc chuyển cảnh thành tệp .ZIP tải về máy hoặc tải thẳng lên Google Drive qua OAuth cá nhân kèm link chia sẻ.',
       whenToUse:
         'Khi cần mang trọn vẹn dự án sang máy tính/điện thoại khác hoặc sao lưu kèm file Word/Markdown lên Google Drive cá nhân.',
       stepByStep: [
         'Mở Tab 6 -> bấm nút "🔄 Đồng bộ dữ liệu sang máy khác" trên thanh công cụ.',
         'Đọc hướng dẫn chuyển máy ở đầu cửa sổ và nhập tên thư mục làm việc muốn xuất.',
-        'Chọn "Tải về máy (.ZIP)" hoặc cấu hình Drive API Key + OAuth Client ID để tải lên Google Drive.',
+        'Chọn "Tải về máy (.ZIP)" hoặc cấu hình Drive Mã kết nối AI + OAuth Client ID để tải lên Google Drive.',
       ],
       proTip:
         'Tệp .ZIP xuất ra chứa sẵn _studio_workspace_state.json nên có thể nhập ngược lại trên máy khác bằng nút "Khôi phục từ .ZIP / .JSON".',
@@ -1454,20 +1454,20 @@
       id: 'FEAT_MOD41_GUEST_DEMO_MODE',
       category: 'GATE',
       categoryLabel: 'Cổng Kết Nối & Lưu Trữ',
-      title: 'Guest Mode: Nhảy Thẳng Tab 5 & Nhấp Nháy Nổi Bật 4s Xem YouTube + Phát MP3 (0 API · 0 Thư Mục)',
-      badge: 'Vào Thẳng Tab 5 / Nhấp Nháy 4s / RAM Cô Lập',
+      title: 'Guest Mode: Nhảy Thẳng Tab 5 & Nhấp Nháy Nổi Bật 4s Xem YouTube + Phát MP3 (Không cần mã AI · 0 Thư Mục)',
+      badge: 'Vào Thẳng Tab 5 / Nhấp Nháy 4s / bộ nhớ máy Cô Lập',
       moduleRef: 'Mod 41 (Cổng Kết Nối -> Tab 5)',
       summary:
-        'Khi bấm nút Guest Mode trên Cổng Kết Nối, trang web không cần API Key hay Thư mục và điều hướng thẳng tới Tab 5 ("Nhạc, Pomodoro & Chữ"), đồng thời làm nổi bật và nhấp nháy trong 4 giây đúng 2 khung tính năng Xem YouTube & Phát MP3 (tối ưu responsive không tràn viền Mobile). Đồng thời mở toàn bộ giao diện 6 Tab và cho phép chạy thử 5 chế độ AI mô phỏng.',
+        'Khi bấm nút Guest Mode trên Cổng Kết Nối, trang web không cần Mã kết nối AI hay Thư mục và điều hướng thẳng tới Tab 5 ("Nhạc, Pomodoro & Chữ"), đồng thời làm nổi bật và nhấp nháy trong 4 giây đúng 2 khung tính năng Xem YouTube & Phát MP3 (tối ưu responsive không tràn viền Mobile). Đồng thời mở toàn bộ giao diện 6 Tab và cho phép chạy thử 5 chế độ AI mô phỏng.',
       whenToUse:
-        'Khi người dùng chỉ muốn nghe nhạc MP3, xem YouTube không quảng cáo (cả trong nền), đặt đồng hồ/thời tiết/hình nền ngay lập tức hoặc dùng thử giao diện trước khi nối API Key thật.',
+        'Khi người dùng chỉ muốn nghe nhạc MP3, xem YouTube không quảng cáo (cả trong nền), đặt đồng hồ/thời tiết/hình nền ngay lập tức hoặc dùng thử giao diện trước khi nối Mã kết nối AI thật.',
       stepByStep: [
         'Tại Cổng Kết Nối ban đầu, bấm nút xám nổi bật "🧪 Guest Mode (Không cần API & Thư mục)".',
         'Hệ thống mở thẳng Tab 5 và làm nhấp nháy 4 giây 2 khung "🎵 3. Phát Nhạc & Âm Thư Giãn" và "🎬 5. Tìm & Xem Video YouTube..." để bạn bấm vào dùng ngay.',
         'Khi muốn viết truyện thật & lưu xuống ổ cứng, bấm nút Reload quay lại Cổng để dán Key & chọn Thư mục (tốn < 2 phút).',
       ],
       proTip:
-        'Mọi thao tác trong Guest Mode chạy hoàn toàn trên RAM tạm, tuyệt đối không ghi đè dữ liệu dự án chính.',
+        'Mọi thao tác trong Guest Mode chạy hoàn toàn trên bộ nhớ máy tạm, tuyệt đối không ghi đè dữ liệu dự án chính.',
       relatedIds: ['FEAT_MOD39_YOUTUBE_PLAYER_AND_BACKGROUND', 'FEAT_TAB5_MP3_AND_NATURE', 'FEAT_GATE_GOOGLE_STUDIO'],
       screenKey: 'SCREEN_5_AMBIENCE',
       expandCollapseIds: [],
@@ -1487,7 +1487,7 @@
         'Khi cần canh giờ deadline viết chương mới, đồng bộ giờ phát hành theo múi giờ độc giả quốc tế (GMT -11 đến GMT +14), theo dõi thời tiết hoặc đặt báo thức nhắc nghỉ giải lao.',
       stepByStep: [
         'Bấm dòng chữ gạch chân "Bấm vào đây để chỉnh múi giờ, đặt báo thức và xem thời tiết" ngay dưới tiêu đề đầu trang để mở cửa sổ Module 42.',
-        'Chọn múi giờ quốc tế hoặc kiểu hiển thị ngày giờ, xem khung thời tiết real-time và màn hình mô phỏng 60FPS bên dưới hoặc chuyển sang thẻ Thời Tiết.',
+        'Chọn múi giờ quốc tế hoặc kiểu hiển thị ngày giờ, xem khung thời tiết real-time và màn hình mô phỏng mượt mà bên dưới hoặc chuyển sang thẻ Thời Tiết.',
         'Ở thẻ Báo Thức, nhập giờ & phút (ô giây có thể bỏ trống để mặc định là :00), chọn tiếng chuông mặc định hệ thống hoặc tải file .MP3 riêng rồi bấm Lưu báo thức. Đóng/mở lại bằng nút ✕ ở góc trên bên phải.',
       ],
       proTip:
@@ -1502,16 +1502,16 @@
       id: 'FEAT_MOD43_REALTIME_WEATHER_SKY_ENGINE',
       category: 'AMBIENCE',
       categoryLabel: 'Âm Thanh & Không Gian (Tab 5)',
-      title: 'Động Cơ Thời Tiết Thời Gian Thực & Mô Phỏng Bầu Trời 60FPS (6 Khung Giờ × 28 Mã WMO)',
+      title: 'Động Cơ Thời Tiết Thời Gian Thực & Mô Phỏng Bầu Trời mượt mà (6 Khung Giờ × 28 Mã WMO)',
       badge: '168 Biến Thể / Đồng Bộ Mặt Trời Mọc-Lặn / GPS',
       moduleRef: 'Mod 43 (Nhúng Trong Cửa Sổ Mod 42 & Lớp Nền 3 Tầng)',
       summary:
-        'Hiển thị thời tiết thực tế tại đúng vị trí hiện tại kèm màn hình mô phỏng 60FPS trực quan (mưa phùn, mưa đá, sương muối, tuyết xoáy, sấm sét, mây trôi, 90 sao đêm). Tự động chuyển ánh sáng qua 6 khung giờ (Bình minh, Buổi sáng, Giữa trưa, Chiều tà Golden Hour, Chạng vạng Blue Hour, Ban đêm) dựa theo API Open-Meteo sunrise/sunset và cho phép chọn làm nền toàn website (thời gian thực hoặc tùy chỉnh) với đầy đủ thanh chỉnh độ rõ, độ mờ, độ sáng, xuyên thấu chữ.',
+        'Hiển thị thời tiết thực tế tại đúng vị trí hiện tại kèm màn hình mô phỏng mượt mà trực quan (mưa phùn, mưa đá, sương muối, tuyết xoáy, sấm sét, mây trôi, 90 sao đêm). Tự động chuyển ánh sáng qua 6 khung giờ (Bình minh, Buổi sáng, Giữa trưa, Chiều tà Golden Hour, Chạng vạng Blue Hour, Ban đêm) dựa theo API Open-Meteo sunrise/sunset và cho phép chọn làm nền toàn website (thời gian thực hoặc tùy chỉnh) với đầy đủ thanh chỉnh độ rõ, độ mờ, độ sáng, xuyên thấu chữ.',
       whenToUse:
         'Khi muốn không gian viết tiểu thuyết hòa cùng thời tiết & ánh sáng thực bên ngoài cửa sổ hoặc tự giả lập bầu không khí mưa rào, hoàng hôn 17:30, bão tuyết để lấy cảm hứng viết.',
       stepByStep: [
         'Bấm dòng chữ gạch chân "Bấm vào đây để chỉnh múi giờ, đặt báo thức và xem thời tiết" ở đầu trang để mở cửa sổ.',
-        'Cuộn xuống khung Thời Tiết Real-Time ngay dưới nút chỉnh múi giờ/báo thức để xem trạng thái thời tiết hiện tại và màn hình mô phỏng 60FPS.',
+        'Cuộn xuống khung Thời Tiết Real-Time ngay dưới nút chỉnh múi giờ/báo thức để xem trạng thái thời tiết hiện tại và màn hình mô phỏng mượt mà.',
         'Bấm "🌦️ Background Thời Tiết Hiện Tại (Real-Time)" để nền web tự đổi theo thời gian thực, hoặc chọn 1 trong 168 biến thể (6 khung giờ × 28 WMO) rồi bấm "🎭 Background Thời Tiết Tùy Chỉnh".',
       ],
       proTip:
@@ -1520,7 +1520,7 @@
       screenKey: 'SCREEN_1_WRITE',
       expandCollapseIds: [],
       targetDomId: 'mod42-open-modal-link',
-      actionLabel: 'Mở Khung Thời Tiết & Nền 60FPS',
+      actionLabel: 'Mở Khung Thời Tiết & Nền mượt mà',
     },
     {
       id: 'FEAT_MOD44_SITE_TRAFFIC_ANALYTICS',
@@ -1563,7 +1563,7 @@
         'Toàn bộ giao diện và cả các hộp thoại mở động (như Sức khỏe 3 tầng, QR, Đồng hồ/Thời tiết) tự động dịch tức thì nhờ WeakMap + MutationObserver.',
       ],
       proTip:
-        'Mọi văn bản tiểu thuyết trong ô soạn thảo, tiêu đề chương và dữ liệu Story Bible của bạn được khóa vùng loại trừ (exclude), không bao giờ bị dịch nhầm.',
+        'Mọi văn bản tiểu thuyết trong ô soạn thảo, tiêu đề chương và dữ liệu Sổ Cốt Truyện của bạn được khóa vùng loại trừ (exclude), không bao giờ bị dịch nhầm.',
       relatedIds: ['FEAT_MOD44_SITE_TRAFFIC_ANALYTICS', 'FEAT_TAB6_VIDEO_TUTORIAL_BILINGUAL'],
       screenKey: 'SCREEN_6_SYSTEM',
       expandCollapseIds: [],
@@ -1602,13 +1602,13 @@
       badge: '100% Trên Trình Duyệt · File Không Rời Máy',
       moduleRef: 'Mod 46 (Tab 6 — Nút nhấp nháy "Xuất truyện qua PDF và dùng ĐăngLovePDF")',
       summary:
-        'Bộ 19 công cụ xử lý PDF & chuyển đổi định dạng chia làm 5 cụm thu gọn (Gộp/Tách/Sắp xếp/Cắt viền, Nén/Đánh số/Đóng dấu/Ký tên/Làm phẳng, Ảnh & PPTX ↔ PDF, Word/TXT/MD/Excel/CSV/JSON ↔ PDF, Đọc chữ OCR & Làm sạch PDF) chạy 100% cục bộ trên trình duyệt.',
+        'Bộ 19 công cụ xử lý PDF & chuyển đổi định dạng chia làm 5 cụm thu gọn (Gộp/Tách/Sắp xếp/Cắt viền, Nén/Đánh số/Đóng dấu/Ký tên/Làm phẳng, Ảnh & PPTX ↔ PDF, Word/TXT/MD/Excel/CSV/JSON ↔ PDF, Đọc chữ Đọc chữ từ ảnh & Làm sạch PDF) chạy 100% cục bộ trên trình duyệt.',
       whenToUse:
-        'Khi cần gộp/tách/nén file PDF, ký tên, chuyển đổi giữa Word/Excel/PowerPoint/Ảnh và PDF hoặc nhận diện chữ OCR mà vẫn giữ tuyệt đối quyền riêng tư trên thiết bị.',
+        'Khi cần gộp/tách/nén file PDF, ký tên, chuyển đổi giữa Word/Excel/PowerPoint/Ảnh và PDF hoặc nhận diện chữ Đọc chữ từ ảnh mà vẫn giữ tuyệt đối quyền riêng tư trên thiết bị.',
       stepByStep: [
         'Tại Tab 6, bấm nút nhấp nháy nổi bật "📕 Xuất truyện qua PDF và dùng ĐăngLovePDF" ở thanh trên cùng.',
         'Chọn "❤️ ĐăngLovePDF" trong hộp thoại 2 lựa chọn (hoặc chọn "📖 Xuất truyện đã viết qua PDF" để xuất bản thảo truyện).',
-        'Chọn công cụ trong 5 cụm rút gọn hoặc tìm nhanh, thả tệp vào và tải kết quả (tự giải phóng RAM ngay khi bấm đóng).',
+        'Chọn công cụ trong 5 cụm rút gọn hoặc tìm nhanh, thả tệp vào và tải kết quả (tự giải phóng bộ nhớ máy ngay khi bấm đóng).',
       ],
       proTip:
         'Hỗ trợ Nối chuỗi công cụ (Workflow Chaining) đẩy thẳng tệp đầu ra sang bước kế tiếp và gộp tải .ZIP khi có nhiều tệp.',
@@ -1622,17 +1622,17 @@
       id: 'FEAT_MOD47_PERF_RAM_AUTOSLEEP',
       category: 'TAB6',
       categoryLabel: 'Tab 6: Phiên Bản & Xuất Sách',
-      title: 'Quản Lý Hiệu Năng, Tự Ngủ (Auto-Sleep) & Dọn RAM (Mod 47)',
-      badge: 'Chống Tràn RAM · Giữ Nguyên Nhạc/YouTube/Pomodoro',
+      title: 'Quản Lý Hiệu Năng, Tự Ngủ (Auto-Sleep) & Dọn bộ nhớ máy (Mod 47)',
+      badge: 'Chống Tràn bộ nhớ máy · Giữ Nguyên Nhạc/YouTube/Pomodoro',
       moduleRef: 'Mod 47 (Tab 6 — Thẻ "Quản Lý Hiệu Năng, Tự Ngủ & Tắt/Bật Chức Năng")',
       summary:
-        'Tự động tạm ngủ các hiệu ứng đồ họa 60FPS và giải phóng bộ đệm RAM ngay khi đóng công cụ nặng (ĐăngLovePDF, Desmos, Video Tutorial) hoặc chuyển Tab/ẩn trình duyệt, đồng thời bảo vệ tuyệt đối nhạc nền, YouTube PiP/Audio, Pomodoro, Báo thức & Tự lưu 3 tầng.',
+        'Tự động tạm ngủ các hiệu ứng đồ họa mượt mà và giải phóng bộ đệm bộ nhớ máy ngay khi đóng công cụ nặng (ĐăngLovePDF, Desmos, Video Tutorial) hoặc chuyển Tab/ẩn trình duyệt, đồng thời bảo vệ tuyệt đối nhạc nền, YouTube PiP/Audio, Pomodoro, Báo thức & Tự lưu 3 tầng.',
       whenToUse:
-        'Khi muốn máy luôn siêu mượt không tràn RAM, bật chế độ "Tiết Kiệm RAM Tối Đa" trên máy yếu/điện thoại hoặc chủ động tắt/bật từng hiệu ứng phụ.',
+        'Khi muốn máy luôn siêu mượt không tràn bộ nhớ máy, bật chế độ "Tiết Kiệm bộ nhớ máy Tối Đa" trên máy yếu/điện thoại hoặc chủ động tắt/bật từng hiệu ứng phụ.',
       stepByStep: [
         'Vào Tab 6 và bấm mở thẻ "⚡ Quản Lý Hiệu Năng, Tự Ngủ (Auto-Sleep) & Tắt/Bật Chức Năng (Mod 47)".',
-        'Chọn 1 trong 3 chế độ (Cân Bằng Thông Minh / Tiết Kiệm RAM Tối Đa / Đầy Đủ Hiệu Ứng) hoặc bật/tắt từng nút tính năng riêng.',
-        'Bấm "🧹 Dọn RAM & Dừng Tiến Trình Thừa Ngay" bất cứ lúc nào để làm sạch bộ nhớ tạm tức thì.',
+        'Chọn 1 trong 3 chế độ (Cân Bằng Thông Minh / Tiết Kiệm bộ nhớ máy Tối Đa / Đầy Đủ Hiệu Ứng) hoặc bật/tắt từng nút tính năng riêng.',
+        'Bấm "🧹 Dọn bộ nhớ máy & Dừng Tiến Trình Thừa Ngay" bất cứ lúc nào để làm sạch bộ nhớ tạm tức thì.',
       ],
       proTip:
         'Toàn bộ Mod 47 chạy 100% hướng sự kiện (0 vòng lặp nền) nên không tiêu tốn bất kỳ tài nguyên CPU nào khi rảnh.',
@@ -1640,31 +1640,31 @@
       screenKey: 'SCREEN_6_SYSTEM',
       expandCollapseIds: ['tab6-perf-ram-body'],
       targetDomId: 'btn-toggle-tab6-perf-ram',
-      actionLabel: 'Mở Bảng Quản Lý Hiệu Năng & Dọn RAM (Mod 47)',
+      actionLabel: 'Mở Bảng Quản Lý Hiệu Năng & Dọn bộ nhớ máy (Mod 47)',
     },
     {
       id: 'FEAT_MOD48_AUTOTESTER',
       category: 'TAB6',
       categoryLabel: 'Tab 6: Phiên Bản & Xuất Sách',
-      title: 'Autotester Nội Bộ — "Bác Sĩ App" Toàn Năng (Mod 48)',
-      badge: '0 RAM Khi Tắt · Laptop & Điện Thoại · 100% Tiếng Việt',
-      moduleRef: 'Mod 48 (Tab 6 — Nút "🩺 Autotester nội bộ" dưới Viết Báo Lỗi)',
+      title: 'Bác sĩ App Nội Bộ — "Bác Sĩ App" Toàn Năng (Mod 48)',
+      badge: '0 bộ nhớ máy Khi Tắt · Laptop & Điện Thoại · 100% Tiếng Việt',
+      moduleRef: 'Mod 48 (Tab 6 — Nút "🩺 Bác sĩ App nội bộ" dưới Viết Báo Lỗi)',
       summary:
         'Công cụ tự động khám tổng quát toàn bộ ứng dụng chạy 100% nội bộ trên cả Laptop (bảng nổi bên phải) và Điện thoại (ngăn kéo 3 nấc), bảo vệ bản thảo thật bằng Sandbox, đo 4 trụ cột (Chạy đúng, Độ mượt, Dễ bấm, Chống sập), quay thao tác mẫu và chép sẵn "Đơn thuốc gửi AI sửa lỗi".',
       whenToUse:
-        'Khi muốn kiểm tra nhanh toàn bộ app có bị tràn màn hình, nút khó bấm, tụt FPS, rò rỉ RAM hay lỗi ngầm sau mỗi lần nâng cấp không.',
+        'Khi muốn kiểm tra nhanh toàn bộ app có bị tràn màn hình, nút khó bấm, tụt FPS, rò rỉ bộ nhớ máy hay lỗi ngầm sau mỗi lần nâng cấp không.',
       stepByStep: [
-        'Vào Tab 6 → mục "Báo lỗi, góp ý và kiểm thử Web/App" → bấm nút "🩺 Autotester nội bộ" (hoặc nhấn Ctrl+Shift+Alt+T trên Laptop / chạm 5 lần logo trên Điện thoại).',
+        'Vào Tab 6 → mục "Báo lỗi, góp ý và kiểm thử Web/App" → bấm nút "🩺 Bác sĩ App nội bộ" (hoặc nhấn Ctrl+Shift+Alt+T trên Laptop / chạm 5 lần logo trên Điện thoại).',
         'Bấm nút xanh "▶ Khám tổng quát" hoặc "⚡ Kiểm tra trang này" để Bác sĩ App tự động chạy kiểm tra thật.',
-        'Xem điểm sức khỏe 0–100, bấm "🎯 Chỉ chỗ bị lỗi" để nhấp nháy đỏ đúng phần tử hỏng hoặc bấm "📋 Chép đơn thuốc gửi AI sửa lỗi". Gạt sang TẮT là giải phóng toàn bộ RAM!',
+        'Xem điểm sức khỏe 0–100, bấm "🎯 Chỉ chỗ bị lỗi" để nhấp nháy đỏ đúng phần tử hỏng hoặc bấm "📋 Chép đơn thuốc gửi AI sửa lỗi". Gạt sang TẮT là giải phóng toàn bộ bộ nhớ máy!',
       ],
       proTip:
-        'Bác sĩ App chỉ nạp mã nguồn khi bạn bấm bật; lúc bình thường không tiêu tốn bất kỳ RAM hay CPU nào.',
+        'Bác sĩ App chỉ nạp mã nguồn khi bạn bấm bật; lúc bình thường không tiêu tốn bất kỳ bộ nhớ máy hay CPU nào.',
       relatedIds: ['FEAT_MOD47_PERF_RAM_AUTOSLEEP', 'FEAT_MOD46_DANGLOVEPDF'],
       screenKey: 'SCREEN_6_SYSTEM',
       expandCollapseIds: [],
       targetDomId: 'btn-tab6-top-autotester',
-      actionLabel: 'Mở Autotester Nội Bộ ("Bác Sĩ App")',
+      actionLabel: 'Mở Bác sĩ App Nội Bộ ("Bác Sĩ App")',
     },
   ]);
 
@@ -1676,7 +1676,7 @@
       tone: 'emerald',
       steps: [
         {
-          label: 'Bước 1: Lấy & Dán Gemini API Key',
+          label: 'Bước 1: Lấy & Dán Mã kết nối Gemini',
           detail: 'Bấm nút mở Google AI Studio ở Cổng kết nối -> copy Key -> dán vào ô xác thực bằng Flash-Lite.',
           screenKey: 'SCREEN_6_SYSTEM',
           targetDomId: 'btn-s6-open-connection-gate',
@@ -1708,8 +1708,8 @@
           targetDomId: 'btn-open-fullscreen-ai-command',
         },
         {
-          label: 'Bước 2: Nhấn Enter -> Soát Prompt Tổng Hợp Kèm Story Bible',
-          detail: 'Kiểm tra phần Story Bible đã copy thẳng vào Prompt -> bấm "Bắt Đầu Chạy Prompt Chính Thức" và giữ màn hình chờ hoàn tất.',
+          label: 'Bước 2: Nhấn Enter -> Soát Câu lệnh tổng hợp Kèm Sổ Cốt Truyện',
+          detail: 'Kiểm tra phần Sổ Cốt Truyện đã copy thẳng vào Prompt -> bấm "Bắt Đầu Chạy Prompt Chính Thức" và giữ màn hình chờ hoàn tất.',
           screenKey: 'SCREEN_3_AI',
           targetDomId: 'tab3-unified-output-topbar',
         },
@@ -1721,7 +1721,7 @@
         },
         {
           label: 'Bước 4: Bấm "Duyệt & Chốt Bản Thảo"',
-          detail: 'Cập nhật Story Bible lũy tiến từ Chương 1 đến chương vừa hoàn thành để khóa chặt trí nhớ cho hồi kế tiếp.',
+          detail: 'Cập nhật Sổ Cốt Truyện lũy tiến từ Chương 1 đến chương vừa hoàn thành để khóa chặt trí nhớ cho hồi kế tiếp.',
           screenKey: 'SCREEN_1_WRITE',
           targetDomId: 'btn-approve-chapter',
         },
@@ -1746,8 +1746,8 @@
           targetDomId: 'btn-tab4-copy-notebooklm-prompt',
         },
         {
-          label: 'Bước 3: Dán Kết Quả Vào Khung Story Bible & Vẽ Biểu Đồ Mode 5',
-          detail: 'Dán bản tổng hợp siêu chi tiết từ NotebookLM vào Story Bible Tab 4, sau đó qua Tab 3 chạy Chế độ 5 vẽ sơ đồ toàn cục.',
+          label: 'Bước 3: Dán Kết Quả Vào Khung Sổ Cốt Truyện & Vẽ Biểu Đồ Chế độ 5',
+          detail: 'Dán bản tổng hợp siêu chi tiết từ NotebookLM vào Sổ Cốt Truyện Tab 4, sau đó qua Tab 3 chạy Chế độ 5 vẽ sơ đồ toàn cục.',
           screenKey: 'SCREEN_3_AI',
           targetDomId: 'btn-mode5-generate-diagram',
         },
@@ -1784,8 +1784,8 @@
 
   const SHORTCUTS_AND_MOBILE_GUIDE = Object.freeze([
     { keys: 'Alt + 1 .. 6', scope: 'Toàn Studio (PC)', desc: 'Chuyển nhanh giữa 6 màn hình chính không cần dùng chuột.' },
-    { keys: 'Enter (tại ô Lệnh Tab 3)', scope: 'Khung Lệnh AI', desc: 'Chạy nhanh Prompt Tổng Hợp (bật hộp xác nhận Có/Không; Shift+Enter để xuống dòng).' },
-    { keys: 'Ctrl + S', scope: 'Tab 1 & Toàn app', desc: 'Ép lưu 3 tầng (RAM/LocalStorage + IndexedDB + Ổ cứng thật) và đóng băng 1 mốc an toàn.' },
+    { keys: 'Enter (tại ô Lệnh Tab 3)', scope: 'Khung Lệnh AI', desc: 'Chạy nhanh Câu lệnh tổng hợp (bật hộp xác nhận Có/Không; Shift+Enter để xuống dòng).' },
+    { keys: 'Ctrl + S', scope: 'Tab 1 & Toàn app', desc: 'Ép lưu 3 tầng (bộ nhớ máy/Bộ nhớ cài đặt + Bộ nhớ ứng dụng + Ổ cứng thật) và đóng băng 1 mốc an toàn.' },
     { keys: 'Ctrl + F', scope: 'Tab 1 (Bàn viết)', desc: 'Mở nhanh thanh Tìm Kiếm & Thay Thế hàng loạt trong chương hiện tại.' },
     { keys: 'F11', scope: 'Tab 1', desc: 'Bật hoặc tắt Chế độ Tập Trung Toàn Màn Hình (Zen Mode).' },
     { keys: 'Ctrl + Shift + L', scope: 'Tab 4 / Biên tập', desc: 'Quét nhanh cụm từ sáo rỗng AI (Anti-Cliché) và nhịp điệu đoạn văn.' },
@@ -1805,18 +1805,18 @@
     },
     {
       id: 'FAQ_BIBLE_STUCK_CH1',
-      question: 'Duyệt tới 3–5 chương rồi mà Story Bible không cập nhật đủ tới chương cuối?',
+      question: 'Duyệt tới 3–5 chương rồi mà Sổ Cốt Truyện không cập nhật đủ tới chương cuối?',
       answer:
-        'Bản mới đã sửa `mod19` và `mod08` để luôn đọc lũy tiến từ Chương 1 tới chương mới duyệt cuối cùng (không bỏ sót). Ngoài ra với truyện hàng trăm chương, hãy mở thẻ NotebookLM ngay trong Tab 4 để tải PDF gộp toàn bộ truyện và tạo Story Bible không quên chi tiết nào.',
+        'Bản mới đã sửa `mod19` và `mod08` để luôn đọc lũy tiến từ Chương 1 tới chương mới duyệt cuối cùng (không bỏ sót). Ngoài ra với truyện hàng trăm chương, hãy mở thẻ NotebookLM ngay trong Tab 4 để tải PDF gộp toàn bộ truyện và tạo Sổ Cốt Truyện không quên chi tiết nào.',
       screenKey: 'SCREEN_4_BIBLE',
       targetDomId: 'tab4-notebooklm-guide-card',
       btnLabel: 'Mở Cẩm Nang NotebookLM Tab 4',
     },
     {
       id: 'FAQ_PRO_ARGON_403',
-      question: 'Chọn Pro hoặc Argon-4 nhưng API Key miễn phí báo chưa hỗ trợ / hết hạn mức?',
+      question: 'Chọn Pro hoặc Argon-4 nhưng Mã kết nối AI miễn phí báo chưa hỗ trợ / hết hạn mức?',
       answer:
-        'Một số API Key miễn phí chỉ mở Flash / Flash-Lite qua AI Studio endpoint hoặc bị chạm giới hạn 5h/Tuần. Studio sẽ không tự ý chạy lén mô hình khác mà bật sẵn cửa sổ hướng dẫn: bạn bấm thẳng chữ "câu lệnh dưới đây" để copy toàn bộ Prompt Tổng Hợp và bấm "Gemini của bạn" sang web Gemini chạy miễn phí ngay!',
+        'Một số Mã kết nối AI miễn phí chỉ mở Flash / Flash-Lite qua AI Studio endpoint hoặc bị chạm giới hạn 5h/Tuần. Studio sẽ không tự ý chạy lén mô hình khác mà bật sẵn cửa sổ hướng dẫn: bạn bấm thẳng chữ "câu lệnh dưới đây" để copy toàn bộ Câu lệnh tổng hợp và bấm "Gemini của bạn" sang web Gemini chạy miễn phí ngay!',
       screenKey: 'SCREEN_3_AI',
       targetDomId: 'btn-open-fullscreen-ai-command',
       btnLabel: 'Kiểm Tra Model & Hạn Mức Tab 3',
@@ -1868,7 +1868,7 @@
       id: 'cluster_2_writing',
       index: 2,
       icon: '✍️',
-      title: 'Cụm 2 — Soạn Thảo, Bản Thảo & Story Bible',
+      title: 'Cụm 2 — Soạn Thảo, Bản Thảo & Sổ Cốt Truyện',
       desc: 'Nhập file Word/PDF/TXT, sắp xếp cây chương kéo-thả, so sánh bản nháp màu và giữ mạch truyện thống nhất.',
       tone: 'sky',
       mods: [
@@ -1877,7 +1877,7 @@
         { mod: '08', name: 'Cây chương truyện (Kéo-thả sắp xếp)', desc: 'Thêm, đổi tên, gộp quyển và kéo-thả đổi thứ tự chương trên cả điện thoại lẫn máy tính.', screenKey: 'SCREEN_2_FILES', targetDomId: 'chapter-tree-container' },
         { mod: '10', name: 'Cỗ máy thời gian & xem trước phiên bản', desc: 'Xem lại các mốc bản thảo cũ ("5 phút trước", "Hôm qua") và khôi phục 1 chạm.', screenKey: 'SCREEN_6_SYSTEM', targetDomId: 'tab6-version-history-vault' },
         { mod: '11', name: 'So sánh bản nháp đánh dấu màu', desc: 'Đối chiếu câu cũ và câu mới sửa, chấp nhận hoặc từ chối từng đoạn.', screenKey: 'SCREEN_1_WRITE', targetDomId: 'textarea-chapter-content' },
-        { mod: '12', name: 'Sổ tay Nhân vật & Thế giới (Story Bible)', desc: 'Lưu hồ sơ nhân vật, bối cảnh, phục bút và quy tắc thế giới truyện.', screenKey: 'SCREEN_4_BIBLE', targetDomId: 'textarea-bible-template-frame' },
+        { mod: '12', name: 'Sổ tay Nhân vật & Thế giới (Sổ Cốt Truyện)', desc: 'Lưu hồ sơ nhân vật, bối cảnh, phục bút và quy tắc thế giới truyện.', screenKey: 'SCREEN_4_BIBLE', targetDomId: 'textarea-bible-template-frame' },
         { mod: '13', name: 'Gợi ý chuyển cảnh & góc nhìn (POV)', desc: 'Thiết lập khung chuyển phân cảnh và điểm nhìn nhân vật mượt mà.', screenKey: 'SCREEN_3_AI', targetDomId: 'tab3-unified-output-topbar' },
         { mod: '23', name: 'Chuẩn hóa lời thoại & công cụ biên tập', desc: 'Tự động căn chỉnh dấu gạch ngang hội thoại và tìm/thay thế hàng loạt.', screenKey: 'SCREEN_1_WRITE', targetDomId: 'textarea-chapter-content' },
         { mod: '24', name: 'Quét cụm từ sáo rỗng & nhịp truyện', desc: 'Phát hiện từ lặp, câu sáo mòn và đo độ dài ngắn nhịp đoạn văn.', screenKey: 'SCREEN_4_BIBLE', targetDomId: 'textarea-anti-cliche-blacklist' },
@@ -1894,11 +1894,11 @@
       mods: [
         { mod: '02', name: 'Chọn phiên bản AI & mức độ tư duy', desc: 'Tùy chỉnh mô hình nhanh hay suy luận sâu phù hợp từng chương.', screenKey: 'SCREEN_3_AI', targetDomId: 'select-gemini-model' },
         { mod: '14', name: 'Kho mẫu lệnh viết 5 chế độ', desc: 'Tinh chỉnh phong cách hành văn riêng cho từng chế độ sáng tác.', screenKey: 'SCREEN_3_AI', targetDomId: 'btn-tab3-open-mode-prompts' },
-        { mod: '15', name: 'Két bảo vệ khóa API cá nhân', desc: 'Lưu khóa an toàn trên máy bạn và kiểm tra kết nối trước khi chạy.', screenKey: 'SCREEN_6_SYSTEM', targetDomId: 'btn-s6-open-connection-gate' },
-        { mod: '16', name: 'Trình tổng hợp câu lệnh thông minh', desc: 'Tự động ghép Story Bible, diễn biến và yêu cầu thành câu lệnh đầy đủ.', screenKey: 'SCREEN_3_AI', targetDomId: 'btn-open-fullscreen-ai-command' },
+        { mod: '15', name: 'Két bảo vệ mã kết nối AI cá nhân', desc: 'Lưu khóa an toàn trên máy bạn và kiểm tra kết nối trước khi chạy.', screenKey: 'SCREEN_6_SYSTEM', targetDomId: 'btn-s6-open-connection-gate' },
+        { mod: '16', name: 'Trình tổng hợp câu lệnh thông minh', desc: 'Tự động ghép Sổ Cốt Truyện, diễn biến và yêu cầu thành câu lệnh đầy đủ.', screenKey: 'SCREEN_3_AI', targetDomId: 'btn-open-fullscreen-ai-command' },
         { mod: '17', name: 'Khung đầu ra 6 chế độ AI (Chọn hết & Sao chép)', desc: 'Hiển thị kết quả chuẩn Word có bảng biểu, ảnh và chèn thẳng sang Tab 1.', screenKey: 'SCREEN_3_AI', targetDomId: 'tab3-rich-output-editor' },
         { mod: '18', name: 'Sơ đồ cốt truyện & dòng thời gian (Phóng to 2 ngón)', desc: 'Vẽ sơ đồ quan hệ nhân vật, tuyến sự kiện có kéo xem & chụm phóng to mượt.', optionalOpenModal: 'diagram' },
-        { mod: '19', name: 'Duyệt chương & tự trích xuất Story Bible', desc: 'Chốt bản thảo chương và tự cập nhật sự kiện mới vào sổ tay thế giới.', screenKey: 'SCREEN_1_WRITE', targetDomId: 'textarea-chapter-content' },
+        { mod: '19', name: 'Duyệt chương & tự trích xuất Sổ Cốt Truyện', desc: 'Chốt bản thảo chương và tự cập nhật sự kiện mới vào sổ tay thế giới.', screenKey: 'SCREEN_1_WRITE', targetDomId: 'textarea-chapter-content' },
         { mod: '27', name: 'Trợ lý Linh vật Bi Số 8', desc: 'Trò chuyện hỏi nhanh mọi chức năng hoặc bàn ý tưởng cốt truyện.', optionalOpenModal: 'chat' },
       ],
     },

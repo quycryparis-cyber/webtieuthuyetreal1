@@ -348,7 +348,7 @@
     } catch (_eGrid) {}
     checkAbort();
 
-    onProgress(24, `📦 Đang nạp mô hình độ chính xác cao Tesseract Best (${lang})...`);
+    onProgress(24, `📦 Đang mở gói đọc chữ ngoại tuyến (${lang})...`);
     const Tesseract = await core.ensureTesseractLocal();
     checkAbort();
 
@@ -358,14 +358,14 @@
       logger: (m) => {
         if (signal?.aborted) return;
         if (m?.status === 'recognizing text' && typeof m.progress === 'number') {
-          onProgress(35 + Math.round(m.progress * 62), `🔤 Đang đọc chữ bằng Tesseract Best (${Math.round(m.progress * 100)}%)...`);
+          onProgress(35 + Math.round(m.progress * 62), `🔤 Đang đọc chữ từ ảnh (${Math.round(m.progress * 100)}%)...`);
         } else if (m?.status) {
-          onProgress(28, `🔤 Đang xử lý mô hình Tesseract Best...`);
+          onProgress(28, `🔤 Đang chuẩn bị bộ đọc chữ...`);
         }
       },
     });
     checkAbort();
-    onProgress(100, '✅ Hoàn tất trích xuất OCR độ chính xác cao!');
+    onProgress(100, '✅ Đã đọc xong chữ từ ảnh!');
     return {
       text: String(res?.data?.text || '').trim(),
       confidence: Number(res?.data?.confidence || 0),

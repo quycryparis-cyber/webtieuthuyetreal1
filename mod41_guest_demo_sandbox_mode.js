@@ -89,31 +89,31 @@
   const CAPABILITY_CATEGORY_META = Object.freeze({
     FREE: Object.freeze({
       id: 'FREE',
-      badge: '✅ DÙNG TỰ DO (0 API · 0 Ổ CỨNG)',
+      badge: '✅ DÙNG TỰ DO (KHÔNG CẦN ĐĂNG NHẬP)',
       accentClass: 'border-emerald-500/45 bg-emerald-950/35 text-emerald-200',
       pillClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
     }),
     SIMULATED_ONLY: Object.freeze({
       id: 'SIMULATED_ONLY',
-      badge: '🧪 PROMPT MẪU MÔ PHỎNG (KHÔNG ĐƯỢC TỰ NHẬP)',
+      badge: '🧪 MẪU DÙNG THỬ CÓ SẴN',
       accentClass: 'border-sky-500/45 bg-sky-950/35 text-sky-200',
       pillClass: 'bg-sky-500/20 text-sky-300 border-sky-500/40'
     }),
     REQUIRES_API: Object.freeze({
       id: 'REQUIRES_API',
-      badge: '🔐 KHÓA — CẦN GEMINI API KEY',
+      badge: '🔐 KHÓA — CẦN MÃ KẾT NỐI GEMINI',
       accentClass: 'border-amber-500/45 bg-amber-950/35 text-amber-200',
       pillClass: 'bg-amber-500/20 text-amber-300 border-amber-500/40'
     }),
     REQUIRES_FOLDER: Object.freeze({
       id: 'REQUIRES_FOLDER',
-      badge: '📁 KHÓA — CẦN CHỌN THƯ MỤC LÀM VIỆC',
+      badge: '📁 KHÓA — CẦN CHỌN THƯ MỤC LƯU',
       accentClass: 'border-rose-500/45 bg-rose-950/35 text-rose-200',
       pillClass: 'bg-rose-500/20 text-rose-300 border-rose-500/40'
     }),
     REQUIRES_BOTH: Object.freeze({
       id: 'REQUIRES_BOTH',
-      badge: '🔐📁 KHÓA — CẦN CẢ API KEY & THƯ MỤC',
+      badge: '🔐📁 KHÓA — CẦN MÃ AI & THƯ MỤC LƯU',
       accentClass: 'border-fuchsia-500/45 bg-fuchsia-950/35 text-fuchsia-200',
       pillClass: 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-500/40'
     })
@@ -124,71 +124,71 @@
       id: 'cap_nav_tabs',
       category: 'FREE',
       tab: 'Toàn Trang',
-      title: 'Điều hướng 6 Tab trên PC & Điện thoại + Giao diện Sáng/Tối + Zen Focus',
-      detail: 'Chuyển mượt cả 6 màn hình, mở thanh công cụ rút gọn, xem đồ thị & phản hồi responsive.'
+      title: 'Mở toàn bộ 6 khu vực trên Máy tính & Điện thoại + Giao diện Sáng/Tối + Chế độ Tập Trung',
+      detail: 'Chuyển mượt giữa các màn hình, mở thanh công cụ gọn và tự vừa kích thước mọi thiết bị.'
     },
     {
       id: 'cap_tab1_analyzers',
       category: 'FREE',
       tab: 'Tab 1',
-      title: 'Đọc bản thảo mẫu, Thống kê từ, Quét sáo ngữ AI, Từ điển Ngũ quan, Chuẩn hóa thoại, Đồ thị quan hệ SVG & Duyệt Diff thử trên RAM',
-      detail: 'Tương tác mọi công cụ biên tập trên bộ chương mẫu trong phiên hiện tại (không ghi lên ổ cứng).'
+      title: 'Đọc bản thảo mẫu, Thống kê từ, Quét sáo ngữ AI, Từ điển Ngũ quan, Chuẩn hóa thoại, Sơ đồ nhân vật & So sánh bản sửa',
+      detail: 'Trải nghiệm đầy đủ công cụ biên tập trên bộ chương mẫu (chỉ chạy thử, không ghi vào máy).'
     },
     {
       id: 'cap_tab2_search',
       category: 'FREE',
       tab: 'Tab 2',
-      title: 'Chuyển chương mẫu, Lọc Trạng thái Nháp/Duyệt & Tra cứu BM25 (0 Token)',
-      detail: 'Tìm kiếm tức thời mọi tình tiết trong bộ tiểu thuyết mẫu "Bí Mật Tháp Đồng Hồ Đêm Mưa".'
+      title: 'Chuyển chương mẫu, Lọc trạng thái Nháp/Duyệt & Tìm nhanh chi tiết cũ (Miễn phí)',
+      detail: 'Tìm tức thì mọi tình tiết trong bộ tiểu thuyết mẫu "Bí Mật Tháp Đồng Hồ Đêm Mưa".'
     },
     {
       id: 'cap_tab3_5modes_sim',
       category: 'SIMULATED_ONLY',
       tab: 'Tab 3 & Chatbot',
-      title: 'Chạy 10 Prompt Mẫu & Kết Quả Mô Phỏng Cho Đủ 5 Chế Độ (Chế độ 1 → 5) + Hỏi Mẫu Bi Số 8',
-      detail: 'Chặn tự gõ câu lệnh mới; chỉ cần bấm chọn Prompt mẫu là xem trọn quy trình tổng hợp Prompt, Google Docs Diff, Đánh giá độc giả và Biểu đồ SVG Mode 5.'
+      title: 'Chạy 10 Câu Lệnh Mẫu Cho Đủ 5 Chế Độ (Chế độ 1 → 5) + Hỏi Mẫu Bi Số 8',
+      detail: 'Chọn các câu lệnh mẫu có sẵn để xem trọn quy trình viết nháp, so sánh bản sửa, đánh giá độc giả và vẽ sơ đồ cốt truyện.'
     },
     {
       id: 'cap_tab4_read',
       category: 'FREE',
       tab: 'Tab 4',
-      title: 'Xem Hồ sơ Story Bible mẫu, Ma trận "Ai Biết Gì", Sổ Phục bút & Copy Prompt Google NotebookLM',
-      detail: 'Kiểm tra đầy đủ cấu trúc chống quên cốt truyện và sao chép câu lệnh NotebookLM miễn phí.'
+      title: 'Xem Sổ Cốt Truyện mẫu, Bảng "Ai Biết Gì", Sổ Phục bút & Chép câu lệnh Google NotebookLM',
+      detail: 'Xem cách hệ thống ghi nhớ nhân vật, tình tiết và sao chép câu lệnh dùng với NotebookLM miễn phí.'
     },
     {
       id: 'cap_tab5_focus',
       category: 'FREE',
       tab: 'Tab 5',
-      title: 'Pomodoro đồng bộ 2 chiều, Nhạc A–B & Âm thanh mưa, YouTube Không Quảng Cáo Tìm Trong Khung & Nền Video Chuyển Động 16:9',
-      detail: 'Trải nghiệm trọn vẹn không gian viết sâu, nến sáng & lịch điểm danh tạm trên RAM.'
+      title: 'Đồng hồ Pomodoro, Nhạc A–B & Âm thanh mưa, YouTube Không Quảng Cáo & Nền Video Chuyển Động',
+      detail: 'Trải nghiệm trọn vẹn không gian viết yên tĩnh, ánh nến và lịch điểm danh dùng thử.'
     },
     {
       id: 'cap_tab6_guides',
       category: 'FREE',
       tab: 'Tab 6',
-      title: 'Video Hướng Dẫn Tương Tác, Bách Khoa Toàn Thư Chức Năng, Xem Trước Xuất Sách PDF & Thông Tin Tác Giả',
-      detail: 'Tìm hiểu toàn bộ các module và thử trình xem trước bố cục sách PDF chọn font chữ.'
+      title: 'Video Hướng Dẫn, Bách Khoa Chức Năng, Xem Trước Xuất Sách PDF & Thông Tin Tác Giả',
+      detail: 'Tìm hiểu toàn bộ các tính năng và thử xem trước bố cục sách PDF theo phông chữ bạn chọn.'
     },
     {
       id: 'cap_block_api_live',
       category: 'REQUIRES_API',
       tab: 'Tab 1, 3, 4 & Chat',
-      title: 'Tự gõ Prompt AI mới, Chạy Gemini AI thật, Đồng bộ Story Bible bằng AI & Chat tự do Viên Bi Số 8',
-      detail: 'Cần dán Gemini API Key ở màn hình chính để gọi mô hình thật (Flash-Lite, Flash, Pro, Hydrogen 4).'
+      title: 'Tự gõ yêu cầu AI mới, Chạy Gemini thật, Tự cập nhật Sổ Cốt Truyện & Chat tự do Viên Bi Số 8',
+      detail: 'Cần dán mã kết nối Gemini miễn phí ở màn hình bắt đầu để dùng AI thật.'
     },
     {
       id: 'cap_block_folder_storage',
       category: 'REQUIRES_FOLDER',
       tab: 'Tab 1, 2, 4 & 6',
-      title: 'Lưu bản thảo xuống ổ cứng / IndexedDB, Tạo chương mới, Nhập file .DOCX/.PDF, Xóa chương, Kho Phiên Bản & Đồng bộ .ZIP / Google Drive',
-      detail: 'Cần chọn Thư mục làm việc ở màn hình chính để mọi dữ liệu được lưu an toàn 3 tầng.'
+      title: 'Lưu bản thảo lâu dài về máy, Tạo chương mới, Nhập Word/PDF, Xóa chương, Kho Phiên Bản & Sao lưu Google Drive',
+      detail: 'Cần chọn thư mục lưu bài ở màn hình bắt đầu để mọi dữ liệu được bảo vệ an toàn.'
     },
     {
       id: 'cap_block_both',
       category: 'REQUIRES_BOTH',
       tab: 'Tab 1 & Tab 3',
-      title: 'Duyệt & Chốt Bản Thảo Thông Minh (tự động bóc tách AI vào Story Bible + ghi file đã duyệt lên ổ cứng)',
-      detail: 'Yêu cầu cả Gemini API Key lẫn Thư mục làm việc tại màn hình Cổng Kết Nối chính.'
+      title: 'Duyệt & Chốt Bản Thảo Thông Minh (tự cập nhật Sổ Cốt Truyện & lưu file đã duyệt về máy)',
+      detail: 'Cần nhập mã kết nối Gemini và chọn thư mục lưu ở màn hình bắt đầu.'
     }
   ]);
 
@@ -1279,7 +1279,7 @@
           <div class="px-4 sm:px-5 py-3.5 border-b border-zinc-800 bg-gradient-to-r from-zinc-800 via-slate-900 to-zinc-900 flex items-center justify-between gap-2 shrink-0">
             <div class="min-w-0">
               <h3 class="text-sm sm:text-base font-black uppercase text-white">🗺️ Bản Đồ Tính Năng Chế Độ Khách (Dùng Thử vs Cần Kết Nối)</h3>
-              <p class="text-[11px] text-zinc-300 mt-0.5">Mọi thao tác trong Chế Độ Khách hoàn toàn an toàn, chỉ chạy tạm trên RAM và không lưu ổ cứng.</p>
+              <p class="text-[11px] text-zinc-300 mt-0.5">Mọi thao tác trong Chế Độ Khách hoàn toàn an toàn, chỉ chạy thử tạm thời và không làm thay đổi tệp trên máy.</p>
             </div>
             <button type="button" id="${ids.MATRIX_CLOSE_BTN}" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-100 font-extrabold transition shrink-0">✕</button>
           </div>
@@ -1287,9 +1287,9 @@
             ${cardsHtml}
           </div>
           <div class="px-4 sm:px-5 py-3 border-t border-zinc-800 bg-zinc-950 flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <span class="text-[11px] text-zinc-400">Muốn mở khóa 100% tính năng? Reload &amp; dán API Key + chọn thư mục (&lt; 2 phút).</span>
+            <span class="text-[11px] text-zinc-400">Muốn mở khóa 100% tính năng? Tải lại trang, dán mã kết nối AI &amp; chọn thư mục (&lt; 2 phút).</span>
             <button type="button" id="${ids.MATRIX_RELOAD_BTN}" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow transition">
-              🔄 Reload Để Kết Nối Ngay (&lt; 2 Phút)
+              🔄 Tải Lại Để Kết Nối Ngay (&lt; 2 Phút)
             </button>
           </div>
         </div>
@@ -1317,25 +1317,25 @@
       if (!modal || !badgeEl || !titleEl || !reasonEl) return;
 
       const REQ = MOD41_CONSTANTS.REQUIREMENT_TYPES;
-      let badgeText = '🔐📁 CẦN GEMINI API KEY & THƯ MỤC LÀM VIỆC';
+      let badgeText = '🔐📁 CẦN MÃ KẾT NỐI GEMINI & THƯ MỤC LƯU';
       let badgeColor = 'border-amber-400/60 bg-amber-500/20 text-amber-200';
       let specificLead = '';
 
       if (requirementType === REQ.API_KEY) {
-        badgeText = '🔐 TÍNH NĂNG CẦN GEMINI API KEY';
+        badgeText = '🔐 TÍNH NĂNG CẦN MÃ KẾT NỐI GEMINI';
         badgeColor = 'border-amber-400/65 bg-amber-500/20 text-amber-200';
-        specificLead = 'Tính năng này cần liên kết Gemini API Key tại màn hình chính.';
+        specificLead = 'Tính năng này cần kết nối mã Gemini miễn phí tại màn hình bắt đầu.';
       } else if (requirementType === REQ.WORKSPACE_FOLDER) {
-        badgeText = '📁 TÍNH NĂNG CẦN CHỌN THƯ MỤC & LƯU TRỮ';
+        badgeText = '📁 TÍNH NĂNG CẦN CHỌN THƯ MỤC LƯU';
         badgeColor = 'border-rose-400/65 bg-rose-500/20 text-rose-200';
-        specificLead = 'Tính năng này liên quan tới lưu trữ & thư mục làm việc thật trên thiết bị.';
+        specificLead = 'Tính năng này cần chọn thư mục lưu bài trên máy của bạn.';
       } else if (requirementType === REQ.CUSTOM_PROMPT_LOCKED) {
-        badgeText = '🧪 CHỈ CHẠY PROMPT MẪU TRONG CHẾ ĐỘ KHÁCH';
+        badgeText = '🧪 CHỈ DÙNG CÂU LỆNH MẪU TRONG CHẾ ĐỘ KHÁCH';
         badgeColor = 'border-sky-400/65 bg-sky-500/20 text-sky-200';
         specificLead =
-          'Ở Chế Độ Khách, bạn không thể tự nhập câu lệnh tùy chỉnh mà hãy chọn các Prompt mẫu có sẵn để xem mô phỏng.';
+          'Ở Chế Độ Khách, bạn không thể tự gõ câu lệnh mới mà hãy chọn các câu lệnh mẫu có sẵn để dùng thử.';
       } else {
-        specificLead = 'Tính năng này yêu cầu cả Gemini API Key lẫn Thư mục làm việc.';
+        specificLead = 'Tính năng này cần mã kết nối Gemini và thư mục lưu bài.';
       }
 
       const tr41 = (str) => (window.NoirStudio?.i18n?.translateText ? window.NoirStudio.i18n.translateText(String(str || '')) : String(str || ''));
@@ -1754,7 +1754,7 @@
       dock.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-[11px] font-extrabold text-sky-300">
-            🔒 Ô Gõ Bị Khóa Trong Chế Độ Khách — Hãy chọn Prompt Mẫu dưới đây (Chạy Sẵn Cả 5 Chế Độ):
+            🔒 Ô Gõ Bị Khóa Trong Chế Độ Khách — Hãy chọn Câu Lệnh Mẫu dưới đây (Chạy Sẵn Cả 5 Chế Độ):
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">${allRow}</div>
@@ -1786,7 +1786,7 @@
       const m5Presets = this.getPresetsByMode('MODE_5_DIAGRAM');
       dock.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-[11px] font-extrabold text-emerald-300">🎨 Prompt Mẫu Chế Độ 5 (Click Là Vẽ Biểu Đồ SVG Sẵn):</span>
+          <span class="text-[11px] font-extrabold text-emerald-300">🎨 Câu Lệnh Mẫu Chế Độ 5 (Bấm Là Vẽ Sơ Đồ Ngay):</span>
           <button type="button" data-mod41-filter-mode="ALL" class="hidden"></button>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${m5Presets.map((p) => this.buildPresetCardHtml(p, true)).join('')}</div>
@@ -1852,8 +1852,8 @@
       }
 
       const trText = (s) => (NS.i18n?.translateText ? NS.i18n.translateText(String(s || '')) : String(s || ''));
-      if (liveKeyPill) liveKeyPill.textContent = trText('🧪 Chế Độ Khách: Chưa nối API Key');
-      if (liveFolderPill) liveFolderPill.textContent = trText('🧪 Chế Độ Khách: Chỉ lưu RAM tạm');
+      if (liveKeyPill) liveKeyPill.textContent = trText('🧪 Chế Độ Khách: Chưa kết nối AI');
+      if (liveFolderPill) liveFolderPill.textContent = trText('🧪 Chế Độ Khách: Chạy thử tạm thời');
       if (planPill) planPill.textContent = trText('CHẾ ĐỘ DÙNG THỬ');
 
       if (!acc1Body) return;
@@ -1868,9 +1868,9 @@
       card.classList.remove('hidden');
       card.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="font-black text-white uppercase text-[11px]">🧪 Bạn đang trong Chế Độ Khách (Chưa kết nối API Key &amp; Thư mục)</span>
+          <span class="font-black text-white uppercase text-[11px]">🧪 Bạn đang trong Chế Độ Khách (Chưa kết nối AI &amp; Thư mục lưu)</span>
           <button type="button" id="btn-mod41-tab6-reload-connect" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[11px] shadow transition">
-            🔄 Reload Nhập API &amp; Thư Mục (&lt; 2 Phút)
+            🔄 Tải Lại Để Kết Nối (&lt; 2 Phút)
           </button>
         </div>
         <p class="text-[11px] text-zinc-300 leading-relaxed">

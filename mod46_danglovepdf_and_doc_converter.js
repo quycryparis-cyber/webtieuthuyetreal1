@@ -87,10 +87,10 @@
     {
       id: 'security',
       icon: '🔐',
-      title: 'Cụm 5: Đọc chữ từ ảnh (OCR) & Làm sạch PDF',
+      title: 'Cụm 5: Đọc chữ từ ảnh & Làm sạch PDF',
       accent: 'rose',
       tools: [
-        { id: 'ocr_pdf', icon: '👁️', name: 'Đọc chữ từ PDF scan / Ảnh (OCR)', badge: 'PDF/ẢNH → TXT', desc: 'Tự nhận diện chữ Tiếng Việt & Tiếng Anh từ tài liệu chụp ảnh/scan.', accept: '.pdf,image/jpeg,image/png,image/webp', multiple: false, minFiles: 1, actionLabel: 'Quét nhận diện chữ' },
+        { id: 'ocr_pdf', icon: '👁️', name: 'Đọc chữ từ PDF chụp / Ảnh', badge: 'PDF/ẢNH → TXT', desc: 'Tự đọc chữ Tiếng Việt & Tiếng Anh từ tài liệu chụp ảnh hoặc scan.', accept: '.pdf,image/jpeg,image/png,image/webp', multiple: false, minFiles: 1, actionLabel: 'Quét nhận diện chữ' },
         { id: 'clean_meta', icon: '🛡️', name: 'Làm sạch & Kiểm tra bảo vệ PDF', badge: 'PDF → PDF Sạch', desc: 'Xóa thông tin tác giả/lịch sử ẩn và kiểm tra khóa mật khẩu của file PDF.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Làm sạch & Lưu PDF' }
       ]
     }
@@ -663,7 +663,7 @@
                 <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold">49 Công Cụ · Trên Máy</span>
               </div>
               <div class="text-sm font-bold text-rose-200 group-hover:text-white">ĐăngLovePDF ( ͡° ͜ʖ ͡°)</div>
-              <p class="text-[11.5px] text-zinc-300 leading-relaxed">Đủ mọi tính năng Premium: Gộp, tách, nén, dàn trang sách, OCR 2 lớp, che đen vĩnh viễn, so sánh PDF &amp; đổi mọi định dạng!</p>
+              <p class="text-[11.5px] text-zinc-300 leading-relaxed">Đủ mọi tính năng: Gộp, tách, nén, dàn trang sách, đọc chữ từ ảnh, che đen vĩnh viễn, so sánh PDF &amp; đổi mọi định dạng!</p>
             </button>
             <button type="button" id="btn-mod46-choice-dangscammer" data-at-id="mod46-choice-dangscammer" class="group text-left p-4 rounded-2xl border-2 border-emerald-500/65 hover:border-emerald-300 bg-gradient-to-br from-emerald-950/65 via-zinc-900 to-teal-950/60 hover:from-emerald-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
               <div class="flex items-center justify-between gap-2">
@@ -684,10 +684,10 @@
             <button type="button" id="btn-mod46-choice-giongdang" data-at-id="mod46-choice-giongdang" class="group text-left p-4 rounded-2xl border-2 border-violet-400/65 hover:border-violet-300 bg-gradient-to-br from-violet-950/65 via-zinc-900 to-fuchsia-950/55 hover:from-violet-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
               <div class="flex items-center justify-between gap-2">
                 <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-600 border-2 border-violet-300/80 shadow-md flex items-center justify-center text-2xl shrink-0">🎙️</span>
-                <span class="px-2 py-0.5 rounded-full bg-violet-500/25 border border-violet-300/60 text-violet-200 text-[10px] font-bold">9 Ngữ Khí · 6 Ngôn Ngữ</span>
+                <span class="px-2 py-0.5 rounded-full bg-violet-500/25 border border-violet-300/60 text-violet-200 text-[10px] font-bold">9 Mẫu Giọng · 6 Ngôn Ngữ</span>
               </div>
               <div class="text-sm font-bold text-violet-200 group-hover:text-white">Giọng Đăng</div>
-              <p class="text-[11.5px] text-zinc-300 leading-relaxed">Ghi âm 9 ngữ khí mẫu &amp; sao chép giọng tự nhiên như podcast: đọc file, đọc tiểu thuyết, báo cáo đầu tư, tin tức &amp; đọc to chức năng 6 ngôn ngữ!</p>
+              <p class="text-[11.5px] text-zinc-300 leading-relaxed">Thu 9 mẫu giọng và tạo giọng đọc tự nhiên như podcast: đọc file, đọc tiểu thuyết, báo cáo đầu tư, tin tức &amp; đọc to chức năng 6 ngôn ngữ!</p>
             </button>
           </div>
         </div>
@@ -753,7 +753,7 @@
           <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-zinc-800 bg-gradient-to-r from-rose-950/65 via-zinc-900 to-emerald-950/65 flex items-center justify-between gap-2.5 shrink-0">
             <div class="min-w-0">
               <h2 class="text-sm sm:text-base font-bold text-amber-200 leading-snug">🚀 Chọn Công Cụ Mở Nhanh (100% Nội Bộ Trên Máy)</h2>
-              <p class="text-[11.5px] sm:text-xs text-zinc-300 mt-0.5">Chọn 1 trong 4 siêu công cụ bên dưới để vào thẳng không cần API Key:</p>
+              <p class="text-[11.5px] sm:text-xs text-zinc-300 mt-0.5">Chọn 1 trong 4 công cụ bên dưới để dùng ngay không cần đăng nhập:</p>
             </div>
             <button type="button" id="btn-gate-3choice-close" data-at-id="gate-3choice-close" data-at-expect="closes:#modal-gate-3tools-chooser" aria-label="Đóng bảng chọn công cụ" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
           </div>
@@ -764,7 +764,7 @@
                 <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold">49 Công Cụ</span>
               </div>
               <div class="text-sm font-bold text-rose-200 group-hover:text-white">ĐăngLovePDF ( ͡° ͜ʖ ͡°)</div>
-              <p class="text-[11.5px] text-zinc-300 leading-relaxed">Xử lý PDF, Word, Excel, Ảnh, OCR 2 lớp, gộp/tách/nén &amp; phối màu 10 Theme 100% trên máy.</p>
+              <p class="text-[11.5px] text-zinc-300 leading-relaxed">Xử lý PDF, Word, Excel, Ảnh, đọc chữ từ ảnh, gộp/tách/nén &amp; phối màu 10 kiểu báo cáo ngay trên máy.</p>
             </button>
             <button type="button" id="btn-gate-3choice-dangscammer" data-at-id="gate-3choice-dangscammer" class="group text-left p-4 rounded-2xl border-2 border-emerald-500/65 hover:border-emerald-300 bg-gradient-to-br from-emerald-950/65 via-zinc-900 to-teal-950/60 hover:from-emerald-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
               <div class="flex items-center justify-between gap-2">
@@ -785,10 +785,10 @@
             <button type="button" id="btn-gate-3choice-giongdang" data-at-id="gate-3choice-giongdang" class="group text-left p-4 rounded-2xl border-2 border-violet-400/65 hover:border-violet-300 bg-gradient-to-br from-violet-950/65 via-zinc-900 to-fuchsia-950/55 hover:from-violet-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
               <div class="flex items-center justify-between gap-2">
                 <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-600 border-2 border-violet-300/80 shadow-md flex items-center justify-center text-2xl shrink-0">🎙️</span>
-                <span class="px-2 py-0.5 rounded-full bg-violet-500/25 border border-violet-300/60 text-violet-200 text-[10px] font-bold">9 Ngữ Khí · 6 Ngôn Ngữ</span>
+                <span class="px-2 py-0.5 rounded-full bg-violet-500/25 border border-violet-300/60 text-violet-200 text-[10px] font-bold">9 Mẫu Giọng · 6 Ngôn Ngữ</span>
               </div>
               <div class="text-sm font-bold text-violet-200 group-hover:text-white">Giọng Đăng</div>
-              <p class="text-[11.5px] text-zinc-300 leading-relaxed">Thu 9 ngữ khí mẫu &amp; tạo giọng đọc tự nhiên như podcast: đọc file, tiểu thuyết, báo cáo đầu tư, tin tức &amp; đọc to chức năng!</p>
+              <p class="text-[11.5px] text-zinc-300 leading-relaxed">Thu 9 mẫu giọng &amp; tạo giọng đọc tự nhiên như podcast: đọc file, tiểu thuyết, báo cáo đầu tư, tin tức &amp; đọc to chức năng!</p>
             </button>
           </div>
         </div>
@@ -1860,34 +1860,34 @@
                 </button>
                 ${tool.id === 'ocr_pdf' ? `
                   <button type="button" id="btn-mod46-ocr-ai-fast" ${canRun ? '' : 'disabled'} data-at-id="mod46-ocr-ai-fast" class="w-full py-2.5 px-3 rounded-2xl font-bold text-xs shadow-lg transition ${canRun ? 'bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white cursor-pointer' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'}">
-                    ⚡ Chạy OCR Siêu Tốc bằng AI (Gemini 3.8 Flash · JSON chuẩn)
+                    ⚡ AI Đọc Chữ Siêu Nhanh (Gemini)
                   </button>
                   <button type="button" id="btn-pro-manual-ai-ocr" data-at-id="mod46-ocr-manual-ai" class="w-full py-2 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
-                    📋 Nhập AI Thủ công OCR (0-Token · Copy Prompt + Gửi file → Dán kết quả)
+                    📋 Chép câu lệnh gửi Gemini (Miễn phí)
                   </button>
                 ` : ''}
                 ${tool.id === 'compare_pdf' ? `
                   <button type="button" id="btn-mod46-tool-ai-fast" ${canRun ? '' : 'disabled'} data-at-id="mod46-compare-ai-fast" class="w-full py-2.5 px-3 rounded-2xl font-bold text-xs shadow-lg transition ${canRun ? 'bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white cursor-pointer' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'}">
-                    ⚡ AI Siêu Tốc · So sánh &amp; Tóm tắt khác biệt (Gemini 3.8 Flash)
+                    ⚡ AI So Sánh &amp; Tóm Tắt Điểm Khác Nhau
                   </button>
                   <button type="button" id="btn-pro-manual-ai-compare" ${canRun ? '' : 'disabled'} data-at-id="mod46-compare-manual-ai" class="w-full py-2 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
-                    📋 AI Thủ Công · So sánh 2 PDF (0-Token · Copy Diff &amp; Dán tóm tắt)
+                    📋 Chép bản so sánh gửi Gemini (Miễn phí)
                   </button>
                 ` : ''}
                 ${tool.id === 'pdf_to_excel' ? `
                   <button type="button" id="btn-mod46-tool-ai-fast" ${canRun ? '' : 'disabled'} data-at-id="mod46-p2x-ai-fast" class="w-full py-2.5 px-3 rounded-2xl font-bold text-xs shadow-lg transition ${canRun ? 'bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white cursor-pointer' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'}">
-                    ⚡ AI Siêu Tốc · Bóc bảng &amp; Chuẩn hóa Excel (Gemini 3.8 Flash)
+                    ⚡ AI Bóc Bảng &amp; Chuẩn Hóa Excel
                   </button>
                   <button type="button" id="btn-pro-manual-ai-p2x" ${canRun ? '' : 'disabled'} data-at-id="mod46-p2x-manual-ai" class="w-full py-2 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
-                    📋 AI Thủ Công · Bóc bảng → Excel (0-Token)
+                    📋 Chép sang Gemini bóc bảng → Excel (Miễn phí)
                   </button>
                 ` : ''}
                 ${tool.id === 'pdf_to_docx' ? `
                   <button type="button" id="btn-mod46-tool-ai-fast" ${canRun ? '' : 'disabled'} data-at-id="mod46-p2d-ai-fast" class="w-full py-2.5 px-3 rounded-2xl font-bold text-xs shadow-lg transition ${canRun ? 'bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white cursor-pointer' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'}">
-                    ⚡ AI Siêu Tốc · Chuẩn hóa sang Word / MD (Gemini 3.8 Flash)
+                    ⚡ AI Chuẩn Hóa Sang Word
                   </button>
                   <button type="button" id="btn-pro-manual-ai-p2d" ${canRun ? '' : 'disabled'} data-at-id="mod46-p2d-manual-ai" class="w-full py-2 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
-                    📋 AI Thủ Công · PDF → Word / MD (0-Token)
+                    📋 Chép sang Gemini đổi PDF → Word (Miễn phí)
                   </button>
                 ` : ''}
                 ${!canRun ? `<div class="text-[11px] text-amber-300 text-center">Cần ít nhất ${tool.minFiles} tệp để thực hiện.</div>` : ''}
@@ -2062,7 +2062,7 @@
           <div class="rounded-2xl border border-emerald-500/40 bg-emerald-950/20 p-6 text-center space-y-2">
             <div class="text-4xl">${tool.icon}</div>
             <div class="text-sm font-black text-emerald-200">${escHtml(tool.name)}</div>
-            <p class="text-xs text-zinc-300">Công cụ này khởi tạo trực tiếp tệp PDF mới ngay trong RAM — hãy chỉnh số trang &amp; kiểu giấy ở cột phải rồi bấm nút <strong>Tạo file PDF mới</strong>!</p>
+            <p class="text-xs text-zinc-300">Tạo ngay một tệp PDF mới hoàn toàn trên máy — hãy chọn số trang và kiểu giấy ở cột phải rồi bấm nút <strong>Tạo file PDF mới</strong>!</p>
           </div>
         `;
       }
@@ -2282,7 +2282,7 @@
               <option value="json">Dữ liệu JSON (.JSON kèm tọa độ &amp; cỡ chữ)</option>
             </select>
           </label>
-          <p class="text-[11px] text-zinc-400">Nút đỏ chạy 100% thuật toán chuyển đổi nội bộ (0-Token). Muốn AI nối câu/chuẩn hóa văn bản hãy bấm 2 nút AI riêng bên dưới.</p>`;
+          <p class="text-[11px] text-zinc-400">Nút đỏ chạy ngay trên máy (Miễn phí). Nếu muốn AI nối câu mượt hơn, hãy bấm 2 nút AI bên dưới.</p>`;
       }
       if (id === 'text_to_pdf_docx') {
         return `

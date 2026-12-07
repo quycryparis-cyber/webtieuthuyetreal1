@@ -976,11 +976,11 @@
     {
       id: 'ocr_meta',
       icon: '👁️',
-      title: '5. Đọc chữ từ ảnh Scan (OCR), Đọc chữ viết tay & Thông tin tệp',
+      title: '5. Đọc chữ từ ảnh chụp, Chữ viết tay & Thông tin tệp',
       accent: 'teal',
       tools: [
-        { id: 'ocr_pdf', icon: '👁️', name: 'Đọc chữ từ ảnh Scan & Tạo PDF tìm được chữ', badge: 'Tự làm nét · Xuất Word/PDF', desc: 'Tự bỏ qua trang đã có chữ, tẩy bóng/làm nét ảnh scan, giữ thứ tự cột & xuất PDF tìm kiếm được hoặc Word/TXT.', accept: '.pdf,.jpg,.jpeg,.png,.webp,.bmp,.gif,.heic,.tif,.tiff,image/*', multiple: false, minFiles: 1, actionLabel: 'Đọc chữ từ ảnh ngay' },
-        { id: 'icr_handwriting_pdf', icon: '✍️', name: 'Đọc Chữ Viết Tay & Phiếu Ghi Chép (Code + OSS)', badge: 'Xóa ô ly · 0-AI Cục bộ', desc: 'Tự bẻ phẳng qua ĐăngScammer, xóa sạch lưới ô ly/lề đỏ, cắt từng dòng & nhận diện chữ viết tay 100% bằng công cụ mã nguồn mở trên máy (không cần AI).', accept: '.pdf,.jpg,.jpeg,.png,.webp,.bmp,.gif,.heic,.tif,.tiff,image/*', multiple: false, minFiles: 1, actionLabel: '✍️ Đọc Chữ Viết Tay ngay' },
+        { id: 'ocr_pdf', icon: '👁️', name: 'Đọc chữ từ ảnh chụp & Tạo PDF tìm được chữ', badge: 'Tự làm nét · Xuất Word/PDF', desc: 'Tự bỏ qua trang đã có chữ, tẩy bóng/làm nét ảnh scan, giữ thứ tự cột & xuất PDF tìm kiếm được hoặc Word/TXT.', accept: '.pdf,.jpg,.jpeg,.png,.webp,.bmp,.gif,.heic,.tif,.tiff,image/*', multiple: false, minFiles: 1, actionLabel: 'Đọc chữ từ ảnh ngay' },
+        { id: 'icr_handwriting_pdf', icon: '✍️', name: 'Đọc Chữ Viết Tay & Trang Vở', badge: 'Xóa ô ly · Miễn phí trên máy', desc: 'Tự làm phẳng ảnh, xóa dòng kẻ ô ly/lề đỏ, tách từng dòng và đọc chữ viết tay ngay trên máy (không cần kết nối AI).', accept: '.pdf,.jpg,.jpeg,.png,.webp,.bmp,.gif,.heic,.tif,.tiff,image/*', multiple: false, minFiles: 1, actionLabel: '✍️ Đọc Chữ Viết Tay ngay' },
         { id: 'deskew_denoise', icon: '🧹', name: 'Làm thẳng & Làm sạch nền trang Scan', badge: 'Nắn thẳng · Tẩy ố vàng', desc: 'Xoay thẳng trang giấy bị nghiêng, tăng độ đậm nét chữ & làm trắng nền scan ố vàng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Làm sạch trang Scan' },
         { id: 'metadata_editor', icon: '🧾', name: 'Xem, Sửa & Xóa thông tin tác giả ẩn', badge: 'Sửa / Xóa thông tin tệp', desc: 'Đọc/sửa Tiêu đề, Tác giả, Từ khóa hoặc bấm 1 chạm xóa trắng thông tin ẩn trước khi gửi đi.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Lưu / Xóa thông tin tệp' },
       ],
@@ -1655,7 +1655,7 @@ Chương 3: Tổng kết | 12</textarea>
             <option value="csv">CSV UTF-8 (Mở Excel tiếng Việt không lỗi dấu)</option>
           </select>
         </label>
-        <p class="text-[11px] text-zinc-400">Nút đỏ chạy 100% thuật toán quét bảng nội bộ (0-Token). Muốn AI gộp ô phức tạp hãy dùng 2 nút AI riêng bên dưới.</p>`;
+        <p class="text-[11px] text-zinc-400">Nút đỏ chạy ngay trên máy (Miễn phí). Nếu cần AI gộp các ô bảng phức tạp, hãy dùng 2 nút AI bên dưới.</p>`;
     }
 
     if (toolId === 'deskew_denoise') {
@@ -1669,13 +1669,13 @@ Chương 3: Tổng kết | 12</textarea>
     if (toolId === 'icr_handwriting_pdf') {
       return `
         <div class="p-2.5 rounded-xl border border-emerald-500/50 bg-emerald-950/30 text-emerald-100 text-[11px] leading-relaxed">
-          ✅ <strong>Xử lý 100% bằng Code &amp; Công cụ Mã Nguồn Mở trên máy (KHÔNG cần API Key AI):</strong> Tự chuyển trung gian qua ĐăngScammer → Xóa sạch lưới ô ly &amp; lề đỏ bằng Thị giác Máy tính → Cắt từng dòng chữ &amp; đọc tự động!
+          ✅ <strong>Xử lý hoàn toàn trên máy (Miễn phí, không cần kết nối AI):</strong> Tự làm phẳng trang giấy → Xóa dòng kẻ ô ly &amp; lề đỏ → Tách từng dòng chữ và đọc tự động!
         </div>
-        <label class="block space-y-1"><span class="font-bold">Động cơ nhận diện chữ viết tay (Mã nguồn mở cục bộ):</span>
+        <label class="block space-y-1"><span class="font-bold">Chế độ đọc chữ viết tay trên máy:</span>
           <select id="opt-pro-icr-engine" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700">
-            <option value="auto">⚡ Tự động tối ưu (VietOCR PC nếu có → Xóa ô ly + Tách dòng Tesseract v5 HD)</option>
-            <option value="trocr_onnx">🧠 Deep Learning TrOCR ONNX (Transformers.js chạy cục bộ WebGPU/WASM)</option>
-            <option value="tesseract_line">🔤 Xóa ô ly OpenCV + Đọc từng dòng chuẩn Việt/Anh (Nhanh 0 tải model)</option>
+            <option value="auto">⚡ Tự động tối ưu (Khuyên dùng)</option>
+            <option value="trocr_onnx">🧠 Đọc chữ viết tay tiếng Anh (Ngoại tuyến)</option>
+            <option value="tesseract_line">🔤 Xóa ô ly &amp; Đọc từng dòng Việt/Anh (Nhanh)</option>
           </select>
         </label>
         <label class="block space-y-1"><span class="font-bold">Loại tài liệu viết tay:</span>
@@ -1700,8 +1700,8 @@ Chương 3: Tổng kết | 12</textarea>
     if (toolId === 'metadata_editor') {
       return `
         <label class="flex items-center gap-2 p-2 rounded-xl border border-rose-500/40 bg-rose-950/30"><input id="opt-pro-meta-scrub" type="checkbox" class="accent-rose-400" /><span class="font-bold text-rose-200">🧹 Xóa trắng 100% siêu dữ liệu ẩn (Scrubber)</span></label>
-        <button type="button" id="btn-pro-ai-gen-meta" class="w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white text-[11px] font-bold cursor-pointer">⚡ AI Siêu Tốc · Tạo Tiêu đề, Tác giả &amp; Từ khóa (Gemini 3.8 Flash)</button>
-        <button type="button" id="btn-pro-manual-ai-meta" class="w-full py-1.5 px-3 rounded-xl border border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold cursor-pointer">📋 AI Thủ Công (0-Token · Copy Prompt &amp; Dán JSON Metadata)</button>
+        <button type="button" id="btn-pro-ai-gen-meta" class="w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white text-[11px] font-bold cursor-pointer">⚡ AI Tự Điền Tiêu đề, Tác giả &amp; Từ khóa</button>
+        <button type="button" id="btn-pro-manual-ai-meta" class="w-full py-1.5 px-3 rounded-xl border border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold cursor-pointer">📋 Chép sang Gemini tạo thông tin tệp (Miễn phí)</button>
         <label class="block space-y-1"><span class="font-bold">Tiêu đề mới:</span><input id="opt-pro-meta-title" type="text" placeholder="Giữ nguyên hoặc nhập mới" class="w-full px-2 py-1 rounded bg-zinc-950 border border-zinc-700" /></label>
         <label class="block space-y-1"><span class="font-bold">Tác giả:</span><input id="opt-pro-meta-author" type="text" placeholder="Tên tác giả" class="w-full px-2 py-1 rounded bg-zinc-950 border border-zinc-700" /></label>
         <label class="block space-y-1"><span class="font-bold">Từ khóa (Keywords):</span><input id="opt-pro-meta-keywords" type="text" placeholder="tiểu thuyết, tài liệu..." class="w-full px-2 py-1 rounded bg-zinc-950 border border-zinc-700" /></label>`;
@@ -1743,14 +1743,14 @@ Chương 3: Tổng kết | 12</textarea>
           <label class="space-y-1"><span>Rộng (%):</span><input id="opt-pro-redact-w" type="number" min="0" max="100" value="0" class="w-full px-2 py-1 rounded bg-zinc-950 border border-zinc-700" /></label>
           <label class="space-y-1"><span>Cao (%):</span><input id="opt-pro-redact-h" type="number" min="0" max="100" value="0" class="w-full px-2 py-1 rounded bg-zinc-950 border border-zinc-700" /></label>
         </div>
-        <p class="text-[11px] text-rose-300 font-bold">🛡️ Công nghệ True Redaction: hủy hoàn toàn lớp chữ vector ẩn nên không ai bôi đen copy lại được!</p>`;
+        <p class="text-[11px] text-rose-300 font-bold">🛡️ Che đen an toàn tuyệt đối: xóa hẳn chữ bên dưới nên không ai có thể bôi đen hay sao chép lại được!</p>`;
     }
 
     if (toolId === 'compare_pdf') {
       return `
-        <p class="text-zinc-300">Nạp <strong>2 tệp PDF</strong> (Bản cũ #1 và Bản mới #2) để đối chiếu <strong>Văn bản từng dòng (Text Diff)</strong> &amp; <strong>Chồng hình từng pixel (Visual Overlay)</strong>.</p>
-        <label class="flex items-center gap-2"><input id="opt-pro-cmp-visual" type="checkbox" checked class="accent-rose-400" /><span>Kèm ảnh chồng lớp soi sai lệch từng pixel</span></label>
-        <p class="text-[11px] text-zinc-400">Nút đỏ chạy 100% thuật toán đối chiếu nội bộ (0-Token). Muốn AI phân tích &amp; tóm tắt khác biệt quan trọng hãy bấm 2 nút AI riêng bên dưới.</p>`;
+        <p class="text-zinc-300">Chọn <strong>2 tệp PDF</strong> (Bản cũ #1 và Bản mới #2) để so sánh <strong>từng dòng chữ</strong> và <strong>đối chiếu hình ảnh trực tiếp</strong>.</p>
+        <label class="flex items-center gap-2"><input id="opt-pro-cmp-visual" type="checkbox" checked class="accent-rose-400" /><span>Kèm ảnh đối chiếu để nhìn rõ chỗ thay đổi</span></label>
+        <p class="text-[11px] text-zinc-400">Nút đỏ chạy ngay trên máy (Miễn phí). Muốn AI tóm tắt nhanh những điểm khác biệt quan trọng, hãy bấm 2 nút AI bên dưới.</p>`;
     }
 
     if (toolId === 'preflight_inspect') {

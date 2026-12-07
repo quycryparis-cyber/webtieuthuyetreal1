@@ -232,7 +232,7 @@
     trocrPipelinePromise = (async () => {
       const hub = global.NoirOssHub || NS.ossHub;
       if (!global.transformers && hub?.ensureLoaded) {
-        onProgress?.(22, '📦 Đang nạp lõi Transformers.js (ONNX WebGPU/WASM)...');
+        onProgress?.(22, '📦 Đang mở công cụ đọc chữ viết tay ngoại tuyến...');
         await hub.ensureLoaded('transformers_js', { timeoutMs: 22000 });
       }
       const tf = global.transformers || global.Transformers;
@@ -245,11 +245,11 @@
           tf.env.backends.onnx.wasm.numThreads = 1;
         }
       } catch (_eWasm) {}
-      onProgress?.(36, '🧠 Đang tải mô hình TrOCR chữ viết tay cục bộ (chỉ tải 1 lần, lần sau chạy Offline)...');
+      onProgress?.(36, '🧠 Đang tải gói đọc chữ viết tay (chỉ tải 1 lần, lần sau dùng không cần mạng)...');
       const pipe = await tf.pipeline('image-to-text', 'Xenova/trocr-small-handwritten', {
         progress_callback: (p) => {
           if (p && typeof p.progress === 'number') {
-            onProgress?.(36 + Math.round(p.progress * 0.25), `🧠 Đang tải mô hình TrOCR ONNX (${Math.round(p.progress)}%)...`);
+            onProgress?.(36 + Math.round(p.progress * 0.25), `🧠 Đang tải gói đọc chữ viết tay (${Math.round(p.progress)}%)...`);
           }
         },
       });
@@ -335,7 +335,7 @@
               const oj = await ocrRes.json();
               if (oj?.ok && oj?.text) {
                 const vRes = finalizeWithViterbi(oj.text);
-                onProgress(100, '✅ Hoàn tất nhận diện chữ viết tay bằng VietOCR + PaddleOCR Local!');
+                onProgress(100, '✅ Đã đọc xong chữ viết tay ngay trên máy!');
                 return {
                   text: vRes.text,
                   tokens: vRes.tokens,
@@ -358,7 +358,7 @@
       if (ossBridge?.pingLocalPaddleVietOcr) {
         const ping = await ossBridge.pingLocalPaddleVietOcr().catch(() => ({ ok: false }));
         if (ping?.ok) {
-          onProgress(35, '🚀 Phát hiện máy chủ VietOCR + PaddleOCR trên máy — đang nhận diện Offline...');
+          onProgress(35, '🚀 Đang dùng bộ đọc chữ viết tay trên máy tính...');
           const localRes = await ossBridge.runLocalPaddleVietOcr(prep.cleanWhiteCanvas.toDataURL('image/png'), {
             mode: 'vietocr',
             lang: 'vi',
@@ -392,12 +392,12 @@
         const outLines = [];
         for (let i = 0; i < targetLines.length; i++) {
           checkAbort();
-          onProgress(62 + Math.round(((i + 1) / targetLines.length) * 34), `🧠 TrOCR ONNX đang đọc dòng ${i + 1}/${targetLines.length}...`);
+          onProgress(62 + Math.round(((i + 1) / targetLines.length) * 34), `🧠 Đang đọc chữ viết tay dòng ${i + 1}/${targetLines.length}...`);
           const res = await pipe(targetLines[i].canvas.toDataURL('image/png'));
           const txt = String(res?.[0]?.generated_text || '').trim();
           if (txt) outLines.push(txt);
         }
-        onProgress(100, '✅ Hoàn tất đọc chữ viết tay bằng TrOCR ONNX cục bộ!');
+        onProgress(100, '✅ Đã đọc xong chữ viết tay ngoại tuyến!');
         return {
           text: postProcessHandwrittenText(outLines.join('\n')),
           confidence: 84,
@@ -448,7 +448,7 @@
           checkAbort();
           onProgress(
             38 + Math.round(((i + 1) / lines.length) * 56),
-            `🔤 Bước 4/4: Đang nhận diện dòng viết tay ${i + 1}/${lines.length} bằng Tesseract Best (0 gọi AI)...`
+            `🔤 Bước 4/4: Đang đọc dòng chữ ${i + 1}/${lines.length} ngay trên máy...`
           );
           const r = await worker.recognize(lines[i].canvas.toDataURL('image/png'));
           const t = postProcessHandwrittenText(r?.data?.text || '');
@@ -470,7 +470,7 @@
         var viterbiTokens = vRes.tokens;
         var viterbiLowCount = vRes.lowConfidenceCount;
         avgConf = confCnt > 0 ? Math.round(confSum / confCnt) : 0;
-        usedModeLabel = `ĐăngScammer + Xóa Ô Ly + Tesseract Best 4.0 (${lang} · ${lines.length} dòng · 0-AI)`;
+        usedModeLabel = `Đọc chữ ngoại tuyến (${lines.length} dòng)`;
       } finally {
         try { await worker?.terminate?.(); } catch (_eTerm) {}
       }
@@ -499,10 +499,10 @@
       viterbiTokens = vFull.tokens;
       viterbiLowCount = vFull.lowConfidenceCount;
       avgConf = Math.round(Number(fullRes?.data?.confidence || 0));
-      usedModeLabel = `ĐăngScammer + Xóa Ô Ly + Tesseract.js v5 HD (${lang} · 0-AI)`;
+      usedModeLabel = 'Đọc chữ ngoại tuyến';
     }
 
-    onProgress(100, '✅ Đã nhận diện xong 100% bằng Code & Công cụ mã nguồn mở!');
+    onProgress(100, '✅ Đã đọc chữ xong ngay trên máy!');
     return {
       text: finalText,
       tokens: typeof viterbiTokens !== 'undefined' ? viterbiTokens : [],

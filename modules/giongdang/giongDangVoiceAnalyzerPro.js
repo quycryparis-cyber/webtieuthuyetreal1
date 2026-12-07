@@ -527,16 +527,16 @@
     }
     if (pitchRangeSemitones < 2.2) {
       score -= 10;
-      issues.push(`Ngữ điệu hơi phẳng (${pitchRangeSemitones} bán cung)`);
+      issues.push('Giọng đọc hơi đều, thử nhấn nhá thêm');
     }
     if (levelStats.loudnessLufs < -34) {
       score -= 12;
-      issues.push(`Âm lượng thu hơi nhỏ (${levelStats.loudnessLufs} LUFS)`);
+      issues.push('Âm lượng thu hơi nhỏ, hãy nói gần micro hơn');
     }
     const qualityScore = Math.max(10, Math.min(100, Math.round(score)));
     const qualityGrade =
       qualityScore >= 82
-        ? 'Xuất sắc (Chuẩn ElevenLabs Studio)'
+        ? 'Xuất sắc (Rõ tiếng & rất tự nhiên)'
         : qualityScore >= 65
         ? 'Đạt chuẩn Clone'
         : 'Cần thu lại (nhiễu/ngắn)';
@@ -584,7 +584,7 @@
           ? 'Hơi phẳng — nên nhấn nhá trầm bổng thêm một chút'
           : pitchRangeSemitones >= 4.2
           ? 'Rất sống động (Chuẩn Podcast Studio)'
-          : 'Tự nhiên & Giàu ngữ khí',
+          : 'Tự nhiên & Giàu cảm xúc',
       isFlatWarning: pitchRangeSemitones < 2.2,
       contourPoints,
       voicedRatio: Number((voicedFrames / Math.max(1, totalFrames)).toFixed(2)),
@@ -715,7 +715,7 @@
       overallScore,
       elevenLabsReady,
       elevenLabsReadinessNote: elevenLabsReady
-        ? `Đạt chuẩn ElevenLabs IVC (${totalDurationSec}s sạch · ${overallScore}/100 điểm)`
+        ? `Chất lượng rất tốt (${totalDurationSec} giây sạch · ${overallScore}/100 điểm)`
         : `Nên có tổng >= 30–90s thu âm sạch (hiện có ${totalDurationSec}s · ${overallScore}/100 điểm)`,
       medianF0Hz,
       f0MinHz,

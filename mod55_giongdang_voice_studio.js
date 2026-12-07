@@ -248,7 +248,7 @@
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <h2 class="text-sm sm:text-base font-bold text-violet-200 truncate">Giọng Đăng</h2>
-                    <span id="mod55-profile-readiness-pill" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold whitespace-nowrap">0/9 ngữ khí</span>
+                    <span id="mod55-profile-readiness-pill" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold whitespace-nowrap">0/9 mẫu giọng</span>
                   </div>
                   <p class="hidden sm:block text-[11px] text-zinc-300 truncate">Đọc văn bản &amp; truyện bằng chính giọng của bạn · Tự nhiên, liền mạch · 6 ngôn ngữ</p>
                 </div>
@@ -268,7 +268,7 @@
             <div id="mod55-main-tabbar" class="px-3 sm:px-5 py-2 border-b border-zinc-800/90 bg-zinc-900/90 flex items-center gap-1.5 overflow-x-auto flex-nowrap shrink-0">
               <button type="button" data-gd-tab="reader" data-at-id="mod55-tab-reader" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">📖 1. Đọc Văn Bản &amp; Tệp</button>
               <button type="button" data-gd-tab="podcast" data-at-id="mod55-tab-podcast" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🎧 2. Podcast 2 Giọng</button>
-              <button type="button" data-gd-tab="integrate" data-at-id="mod55-tab-integrate" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🔗 3. Dùng Toàn Ứng Dụng &amp; OSS Cục Bộ</button>
+              <button type="button" data-gd-tab="integrate" data-at-id="mod55-tab-integrate" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🔗 3. Dùng Cho Toàn Ứng Dụng</button>
               <button type="button" data-gd-tab="record" data-at-id="mod55-tab-record" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🎙️ 4. Quản Lý / Thu Mẫu Giọng</button>
             </div>
 
@@ -407,7 +407,7 @@
                 <span class="text-xl shrink-0">🎙️</span>
                 <div class="space-y-0.5 min-w-0">
                   <div class="text-xs sm:text-sm font-bold text-emerald-200">2. Chưa có và tạo giọng thật, lưu giọng ngay bằng file .zip</div>
-                  <div class="text-[11px] text-zinc-300 leading-snug">Mở hướng dẫn 10 bước (9 bước thu ngữ khí + 1 bước tự chọn) rồi tự động lưu &amp; tải sẵn file <strong>.zip</strong> về nơi bạn chọn.</div>
+                  <div class="text-[11px] text-zinc-300 leading-snug">Mở hướng dẫn 10 bước (9 câu mẫu + 1 câu tự chọn) rồi tự động lưu &amp; tải sẵn file <strong>.zip</strong> về nơi bạn chọn.</div>
                 </div>
               </button>
 
@@ -523,13 +523,13 @@
             ` : `
               <div class="p-4 rounded-2xl border border-emerald-500/50 bg-zinc-950/90 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="text-sm font-bold text-emerald-200">✨ Bước 10/10: Thêm Ngữ Khí Riêng (Tùy Chọn · Không Bắt Buộc)</div>
-                  <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10.5px] font-bold">Đã hoàn thành ${doneCoreCount}/9 bước cốt lõi</span>
+                  <div class="text-sm font-bold text-emerald-200">✨ Bước 10/10: Thêm Câu Đọc Riêng (Tùy Chọn · Không Bắt Buộc)</div>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10.5px] font-bold">Đã hoàn thành ${doneCoreCount}/9 câu mẫu</span>
                 </div>
                 <p class="text-xs text-zinc-300 leading-relaxed">Nếu muốn, bạn có thể nhập thêm 1 câu đặc trưng riêng (câu cửa miệng, giọng nhân vật yêu thích) rồi bấm <strong>+ Thêm</strong> — hoặc bấm thẳng nút xanh bên dưới để <strong>Lưu, tạo giọng thật &amp; tải file .zip ngay</strong>!</p>
-                <input type="text" id="mod55-wiz-custom-title" placeholder="Tên ngữ khí riêng (VD: Giọng thì thầm kinh dị)..." class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white" />
+                <input type="text" id="mod55-wiz-custom-title" placeholder="Tên kiểu giọng riêng (VD: Giọng thì thầm kinh dị)..." class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white" />
                 <textarea id="mod55-wiz-custom-text" rows="2" placeholder="Nội dung câu đọc riêng (tùy chọn)..." class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white"></textarea>
-                <button type="button" id="btn-mod55-wiz-add-custom" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-bold cursor-pointer">+ Lưu câu ngữ khí riêng này</button>
+                <button type="button" id="btn-mod55-wiz-add-custom" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-bold cursor-pointer">+ Lưu câu mẫu riêng này</button>
               </div>
             `}
           </div>
@@ -587,14 +587,14 @@
       wiz.querySelector('#btn-mod55-wiz-add-custom')?.addEventListener('click', async () => {
         const t = String(wiz.querySelector('#mod55-wiz-custom-title')?.value || '').trim();
         const txt = String(wiz.querySelector('#mod55-wiz-custom-text')?.value || '').trim();
-        if (!txt) return this.toast('ℹ️ Nhập câu ngữ khí riêng trước hoặc bấm Lưu & Tải luôn bên dưới.', 'info');
+        if (!txt) return this.toast('ℹ️ Nhập câu đọc riêng trước hoặc bấm Lưu & Tải luôn bên dưới.', 'info');
         const prof = this.getActiveProfile();
         if (prof) {
           prof.customPrompts = Array.isArray(prof.customPrompts) ? prof.customPrompts : [];
-          prof.customPrompts.push({ id: `custom_${Date.now()}`, lang: this.activeRecordLang, title: t || 'Ngữ khí riêng', text: txt, coach: 'Ngữ khí tùy chọn của bạn.' });
+          prof.customPrompts.push({ id: `custom_${Date.now()}`, lang: this.activeRecordLang, title: t || 'Kiểu giọng riêng', text: txt, coach: 'Câu đọc tùy chọn của bạn.' });
           await NS.giongDangAudio.vault.saveProfile(prof);
           this.profiles = await NS.giongDangAudio.vault.listProfiles();
-          this.toast('✅ Đã thêm câu ngữ khí riêng!', 'success');
+          this.toast('✅ Đã thêm câu đọc riêng!', 'success');
         }
       });
       wiz.querySelector('#btn-mod55-wiz-finish-save-zip')?.addEventListener('click', async () => {
@@ -643,7 +643,7 @@
             <div class="p-3 rounded-xl border border-emerald-500/45 bg-emerald-950/35 space-y-1">
               <div class="text-xs sm:text-sm font-bold text-emerald-200 break-all">📦 Đã nhập thành công: <span class="text-white">${escHtml(fileName || savedProf?.name || 'giong_dang.zip')}</span></div>
               <div class="text-[11px] text-zinc-300">
-                Hồ sơ: <strong class="text-violet-200">${escHtml(savedProf?.name || 'Giọng Đăng')}</strong> · ${clipCount} mẫu ngữ khí${dna?.naturalSyllablesPerSec ? ` · Tốc độ tự nhiên ${dna.naturalSyllablesPerSec} âm tiết/s (${dna.recommendedSpeed}x)` : ''}${dna?.medianF0Hz ? ` · F0 ${dna.medianF0Hz} Hz` : ''}
+                Hồ sơ: <strong class="text-violet-200">${escHtml(savedProf?.name || 'Giọng Đăng')}</strong> · ${clipCount} mẫu giọng${dna?.recommendedSpeed ? ` · Tốc độ tự nhiên ${dna.recommendedSpeed}x` : ''}
               </div>
             </div>
             <div class="text-center py-2 space-y-1">
@@ -801,7 +801,7 @@
       const pill = modal.querySelector('#mod55-profile-readiness-pill');
       if (pill) {
         const doneCnt = new Set(langClips.map((c) => c.anchorId)).size;
-        pill.textContent = `${doneCnt}/9 ngữ khí (${this.activeRecordLang.toUpperCase()})`;
+        pill.textContent = `${doneCnt}/9 mẫu giọng (${this.activeRecordLang.toUpperCase()})`;
       }
 
       const tabBar = modal.querySelector('#mod55-main-tabbar');
@@ -860,10 +860,10 @@
         ...customPrompts.map((cp) => ({
           id: cp.id,
           icon: '✨',
-          name: cp.title || tr('Ngữ khí tự thêm'),
+          name: cp.title || tr('Kiểu giọng tự thêm'),
           badge: tr('Tự chọn'),
           accent: 'fuchsia',
-          useCases: tr('Câu ngữ khí riêng bạn bổ sung thêm'),
+          useCases: tr('Câu mẫu riêng bạn bổ sung thêm'),
           cadenceRule: tr('Đọc đúng sắc thái bạn mong muốn.'),
           text: cp.text,
           coach: cp.coach || tr('Đọc tự nhiên theo cảm xúc riêng của câu này.'),
@@ -895,7 +895,7 @@
           <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
             <div class="p-3 rounded-xl bg-zinc-950/80 border border-zinc-800 space-y-1.5">
               <div class="flex items-center justify-between text-xs font-bold">
-                <span class="text-violet-200">Tiến độ 9 ngữ khí (${escHtml(this.activeRecordLang.toUpperCase())})</span>
+                <span class="text-violet-200">Tiến độ 9 mẫu giọng (${escHtml(this.activeRecordLang.toUpperCase())})</span>
                 <span class="text-emerald-300">${doneCoreCount}/9 (${pct}%)</span>
               </div>
               <div class="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
@@ -943,10 +943,10 @@
               <div class="space-y-0.5 min-w-0">
                 <div class="text-xs sm:text-sm font-bold ${doneCoreCount >= 9 ? 'text-emerald-200' : 'text-amber-200'}">
                   ${doneCoreCount >= 9
-                    ? '🎉 Bạn đã thu đủ 9/9 ngữ khí — Bấm "Lưu, tạo và tải gói giọng (Đuôi .zip)" ngay!'
+                    ? '🎉 Bạn đã thu đủ 9/9 mẫu giọng — Bấm "Lưu, tạo và tải gói giọng (Đuôi .zip)" ngay!'
                     : profile?.trained
                       ? `✅ Giọng của bạn ("${escHtml(profile.name)}") đã sẵn sàng phát ngay trên cả Điện thoại & Máy tính!`
-                      : `🎙️ Đã thu ${doneCoreCount}/9 ngữ khí — Bấm nút lớn ở trên để thu đủ 10 bước rồi lưu thành gói .zip!`}
+                      : `🎙️ Đã thu ${doneCoreCount}/9 mẫu giọng — Bấm nút lớn ở trên để thu đủ 10 bước rồi lưu thành gói .zip!`}
                 </div>
                 <p id="mod55-train-status-line" class="text-[11px] text-zinc-300">
                   ${profile?.trained
@@ -971,7 +971,7 @@
           <div id="mod55-live-meter-box" class="${this.recordingAnchorId ? '' : 'hidden'} p-3 rounded-xl border border-rose-500/60 bg-rose-950/35 space-y-2">
             <div class="flex items-center justify-between gap-2 text-xs font-bold">
               <span class="text-rose-200 animate-pulse">🔴 Đang ghi âm mẫu — Đọc tự nhiên, nhấn vào chữ vàng nổi bật...</span>
-              <span id="mod55-live-timer" class="font-mono text-amber-300">0.0s · 0 Hz</span>
+              <span id="mod55-live-timer" class="font-mono text-amber-300">0.0s</span>
             </div>
             <div class="w-full h-2 rounded-full bg-zinc-900 overflow-hidden">
               <div id="mod55-live-vu-bar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all duration-75" style="width:0%"></div>
@@ -1016,7 +1016,7 @@
                   ${saved ? `
                     <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-zinc-950/75 border border-zinc-800 text-[11px]">
                       <span class="${flatWarn ? 'text-amber-300' : 'text-emerald-300'} font-semibold">
-                        ${flatWarn ? '⚠️' : '✨'} ${escHtml(saved.metrics?.expressivenessVerdict || 'Đạt chuẩn')} · F0 ${saved.metrics?.medianF0Hz || 0}Hz · Biên độ ${saved.metrics?.pitchRangeSemitones || 0} st · Sạch ${saved.snrDb || 25}dB
+                        ${flatWarn ? '⚠️ Giọng hơi đều, thử đọc nhấn nhá hơn' : '✨ Giọng đọc rất sống động · Nghe rõ & sạch tiếng'}
                       </span>
                     </div>
                   ` : ''}
@@ -1043,9 +1043,9 @@
 
         <!-- Thêm câu ngữ khí tùy chỉnh riêng -->
         <div class="rounded-2xl border border-fuchsia-500/35 bg-zinc-900/85 p-3.5 sm:p-4 space-y-2.5">
-          <h3 class="text-xs sm:text-sm font-bold text-fuchsia-200">✨ Thêm câu ngữ khí riêng của bạn (bổ sung giọng nhân vật / tình huống đặc biệt)</h3>
+          <h3 class="text-xs sm:text-sm font-bold text-fuchsia-200">✨ Thêm câu mẫu riêng của bạn (bổ sung giọng nhân vật / tình huống đặc biệt)</h3>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <input type="text" id="mod55-custom-title" placeholder="Tên ngữ khí (VD: Giọng phản diện lạnh lùng)" class="px-3 py-2 min-h-[38px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-zinc-100" />
+            <input type="text" id="mod55-custom-title" placeholder="Tên kiểu giọng (VD: Giọng phản diện lạnh lùng)" class="px-3 py-2 min-h-[38px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-zinc-100" />
             <input type="text" id="mod55-custom-text" placeholder="Nhập câu mẫu bạn muốn ghi âm..." class="sm:col-span-2 px-3 py-2 min-h-[38px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-zinc-100" />
           </div>
           <div class="flex justify-end">
@@ -1160,13 +1160,13 @@
         prof.customPrompts.push({
           id: `custom_${Date.now()}`,
           lang: this.activeRecordLang,
-          title: title || 'Ngữ khí riêng',
+          title: title || 'Kiểu giọng riêng',
           text,
           coach: 'Đọc đúng sắc thái đặc trưng bạn muốn Giọng Đăng ghi nhớ.',
         });
         await NS.giongDangAudio.vault.saveProfile(prof);
         this.profiles = await NS.giongDangAudio.vault.listProfiles();
-        this.toast('✅ Đã thêm câu ngữ khí riêng!', 'success');
+        this.toast('✅ Đã thêm câu mẫu riêng!', 'success');
         this.renderActiveTab();
       });
     }
@@ -1236,7 +1236,7 @@
             const timerEl = document.getElementById('mod55-live-timer');
             const vuEl = document.getElementById('mod55-live-vu-bar');
             const cv = document.getElementById('mod55-live-f0-canvas');
-            if (timerEl) timerEl.textContent = `${t.elapsedSec}s · ${t.hz > 0 ? `${t.hz} Hz` : '...'}`;
+            if (timerEl) timerEl.textContent = `${t.elapsedSec}s`;
             if (vuEl) vuEl.style.width = `${t.levelPct}%`;
             if (cv && t.pitchHistory?.length) {
               this.drawLivePitchContour(cv, t.pitchHistory);
@@ -1294,7 +1294,7 @@
         await NS.giongDangAudio.vault.recomputeProfileFingerprint(this.activeProfileId);
         this.profiles = await NS.giongDangAudio.vault.listProfiles();
         this.clips = await NS.giongDangAudio.vault.listClipsForProfile(this.activeProfileId);
-        this.toast(`✅ Đã nạp mẫu "${file.name}" (${analyzed.durationSec}s · F0 ${analyzed.metrics.medianF0Hz}Hz)!`, 'success');
+        this.toast(`✅ Đã nạp mẫu "${file.name}" (${analyzed.durationSec} giây)!`, 'success');
         this.renderActiveTab();
       } catch (err) {
         this.toast(`❌ Không đọc được tệp âm thanh: ${err?.message || err}`, 'error');
@@ -1350,20 +1350,20 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <label class="flex items-center gap-2 text-xs text-emerald-200 font-semibold cursor-pointer">
                     <input type="checkbox" id="chk-mod55-strict-real-voice" ${this.prefs.strictRealVoiceOnly !== false ? 'checked' : ''} class="rounded accent-emerald-500" />
-                    <span>🔒 Chỉ dùng Giọng Thật (Cấm tự nhảy sang giọng Google)</span>
+                    <span>🔒 Luôn dùng giọng của bạn (không tự đổi giọng máy)</span>
                   </label>
                   <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
                     <input type="checkbox" id="chk-mod55-ai-director" ${this.prefs.useAiProsodyDirector ? 'checked' : ''} class="rounded accent-violet-500" />
-                    <span>Phân tích ngữ khí AI bổ sung</span>
+                    <span>Tự điều chỉnh cảm xúc giọng đọc</span>
                   </label>
                 </div>
-                ${this.lastUsedEngineLabel ? `<div class="text-[11px] font-bold text-sky-300">🎛️ Động cơ vừa phát: ${escHtml(this.lastUsedEngineLabel)}</div>` : ''}
+                ${this.lastUsedEngineLabel ? `<div class="text-[11px] font-bold text-sky-300">🔊 Đang đọc bằng: ${escHtml(this.lastUsedEngineLabel)}</div>` : ''}
 
                 <!-- Thanh nút phát & tải xuống (tách bạch Giọng Thật vs Đọc Tạm AI) -->
                 <div class="flex flex-wrap items-center gap-2" style="flex-wrap:wrap!important;overflow-x:visible!important;">
-                  <button type="button" id="btn-mod55-preview-plan" data-at-id="mod55-analyze-prosody" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer">🎬 Xem kịch bản ngữ khí</button>
+                  <button type="button" id="btn-mod55-preview-plan" data-at-id="mod55-analyze-prosody" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer">🎬 Xem cách ngắt nghỉ từng câu</button>
                   <button type="button" id="btn-mod55-speak-now" data-at-id="mod55-speak-now" class="flex-1 sm:flex-initial px-4 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-lg">🎙️ Đọc Bằng Giọng Của Bạn</button>
-                  <button type="button" id="btn-mod55-speak-temp-ai" data-at-id="mod55-speak-temp-ai" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-amber-500/45 text-amber-200 text-xs font-bold cursor-pointer" title="Chỉ dùng khi muốn nghe tạm mà chưa bật Local/ElevenLabs">🔊 Đọc tạm AI</button>
+                  <button type="button" id="btn-mod55-speak-temp-ai" data-at-id="mod55-speak-temp-ai" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-amber-500/45 text-amber-200 text-xs font-bold cursor-pointer" title="Nghe tạm bằng giọng có sẵn khi chưa kết nối bộ đọc trên máy">🔊 Nghe giọng mẫu</button>
                   <button type="button" id="btn-mod55-stop-reader" class="px-3 py-2 min-h-[40px] rounded-xl bg-rose-600/80 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">⏹️ Dừng</button>
                   ${hasWav ? `
                     <button type="button" id="btn-mod55-dl-wav" class="px-3 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">💾 Tải .WAV</button>
@@ -1384,7 +1384,7 @@
                 <div>
                   <label class="block text-[11px] font-bold text-zinc-400 mb-1">Sắc thái giọng đọc</label>
                   <select id="mod55-reader-preset" class="w-full px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
-                    <option value="auto" ${this.readerModePreset === 'auto' ? 'selected' : ''}>✨ Tự động đạo diễn 9 ngữ khí (Khuyên dùng)</option>
+                    <option value="auto" ${this.readerModePreset === 'auto' ? 'selected' : ''}>✨ Tự động điều chỉnh cảm xúc (Khuyên dùng)</option>
                     ${presets.map(([k, v]) => `<option value="${escHtml(k)}" ${this.readerModePreset === k ? 'selected' : ''}>${escHtml(v.label)}</option>`).join('')}
                   </select>
                 </div>
@@ -1488,8 +1488,8 @@
                 return `
                 <details class="rounded-xl border ${cloudReady ? 'border-emerald-500/50 bg-emerald-950/20' : 'border-fuchsia-500/40 bg-fuchsia-950/15'} p-2.5 space-y-2" ${cloudReady ? '' : 'open'}>
                   <summary class="cursor-pointer flex flex-wrap items-center justify-between gap-2 text-xs font-bold select-none">
-                    <span class="${cloudReady ? 'text-emerald-300' : 'text-fuchsia-200'}">${escHtml(cloudReady ? tr(`🏆 Nhân Bản Giọng Thật Studio (ElevenLabs · Fish Audio · Cartesia · Gemini Voices) — Đã chốt ${pMeta.shortLabel} (${activeVid.slice(0, 10)}…)`) : tr('🏆 Nhân Bản Giọng Thật Studio (ElevenLabs · Fish Audio · Cartesia · Gemini Voices) — Không lo lỗi 429 & không nhảy giọng AI hệ thống'))}</span>
-                    <span class="text-[10.5px] px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-300">${escHtml(cloudReady ? tr('✅ Sẵn sàng 95–98% giọng thật') : tr('⚙️ Thiết lập 1 lần'))}</span>
+                    <span class="${cloudReady ? 'text-emerald-300' : 'text-fuchsia-200'}">${escHtml(cloudReady ? tr(`🏆 Dịch Vụ Đọc Giọng Chất Lượng Cao — Đã kết nối ${pMeta.shortLabel}`) : tr('🏆 Dịch Vụ Đọc Giọng Chất Lượng Cao (Tùy chọn)'))}</span>
+                    <span class="text-[10.5px] px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-300">${escHtml(cloudReady ? tr('✅ Đã sẵn sàng') : tr('⚙️ Cài đặt 1 lần'))}</span>
                   </summary>
                   <div class="pt-2 space-y-2 text-xs border-t border-zinc-800/80">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1498,36 +1498,36 @@
                         <select id="mod55-engine-mode" data-at-id="mod55-engine-mode" class="w-full px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
                           <option value="auto" ${(this.prefs.voiceEngineMode || 'auto') === 'auto' ? 'selected' : ''}>✨ Tự động chọn cách đọc tốt nhất (Khuyên dùng)</option>
                           <option value="local_48khz" ${this.prefs.voiceEngineMode === 'local_48khz' ? 'selected' : ''}>🖥️ Đọc bằng máy tính cá nhân (Chất lượng cao, miễn phí)</option>
-                          <option value="mobile_locked_acoustic" ${this.prefs.voiceEngineMode === 'mobile_locked_acoustic' ? 'selected' : ''}>📱 Đọc trực tiếp trên điện thoại / trình duyệt (Không cần cài thêm)</option>
-                          <option value="elevenlabs" ${this.prefs.voiceEngineMode === 'elevenlabs' ? 'selected' : ''}>🏆 Dùng tài khoản ElevenLabs (Chất lượng phòng thu)</option>
-                          <option value="fish_audio" ${this.prefs.voiceEngineMode === 'fish_audio' ? 'selected' : ''}>🐟 Dùng tài khoản Fish Audio (Tốt cho tiếng Việt)</option>
-                          <option value="cartesia" ${this.prefs.voiceEngineMode === 'cartesia' ? 'selected' : ''}>⚡ Dùng tài khoản Cartesia (Phản hồi rất nhanh)</option>
-                          <option value="gemini_voices" ${this.prefs.voiceEngineMode === 'gemini_voices' ? 'selected' : ''}>✨ Dùng giọng Google Gemini</option>
-                          <option value="offline_wasm" ${this.prefs.voiceEngineMode === 'offline_wasm' ? 'selected' : ''}>📶 Đọc ngoại tuyến không cần mạng</option>
+                          <option value="mobile_locked_acoustic" ${this.prefs.voiceEngineMode === 'mobile_locked_acoustic' ? 'selected' : ''}>📱 Đọc trực tiếp trên điện thoại / trình duyệt</option>
+                          <option value="elevenlabs" ${this.prefs.voiceEngineMode === 'elevenlabs' ? 'selected' : ''}>🏆 Dịch vụ giọng đọc ElevenLabs</option>
+                          <option value="fish_audio" ${this.prefs.voiceEngineMode === 'fish_audio' ? 'selected' : ''}>🐟 Dịch vụ giọng đọc Fish Audio</option>
+                          <option value="cartesia" ${this.prefs.voiceEngineMode === 'cartesia' ? 'selected' : ''}>⚡ Dịch vụ giọng đọc Cartesia</option>
+                          <option value="gemini_voices" ${this.prefs.voiceEngineMode === 'gemini_voices' ? 'selected' : ''}>✨ Dịch vụ giọng đọc Google Gemini</option>
+                          <option value="offline_wasm" ${this.prefs.voiceEngineMode === 'offline_wasm' ? 'selected' : ''}>📶 Đọc không cần mạng</option>
                         </select>
                       </div>
                       <div>
-                        <label class="block text-[10.5px] font-bold text-zinc-400 mb-1">Nền tảng Cloud Clone đang cấu hình</label>
+                        <label class="block text-[10.5px] font-bold text-zinc-400 mb-1">Dịch vụ giọng đọc trực tuyến</label>
                         <select id="mod55-cloud-provider" class="w-full px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
-                          <option value="elevenlabs" ${pId === 'elevenlabs' ? 'selected' : ''}>🏆 ElevenLabs (Multilingual v2 / v3 / Flash)</option>
-                          <option value="fish_audio" ${pId === 'fish_audio' ? 'selected' : ''}>🐟 Fish Audio (OpenAudio s2.1-pro / s3-pro)</option>
-                          <option value="cartesia" ${pId === 'cartesia' ? 'selected' : ''}>⚡ Cartesia Sonic (sonic-2 / sonic-3)</option>
-                          <option value="gemini_voices" ${pId === 'gemini_voices' ? 'selected' : ''}>✨ Gemini Voices API (v1beta/voices · Design / Replication)</option>
+                          <option value="elevenlabs" ${pId === 'elevenlabs' ? 'selected' : ''}>🏆 ElevenLabs (Giọng tự nhiên nhất)</option>
+                          <option value="fish_audio" ${pId === 'fish_audio' ? 'selected' : ''}>🐟 Fish Audio (Tốt cho tiếng Việt)</option>
+                          <option value="cartesia" ${pId === 'cartesia' ? 'selected' : ''}>⚡ Cartesia (Phản hồi nhanh)</option>
+                          <option value="gemini_voices" ${pId === 'gemini_voices' ? 'selected' : ''}>✨ Google Gemini Voices</option>
                         </select>
                       </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
                       <div class="sm:col-span-5">
-                        <label class="block text-[10.5px] font-bold text-zinc-400 mb-1">${escHtml(tr(`${pMeta.shortLabel} API Key (chỉ lưu máy bạn, không xuất vào .zip)`))} · <a href="${escHtml(pMeta.docsUrl)}" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline">${escHtml(tr('Lấy Key'))}</a></label>
-                        <input id="mod55-cloud-apikey" type="password" value="${escHtml(curKey)}" placeholder="${escHtml(tr(`Dán API Key ${pMeta.shortLabel}...`))}" class="w-full px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-950 border border-zinc-700 text-xs text-zinc-100" />
+                        <label class="block text-[10.5px] font-bold text-zinc-400 mb-1">${escHtml(tr(`Mã kết nối ${pMeta.shortLabel} (chỉ lưu trên máy bạn)`))} · <a href="${escHtml(pMeta.docsUrl)}" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline">${escHtml(tr('Lấy mã'))}</a></label>
+                        <input id="mod55-cloud-apikey" type="password" value="${escHtml(curKey)}" placeholder="${escHtml(tr(`Dán mã kết nối ${pMeta.shortLabel}...`))}" class="w-full px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-950 border border-zinc-700 text-xs text-zinc-100" />
                       </div>
                       <div class="sm:col-span-4">
-                        <label class="block text-[10.5px] font-bold text-zinc-400 mb-1">Voice ID / Reference ID đã chốt cố định</label>
-                        <input id="mod55-cloud-voiceid" type="text" value="${escHtml(activeVid)}" placeholder="Tự điền khi phân tích hoặc dán ID..." class="w-full px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-950 border border-zinc-700 text-xs font-mono text-emerald-200" />
+                        <label class="block text-[10.5px] font-bold text-zinc-400 mb-1">Mã hồ sơ giọng đã tạo</label>
+                        <input id="mod55-cloud-voiceid" type="text" value="${escHtml(activeVid)}" placeholder="Tự điền khi tạo xong hoặc dán mã..." class="w-full px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-950 border border-zinc-700 text-xs font-mono text-emerald-200" />
                       </div>
                       <div class="sm:col-span-3">
-                        <label class="block text-[10.5px] font-bold text-zinc-400 mb-1">Model đọc</label>
+                        <label class="block text-[10.5px] font-bold text-zinc-400 mb-1">Phiên bản giọng đọc</label>
                         <select id="mod55-cloud-model" class="w-full px-2 py-1.5 min-h-[34px] rounded-lg bg-zinc-950 border border-zinc-700 text-[11px] font-bold text-zinc-100">
                           ${(pMeta.models || []).map((m) => `<option value="${escHtml(m.id)}" ${m.id === activeModel ? 'selected' : ''}>${escHtml(m.label)}</option>`).join('')}
                         </select>
@@ -1535,18 +1535,18 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-1.5">
-                      <button type="button" id="btn-mod55-cloud-clone-now" data-at-id="mod55-cloud-clone-now" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-[11.5px] font-bold cursor-pointer">${this.cloudCloneBusy ? '⏳ Đang phân tích giọng...' : `✨ Gửi ${this.clips.length} clip phân tích & chốt Voice ID (1 chạm)`}</button>
-                      <button type="button" id="btn-mod55-cloud-list-voices" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-[11.5px] font-bold cursor-pointer">📋 Lấy danh sách giọng có sẵn</button>
-                      <button type="button" id="btn-mod55-cloud-save-cfg" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11.5px] font-bold cursor-pointer">💾 Lưu chốt thông số</button>
-                      <button type="button" id="btn-mod55-predownload-offline-wasm" data-at-id="mod55-predownload-offline-wasm" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11.5px] font-bold cursor-pointer">📥 Tải gói đọc tiếng Việt không cần mạng</button>
+                      <button type="button" id="btn-mod55-cloud-clone-now" data-at-id="mod55-cloud-clone-now" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-[11.5px] font-bold cursor-pointer">${this.cloudCloneBusy ? '⏳ Đang tạo giọng...' : `✨ Gửi ${this.clips.length} đoạn mẫu để tạo giọng`}</button>
+                      <button type="button" id="btn-mod55-cloud-list-voices" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-[11.5px] font-bold cursor-pointer">📋 Xem giọng đã có</button>
+                      <button type="button" id="btn-mod55-cloud-save-cfg" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11.5px] font-bold cursor-pointer">💾 Lưu cài đặt</button>
+                      <button type="button" id="btn-mod55-predownload-offline-wasm" data-at-id="mod55-predownload-offline-wasm" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11.5px] font-bold cursor-pointer">📥 Tải gói đọc tiếng Việt ngoại tuyến</button>
                     </div>
 
                     ${this.cloudVoicesList.length ? `
                       <div class="flex flex-wrap items-center gap-1.5 pt-1">
                         <span class="text-[10.5px] text-zinc-400 font-bold">Chọn nhanh giọng trên tài khoản (${this.cloudVoicesList.length}):</span>
                         <select id="mod55-cloud-voice-picker" class="flex-1 min-w-[200px] px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-emerald-500/45 text-xs text-emerald-200 font-bold">
-                          <option value="">-- Chọn 1 giọng để chốt vào hồ sơ --</option>
-                          ${this.cloudVoicesList.map((v) => `<option value="${escHtml(v.voiceId)}" ${v.voiceId === activeVid ? 'selected' : ''}>${v.isCloned ? '⭐ [Clone] ' : ''}${escHtml(v.name)} (${escHtml(v.voiceId.slice(0, 8))}…)</option>`).join('')}
+                          <option value="">-- Chọn 1 giọng để dùng --</option>
+                          ${this.cloudVoicesList.map((v) => `<option value="${escHtml(v.voiceId)}" ${v.voiceId === activeVid ? 'selected' : ''}>${v.isCloned ? '⭐ ' : ''}${escHtml(v.name)}</option>`).join('')}
                         </select>
                       </div>
                     ` : ''}
@@ -1554,15 +1554,15 @@
                     ${pId === 'elevenlabs' ? `
                       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 p-2 rounded-lg bg-zinc-950/75 border border-zinc-800">
                         <div>
-                          <label class="block text-[10px] font-bold text-zinc-400">Stability (Độ ổn định): <span id="mod55-el-stab-v" class="text-violet-300">${Math.round((vs.stability ?? 0.48) * 100)}%</span></label>
+                          <label class="block text-[10px] font-bold text-zinc-400">Độ ổn định giọng: <span id="mod55-el-stab-v" class="text-violet-300">${Math.round((vs.stability ?? 0.48) * 100)}%</span></label>
                           <input type="range" id="mod55-el-stab" min="0.1" max="0.95" step="0.05" value="${vs.stability ?? 0.48}" class="w-full accent-violet-500" />
                         </div>
                         <div>
-                          <label class="block text-[10px] font-bold text-zinc-400">Similarity Boost (Độ giống giọng thật): <span id="mod55-el-sim-v" class="text-emerald-300">${Math.round((vs.similarity_boost ?? 0.85) * 100)}%</span></label>
+                          <label class="block text-[10px] font-bold text-zinc-400">Độ giống giọng thật: <span id="mod55-el-sim-v" class="text-emerald-300">${Math.round((vs.similarity_boost ?? 0.85) * 100)}%</span></label>
                           <input type="range" id="mod55-el-sim" min="0.3" max="1.0" step="0.05" value="${vs.similarity_boost ?? 0.85}" class="w-full accent-emerald-500" />
                         </div>
                         <div>
-                          <label class="block text-[10px] font-bold text-zinc-400">Style (Độ trầm bổng ngữ khí): <span id="mod55-el-style-v" class="text-amber-300">${Math.round((vs.style ?? 0.18) * 100)}%</span></label>
+                          <label class="block text-[10px] font-bold text-zinc-400">Độ biểu cảm: <span id="mod55-el-style-v" class="text-amber-300">${Math.round((vs.style ?? 0.18) * 100)}%</span></label>
                           <input type="range" id="mod55-el-style" min="0" max="0.85" step="0.05" value="${vs.style ?? 0.18}" class="w-full accent-amber-500" />
                         </div>
                       </div>
@@ -1573,12 +1573,12 @@
             </div>
           </div>
 
-          <!-- Cột Phải: Kịch bản Ngữ Khí & Theo Dõi Từng Câu Đang Đọc -->
+          <!-- Cột Phải: Cách Ngắt Nghỉ & Theo Dõi Từng Câu Đang Đọc -->
           <div class="lg:col-span-5">
             <div class="rounded-2xl border border-zinc-800 bg-zinc-900/90 p-3.5 space-y-2.5 h-full">
               <div class="flex items-center justify-between gap-2">
-                <h3 class="text-xs sm:text-sm font-bold text-amber-200">🎬 Kịch Bản Ngữ Khí &amp; Nhịp Thở</h3>
-                <span id="mod55-plan-count" class="text-[11px] text-zinc-400">${this.lastPlan.length} cụm hơi thở</span>
+                <h3 class="text-xs sm:text-sm font-bold text-amber-200">🎬 Cách Ngắt Nghỉ &amp; Nhịp Đọc Từng Câu</h3>
+                <span id="mod55-plan-count" class="text-[11px] text-zinc-400">${this.lastPlan.length} đoạn đọc</span>
               </div>
               <div id="mod55-plan-list" class="space-y-2 max-h-[430px] overflow-y-auto pr-1">
                 ${this.lastPlan.length
@@ -1591,7 +1591,7 @@
                       <p class="text-xs text-zinc-100 leading-relaxed">${escHtml(it.text)}</p>
                     </div>
                   `).join('')
-                  : '<div class="p-6 text-center rounded-xl border border-dashed border-zinc-800 text-xs text-zinc-400">Bấm "🎬 Xem kịch bản ngữ khí" hoặc "▶️ Đọc Ngay" để hệ thống phân tích cụm hơi thở, điểm nhấn và chống lặp điệu cuối câu!</div>'}
+                  : '<div class="p-6 text-center rounded-xl border border-dashed border-zinc-800 text-xs text-zinc-400">Bấm "🎬 Xem cách ngắt nghỉ" hoặc "▶️ Đọc Ngay" để hệ thống chia đoạn nghỉ hơi và nhấn giọng tự nhiên từng câu!</div>'}
               </div>
             </div>
           </div>
@@ -1670,7 +1670,7 @@
           this.toast('⚠️ Chưa nạp lõi Phân Tích Giọng Nói Khoa Học.', 'error');
           return;
         }
-        this.toast('🔬 Đang phân tích 12 chỉ số âm học (YIN F0, LPC Formants F1–F4, Jitter, Shimmer, HNR, LUFS)...', 'info', 2800);
+        this.toast('🔬 Đang kiểm tra chất lượng âm thanh và độ rõ của giọng nói...', 'info', 2800);
         const prof = this.getActiveProfile();
         const passport = await NS.giongDangVoiceAnalyzerPro.buildAcousticPassportFromClips(this.clips, {
           lockedAccent: this.prefs.lockedAccent || prof?.lockedAccent || 'north_hanoi',
@@ -1685,7 +1685,7 @@
           await NS.giongDangAudio?.vault?.saveProfile?.(prof).catch(() => {});
           this.profiles = await NS.giongDangAudio?.vault?.listProfiles?.().catch(() => this.profiles);
         }
-        this.toast(`✅ Đã hoàn tất Hộ Chiếu Âm Học (${passport.overallScore}/100 · F0 ${passport.medianF0Hz} Hz · HNR ${passport.hnrDb} dB)!`, 'success', 4800);
+        this.toast(`✅ Đã kiểm tra xong chất lượng giọng nói (${passport.overallScore}/100 điểm)!`, 'success', 4800);
         this.renderActiveTab();
       });
       body.querySelector('#btn-mod55-export-master-elevenlabs')?.addEventListener('click', async () => {
@@ -1724,7 +1724,7 @@
         if (!promptTxt) return;
         try {
           global.navigator?.clipboard?.writeText?.(promptTxt);
-          this.toast('📋 Đã chép Voice Design Prompt (chuẩn ElevenLabs & Gemini Voice Design)!', 'success', 3800);
+          this.toast('📋 Đã chép mô tả giọng nói vào bộ nhớ tạm!', 'success', 3800);
         } catch (_eCp) {}
       });
       body.querySelector('#btn-mod55-ab-play-orig')?.addEventListener('click', () => {
@@ -1771,7 +1771,7 @@
           await NS.giongDangAudio?.vault?.saveProfile?.(prof).catch(() => {});
         }
         if (showToastMsg) {
-          this.toast('✅ Đã chốt cố định Voice ID & thông số giọng (API Key chỉ lưu bảo mật trên máy bạn)!', 'success', 3600);
+          this.toast('✅ Đã lưu cài đặt giọng đọc bảo mật ngay trên máy bạn!', 'success', 3600);
           this.renderActiveTab();
         }
       };
@@ -1781,17 +1781,17 @@
         if (!NS.giongDangOfflineWasm?.predownloadOfflineModel) return;
         if (btn) {
           btn.disabled = true;
-          btn.textContent = '⏳ Đang tải mô hình OSS Tiếng Việt Offline...';
+          btn.textContent = '⏳ Đang tải gói đọc tiếng Việt ngoại tuyến...';
         }
         try {
           const res = await NS.giongDangOfflineWasm.predownloadOfflineModel(this.readerLang || 'vi', (p) => {
-            if (btn) btn.textContent = `📥 Đang tải OSS Offline (${p.pct || 0}%)...`;
+            if (btn) btn.textContent = `📥 Đang tải gói ngoại tuyến (${p.pct || 0}%)...`;
             const el = document.getElementById('mod55-synth-status');
             if (el) el.textContent = p.label || '';
           });
           if (res.ok) {
             this.savePrefs({ voiceEngineMode: 'offline_wasm' });
-            this.toast(`✅ Đã tải xong mô hình OSS Tiếng Việt Offline (${res.voiceId})! Từ giờ đọc bài dài 0 API Key, 0 .BAT!`, 'success', 5500);
+            this.toast('✅ Đã tải xong gói đọc tiếng Việt ngoại tuyến! Từ giờ bạn có thể nghe bài dài miễn phí không cần mạng.', 'success', 5500);
           } else {
             this.toast(`⚠️ ${res.reason}`, 'warning', 4800);
           }
@@ -1918,14 +1918,14 @@
       });
 
       body.querySelector('#btn-mod55-preview-plan')?.addEventListener('click', async () => {
-        this.statusMsg = '🎬 Đang phân tích cụm hơi thở & phân bổ 9 ngữ khí...';
+        this.statusMsg = '🎬 Đang chia đoạn nghỉ hơi & nhịp đọc từng câu...';
         this.renderActiveTab();
         this.lastPlan = await NS.giongDangDirector.buildProsodyPlan(this.readerText, {
           lang: this.readerLang,
           modePreset: this.readerModePreset,
           useAiDirector: this.prefs.useAiProsodyDirector,
         });
-        this.statusMsg = `✅ Đã phân cảnh xong ${this.lastPlan.length} cụm hơi thở đa ngữ khí!`;
+        this.statusMsg = `✅ Đã chia xong ${this.lastPlan.length} đoạn đọc tự nhiên!`;
         this.renderActiveTab();
       });
 
@@ -1948,7 +1948,7 @@
       const profile = this.getActiveProfile();
       if (!profile) return;
       if (!this.clips.length) {
-        return this.toast('⚠️ Bạn chưa thu mẫu âm thanh nào. Hãy thu ít nhất 3–9 ngữ khí trước!', 'warning');
+        return this.toast('⚠️ Bạn chưa thu mẫu âm thanh nào. Hãy thu ít nhất 3–9 mẫu giọng trước!', 'warning');
       }
 
       const statusEl = document.getElementById('mod55-train-status-line');
@@ -2103,7 +2103,7 @@
 
         this.lastImportedFileName = String(file?.name || `${savedProf.name}.giongdang.zip`);
         this.toast(
-          `✅ Đã nhập thành công: ${this.lastImportedFileName} (${parsed.clips.length} mẫu ngữ khí)!`,
+          `✅ Đã nhập thành công: ${this.lastImportedFileName} (${parsed.clips.length} mẫu giọng)!`,
           'success',
           4800
         );
@@ -2149,7 +2149,7 @@
           }
         }
         if (!extracted.trim()) {
-          this.toast('⚠️ Không trích xuất được chữ từ tệp này (nếu là ảnh scan, hãy chạy OCR ở ĐăngLovePDF trước).', 'warning', 4200);
+          this.toast('⚠️ Không trích xuất được chữ từ tệp này (nếu là ảnh chụp, hãy dùng Đọc chữ từ ảnh ở ĐăngLovePDF trước).', 'warning', 4200);
           return;
         }
         this.readerText = extracted.trim();
@@ -2181,12 +2181,12 @@
     _updatePlanDomInPlace() {
       try {
         const countEl = document.getElementById('mod55-plan-count');
-        if (countEl) countEl.textContent = `${this.lastPlan.length} cụm hơi thở`;
+        if (countEl) countEl.textContent = `${this.lastPlan.length} đoạn đọc`;
         const listEl = document.getElementById('mod55-plan-list');
         if (!listEl) return;
         if (!this.lastPlan.length) {
           listEl.innerHTML =
-            '<div class="p-6 text-center rounded-xl border border-dashed border-zinc-800 text-xs text-zinc-400">Bấm "🎬 Xem kịch bản ngữ khí" hoặc "▶️ Đọc Ngay" để hệ thống phân tích cụm hơi thở, điểm nhấn và chống lặp điệu cuối câu!</div>';
+            '<div class="p-6 text-center rounded-xl border border-dashed border-zinc-800 text-xs text-zinc-400">Bấm "🎬 Xem cách ngắt nghỉ" hoặc "▶️ Đọc Ngay" để hệ thống chia đoạn nghỉ hơi và nhấn giọng tự nhiên từng câu!</div>';
           return;
         }
         listEl.innerHTML = this.lastPlan
@@ -2273,7 +2273,7 @@
             this.statusMsg = `⚡ ${info.fallbackNote}`;
             this.toast(`⚡ ${info.fallbackNote}`, 'info', 5200);
           } else if (info?.isCloned) {
-            this.statusMsg = `✅ Đã phát 100% GIỌNG THẬT của bạn (${this.lastUsedEngineLabel || 'Clone'})! Bấm Tải .WAV hoặc .MP3 để lưu lại.`;
+            this.statusMsg = `✅ Đã đọc xong bằng giọng của bạn! Bấm Tải .WAV hoặc .MP3 để lưu lại.`;
           } else {
             this.statusMsg = '✅ Đã đọc xong văn bản!';
           }
@@ -2541,7 +2541,7 @@
         await NS.giongDangAudio.vault.recomputeProfileFingerprint(savedProf.id);
         this.profiles = await NS.giongDangAudio.vault.listProfiles();
         this.savePrefs({ hostBProfileId: savedProf.id });
-        this.podcastStatusMsg = `✅ Đã nạp Giọng Người Thứ 2: "${savedProf.name}" (${parsed.clips.length} mẫu ngữ khí)!`;
+        this.podcastStatusMsg = `✅ Đã nạp Giọng Người Thứ 2: "${savedProf.name}" (${parsed.clips.length} mẫu giọng)!`;
         this.toast(`✅ Đã thêm Giọng Người 2 "${savedProf.name}" cho Podcast!`, 'success', 4200);
         this.renderActiveTab();
       } catch (err) {
@@ -2585,7 +2585,7 @@
             <div class="rounded-2xl border border-fuchsia-500/40 bg-zinc-900/90 p-3.5 space-y-3">
               <div>
                 <h3 class="text-xs sm:text-sm font-bold text-fuchsia-200">🎧 Podcast 2 Giọng Người Thật</h3>
-                <p class="text-[11px] text-zinc-400">Đối thoại tự nhiên giữa 2 giọng thật (tuyệt đối không lồng giọng AI hệ thống).</p>
+                <p class="text-[11px] text-zinc-400">Tạo cuộc trò chuyện tự nhiên giữa 2 giọng người thật.</p>
               </div>
 
               <!-- Khung chọn / nạp Giọng Người 1 & Giọng Người 2 thật -->
@@ -2862,8 +2862,8 @@
       body.innerHTML = `
         <div class="rounded-2xl border border-emerald-500/40 bg-zinc-900/90 p-4 space-y-4">
           <div>
-            <h3 class="text-sm font-bold text-emerald-200">🔗 Kết Nối Giọng Đăng Cho Toàn Bộ Ứng Dụng</h3>
-            <p class="text-xs text-zinc-300 mt-0.5">${escHtml(tr(`Khi bật công tắc bên dưới, mọi tính năng phát giọng nói trong Studio đều tự động dùng hồ sơ ${profile?.name || 'Giọng Đăng'} với khóa âm sắc đồng nhất 6 ngôn ngữ.`))}</p>
+            <h3 class="text-sm font-bold text-emerald-200">🔗 Dùng Giọng Của Bạn Cho Toàn Ứng Dụng</h3>
+            <p class="text-xs text-zinc-300 mt-0.5">${escHtml(tr(`Khi bật công tắc bên dưới, mọi tính năng đọc trên ứng dụng đều tự động dùng hồ sơ ${profile?.name || 'Giọng Đăng'} cho cả 6 ngôn ngữ.`))}</p>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -2886,18 +2886,18 @@
 
           <!-- Mục Nâng Cao (Tùy chọn không bắt buộc): Cầu nối Máy Chủ RTX GPU Local để nâng cấp OpenVoice v2 95%+ -->
           <details class="rounded-xl border border-amber-500/35 bg-zinc-950/80 p-3 text-xs space-y-2.5">
-            <summary class="cursor-pointer font-bold text-amber-200 select-none">⚡ Tùy Chọn Nâng Cao (Không Bắt Buộc): Kết Nối Máy Chủ Local RTX GPU OpenVoice v2 (95%+)</summary>
+            <summary class="cursor-pointer font-bold text-amber-200 select-none">⚡ Tùy Chọn Nâng Cao (Không Bắt Buộc): Đọc Bằng Máy Tính Cá Nhân</summary>
             <p class="text-[11px] text-zinc-300 leading-relaxed pt-1">
-              Mặc định Giọng Đăng đã tự chạy 100% ngay trên trình duyệt (cả Điện thoại &amp; PC, không cần cài thêm gì). Nếu bạn đang ngồi trên PC có card RTX và muốn chất lượng phòng thu 95%+ bằng OpenVoice v2, hãy chạy tệp Mo_Giong_Dang_Local_GPU.bat rồi bấm kiểm tra bên dưới:
-              ${typeof location !== 'undefined' && location.protocol === 'https:' ? '<br/><span class="text-amber-300">⚠️ Lưu ý: Trang đang mở bằng HTTPS — trình duyệt có thể chặn gọi cổng HTTP nội bộ (Mixed Content) trừ địa chỉ http://127.0.0.1:7865 trên chính PC đó.</span>' : ''}
+              Mặc định Giọng Đăng đã tự chạy ngay trên trình duyệt (cả Điện thoại &amp; PC, không cần cài thêm). Nếu muốn chất lượng cao nhất miễn phí trên máy tính ở nhà, hãy tải và chạy tệp khởi động rồi bấm kiểm tra bên dưới:
+              ${typeof location !== 'undefined' && location.protocol === 'https:' ? '<br/><span class="text-amber-300">⚠️ Lưu ý: Chế độ máy tính cá nhân hoạt động trực tiếp trên chính máy tính đang chạy tệp khởi động.</span>' : ''}
             </p>
             <div class="flex flex-col sm:flex-row gap-2">
               <input type="url" id="mod55-sidecar-url-inline" value="${escHtml(this.prefs.sidecarUrl)}" placeholder="http://127.0.0.1:7865" class="flex-1 px-3 py-1.5 min-h-[36px] rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-zinc-100 font-mono" />
-              <button type="button" id="btn-mod55-launch-bat-inline" class="px-3.5 py-1.5 min-h-[36px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold cursor-pointer whitespace-nowrap">🚀 Tự Tạo &amp; Mở .BAT</button>
-              <button type="button" id="btn-mod55-test-sidecar-inline" class="px-3.5 py-1.5 min-h-[36px] rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer whitespace-nowrap">🔍 Kiểm tra GPU Local</button>
+              <button type="button" id="btn-mod55-launch-bat-inline" class="px-3.5 py-1.5 min-h-[36px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold cursor-pointer whitespace-nowrap">🚀 Tải Tệp Khởi Động</button>
+              <button type="button" id="btn-mod55-test-sidecar-inline" class="px-3.5 py-1.5 min-h-[36px] rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer whitespace-nowrap">🔍 Kiểm tra kết nối</button>
             </div>
             <div id="mod55-inline-gpu-status" class="text-[11px] text-zinc-400">
-              ${this.sidecarStatus?.ok ? `✅ Đã kết nối: ${escHtml(this.sidecarStatus.gpuName)} (${escHtml((this.sidecarStatus.engines || []).join(', '))})` : 'ℹ️ Đang dùng chế độ 100% Trình duyệt (chạy tức thì, không cần bật .bat).'}
+              ${this.sidecarStatus?.ok ? `✅ Đã kết nối máy tính cá nhân (${escHtml(this.sidecarStatus.gpuName || 'Sẵn sàng')})` : 'ℹ️ Đang đọc trực tiếp trên trình duyệt (không cần cài thêm).'}
             </div>
           </details>
 
@@ -3028,7 +3028,7 @@
         this.savePrefs({ sidecarUrl: url });
         const res = await NS.giongDangDirector.synth.syncVoiceBankToSidecar(url, this.activeProfileId, this.clips);
         if (res.ok) {
-          this.toast(`✅ Đã đồng bộ ${res.savedCount} mẫu ngữ khí sạch lên máy chủ GPU!`, 'success');
+          this.toast(`✅ Đã đồng bộ ${res.savedCount} mẫu giọng sạch sang máy tính cá nhân!`, 'success');
         } else {
           this.toast(`⚠️ ${res.reason}`, 'warning', 3800);
         }

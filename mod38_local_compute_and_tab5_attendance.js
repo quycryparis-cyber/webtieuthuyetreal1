@@ -72,7 +72,7 @@
       {
         id: 'LOC_VISUAL_STAGE',
         icon: '🎨',
-        title: 'Khung trang sách, Hình nền động 60FPS & Kho tranh nghệ thuật',
+        title: 'Khung trang sách, Hình nền động mượt mà & Kho tranh nghệ thuật',
         moduleRef: '',
         detail: ''
       },
@@ -102,7 +102,7 @@
       {
         id: 'NET_SMART_BIBLE_AI',
         icon: '🏛️',
-        title: 'Tóm tắt Story Bible & Đối chiếu chỉnh sửa bằng AI',
+        title: 'Tóm tắt Sổ Cốt Truyện & So sánh chỉnh sửa bằng AI',
         moduleRef: '',
         detail: ''
       },
@@ -1986,7 +1986,7 @@
       });
 
       this.lastBuildMetrics = {
-        action: 'Tạo PDF thuần nhị phân toàn bộ chương tại RAM',
+        action: 'Tạo PDF toàn bộ chương ngay trên máy',
         bytesHuman: formatBytesHuman(pdfRes.bytesLength),
         pageCount: pdfRes.pageCount,
         elapsedMs: pdfRes.elapsedMs
@@ -2017,7 +2017,7 @@
       const totalRawBytes = files.reduce((s, f) => s + (f.size || 0), 0);
       if (totalRawBytes > MOD38_CONSTANTS.MAX_SAFE_RAM_FILE_MB * 1024 * 1024) {
         getUiUtilsSafe().showToast(
-          `⚠️ Tổng dung lượng vượt ${MOD38_CONSTANTS.MAX_SAFE_RAM_FILE_MB}MB; nên chia làm 2 lượt để RAM trình duyệt mượt nhất.`,
+          `⚠️ Tổng dung lượng vượt ${MOD38_CONSTANTS.MAX_SAFE_RAM_FILE_MB}MB; nên chia làm 2 lượt để máy chạy mượt hơn.`,
           'warning'
         );
       }
@@ -2030,7 +2030,7 @@
       );
 
       this.lastBuildMetrics = {
-        action: `Nạp ${this.loadedFiles.length} tệp vào RAM trình duyệt`,
+        action: `Nạp ${this.loadedFiles.length} tệp ngay trên máy`,
         bytesHuman: formatBytesHuman(totalRawBytes),
         pageCount: this.loadedFiles.reduce(
           (s, f) => s + (f.pdfMeta?.estimatedPages || 0),
@@ -2045,7 +2045,7 @@
       );
       this.renderToolkitUI();
       getUiUtilsSafe().showToast(
-        `⚡ Đã nạp ${this.loadedFiles.length} tệp (${formatBytesHuman(totalRawBytes)}) vào RAM trong ${elapsedMs}ms — 0 byte gửi lên server!`,
+        `⚡ Đã nạp ${this.loadedFiles.length} tệp (${formatBytesHuman(totalRawBytes)}) ngay trên máy — không gửi lên mạng!`,
         'success',
         3200
       );
@@ -2259,7 +2259,7 @@
                   📂 Chọn Nhiều Tệp Từ Máy (.PDF / .TXT / .MD / .HTML) Để Gộp Hoặc Tách Chương:
                 </div>
                 <div class="text-[10px] text-zinc-400">
-                  File chỉ đọc vào RAM cục bộ. Bạn có thể chọn cùng lúc nhiều file PDF/TXT để gộp hoặc đóng gói.
+                  File chỉ xử lý trực tiếp trên máy bạn. Bạn có thể chọn cùng lúc nhiều file PDF/TXT để gộp hoặc đóng gói.
                 </div>
               </div>
               <div class="flex items-center gap-2 flex-wrap">
@@ -2430,7 +2430,7 @@
         'btn-mod38-attendance-export-csv':
           'Tải về bảng lịch sử điểm danh, số phiên tập trung và sản lượng từ dưới dạng file Excel .CSV.',
         'btn-mod38-pick-local-files':
-          'Chọn một hoặc nhiều file .PDF / .TXT / .MD từ máy để xử lý trực tiếp trên RAM (0 KB upload).',
+          'Chọn một hoặc nhiều file .PDF / .TXT / .MD từ máy để xử lý trực tiếp trên thiết bị (không tải lên mạng).',
         'btn-mod38-merge-to-pdf':
           'Gộp các file vừa chọn (hoặc toàn bộ các chương hiện có) thành một file .PDF ngay tại trình duyệt.',
         'btn-mod38-merge-to-txt':

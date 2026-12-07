@@ -765,7 +765,7 @@
         exportedAtIso: nowIso,
         folderLabel: customFolderDisplayName || 'WebTieuThuyetCuaBi',
         securityNotice:
-          'Gói dữ liệu đã tự động lọc sạch toàn bộ Gemini API Key, Drive API Key và OAuth Token cá nhân.',
+          'Gói dữ liệu đã tự động gỡ bỏ toàn bộ mã kết nối và mã đăng nhập cá nhân của bạn.',
         statistics: {
           chapterCount: chapters.length,
           approvedCount,
@@ -1203,7 +1203,7 @@
         `4. Toàn bộ chương, Story Bible, Nhân vật, Mốc POV, âm thanh và cài đặt sẽ nạp lại ngay lập tức!`,
         ``,
         `LƯU Ý BẢO MẬT:`,
-        `- Các API Key (Gemini / Google Drive) và Token đăng nhập Google KHÔNG được nhúng vào tệp .ZIP này để bạn yên tâm chia sẻ cho người khác.`,
+        `- Các mã kết nối AI và đăng nhập Google KHÔNG được lưu trong tệp .ZIP này để bạn yên tâm chia sẻ cho người khác.`,
         ``,
       ].join('\n');
     }
@@ -2250,7 +2250,7 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-emerald-300/90 bg-emerald-950/30 border border-emerald-500/25 rounded-lg px-2.5 py-1.5">
-              <span>🔒 Bảo mật tuyệt đối: API Key Gemini &amp; OAuth Token được tự động lọc bỏ khi đóng gói chia sẻ .ZIP.</span>
+              <span>🔒 An toàn tuyệt đối: Mọi mã kết nối và đăng nhập cá nhân sẽ tự động được gỡ bỏ khi đóng gói tệp chia sẻ .ZIP.</span>
               <span id="mod37-preview-zip-name" class="font-mono text-teal-300 truncate max-w-full"></span>
             </div>
           </div>
@@ -2261,7 +2261,7 @@
               <h4 class="text-xs sm:text-sm font-extrabold text-emerald-300 uppercase tracking-wide">
                 💾 Bước 2A: Tải Về Máy &amp; Chuyển Dự Án Sang Thiết Bị Khác
               </h4>
-              <span class="text-[10px] font-bold text-zinc-400">Hỗ trợ Offline 100%</span>
+              <span class="text-[10px] font-bold text-zinc-400">Dùng không cần mạng</span>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -2278,7 +2278,7 @@
                 id="btn-mod37-export-json"
                 class="px-3.5 py-2.5 rounded-xl border border-emerald-500/45 bg-emerald-950/40 hover:bg-emerald-900/50 text-emerald-200 font-bold text-xs flex items-center justify-center gap-1.5 transition"
               >
-                <span>🧬 Tải File Trạng Thái (.JSON)</span>
+                <span>🧬 Tải Bản Sao Lưu Nhanh</span>
               </button>
 
               <button
@@ -2286,7 +2286,7 @@
                 id="btn-mod37-import-trigger"
                 class="px-3.5 py-2.5 rounded-xl border border-sky-500/45 bg-sky-950/40 hover:bg-sky-900/50 text-sky-200 font-bold text-xs flex items-center justify-center gap-1.5 transition"
               >
-                <span>📥 Khôi Phục Từ .ZIP / .JSON</span>
+                <span>📥 Khôi Phục Từ Bản Sao Lưu</span>
               </button>
 
               <button
@@ -2311,7 +2311,7 @@
                   <span>☁️ Bước 2B: Tải Thẳng Lên Google Drive &amp; Lấy Link Chia Sẻ</span>
                 </h4>
                 <p class="text-[11px] text-zinc-400 mt-0.5">
-                  Tạo ngay thư mục chứa toàn bộ chương, Story Bible và gói .ZIP trên Google Drive cá nhân, kèm tùy chọn mở link chia sẻ nhanh.
+                  Tạo ngay thư mục chứa toàn bộ chương truyện, Sổ Cốt Truyện và gói .ZIP trên Google Drive cá nhân, kèm tùy chọn lấy link chia sẻ nhanh.
                 </p>
               </div>
               <button
@@ -2320,7 +2320,7 @@
                 aria-expanded="${guideOpen ? 'true' : 'false'}"
                 class="px-2.5 py-1.5 rounded-lg border border-sky-500/40 bg-sky-950/40 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold transition"
               >
-                ${guideOpen ? '▴ Ẩn Hướng Dẫn Google Cloud' : '▾ Hướng Dẫn Tạo Key & Client ID'}
+                ${guideOpen ? '▴ Ẩn hướng dẫn kết nối Drive' : '▾ Hướng dẫn lấy mã kết nối Drive'}
               </button>
             </div>
 
@@ -2372,7 +2372,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div class="space-y-1.5">
                 <label for="mod37-input-drive-api-key" class="block text-[11px] font-bold text-zinc-300">
-                  🔑 Google Drive API Key (Kiểm định kết nối Drive &amp; Flash-Lite)
+                  🔑 Mã kết nối Google Drive (Tùy chọn kiểm tra kết nối)
                 </label>
                 <div class="flex gap-1.5">
                   <input
@@ -2395,7 +2395,7 @@
 
               <div class="space-y-1.5">
                 <label for="mod37-input-oauth-client-id" class="block text-[11px] font-bold text-zinc-300">
-                  🛡️ OAuth 2.0 Client ID (Bắt buộc để ghi folder lên Drive)
+                  🛡️ Mã ứng dụng Google Drive (Để tải thư mục lên Drive)
                 </label>
                 <input
                   id="mod37-input-oauth-client-id"
@@ -2965,15 +2965,15 @@
         ],
         [
           'btn-mod37-export-zip',
-          'Đóng gói toàn bộ Chương truyện, Story Bible, Nhân vật, Đầu ra 5 Chế độ AI và file khôi phục vào 1 tệp .ZIP chuẩn tải ngay về thiết bị.',
+          'Đóng gói toàn bộ Chương truyện, Sổ Cốt Truyện, Nhân vật và file khôi phục vào 1 tệp .ZIP tải ngay về thiết bị.',
         ],
         [
           'btn-mod37-import-trigger',
-          'Chọn tệp .ZIP hoặc .JSON bạn đã tải từ máy cũ để khôi phục toàn bộ dự án sang máy mới ngay lập tức.',
+          'Chọn tệp sao lưu bạn đã tải từ máy cũ để khôi phục toàn bộ dự án sang máy mới ngay lập tức.',
         ],
         [
           'btn-mod37-verify-drive-key',
-          'Kiểm tra Google Drive API Key thực tế qua internet và test độ sẵn sàng của Gemini Flash-Lite.',
+          'Kiểm tra mã kết nối Google Drive của bạn xem có hoạt động ổn định không.',
         ],
         [
           'btn-mod37-google-signin',

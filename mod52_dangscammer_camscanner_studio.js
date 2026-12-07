@@ -31,10 +31,10 @@
       tools: [
         { id: 'scan_doc', name: 'Quét Tài Liệu', icon: '📄', desc: 'Chụp/chọn ảnh → Bẻ phẳng 4 góc + 6 bộ lọc CamScanner → Lưu PDF' },
         { id: 'id_card', name: 'Thẻ ID', icon: '🪪', desc: 'Quét CCCD / Bằng lái 2 mặt, tự ghép cân đối lên 1 trang A4' },
-        { id: 'ocr_text', name: 'Trích xuất văn bản', icon: '🔤', desc: 'Quét & bóc tách chữ từ ảnh/PDF (Code OCR + AI Siêu tốc / AI Thủ công)' },
+        { id: 'ocr_text', name: 'Trích xuất văn bản', icon: '🔤', desc: 'Đọc chữ từ ảnh hoặc PDF ngay trên máy hoặc dùng AI hỗ trợ' },
         { id: 'id_photo', name: 'Trình tạo ảnh ID', icon: '👤', desc: 'Tạo ảnh thẻ 3×4, 4×6, Visa, đổi nền Xanh/Trắng/Đỏ & xếp vỉ in 8 ảnh' },
         { id: 'formula_scan', name: 'Công thức', icon: '√x', desc: 'Chụp công thức Toán/Lý/Hóa/Tài chính → Chuyển sang LaTeX sắc nét' },
-        { id: 'translate_img', name: 'Dịch ảnh', icon: '🌐', desc: 'Quét chữ trên ảnh & dịch tức thì kiểu Google Dịch (0-Token + AI)' },
+        { id: 'translate_img', name: 'Dịch ảnh', icon: '🌐', desc: 'Đọc chữ trên ảnh và dịch ngay miễn phí kiểu Google Dịch' },
         { id: 'book_split', name: 'Sách', icon: '📖', desc: 'Chụp 1 lần 2 trang sách mở liền → Tự tách đôi thành 2 trang thẳng' },
         { id: 'slide_scan', name: 'Trang chiếu', icon: '📽️', desc: 'Chụp màn hình máy chiếu góc xiên → Bẻ phẳng 16:9 & khử lóa' },
         { id: 'whiteboard', name: 'Bảng trắng', icon: '🧑‍🏫', desc: 'Chụp bảng lớp/họp → Tẩy nền xám trắng tinh, làm đậm mực bút lông' },
@@ -159,7 +159,7 @@
     promptCluster3Upgrade(featureName, libIds, onInstalled) {
       const hub = global.NoirOssHub || NS.ossHub;
       if (!hub?.promptFeatureUpgrade) {
-        this.toast('⚠️ Kho thư viện OSS chưa sẵn sàng.', 'warning');
+        this.toast('⚠️ Gói tiện ích ngoại tuyến chưa sẵn sàng.', 'warning');
         return Promise.resolve({ status: 'no_hub' });
       }
       return hub.promptFeatureUpgrade({
@@ -3380,7 +3380,7 @@
       const isSolver = toolId === 'solver_ai';
       const isFormula = toolId === 'formula_scan';
       const titleMap = {
-        ocr_text: '🔤 Trích Xuất Văn Bản & Chữ Viết Tay (OCR/ICR Hybrid)',
+        ocr_text: '🔤 Đọc Chữ Từ Ảnh & Chữ Viết Tay',
         formula_scan: '√x Quét Công Thức Toán / Lý / Hóa → LaTeX',
         solver_ai: '🧠 Solver AI — Giải Bài Tập Từng Bước Từ Ảnh Chụp',
       };
@@ -3485,7 +3485,7 @@
         modal.innerHTML = `
           <div class="w-full max-w-2xl max-h-[92dvh] rounded-2xl border border-emerald-500/45 bg-zinc-900 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
             <div class="px-4 py-3 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between gap-2 shrink-0">
-              <div class="font-bold text-sm text-emerald-300">✂️ Xoay &amp; Cắt Khung Chuẩn Hóa Ảnh OCR</div>
+              <div class="font-bold text-sm text-emerald-300">✂️ Xoay &amp; Cắt Gọn Ảnh Trước Khi Đọc Chữ</div>
               <button type="button" id="m52-crop-close" data-at-id="m52-ofs-crop-close" class="px-3 py-1.5 min-h-[38px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0">✕ Đóng</button>
             </div>
             <div class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 text-center">
@@ -3595,7 +3595,7 @@
         modal.innerHTML = `
           <div class="w-full max-w-2xl max-h-[92dvh] rounded-2xl border border-sky-500/45 bg-zinc-900 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
             <div class="px-4 py-3 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between gap-2 shrink-0">
-              <div class="font-bold text-sm text-sky-300">📋 AI Thủ Công 0-Token — Quy trình Nổi 3 Bước</div>
+              <div class="font-bold text-sm text-sky-300">📋 Dùng AI Thủ Công Miễn Phí — 3 Bước Đơn Giản</div>
               <button type="button" id="m52-man-close" data-at-id="m52-ofs-man-close" class="px-3 py-1.5 min-h-[38px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0">✕ Đóng</button>
             </div>
             <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3 text-xs">
@@ -3737,7 +3737,7 @@
         `).join('');
         return `
           <div class="p-2.5 rounded-xl border border-amber-500/40 bg-amber-950/20 space-y-1.5 text-left">
-            <div class="text-[11px] font-bold text-amber-300">🔍 Gợi ý sửa nhanh từ nghi ngờ (Chạm từ gạch vàng để chọn 1-trong-3 phương án Viterbi):</div>
+            <div class="text-[11px] font-bold text-amber-300">🔍 Gợi ý sửa nhanh từ chưa rõ (Chạm vào từ gạch vàng để chọn lại từ đúng):</div>
             <div id="ofs-token-review" class="flex flex-wrap gap-1.5">${chips}</div>
           </div>
         `;
@@ -3779,18 +3779,18 @@
                   ${!isSolver ? `
                     <div class="p-3 rounded-xl border ${recMode === 'offline' ? 'border-emerald-400 bg-emerald-950/25' : 'border-zinc-800 bg-zinc-950'} space-y-2 text-xs">
                       <div class="flex items-center justify-between gap-2">
-                        <span class="font-bold text-emerald-300">⚡ Luồng 2A — Offline 0-AI (Trên máy)</span>
+                        <span class="font-bold text-emerald-300">⚡ Cách 1 — Đọc chữ ngoại tuyến ngay trên máy (Miễn phí)</span>
                         ${recMode === 'offline' ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-zinc-950 text-[10px] font-bold">★ GỢI Ý</span>' : ''}
                       </div>
                       <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                         <select id="sel-ofs-oss-engine" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-100 font-bold">
-                          <option value="auto">⚡ Tự động (Xóa Ô Ly + Tesseract Best + Viterbi)</option>
-                          <option value="tesseract_line">📝 Từng dòng PSM-7 + Viterbi Chính tả</option>
-                          <option value="trocr_onnx">🧠 TrOCR ONNX (Chữ tay tiếng Anh / WebGPU)</option>
-                          <option value="local_vietocr">💻 VietOCR Local GPU (Cổng 7865)</option>
+                          <option value="auto">⚡ Tự động tối ưu (Khuyên dùng)</option>
+                          <option value="tesseract_line">📝 Đọc kỹ từng dòng (Tự sửa dấu)</option>
+                          <option value="trocr_onnx">🧠 Đọc chữ viết tay tiếng Anh (Ngoại tuyến)</option>
+                          <option value="local_vietocr">💻 Chế độ chuyên sâu trên máy tính</option>
                         </select>
                         <select id="sel-ofs-oss-lang" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-100 font-bold">
-                          <option value="vie" selected>🇻🇳 Chỉ Tiếng Việt (Chặn ảo giác Anh)</option>
+                          <option value="vie" selected>🇻🇳 Chỉ Tiếng Việt (Tránh nhận nhầm tiếng Anh)</option>
                           <option value="vie+eng">🇻🇳+🇬🇧 Song ngữ Việt + Anh</option>
                           <option value="eng">🇬🇧 Chỉ Tiếng Anh</option>
                           <option value="chi_sim+eng">🇨🇳 Tiếng Trung giản thể</option>
@@ -3800,30 +3800,30 @@
                       </div>
                       <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                         <label class="inline-flex items-center gap-1.5 cursor-pointer text-zinc-300">
-                          <input id="chk-ofs-erase-grid" type="checkbox" ${eraseGridOpt ? 'checked' : ''} class="accent-emerald-500" /> Xóa ô ly bảo vệ giao điểm &amp; lề đỏ
+                          <input id="chk-ofs-erase-grid" type="checkbox" ${eraseGridOpt ? 'checked' : ''} class="accent-emerald-500" /> Xóa dòng kẻ ô ly &amp; lề đỏ (giữ rõ nét chữ)
                         </label>
-                        <button type="button" id="btn-ofs-clear-cache" class="text-zinc-400 hover:text-rose-300 underline cursor-pointer">🧹 Xóa bộ đệm ONNX</button>
+                        <button type="button" id="btn-ofs-clear-cache" class="text-zinc-400 hover:text-rose-300 underline cursor-pointer">🧹 Dọn bộ nhớ tạm đọc chữ</button>
                       </div>
                       ${ocrProgress.pct > 0 ? `<div class="text-[11px] text-cyan-300 font-bold">⏳ ${ocrProgress.pct}% — ${escHtml(ocrProgress.msg)}</div>` : ''}
-                      <button type="button" id="btn-ofs-code-ocr" data-at-id="m52-ofs-run-offline" class="w-full py-2.5 min-h-[42px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">🚀 Đọc chữ Offline ngay (0 Token · 0 AI)</button>
+                      <button type="button" id="btn-ofs-code-ocr" data-at-id="m52-ofs-run-offline" class="w-full py-2.5 min-h-[42px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">🚀 Đọc chữ ngay trên máy (Miễn phí)</button>
                     </div>
                   ` : ''}
 
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <button type="button" id="btn-ofs-ai-fast" data-at-id="m52-ofs-ai-fast" class="p-3 min-h-[54px] rounded-xl border ${recMode === 'gemini_api' ? 'border-amber-400' : 'border-violet-500/45'} bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white text-xs font-bold cursor-pointer text-left space-y-0.5">
                       <div class="flex items-center justify-between gap-1">
-                        <span>⚡ 2B · AI Siêu Tốc (API)</span>
+                        <span>⚡ Cách 2 — AI Đọc Nhanh 1 Chạm</span>
                         ${recMode === 'gemini_api' ? '<span class="px-1.5 py-0.5 rounded bg-black/40 text-amber-200 text-[10px]">★ GỢI Ý</span>' : ''}
                       </div>
-                      <div class="text-[10px] font-normal text-white/90">${isSolver ? 'Giải đề LaTeX' : 'Nén WebP 2048px → Gemini Vision'}</div>
+                      <div class="text-[10px] font-normal text-white/90">${isSolver ? 'Giải đề có công thức rõ đẹp' : 'Gửi ảnh rõ nét cho Gemini đọc nhanh'}</div>
                     </button>
 
                     <button type="button" id="btn-ofs-ai-manual" data-at-id="m52-ofs-ai-manual" class="p-3 min-h-[54px] rounded-xl border ${recMode === 'manual_0token' ? 'border-sky-400' : 'border-sky-500/45'} bg-sky-950/45 hover:bg-sky-900/60 text-sky-100 text-xs font-bold cursor-pointer text-left space-y-0.5">
                       <div class="flex items-center justify-between gap-1">
-                        <span>📋 2C · AI Thủ Công (0 Token)</span>
+                        <span>📋 Cách 3 — Chép sang Gemini (Miễn phí)</span>
                         ${recMode === 'manual_0token' ? '<span class="px-1.5 py-0.5 rounded bg-sky-500 text-zinc-950 text-[10px]">★ GỢI Ý</span>' : ''}
                       </div>
-                      <div class="text-[10px] font-normal text-sky-200/85">Mở Hộp Thoại Nổi 3 Bước + Auto-Clean</div>
+                      <div class="text-[10px] font-normal text-sky-200/85">Hướng dẫn 3 bước chép &amp; dán kết quả tự gọn</div>
                     </button>
                   </div>
                 </div>
@@ -3831,7 +3831,7 @@
 
               <div class="lg:col-span-6 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="text-xs font-bold text-amber-300">📝 Kết quả trích xuất / Kiểm chứng Viterbi</span>
+                  <span class="text-xs font-bold text-amber-300">📝 Kết quả đọc chữ &amp; gợi ý sửa lỗi</span>
                   <div class="flex flex-wrap gap-1.5">
                     <button type="button" id="btn-ofs-copy" data-at-id="m52-ofs-copy" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-emerald-600 text-xs font-bold cursor-pointer">📋 Chép</button>
                     <button type="button" id="btn-ofs-docx" data-at-id="m52-ofs-docx" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-sky-600 text-xs font-bold cursor-pointer">📘 Word (TNR 13)</button>
@@ -3874,7 +3874,7 @@
         body.querySelector('#btn-ofs-clear-cache')?.addEventListener('click', async () => {
           const dv = global.NoirUnifiedDocVault || NS.docVault;
           const res = await dv?.clearOcrAssetCache?.();
-          this.toast(`🧹 Đã dọn bộ đệm mô hình OCR/ONNX (${res?.freedCaches || 0} kho Cache)!`, 'success', 2600);
+          this.toast(`🧹 Đã dọn sạch bộ nhớ tạm đọc chữ (${res?.freedCaches || 0} mục)!`, 'success', 2600);
         });
 
         body.querySelectorAll('.m52-low-word-btn').forEach((btn) => {
@@ -3919,7 +3919,7 @@
           const lang = body.querySelector('#sel-ofs-oss-lang')?.value || 'vie';
           const gBridge = global.NoirGeminiBridge || NS.geminiBridge;
           const loader = gBridge?.showAiFullLoadingOverlay?.(
-            '⚡ Đọc chữ Offline 0-AI (Lọc ô ly + Viterbi)',
+            '⚡ Đang đọc chữ ngay trên máy (tự xóa ô ly & sửa dấu)...',
             'Đang khởi chạy 4 bước xử lý hoàn toàn trên máy...'
           );
           try {
@@ -3948,12 +3948,12 @@
             ocrProgress = { pct: 100, msg: 'Hoàn tất!' };
             loader?.close?.();
             render();
-            this.toast(`✅ Đã đọc xong bằng ${outRes?.engineUsed || 'Offline OCR'}!`, 'success', 3200);
+            this.toast(`✅ Đã đọc chữ xong!`, 'success', 3200);
           } catch (err) {
             ocrProgress = { pct: 0, msg: '' };
             if (loader?.isCancelled?.() || err?.message === 'USER_CANCELLED' || err?.name === 'AbortError') return;
             loader?.close?.();
-            this.toast(`❌ Lỗi OCR: ${err?.message || err}`, 'error', 3600);
+            this.toast(`❌ Lỗi đọc chữ: ${err?.message || err}`, 'error', 3600);
           }
         });
 
@@ -3995,7 +3995,7 @@
           } catch (err) {
             if (loader?.isCancelled?.() || err?.name === 'AbortError') return;
             loader?.close?.();
-            this.toast(`❌ Gemini API lỗi (${err?.message || err}) — Bạn có thể chuyển sang Luồng 2C (0-Token)!`, 'warning', 4000);
+            this.toast(`❌ Kết nối AI gặp lỗi (${err?.message || err}) — Bạn có thể chuyển sang Cách 3 (Miễn phí)!`, 'warning', 4000);
           }
         });
 
@@ -4058,7 +4058,7 @@
         body.innerHTML = `
           <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             <div class="lg:col-span-5 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 space-y-3 text-center">
-              <div class="text-sm font-bold text-sky-300">🌐 Dịch Ảnh Tức Thì (0-Token Kiểu Google Dịch)</div>
+              <div class="text-sm font-bold text-sky-300">🌐 Dịch Ảnh Tức Thì (Miễn phí kiểu Google Dịch)</div>
               <div class="min-h-[220px] rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center p-2">
                 ${imgUrl ? `<img src="${imgUrl}" class="max-h-[40dvh] rounded-lg object-contain" />` : '<span class="text-xs text-zinc-400">Chụp biển báo, trang sách, thực đơn ngoại ngữ hoặc chọn ảnh</span>'}
               </div>
@@ -4153,7 +4153,7 @@
         body.querySelector('#btn-tr-ai-manual')?.addEventListener('click', () => {
           const gBridge = global.NoirGeminiBridge || NS.geminiBridge;
           gBridge?.openManualAiAssistantModal?.({
-            taskTitle: 'Dịch Ảnh — AI Thủ công (0-Token)',
+            taskTitle: 'Dịch Ảnh — Chép sang Gemini (Miễn phí)',
             promptText: trPrompt(),
             attachFileName: imgUrl ? 'AnhCanDich.jpg' : '',
             attachFileBlob: imgUrl ? new Blob([this.core.dataUrlToUint8(imgUrl)], { type: 'image/jpeg' }) : null,

@@ -2763,91 +2763,91 @@
     // --- CỤM 1: SÓNG NÃO & TẦN SỐ TRỊ LIỆU (8 CHẾ ĐỘ) ---
     {
       id: 'SCENE_BW_DELTA_SLEEP',
-      title: '😴 Sóng Delta (0.5–4 Hz) · Ngủ Sâu Phục Hồi',
-      genreTag: 'Ngủ sâu / Phục hồi cơ bắp',
+      title: '😴 Nhạc Sóng Chậm · Ngủ Sâu Phục Hồi',
+      genreTag: 'Ngủ sâu / Phục hồi cơ thể',
       clusterId: 'CLUSTER_BRAINWAVES',
       basePreset: 'BRAINWAVE_PURE',
       pianoMood: 'SLEEP_WARM_MAJ7',
       binaural: 'DELTA_DEEP_SLEEP',
       mix: { rain: 0.0, thunder: 0.0, piano: 0.0, pad: 0.0, fireplace: 0.0, ocean: 0.0 },
-      description: 'Binaural Delta 2Hz trên nền lọc trầm cực êm — đưa cơ thể vào giấc ngủ sâu không mộng mị sau khi tập nặng.'
+      description: 'Âm trầm dịu êm giúp cơ thể nhanh chìm vào giấc ngủ sâu và phục hồi năng lượng.'
     },
     {
       id: 'SCENE_BW_THETA_SLEEP',
-      title: '🌙 Sóng Theta (4–8 Hz) · Ru Ngủ & REM',
-      genreTag: 'Ngủ ngon / Ru ngủ REM',
+      title: '🌙 Nhạc Dịu Nhẹ · Ru Ngủ Dễ Chịu',
+      genreTag: 'Ngủ ngon / Dễ vào giấc',
       clusterId: 'CLUSTER_BRAINWAVES',
       basePreset: 'BRAINWAVE_PURE',
       pianoMood: 'SLEEP_WARM_MAJ7',
       binaural: 'THETA_SLEEP_REM',
       mix: { rain: 0.0, thunder: 0.0, piano: 0.0, pad: 0.0, fireplace: 0.0, ocean: 0.0 },
-      description: 'Tần số Theta 5.5Hz hỗ trợ giai đoạn lơ mơ chìm vào giấc ngủ dịu dàng và giấc ngủ REM.'
+      description: 'Giai điệu trầm lắng giúp tâm trí thả lỏng, dễ dàng chìm vào giấc ngủ êm ái.'
     },
     {
       id: 'SCENE_BW_ALPHA_RELAX',
-      title: '🌿 Sóng Alpha (8–13 Hz) · Thiền Thư Giãn Tỉnh Táo',
-      genreTag: 'Thiền định / Flow sáng tác',
+      title: '🌿 Nhạc Thư Giãn · Tỉnh Táo Nhẹ Nhàng',
+      genreTag: 'Thư giãn / Sáng tác mượt',
       clusterId: 'CLUSTER_BRAINWAVES',
       basePreset: 'BRAINWAVE_PURE',
       pianoMood: 'MEDITATION_SUS_QUARTAL',
       binaural: 'ALPHA_FLOW',
       mix: { rain: 0.0, thunder: 0.0, piano: 0.0, pad: 0.0, fireplace: 0.0, ocean: 0.0 },
-      description: 'Sóng Alpha 10Hz thả lỏng tâm trí, giảm căng thẳng mà vẫn giữ sự tỉnh táo nhẹ nhàng.'
+      description: 'Âm thanh nhẹ nhàng giúp thả lỏng đầu óc, giảm căng thẳng mà vẫn giữ sự tỉnh táo.'
     },
     {
       id: 'SCENE_BW_THETA_DEEP_MED',
-      title: '🧘 Sóng Theta Sâu (4–7 Hz) · Thiền Sâu Tĩnh Tâm',
-      genreTag: 'Thiền sâu / Isochronic + Binaural',
+      title: '🧘 Nhạc Thiền Sâu · Tĩnh Tâm',
+      genreTag: 'Thiền định / Tĩnh tâm',
       clusterId: 'CLUSTER_BRAINWAVES',
       basePreset: 'BRAINWAVE_PURE',
       pianoMood: 'MEDITATION_SUS_QUARTAL',
       binaural: 'THETA_IMAGINATION',
       mix: { rain: 0.0, thunder: 0.0, piano: 0.0, pad: 0.0, fireplace: 0.0, ocean: 0.0 },
-      description: 'Sóng Theta 4.5Hz kèm xung Isochronic dịu giúp lắng sâu tâm trí hoàn toàn.'
+      description: 'Nhịp âm dịu đều giúp tâm trí lắng lại hoàn toàn khi ngồi thiền hoặc nghỉ ngơi.'
     },
     {
       id: 'SCENE_BW_SOLFEGGIO_432',
-      title: '✨ Tần Số Solfeggio 432 Hz · Hài Hòa Thần Kinh',
-      genreTag: 'Thiền định / Solfeggio',
+      title: '✨ Âm Thanh Hài Hòa · Dịu Căng Thẳng',
+      genreTag: 'Thư giãn / Dịu đầu óc',
       clusterId: 'CLUSTER_BRAINWAVES',
       basePreset: 'BRAINWAVE_PURE',
       pianoMood: 'MEDITATION_SUS_QUARTAL',
       binaural: 'SOLFEGGIO_432',
       mix: { rain: 0.0, thunder: 0.0, piano: 0.0, pad: 0.0, fireplace: 0.0, ocean: 0.0 },
-      description: 'Tần số cộng hưởng tự nhiên 432Hz + 216Hz làm dịu hệ thần kinh căng thẳng.'
+      description: 'Âm vang ấm áp tự nhiên giúp làm dịu tinh thần sau giờ học hoặc làm việc căng thẳng.'
     },
     {
       id: 'SCENE_BW_SOLFEGGIO_528',
-      title: '💚 Tần Số Solfeggio 528 Hz · Chữa Lành & Bình An',
-      genreTag: 'Thiền định / Chữa lành',
+      title: '💚 Âm Thanh Bình An · Cân Bằng Tinh Thần',
+      genreTag: 'Thư giãn / Bình an',
       clusterId: 'CLUSTER_BRAINWAVES',
       basePreset: 'BRAINWAVE_PURE',
       pianoMood: 'MEDITATION_SUS_QUARTAL',
       binaural: 'SOLFEGGIO_528',
       mix: { rain: 0.0, thunder: 0.0, piano: 0.0, pad: 0.0, fireplace: 0.0, ocean: 0.0 },
-      description: 'Tần số cộng hưởng 528Hz + 264Hz thanh lọc áp lực và khôi phục sự cân bằng.'
+      description: 'Âm thanh trong trẻo giúp giải tỏa áp lực và lấy lại sự cân bằng dễ chịu.'
     },
     {
       id: 'SCENE_BW_BETA_SPORT',
-      title: '⚡ Sóng Beta (14–30 Hz) · Tỉnh Táo & Phản Xạ Thể Thao',
+      title: '⚡ Nhịp Tập Trung Cao · Tỉnh Táo & Phản Xạ',
       genreTag: 'Thể thao / Tập trung cao',
       clusterId: 'CLUSTER_BRAINWAVES',
       basePreset: 'BRAINWAVE_PURE',
       pianoMood: 'WORKOUT_MINOR_POWER',
       binaural: 'BETA_LOGIC',
       mix: { rain: 0.0, thunder: 0.0, piano: 0.0, pad: 0.0, fireplace: 0.0, ocean: 0.0 },
-      description: 'Binaural + Isochronic Beta 18Hz tăng độ tỉnh táo, phản xạ nhanh và kiểm soát động tác.'
+      description: 'Nhịp âm rõ ràng giúp tăng độ tỉnh táo, tập trung làm bài hoặc tập luyện thể thao.'
     },
     {
       id: 'SCENE_BW_GAMMA_40',
-      title: '🔥 Sóng Gamma 40 Hz (30–100 Hz) · Bùng Nổ Sức Mạnh',
-      genreTag: 'Thể thao nặng / Thần kinh-Cơ',
+      title: '🔥 Nhịp Bùng Nổ · Tập Trung Đỉnh Cao',
+      genreTag: 'Tập trung sâu / Vận động mạnh',
       clusterId: 'CLUSTER_BRAINWAVES',
       basePreset: 'BRAINWAVE_PURE',
       pianoMood: 'WORKOUT_MINOR_POWER',
       binaural: 'GAMMA_PEAK_40',
       mix: { rain: 0.0, thunder: 0.0, piano: 0.0, pad: 0.0, fireplace: 0.0, ocean: 0.0 },
-      description: 'Sóng Gamma 40Hz đỉnh cao tập trung & kết nối thần kinh-cơ bắp khi phá mức tạ hoặc tập HIIT.'
+      description: 'Nhịp âm mạnh mẽ giúp tăng độ tập trung cao độ khi cần bứt tốc công việc hoặc tập luyện.'
     },
     // --- CỤM 2: TIẾNG ỒN MÀU BỔ SUNG (BROWN + GREEN) ---
     {

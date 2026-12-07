@@ -468,9 +468,6 @@
               <button type="button" id="inv-btn-gemini-split" class="inv-gemini-btn">
                 🪟 Tự động sao chép &amp; Chia đôi màn hình với Gemini
               </button>
-              <button type="button" id="inv-btn-gemini-api-direct" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white text-xs sm:text-sm font-bold shadow-lg cursor-pointer transition">
-                ⚡ Gọi Gemini API Trực Tiếp (1 chạm)
-              </button>
             </div>
             <span class="text-[11px] text-zinc-500 dark:text-zinc-400 max-w-xl">
               100% miễn phí — câu lệnh yêu cầu AI trả lời thật dễ hiểu kèm bảng số liệu chuẩn để Web tự vẽ trọn bộ 6 biểu đồ trực quan!
@@ -505,7 +502,7 @@
         <!-- Cài đặt Nguồn API, Kiểm tra Sức khỏe Hệ thống & Nhật ký Kiểm toán (đóng gọn mặc định) -->
         <details class="inv-details inv-card-soft">
           <summary class="flex items-center justify-between text-xs font-extrabold">
-            <span>⚙️ Cài đặt Nguồn Dữ liệu (API Keys / Worker), Sức khỏe API &amp; Nhật ký Quyết định</span>
+            <span>⚙️ Cài đặt Nguồn Dữ liệu, Kiểm tra Kết nối &amp; Nhật ký Quyết định</span>
             <span class="text-zinc-500">▼ Mở rộng</span>
           </summary>
           <div class="mt-3 space-y-3 text-xs">
@@ -517,21 +514,21 @@
               }</div>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <label class="space-y-1">
-                  <span class="text-[11px] text-zinc-500">Đường dẫn máy chủ trung gian (tùy chọn nâng cao):</span>
-                  <input type="url" id="inv-inp-proxy-url" value="${esc(prefs.proxyUrl || '')}" placeholder="https://your-worker.workers.dev" class="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs" />
+                  <span class="text-[11px] text-zinc-500">Đường dẫn máy chủ trung gian (tùy chọn):</span>
+                  <input type="url" id="inv-inp-proxy-url" value="${esc(prefs.proxyUrl || '')}" placeholder="https://..." class="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs" />
                 </label>
                 <label class="space-y-1">
-                  <span class="text-[11px] text-zinc-500">FRED API Key (tùy chọn — TIPS 10Y DFII10):</span>
-                  <input type="password" id="inv-inp-fred-key" value="${esc(prefs.fredApiKey || '')}" placeholder="Miễn phí tại fred.stlouisfed.org" class="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs" />
+                  <span class="text-[11px] text-zinc-500">Mã dữ liệu kinh tế Mỹ (tùy chọn):</span>
+                  <input type="password" id="inv-inp-fred-key" value="${esc(prefs.fredApiKey || '')}" placeholder="Nhập mã nếu có" class="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs" />
                 </label>
                 <label class="space-y-1">
-                  <span class="text-[11px] text-zinc-500">TCBS OpenAPI Key (tùy chọn):</span>
-                  <input type="password" id="inv-inp-tcbs-key" value="${esc(prefs.tcbsApiKey || '')}" placeholder="Khóa cá nhân TCBS (nếu có)" class="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs" />
+                  <span class="text-[11px] text-zinc-500">Mã dữ liệu chứng khoán (tùy chọn):</span>
+                  <input type="password" id="inv-inp-tcbs-key" value="${esc(prefs.tcbsApiKey || '')}" placeholder="Nhập mã nếu có" class="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs" />
                 </label>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <button type="button" id="inv-btn-save-proxy" class="inv-secondary-btn text-xs font-extrabold">💾 Lưu cấu hình nguồn API</button>
-                <button type="button" id="inv-btn-check-health" class="inv-secondary-btn text-xs font-extrabold" ${uiState.healthLoading ? 'disabled' : ''}>${uiState.healthLoading ? '⏳ Đang đo các nguồn API...' : '🩺 Kiểm tra sức khỏe các nguồn API ngay'}</button>
+                <button type="button" id="inv-btn-save-proxy" class="inv-secondary-btn text-xs font-extrabold">💾 Lưu cài đặt nguồn dữ liệu</button>
+                <button type="button" id="inv-btn-check-health" class="inv-secondary-btn text-xs font-extrabold" ${uiState.healthLoading ? 'disabled' : ''}>${uiState.healthLoading ? '⏳ Đang kiểm tra nguồn dữ liệu...' : '🩺 Kiểm tra nguồn dữ liệu ngay'}</button>
               </div>
               ${
                 Array.isArray(uiState.healthChecks)
@@ -1535,19 +1532,6 @@
           </div>
 
           <div class="flex flex-col items-center gap-2.5">
-            ${(() => {
-          const gBridge = globalScope.NoirGeminiBridge || NS.geminiBridge;
-          const hasGKey = Boolean(gBridge?.hasApiKey?.() || NS.geminiRouter?.getEffectiveActiveKey?.());
-          return hasGKey
-            ? `<div id="inv-gate-ai-status" class="max-w-lg mx-auto px-3.5 py-2 rounded-xl border border-emerald-500/45 bg-emerald-950/35 text-emerald-300 text-xs font-bold mb-2">
-                 ✅ Đã liên kết Gemini API Key — Chế độ AI 1 chạm tự động xuất PDF đã sẵn sàng!
-               </div>`
-            : `<div id="inv-gate-ai-status" class="max-w-lg mx-auto mb-2">
-                 <button type="button" id="inv-gate-btn-connect-ai" class="noir-ai-blink-btn w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-lg">
-                   🔗 Kết nối AI của bạn (Mở khóa tự động xuất PDF 1 chạm)
-                 </button>
-               </div>`;
-        })()}
         <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
           <button type="button" id="inv-gate-btn-oss-candlestick" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">🕯️ Biểu Đồ Giá &amp; Chia Vốn</button>
           <button type="button" id="inv-gate-btn-oss-clean-news" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-sky-600/90 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">📰 Đọc Tin Nhanh</button>
@@ -1772,7 +1756,7 @@
             <!-- Khẩu vị, mục tiêu & số liệu BCTC/thực địa (tự động ghép khi nhập xong & rời ô!) -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               <label class="space-y-1">
-                <span class="font-bold text-zinc-700 dark:text-zinc-300">🎯 Khẩu vị &amp; Mục tiêu đầu tư (tự ghép vào prompt khi rời ô):</span>
+                <span class="font-bold text-zinc-700 dark:text-zinc-300">🎯 Khẩu vị &amp; Mục tiêu đầu tư (tự ghép vào câu lệnh khi rời ô):</span>
                 <input id="inv-w2-goal" type="text" value="${esc(prefs.userGoal || '')}" placeholder="VD: Vốn 500tr, cầm 3 năm, không vay đòn bẩy..." class="w-full px-3 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs" />
               </label>
               <label class="space-y-1">
@@ -1788,45 +1772,12 @@
               </div>
             ` : ''}
 
-            ${(() => {
-              const gBridge = globalScope.NoirGeminiBridge || NS.geminiBridge;
-              const hasGKey = Boolean(gBridge?.hasApiKey?.() || NS.geminiRouter?.getEffectiveActiveKey?.());
-              if (hasGKey) {
-                return `
-                  <div class="p-4 rounded-2xl border-2 border-emerald-500/55 bg-emerald-500/10 space-y-2.5 max-w-2xl mx-auto">
-                    <div class="text-xs font-bold text-emerald-700 dark:text-emerald-300">✅ Đã liên kết Gemini API Key — Không cần Copy/Paste thủ công nữa!</div>
-                    <button type="button" id="inv-w2-btn-full-auto-ai" class="noir-ai-blink-btn w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600 hover:from-emerald-500 hover:to-sky-500 text-white font-bold text-sm sm:text-base shadow-xl cursor-pointer transition">
-                      🚀 Tự động hoàn toàn với AI
-                    </button>
-                    <button type="button" id="inv-w2-btn-manual-ai-0token" class="w-full py-2.5 px-4 rounded-xl border border-sky-500/55 bg-sky-950/35 hover:bg-sky-900/55 text-sky-200 font-bold text-xs sm:text-sm cursor-pointer transition">
-                      📋 Dùng AI Thủ công (0-Token · Copy Prompt &amp; Dán kết quả → Xuất PDF)
-                    </button>
-                    <p class="text-[11px] text-zinc-600 dark:text-zinc-300">1 chạm: Tạo Prompt chuẩn + Chạy Gemini AI &amp; Google Search + Đồng bộ 6 biểu đồ + Mở thẳng Báo cáo PDF!</p>
-                  </div>
-                `;
-              }
-              return `
-                <div class="max-w-2xl mx-auto pb-1 space-y-2">
-                  <button type="button" id="inv-w2-btn-connect-ai" class="noir-ai-blink-btn w-full py-3 px-5 rounded-2xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold text-xs sm:text-sm shadow-lg cursor-pointer transition">
-                    🔗 Kết nối AI của bạn (Mở khóa nút Tự động hoàn toàn với AI 1 chạm)
-                  </button>
-                  <button type="button" id="inv-w2-btn-manual-ai-0token" class="w-full py-2.5 px-4 rounded-xl border border-emerald-500/55 bg-emerald-950/35 hover:bg-emerald-900/55 text-emerald-200 font-bold text-xs sm:text-sm cursor-pointer transition">
-                    📋 Dùng AI Thủ công (Không cần API Key · Copy Prompt &amp; Dán kết quả → Xuất PDF)
-                  </button>
-                </div>
-              `;
-            })()}
-
-            ${(() => {
-              const gBridge = globalScope.NoirGeminiBridge || NS.geminiBridge;
-              const hasGKey = Boolean(gBridge?.hasApiKey?.() || NS.geminiRouter?.getEffectiveActiveKey?.());
-              const manualInner = `
             <!-- Nút chính Bước 1: Copy sẵn & Chuyển hướng sang Gemini ngay -->
             <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
               <button type="button" id="inv-w2-btn-launch-gemini" class="inv-gemini-btn text-xs sm:text-sm py-2.5 px-5">
                 🪟 Copy sẵn câu lệnh &amp; Chuyển hướng sang Gemini ngay
               </button>
-              <button type="button" id="inv-w2-btn-preview-prompt" class="inv-secondary-btn text-xs">👁️ Xem câu lệnh / Tải .MD</button>
+              <button type="button" id="inv-w2-btn-preview-prompt" class="inv-secondary-btn text-xs">👁️ Xem câu lệnh</button>
             </div>
             <div class="p-2.5 rounded-xl border border-amber-500/45 bg-amber-500/10 text-[11px] leading-relaxed text-amber-900 dark:text-amber-200 text-left max-w-2xl mx-auto">
               📱 <b>Lưu ý riêng cho Điện thoại (Mobile):</b> Vì văn bản câu lệnh dài, khi sang Gemini (hoặc khi dán kết quả về Bước 2), bạn hãy <b>CHẠM GIỮ ngón tay 1–2 giây vào khung nhập → bấm nút "Dán"</b> hiện ra trên màn hình <i>(KHÔNG bấm vào thanh gợi ý nhanh của bàn phím vì điện thoại hay copy/dán thiếu dòng!)</i>.
@@ -1845,7 +1796,7 @@
               </div>
               <div class="p-2.5 rounded-xl bg-zinc-900/90 border border-zinc-800 text-[11px] text-zinc-300 space-y-1 font-mono">
                 <div class="text-emerald-300 font-bold">## 1. Kết luận nhanh trong 3 câu ... ## 6. Chiến lược hành động</div>
-                <div class="text-zinc-400">\`\`\`json { "schema": "INVEST_INTEL_SYNC_V2", "channel_scores": {...}, "allocation_pct": [...] } \`\`\`</div>
+                <div class="text-zinc-400">[Bảng số liệu tổng hợp tự động ở cuối bài]</div>
               </div>
               <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                 <div class="flex items-center gap-2 text-zinc-400 text-xs">
@@ -1863,7 +1814,7 @@
             <!-- Ô dán câu trả lời Gemini + Nút Đồng bộ -->
             <div class="space-y-2 max-w-2xl mx-auto">
               <div class="p-2.5 rounded-xl border border-sky-500/40 bg-sky-500/10 text-[11px] text-sky-900 dark:text-sky-200 text-left">
-                📱 <b>Cách Dán đúng 100% trên Điện thoại:</b> Chạm giữ ngón tay <b>1–2 giây</b> vào khung dưới cho đến khi hiện nút chữ <b>"Dán"</b> rồi mới bấm — giúp giữ nguyên toàn bộ dòng phân tích và khối JSON ở cuối!
+                📱 <b>Cách Dán đúng 100% trên Điện thoại:</b> Chạm giữ ngón tay <b>1–2 giây</b> vào khung dưới cho đến khi hiện nút chữ <b>"Dán"</b> rồi mới bấm — giúp giữ nguyên toàn bộ nội dung và bảng số liệu ở cuối!
               </div>
               <textarea id="inv-w2-gemini-paste" rows="4" placeholder="PC: nhấn Ctrl + V | Mobile: CHẠM GIỮ 1–2 giây vào ô này rồi bấm nút 'Dán'..." class="w-full p-3 rounded-xl border-2 border-sky-500/45 bg-white dark:bg-zinc-950 text-xs font-mono focus:outline-none focus:border-emerald-400"></textarea>
 
@@ -1883,12 +1834,7 @@
                     </div>`
               }
             </div>
-          </div>`;
-              if (hasGKey) {
-                return `<details class="max-w-2xl mx-auto text-left rounded-xl border border-zinc-300/60 dark:border-zinc-700/70 p-2.5"><summary class="text-xs font-bold text-zinc-500 dark:text-zinc-400 cursor-pointer">⚙️ Tùy chọn nâng cao (Copy Prompt / Dán kết quả thủ công)</summary><div class="pt-3 space-y-3">${manualInner}</div></details>`;
-              }
-              return `<div>${manualInner}</div>`;
-            })()}
+          </div>
 
           <div class="pt-2 text-center">
             <button type="button" id="inv-w2-btn-skip-to-dashboard" class="text-[11px] text-zinc-500 hover:text-emerald-500 underline cursor-pointer">
@@ -2312,7 +2258,7 @@
 
   function bindLocationGateEvents(host) {
     try {
-      (globalScope.NoirGeminiBridge || NS.geminiBridge)?.maybeShowWelcomeApiUpsellModal?.('mod49', () => render());
+      // v202: Không tự bật pop-up mời gắn API Key khi mở Đầu Tư Hôm Nay (dùng thẳng luồng Copy -> Gemini -> Dán)
     } catch (_eUp) {}
     host.querySelector('#inv-gate-btn-connect-ai')?.addEventListener('click', () => {
       (globalScope.NoirGeminiBridge || NS.geminiBridge)?.openApiKeyQuickModal?.({ onSaved: () => render() });

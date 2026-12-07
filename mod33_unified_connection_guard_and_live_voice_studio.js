@@ -880,15 +880,15 @@
       if (keyPill) {
         keyPill.dataset.i18nIgnore = '1';
         if (snap.isFlashVerified) {
-          keyPill.textContent = tr(`🔑 API Key: ✅ Đã nối & verify (${snap.keyMask})`);
+          keyPill.textContent = tr(`🔑 Mã AI: ✅ Đã kết nối (${snap.keyMask})`);
           keyPill.className =
             'px-2.5 py-1 rounded-full border border-emerald-500/50 bg-emerald-500/15 text-emerald-300 font-bold text-[11px]';
         } else if (snap.hasApiKey) {
-          keyPill.textContent = tr(`🔑 API Key: Đã nạp (${snap.keyMask} · chờ verify)`);
+          keyPill.textContent = tr(`🔑 Mã AI: Đã nhập (${snap.keyMask} · chờ kiểm tra)`);
           keyPill.className =
             'px-2.5 py-1 rounded-full border border-amber-500/50 bg-amber-500/15 text-amber-300 font-bold text-[11px]';
         } else {
-          keyPill.textContent = tr('🔑 API Key: ⚠️ Chưa nối');
+          keyPill.textContent = tr('🔑 Mã AI: ⚠️ Chưa kết nối');
           keyPill.className =
             'px-2.5 py-1 rounded-full border border-rose-500/50 bg-rose-500/15 text-rose-300 font-bold text-[11px]';
         }
@@ -3013,7 +3013,7 @@
       const checks = [
         {
           id: 'LAYER_1_API_KEY',
-          title: '1. Gemini API Key & Xác thực Flash-Lite',
+          title: '1. Mã Kết Nối Gemini & Xác Nhận',
           ok: Boolean(state.hasApiKey && state.isFlashVerified),
           statusText: state.hasApiKey
             ? state.isFlashVerified

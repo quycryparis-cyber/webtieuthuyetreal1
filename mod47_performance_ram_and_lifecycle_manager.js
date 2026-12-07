@@ -235,7 +235,7 @@
       this.refreshPanelUI();
       this.toast(
         presetId === 'ultra_lite'
-          ? '🪶 Đã bật Chế độ Tiết Kiệm RAM Tối Đa — đã tạm tắt hiệu ứng 60FPS & giữ nguyên nhạc nền, YouTube, Pomodoro!'
+          ? '🪶 Đã bật Chế độ Siêu Nhẹ — tạm tắt hiệu ứng động, vẫn giữ nguyên nhạc nền, YouTube và Pomodoro!'
           : presetId === 'full'
             ? '✨ Đã bật Đầy Đủ Hiệu Ứng & Công Cụ!'
             : '⚡ Đã chuyển sang chế độ Cân Bằng Thông Minh (Tự ngủ khi thoát)!',
@@ -410,7 +410,7 @@
 
       if (!silent) {
         this.toast(
-          '🧹 Đã dọn dẹp RAM & dừng toàn bộ tiến trình đồ họa thừa! (Nhạc nền, YouTube, Pomodoro & Tự lưu vẫn hoạt động bình thường)',
+          '🧹 Đã làm nhẹ bộ nhớ & tắt các hiệu ứng thừa! (Nhạc nền, YouTube, Pomodoro & Tự lưu vẫn chạy bình thường)',
           'success'
         );
       }
@@ -447,10 +447,10 @@
         if (mem && Number(mem.usedJSHeapSize) > 0) {
           const usedMb = (mem.usedJSHeapSize / (1024 * 1024)).toFixed(1);
           const limitMb = (mem.jsHeapSizeLimit / (1024 * 1024)).toFixed(0);
-          return `RAM trình duyệt: ${usedMb} MB / ${limitMb} MB`;
+          return `Bộ nhớ đang dùng: ${usedMb} MB / ${limitMb} MB`;
         }
       } catch (_e) {}
-      return 'Chế độ tối ưu RAM tự động: Đang hoạt động';
+      return 'Chế độ tự động làm mượt máy: Đang bật';
     }
 
     mountTab6Card() {
@@ -475,7 +475,7 @@
               <span class="px-2.5 py-0.5 rounded-full bg-cyan-400 text-zinc-950 font-black text-[10px] tracking-wide">⚡ HIỆU NĂNG · DUNG LƯỢNG · MẠNG</span>
               <h3 class="text-sm sm:text-base font-black text-cyan-200 uppercase">Quản lý hiệu năng, dung lượng app và kiểm tra tốc độ mạng</h3>
             </div>
-            <p class="text-[11px] text-zinc-300 mt-1">Theo dõi RAM &amp; Tự ngủ thông minh, kiểm tra tốc độ mạng thực tế (Ping/Download) và quản lý dung lượng tệp hệ thống / dữ liệu người dùng.</p>
+            <p class="text-[11px] text-zinc-300 mt-1">Làm mượt máy, kiểm tra tốc độ mạng và quản lý dung lượng lưu trữ.</p>
           </div>
           <span class="noir-collapse-chevron px-3 py-1 rounded-xl bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-[11px] font-extrabold shrink-0"><span class="noir-collapse-arrow">▾</span> <span class="noir-collapse-state-label">Mở rộng</span></span>
         </button>
@@ -546,7 +546,7 @@
       if (cardEl && typeof NS.cardHub?.openPortalModal === 'function') {
         const isOss = this._activeSubTab === 'storage';
         NS.cardHub.openPortalModal({
-          title: isOss ? 'Kho 67 Gói OSS & Bộ Nhớ Ứng Dụng' : 'Quản Lý RAM, Hiệu Suất & 67 Gói OSS',
+          title: isOss ? 'Gói Tiện Ích Ngoại Tuyến & Bộ Nhớ' : 'Làm Mượt Máy, Mạng & Bộ Nhớ',
           icon: isOss ? '📦' : '⚡',
           targetElId: 'tab6-acc-perf-ram-manager',
           expandIds: ['tab6-perf-ram-body'],
@@ -613,7 +613,7 @@
     // ------------------------------------------------------------------------
     async runNetworkSpeedTest() {
       if (this._speedState.running) return;
-      this._speedState = { running: true, progress: 8, status: '⏳ Bước 1/3: Đang đo độ trễ (Ping & Jitter)...', result: null };
+      this._speedState = { running: true, progress: 8, status: '⏳ Bước 1/3: Đang kiểm tra độ ổn định kết nối...', result: null };
       this.refreshPanelUI();
 
       const updateStep = (progress, status) => {
@@ -640,7 +640,7 @@
               pings.push(Math.max(1, Math.round(performance.now() - t1)));
             } catch (_eP2) {}
           }
-          updateStep(12 + i * 5, `⏳ Bước 1/3: Đang đo Ping lần ${i + 1}/5...`);
+          updateStep(12 + i * 5, `⏳ Bước 1/3: Đang đo độ phản hồi mạng lần ${i + 1}/5...`);
         }
         pings.sort((a, b) => a - b);
         const pingMs = pings.length ? pings[Math.floor(pings.length / 2)] : null;
@@ -691,7 +691,7 @@
         const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection || null;
         const estUploadMbps = downloadMbps > 0 ? Number(Math.max(0.5, downloadMbps * 0.42).toFixed(2)) : 0;
         let grade = '🔴 Mạng yếu hoặc ngoại tuyến';
-        let advice = 'Nên bật chế độ "Tiết Kiệm RAM Tối Đa" và hạn chế tải tài liệu lớn.';
+        let advice = 'Nên bật chế độ "Siêu Nhẹ" để máy chạy mượt hơn.';
         if (downloadMbps >= 40 && (pingMs == null || pingMs < 80)) {
           grade = '🟢 Siêu nhanh · Tuyệt vời cho AI, YouTube 4K & Đồng bộ Drive';
           advice = 'Đường truyền rất khỏe, mọi tính năng AI, PDF & Video chạy mượt tối đa.';
@@ -700,7 +700,7 @@
           advice = 'Kết nối ổn định, đáp ứng tốt toàn bộ tính năng của Studio.';
         } else if (downloadMbps >= 3) {
           grade = '🟡 Trung bình · Đủ dùng cơ bản';
-          advice = 'Nên tắt nền Video YouTube 60FPS để ưu tiên băng thông cho AI & lưu trữ.';
+          advice = 'Nên tắt hình nền Video YouTube để mạng ưu tiên cho việc học tập và lưu dữ liệu.';
         }
 
         this._speedState = {
@@ -825,8 +825,8 @@
       hub.setPromptsSuppressed(next);
       this.toast(
         next
-          ? '🔕 Đã tắt hộp thoại gợi ý tải OSS trên toàn bộ web/app.'
-          : '🔔 Đã bật lại hộp thoại gợi ý tải OSS khi mở chức năng nâng cao!',
+          ? '🔕 Đã tắt thông báo gợi ý tải tiện ích ngoại tuyến.'
+          : '🔔 Đã bật lại thông báo gợi ý tải tiện ích ngoại tuyến!',
         'info'
       );
       this.refreshPanelUI();
@@ -841,7 +841,7 @@
       const ext = dotIdx > 0 && dotIdx < n.length - 1 ? n.slice(dotIdx + 1).toLowerCase() : '';
       const lowerMime = String(mimeHint || '').toLowerCase();
 
-      if (source === 'oss_cache') return { ext: ext || 'lib', category: 'oss', icon: '🧩', catLabel: 'Thư viện Mã nguồn mở' };
+      if (source === 'oss_cache') return { ext: ext || 'lib', category: 'oss', icon: '🧩', catLabel: 'Tiện ích ngoại tuyến' };
       if (/^(png|jpe?g|webp|gif|bmp|svg|heic)$/.test(ext) || lowerMime.startsWith('image/')) {
         return { ext: ext || 'img', category: 'image', icon: '🖼️', catLabel: 'Hình ảnh' };
       }
@@ -855,7 +855,7 @@
         return { ext: ext || 'font', category: 'oss', icon: '🖋️', catLabel: 'Font chữ' };
       }
       if (/^(json|db|idb|sqlite)$/.test(ext) || source === 'idb' || source === 'ls') {
-        return { ext: ext || 'data', category: 'data', icon: '💾', catLabel: 'Dữ liệu App / JSON' };
+        return { ext: ext || 'data', category: 'data', icon: '💾', catLabel: 'Dữ liệu ứng dụng' };
       }
       return { ext: ext || 'file', category: 'other', icon: '📦', catLabel: 'Tệp khác' };
     }
@@ -967,8 +967,8 @@
                   files.push({
                     id: `oss_${req.url}`,
                     source: 'oss_cache',
-                    sourceLabel: 'Cache Mã nguồn mở',
-                    folder: `Thư viện OSS (${urlObj.hostname})`,
+                    sourceLabel: 'Gói tiện ích ngoại tuyến',
+                    folder: `Gói tiện ích (${urlObj.hostname})`,
                     fullPath: req.url,
                     name: fname,
                     ext: meta.ext,
@@ -1032,8 +1032,8 @@
                   files.push({
                     id: `opfs_${relPath}_${name}`,
                     source: 'opfs',
-                    sourceLabel: 'Bộ nhớ riêng OPFS',
-                    folder: relPath ? `OPFS/${relPath}` : 'OPFS (Thư mục gốc)',
+                    sourceLabel: 'Bộ nhớ tệp riêng',
+                    folder: relPath ? `Bộ nhớ riêng/${relPath}` : 'Bộ nhớ riêng (Thư mục gốc)',
                     fullPath: relPath ? `OPFS/${relPath}/${name}` : `OPFS/${name}`,
                     name,
                     ext: meta.ext,
@@ -1065,8 +1065,8 @@
             files.push({
               id: `ls_${k}`,
               source: 'ls',
-              sourceLabel: 'LocalStorage',
-              folder: 'Bộ nhớ nhanh (LocalStorage)',
+              sourceLabel: 'Cài đặt nhanh',
+              folder: 'Bộ nhớ cài đặt nhanh',
               fullPath: `localStorage/${k}`,
               name: `${k}.json`,
               lsKey: k,
@@ -1543,8 +1543,8 @@
           <div class="p-4 rounded-2xl bg-zinc-950/85 border border-sky-500/40 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div class="text-sm font-black text-sky-300">📶 Kiểm Tra Tốc Độ Mạng Thực Tế (Ping · Jitter · Tải xuống)</div>
-                <div class="text-xs text-zinc-400">Đo trực tiếp qua máy chủ biên toàn cầu (Cloudflare Edge) — chỉ chạy khi bạn bấm nút.</div>
+                <div class="text-sm font-black text-sky-300">📶 Kiểm Tra Tốc Độ Mạng Thực Tế</div>
+                <div class="text-xs text-zinc-400">Đo trực tiếp tốc độ mạng của bạn — chỉ chạy khi bạn bấm nút.</div>
               </div>
               <button type="button" id="btn-mod47-run-speedtest" ${sp.running ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:brightness-110 text-white font-black text-xs shadow-lg cursor-pointer">
                 ${sp.running ? '⏳ Đang đo tốc độ...' : '🚀 Chạy kiểm tra tốc độ mạng ngay'}
@@ -1567,11 +1567,11 @@
                 <div class="text-xl font-black text-white mt-0.5">${r.downloadMbps} <span class="text-xs font-bold text-emerald-300">Mbps</span></div>
               </div>
               <div class="p-3 rounded-xl bg-gradient-to-br from-sky-950/70 to-zinc-950 border border-sky-500/45">
-                <div class="text-[11px] font-bold text-sky-300">📡 Độ trễ (Ping)</div>
+                <div class="text-[11px] font-bold text-sky-300">📡 Độ trễ mạng</div>
                 <div class="text-xl font-black text-white mt-0.5">${r.pingMs ?? '—'} <span class="text-xs font-bold text-sky-300">ms</span></div>
               </div>
               <div class="p-3 rounded-xl bg-gradient-to-br from-violet-950/70 to-zinc-950 border border-violet-500/45">
-                <div class="text-[11px] font-bold text-violet-300">〰️ Dao động (Jitter)</div>
+                <div class="text-[11px] font-bold text-violet-300">〰️ Độ ổn định mạng</div>
                 <div class="text-xl font-black text-white mt-0.5">${r.jitterMs} <span class="text-xs font-bold text-violet-300">ms</span></div>
               </div>
               <div class="p-3 rounded-xl bg-gradient-to-br from-amber-950/70 to-zinc-950 border border-amber-500/45">
@@ -1605,32 +1605,32 @@
           <div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
             <div class="min-w-0 w-full">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-sm font-bold text-indigo-300">🧩 Thanh Công Cụ Thư Viện Mã Nguồn Mở Offline (Miễn phí trọn đời)</span>
+                <span class="text-sm font-bold text-indigo-300">🧩 Gói Tiện Ích Dùng Không Cần Mạng (Miễn phí)</span>
                 <span class="px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/50 text-indigo-200 text-[10.5px] font-bold whitespace-nowrap">
                   ${downloadedCount}/${libs.length} đã lưu · ${this.formatSize(oss.totalCachedBytes)}
                 </span>
               </div>
-              <p class="text-[11px] text-zinc-400 mt-0.5">Tổ chức theo 6 cụm chức năng (100% CDN hỗ trợ CORS &amp; đa mirror dự phòng). Bấm vào gói đã cài để điều hướng thẳng tới nơi tích hợp.</p>
+              <p class="text-[11px] text-zinc-400 mt-0.5">Chia theo 6 nhóm chức năng. Bấm vào gói đã tải để mở thẳng tính năng đó.</p>
             </div>
           </div>
 
-          <!-- Dải nút thao tác đặt sẵn (vuốt ngang mượt trên Mobile) -->
-          <div class="noir-m-scroll-x w-full max-w-full min-w-0 flex items-center gap-1.5 overflow-x-auto flex-nowrap pb-1">
+          <!-- Dải nút thao tác đặt sẵn (tự xuống dòng gọn trên Mobile, không bị cắt mép) -->
+          <div class="w-full max-w-full min-w-0 flex flex-wrap items-center gap-1.5 pb-1">
             <button type="button" id="btn-mod47-oss-check" ${oss.checking || isBusy ? 'disabled' : ''} class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs font-bold cursor-pointer">
-              ${oss.checking ? '⏳ Đang kiểm tra...' : '🔍 Kiểm tra thư viện Offline'}
+              ${oss.checking ? '⏳ Đang kiểm tra...' : '🔍 Kiểm tra gói đã tải'}
             </button>
             <button type="button" id="btn-mod47-oss-dl-essential" ${isBusy ? 'disabled' : ''} class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer shadow">
-              ⬇️ Tải Bộ Lõi Hệ Thống
+              ⬇️ Tải Gói Cơ Bản
             </button>
             <button type="button" id="btn-mod47-oss-dl-all" ${isBusy ? 'disabled' : ''} class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer">
-              📦 Tải tất cả 6 cụm (${libs.length} gói)
+              📦 Tải toàn bộ (${libs.length} gói)
             </button>
             ${isBusy ? '<button type="button" id="btn-mod47-oss-cancel" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold cursor-pointer">✕ Hủy tải</button>' : ''}
             <button type="button" id="btn-mod47-oss-del-all" ${isBusy || downloadedCount === 0 ? 'disabled' : ''} class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl border text-xs font-bold cursor-pointer ${downloadedCount > 0 ? 'bg-rose-950/75 hover:bg-rose-600 border-rose-500/50 text-rose-200' : 'bg-zinc-900 border-zinc-800 text-zinc-500 cursor-not-allowed'}">
               🗑️ Xóa Hết Đã Tải
             </button>
             <button type="button" id="btn-mod47-oss-toggle-prompts" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl border text-xs font-bold cursor-pointer ${suppressed ? 'bg-amber-950/70 hover:bg-amber-600 border-amber-500/50 text-amber-200' : 'bg-zinc-900 hover:bg-zinc-800 border-cyan-500/40 text-cyan-200'}">
-              ${suppressed ? '🔔 Bật lại hộp thoại gợi ý OSS' : '🔕 Đang bật gợi ý tải OSS'}
+              ${suppressed ? '🔔 Bật lại gợi ý tải gói' : '🔕 Tắt gợi ý tải gói'}
             </button>
           </div>
 
@@ -1741,8 +1741,8 @@
         { id: 'doc', label: '📄 Tài liệu', count: allFiles.filter((f) => f.category === 'doc').length, bytes: allFiles.filter((f) => f.category === 'doc').reduce((s, f) => s + (f.size || 0), 0) },
         { id: 'image', label: '🖼️ Hình ảnh', count: allFiles.filter((f) => f.category === 'image').length, bytes: allFiles.filter((f) => f.category === 'image').reduce((s, f) => s + (f.size || 0), 0) },
         { id: 'media', label: '🎵 Media', count: allFiles.filter((f) => f.category === 'media').length, bytes: allFiles.filter((f) => f.category === 'media').reduce((s, f) => s + (f.size || 0), 0) },
-        { id: 'oss', label: '🧩 Mã nguồn mở/Font', count: allFiles.filter((f) => f.category === 'oss').length, bytes: allFiles.filter((f) => f.category === 'oss').reduce((s, f) => s + (f.size || 0), 0) },
-        { id: 'data', label: '💾 Dữ liệu/JSON', count: allFiles.filter((f) => f.category === 'data').length, bytes: allFiles.filter((f) => f.category === 'data').reduce((s, f) => s + (f.size || 0), 0) },
+        { id: 'oss', label: '🧩 Tiện ích & Font', count: allFiles.filter((f) => f.category === 'oss').length, bytes: allFiles.filter((f) => f.category === 'oss').reduce((s, f) => s + (f.size || 0), 0) },
+        { id: 'data', label: '💾 Dữ liệu ứng dụng', count: allFiles.filter((f) => f.category === 'data').length, bytes: allFiles.filter((f) => f.category === 'data').reduce((s, f) => s + (f.size || 0), 0) },
       ];
 
       const quotaPct = st.quotaBytes > 0 ? Math.min(100, Math.round((st.browserUsageBytes / st.quotaBytes) * 100)) : 0;
@@ -1752,12 +1752,12 @@
       return `
         <div class="w-full max-w-full min-w-0 space-y-3.5">
           <!-- THANH CHUYỂN TÙY CHỌN: BỘ NHỚ APP VS BỘ NHỚ MÁY SIÊU CHI TIẾT -->
-          <div class="noir-m-scroll-x w-full max-w-full min-w-0 flex items-center gap-2 overflow-x-auto flex-nowrap pb-1">
+          <div class="w-full max-w-full min-w-0 flex flex-wrap items-center gap-2 pb-1">
             <button type="button" data-mod47-storage-mode="app" class="shrink-0 whitespace-nowrap px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer border transition ${mode === 'app' ? 'bg-emerald-600 border-emerald-400 text-white shadow' : 'bg-zinc-900 border-zinc-700 text-zinc-300 hover:border-emerald-400'}">
-              📱 Bộ Nhớ App &amp; Kho Mã Nguồn Mở
+              📱 Bộ Nhớ Ứng Dụng &amp; Tiện Ích
             </button>
             <button type="button" data-mod47-storage-mode="machine" class="shrink-0 whitespace-nowrap px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer border transition ${mode === 'machine' ? 'bg-cyan-600 border-cyan-400 text-white shadow' : 'bg-zinc-900 border-zinc-700 text-zinc-300 hover:border-cyan-400'}">
-              🖥️ Quản Lý Bộ Nhớ Máy &amp; Tệp Siêu Chi Tiết
+              🖥️ Quản Lý Tệp Trên Máy
             </button>
           </div>
 
@@ -1797,17 +1797,17 @@
                   <div class="p-3 rounded-xl bg-zinc-900 border border-zinc-800 space-y-1">
                     <div class="text-zinc-400 text-[11px]">🗄️ Phân bổ Kho nội bộ thiết bị</div>
                     <div class="text-[11px] text-zinc-200 leading-relaxed">
-                      <span>• IndexedDB + Dữ liệu App:</span> <b class="text-amber-300">${this.formatSize(st.userBytes)}</b><br/>
-                      <span>• Kho Mã nguồn mở OSS:</span> <b class="text-indigo-300">${this.formatSize(st.ossBytes)}</b><br/>
-                      <span>• Kho riêng OPFS:</span> <b class="text-emerald-300">${this.formatSize(st.opfsBytes)}</b>
+                      <span>• Bộ nhớ ứng dụng &amp; dữ liệu:</span> <b class="text-amber-300">${this.formatSize(st.userBytes)}</b><br/>
+                      <span>• Gói tiện ích ngoại tuyến:</span> <b class="text-indigo-300">${this.formatSize(st.ossBytes)}</b><br/>
+                      <span>• Bộ nhớ tệp riêng:</span> <b class="text-emerald-300">${this.formatSize(st.opfsBytes)}</b>
                     </div>
                   </div>
                   <div class="p-3 rounded-xl bg-zinc-900 border border-zinc-800 space-y-1">
-                    <div class="text-zinc-400 text-[11px]">🖥️ Ổ đĩa vật lý &amp; RAM Hệ điều hành</div>
+                    <div class="text-zinc-400 text-[11px]">🖥️ Ổ đĩa &amp; Bộ nhớ máy</div>
                     ${st.machineDiskInfo?.drives?.length ? `
                       <div class="text-[11px] text-zinc-200 space-y-0.5 max-h-20 overflow-y-auto">
                         ${st.machineDiskInfo.drives.map((d) => `<div><b>${escHtml(d.mount)}</b> <span>Còn ${this.formatSize(d.freeBytes)} / ${this.formatSize(d.totalBytes)}</span></div>`).join('')}
-                        <div class="text-emerald-300">RAM trống: ${this.formatSize(st.machineDiskInfo.freeRamBytes)} / ${this.formatSize(st.machineDiskInfo.totalRamBytes)}</div>
+                        <div class="text-emerald-300">Bộ nhớ máy trống: ${this.formatSize(st.machineDiskInfo.freeRamBytes)} / ${this.formatSize(st.machineDiskInfo.totalRamBytes)}</div>
                       </div>
                     ` : `
                       <div class="text-[11px] text-zinc-400 leading-relaxed">Trình duyệt bảo mật chỉ cho xem thư mục bạn chủ động cấp quyền. Bấm "📂 Chọn Thư Mục / Ổ Đĩa Trên Máy" để soi từng tệp trên ổ đĩa hoặc thẻ nhớ điện thoại!</div>
@@ -1819,16 +1819,16 @@
                 <div class="space-y-2 pt-1">
                   <div class="w-full h-3.5 rounded-full bg-zinc-800 overflow-hidden flex">
                     <div style="width:${sysPct}%" class="h-full bg-sky-500" title="Lõi Hệ Thống"></div>
-                    <div style="width:${ossPct}%" class="h-full bg-indigo-400" title="Thư viện Mã Nguồn Mở đã tải"></div>
+                    <div style="width:${ossPct}%" class="h-full bg-indigo-400" title="Gói tiện ích ngoại tuyến đã tải"></div>
                     <div style="width:${usrPct}%" class="h-full bg-amber-400" title="Dữ liệu Người Dùng"></div>
                   </div>
                   <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
                     <div class="p-3 rounded-xl bg-sky-950/35 border border-sky-500/40 space-y-1">
-                      <div class="flex items-center justify-between gap-2"><span class="font-bold text-sky-300">🔒 Lõi Hệ Thống</span><span class="font-bold text-white">${this.formatSize(st.systemBytes)}</span></div>
-                      <p class="text-[11px] text-zinc-300">Mã nguồn gốc &amp; biểu tượng ứng dụng (bắt buộc).</p>
+                      <div class="flex items-center justify-between gap-2"><span class="font-bold text-sky-300">🔒 Lõi Ứng Dụng</span><span class="font-bold text-white">${this.formatSize(st.systemBytes)}</span></div>
+                      <p class="text-[11px] text-zinc-300">Thành phần gốc để ứng dụng hoạt động (bắt buộc).</p>
                     </div>
                     <div class="p-3 rounded-xl bg-indigo-950/35 border border-indigo-500/40 space-y-1">
-                      <div class="flex items-center justify-between gap-2"><span class="font-bold text-indigo-300">🧩 Mã Nguồn Mở Đã Tải</span><span class="font-bold text-white">${this.formatSize(st.ossBytes)}</span></div>
+                      <div class="flex items-center justify-between gap-2"><span class="font-bold text-indigo-300">🧩 Tiện Ích Ngoại Tuyến</span><span class="font-bold text-white">${this.formatSize(st.ossBytes)}</span></div>
                       <p class="text-[11px] text-zinc-300">Tải/xóa chủ động ngay ở thanh công cụ phía trên.</p>
                     </div>
                     <div class="p-3 rounded-xl bg-amber-950/35 border border-amber-500/45 space-y-1">
@@ -1854,11 +1854,11 @@
                 <select id="sel-mod47-source-filter" class="w-full min-w-0 px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-zinc-100">
                   <option value="all" ${st.sourceFilter === 'all' ? 'selected' : ''}>🗄️ Tất cả nguồn lưu trữ</option>
                   <option value="machine_dir" ${st.sourceFilter === 'machine_dir' ? 'selected' : ''}>🖥️ Thư mục trên máy vừa chọn</option>
-                  <option value="disk" ${st.sourceFilter === 'disk' ? 'selected' : ''}>📁 Thư mục Workspace</option>
-                  <option value="idb" ${st.sourceFilter === 'idb' ? 'selected' : ''}>📦 Kho IndexedDB</option>
-                  <option value="oss_cache" ${st.sourceFilter === 'oss_cache' ? 'selected' : ''}>🧩 Cache Thư viện OSS</option>
-                  <option value="opfs" ${st.sourceFilter === 'opfs' ? 'selected' : ''}>🔐 Bộ nhớ riêng OPFS</option>
-                  <option value="ls" ${st.sourceFilter === 'ls' ? 'selected' : ''}>🔑 LocalStorage</option>
+                  <option value="disk" ${st.sourceFilter === 'disk' ? 'selected' : ''}>📁 Thư mục làm việc</option>
+                  <option value="idb" ${st.sourceFilter === 'idb' ? 'selected' : ''}>📦 Bộ nhớ ứng dụng</option>
+                  <option value="oss_cache" ${st.sourceFilter === 'oss_cache' ? 'selected' : ''}>🧩 Gói tiện ích ngoại tuyến</option>
+                  <option value="opfs" ${st.sourceFilter === 'opfs' ? 'selected' : ''}>🔐 Bộ nhớ tệp riêng</option>
+                  <option value="ls" ${st.sourceFilter === 'ls' ? 'selected' : ''}>🔑 Cài đặt nhanh</option>
                 </select>
                 <select id="sel-mod47-folder-filter" class="w-full min-w-0 px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-zinc-100">
                   ${folders.map((f) => `<option value="${escHtml(f)}" ${f === st.folderFilter ? 'selected' : ''}>${f === 'all' ? '📂 Tất cả thư mục' : '📁 ' + escHtml(f)}</option>`).join('')}
@@ -1920,7 +1920,7 @@
               ` : '<div class="p-4 text-center text-xs text-zinc-400 rounded-xl border border-zinc-800">Không tìm thấy tệp phù hợp với bộ lọc hiện tại.</div>'}
             ` : `
               <div class="p-4 text-center text-xs text-zinc-400 rounded-xl bg-zinc-900/60 border border-zinc-800 space-y-2">
-                <div>Bấm "🔍 Quét dung lượng &amp; tệp ngay" để xem dung lượng App + Thiết bị + IndexedDB, hoặc bấm "📂 Chọn Thư Mục / Ổ Đĩa Trên Máy" để soi &amp; quản lý từng tệp trên ổ đĩa / điện thoại.</div>
+                <div>Bấm "🔍 Quét dung lượng &amp; tệp ngay" để xem dung lượng ứng dụng trên thiết bị, hoặc bấm "📂 Chọn Thư Mục / Ổ Đĩa Trên Máy" để quản lý từng tệp trong máy của bạn.</div>
               </div>
             `}
           </div>
@@ -1942,10 +1942,10 @@
       }
 
       const subTabsHtml = `
-        <div class="noir-m-scroll-x w-full max-w-full min-w-0 flex items-center gap-1.5 overflow-x-auto flex-nowrap pb-1.5 border-b border-zinc-800">
-          <button type="button" data-mod47-subtab="perf" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl text-xs font-bold transition cursor-pointer ${tab === 'perf' ? 'bg-cyan-500 text-zinc-950 shadow' : 'bg-zinc-900 border border-zinc-700 text-zinc-300 hover:border-cyan-400'}">⚡ Hiệu năng, RAM &amp; Tự ngủ</button>
-          <button type="button" data-mod47-subtab="speed" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl text-xs font-bold transition cursor-pointer ${tab === 'speed' ? 'bg-sky-500 text-zinc-950 shadow' : 'bg-zinc-900 border border-zinc-700 text-zinc-300 hover:border-sky-400'}">📶 Test tốc độ mạng</button>
-          <button type="button" data-mod47-subtab="storage" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl text-xs font-bold transition cursor-pointer ${tab === 'storage' ? 'bg-emerald-500 text-zinc-950 shadow' : 'bg-zinc-900 border border-zinc-700 text-zinc-300 hover:border-emerald-400'}">💾 Dung lượng, Kho OSS &amp; Bộ nhớ Máy</button>
+        <div class="w-full max-w-full min-w-0 flex flex-wrap items-center gap-1.5 pb-1.5 border-b border-zinc-800">
+          <button type="button" data-mod47-subtab="perf" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl text-xs font-bold transition cursor-pointer ${tab === 'perf' ? 'bg-cyan-500 text-zinc-950 shadow' : 'bg-zinc-900 border border-zinc-700 text-zinc-300 hover:border-cyan-400'}">⚡ Làm mượt máy &amp; Tiết kiệm pin</button>
+          <button type="button" data-mod47-subtab="speed" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl text-xs font-bold transition cursor-pointer ${tab === 'speed' ? 'bg-sky-500 text-zinc-950 shadow' : 'bg-zinc-900 border border-zinc-700 text-zinc-300 hover:border-sky-400'}">📶 Kiểm tra tốc độ mạng</button>
+          <button type="button" data-mod47-subtab="storage" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl text-xs font-bold transition cursor-pointer ${tab === 'storage' ? 'bg-emerald-500 text-zinc-950 shadow' : 'bg-zinc-900 border border-zinc-700 text-zinc-300 hover:border-emerald-400'}">💾 Bộ Nhớ &amp; Gói Ngoại Tuyến</button>
         </div>
       `;
 
@@ -1954,9 +1954,9 @@
         <div id="mod47-full-autosave-card" class="w-full max-w-full min-w-0 overflow-hidden p-3 sm:p-3.5 rounded-xl bg-indigo-950/30 border border-indigo-400/45 space-y-2 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0">
-              <div class="font-bold text-indigo-200">🛡️ AutoSave Trạng Thái Toàn Trang (Mỗi ${Math.round((autoSaveSt.intervalMs || 4000) / 1000)} giây)</div>
+              <div class="font-bold text-indigo-200">🛡️ Tự Động Lưu Trạng Thái Toàn Trang (Mỗi ${Math.round((autoSaveSt.intervalMs || 4000) / 1000)} giây)</div>
               <div class="text-[11px] text-zinc-300 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span><span>Động cơ:</span> <b class="text-cyan-300">${escHtml(autoSaveSt.engineLabel)}</b></span>
+                <span><span>Chế độ lưu:</span> <b class="text-cyan-300">${escHtml(autoSaveSt.engineLabel)}</b></span>
                 <span><span>Lưu lần cuối:</span> <b>${autoSaveSt.lastSavedAt ? escHtml(this.formatDate(autoSaveSt.lastSavedAt)) : 'Chưa ghi'}</b></span>
                 <span><span>Gói lưu:</span> <b>${this.formatSize(autoSaveSt.lastBytes || 0)}</b></span>
               </div>
@@ -1978,7 +1978,7 @@
             <div class="text-[11px] text-zinc-400">Đang tắt ${disabledCount}/${TOGGLEABLE_MODULES.length} hiệu ứng phụ · Tự ngủ khi thoát: <strong class="text-cyan-300">${this.prefs.autoSleepOnHidden ? 'ĐANG BẬT' : 'ĐANG TẮT'}</strong></div>
           </div>
           <button type="button" id="btn-mod47-cleanup-ram-now" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition cursor-pointer">
-            🧹 Dọn RAM &amp; Dừng Tiến Trình Thừa Ngay
+            🧹 Làm Nhẹ Bộ Nhớ Ngay
           </button>
         </div>
 
@@ -1987,16 +1987,16 @@
         <!-- 3 Chế độ hiệu năng 1 chạm -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <button type="button" data-mod47-preset="balanced" class="p-3 rounded-xl border text-left transition cursor-pointer ${this.prefs.preset === 'balanced' ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100' : 'border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-600'}">
-            <div class="font-bold text-xs">⚡ Cân Bằng Thông Minh</div>
-            <div class="text-[11px] opacity-80 mt-0.5">Tự ngủ khi thoát/ẩn tab, mượt mà mọi chức năng.</div>
+            <div class="font-bold text-xs">⚡ Cân Bằng (Khuyên dùng)</div>
+            <div class="text-[11px] opacity-80 mt-0.5">Tự tạm nghỉ khi bạn rời trang, chạy mượt mọi tính năng.</div>
           </button>
           <button type="button" data-mod47-preset="ultra_lite" class="p-3 rounded-xl border text-left transition cursor-pointer ${this.prefs.preset === 'ultra_lite' ? 'border-emerald-400 bg-emerald-500/20 text-emerald-100' : 'border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-600'}">
-            <div class="font-bold text-xs">🪶 Tiết Kiệm RAM Tối Đa</div>
-            <div class="text-[11px] opacity-80 mt-0.5">Tắt hạt 60FPS, bầu trời 3D, nền video; siêu nhẹ cho máy yếu.</div>
+            <div class="font-bold text-xs">🪶 Siêu Nhẹ Cho Máy Yếu</div>
+            <div class="text-[11px] opacity-80 mt-0.5">Tắt hiệu ứng động và nền video để tiết kiệm pin tối đa.</div>
           </button>
           <button type="button" data-mod47-preset="full" class="p-3 rounded-xl border text-left transition cursor-pointer ${this.prefs.preset === 'full' ? 'border-amber-400 bg-amber-500/20 text-amber-100' : 'border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-600'}">
             <div class="font-bold text-xs">✨ Đầy Đủ Hiệu Ứng</div>
-            <div class="text-[11px] opacity-80 mt-0.5">Bật tất cả hiệu ứng đồ họa &amp; công cụ hỗ trợ.</div>
+            <div class="text-[11px] opacity-80 mt-0.5">Bật tất cả hiệu ứng nền &amp; hình ảnh sinh động.</div>
           </button>
         </div>
 
@@ -2005,14 +2005,14 @@
           <label class="flex items-start gap-2.5 p-3 rounded-xl bg-zinc-950/75 border border-zinc-800 cursor-pointer">
             <input type="checkbox" id="chk-mod47-autosleep-hidden" class="mt-0.5 accent-cyan-400" ${this.prefs.autoSleepOnHidden ? 'checked' : ''} />
             <span>
-              <strong class="text-zinc-100 block">💤 Tự ngủ đồ họa khi ẩn trình duyệt / chuyển Tab</strong>
-              <span class="text-[11px] text-zinc-400">Ngừng vẽ 60FPS &amp; Video hướng dẫn khi không nhìn thấy.</span>
+              <strong class="text-zinc-100 block">💤 Tự tạm dừng hiệu ứng khi bạn chuyển trang khác</strong>
+              <span class="text-[11px] text-zinc-400">Giúp máy mát và tiết kiệm pin khi không xem màn hình.</span>
             </span>
           </label>
           <label class="flex items-start gap-2.5 p-3 rounded-xl bg-zinc-950/75 border border-zinc-800 cursor-pointer">
             <input type="checkbox" id="chk-mod47-cleanup-close" class="mt-0.5 accent-emerald-400" ${this.prefs.autoCleanupOnModalClose ? 'checked' : ''} />
             <span>
-              <strong class="text-zinc-100 block">🧹 Tự giải phóng RAM ngay khi thoát công cụ nặng</strong>
+              <strong class="text-zinc-100 block">🧹 Tự làm nhẹ máy khi đóng công cụ nặng</strong>
               <span class="text-[11px] text-zinc-400">Tự xóa bộ đệm ĐăngLovePDF, Desmos &amp; Video khi bạn bấm đóng.</span>
             </span>
           </label>
@@ -2075,10 +2075,10 @@
       body.querySelector('#btn-mod47-autosave-oss-upgrade')?.addEventListener('click', () => {
         getOssHubSafe()?.promptFeatureUpgrade?.({
           featureId: 'full_state_autosave_oss',
-          featureName: 'AutoSave Trạng Thái Toàn Trang (fflate + Dexie.js)',
+          featureName: 'Tự Động Lưu Trạng Thái Toàn Trang',
           libIds: ['fflate', 'dexie_js'],
-          headline: '🛡️ Nâng cấp AutoSave Toàn Trang bằng fflate + Dexie.js?',
-          benefit: 'Tải 2 gói siêu nhẹ (~132 KB, MIT/Apache-2.0) để nén nhị phân snapshot AutoSave nhanh hơn và lưu tối đa 10 bản khôi phục bền vững trong IndexedDB.',
+          headline: '🛡️ Nâng cấp Tự Động Lưu nhanh & bền vững hơn?',
+          benefit: 'Tải 2 gói siêu nhẹ (~132 KB) để nén dữ liệu tự động nhanh hơn và lưu tối đa 10 bản khôi phục an toàn ngay trong trình duyệt.',
           force: true,
           onInstalled: async () => {
             await NS.fullStateAutoSave?.ensureOssUpgradesLoaded?.();

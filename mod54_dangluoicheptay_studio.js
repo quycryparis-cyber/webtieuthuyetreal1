@@ -277,8 +277,8 @@
         this.renderWorkspace();
         this.toast(
           res.truncated
-            ? `✅ Đã nạp "${res.fileName}" (${res.engineUsed} · rút gọn 150.000 ký tự đầu để tránh tràn RAM)!`
-            : `✅ Đã nạp tệp "${res.fileName}" (${res.engineUsed}) vào ĐăngLườiChépTay!`,
+            ? `✅ Đã nạp "${res.fileName}" (chỉ lấy 150.000 ký tự đầu để máy chạy mượt)!`
+            : `✅ Đã nạp tệp "${res.fileName}" vào ĐăngLườiChépTay!`,
           'success',
           3600
         );
@@ -645,7 +645,7 @@
       const tr = (s) => (typeof NS.i18n?.translateText === 'function' ? NS.i18n.translateText(String(s || '')) : String(s || ''));
       const cleanName = String(this.docTitle || 'DangLuoiChepTay').trim().replace(/[\\/:*?"<>|]/g, '_') || 'DangLuoiChepTay';
       if (dpi === 300 && this.eng?.exportHandwritingPdfSequential) {
-        this.toast(tr('🖨️ Đang xuất PDF 300 DPI tuần tự tiết kiệm RAM (E10 Guard)...'), 'info', 2800);
+        this.toast(tr('🖨️ Đang xuất PDF nét cao từng trang cho mượt máy...'), 'info', 2800);
         try {
           const blob = await this.eng.exportHandwritingPdfSequential(this.text, this.ensureCfg(), {
             dpi: 300,
@@ -1134,7 +1134,7 @@
             this.toast('✅ Đã áp dụng màu mực & màu giấy từ ảnh trang vở!', 'success', 2600);
             return;
           }
-          this.toast('⚠️ Hãy nạp 1 ảnh hoặc dán JSON phong cách trước!', 'warning');
+          this.toast('⚠️ Hãy chọn 1 ảnh trang vở hoặc dán thông số phong cách trước!', 'warning');
         });
       };
       render();

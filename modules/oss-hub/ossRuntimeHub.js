@@ -33,7 +33,7 @@
       name: 'Cụm 1 — Viết tiểu thuyết & Sơ đồ AI',
       shortName: 'Viết tiểu thuyết',
       accent: 'emerald',
-      desc: 'So sánh bản nháp Diff, tìm kiếm RAG mờ, biên dịch sơ đồ Mermaid/Cytoscape và làm sạch Markdown.',
+      desc: 'So sánh bản sửa, tìm nhanh chi tiết cũ, vẽ sơ đồ cốt truyện và làm sạch định dạng chữ.',
     },
     {
       id: 'cluster_pdf',
@@ -49,7 +49,7 @@
       name: 'Cụm 3 — Hỗ trợ ĐăngScammer & ĐăngLườiChépTay',
       shortName: 'Scammer & Chép Tay',
       accent: 'teal',
-      desc: 'Thị giác OpenCV CORS chuẩn, bẻ phẳng giấy, OCR Tesseract Full Core, Barcode ZXing và giả nét viết tay.',
+      desc: 'Nhận diện khung giấy, bẻ phẳng ảnh chụp, đọc chữ từ ảnh, quét mã vạch và tạo chữ viết tay.',
     },
     {
       id: 'cluster_entertainment',
@@ -65,15 +65,15 @@
       name: 'Cụm 5 — Đầu tư, Thời tiết & Tin tức',
       shortName: 'Đầu tư & Thời tiết',
       accent: 'amber',
-      desc: 'Biểu đồ nến Nhật 60FPS chuẩn sàn giao dịch và biểu đồ thời tiết 24h, phân bổ danh mục tương tác.',
+      desc: 'Biểu đồ nến tài chính mượt mà, biểu đồ thời tiết 24h và phân bổ danh mục trực quan.',
     },
     {
       id: 'cluster_system',
       icon: '⚙️',
-      name: 'Cụm 6 — Hệ thống khác (AutoSave, AutoTester, Toán, Ngoại ngữ, Bộ nhớ)',
+      name: 'Cụm 6 — Hệ thống khác (Tự động lưu, Toán, Ngoại ngữ, Bộ nhớ)',
       shortName: 'Hệ thống & Học tập',
       accent: 'indigo',
-      desc: 'Nén AutoSave siêu tốc, IndexedDB bền vững, công thức Toán học và hỗ trợ phiên âm Nhật/Trung/Hàn.',
+      desc: 'Tự động lưu nhanh, lưu trữ bền vững, hiển thị công thức Toán học và hỗ trợ phiên âm Nhật/Trung/Hàn.',
     },
   ]);
 
@@ -108,9 +108,9 @@
       core: false,
       estKB: 36,
       mods: 'Mod 07, 12',
-      desc: 'Động cơ tìm kiếm toàn văn & tìm gần đúng (fuzzy search) dưới 5 ms cho Story Bible và hàng trăm chương.',
-      upgradeSummary: 'Tìm kiếm Story Bible & RAG 0-Token hỗ trợ gõ gần đúng, lọc nhân vật/tình tiết tức thì dưới 5 ms.',
-      targetRoute: { action: 'cluster1_minisearch', screen: 'SCREEN_4_BIBLE', modName: 'Story Bible & Tìm kiếm RAG (Mod 07/12)' },
+      desc: 'Tìm kiếm nhanh toàn bộ chữ và tìm gần đúng trong Sổ Cốt Truyện và hàng trăm chương truyện.',
+      upgradeSummary: 'Tìm nhanh nhân vật, tình tiết trong Sổ Cốt Truyện ngay cả khi gõ gần đúng.',
+      targetRoute: { action: 'cluster1_minisearch', screen: 'SCREEN_4_BIBLE', modName: 'Sổ Cốt Truyện & Tìm kiếm nhanh (Mod 07/12)' },
       assets: [
         {
           kind: 'script',
@@ -132,7 +132,7 @@
       estKB: 2650,
       mods: 'Mod 18, 27',
       desc: 'Biên dịch trực tiếp mã Markdown/Mermaid từ AI thành sơ đồ cốt truyện, timeline và mindmap sắc nét.',
-      upgradeSummary: 'Tự quét & biên dịch mã Markdown/Mermaid thành sơ đồ cốt truyện, dòng thời gian, mindmap xuất SVG/PNG.',
+      upgradeSummary: 'Tự chuyển văn bản thành sơ đồ cốt truyện, dòng thời gian, bản đồ tư duy xuất ảnh sắc nét.',
       targetRoute: { action: 'cluster1_mermaid', screen: 'SCREEN_3_AI', modName: 'Biên dịch Sơ đồ Cốt truyện (Mod 18)' },
       assets: [
         {
@@ -155,7 +155,7 @@
       estKB: 380,
       mods: 'Mod 18, 24',
       desc: 'Dựng đồ thị mạng lưới quan hệ nhân vật – phe phái tương tác kéo thả và thu phóng mượt.',
-      upgradeSummary: 'Hiển thị bản đồ quan hệ nhân vật – phe phái tương tác kéo thả trực tiếp từ Story Bible.',
+      upgradeSummary: 'Hiển thị bản đồ quan hệ nhân vật – phe phái tương tác kéo thả trực tiếp từ Sổ Cốt Truyện.',
       targetRoute: { action: 'cluster1_cytoscape', screen: 'SCREEN_4_BIBLE', modName: 'Bản đồ Quan hệ Nhân vật (Mod 18)' },
       assets: [
         {
@@ -431,14 +431,14 @@
     {
       id: 'opencv_js',
       clusterId: 'cluster_scan_handwrite',
-      name: 'OpenCV.js (CORS chuẩn)',
+      name: 'Công cụ xử lý ảnh & khung giấy',
       version: '4.9.0',
       license: 'Apache-2.0',
       core: false,
       estKB: 8400,
       mods: 'Mod 52, 54',
-      desc: 'Thị giác máy tính Canny/Contour/Morphology chuyên sâu qua CDN hỗ trợ CORS chuẩn (đã sửa lỗi tải).',
-      upgradeSummary: 'Nhận diện 4 góc trang giấy, tách nền ảnh mẫu viết tay và nắn thẳng phối cảnh chuẩn xác bằng OpenCV WASM.',
+      desc: 'Nhận diện mép giấy, tách nền ảnh và làm phẳng tài liệu chụp nghiêng ngay trên máy.',
+      upgradeSummary: 'Nhận diện 4 góc trang giấy, tách nền ảnh mẫu viết tay và nắn thẳng tài liệu chuẩn xác.',
       targetRoute: { action: 'dangscammer', screen: 'SCREEN_6_SYSTEM', modName: 'ĐăngScammer CamScanner HD (Mod 52)' },
       assets: [
         {
@@ -479,9 +479,9 @@
       core: false,
       estKB: 2950,
       mods: 'Mod 46, 52',
-      desc: 'Nhận diện chữ in đa ngôn ngữ (Việt/Anh/Trung/Nhật/Hàn) lưu đủ script + worker + lõi WASM Offline.',
-      upgradeSummary: 'OCR chữ in tiếng Việt & đa ngôn ngữ chạy trọn vẹn trên thiết bị kèm worker + lõi WASM Offline.',
-      targetRoute: { action: 'dangscammer', screen: 'SCREEN_6_SYSTEM', modName: 'OCR Đa ngôn ngữ (Mod 46/52)' },
+      desc: 'Đọc chữ in đa ngôn ngữ (Việt/Anh/Trung/Nhật/Hàn) hoàn toàn ngoại tuyến ngay trên thiết bị.',
+      upgradeSummary: 'Đọc chữ in tiếng Việt & đa ngôn ngữ chạy trọn vẹn trên thiết bị không cần mạng.',
+      targetRoute: { action: 'dangscammer', screen: 'SCREEN_6_SYSTEM', modName: 'Đọc chữ đa ngôn ngữ (Mod 46/52)' },
       assets: [
         {
           kind: 'script',
@@ -503,7 +503,7 @@
     {
       id: 'tesseract_best_vie',
       clusterId: 'cluster_scan_handwrite',
-      name: 'Tesseract Best 4.0 (Tiếng Việt + Anh LSTM)',
+      name: 'Gói đọc chữ độ chính xác cao (Việt + Anh)',
       version: '4.0.0-best',
       license: 'Apache-2.0',
       core: false,
@@ -711,8 +711,8 @@
       core: false,
       estKB: 165,
       mods: 'Mod 49',
-      desc: 'Đồ thị nến Nhật (OHLC/Candlestick), khối lượng & chỉ báo tài chính mượt 60FPS chuẩn sàn.',
-      upgradeSummary: 'Nâng cấp Đầu Tư Hôm Nay lên đồ thị nến Nhật tương tác 60FPS có phóng to & crosshair soi phiên.',
+      desc: 'Biểu đồ nến tài chính, khối lượng giao dịch và chỉ báo kỹ thuật mượt mà.',
+      upgradeSummary: 'Nâng cấp Đầu Tư Hôm Nay lên biểu đồ nến tương tác có phóng to & xem chi tiết từng phiên.',
       targetRoute: { action: 'invest', screen: 'SCREEN_5_AMBIENCE', modName: 'Đầu Tư Hôm Nay (Mod 49)' },
       assets: [
         {
@@ -756,9 +756,9 @@
       core: true,
       estKB: 34,
       mods: 'Mod 04, 09, 10, 37',
-      desc: 'Động cơ nén Deflate/Gzip siêu nhỏ (~34 KB), tăng tốc AutoSave trạng thái & đóng gói sao lưu.',
-      upgradeSummary: 'Nén nhị phân bản lưu AutoSave trạng thái & sao lưu dự án siêu tốc chỉ 34 KB, không đứng giao diện.',
-      targetRoute: { action: 'mod47_autosave', screen: 'SCREEN_6_SYSTEM', modName: 'Hệ thống AutoSave Toàn Trang (Mod 09/47)' },
+      desc: 'Nén gói dữ liệu siêu nhẹ (~34 KB), giúp tự động lưu và sao lưu dự án nhanh hơn.',
+      upgradeSummary: 'Nén bản tự động lưu và sao lưu dự án siêu nhanh chỉ 34 KB, không làm chậm máy.',
+      targetRoute: { action: 'mod47_autosave', screen: 'SCREEN_6_SYSTEM', modName: 'Tự Động Lưu Toàn Trang (Mod 09/47)' },
       assets: [
         {
           kind: 'script',
@@ -776,9 +776,9 @@
       core: true,
       estKB: 98,
       mods: 'Mod 04, 09, 47',
-      desc: 'Lớp quản lý IndexedDB bền vững giúp AutoSave trạng thái toàn trang & lịch sử khôi phục cực ổn định.',
-      upgradeSummary: 'Nâng cấp kho IndexedDB bền vững cho AutoSave toàn trang, nhớ từng trạng thái & lịch sử khôi phục.',
-      targetRoute: { action: 'mod47_autosave', screen: 'SCREEN_6_SYSTEM', modName: 'Kho IndexedDB & AutoSave Toàn Trang (Mod 04/47)' },
+      desc: 'Lưu trữ dữ liệu bền vững trên trình duyệt giúp tự động lưu và khôi phục lịch sử cực ổn định.',
+      upgradeSummary: 'Nâng cấp bộ nhớ ứng dụng bền vững cho tự động lưu toàn trang và khôi phục lịch sử.',
+      targetRoute: { action: 'mod47_autosave', screen: 'SCREEN_6_SYSTEM', modName: 'Bộ Nhớ Ứng Dụng & Tự Động Lưu (Mod 04/47)' },
       assets: [
         {
           kind: 'script',
@@ -1349,15 +1349,15 @@
     {
       id: 'transformers_js',
       clusterId: 'cluster_scan_handwrite',
-      name: 'Transformers.js (TrOCR Đọc Chữ Viết Tay Cục Bộ)',
+      name: 'Bộ đọc chữ viết tay ngoại tuyến',
       version: '3.5.1',
       license: 'Apache-2.0',
       core: false,
       estKB: 520,
       mods: 'Mod 46, 52',
-      desc: 'Chạy mô hình Deep Learning TrOCR (Handwritten ONNX) ngay trên trình duyệt bằng WebGPU/WASM — đọc chữ viết tay offline 0 cần API Key AI.',
-      upgradeSummary: 'Mở khóa động cơ ICR Deep Learning chạy trực tiếp trên trình duyệt cho chữ viết tay trong ĐăngScammer & ĐăngLovePDF.',
-      targetRoute: { action: 'danglovepdf', screen: 'SCREEN_6_SYSTEM', modName: 'ICR Chữ Viết Tay Cục Bộ (Mod 46/52)' },
+      desc: 'Đọc chữ viết tay trực tiếp trên trình duyệt không cần mạng và hoàn toàn miễn phí.',
+      upgradeSummary: 'Mở khóa tính năng đọc chữ viết tay trực tiếp trên trình duyệt trong ĐăngScammer & ĐăngLovePDF.',
+      targetRoute: { action: 'danglovepdf', screen: 'SCREEN_6_SYSTEM', modName: 'Đọc chữ viết tay ngoại tuyến (Mod 46/52)' },
       assets: [
         {
           kind: 'script',
@@ -1501,14 +1501,14 @@
     {
       id: 'pitchy',
       clusterId: 'cluster_entertainment',
-      name: 'Pitchy (Đo đường cong cao độ F0)',
+      name: 'Đo độ trầm bổng giọng nói trực tiếp',
       version: '4.0.2',
       license: 'MIT',
       core: false,
       estKB: 14,
       mods: 'Mod 55 (Giọng Đăng)',
-      desc: 'Đo cao độ giọng nói F0 (Hz) thời gian thực bằng thuật toán McLeod để vẽ biểu đồ lên/xuống giọng và cảnh báo đọc phẳng.',
-      upgradeSummary: 'Hiển thị biểu đồ cao độ F0 trực tiếp khi ghi âm mẫu trong Giọng Đăng để tránh đọc đều đều.',
+      desc: 'Đo độ lên xuống giọng nói trực tiếp khi ghi âm để giúp bạn đọc tự nhiên, tránh đều đều.',
+      upgradeSummary: 'Hiển thị biểu đồ lên xuống giọng trực tiếp khi ghi âm mẫu trong Giọng Đăng.',
       targetRoute: { action: 'giongdang', screen: 'SCREEN_6_SYSTEM', modName: 'Phòng Thu Giọng Đăng (Mod 55)' },
       assets: [
         {
@@ -1528,8 +1528,8 @@
       core: false,
       estKB: 420,
       mods: 'Mod 55 (Giọng Đăng)',
-      desc: 'Nhận diện chính xác đoạn có giọng nói bằng ONNX Web để cắt sạch khoảng lặng đầu/cuối mẫu ghi âm trong Giọng Đăng.',
-      upgradeSummary: 'Tự động cắt sạch khoảng lặng và nhiễu nền đầu/cuối mỗi mẫu thu ngữ khí trong Giọng Đăng.',
+      desc: 'Nhận diện chính xác đoạn có tiếng nói để tự cắt sạch khoảng lặng đầu/cuối khi ghi âm.',
+      upgradeSummary: 'Tự động cắt sạch khoảng lặng và tạp âm đầu/cuối mỗi mẫu thu trong Giọng Đăng.',
       targetRoute: { action: 'giongdang', screen: 'SCREEN_6_SYSTEM', modName: 'Phòng Thu Giọng Đăng (Mod 55)' },
       assets: [
         {
@@ -1587,13 +1587,13 @@
     {
       id: 'soundtouch_js',
       clusterId: 'cluster_entertainment',
-      name: 'SoundTouchJS (WSOLA/TDHS Đổi Cao Độ & Tốc Độ 0% Rè)',
+      name: 'Tinh chỉnh tốc độ & độ trầm bổng giọng đọc',
       version: '0.2.1',
       license: 'LGPL-2.1 / MIT',
       core: false,
       estKB: 28,
       mods: 'Mod 55 (Giọng Đăng)',
-      desc: 'Động cơ WSOLA/TDHS chuẩn công nghiệp giúp tinh chỉnh tốc độ & cao độ giọng nói mượt mà không rè kim loại ngay trên trình duyệt.',
+      desc: 'Giúp chỉnh tốc độ và độ trầm bổng của giọng nói mượt mà, không bị rè tiếng.',
       upgradeSummary: 'Triệt tiêu hoàn toàn tiếng rè lọc lược khi tinh chỉnh cao độ và nhịp đọc giọng thật trên trình duyệt Mobile & PC.',
       targetRoute: { action: 'giongdang', screen: 'SCREEN_6_SYSTEM', modName: 'Phòng Thu Giọng Đăng (Mod 55)' },
       assets: [
@@ -2130,8 +2130,8 @@
             <div class="min-w-0">
               ${
                 isBusy
-                  ? `<div class="font-bold text-emerald-200 truncate">⏳ ${escapeHtml(tr(`Đang tải nốt các gói OSS còn thiếu (${pct}% · ${curName})...`))}</div>`
-                  : `<div class="font-bold text-amber-200 leading-snug">${escapeHtml(tr(`Đã nhận diện ${info.installedCount}/${info.totalCount} công cụ mã nguồn mở trên máy · Còn thiếu ${info.missingCount} gói chưa tải (~${info.estMB} MB)`))}</div>`
+                  ? `<div class="font-bold text-emerald-200 truncate">⏳ ${escapeHtml(tr(`Đang tải nốt các gói tiện ích còn thiếu (${pct}% · ${curName})...`))}</div>`
+                  : `<div class="font-bold text-amber-200 leading-snug">${escapeHtml(tr(`Đã sẵn sàng ${info.installedCount}/${info.totalCount} gói tiện ích ngoại tuyến · Còn ${info.missingCount} gói chưa tải (~${info.estMB} MB)`))}</div>`
               }
             </div>
           </div>
@@ -2140,7 +2140,7 @@
               isBusy
                 ? `<button type="button" id="btn-oss-banner-cancel" class="px-3 py-1.5 min-h-[32px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-[11px] cursor-pointer">${escapeHtml(tr('⏹️ Hủy tải'))}</button>`
                 : `<button type="button" id="btn-oss-banner-download-missing" data-at-id="btn-oss-banner-download-missing" class="px-3 py-1.5 min-h-[32px] rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-[11px] shadow cursor-pointer">${escapeHtml(tr(`⬇️ Tải nốt ${info.missingCount} gói còn thiếu`))}</button>
-                   <button type="button" id="btn-oss-banner-open-hub" class="px-2.5 py-1.5 min-h-[32px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-[11px] cursor-pointer">${escapeHtml(tr('⚙️ Xem kho OSS'))}</button>
+                   <button type="button" id="btn-oss-banner-open-hub" class="px-2.5 py-1.5 min-h-[32px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-[11px] cursor-pointer">${escapeHtml(tr('⚙️ Xem gói tiện ích'))}</button>
                    <button type="button" id="btn-oss-banner-dismiss" class="px-2 py-1.5 min-h-[32px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-rose-600/80 text-zinc-300 hover:text-white font-bold text-[11px] cursor-pointer" title="${escapeHtml(tr('Tạm ẩn thông báo này'))}">✕</button>`
             }
           </div>
@@ -2702,7 +2702,7 @@
     async deleteAll() {
       if (!globalScope.caches?.delete) return false;
       const ok = globalScope.confirm(
-        '🗑️ Xóa toàn bộ thư viện mã nguồn mở đã tải Offline?\n(Không ảnh hưởng truyện/tài liệu của bạn — có thể tải lại bất cứ lúc nào.)'
+        '🗑️ Xóa toàn bộ gói tiện ích ngoại tuyến đã tải?\n(Không ảnh hưởng truyện hay tài liệu của bạn — có thể tải lại bất cứ lúc nào.)'
       );
       if (!ok) return false;
       try {
@@ -2710,7 +2710,7 @@
         try { localStorage.removeItem(OSS_META_LS_KEY); } catch (_e) {}
         try { localStorage.removeItem(LEGACY_META_LS_KEY); } catch (_e) {}
         this._loadedRuntime.clear();
-        this._state.statusMsg = '🗑️ Đã dọn sạch toàn bộ 6 cụm thư viện mã nguồn mở Offline.';
+        this._state.statusMsg = '🗑️ Đã dọn sạch toàn bộ 6 cụm tiện ích ngoại tuyến.';
         await this.refreshStatus();
         this.toast('🗑️ Đã xóa sạch toàn bộ kho thư viện Offline!', 'success');
         return true;

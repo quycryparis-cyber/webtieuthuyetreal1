@@ -22,7 +22,7 @@
   <meta name="msapplication-TileColor" content="#09090b" />
   <meta name="msapplication-TileImage" content="assets/app-icon-144.png?v=4402" />
   <link rel="manifest" href="manifest.json?v=4402" />
-  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v201)</title>
+  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v202)</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -1559,7 +1559,7 @@
         }, true);
       } catch (_eSub) {}
       try {
-        var TARGET_SW_CACHE = 'bi-novel-studio-pwa-v201';
+        var TARGET_SW_CACHE = 'bi-novel-studio-pwa-v202';
         var KEEP_OSS_CACHE = 'noir-oss-libs-v1';
         window.__noirAppUserEntered = false;
         if (typeof window !== 'undefined' && 'caches' in window && window.caches && typeof window.caches.keys === 'function') {
@@ -1610,9 +1610,9 @@
     <div style="text-align:center;max-width:360px;">
       <div style="display:inline-flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;">
         <span style="font-size:15px;font-weight:700;color:#ecfdf5;letter-spacing:0.01em;">Sổ Tay Tiểu Thuyết Của Bi</span>
-        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v201</span>
+        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v202</span>
       </div>
-      <div id="app-boot-splash-status" style="margin-top:6px;font-size:12px;font-weight:600;color:#a7f3d0;">⏳ Đang tải toàn bộ tài nguyên &amp; 55 module Studio (v201)...</div>
+      <div id="app-boot-splash-status" style="margin-top:6px;font-size:12px;font-weight:600;color:#a7f3d0;">⏳ Đang tải toàn bộ tài nguyên &amp; 55 module Studio (v202)...</div>
     </div>
   </div>
   <script>
@@ -1632,7 +1632,7 @@
       window.__noirDismissBootSplash = dismissBootSplash;
       window.addEventListener('load', function () {
         var st = document.getElementById('app-boot-splash-status');
-        if (st) st.textContent = '📦 Đang nạp dữ liệu chương, Story Bible & hoàn tất giao diện...';
+        if (st) st.textContent = '📦 Đang nạp dữ liệu chương, Sổ Cốt Truyện & hoàn tất giao diện...';
         var tries = 0;
         var checkReady = setInterval(function () {
           tries += 1;
@@ -1716,7 +1716,7 @@
             <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-[10px] uppercase tracking-wider">
               <span>🔐 Cổng Kết Nối An Toàn Trước Khi Sáng Tác</span>
             </div>
-            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v201</span>
+            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v202</span>
           </div>
           <div class="flex items-center gap-3 min-w-0">
             <img id="gate-brand-app-logo" src="assets/app-icon-144.png" alt="Logo Studio Tiểu Thuyết Của Bi" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border-2 border-emerald-400/75 shadow-lg shadow-emerald-950/60 shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
@@ -1724,7 +1724,7 @@
               ✍️ Web Viết Tiểu Thuyết Của Bi — Miễn Phí 100% Cho Tác Giả Việt
             </h1>
           </div>
-          <p id="gate-intro-subtitle" class="text-[11px] sm:text-xs text-zinc-300 leading-relaxed">Thực hiện gắn API Key Gemini và chọn Thư mục công việc để vào chế độ chính</p>
+          <p id="gate-intro-subtitle" class="text-[11px] sm:text-xs text-zinc-300 leading-relaxed">Kết nối mã Gemini miễn phí và chọn Thư mục lưu bài để vào chế độ chính</p>
         </div>
         <div class="flex flex-col items-stretch sm:items-end gap-2 w-full sm:w-auto sm:max-w-[360px] md:max-w-[450px] shrink-0 self-start sm:self-center">
           <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full">
@@ -1744,7 +1744,7 @@
           <button type="button" id="btn-gate-enter-guest-mode" class="noir-gate-guest-blink group relative w-full px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl bg-gradient-to-br from-amber-500/35 via-slate-700 to-zinc-800 hover:from-amber-500/45 hover:via-slate-600 hover:to-zinc-700 border-2 border-amber-300 text-white shadow-[0_0_28px_rgba(251,191,36,0.45),0_10px_24px_rgba(0,0,0,0.5)] ring-2 ring-amber-300/85 hover:ring-amber-200 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 flex flex-col items-center sm:items-end text-center sm:text-right gap-1 max-w-full cursor-pointer">
             <span class="inline-flex flex-wrap items-center justify-center sm:justify-end gap-1.5 text-xs sm:text-sm font-black tracking-tight text-white drop-shadow-sm">
               <span class="animate-pulse px-2 py-0.5 rounded-md bg-amber-300 text-zinc-950 text-[10px] font-black uppercase tracking-wide shadow-sm">DÙNG THỬ NGAY</span>
-              <span>🧪 Chế Độ Khách (Không cần API &amp; Thư mục)</span>
+              <span>🧪 Chế Độ Khách (Không cần mã AI &amp; Thư mục)</span>
             </span>
             <span class="text-[11px] sm:text-xs font-bold text-zinc-100 leading-snug">
               Khám phá toàn bộ tính năng web &amp; chạy thử 5 chế độ AI mô phỏng
@@ -1790,7 +1790,7 @@
             <div class="flex items-center gap-2 flex-wrap">
               <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-zinc-950 font-black text-[10px] uppercase tracking-wide shadow">🌟 GIỚI THIỆU STUDIO</span>
               <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-extrabold text-[10px]">100% MIỄN PHÍ · FREE TRỌN ĐỜI</span>
-              <span class="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/45 text-sky-200 font-bold text-[10px]">PC &amp; Điện Thoại Responsive</span>
+              <span class="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/45 text-sky-200 font-bold text-[10px]">Dùng Mượt Mọi Máy Tính &amp; Điện Thoại</span>
             </div>
           </div>
           <p class="text-xs sm:text-[13px] font-bold text-amber-100 leading-relaxed">
@@ -1799,7 +1799,7 @@
           <ul class="grid grid-cols-1 lg:grid-cols-2 gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-zinc-200 leading-relaxed list-none">
             <li class="flex items-start gap-2 bg-zinc-950/55 border border-zinc-800/80 rounded-xl p-2 sm:px-2.5">
               <span class="shrink-0 mt-0.5">🤖</span>
-              <span><strong class="text-emerald-300">Viết, soạn cốt truyện, tham mưu cốt truyện &amp; tổng hợp mạch truyện:</strong> Dưới sự gợi ý và hỗ trợ AI 5 chế độ chuyên sâu, sơ đồ cốt truyện trực quan và Story Bible chống quên chi tiết.</span>
+              <span><strong class="text-emerald-300">Viết, soạn cốt truyện, tham mưu cốt truyện &amp; tổng hợp mạch truyện:</strong> Dưới sự gợi ý và hỗ trợ AI 5 chế độ chuyên sâu, sơ đồ cốt truyện trực quan và Sổ Cốt Truyện chống quên chi tiết.</span>
             </li>
             <li class="flex items-start gap-2 bg-zinc-950/55 border border-zinc-800/80 rounded-xl p-2 sm:px-2.5">
               <span class="shrink-0 mt-0.5">🎵</span>
@@ -1811,7 +1811,7 @@
             </li>
             <li class="flex items-start gap-2 bg-zinc-950/55 border border-zinc-800/80 rounded-xl p-2 sm:px-2.5">
               <span class="shrink-0 mt-0.5">📚</span>
-              <span><strong class="text-sky-300">Xuất PDF đẹp chuẩn sách, .DOCX &amp; 40+ tính năng khác hoàn toàn FREE:</strong> Tùy chỉnh font/khổ sách, lưu tự động 3 tầng ra ổ cứng thật, Tìm kiếm nhanh chi tiết truyện trên máy (0 token), Time-Machine và đồng bộ đa máy.</span>
+              <span><strong class="text-sky-300">Xuất PDF đẹp chuẩn sách, Word &amp; 40+ tính năng khác hoàn toàn miễn phí:</strong> Tùy chỉnh phông chữ/khổ sách, tự động lưu an toàn về máy, tìm nhanh chi tiết cũ, khôi phục phiên bản và đồng bộ nhiều thiết bị.</span>
             </li>
           </ul>
         </div>
@@ -1824,7 +1824,7 @@
           <div class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h2 class="text-xs sm:text-sm font-extrabold text-emerald-400 uppercase flex items-center gap-1.5">
-                <span>🔑 Bước 1: Kết Nối Gemini API Key</span>
+                <span>🔑 Bước 1: Kết Nối Mã AI Gemini</span>
               </h2>
               <span id="gate-step1-badge" class="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-300 font-bold text-[10px]">
                 Chưa xác thực
@@ -1832,7 +1832,7 @@
             </div>
 
             <p class="text-[11px] text-zinc-300 leading-relaxed">
-              Nếu chưa có khóa API, bấm nút bên dưới để mở thẳng <strong>Google AI Studio</strong>, sao chép mã (<code class="text-emerald-300 font-monoCode">AIzaSy...</code> hoặc <code class="text-emerald-300 font-monoCode">AQ....</code>) rồi dán vào ô — hệ thống sẽ tự động kiểm tra ngay.
+              Nếu chưa có mã kết nối AI, bấm nút bên dưới để mở <strong>Google AI Studio</strong>, sao chép mã (<code class="text-emerald-300 font-monoCode">AIzaSy...</code> hoặc <code class="text-emerald-300 font-monoCode">AQ....</code>) rồi dán vào ô — hệ thống sẽ tự kiểm tra ngay.
             </p>
 
             <!-- Nút nối thẳng Google AI Studio -->
@@ -1844,11 +1844,11 @@
             <!-- Ô dán API Key -->
             <div class="space-y-1.5">
               <label for="gate-input-gemini-api-key" class="block text-[11px] font-bold uppercase text-emerald-300">
-                Dán Gemini API Key của bạn vào đây:
+                Dán mã kết nối Gemini của bạn vào đây:
               </label>
               <div class="flex items-center gap-1.5">
                 <input id="gate-input-gemini-api-key" type="password" autocomplete="off" spellcheck="false" placeholder="AIzaSy... hoặc AQ.Ab8..." class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-zinc-700 bg-zinc-900 font-monoCode text-xs text-zinc-100 select-text focus:outline-none focus:border-emerald-500" />
-                <button type="button" id="btn-gate-toggle-apikey" class="px-3 py-2.5 rounded-xl border border-zinc-700 hover:bg-zinc-800 text-zinc-300 font-bold shrink-0" title="Hiện / Ẩn API Key">
+                <button type="button" id="btn-gate-toggle-apikey" class="px-3 py-2.5 rounded-xl border border-zinc-700 hover:bg-zinc-800 text-zinc-300 font-bold shrink-0" title="Hiện / Ẩn mã kết nối">
                   👁️
                 </button>
               </div>
@@ -1856,7 +1856,7 @@
           </div>
 
           <div id="gate-apikey-status" class="p-3 rounded-xl border border-zinc-800 bg-zinc-900/90 text-[11px] text-zinc-300 leading-relaxed min-h-[58px] break-words">
-            ⏳ Chưa có API Key. Hãy dán mã AIzaSy... hoặc AQ.... vào ô trên để hệ thống tự động kiểm tra.
+            ⏳ Chưa có mã kết nối AI. Hãy dán mã AIzaSy... hoặc AQ.... vào ô trên để hệ thống tự động kiểm tra.
           </div>
         </div>
 
@@ -1901,21 +1901,21 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
           <div id="gate-check-has-key" class="px-3 py-2 rounded-xl border border-zinc-800 bg-zinc-900/80 text-zinc-300 font-bold flex items-center gap-2">
             <span>⚪</span>
-            <span>1. Đã nhập Gemini API Key</span>
+            <span>1. Đã nhập mã kết nối AI</span>
           </div>
           <div id="gate-check-flashlite-verified" class="px-3 py-2 rounded-xl border border-zinc-800 bg-zinc-900/80 text-zinc-300 font-bold flex items-center gap-2">
             <span>⚪</span>
-            <span>2. Gemini Flash-Lite Đã Verify</span>
+            <span>2. Đã xác nhận kết nối Gemini</span>
           </div>
           <div id="gate-check-folder-selected" class="px-3 py-2 rounded-xl border border-zinc-800 bg-zinc-900/80 text-zinc-300 font-bold flex items-center gap-2">
             <span>⚪</span>
-            <span>3. Đã Chọn Thư Mục Ổ Cứng</span>
+            <span>3. Đã Chọn Thư Mục Lưu Bài</span>
           </div>
         </div>
 
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
           <p id="gate-lock-summary-hint" class="text-[11px] text-amber-300 font-semibold leading-relaxed">
-            🔒 Cần hoàn tất cả 3 điều kiện trên (API Key + Verify Flash-Lite + Chọn thư mục) để mở khóa Studio.
+            🔒 Hoàn tất cả 3 bước trên (Nhập mã AI + Xác nhận kết nối + Chọn thư mục) để mở khóa Studio.
           </p>
           <button type="button" id="btn-gate-enter-studio" disabled class="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-rose-950/90 text-rose-200 border-2 border-rose-500/75 font-extrabold text-xs sm:text-sm cursor-not-allowed transition flex items-center justify-center gap-2 shrink-0">
             <span>⛔ Chưa Đủ Điều Kiện — Hoàn Tất 3 Bước Để Mở Khóa</span>
@@ -1952,7 +1952,7 @@
           <span id="fs-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981] transition-colors shrink-0"></span>
           <img id="header-brand-app-logo" src="assets/app-icon-48.png" alt="Icon Web Viết Tiểu Thuyết Của Bi" class="w-4 h-4 sm:w-5 sm:h-5 rounded-md object-cover border border-emerald-400/75 shadow-sm shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
           <span id="brand-title-text" class="font-extrabold text-[11px] sm:text-xs leading-tight tracking-tight text-emerald-600 dark:text-emerald-400 truncate">Web viết tiểu thuyết của Bi</span>
-          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v201</span>
+          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v202</span>
           <span id="fs-status-text" class="hidden sm:inline-block text-[9.5px] leading-tight font-monoCode text-zinc-500 dark:text-zinc-400 border-l border-zinc-700 pl-1.5 truncate">Đã lưu tự động</span>
         </div>
         <div id="mod42-header-clock-dock" class="flex items-center pl-3.5 min-w-0 max-w-full leading-tight">
@@ -2053,7 +2053,7 @@
       <button type="button" data-s14-tab="SCREEN_1_WRITE" data-detail-subtab="true" class="s14-nav-tab px-2.5 py-1.5 min-h-[34px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-[11px] transition cursor-pointer">✍️ 1. Bàn Viết</button>
       <button type="button" data-s14-tab="SCREEN_2_FILES" data-detail-subtab="true" class="s14-nav-tab px-2.5 py-1.5 min-h-[34px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-[11px] transition cursor-pointer">📂 2. Chương &amp; Nguồn</button>
       <button type="button" data-s14-tab="SCREEN_3_AI" data-detail-subtab="true" class="s14-nav-tab px-2.5 py-1.5 min-h-[34px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-[11px] transition cursor-pointer">🤖 3. Trợ Lý AI</button>
-      <button type="button" data-s14-tab="SCREEN_4_BIBLE" data-detail-subtab="true" class="s14-nav-tab px-2.5 py-1.5 min-h-[34px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-[11px] transition cursor-pointer">🏛️ 4. Story Bible</button>
+      <button type="button" data-s14-tab="SCREEN_4_BIBLE" data-detail-subtab="true" class="s14-nav-tab px-2.5 py-1.5 min-h-[34px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-[11px] transition cursor-pointer">🏛️ 4. Sổ Cốt Truyện</button>
     </div>
     <button type="button" id="btn-close-detail-writing-mode" data-at-id="btn-close-detail-writing-mode" class="px-3.5 py-1.5 min-h-[34px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-[11px] transition cursor-pointer shrink-0 shadow" title="Quay lại màn hình chọn Chế độ Tập Trung &amp; Chi Tiết">✕ Đóng</button>
   </div>
@@ -2084,7 +2084,7 @@
             <span class="px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/50 text-indigo-200 text-[10px] font-bold">4 Tab chuyên sâu</span>
           </div>
           <div class="text-sm sm:text-base font-bold text-indigo-200">Chế Độ Chi Tiết</div>
-          <p class="text-xs text-zinc-300">Bàn viết, Chương, Trợ lý AI &amp; Story Bible.</p>
+          <p class="text-xs text-zinc-300">Bàn viết, Chương, Trợ lý AI &amp; Sổ Cốt Truyện.</p>
         </button>
       </div>
     </div>
@@ -2371,7 +2371,7 @@
               </button>
               <div id="tab3-output-extra-tools" class="hidden flex items-center gap-1.5 flex-wrap w-full pt-1">
                 <button type="button" id="btn-tab3-open-mode-prompts" class="px-3 py-1.5 min-h-[38px] rounded-xl border border-purple-500/40 bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 font-bold text-xs shadow flex items-center gap-1 transition" title="Mở bảng cấu hình Prompt hệ thống đầy đủ cho cả 5 chế độ">
-                  <span>📜 Cấu hình Prompt (5 Chế độ)</span>
+                  <span>📜 Tùy chỉnh câu lệnh AI (5 Chế độ)</span>
                 </button>
                 <button type="button" id="btn-tab3-save-to-bible" class="px-2.5 py-1.5 min-h-[38px] rounded-xl border border-teal-500/40 bg-teal-500/10 hover:bg-teal-500/20 text-teal-300 font-bold text-xs transition" title="Lưu kết quả phân tích này vào Sổ Tay Story Bible (Tab 4)">
                   <span>🏛️ Lưu vào Bible</span>
@@ -2920,7 +2920,7 @@
     <!-- =================================================================== -->
     <section id="right-bible-pane" class="hidden flex-1 min-h-0 overflow-y-auto overflow-x-hidden min-w-0 p-3 sm:p-4 lg:p-6 pb-28 lg:pb-8 bg-studioLightBg/95 dark:bg-noirBg/95 z-10">
       <div id="tab4-focus-bible-close-bar" class="hidden fixed top-0 left-0 right-0 z-[95] px-4 py-2.5 bg-zinc-950/95 border-b border-amber-500/50 items-center justify-between gap-2 text-xs shadow-xl">
-        <span class="font-bold text-amber-300 truncate">🏛️ Story Bible (Chế Độ Viết Tập Trung)</span>
+        <span class="font-bold text-amber-300 truncate">🏛️ Sổ Cốt Truyện (Chế Độ Viết Tập Trung)</span>
         <button type="button" id="btn-close-focus-bible-overlay" data-at-id="btn-close-focus-bible-overlay" class="px-3.5 py-1.5 min-h-[34px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow">✕ Đóng — Về Bàn Viết</button>
       </div>
       <div id="s10-story-bible-main-view" class="max-w-6xl mx-auto space-y-5 text-xs min-w-0 overflow-x-hidden">
@@ -2928,10 +2928,10 @@
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-studioLightBorder dark:border-zinc-800 pb-4">
           <div>
             <h2 class="text-base sm:text-lg font-extrabold text-emerald-400 uppercase flex items-center gap-2">
-              <span>🏛️ Trung Tâm Story Bible, Hồ Sơ Nhân Vật & Ma Trận Chống Quên</span>
+              <span>🏛️ Trung Tâm Sổ Cốt Truyện, Hồ Sơ Nhân Vật &amp; Bảng Chống Quên</span>
             </h2>
             <p class="text-zinc-400 mt-0.5">
-              Toàn bộ dữ liệu tại đây được khóa cấu trúc và tự động nạp 100% vào Prompt Tổng Hợp trước khi AI viết truyện.
+              Toàn bộ dữ liệu tại đây được giữ cố định và tự động gửi kèm khi nhờ AI viết truyện để không bị quên chi tiết.
             </p>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
@@ -2939,11 +2939,11 @@
               ⏫ Thu gọn cả 6 mục
             </button>
             <button type="button" id="btn-toggle-tab4-controls" data-noir-collapse-target="tab4-header-controls-collapsible" data-noir-collapse-key="tab4_header_controls" class="noir-collapse-toggle px-3 py-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 font-bold transition">
-              <span>🎛️ Công Cụ Story Bible</span> <span class="noir-collapse-arrow">▾</span>
+              <span>🎛️ Công Cụ Sổ Cốt Truyện</span> <span class="noir-collapse-arrow">▾</span>
             </button>
             <div id="tab4-header-controls-collapsible" class="hidden flex items-center gap-2 flex-wrap">
               <button type="button" id="btn-bible-save-all" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow transition">
-                💾 Lưu Story Bible Ngay
+                💾 Lưu Sổ Cốt Truyện Ngay
               </button>
               <button type="button" class="btn-s14-back-to-write px-4 py-2 rounded-xl border border-studioLightBorder dark:border-zinc-700 hover:bg-zinc-800 font-bold transition">
                 ✍️ Quay Lại Bàn Viết
@@ -2999,7 +2999,7 @@
           <div id="tab4-story-bible-section-1" class="lg:col-span-5 p-4 rounded-2xl border border-amber-500/40 bg-studioLightPanel dark:bg-zinc-900 space-y-2.5 flex flex-col">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <button type="button" data-noir-collapse-target="tab4-card-template-body" data-noir-collapse-key="tab4_card_template" class="noir-collapse-toggle flex items-center gap-1.5 font-extrabold uppercase text-amber-400 text-left">
-                <span>📐 1. Khung Cấu Trúc Story Bible (Bản Khuôn Mẫu)</span>
+                <span>📐 1. Khung Cấu Trúc Sổ Cốt Truyện (Bản Khuôn Mẫu)</span>
                 <span class="px-2 py-0.5 rounded-md border border-amber-500/50 bg-amber-500/15 text-[10px] font-bold text-amber-200 whitespace-nowrap"><span class="noir-collapse-state-label">Thu gọn</span> <span class="noir-collapse-arrow">▴</span></span>
               </button>
               <button type="button" id="btn-toggle-bible-template-lock" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-[11px] shrink-0">
@@ -3018,7 +3018,7 @@
           <div id="tab4-story-bible-section-2" class="lg:col-span-7 p-4 rounded-2xl border border-emerald-500/40 bg-studioLightPanel dark:bg-zinc-900 space-y-2.5 flex flex-col transition-all duration-300">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <button type="button" data-noir-collapse-target="tab4-card-rendered-body" data-noir-collapse-key="tab4_card_rendered" class="noir-collapse-toggle flex items-center gap-1.5 font-extrabold uppercase text-emerald-400 text-left">
-                <span>📖 2. Nội Dung Story Bible Chính Thức (Tự Động Tích Hợp Vào Prompt Tổng)</span>
+                <span>📖 2. Nội Dung Sổ Cốt Truyện Chính Thức (Tự Động Gửi Kèm AI)</span>
                 <span class="px-2 py-0.5 rounded-md border border-emerald-500/50 bg-emerald-500/15 text-[10px] font-bold text-emerald-200 whitespace-nowrap"><span class="noir-collapse-state-label">Thu gọn</span> <span class="noir-collapse-arrow">▴</span></span>
               </button>
               <div class="flex items-center gap-1.5 flex-wrap">
@@ -4725,27 +4725,27 @@
     <div class="my-auto w-full max-w-lg max-h-[92dvh] rounded-2xl border border-emerald-500/40 bg-studioLightPanel dark:bg-zinc-900 shadow-2xl overflow-hidden flex flex-col text-xs">
       <div class="px-4 sm:px-5 py-3.5 border-b border-studioLightBorder dark:border-zinc-800 bg-emerald-600/15 flex items-center justify-between gap-2 shrink-0">
         <h3 class="min-w-0 flex-1 break-words font-bold uppercase text-xs sm:text-sm text-emerald-400">
-          🔑 Két Sắt Gemini API Key &amp; Định Tuyến Mô Hình
+          🔑 Quản Lý Mã Kết Nối AI Gemini
         </h3>
-        <button type="button" id="btn-close-apikey-modal" data-at-expect="closes:#modal-api-key-vault" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow whitespace-nowrap" aria-label="Đóng cửa sổ két sắt API Key">✕ Đóng</button>
+        <button type="button" id="btn-close-apikey-modal" data-at-expect="closes:#modal-api-key-vault" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow whitespace-nowrap" aria-label="Đóng cửa sổ quản lý mã kết nối AI">✕ Đóng</button>
       </div>
       <div class="p-5 space-y-4 overflow-y-auto flex-1 min-h-0">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-bold uppercase text-emerald-400">Nhập Gemini API Key của bạn (Lưu cục bộ an toàn):</span>
+          <span class="text-[11px] font-bold uppercase text-emerald-400">Nhập mã kết nối Gemini của bạn (Lưu riêng trên máy):</span>
           <a id="btn-vault-open-google-studio" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[10px] shrink-0 transition">
-            🚀 Lấy Key Google AI Studio ↗
+            🚀 Lấy Mã Google AI Studio ↗
           </a>
         </div>
         <div>
           <input id="input-gemini-api-key" type="password" placeholder="AIzaSy... hoặc AQ.Ab8..." class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-700 bg-studioLightBg dark:bg-zinc-950 font-monoCode text-xs select-text focus:outline-none focus:border-emerald-500" />
         </div>
         <div id="apikey-verify-status" class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-[11px] text-zinc-300">
-          Nhập khóa API và bấm "Lưu &amp; Xác Thực Flash-Lite" để liên kết toàn bộ 5 chế độ AI cùng Chatbot.
+          Nhập mã kết nối và bấm "Lưu &amp; Kiểm Tra Kết Nối" để kích hoạt toàn bộ 5 chế độ AI và Trợ lý Bi.
         </div>
         <div class="flex items-center justify-end gap-2">
-          <button type="button" id="btn-toggle-show-apikey" class="px-3 py-2 rounded-xl border border-zinc-700 hover:bg-zinc-800 font-semibold">👁️ Hiện/Ẩn Key</button>
+          <button type="button" id="btn-toggle-show-apikey" class="px-3 py-2 rounded-xl border border-zinc-700 hover:bg-zinc-800 font-semibold">👁️ Hiện/Ẩn Mã</button>
           <button type="button" id="btn-save-and-verify-apikey" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow-lg">
-            💾 Lưu &amp; Xác Thực Flash-Lite
+            💾 Lưu &amp; Kiểm Tra Kết Nối
           </button>
         </div>
       </div>
@@ -4800,10 +4800,10 @@
       <div class="px-4 sm:px-5 py-3.5 border-b border-studioLightBorder dark:border-zinc-800 bg-purple-950/60 flex items-center justify-between gap-2 shrink-0">
         <div class="min-w-0 flex-1">
           <h3 class="font-bold uppercase text-xs sm:text-base text-purple-300 break-words">
-            📜 Bảng Cấu Hình Khung Prompt Hệ Thống Cho 5 Chế Độ AI
+            📜 Bảng Tùy Chỉnh Câu Lệnh Hệ Thống Cho 5 Chế Độ AI
           </h3>
           <p class="text-[11px] text-purple-200/80 mt-0.5">
-            Tùy chỉnh chỉ thị hệ thống (System Prompt) riêng biệt cho từng chế độ từ Chế độ 1 đến Chế độ 5. Tự động ghép nối vào Prompt Tổng Hợp!
+            Tùy chỉnh hướng dẫn riêng cho từng chế độ AI từ Chế độ 1 đến Chế độ 5. Tự động áp dụng mỗi khi bạn nhờ AI viết!
           </p>
         </div>
         <button type="button" id="btn-close-sysprompt-modal" data-at-expect="closes:#modal-system-prompts-config" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow whitespace-nowrap" aria-label="Đóng bảng cấu hình Prompt">✕ Đóng</button>
@@ -4831,7 +4831,7 @@
 
       <div class="px-5 py-3.5 border-t border-studioLightBorder dark:border-zinc-800 bg-studioLightBg dark:bg-zinc-950 flex items-center justify-end gap-2">
         <button type="button" id="btn-save-sysprompt-config" class="px-6 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold shadow-lg">
-          💾 Lưu Cấu Hình Prompt Chế Độ Này
+          💾 Lưu Câu Lệnh Chế Độ Này
         </button>
       </div>
     </div>

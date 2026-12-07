@@ -1307,7 +1307,7 @@
               this.isPlaying = false;
               onComplete({
                 engine: 'mobile_offline_wasm_locked',
-                engineLabel: '📱 Mobile Offline 0-Key (OSS WASM + Khóa cứng 12 chỉ số · 0% giọng Google)',
+                engineLabel: '📱 Đọc ngoại tuyến trên máy (Giọng của bạn)',
                 isCloned: true,
                 isSimulatedTimbre: true,
                 hasDownloadableAudio: Boolean(this.lastRenderedWavBlob),
@@ -1325,10 +1325,10 @@
         this.isPlaying = false;
         const lockedReason =
           cloudFailureReason ||
-          `🔒 Đã CHẶN rơi về giọng Google! Hiện chưa kết nối được động cơ Giọng Thật (${sidecarFailureReason}). Bạn có thể: (1) Bật/khởi động lại Trạm Local 48kHz (.BAT — 0 đồng), (2) Chọn "📱 Chế độ Mobile / 0-.BAT (Khóa 12 chỉ số)" ở mục Động cơ phát, hoặc (3) Chốt ElevenLabs / Fish Audio / Cartesia.`;
+          '🔒 Chưa kết nối được chế độ đọc giọng thật. Bạn có thể chọn "Đọc trực tiếp trên điện thoại / trình duyệt" trong Cài đặt đọc, hoặc kết nối dịch vụ giọng đọc nâng cao.';
         onComplete({
           engine: 'blocked_no_real_clone',
-          engineLabel: '🔒 Đã khóa bảo vệ Giọng Thật (Cấm rơi về giọng Google)',
+          engineLabel: '🔒 Đã giữ nguyên giọng thật của bạn',
           isCloned: false,
           blocked: true,
           errorCode: cloudFailureCode || 'STRICT_REAL_VOICE_REQUIRED',
@@ -1362,16 +1362,16 @@
           this.isPlaying = false;
           onComplete({
             engine: offRes.engine || 'offline_wasm_simulated',
-            engineLabel: offRes.engineLabel || '⚠️ OSS Offline (Piper + Mô phỏng EQ · Không phải Voice Clone thật)',
+            engineLabel: offRes.engineLabel || '📶 Chế độ đọc ngoại tuyến (giọng mô phỏng)',
             isCloned: false,
             isSimulatedTimbre: true,
-            fallbackNote: 'Đang phát chế độ OSS Offline trên trình duyệt (chỉ mô phỏng EQ/Pitch, không phải nhân bản giọng thật 100%).',
+            fallbackNote: 'Đang đọc bằng chế độ ngoại tuyến trên trình duyệt (chất lượng cơ bản).',
             hasDownloadableAudio: Boolean(this.lastRenderedWavBlob),
           });
           return { ok: true, engine: offRes.engine || 'offline_wasm_simulated', isCloned: false, isSimulatedTimbre: true };
         }
         this.isPlaying = false;
-        const msg = offRes?.reason || 'Chưa tải được lõi OSS Offline trên trình duyệt.';
+        const msg = offRes?.reason || 'Chưa tải được gói đọc ngoại tuyến trên trình duyệt.';
         onComplete({ engine: 'blocked_offline_wasm', isCloned: false, blocked: true, errorCode: offRes?.errorCode || 'OFFLINE_WASM_ERROR', reason: msg, hasDownloadableAudio: false });
         return { ok: false, engine: 'blocked_offline_wasm', isCloned: false, blocked: true, reason: msg };
       }
@@ -1413,10 +1413,10 @@
           this.isPlaying = false;
           onComplete({
             engine: 'browser_timbre_transfer',
-            engineLabel: '⚠️ Giọng tạm trình duyệt (Gemini + Mô phỏng 10-Band EQ · Không phải Clone thật)',
+            engineLabel: '🔊 Giọng đọc trình duyệt (mô phỏng)',
             isCloned: false,
             isSimulatedTimbre: true,
-            fallbackNote: 'Đang phát bằng giọng tạm trình duyệt đã áp EQ mô phỏng (không phải Voice Clone thật). Hãy bật Trạm Local 48kHz hoặc chốt ElevenLabs/Fish Audio để dùng 100% giọng thật!',
+            fallbackNote: 'Đang đọc bằng giọng mô phỏng trực tiếp trên trình duyệt.',
             hasDownloadableAudio: Boolean(this.lastRenderedWavBlob),
           });
           return { ok: true, engine: 'browser_timbre_transfer', isCloned: false, isSimulatedTimbre: true };
@@ -1442,10 +1442,10 @@
           this.isPlaying = false;
           onComplete({
             engine: offAutoRes.engine || 'offline_wasm_simulated',
-            engineLabel: '⚠️ Giọng tạm OSS Offline (Piper + Mô phỏng EQ · Không phải Clone thật)',
+            engineLabel: '📶 Giọng đọc ngoại tuyến (cơ bản)',
             isCloned: false,
             isSimulatedTimbre: true,
-            fallbackNote: 'Đang phát bằng giọng tạm OSS Offline (không phải giọng clone thật).',
+            fallbackNote: 'Đang đọc bằng giọng ngoại tuyến cơ bản trên trình duyệt.',
             hasDownloadableAudio: Boolean(this.lastRenderedWavBlob),
           });
           return { ok: true, engine: offAutoRes.engine || 'offline_wasm_simulated', isCloned: false, isSimulatedTimbre: true };
@@ -1470,10 +1470,10 @@
           });
           if (fbRes?.ok && myToken === this.activeToken) {
             this.isPlaying = false;
-            const note = 'Đã phát bằng Giọng Dự Phòng trình duyệt (không phải giọng clone thật). Hãy kết nối ElevenLabs / Fish Audio / Cartesia hoặc bật Trạm Local .BAT để dùng 100% giọng thật của bạn!';
+            const note = 'Đang đọc bằng giọng mặc định của trình duyệt.';
             onComplete({
               engine: fbRes.engine || 'zero_key_neural_fallback',
-              engineLabel: '⚠️ Giọng dự phòng trình duyệt (Không phải giọng clone)',
+              engineLabel: '🔊 Giọng mặc định trình duyệt',
               isCloned: false,
               fallbackNote: note,
               hasDownloadableAudio: false,
@@ -1488,7 +1488,7 @@
         ? 'Bạn chưa tạo hoặc chưa nhập gói giọng (.zip) của mình.'
         : cloudFailureReason ||
           (strictRealVoiceOnly
-            ? `${browserFailureReason || sidecarFailureReason || 'Chưa kết nối động cơ Giọng Thật.'} — Đã CHẶN rơi về giọng Google theo khóa bảo vệ! Hãy kết nối ElevenLabs / Fish Audio / Cartesia hoặc bấm 🚀 Mở Trạm Local 48kHz (0 đồng) ngay phía trên.`
+            ? `${browserFailureReason || sidecarFailureReason || 'Chưa kết nối được chế độ đọc giọng thật.'} Hãy chuyển sang "Đọc trực tiếp trên điện thoại / trình duyệt" trong Cài đặt đọc.`
             : browserFailureReason || 'Chưa tạo được âm thanh.');
       onComplete({
         engine: 'blocked_no_real_clone',
@@ -1691,7 +1691,7 @@
       const off = NS.giongDangOfflineWasm;
       const bt = NS.giongDangBrowserTransfer;
       if (!off?.synthesizeSentenceOffline) {
-        return { ok: false, errorCode: 'MISSING_OFFLINE_WASM', reason: 'Chưa nạp lõi OSS Offline WASM.' };
+        return { ok: false, errorCode: 'MISSING_OFFLINE_WASM', reason: 'Chưa tải gói đọc ngoại tuyến.' };
       }
 
       const effectiveSpeed = Math.max(0.8, Math.min(1.35, Number(ctx.baseSpeed || 1.0)));
@@ -1750,7 +1750,7 @@
             }
           }
         }
-        return { ok: false, errorCode: 'OFFLINE_SYNTH_FAILED', reason: 'OSS Offline chưa sinh được âm thanh.' };
+        return { ok: false, errorCode: 'OFFLINE_SYNTH_FAILED', reason: 'Chế độ đọc ngoại tuyến chưa tạo được âm thanh.' };
       };
 
       let nextPromise = batches.length > 0 ? synthOfflineOne(batches[0].text, true) : null;
@@ -2162,7 +2162,7 @@
         return {
           ok: false,
           errorCode: 'NO_API_KEY',
-          reason: 'Chưa có Gemini API Key. Hãy nhập API Key ở Cổng Kết Nối để tạo luồng ngữ điệu tự nhiên trước khi ráp giọng của bạn.',
+          reason: 'Chưa nhập mã kết nối Gemini. Hãy dán mã kết nối AI ở màn hình bắt đầu để dùng tính năng này.',
         };
       }
 
@@ -2365,7 +2365,7 @@
         const batch = batches[b];
         ctx.onProgress({
           pct: Math.round(((b + 0.3) / batches.length) * 85),
-          label: `🎙️ Đang dựng ngữ khí đoạn ${b + 1}/${batches.length} (${EMOTION_STYLE_MAP[batch.emotionTag]?.label || 'Tự nhiên'})...`,
+          label: `🎙️ Đang chuẩn bị giọng đọc đoạn ${b + 1}/${batches.length} (${EMOTION_STYLE_MAP[batch.emotionTag]?.label || 'Tự nhiên'})...`,
         });
 
         // Chỉ đạo ngắn gọn + đọc chính xác nội dung, giữ nhất quán 1 người nói

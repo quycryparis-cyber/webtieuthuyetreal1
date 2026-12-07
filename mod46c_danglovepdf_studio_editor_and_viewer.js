@@ -1382,7 +1382,7 @@
             <button type="button" id="btn-mod46-ai-ed-summary" class="px-2.5 py-1.5 rounded-xl bg-amber-700/80 hover:bg-amber-600 text-white font-bold cursor-pointer">📝 Tóm tắt &amp; Dán Note</button>
             <button type="button" id="btn-mod46-ai-ed-table" class="px-2.5 py-1.5 rounded-xl bg-teal-700/80 hover:bg-teal-600 text-white font-bold cursor-pointer">📊 Bóc bảng → Excel</button>
             <button type="button" id="btn-mod46-ai-ed-ocr" class="px-2.5 py-1.5 rounded-xl bg-violet-700/80 hover:bg-violet-600 text-white font-bold cursor-pointer">👁️ OCR AI trang Scan</button>
-            <button type="button" id="btn-mod46-ai-ed-manual" class="px-2.5 py-1.5 rounded-xl border border-sky-400/60 bg-sky-950/60 hover:bg-sky-800 text-sky-100 font-bold cursor-pointer">📋 AI Thủ công (0-Token)</button>
+            <button type="button" id="btn-mod46-ai-ed-manual" class="px-2.5 py-1.5 rounded-xl border border-sky-400/60 bg-sky-950/60 hover:bg-sky-800 text-sky-100 font-bold cursor-pointer">📋 Chép sang Gemini (Miễn phí)</button>
           </div>
 
           <!-- Thanh thuộc tính kiểu Word + Điều hướng trang -->
@@ -2471,16 +2471,16 @@
         pop.innerHTML = `
           <div class="max-w-md w-full rounded-2xl border border-sky-500/50 bg-zinc-900 p-4 space-y-2.5 text-zinc-100 shadow-2xl">
             <div class="flex items-center justify-between gap-2 pb-2 border-b border-zinc-800">
-              <div class="text-sm font-bold text-sky-300">📋 Chọn tác vụ AI Thủ công (0-Token · Trang ${this.currentPage})</div>
+              <div class="text-sm font-bold text-sky-300">📋 Chọn việc muốn nhờ Gemini (Miễn phí · Trang ${this.currentPage})</div>
               <button type="button" id="ed-man-close" class="px-2 py-0.5 rounded bg-zinc-800 text-xs font-bold cursor-pointer">✕</button>
             </div>
             <div class="grid grid-cols-1 gap-2 text-xs">
               <button type="button" data-ed-man="polish" class="text-left p-2.5 rounded-xl bg-zinc-800 hover:bg-emerald-700 font-bold cursor-pointer">✨ 1. Sửa chính tả &amp; dính chữ trên trang này</button>
               <button type="button" data-ed-man="translate" class="text-left p-2.5 rounded-xl bg-zinc-800 hover:bg-sky-700 font-bold cursor-pointer">🌐 2. Dịch toàn trang (Việt ↔ Anh) giữ nguyên bố cục</button>
-              <button type="button" data-ed-man="redact" class="text-left p-2.5 rounded-xl bg-zinc-800 hover:bg-rose-700 font-bold cursor-pointer">🛡️ 3. Quét &amp; Che đen PII nhạy cảm trên trang</button>
+              <button type="button" data-ed-man="redact" class="text-left p-2.5 rounded-xl bg-zinc-800 hover:bg-rose-700 font-bold cursor-pointer">🛡️ 3. Tìm &amp; Che đen thông tin cá nhân nhạy cảm trên trang</button>
               <button type="button" data-ed-man="summary" class="text-left p-2.5 rounded-xl bg-zinc-800 hover:bg-amber-700 font-bold cursor-pointer">📝 4. Tóm tắt trang &amp; dán Ghi chú góc trên-phải</button>
-              <button type="button" data-ed-man="table" class="text-left p-2.5 rounded-xl bg-zinc-800 hover:bg-teal-700 font-bold cursor-pointer">📊 5. Bóc bảng trang này xuất ra CSV/Excel</button>
-              <button type="button" data-ed-man="ocr" class="text-left p-2.5 rounded-xl bg-zinc-800 hover:bg-violet-700 font-bold cursor-pointer">👁️ 6. OCR trang Scan thành khối chữ sửa trực tiếp</button>
+              <button type="button" data-ed-man="table" class="text-left p-2.5 rounded-xl bg-zinc-800 hover:bg-teal-700 font-bold cursor-pointer">📊 5. Bóc bảng trang này xuất ra Excel</button>
+              <button type="button" data-ed-man="ocr" class="text-left p-2.5 rounded-xl bg-zinc-800 hover:bg-violet-700 font-bold cursor-pointer">👁️ 6. Đọc chữ trang chụp để sửa trực tiếp</button>
             </div>
           </div>
         `;

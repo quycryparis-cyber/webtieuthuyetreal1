@@ -234,7 +234,7 @@
               id: 'work_danglovepdf',
               icon: '📄',
               title: 'ĐăngLovePDF',
-              desc: 'Gộp, tách, nén, OCR & đổi mọi định dạng.',
+              desc: 'Gộp, tách, nén, đọc chữ từ ảnh & đổi mọi định dạng.',
               accent: 'rose',
               getBadge: () => '7 nhóm · 49 công cụ',
               action: 'callback',
@@ -244,7 +244,7 @@
               id: 'work_dangscammer',
               icon: '📸',
               title: 'ĐăngScammer',
-              desc: 'Quét 4 góc thủ công, xóa ngón tay, OCR.',
+              desc: 'Chụp tài liệu 4 góc, xóa ngón tay, đọc chữ từ ảnh.',
               accent: 'emerald',
               getBadge: () => '5 nhóm quét',
               action: 'callback',
@@ -322,8 +322,8 @@
             {
               id: 'sys_api_folder',
               icon: '🔌',
-              title: 'API Key & Thư Mục Ổ Cứng',
-              desc: 'Kiểm tra kết nối Key, thư mục & Khách.',
+              title: 'Kết Nối AI & Thư Mục Lưu',
+              desc: 'Kiểm tra mã kết nối AI, thư mục lưu & Chế độ Khách.',
               accent: 'cyan',
               getBadge: () => {
                 const k = safeText('tab6-live-key-pill', '');
@@ -433,7 +433,7 @@
             {
               id: 'sys_guides_55mod',
               icon: '📚',
-              title: 'Hướng Dẫn A–Z & 55 Module',
+              title: 'Hướng Dẫn A–Z & 55 Tiện Ích',
               desc: 'Video hướng dẫn, tour tham quan, mẹo AI & tra cứu nhanh.',
               accent: 'amber',
               getBadge: () => '5 mục tra cứu',
@@ -444,7 +444,7 @@
               id: 'sys_diag_credits',
               icon: '🩺',
               title: 'Bác Sĩ App, Báo Lỗi & Tác Giả',
-              desc: 'Autotester, quản lý RAM, báo lỗi & ủng hộ.',
+              desc: 'Kiểm tra lỗi tự động, tối ưu máy, báo lỗi & ủng hộ.',
               accent: 'rose',
               getBadge: () => '5 công cụ',
               action: 'callback',
@@ -1603,9 +1603,9 @@
         run: () => this.openDangScammerToolsOfGroupModal(g, accents[idx % accents.length]),
       }));
       return this.openNestedCardsModal({
-        title: 'ĐăngScammer — 5 Nhóm Quét & OCR',
+        title: 'ĐăngScammer — 5 Nhóm Chụp & Đọc Chữ',
         icon: '📸',
-        subtitle: 'Chọn nhóm chức năng quét, thẻ ID, OCR hay tẩy xóa — mặc định giữ khung chuẩn & tự làm phẳng giấy cong.',
+        subtitle: 'Chọn nhóm chức năng chụp tài liệu, thẻ ID, đọc chữ hay tẩy xóa — tự làm phẳng giấy cong.',
         cards,
         colsClass: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
         maxWidth: 'max-w-5xl',
@@ -1703,10 +1703,10 @@
           {
             id: 'mus_brainwave',
             icon: '🧠',
-            title: 'Sóng Não & Tần Số Solfeggio',
-            desc: 'Alpha 10Hz, Theta 4.5Hz, Delta ngủ sâu & 432/528 Hz.',
+            title: 'Sóng Não Tập Trung & Thư Giãn',
+            desc: 'Nhạc sóng âm giúp tập trung sâu, sáng tạo hoặc dễ ngủ hơn.',
             accent: 'violet',
-            run: () => openMusicPortalFocused('Sóng Não & Tần Số Solfeggio', '🧠', '[id*="binaural"], [id*="brainwave"]'),
+            run: () => openMusicPortalFocused('Sóng Não Tập Trung & Thư Giãn', '🧠', '[id*="binaural"], [id*="brainwave"]'),
           },
           {
             id: 'mus_all_studio',
@@ -1745,10 +1745,10 @@
           {
             id: 'bg_physics',
             icon: '✨',
-            title: '1. Hạt Vật Lý 60FPS',
+            title: '1. Hiệu Ứng Hạt Chuyển Động',
             desc: 'Đom đóm đêm, đèn lồng ấm, bụi sao, mưa kính & lá thu rơi.',
             accent: 'emerald',
-            run: () => openBgCluster('1. Hạt Vật Lý 60FPS', '✨', 'tab5-bg-acc-physics-host'),
+            run: () => openBgCluster('1. Hiệu Ứng Hạt Chuyển Động', '✨', 'tab5-bg-acc-physics-host'),
           },
           {
             id: 'bg_frost',
@@ -1770,7 +1770,7 @@
             id: 'bg_gallery',
             icon: '🎨',
             title: '4. Tranh Thủy Mặc & Nghệ Thuật',
-            desc: 'Kho tranh nghệ thuật động vẽ bằng mã nguồn 60fps.',
+            desc: 'Kho tranh nghệ thuật chuyển động mượt mà ngay trên màn hình.',
             accent: 'violet',
             run: () => openBgCluster('4. Tranh Thủy Mặc & Nghệ Thuật', '🎨', 'tab5-bg-acc-gallery-host'),
           },
@@ -1996,7 +1996,7 @@
     /* ----- 10. HƯỚNG DẪN A–Z & 55 MODULE (5 MỤC) ----- */
     openGuides4CardsModal() {
       return this.openNestedCardsModal({
-        title: 'Hướng Dẫn A–Z & 55 Module (5 Mục)',
+        title: 'Hướng Dẫn A–Z & 55 Tiện Ích (5 Mục)',
         icon: '📚',
         subtitle: 'Chọn tài liệu hướng dẫn, chạy lại tour tham quan hoặc tra cứu nhanh.',
         colsClass: 'grid-cols-1 sm:grid-cols-2',
@@ -2029,7 +2029,7 @@
             id: 'gd_ai_tips',
             icon: '🤖',
             title: 'Cẩm Nang Dùng AI & Mẹo Viết',
-            desc: 'Cách dùng Prompt 5 chế độ, NotebookLM & chống quên.',
+            desc: 'Cách dùng 5 chế độ AI, NotebookLM & chống quên cốt truyện.',
             accent: 'emerald',
             run: () =>
               this.openPortalModal({
@@ -2044,12 +2044,12 @@
           {
             id: 'gd_55mod',
             icon: '📖',
-            title: 'Bách Khoa Toàn Thư 55 Module',
-            desc: 'Tra cứu chi tiết công dụng & mở nhanh từng module.',
+            title: 'Bách Khoa Toàn Thư 55 Tiện Ích',
+            desc: 'Tra cứu chi tiết công dụng & mở nhanh từng tính năng.',
             accent: 'sky',
             run: () =>
               this.openPortalModal({
-                title: 'Bách Khoa Toàn Thư 55 Module',
+                title: 'Bách Khoa Toàn Thư 55 Tiện Ích',
                 icon: '📖',
                 targetElId: 'tab6-mod31-feature-directory-root',
                 maxWidth: 'max-w-5xl',
@@ -2065,7 +2065,7 @@
             accent: 'amber',
             run: () =>
               this.openPortalModal({
-                title: 'Hướng Dẫn A–Z & 55 Module',
+                title: 'Hướng Dẫn A–Z & 55 Tiện Ích',
                 icon: '📚',
                 targetElId: 'tab6-acc-4-tutorial-encyclopedia',
                 expandIds: ['tab6-acc-4-body'],
@@ -2081,7 +2081,7 @@
     /* ----- 11. BÁC SĨ APP, RAM, THỐNG KÊ, BÁO LỖI & TÁC GIẢ (5 CÔNG CỤ) ----- */
     openSystemDiag5CardsModal() {
       return this.openNestedCardsModal({
-        title: 'Bác Sĩ App, RAM, Báo Lỗi & Tác Giả (5 Công Cụ)',
+        title: 'Bác Sĩ App, Tối Ưu Máy, Báo Lỗi & Tác Giả (5 Công Cụ)',
         icon: '🩺',
         subtitle: 'Chọn công cụ kiểm tra sức khỏe ứng dụng hoặc liên hệ tác giả.',
         colsClass: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
@@ -2091,15 +2091,15 @@
           {
             id: 'diag_autotester',
             icon: '🩺',
-            title: 'Bác Sĩ App (AutoTester 0-Token)',
-            desc: 'Quét lỗi tự động 26+ bài kiểm thử không tốn token.',
+            title: 'Bác Sĩ App (Kiểm Tra Lỗi Tự Động)',
+            desc: 'Tự quét và kiểm tra toàn diện ứng dụng hoàn toàn miễn phí.',
             accent: 'emerald',
             run: () => document.getElementById('btn-tab6-top-autotester')?.click(),
           },
           {
             id: 'diag_ram',
             icon: '⚡',
-            title: 'Quản Lý RAM & Hiệu Suất',
+            title: 'Làm Mượt Máy & Tiết Kiệm Pin',
             desc: 'Theo dõi bộ nhớ, giải phóng tab nền và tối ưu mượt máy.',
             accent: 'cyan',
             run: () => {
@@ -2107,7 +2107,7 @@
                 NS.perfManager.openPerfManagerPanel('perf');
               } else {
                 this.openPortalModal({
-                  title: 'Quản Lý RAM & Hiệu Suất',
+                  title: 'Làm Mượt Máy & Tiết Kiệm Pin',
                   icon: '⚡',
                   targetElId: 'tab6-acc-perf-ram-manager',
                   expandIds: ['tab6-perf-ram-body'],
@@ -2198,8 +2198,8 @@
           {
             id: 'gd_voice_oss',
             icon: '⚙️',
-            title: '4. Động Cơ OSS Cục Bộ & Wi-Fi Mobile',
-            desc: 'Kết nối VieNeu-TTS / OpenVoice v2 cục bộ trên PC hoặc nối qua Wi-Fi LAN.',
+            title: '4. Đọc Chất Lượng Cao Trên Máy Tính',
+            desc: 'Tùy chọn nâng cao kết nối máy tính cá nhân qua Wi-Fi để tăng độ thật giọng đọc.',
             accent: 'cyan',
             run: () => openTab('gpu'),
           },
@@ -2332,7 +2332,7 @@
           targetSelector: '[data-home-hub="WRITING"]',
           icon: '✍️',
           title: 'Cụm 1: Viết Tiểu Thuyết & AI Studio',
-          desc: 'Chọn giữa Viết Tập Trung siêu gọn (không xao nhãng) hoặc Viết Chi Tiết đầy đủ 4 Tab (Bàn Viết · Quản Lý Chương · AI 5 Chế Độ · Story Bible).',
+          desc: 'Chọn giữa Viết Tập Trung siêu gọn (không xao nhãng) hoặc Viết Chi Tiết đầy đủ 4 Tab (Bàn Viết · Quản Lý Chương · AI 5 Chế Độ · Sổ Cốt Truyện).',
           bullets: [
             'Tích hợp xuất sách Word .DOCX / PDF / EPUB, so sánh sửa bài kiểu Google Docs & tìm lại chi tiết truyện cũ cực nhanh.',
           ],
@@ -2344,7 +2344,7 @@
           title: 'Cụm 2 & Cụm 3: Giải Trí, Học Tập & Thế Giới Xung Quanh',
           desc: 'Vừa sáng tác vừa nghe YouTube không quảng cáo (hỗ trợ phát nền & xoay ngang/dọc Mobile), Nhạc nền, 30 Phút Thông Thái, Học Ngoại Ngữ 6 thứ tiếng & Dịch văn học.',
           bullets: [
-            'Cụm 3 còn có Đầu Tư Hôm Nay 6 biểu đồ, Thời Tiết 60FPS & Máy tính khoa học Casio fx-570.',
+            'Cụm 3 còn có Đầu Tư Hôm Nay 6 biểu đồ, Thời Tiết trực quan & Máy tính khoa học Casio fx-570.',
           ],
         },
         {

@@ -730,17 +730,17 @@
     modal.innerHTML = `
       <div class="w-full max-w-2xl rounded-2xl border border-amber-400/50 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]">
         <div class="px-4 py-3 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between gap-2">
-          <div class="font-bold text-sm text-amber-300">👁️ Prompt Chỉnh Tiêu Đề &amp; Cấu Trúc Chuẩn (0 Token · Copy 1 chạm)</div>
+          <div class="font-bold text-sm text-amber-300">👁️ Câu Lệnh Chỉnh Tiêu Đề &amp; Bố Cục Chuẩn (Miễn phí · Chép 1 chạm)</div>
           <button type="button" id="noir-std-prompt-close" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-100 text-xs font-bold cursor-pointer">✕</button>
         </div>
         <div class="p-4 overflow-y-auto space-y-3">
           <p class="text-xs text-zinc-300 leading-relaxed">
-            Dán câu lệnh này cùng tài liệu của bạn vào <b>Gemini Web</b> (miễn phí 0 API Key), sau đó bấm Sao chép kết quả và dán lại vào tab <b>"Dán Văn Bản Từ AI"</b>.
+            Dán câu lệnh này cùng tài liệu của bạn vào <b>Gemini</b> (miễn phí), sau đó sao chép kết quả và dán lại vào mục <b>"Dán Văn Bản Từ AI"</b>.
           </p>
           <textarea id="noir-std-prompt-ta" readonly rows="13" class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-mono text-emerald-200 leading-relaxed"></textarea>
         </div>
         <div class="px-4 py-3 bg-zinc-950 border-t border-zinc-800 flex flex-wrap items-center justify-end gap-2">
-          <button type="button" id="noir-std-prompt-copy" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">📋 Sao chép Prompt</button>
+          <button type="button" id="noir-std-prompt-copy" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">📋 Chép câu lệnh</button>
           <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold">🚀 Mở Gemini Web</a>
           <button type="button" id="noir-std-prompt-ok" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-bold cursor-pointer">Đóng</button>
         </div>
@@ -769,15 +769,15 @@
     modal.innerHTML = `
       <div class="w-full max-w-lg max-h-[92dvh] rounded-2xl border border-emerald-500/45 bg-zinc-900 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
         <div class="px-4 py-3 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between gap-2 shrink-0">
-          <div class="font-bold text-sm text-emerald-300">🔑 Kết nối Gemini API Key Dùng Chung (Đồng bộ toàn bộ App)</div>
+          <div class="font-bold text-sm text-emerald-300">🔑 Kết nối Mã Gemini Dùng Chung (Tự đồng bộ toàn ứng dụng)</div>
           <button type="button" id="noir-gkey-close" class="px-2.5 py-1 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-100 text-xs font-bold cursor-pointer shrink-0">✕</button>
         </div>
         <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3 text-xs" style="-webkit-overflow-scrolling:touch;">
           <div class="p-2.5 rounded-xl border border-cyan-500/35 bg-cyan-950/25 text-cyan-100 leading-relaxed">
-            API Key được lưu cục bộ trên máy (<code>noir_gemini_api_key</code>) và tự động đồng bộ giữa <b>Web gốc</b>, <b>ĐăngLovePDF</b>, <b>Mod 49 Đầu tư</b> và <b>Mod 50 Thông thái</b>. Mọi cuộc gọi đi thẳng từ trình duyệt của bạn tới Google Gemini API.
+            Mã kết nối AI được lưu riêng trên máy của bạn và tự động dùng chung cho mọi tính năng trong ứng dụng. Kết nối gửi trực tiếp từ trình duyệt tới Google Gemini, không qua máy chủ trung gian.
           </div>
           <div class="space-y-1">
-            <label for="noir-gkey-input" class="font-bold text-zinc-200 block">Nhập hoặc dán Google Gemini API Key:</label>
+            <label for="noir-gkey-input" class="font-bold text-zinc-200 block">Nhập hoặc dán mã kết nối Google Gemini:</label>
             <div class="flex items-center gap-1.5">
               <input id="noir-gkey-input" type="password" autocomplete="off" placeholder="AIzaSy... hoặc AQ..." class="flex-1 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100 text-xs font-mono" />
               <button type="button" id="noir-gkey-toggle-vis" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold cursor-pointer" title="Hiện / Ẩn key">👁️</button>
@@ -785,7 +785,7 @@
           </div>
           <div id="noir-gkey-status" class="hidden p-2.5 rounded-xl border text-xs font-bold leading-relaxed"></div>
           <div class="flex items-center justify-between gap-2 text-[11px] text-zinc-400">
-            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-amber-300 hover:underline font-bold">🔑 Lấy API Key miễn phí tại Google AI Studio ↗</a>
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-amber-300 hover:underline font-bold">🔑 Lấy mã kết nối AI miễn phí tại Google AI Studio ↗</a>
             ${current ? (isApiKeyVerified(current) ? '<span class="text-emerald-400 font-bold">● Đã xác minh &amp; lưu bền vững trên máy</span>' : '<span class="text-amber-300 font-bold">● Đã lưu (Bấm Lưu để xác minh)</span>') : '<span class="text-zinc-400">○ Chưa có Key</span>'}
           </div>
         </div>
@@ -1484,14 +1484,14 @@
         if (titleEl) {
           titleEl.style.color = is429 ? '#fcd34d' : '#fda4af';
           titleEl.textContent = is429
-            ? '⚡ API Key tạm hết hạn mức miễn phí (HTTP 429)'
+            ? '⚡ Tạm hết lượt gọi AI miễn phí trong phút này'
             : String(errTitle || '⚠️ AI gặp lỗi khi xử lý');
         }
         if (subEl) {
           subEl.style.color = is429 ? '#fef3c7' : '#fecdd3';
           subEl.textContent = is429
-            ? 'Google giới hạn số lượt gọi API miễn phí/phút hoặc ngày. Bạn có thể chuyển ngay sang chế độ Gemini Web 0-Token (Miễn phí 100%) bằng nút nổi bật bên dưới!'
-            : String(errDetail || 'Vui lòng kiểm tra lại API Key hoặc kết nối mạng.');
+            ? 'Google tạm giới hạn số lượt gọi trong phút. Bạn có thể chuyển ngay sang cách chép câu lệnh gửi Gemini (Miễn phí hoàn toàn) bằng nút bên dưới!'
+            : String(errDetail || 'Vui lòng kiểm tra lại mã kết nối AI hoặc kết nối mạng.');
         }
         if (barEl) barEl.style.background = is429 ? 'linear-gradient(90deg,#f59e0b,#10b981)' : '#f43f5e';
         if (actEl) {
@@ -1512,7 +1512,7 @@
               ? ` (Kèm gửi tệp "${mf.attachFileName}")`
               : '';
             mkBtn(
-              `📋 Copy Prompt thủ công & Mở Gemini ngay (0-Token)${fileTip}`,
+              `📋 Chép câu lệnh & Mở Gemini ngay (Miễn phí)${fileTip}`,
               'linear-gradient(90deg,#10b981,#0284c7)',
               async () => {
                 await copyTextToClipboard(mf.promptText);

@@ -1033,7 +1033,7 @@
           <div class="px-5 py-4 border-b border-zinc-800 bg-zinc-900/90 flex items-center justify-between gap-3 shrink-0">
             <div>
               <h3 id="mod07-inspector-title" class="font-extrabold text-sm sm:text-base text-amber-400">
-                🧠 Chi Tiết Mảnh Ký Ức Chống Quên BM25+
+                🧠 Chi Tiết Đoạn Truyện Tìm Được
               </h3>
               <p id="mod07-inspector-subtitle" class="text-[11px] text-zinc-400 mt-0.5"></p>
             </div>
@@ -1106,7 +1106,7 @@
         bodyEl.innerHTML = `
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <div class="p-2.5 rounded-xl border border-zinc-800 bg-zinc-900/80">
-              <div class="text-[10px] text-zinc-400">Điểm BM25+ Gốc</div>
+              <div class="text-[10px] text-zinc-400">Độ khớp chi tiết</div>
               <div class="font-monoCode font-extrabold text-sm text-amber-400">${(
                 chunkResult.bm25Raw ||
                 chunkResult.score ||
@@ -1480,7 +1480,7 @@
 
       const cmdRag = document.getElementById('cmd-rag-status-pill');
       if (cmdRag) {
-        cmdRag.textContent = tr07(`Chống quên BM25: ${this.chunks.length} đoạn ký ức`);
+        cmdRag.textContent = tr07(`Tìm nhanh chi tiết: ${this.chunks.length} đoạn`);
       }
 
       // Lưu bản đệm chỉ mục nhẹ vào IndexedDB nếu cần tra cứu ngoại tuyến nhanh
@@ -1724,7 +1724,7 @@
                   )}</span>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <span class="font-monoCode text-zinc-400">Điểm BM25: ${r.score.toFixed(
+                  <span class="font-monoCode text-zinc-400">Độ khớp: ${r.score.toFixed(
                     2
                   )}</span>
                   <button type="button" data-rag-inspect-idx="${rIdx}" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-amber-600 text-[9px] font-bold text-zinc-200 hover:text-white transition" title="Xem đầy đủ đoạn ký ức & phân tích điểm">
@@ -2035,7 +2035,7 @@
             <div class="px-5 py-4 border-b border-zinc-800 bg-zinc-900/90 flex items-center justify-between gap-3 shrink-0">
               <div>
                 <h3 class="font-extrabold text-sm sm:text-base text-amber-400">
-                  🧭 Trung Tâm Phân Tích Ký Ức & Mạng Lưới Tương Tác Nhân Vật (BM25+ Local RAG)
+                  🧭 Trung Tâm Tìm Kiếm Chi Tiết &amp; Mạng Lưới Nhân Vật
                 </h3>
                 <p id="mod07-dashboard-subtitle" class="text-[11px] text-zinc-400 mt-0.5"></p>
               </div>
@@ -2168,7 +2168,7 @@
       const badge = document.getElementById('rag-index-count');
       if (badge) badge.textContent = tr07(`${count} đoạn ký ức`);
       const cmdRag = document.getElementById('cmd-rag-status-pill');
-      if (cmdRag) cmdRag.textContent = tr07(`Chống quên BM25: ${count} đoạn ký ức`);
+      if (cmdRag) cmdRag.textContent = tr07(`Tìm nhanh chi tiết: ${count} đoạn`);
       const searchInput = document.getElementById('input-rag-search');
       if (searchInput && !String(searchInput.value || '').trim() && typeof ragEngine.renderRagSearchPanel === 'function') {
         ragEngine.renderRagSearchPanel('');

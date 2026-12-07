@@ -439,17 +439,6 @@
               </div>
             ` : `
               <div class="space-y-2">
-                ${(() => {
-                  const gB = globalScope.NoirGeminiBridge || NS.geminiBridge;
-                  const hasG = Boolean(gB?.hasApiKey?.());
-                  return hasG
-                    ? `<div id="wis20-gate-ai-status" class="px-3 py-2 rounded-xl border border-emerald-500/45 bg-emerald-950/30 text-emerald-300 text-xs font-bold">
-                         ✅ Đã liên kết Gemini API Key — AI 1 chạm xuất PDF sẵn sàng!
-                       </div>`
-                    : `<button type="button" id="wis20-gate-btn-connect-ai" class="noir-ai-blink-btn wis20-btn w-full py-2.5 bg-gradient-to-r from-sky-600 to-indigo-600 text-white font-bold">
-                         🔗 Kết nối AI của bạn (Mở khóa AI 1 chạm → Xuất PDF ngay)
-                       </button>`;
-                })()}
                 <button type="button" id="wis20-btn-detect-gps" class="wis20-btn wis20-btn-primary w-full py-2.5" ${state.gpsStatus === 'detecting' ? 'disabled' : ''}>
                   ${state.gpsStatus === 'detecting' ? '⏳ Đang xin quyền Vị trí (GPS) &amp; nhận diện khu vực...' : '📡 Tự động dò vị trí (GPS)'}
                 </button>
@@ -578,44 +567,9 @@
               <input id="wis20-custom-topic" type="text" class="wis20-input" placeholder="Tùy chọn: Chủ đề muốn ưu tiên (VD: AI Agent, năng lượng xanh, giá dầu...)" value="${esc(state.customTopic)}" />
             </div>
 
-            ${(() => {
-              const gB = globalScope.NoirGeminiBridge || NS.geminiBridge;
-              const hasG = Boolean(gB?.hasApiKey?.());
-              if (hasG) {
-                return `
-                  <div class="p-3.5 rounded-xl border-2 border-emerald-500/50 bg-emerald-500/10 space-y-2 text-center">
-                    <div class="text-xs font-bold text-emerald-600 dark:text-emerald-300">✅ Đã liên kết Gemini API Key — Không cần Copy/Paste thủ công!</div>
-                    <button type="button" id="wis20-btn-full-auto-ai-pdf" class="noir-ai-blink-btn wis20-btn w-full py-3.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600 text-white text-sm sm:text-base font-bold shadow-xl">
-                      🚀 Tự động hoàn toàn với AI → Xuất PDF ngay
-                    </button>
-                    <button type="button" id="wis20-btn-manual-ai-0token" class="wis20-btn w-full py-2.5 border border-sky-500/55 bg-sky-950/35 text-sky-200 text-xs sm:text-sm font-bold">
-                      📋 Dùng AI Thủ công (0-Token · Copy Prompt &amp; Dán kết quả → Xuất PDF)
-                    </button>
-                  </div>
-                `;
-              }
-              return `
-                <div class="space-y-2">
-                  <button type="button" id="wis20-hub-btn-connect-ai" class="noir-ai-blink-btn wis20-btn w-full py-3 bg-gradient-to-r from-sky-600 to-indigo-600 text-white text-xs sm:text-sm font-bold shadow-lg">
-                    🔗 Kết nối AI của bạn (Mở khóa nút Tự động hoàn toàn với AI → Xuất PDF ngay)
-                  </button>
-                  <button type="button" id="wis20-btn-manual-ai-0token" class="wis20-btn w-full py-2.5 border border-emerald-500/55 bg-emerald-950/35 text-emerald-200 text-xs sm:text-sm font-bold">
-                    📋 Dùng AI Thủ công (Không cần API Key · Copy Prompt &amp; Dán kết quả → Xuất PDF)
-                  </button>
-                </div>
-              `;
-            })()}
-
-            ${(() => {
-              const gB = globalScope.NoirGeminiBridge || NS.geminiBridge;
-              const hasG = Boolean(gB?.hasApiKey?.());
-              const manualSteps = `
             <div class="flex flex-wrap gap-2">
               <button type="button" id="wis20-btn-copy-gemini" class="wis20-btn wis20-btn-gemini flex-1 py-2.5">
                 📋 Tự động sao chép &amp; Mở Gemini
-              </button>
-              <button type="button" id="wis20-btn-gemini-api-direct" class="wis20-btn wis20-btn-primary py-2.5">
-                ⚡ Gọi Gemini API Trực Tiếp (1 chạm)
               </button>
               <button type="button" id="wis20-btn-preview-prompt" class="wis20-btn py-2.5">
                 👁️ Xem trước câu lệnh
@@ -646,15 +600,11 @@
               </button>
               ${state.redirectCountdown > 0 ? `
                 <button type="button" id="wis20-btn-skip-cd" class="wis20-btn wis20-btn-gemini py-2.5">
-                  ✅ Đang mở Dashboard sau <span id="wis20-countdown-num">${state.redirectCountdown}</span>s (Mở ngay ➔)
+                  ✅ Đang mở bảng tổng hợp sau <span id="wis20-countdown-num">${state.redirectCountdown}</span>s (Mở ngay ➔)
                 </button>
               ` : ''}
             </div>
-          </div>`;
-              return hasG
-                ? `<details class="rounded-xl border border-zinc-400/30 p-2"><summary class="text-xs font-bold opacity-75 cursor-pointer">⚙️ Tùy chọn nâng cao (Copy Prompt / Dán kết quả thủ công)</summary><div class="pt-3 space-y-3">${manualSteps}</div></details>`
-                : manualSteps;
-            })()}
+          </div>
         </div>
       </div>
     `;
@@ -915,7 +865,7 @@
     // Phase 1 events
     if (state.phase === 'location_gate') {
       try {
-        (globalScope.NoirGeminiBridge || NS.geminiBridge)?.maybeShowWelcomeApiUpsellModal?.('mod50', () => render());
+        // v202: Không tự bật pop-up mời gắn API Key khi mở 30 Phút Thông Thái (dùng thẳng luồng Copy -> Gemini -> Dán)
       } catch (_eUp50) {}
     }
     const openKeyAndRefresh50 = () => {

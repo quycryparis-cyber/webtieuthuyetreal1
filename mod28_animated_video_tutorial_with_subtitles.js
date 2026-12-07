@@ -25,25 +25,25 @@
     {
       id: 'CHAP_01_ENTRY_GATE_AND_ARCHITECTURE',
       index: 1,
-      title: '1. Giao Diện Mới v189: Trang Chủ 4 Cụm Card Grid Đa Tầng, Tour Lần Đầu & Kho 72 Gói OSS',
+      title: '1. Giao Diện Mới v189: Trang Chủ 4 Cụm Card Grid Đa Tầng, Tour Lần Đầu & Kho 72 Gói Tiện Ích Ngoại Tuyến',
       durationSec: 30,
       startSec: 0,
       endSec: 30,
       accentColor: '#10b981',
-      badgeLabel: 'GIAO DIỆN MỚI v189 · 4 CỤM CARD GRID ĐA TẦNG · 72 GÓI OSS',
+      badgeLabel: 'GIAO DIỆN MỚI v189 · 4 CỤM CARD GRID ĐA TẦNG · 72 gói tiện ích ngoại tuyến',
       sceneType: 'SIX_SCREENS_MAP',
       summary:
-        'Khám phá kiến trúc v189 mới nhất: lần đầu vào web có Tour Tham Quan 5 bước tự động chiếu sáng từng khu vực, Trang Chủ 4 Cụm Lớn (1. Viết Tiểu Thuyết · 2. Giải Trí · 3. Học Tập & Thế Giới · 4. Công Cụ & Quản Lý), Kho 72 Gói OSS xanh sạch 72/72, Giọng Đăng không rè .zip V2 & ĐăngLườiChépTay 6 ngôn ngữ.',
+        'Khám phá kiến trúc v189 mới nhất: lần đầu vào web có Tour Tham Quan 5 bước tự động chiếu sáng từng khu vực, Trang Chủ 4 Cụm Lớn (1. Viết Tiểu Thuyết · 2. Giải Trí · 3. Học Tập & Thế Giới · 4. Công Cụ & Quản Lý), Kho 72 Gói Tiện Ích Ngoại Tuyến xanh sạch 72/72, Giọng Đăng không rè .zip V2 & ĐăngLườiChépTay 6 ngôn ngữ.',
       keyActionSteps: [
-        'Mở khóa Cổng API Key (hoặc Chế Độ Khách) để trải nghiệm Tour Tham Quan Lần Đầu (chỉ hiện 1 lần duy nhất) và vào Trang Chủ 4 Cụm Lớn.',
-        'Bấm vào từng cụm để mở Card Grid Đa Tầng: Giọng Đăng 100% OSS VieNeu-TTS (.giongdang.zip V2 không rè), ĐăngLườiChépTay biến thiên chữ 6 ngôn ngữ + 8 mẫu giấy, YouTube PiP xoay ngang/dọc, ĐăngLovePDF (50 công cụ), ĐăngScammer (30 công cụ) & Kho 72 Gói OSS.',
+        'Mở khóa Cổng Mã kết nối AI (hoặc Chế Độ Khách) để trải nghiệm Tour Tham Quan Lần Đầu (chỉ hiện 1 lần duy nhất) và vào Trang Chủ 4 Cụm Lớn.',
+        'Bấm vào từng cụm để mở Card Grid Đa Tầng: Giọng Đăng 100% ngoại tuyến VieNeu-TTS (.giongdang.zip V2 không rè), ĐăngLườiChépTay biến thiên chữ 6 ngôn ngữ + 8 mẫu giấy, YouTube PiP xoay ngang/dọc, ĐăngLovePDF (50 công cụ), ĐăngScammer (30 công cụ) & Kho 72 Gói Tiện Ích Ngoại Tuyến.',
         'Chạm khung xanh góc trên trái (Lưu 3 Tầng) → bấm "⚡ 1 số chức năng thời gian thực" để mở nhanh 5 Card Grid (Múi giờ, Thời tiết, Báo thức, Đầu tư, 20 Phút Thông Thái).',
       ],
     },
     {
       id: 'CHAP_02_TAB1_EDITOR_DIFF_SENSORY',
       index: 2,
-      title: '2. Tab 1: Soạn Thảo, Tạo Chương Nhanh, Diff AI Google Docs & Ngũ Quan (Mod 11, 22-25)',
+      title: '2. Tab 1: Soạn Thảo, Tạo Chương Nhanh, So sánh bản sửa trực quan & Ngũ Quan (Mod 11, 22-25)',
       durationSec: 30,
       startSec: 30,
       endSec: 60,
@@ -61,7 +61,7 @@
     {
       id: 'CHAP_03_TAB2_CHAPTERS_IMPORT_BM25',
       index: 3,
-      title: '3. Tab 2: Lọc Nháp/Duyệt, Nạp Hàng Loạt DOCX/PDF/TXT & Tìm BM25 0 Token (Mod 06-09)',
+      title: '3. Tab 2: Lọc Nháp/Duyệt, Nạp Hàng Loạt DOCX/PDF/TXT & Tìm nhanh chi tiết cũ Miễn phí (Mod 06-09)',
       durationSec: 30,
       startSec: 60,
       endSec: 90,
@@ -69,11 +69,11 @@
       badgeLabel: 'TAB 2 · MOD 06 · MOD 07 · MOD 08 · MOD 09',
       sceneType: 'TAB2_CHAPTER_RAG',
       summary:
-        'Lọc chính xác chương Nháp / Đã duyệt / Tất cả, nút Duyệt bên trái tiện bấm, nạp tách chương từ DOCX/PDF/TXT (Mod 06) & tra cứu ký ức cũ BM25 0 đồng Token (Mod 07).',
+        'Lọc chính xác chương Nháp / Đã duyệt / Tất cả, nút Duyệt bên trái tiện bấm, nạp tách chương từ DOCX/PDF/TXT (Mod 06) & tra cứu ký ức cũ Tìm nhanh chi tiết cũ 0 đồng Token (Mod 07).',
       keyActionSteps: [
         'Bấm nút lọc "Nháp" chỉ hiện chương Nháp, "Đã duyệt" chỉ hiện chương Đã duyệt, "Tất cả" hiện toàn bộ và đổi tên chương trực tiếp (Mod 08).',
-        'Mở "Công cụ & Lọc" để nạp hàng loạt tệp .DOCX, .PDF, .TXT tự tách từng chương vào kho IndexedDB (Mod 06).',
-        'Tra cứu kỷ vật, lời hứa hay tình tiết trăm chương trước trong 0.1 giây bằng công cụ BM25 hoàn toàn miễn phí 0 Token API (Mod 07).',
+        'Mở "Công cụ & Lọc" để nạp hàng loạt tệp .DOCX, .PDF, .TXT tự tách từng chương vào kho Bộ nhớ ứng dụng (Mod 06).',
+        'Tra cứu kỷ vật, lời hứa hay tình tiết trăm chương trước trong 0.1 giây bằng công cụ Tìm nhanh chi tiết cũ hoàn toàn Miễn phí hoàn toàn (Mod 07).',
       ],
     },
     {
@@ -105,11 +105,11 @@
       badgeLabel: '5 CHẾ ĐỘ ĐỘC LẬP · MOD 13 · MOD 14 · MOD 16 · MOD 18',
       sceneType: 'MODE5_PLOT_GRAPH',
       summary:
-        'Chế độ 1 là chế độ duy nhất tổng hợp Story Bible + Mốc POV + Dàn ý Mode 2 + Câu lệnh viết chương; Chế độ 2, 3, 4, 5 chạy thẳng câu lệnh chuyên biệt độc lập.',
+        'Chế độ 1 là chế độ duy nhất tổng hợp Sổ Cốt Truyện + Mốc POV + Dàn ý Mode 2 + Câu lệnh viết chương; Chế độ 2, 3, 4, 5 chạy thẳng câu lệnh chuyên biệt độc lập.',
       keyActionSteps: [
-        'Chế độ 1 (Viết truyện): Duy nhất chạy Prompt Tổng Hợp hai bước; nếu Mode 2 chưa có gợi ý diễn biến, hệ thống nhắc bạn nhảy sang Mode 2 trước.',
-        'Chế độ 2 (Gợi ý cốt truyện): Kết hợp luật viết & đối chiếu Story Bible để brainstorm mạch truyện mạch lạc rồi tự động đưa vào Chế độ 1.',
-        'Chế độ 3 (Soi Logic), Chế độ 4 (Độc giả khó tính) & Chế độ 5 (Vẽ Sơ đồ SVG Timeline xuất PNG/SVG - Mod 18) hoạt động tách biệt gọn nhẹ.',
+        'Chế độ 1 (Viết truyện): Duy nhất chạy Câu lệnh tổng hợp hai bước; nếu Mode 2 chưa có gợi ý diễn biến, hệ thống nhắc bạn nhảy sang Mode 2 trước.',
+        'Chế độ 2 (Gợi ý cốt truyện): Kết hợp luật viết & đối chiếu Sổ Cốt Truyện để brainstorm mạch truyện mạch lạc rồi tự động đưa vào Chế độ 1.',
+        'Chế độ 3 (Soi Logic), Chế độ 4 (Độc giả khó tính) & Chế độ 5 (Vẽ sơ đồ trực quan Timeline xuất ảnh PNG nét cao - Mod 18) hoạt động tách biệt gọn nhẹ.',
       ],
     },
     {
@@ -125,7 +125,7 @@
       summary:
         'Mở song song Khung Mẫu (Box 1) & Bible Chính Thức (Box 2), hộp thoại xác nhận cập nhật Bible lũy tiến sau khi duyệt chương kèm chỉ dẫn Google NotebookLM.',
       keyActionSteps: [
-        'Ngay sau khi duyệt chương mới, hộp thoại hỏi bạn có muốn cập nhật Story Bible từ đầu tới chương mới nhất hay mở Google NotebookLM đồng bộ.',
+        'Ngay sau khi duyệt chương mới, hộp thoại hỏi bạn có muốn cập nhật Sổ Cốt Truyện từ đầu tới chương mới nhất hay mở Google NotebookLM đồng bộ.',
         'Dùng 2 link gạch chân bấm trực tiếp để tải PDF gộp toàn truyện lên NotebookLM, copy prompt chuẩn rồi dán ngược kết quả vào Box 2.',
         'Gemini Flash tự động bóc tách cập nhật Hồ sơ Nhân vật Đa Chiều, Ma trận Ai Biết Gì, Sổ cái Phục bút & Manh mối ngay bên dưới (Mod 12).',
       ],
@@ -159,7 +159,7 @@
       badgeLabel: 'TAB 5 MỤC 4 · MODULE 32 · INDEXEDDB',
       sceneType: 'ARGON_WEB_AND_AMBIENT_STAGE',
       summary:
-        '6 tranh nền tự sinh 0MB + Nền Đen Tối Giản OLED & Nền Trắng Tối Giản, giữ nút "Soi Rõ Nền 100%" và lưu ảnh/video nền bền vững trong IndexedDB.',
+        '6 tranh nền tự sinh 0MB + Nền Đen Tối Giản OLED & Nền Trắng Tối Giản, giữ nút "Soi Rõ Nền 100%" và lưu ảnh/video nền bền vững trong Bộ nhớ ứng dụng.',
       keyActionSteps: [
         'Chọn nhanh 1 trong 6 bức tranh thủy mặc 0MB, Nền Đen OLED kịt hoặc Nền Trắng tinh khôi, hoặc tải tệp ảnh/video riêng của bạn.',
         'Bảng Module 32 tinh chỉnh Độ trong kính (88% / 72% / 58%), độ mờ và độ sáng để chữ viết luôn nổi bật trên nền nghệ thuật.',
@@ -187,7 +187,7 @@
     {
       id: 'CHAP_10_ARGON4_WEB_20K_BRIDGE',
       index: 10,
-      title: '10. Cầu Nối 20.000+ Từ: Copy Prompt Tổng & Chạy Gemini Web Argon 4 / Carbon 4 (Mod 32)',
+      title: '10. Cầu Nối 20.000+ Từ: Copy Câu lệnh tổng hợp & Chạy Gemini Web Argon 4 / Carbon 4 (Mod 32)',
       durationSec: 28,
       startSec: 282,
       endSec: 310,
@@ -195,7 +195,7 @@
       badgeLabel: 'MOD 32 · ARGON 4 PRO · CARBON 4 ULTRA',
       sceneType: 'TWO_STEP_PROMPT',
       summary:
-        'Trên cả hộp thoại Duyệt Prompt lẫn Màn hình Đang Chạy AI, bấm đường link bôi đậm gạch chân để chép trọn Prompt Tổng và mở thẳng Gemini Web.',
+        'Trên cả hộp thoại Duyệt Prompt lẫn Màn hình Đang Chạy AI, bấm đường link bôi đậm gạch chân để chép trọn Câu lệnh tổng hợp và mở thẳng Gemini Web.',
       keyActionSteps: [
         'Cần viết đại tự sự sâu trên 20.000+ từ một mạch? Hãy bấm thẳng dòng link gạch chân "ấn vào đây để copy toàn bộ prompt tổng hợp".',
         'Ngay kế bên là link bôi đậm gạch chân dẫn thẳng tới Gemini Web (hoặc ứng dụng Gemini của bạn) để dán prompt chạy liền tay.',
@@ -231,11 +231,11 @@
       badgeLabel: 'TAB 6 · MOD 10 · MOD 26 · MOD 33',
       sceneType: 'VERSION_VAULT_AND_PDF',
       summary:
-        'Giao diện Tab 6 chia khối đóng mở gọn; kiểm tra API Key & Folder 6 tầng (Mod 33), khôi phục bản cũ bằng Diff Preview (Mod 10) & xuất sách chuyên nghiệp (Mod 26).',
+        'Giao diện Tab 6 chia khối đóng mở gọn; kiểm tra Mã kết nối AI & Folder 6 tầng (Mod 33), khôi phục bản cũ bằng Diff Preview (Mod 10) & xuất sách chuyên nghiệp (Mod 26).',
       keyActionSteps: [
-        'Ô "Trạng thái kết nối API và thư mục gốc": Xác nhận thực chất API Key, thư mục ổ cứng và nút Kiểm định 6 tầng không bao giờ báo sai (Mod 33).',
+        'Ô "Trạng thái kết nối API và thư mục gốc": Xác nhận thực chất Mã kết nối AI, thư mục ổ cứng và nút Kiểm định 6 tầng không bao giờ báo sai (Mod 33).',
         'Ô "Xuất PDF / DOCX & Kho Phiên Bản": Soi lại bản thảo quá khứ qua Preview toàn màn hình (Mod 10) và xuất .DOCX/.PDF chọn Font, cỡ pt, tên sách, bút danh (Mod 26).',
-        'Hỗ trợ Đồng bộ sang máy khác bằng tệp gói .ZIP / .JSON hoặc Google Drive giữ trọn truyện, Story Bible và cài đặt cá nhân.',
+        'Hỗ trợ Đồng bộ sang máy khác bằng tệp gói .ZIP / .JSON hoặc Google Drive giữ trọn truyện, Sổ Cốt Truyện và cài đặt cá nhân.',
       ],
     },
     {
@@ -285,7 +285,7 @@
       badgeLabel: 'GUEST MODE · MOD 41 · NHẢY THẲNG TAB 5 · SPOTLIGHT 4 GIÂY',
       sceneType: 'SIX_SCREENS_MAP',
       summary:
-        'Bấm Guest Mode là vào thẳng Tab 5 và nhấp nháy nổi bật 4 giây đúng 2 khung Xem YouTube & Phát MP3 (không cần API hay Thư mục), an toàn tuyệt đối trên RAM & dùng đủ 5 chế độ AI mô phỏng!',
+        'Bấm Guest Mode là vào thẳng Tab 5 và nhấp nháy nổi bật 4 giây đúng 2 khung Xem YouTube & Phát MP3 (không cần API hay Thư mục), an toàn tuyệt đối trên bộ nhớ máy & dùng đủ 5 chế độ AI mô phỏng!',
       keyActionSteps: [
         'Tại Cổng Kết Nối, bấm nút xám Guest Mode ("Dành cho các bạn xem youtube, nghe nhạc hoặc set background nền...").',
         'Hệ thống điều hướng thẳng tới Tab 5 và làm nổi bật nhấp nháy trong 4 giây 2 chức năng Phát Nhạc MP3 & Tìm/Xem YouTube sạch quảng cáo.',
@@ -313,7 +313,7 @@
     {
       id: 'CHAP_17_REALTIME_WEATHER_SKY_60FPS',
       index: 17,
-      title: '17. Động Cơ Thời Tiết Thời Gian Thực & Bầu Trời 60FPS (6 Khung Giờ × 28 WMO) (Mod 43)',
+      title: '17. Động Cơ Thời Tiết Thời Gian Thực & Bầu Trời mượt mà (6 Khung Giờ × 28 WMO) (Mod 43)',
       durationSec: 34,
       startSec: 490,
       endSec: 524,
@@ -321,9 +321,9 @@
       badgeLabel: 'MOD 43 · THỜI TIẾT REAL-TIME · 168 BIẾN THỂ BẦU TRỜI',
       sceneType: 'WEATHER_CLOCK_ALARM_STAGE',
       summary:
-        'Cập nhật thời tiết thật theo vị trí GPS/thành phố, đồng bộ bình minh/hoàng hôn Open-Meteo qua 6 khung giờ ánh sáng và mô phỏng 28 mã thời tiết WMO mượt mà 60FPS phủ nền toàn trang web.',
+        'Cập nhật thời tiết thật theo vị trí GPS/thành phố, đồng bộ bình minh/hoàng hôn Open-Meteo qua 6 khung giờ ánh sáng và mô phỏng 28 mã thời tiết WMO mượt mà mượt mà phủ nền toàn trang web.',
       keyActionSteps: [
-        'Khung Thời Tiết hiển thị nhiệt độ, gió, độ ẩm hiện tại kèm màn hình mô phỏng 60FPS trực quan (mưa phùn, sấm sét, tuyết rơi, sương mù, 90 sao đêm...).',
+        'Khung Thời Tiết hiển thị nhiệt độ, gió, độ ẩm hiện tại kèm màn hình mô phỏng mượt mà trực quan (mưa phùn, sấm sét, tuyết rơi, sương mù, 90 sao đêm...).',
         'Chọn "🌦️ Background Thời Tiết Hiện Tại (Real-Time)" để nền web tự biến đổi theo thời tiết thực tế & 6 khung giờ (Bình minh -> Đêm).',
         'Hoặc chọn tùy chỉnh bất kỳ trong 168 tổ hợp (6 khung giờ × 28 WMO), nạp thư mục backgrounds/ riêng và kéo thanh Độ rõ / Độ mờ / Độ sáng / Xuyên thấu chữ.',
       ],
@@ -431,7 +431,7 @@
       summary:
         'Mọi thay đổi như gõ/xóa chữ, thu gọn hay mở rộng bảng, dừng/tắt YouTube hay MP3, chọn ngôn ngữ/cỡ chữ và vị trí Tab cuối đều tự lưu sau tối đa 2 giây & lúc rời trang.',
       keyActionSteps: [
-        'Gõ hoặc xóa chữ trong bản thảo Tab 1: bộ tự lưu 3 tầng (IndexedDB + Két sắt + Thư mục máy tính) cập nhật tự động sau 2 giây và lưu ngay trước khi đóng tab.',
+        'Gõ hoặc xóa chữ trong bản thảo Tab 1: bộ tự lưu 3 tầng (Bộ nhớ ứng dụng + Két sắt + Thư mục máy tính) cập nhật tự động sau 2 giây và lưu ngay trước khi đóng tab.',
         'Mọi thao tác Thu gọn / Mở rộng các bảng chức năng ở Tab 1, 2, 5, 6 đều được ghi nhớ y nguyên cho lần mở lại kế tiếp.',
         'Trạng thái đang phát hoặc đã tắt Video YouTube / Nhạc MP3, cũng như Tab đang mở & vị trí cuộn cuối cùng trước khi rời trang đều được khôi phục chính xác.',
       ],
@@ -449,7 +449,7 @@
       summary:
         'Rút gọn nút "Mở Google Studio lấy mã", lược bỏ phần chọn thư mục thừa, cuộn trọn từ trên xuống dưới trên laptop & điện thoại cùng popup thông báo từ Google Sheet sau khi vào.',
       keyActionSteps: [
-        'Tại Cổng Kết Nối trên cả Laptop và Điện thoại, thanh cuộn mượt tới tận đáy để nhập API Key ("Mở Google Studio lấy mã") và bấm chọn Thư mục làm việc một bước duy nhất.',
+        'Tại Cổng Kết Nối trên cả Laptop và Điện thoại, thanh cuộn mượt tới tận đáy để nhập Mã kết nối AI ("Mở Google Studio lấy mã") và bấm chọn Thư mục làm việc một bước duy nhất.',
         'Các nút điều khiển YouTube được tối ưu chống rung giật/nháy sáng khi đang chạy hay đồng bộ.',
         'Sau khi vào trang (kể cả Chế Độ Khách hay Chế Độ Đầy Đủ), bảng Thông Báo Bảo Trì / Tin Nhắn Admin từ Google Sheet tự động bật đúng lịch hẹn giờ & thời lượng quy định.',
       ],
@@ -485,7 +485,7 @@
       summary:
         'Bàn viết Tab 1 bổ sung chế độ 🎯 Viết Tập Trung, thanh trượt 📚 Cây Chương chuyển nhanh, ⚡ Split đối chiếu 2 màn hình, Thanh AI Bôi Đen sửa văn tại chỗ và Tab 2 kéo thả Quyển → Chương → Cảnh!',
       keyActionSteps: [
-        'Trên Tab 1, bấm 🎯 Viết Tập Trung để ẩn toàn bộ thanh phụ, hoặc mở 📚 Cây Chương / ⚡ Split để vừa xem dàn ý & Story Bible song song khi gõ.',
+        'Trên Tab 1, bấm 🎯 Viết Tập Trung để ẩn toàn bộ thanh phụ, hoặc mở 📚 Cây Chương / ⚡ Split để vừa xem dàn ý & Sổ Cốt Truyện song song khi gõ.',
         'Bôi đen bất kỳ đoạn văn nào trên Tab 1 để hiện ngay Thanh AI Bôi Đen: viết tiếp, tả sâu ngũ quan, rút gọn câu hay kiểm tra sáo ngữ trong 1 chạm.',
         'Tại Tab 2 (Mod 08), gom chương vào từng Quyển / Phần và chia nhỏ Cảnh (Scene), hỗ trợ kéo thả sắp xếp trực quan kèm lọc trạng thái chính xác.',
       ],
@@ -505,7 +505,7 @@
       keyActionSteps: [
         'Trên Desktop/App Desktop, YouTube phát thẳng mượt mà không cần dò luồng công cộng; chọn tốc độ 0.25x–4x, bấm 🖼️ Cửa sổ nổi, nhập A–B trên điện thoại tự nhảy qua dấu : sau 2 chữ số và tải video nhanh qua hộp hướng dẫn YTSave.',
         'Thời tiết (Mod 43) dự báo ngắn hạn đủ 24 giờ gần nhất theo từng giờ (00:00 → 23:00) kèm định vị rõ tới cấp Phường/Xã; tab Múi giờ (Mod 42) tách gọn chỉ quản lý giờ & định dạng.',
-        'Xuất sách PDF / DOCX / EPUB (Mod 26), tìm kiếm BM25 & mọi công cụ xử lý văn bản đều chạy 100% trực tiếp trên máy người dùng (kiểu Local-First tốc độ tức thì không gửi file lên server).',
+        'Xuất sách PDF / DOCX / EPUB (Mod 26), tìm kiếm Tìm nhanh chi tiết cũ & mọi công cụ xử lý văn bản đều chạy 100% trực tiếp trên máy người dùng (kiểu Local-First tốc độ tức thì không gửi file lên server).',
       ],
     },
     {
@@ -547,25 +547,25 @@
     {
       id: 'CHAP_30_MOD46_DANGLOVEPDF_MOD47_RAM_AI',
       index: 30,
-      title: '30. Module 46 ĐăngLovePDF (19 Công Cụ 100% Nội Bộ), Module 47 Tự Ngủ Dọn RAM & Trợ Lý Bi Số 8 Thông Minh',
+      title: '30. Module 46 ĐăngLovePDF (19 Công Cụ 100% Nội Bộ), Module 47 Tự Ngủ Dọn bộ nhớ máy & Trợ Lý Bi Số 8 Thông Minh',
       durationSec: 34,
       startSec: 874,
       endSec: 908,
       accentColor: '#f43f5e',
-      badgeLabel: 'MOD 46 ĐĂNGLOVEPDF · MOD 47 QUẢN LÝ RAM AUTO-SLEEP',
+      badgeLabel: 'MOD 46 ĐĂNGLOVEPDF · MOD 47 QUẢN LÝ bộ nhớ máy AUTO-SLEEP',
       sceneType: 'VERSION_VAULT_AND_PDF',
       summary:
-        'Ra mắt nút nhấp nháy "Xuất truyện qua PDF và dùng ĐăngLovePDF" (19 công cụ gộp/tách/nén/ký tên/OCR/đổi Word-Excel-PPTX-Ảnh 100% trên máy), Bộ Quản Lý Hiệu Năng & Tự Ngủ RAM (Mod 47) cùng Trợ lý Bi Số 8 Chế độ 1 & 2 am hiểu trọn bộ ứng dụng!',
+        'Ra mắt nút nhấp nháy "Xuất truyện qua PDF và dùng ĐăngLovePDF" (19 công cụ gộp/tách/nén/ký tên/Đọc chữ từ ảnh/đổi Word-Excel-PPTX-Ảnh 100% trên máy), Bộ Quản Lý Hiệu Năng & Tự Ngủ bộ nhớ máy (Mod 47) cùng Trợ lý Bi Số 8 Chế độ 1 & 2 am hiểu trọn bộ ứng dụng!',
       keyActionSteps: [
         'Tại Tab 6, bấm nút nhấp nháy "📕 Xuất truyện qua PDF và dùng ĐăngLovePDF" để chọn Xuất sách truyện PDF/DOCX hoặc mở ĐăngLovePDF gồm 48 công cụ xử lý file riêng tư 100% trên máy.',
-        'Mở thẻ "⚡ Quản lý hiệu năng, dung lượng app và test tốc độ mạng (Mod 47)" tại Tab 6 để dọn RAM, test tốc độ mạng thực tế (Ping/Download Mbps) và kiểm tra/xóa tệp người dùng trong thư mục tổng (tách rõ Lõi hệ thống không thể xóa vs Dữ liệu người dùng).',
-        'Hỏi Trợ lý Viên Bi Số 8 ở Chế độ 1 bất kỳ câu nào (vd: "Trang web này có gì?", "Mở ĐăngLovePDF", "Mở Autotester") để được giải đáp chi tiết và mở thẳng tính năng trong 1 giây!',
+        'Mở thẻ "⚡ Quản lý hiệu năng, dung lượng app và test tốc độ mạng (Mod 47)" tại Tab 6 để dọn bộ nhớ máy, test tốc độ mạng thực tế (Ping/Download Mbps) và kiểm tra/xóa tệp người dùng trong thư mục tổng (tách rõ Lõi hệ thống không thể xóa vs Dữ liệu người dùng).',
+        'Hỏi Trợ lý Viên Bi Số 8 ở Chế độ 1 bất kỳ câu nào (vd: "Trang web này có gì?", "Mở ĐăngLovePDF", "Mở Bác sĩ App") để được giải đáp chi tiết và mở thẳng tính năng trong 1 giây!',
       ],
     },
     {
       id: 'CHAP_31_MOD48_AUTOTESTER_COPYALL_APPS',
       index: 31,
-      title: '31. Module 48 Autotester Nội Bộ ("Bác Sĩ App"), Chọn/Chép Tất Cả & Đóng Gói App Windows/Android/iOS (48 Module)',
+      title: '31. Module 48 Bác sĩ App Nội Bộ ("Bác Sĩ App"), Chọn/Chép Tất Cả & Đóng Gói App Windows/Android/iOS (48 Module)',
       durationSec: 34,
       startSec: 908,
       endSec: 942,
@@ -573,11 +573,11 @@
       badgeLabel: 'MOD 48 BÁC SĨ APP AUTOTESTER · CHỌN/CHÉP TẤT CẢ · APP .EXE/.APK · 48 MODULE',
       sceneType: 'SIX_SCREENS_MAP',
       summary:
-        'Ra mắt nút "🩺 Autotester nội bộ" ngay dưới Viết Báo Lỗi (Tab 6): tự khám tổng quát toàn app trên cả Laptop & Điện thoại, 0 tốn RAM khi tắt, 100% tiếng Việt dễ hiểu, tự xuất Đơn thuốc gửi AI sửa lỗi, đủ nút Chọn tất cả / Sao chép tất cả trên mọi khung & bộ cấu hình đóng gói App Windows (.exe), Android (.apk) & iOS PWA!',
+        'Ra mắt nút "🩺 Bác sĩ App nội bộ" ngay dưới Viết Báo Lỗi (Tab 6): tự khám tổng quát toàn app trên cả Laptop & Điện thoại, 0 tốn bộ nhớ máy khi tắt, 100% tiếng Việt dễ hiểu, tự xuất Đơn thuốc gửi AI sửa lỗi, đủ nút Chọn tất cả / Sao chép tất cả trên mọi khung & bộ cấu hình đóng gói App Windows (.exe), Android (.apk) & iOS PWA!',
       keyActionSteps: [
-        'Vào Tab 6 → "Báo lỗi, góp ý và kiểm thử Web/App" → bấm nút "🩺 Autotester nội bộ" (hoặc Ctrl+Shift+Alt+T trên Laptop / chạm 5 lần logo trên Điện thoại) để mở bảng Bác sĩ App không tốn RAM khi tắt.',
+        'Vào Tab 6 → "Báo lỗi, góp ý và kiểm thử Web/App" → bấm nút "🩺 Bác sĩ App nội bộ" (hoặc Ctrl+Shift+Alt+T trên Laptop / chạm 5 lần logo trên Điện thoại) để mở bảng Bác sĩ App không tốn bộ nhớ máy khi tắt.',
         'Bấm "▶ Khám tổng quát" để tự kiểm tra 4 trụ cột (Chạy đúng, Độ mượt, Dễ bấm, Chống sập), quay thao tác mẫu không cần code và bấm "📋 Chép đơn thuốc gửi AI sửa lỗi" chỉ với 1 chạm.',
-        'Mọi khung Câu lệnh AI, Đầu ra AI và Story Bible đều có sẵn nút "☑️ Chọn tất cả" + "📋 Sao chép tất cả", cùng bộ đóng gói sẵn Electron (.exe), Capacitor (.apk) & GitHub Actions CI!',
+        'Mọi khung Câu lệnh AI, Đầu ra AI và Sổ Cốt Truyện đều có sẵn nút "☑️ Chọn tất cả" + "📋 Sao chép tất cả", cùng bộ đóng gói sẵn Electron (.exe), Capacitor (.apk) & GitHub Actions CI!',
       ],
     },
     {
@@ -591,7 +591,7 @@
       badgeLabel: 'MOD 46/46B/46C · 48 CÔNG CỤ PDF · HIDPI · FONT SYNC',
       sceneType: 'VERSION_VAULT_AND_PDF',
       summary:
-        'Nâng cấp ĐăngLovePDF lên trọn bộ 48 công cụ PDF chuyên nghiệp: giao diện căn giữa rộng rãi chuẩn Responsive Desktop/Mobile, kết xuất sắc nét HiDPI 2x–3x, gõ/xóa chữ trực tiếp trên PDF với đồng bộ font gốc PDF 3 tầng (Font nhúng PDF → Font máy → Font tiếng Việt chuẩn metric) & trình xem trước cuộn liên tục nhảy trang 1 chạm!',
+        'Nâng cấp ĐăngLovePDF lên trọn bộ 48 công cụ PDF chuyên nghiệp: giao diện căn giữa rộng rãi chuẩn tự vừa màn hình Desktop/Mobile, kết xuất sắc nét HiDPI 2x–3x, gõ/xóa chữ trực tiếp trên PDF với đồng bộ font gốc PDF 3 tầng (Font nhúng PDF → Font máy → Font tiếng Việt chuẩn metric) & trình xem trước cuộn liên tục nhảy trang 1 chạm!',
       keyActionSteps: [
         'Bấm trực tiếp vào bất kỳ dòng chữ nào trong Chỉnh sửa PDF để gõ/xóa inline; hệ thống tự nhận diện font gốc, màu mực & màu nền xung quanh rồi xuất chữ Vector sắc nét.',
         'Dùng thanh Typography chuẩn Word (Font, Cỡ, Màu, B/I/U) & Khung Mô Phỏng Trang Giấy trực quan cho Đánh số trang, Đóng dấu, Tiêu đề/Chân trang, Ký tên & Cắt viền.',
@@ -609,7 +609,7 @@
       badgeLabel: 'MOD 49 ĐẦU TƯ HÔM NAY · MOD 50 20 PHÚT THÔNG THÁI · XUẤT PDF BÌA & BIỂU ĐỒ',
       sceneType: 'SIX_SCREENS_MAP',
       summary:
-        'Ngay cạnh nút Báo thức là 2 trung tâm tri thức Zero-Idle RAM: "📈 Đầu tư hôm nay" (Vàng, Chứng khoán, Nhà đất GPS, Bộ trích xuất 0% bịa tin, 6 biểu đồ SVG) và "🧠 20 phút thông thái" (8 trụ cột tri thức người trưởng thành lọc tin tươi hôm nay, nút xem Thông tin thô ngay ở đầu, đồng bộ Gemini vẽ Biểu đồ/Mindmap & Xuất PDF có Trang Bìa tự ghi ngày!).',
+        'Ngay cạnh nút Báo thức là 2 trung tâm tri thức Zero-Idle bộ nhớ máy: "📈 Đầu tư hôm nay" (Vàng, Chứng khoán, Nhà đất GPS, Bộ trích xuất 0% bịa tin, 6 sơ đồ trực quan) và "🧠 20 phút thông thái" (8 trụ cột tri thức người trưởng thành lọc tin tươi hôm nay, nút xem Thông tin thô ngay ở đầu, đồng bộ Gemini vẽ Biểu đồ/Mindmap & Xuất PDF có Trang Bìa tự ghi ngày!).',
       keyActionSteps: [
         'Mở cửa sổ Giờ Quốc Tế & Báo Thức → chọn "📈 Đầu tư hôm nay" hoặc "🧠 20 phút thông thái", xác nhận vị trí GPS/Quốc gia (có nút 📍 Đổi vị trí kèm cảnh báo an toàn).',
         'Trong 20 phút thông thái, bấm nút xanh "📰 Xem thông tin thô ngay" ở ngay đầu để đọc 8 trụ cột khoa học không cần AI, hoặc làm 2 bước Gemini để vẽ Biểu đồ & Sơ đồ Nhân Quả SVG.',
@@ -619,7 +619,7 @@
     {
       id: 'CHAP_34_MOD51_LANG_FLASHCARDS_AT5LANG',
       index: 34,
-      title: '34. Học Ngoại Ngữ Qua Trang Web 6 Thứ Tiếng + Flashcard 6 Chế Độ (Mod 51) & Autotester Quét Dịch 5 Ngôn Ngữ',
+      title: '34. Học Ngoại Ngữ Qua Trang Web 6 Thứ Tiếng + Flashcard 6 Chế Độ (Mod 51) & Bác sĩ App Quét Dịch 5 Ngôn Ngữ',
       durationSec: 34,
       startSec: 1010,
       endSec: 1044,
@@ -627,11 +627,11 @@
       badgeLabel: 'MOD 51 HỌC NGOẠI NGỮ 6 THỨ TIẾNG · FLASHCARD 6 CHẾ ĐỘ · AUTOTESTER I18N 5 NGÔN NGỮ',
       sceneType: 'SIX_SCREENS_MAP',
       summary:
-        'Biến chính trang web thành trường học 6 ngoại ngữ (Việt/Anh/Trung Giản-Phồn/Hàn/Nhật): chọn ngôn ngữ mẹ đẻ & nhiều ngoại ngữ muốn học, tra bảng từ vựng web kèm phiên âm + giọng đọc bản xứ 🔊, bảng 10 ngữ pháp đối chiếu, tạo & lưu nội bộ Flashcard 6 chế độ, tải PDF/Anki TSV/HTML Offline, và Autotester tự quét lỗi dịch thuật cả 5 ngôn ngữ!',
+        'Biến chính trang web thành trường học 6 ngoại ngữ (Việt/Anh/Trung Giản-Phồn/Hàn/Nhật): chọn ngôn ngữ mẹ đẻ & nhiều ngoại ngữ muốn học, tra bảng từ vựng web kèm phiên âm + giọng đọc bản xứ 🔊, bảng 10 ngữ pháp đối chiếu, tạo & lưu nội bộ Flashcard 6 chế độ, tải PDF/Anki TSV/HTML Offline, và Bác sĩ App tự quét lỗi dịch thuật cả 5 ngôn ngữ!',
       keyActionSteps: [
         'Bấm nút chọn ngôn ngữ trên đầu trang → kéo xuống cuối bấm "🎓 Học ngoại ngữ qua trang web / ..." → chọn ngôn ngữ mẹ đẻ và nhiều ngoại ngữ muốn học cùng lúc.',
         'Ẩn/hiện cột ngôn ngữ (giữ tối thiểu 2 cột), gắn ⭐ cho từ yêu thích, bấm 🔊 nghe phát âm bản xứ, xem bảng Ngữ pháp đối chiếu và bấm tạo bộ Flashcard 6 chế độ lưu nội bộ.',
-        'Xuất sổ tay PDF Từ vựng + Ngữ pháp, tải thẻ Flashcard in cắt 2 mặt (.PDF), nhập Anki/Quizlet (.TSV) hoặc tải bộ thẻ tương tác Offline (.HTML) — và chạy Autotester để kiểm dịch 5 ngôn ngữ!',
+        'Xuất sổ tay PDF Từ vựng + Ngữ pháp, tải thẻ Flashcard in cắt 2 mặt (.PDF), nhập Anki/Quizlet (.TSV) hoặc tải bộ thẻ tương tác Offline (.HTML) — và chạy Bác sĩ App để kiểm dịch 5 ngôn ngữ!',
       ],
     },
   ]);
@@ -647,7 +647,7 @@
       endSec: 10.0,
       speaker: 'Giao Diện Mới v187 — Trang Chủ 4 Cụm',
       speakerEn: 'New v187 UI — 4-Hub Home Screen',
-      text: 'Chào mừng bạn tới Noir Studio v187! Ngay sau Cổng API Key là Trang Chủ 4 Cụm Lớn siêu gọn: Viết Tiểu Thuyết, Giải Trí, Học Tập & Thế Giới, và Công Cụ & Quản Lý.',
+      text: 'Chào mừng bạn tới Noir Studio v187! Ngay sau Cổng Mã kết nối AI là Trang Chủ 4 Cụm Lớn siêu gọn: Viết Tiểu Thuyết, Giải Trí, Học Tập & Thế Giới, và Công Cụ & Quản Lý.',
       textEn: 'Welcome to Noir Studio v187! Right after the API Gate sits the clean 4-Hub Home Screen: Novel Writing, Entertainment, Learning & World, and Work & System Tools.',
     },
     {
@@ -657,7 +657,7 @@
       endSec: 20.0,
       speaker: 'Card Grid Đa Tầng & Cửa Sổ Nổi',
       speakerEn: 'Nested Card Grids & Floating Portals',
-      text: 'Mọi cụm lớn như ĐăngLovePDF 7 nhóm, ĐăngScammer 5 nhóm, ĐăngLườiChépTay 3 bước 0 lỗi ô vuông, Giọng Đăng 100% OSS và Kho 67 Gói OSS đều mở dạng thẻ gọn có nút Đóng rõ ràng.',
+      text: 'Mọi cụm lớn như ĐăngLovePDF 7 nhóm, ĐăngScammer 5 nhóm, ĐăngLườiChépTay 3 bước 0 lỗi ô vuông, Giọng Đăng 100% ngoại tuyến và Kho 67 gói tiện ích ngoại tuyến đều mở dạng thẻ gọn có nút Đóng rõ ràng.',
       textEn: 'Every major suite — 7-group DangLovePDF, 5-group DangScammer, 3-step zero-tofu Handwriting, 100% OSS Giong Dang, and 67 OSS Hub — opens as clean nested card grids with pinned Close buttons.',
     },
     {
@@ -715,9 +715,9 @@
       chapterId: 'CHAP_03_TAB2_CHAPTERS_IMPORT_BM25',
       startSec: 70.0,
       endSec: 80.0,
-      speaker: 'Nạp Hàng Loạt & BM25 (Mod 06-07)',
+      speaker: 'Nạp Hàng Loạt & Tìm nhanh chi tiết cũ (Mod 06-07)',
       speakerEn: 'Batch Import & BM25 RAG',
-      text: 'Nạp hàng loạt tệp DOCX, PDF, TXT để tự tách chương chuẩn xác; ô tìm kiếm BM25 tra cứu ký ức trăm chương trước trong 0.1 giây với giá 0 đồng Token.',
+      text: 'Nạp hàng loạt tệp DOCX, PDF, TXT để tự tách chương chuẩn xác; ô tìm kiếm Tìm nhanh chi tiết cũ tra cứu ký ức trăm chương trước trong 0.1 giây với giá 0 đồng Token.',
       textEn: 'Batch-import DOCX, PDF, or TXT files with smart chapter splitting, and search hundreds of chapters via local BM25 at zero API token cost.',
     },
     {
@@ -727,7 +727,7 @@
       endSec: 90.0,
       speaker: 'Đồng Bộ 3 Tầng An Toàn (Mod 05 & 09)',
       speakerEn: '3-Tier Folder Sync',
-      text: 'Mọi bản thảo đều được lưu song song 3 tầng: LocalStorage, IndexedDB và tệp TXT/JSON thật trong thư mục ổ cứng của bạn.',
+      text: 'Mọi bản thảo đều được lưu song song 3 tầng: Bộ nhớ ứng dụng và tệp TXT/JSON thật trong thư mục ổ cứng của bạn.',
       textEn: 'Every chapter change syncs continuously across LocalStorage, IndexedDB, and real TXT/JSON files inside your linked folder.',
     },
     {
@@ -767,7 +767,7 @@
       endSec: 133.0,
       speaker: 'Chế Độ 1 Độc Lập (Mod 14 & 16)',
       speakerEn: 'Exclusive Mode 1',
-      text: 'Duy nhất Chế độ 1 Viết Truyện tổng hợp toàn bộ Story Bible, Mốc cảnh, Luật viết và Dàn ý Chế độ 2 thành Prompt Tổng Hợp hoàn chỉnh.',
+      text: 'Duy nhất Chế độ 1 Viết Truyện tổng hợp toàn bộ Sổ Cốt Truyện, Mốc cảnh, Luật viết và Dàn ý Chế độ 2 thành Câu lệnh tổng hợp hoàn chỉnh.',
       textEn: 'Only Mode 1 Drafting runs the full Master Synthesizer uniting Story Bible, scene markers, writing rules, and Mode 2 outline.',
     },
     {
@@ -785,9 +785,9 @@
       chapterId: 'CHAP_05_TAB3_FIVE_MODES_DISTINCT',
       startSec: 144.0,
       endSec: 154.0,
-      speaker: 'Chế Độ 5 Sơ Đồ SVG (Mod 18)',
+      speaker: 'Chế Độ 5 sơ đồ trực quan (Mod 18)',
       speakerEn: 'Mode 5 Plot Diagram',
-      text: 'Chế độ 5 vẽ Sơ đồ Cốt Truyện & Timeline SVG trực quan từ các chương hoặc Story Bible để soi hổng thời gian và xuất ảnh PNG/SVG sắc nét.',
+      text: 'Chế độ 5 vẽ Sơ đồ Cốt Truyện & Timeline SVG trực quan từ các chương hoặc Sổ Cốt Truyện để soi hổng thời gian và xuất ảnh ảnh PNG nét cao sắc nét.',
       textEn: 'Mode 5 renders interactive SVG Plot Diagrams and Timelines from chapters or Story Bible to catch timeline holes and export PNG/SVG.',
     },
     {
@@ -797,7 +797,7 @@
       endSec: 165.0,
       speaker: 'Xác Nhận Sau Duyệt Chương (Mod 19)',
       speakerEn: 'Post-Approval Confirm',
-      text: 'Ngay sau khi duyệt chương mới, bảng hỏi xuất hiện để xác nhận cập nhật Story Bible lũy tiến từ chương 1 tới hiện tại hoặc mở NotebookLM.',
+      text: 'Ngay sau khi duyệt chương mới, bảng hỏi xuất hiện để xác nhận cập nhật Sổ Cốt Truyện lũy tiến từ chương 1 tới hiện tại hoặc mở NotebookLM.',
       textEn: 'Right after approving a chapter, a confirmation dialog asks to update your cumulative Story Bible from Chapter 1 or open Google NotebookLM.',
     },
     {
@@ -857,7 +857,7 @@
       endSec: 231.0,
       speaker: '8 Nền Nghệ Thuật & Media Cá Nhân',
       speakerEn: '8 Backdrops & Custom Media',
-      text: 'Mục 4 Tab 5 tích hợp 6 tranh thủy mặc 0MB, Nền Đen Tối Giản OLED, Nền Trắng tinh khôi, plus tải ảnh hoặc video cá nhân lưu bền vững trong IndexedDB.',
+      text: 'Mục 4 Tab 5 tích hợp 6 tranh thủy mặc 0MB, Nền Đen Tối Giản OLED, Nền Trắng tinh khôi, plus tải ảnh hoặc video cá nhân lưu bền vững trong Bộ nhớ ứng dụng.',
       textEn: 'Tab 5 Section 4 includes 6 0MB procedural art backdrops, Pure Black OLED, Pure White, plus custom photo/video uploads persisted safely in IndexedDB.',
     },
     {
@@ -907,7 +907,7 @@
       endSec: 296.0,
       speaker: 'Cầu Nối 20.000+ Từ (Mod 32)',
       speakerEn: 'Argon 4 Web Bridge',
-      text: 'Cần viết chương siêu dài trên 20.000 từ? Ngay trên hộp thoại duyệt Prompt và màn hình chờ AI có sẵn link gạch chân copy trọn Prompt Tổng mở Gemini Web.',
+      text: 'Cần viết chương siêu dài trên 20.000 từ? Ngay trên hộp thoại duyệt Prompt và màn hình chờ AI có sẵn link gạch chân copy trọn Câu lệnh tổng hợp mở Gemini Web.',
       textEn: 'Writing a mega 20,000+ word chapter? Both Prompt review and waiting overlays include underlined links to copy the Master Prompt and launch Gemini Web.',
     },
     {
@@ -947,7 +947,7 @@
       endSec: 349.0,
       speaker: 'Tab 6 Bảo Chứng Kết Nối 6 Tầng (Mod 33)',
       speakerEn: 'Tab 6 Connection Guard',
-      text: 'Tại Tab 6, khối đầu kiểm định xác thực API Key Gemini & thư mục ổ cứng qua Bộ bảo vệ 6 tầng chuẩn xác 100%, không bao giờ báo ảo.',
+      text: 'Tại Tab 6, khối đầu kiểm định xác thực Mã kết nối AI Gemini & thư mục ổ cứng qua Bộ bảo vệ 6 tầng chuẩn xác 100%, không bao giờ báo ảo.',
       textEn: 'In Tab 6, the Connection Guard runs a real 6-layer verification on your Gemini API Key and local folder without false positives.',
     },
     {
@@ -1027,7 +1027,7 @@
       endSec: 448.0,
       speaker: 'Cô Lập 5 Chế Độ AI Mô Phỏng',
       speakerEn: '100% Isolated Trial',
-      text: 'Guest Mode vào Studio ngay không cần API Key hay Thư mục, chạy thử đủ 5 chế độ AI mô phỏng mà hoàn toàn cô lập, không bao giờ ghi đè truyện thật.',
+      text: 'Guest Mode vào Studio ngay không cần Mã kết nối AI hay Thư mục, chạy thử đủ 5 chế độ AI mô phỏng mà hoàn toàn cô lập, không bao giờ ghi đè truyện thật.',
       textEn: 'Enter the studio instantly with zero API Key or folder required to test all 5 simulated AI modes in complete isolation from real manuscripts.',
     },
     {
@@ -1075,9 +1075,9 @@
       chapterId: 'CHAP_17_REALTIME_WEATHER_SKY_60FPS',
       startSec: 490.0,
       endSec: 502.0,
-      speaker: 'Thời Tiết Thật & Khung Mô Phỏng 60FPS (Mod 43)',
+      speaker: 'Thời Tiết Thật & Khung Mô Phỏng mượt mà (Mod 43)',
       speakerEn: 'Live Weather & 60FPS Sky Engine',
-      text: 'Module 43 lấy thời tiết thật theo thành phố/GPS (nhiệt độ, gió, bình minh, hoàng hôn Open-Meteo) kết hợp màn hình bầu trời 60FPS mưa, sét, tuyết, mây, 90 sao đêm.',
+      text: 'Module 43 lấy thời tiết thật theo thành phố/GPS (nhiệt độ, gió, bình minh, hoàng hôn Open-Meteo) kết hợp màn hình bầu trời mượt mà mưa, sét, tuyết, mây, 90 sao đêm.',
       textEn: 'Module 43 fetches live city/GPS weather and sunrise/sunset via Open-Meteo, animating 60FPS rain, lightning, snow, clouds, and 90 stars.',
     },
     {
@@ -1247,7 +1247,7 @@
       endSec: 662.0,
       speaker: 'Tự Lưu 3 Tầng Mỗi 2 Giây & Khi Sửa Chữ',
       speakerEn: '3-Tier Autosave Every 2 Seconds',
-      text: 'Từ lúc bạn gõ thêm câu mới hay xóa bớt chữ trong bản thảo, cơ chế tự lưu 3 tầng tự động đồng bộ về IndexedDB, Két sắt khẩn cấp và Thư mục máy trong vòng 2 giây.',
+      text: 'Từ lúc bạn gõ thêm câu mới hay xóa bớt chữ trong bản thảo, cơ chế tự lưu 3 tầng tự động đồng bộ về Bộ nhớ ứng dụng, Két sắt khẩn cấp và Thư mục máy trong vòng 2 giây.',
       textEn: 'Whether writing new paragraphs or deleting text in the manuscript, 3-tier autosave commits automatically to IndexedDB, Emergency Vault, and your disk folder within 2 seconds.',
     },
     {
@@ -1277,7 +1277,7 @@
       endSec: 692.0,
       speaker: 'Cổng Kết Nối Gọn Gàng Cuộn Mượt PC/Mobile',
       speakerEn: 'Streamlined 2-Step Entry Gate',
-      text: 'Màn hình đầu vào trên cả Laptop lẫn Điện thoại cho phép cuộn mượt xuống tận dưới để lấy API Key qua nút "Mở Google Studio lấy mã" và chọn Thư mục làm việc chỉ 1 bước!',
+      text: 'Màn hình đầu vào trên cả Laptop lẫn Điện thoại cho phép cuộn mượt xuống tận dưới để lấy Mã kết nối AI qua nút "Mở Google Studio lấy mã" và chọn Thư mục làm việc chỉ 1 bước!',
       textEn: 'On both Desktop and Mobile, the Entry Gate scrolls smoothly all the way down to paste your API Key via Google AI Studio and link your workspace folder in a single step!',
     },
     {
@@ -1337,7 +1337,7 @@
       endSec: 752.0,
       speaker: 'Tab 1: Viết Tập Trung, Cây Chương Nhanh & Chia Cột Split',
       speakerEn: 'Tab 1 Focus Mode, Chapter Tree & Split View',
-      text: 'Trên bàn viết Tab 1, bấm Viết Tập Trung để gõ không sao nhãng, mở nhanh Cây Chương hoặc Chia Cột Split để vừa viết vừa đối chiếu dàn ý và Story Bible song song!',
+      text: 'Trên bàn viết Tab 1, bấm Viết Tập Trung để gõ không sao nhãng, mở nhanh Cây Chương hoặc Chia Cột Split để vừa viết vừa đối chiếu dàn ý và Sổ Cốt Truyện song song!',
       textEn: 'In Tab 1, toggle Focus Writing Mode for distraction-free drafting, open the quick Chapter Tree, or use Split View to reference your outline and Story Bible side by side!',
     },
     {
@@ -1357,7 +1357,7 @@
       endSec: 774.0,
       speaker: 'Tab 2: Kéo Thả Phân Cấp Quyển → Chương → Cảnh (Mod 08)',
       speakerEn: 'Tab 2 Volume → Chapter → Scene Drag & Drop',
-      text: 'Tại Tab 2, bạn có thể tổ chức truyện thành từng Quyển, Chương và Cảnh con, kéo thả sắp xếp trực quan và kết hợp Gemini 4 Neon lọc đúng mô hình theo hạng API Key!',
+      text: 'Tại Tab 2, bạn có thể tổ chức truyện thành từng Quyển, Chương và Cảnh con, kéo thả sắp xếp trực quan và kết hợp Gemini 4 Neon lọc đúng mô hình theo hạng Mã kết nối AI!',
       textEn: 'In Tab 2, organize your novel into Volumes, Chapters, and Scenes with drag-and-drop reordering, paired with Gemini 4 Neon and smart API key tier auto-fallback!',
     },
     {
@@ -1387,7 +1387,7 @@
       endSec: 806.0,
       speaker: 'Kiến Trúc Xử Lý 100% Nội Bộ Siêu Nhanh (Local-First)',
       speakerEn: '100% Local-First Instant Processing',
-      text: 'Xuất sách PDF, DOCX, EPUB, tìm kiếm BM25, so sánh Diff và xử lý ảnh/nhạc đều chạy trực tiếp trên máy người dùng như iHatePDF, gần như tức thì và không gửi bản thảo lên máy chủ!',
+      text: 'Xuất sách PDF, DOCX, EPUB, tìm kiếm Tìm nhanh chi tiết cũ, so sánh Diff và xử lý ảnh/nhạc đều chạy trực tiếp trên máy người dùng như iHatePDF, gần như tức thì và không gửi bản thảo lên máy chủ!',
       textEn: 'PDF, DOCX, EPUB exports, BM25 search, Diff comparison, and media tools run 100% locally on your device for near-instant speed without uploading manuscripts to external servers!',
     },
     {
@@ -1475,13 +1475,13 @@
       endSec: 885.0,
       speaker: 'Module 46 Mới: ĐăngLovePDF — 19 Công Cụ PDF Nội Bộ',
       speakerEn: 'New Module 46: ĐăngLovePDF — 19 Local PDF Tools',
-      text: 'Tại Tab 6, bấm nút nhấp nháy Xuất truyện qua PDF và dùng ĐăngLovePDF để mở 19 công cụ gộp, tách, nén, ký tên, OCR và đổi Word, Excel, Ảnh sang PDF 100% trên máy!',
-      textEn: 'In Tab 6, click the glowing Export PDF & ĐăngLovePDF button for 19 100% client-side tools to merge, split, compress, sign, OCR, and convert Word, Excel, or Images!',
+      text: 'Tại Tab 6, bấm nút nhấp nháy Xuất truyện qua PDF và dùng ĐăngLovePDF để mở 19 công cụ gộp, tách, nén, ký tên, Đọc chữ từ ảnh và đổi Word, Excel, Ảnh sang PDF 100% trên máy!',
+      textEn: 'In Tab 6, click the glowing Export PDF & ĐăngLovePDF button for 19 100% client-side tools to merge, split, compress, sign, Đọc chữ từ ảnh, and convert Word, Excel, or Images!',
       textByLang: {
-        'zh-CN': '在标签页 6 点击闪烁的“导出小说为 PDF 并使用 ĐăngLovePDF”按钮，即可使用 19 款 100% 本地隐私处理的合并、拆分、压缩、签名、OCR 及格式转换工具！',
-        'zh-TW': '在分頁 6 點擊閃爍的「匯出小說為 PDF 並使用 ĐăngLovePDF」按鈕，即可使用 19 款 100% 本機隱私處理的合併、分割、壓縮、簽名、OCR 及格式轉換工具！',
-        'ko-KR': '탭 6의 반짝이는 PDF 내보내기 및 ĐăngLovePDF 버튼을 누르면 병합, 분할, 압축, 서명, OCR, 문서 변환 등 19가지 100% 로컬 PDF 도구를 바로 쓸 수 있습니다!',
-        'ja-JP': 'タブ6の光るPDF出力＆ĐăngLovePDFボタンから、結合・分割・圧縮・署名・OCR・WordやExcel変換など19種類の完全ローカルPDFツールを利用できます！',
+        'zh-CN': '在标签页 6 点击闪烁的“导出小说为 PDF 并使用 ĐăngLovePDF”按钮，即可使用 19 款 100% 本地隐私处理的合并、拆分、压缩、签名、Đọc chữ từ ảnh 及格式转换工具！',
+        'zh-TW': '在分頁 6 點擊閃爍的「匯出小說為 PDF 並使用 ĐăngLovePDF」按鈕，即可使用 19 款 100% 本機隱私處理的合併、分割、壓縮、簽名、Đọc chữ từ ảnh 及格式轉換工具！',
+        'ko-KR': '탭 6의 반짝이는 PDF 내보내기 및 ĐăngLovePDF 버튼을 누르면 병합, 분할, 압축, 서명, Đọc chữ từ ảnh, 문서 변환 등 19가지 100% 로컬 PDF 도구를 바로 쓸 수 있습니다!',
+        'ja-JP': 'タブ6の光るPDF出力＆ĐăngLovePDFボタンから、結合・分割・圧縮・署名・Đọc chữ từ ảnh・WordやExcel変換など19種類の完全ローカルPDFツールを利用できます！',
       },
     },
     {
@@ -1489,9 +1489,9 @@
       chapterId: 'CHAP_30_MOD46_DANGLOVEPDF_MOD47_RAM_AI',
       startSec: 885.0,
       endSec: 896.0,
-      speaker: 'Module 47: Tự Ngủ Chống Tràn RAM & Tắt/Bật Chức Năng',
+      speaker: 'Module 47: Tự Ngủ Chống Tràn bộ nhớ máy & Tắt/Bật Chức Năng',
       speakerEn: 'Module 47: Auto-Sleep RAM Optimizer & Feature Toggles',
-      text: 'Module 47 tự động ngủ đồ họa 60FPS và giải phóng RAM ngay khi bạn đóng công cụ hoặc chuyển tab, cho phép tắt bật từng tính năng phụ mà vẫn giữ nguyên nhạc nền và Pomodoro!',
+      text: 'Module 47 tự động ngủ đồ họa mượt mà và giải phóng bộ nhớ máy ngay khi bạn đóng công cụ hoặc chuyển tab, cho phép tắt bật từng tính năng phụ mà vẫn giữ nguyên nhạc nền và Pomodoro!',
       textEn: 'Module 47 auto-sleeps 60FPS graphics and frees RAM the moment you close tools or switch tabs, with per-feature toggles while protecting background music and Pomodoro!',
       textByLang: {
         'zh-CN': 'Module 47 会在您关闭工具或切换标签页时自动休眠 60FPS 动画并释放内存，支持逐项开关附加模块，同时完全保护后台音乐、YouTube 与番茄钟运行！',
@@ -1521,9 +1521,9 @@
       chapterId: 'CHAP_31_MOD48_AUTOTESTER_COPYALL_APPS',
       startSec: 908.0,
       endSec: 919.0,
-      speaker: 'Module 48: Autotester Nội Bộ ("Bác Sĩ App" — 0 RAM Khi Tắt)',
+      speaker: 'Module 48: Bác sĩ App Nội Bộ ("Bác Sĩ App" — 0 bộ nhớ máy Khi Tắt)',
       speakerEn: 'Module 48: Built-in AutoTester ("App Doctor" — Zero RAM When Off)',
-      text: 'Ngay dưới nút Viết Báo Lỗi ở Tab 6 nay có nút Autotester nội bộ giúp tự khám tổng quát toàn app trên cả Laptop và Điện thoại, tắt là dọn sạch bộ nhớ 0 tốn RAM!',
+      text: 'Ngay dưới nút Viết Báo Lỗi ở Tab 6 nay có nút Bác sĩ App nội bộ giúp tự khám tổng quát toàn app trên cả Laptop và Điện thoại, tắt là dọn sạch bộ nhớ 0 tốn bộ nhớ máy!',
       textEn: 'Right below Write Bug Report in Tab 6 sits the Built-in AutoTester button to run full health checks on both Laptop and Mobile with zero RAM overhead when turned off!',
       textByLang: {
         'zh-CN': '在标签页 6 “提交反馈”按钮下方新增“内置自动测试 (App 医生)”按钮，支持电脑和手机一键全面体检，关闭后自动释放零内存占用！',
@@ -1555,7 +1555,7 @@
       endSec: 942.0,
       speaker: 'Đủ Nút Chọn/Chép Tất Cả & Đóng Gói App Windows/Android/iOS!',
       speakerEn: 'Select/Copy All Everywhere & Windows/Android/iOS App Packaging!',
-      text: 'Mọi khung câu lệnh, đầu ra AI và Story Bible đều có nút Chọn tất cả và Sao chép tất cả, cùng cấu hình đóng gói sẵn thành ứng dụng Windows .exe, Android .apk và iOS PWA!',
+      text: 'Mọi khung câu lệnh, đầu ra AI và Sổ Cốt Truyện đều có nút Chọn tất cả và Sao chép tất cả, cùng cấu hình đóng gói sẵn thành ứng dụng Windows .exe, Android .apk và iOS PWA!',
       textEn: 'Every prompt, AI output, and Story Bible frame now includes Select All & Copy All buttons, plus ready-to-build Windows .exe, Android .apk, and iOS PWA packaging!',
       textByLang: {
         'zh-CN': '所有提示词、AI 输出与设定集输入框均配有全选和一键全复制按钮，并已配置好 Windows .exe、Android .apk 与 iOS PWA 一键打包方案！',
@@ -1649,7 +1649,7 @@
       chapterId: 'CHAP_34_MOD51_LANG_FLASHCARDS_AT5LANG',
       startSec: 1027.0,
       endSec: 1044.0,
-      speaker: 'Flashcard 6 Chế Độ, Tải PDF/Anki/HTML & Autotester 5 Ngôn Ngữ',
+      speaker: 'Flashcard 6 Chế Độ, Tải PDF/Anki/HTML & Bác sĩ App 5 Ngôn Ngữ',
       speakerEn: '6-Mode Flashcards, PDF/Anki/HTML Export & 5-Language AutoTester',
       text: 'Gắn sao từ thích học, bấm tạo bộ Flashcard 6 chế độ lưu nội bộ rồi tải về dạng PDF in cắt 2 mặt, tệp Anki/Quizlet hay HTML tương tác Offline — và dùng Bác sĩ App tự động kiểm lỗi dịch cả 5 ngôn ngữ!',
       textEn: 'Star favorite words, generate local 6-mode Flashcard decks on demand, export printable 2-sided PDF cards, Anki/Quizlet TSV, or offline HTML — and run App Doctor to audit all 5 translations automatically!',
@@ -1667,19 +1667,19 @@
    */
   const SYSTEM_CHANGELOG_V38 = Object.freeze([
     {
-      version: 'v189 — Kho 72/72 OSS Xanh Sạch, Tour Tham Quan Web Lần Đầu (5 Bước Spotlight) & Popup Ủng Hộ Đăng 3 Điều Kiện Thông Minh 6 Ngôn Ngữ',
+      version: 'v189 — Kho 72/72 ngoại tuyến Xanh Sạch, Tour Tham Quan Web Lần Đầu (5 Bước Spotlight) & Popup Ủng Hộ Đăng 3 Điều Kiện Thông Minh 6 Ngôn Ngữ',
       date: '04/12/2026',
       dateLabel: 'Mới nhất',
       badgeTone: 'emerald',
       highlights: [
-        '📦 Vá Dứt Điểm Lỗi Thiếu 71/72 Gói OSS (~0.0 MB): Tự nhận diện gói cầu nối Local OSS (yt_dlp_local) là đã tích hợp sẵn — Kho OSS hiển thị chuẩn 72/72 xanh sạch, không còn thông báo thiếu ~0.0 MB.',
+        '📦 Vá Dứt Điểm Lỗi Thiếu 71/72 gói tiện ích ngoại tuyến (~0.0 MB): Tự nhận diện gói cầu nối Local ngoại tuyến (yt_dlp_local) là đã tích hợp sẵn — gói tiện ích ngoại tuyến hiển thị chuẩn 72/72 xanh sạch, không còn thông báo thiếu ~0.0 MB.',
         '🧭 Tour Tham Quan Toàn Trang Web Lần Đầu (5 Bước Spotlight): Ngay lần đầu tiên vào trang, hộp thoại hướng dẫn có rọi sáng dẫn bạn đi vòng quanh 4 Cụm Lớn, Thanh Thời Gian Thực & Video Hướng Dẫn; từ lần thứ 2 trở đi tự ẩn vĩnh viễn (vẫn có thể chạy lại trong Hướng Dẫn A–Z).',
         '🥖 Popup Ủng Hộ Đăng 3 Điều Kiện Thông Minh (6 Ngôn Ngữ + Nút Đóng Nhấp Nháy): Chỉ hiện đúng 1 lần duy nhất khi đồng thời thỏa 3 điều kiện (Lần đầu vào web + Dùng đủ 5 phút + Click thêm 1 thao tác), tự đổi món ăn bình dân theo 6 ngôn ngữ (bánh mì que 10k / $1 iced coffee / 虾饺 / 蝦餃 / 回転寿司 / 삼각김밥) kèm mã VietQR thật và nút ✕ Đóng nhấp nháy cực dễ bấm.',
         '🎙️✍️📺 Kế Thừa Toàn Bộ Đại Tu v188: Giọng Đăng khử rè tuyệt đối + prosody_dna.json (.giongdang.zip V2) + Cổng 2 thẻ + đếm ngược 3 giây; ĐăngLườiChépTay 6 ngôn ngữ biến thiên chữ tự nhiên + 8 mẫu giấy; YouTube Mobile xoay ngang/dọc + Local yt-dlp PiP; Modal Stack tự nâng cửa sổ con lên trên cùng.',
       ],
     },
     {
-      version: 'v187 — Đại Tu Giao Diện 4 Cụm Card Grid Đa Tầng, ĐăngLườiChépTay 3 Bước 0-Tofu NFD, Giọng Đăng 100% OSS VieNeu-TTS 48kHz & Bảo Vệ Nút Đóng Toàn Bộ 55 Module',
+      version: 'v187 — Đại Tu Giao Diện 4 Cụm Card Grid Đa Tầng, ĐăngLườiChépTay 3 Bước 0-Tofu NFD, Giọng Đăng 100% ngoại tuyến VieNeu-TTS 48kHz & Bảo Vệ Nút Đóng Toàn Bộ 55 Module',
       date: '04/12/2026',
       dateLabel: 'Đã tích hợp',
       badgeTone: 'emerald',
@@ -1687,32 +1687,32 @@
         '🗂️ Trang Chủ 4 Cụm Lớn & Card Grid Đa Tầng (Tầng 1 → Tầng 2 → Cửa Sổ Nổi): Tổ chức khoa học toàn bộ 55 module vào 4 cụm rõ ràng (Viết Tiểu Thuyết Tập Trung/Chi Tiết · Giải Trí · Học Tập & Thế Giới · Công Cụ & Quản Lý); mở sâu theo nhóm cho ĐăngLovePDF (7 nhóm · 50 công cụ), ĐăngScammer (5 nhóm · 30 công cụ), Giọng Đăng (4 phân khu), Hình Nền (6 cụm), Nhạc (5 cụm), Đầu Tư (6 phân khu), 20 Phút (4 phân khu), Ngoại Ngữ (4 phân khu)...',
         '📱 Tối Ưu Toàn Diện Mobile (320–414px): Header 2 hàng gọn gàng (~85px), khóa đồng hồ 1 dòng ngang chống vỡ chữ, mở Cụm 2–3–4 & Tab 2–3–4 Chi Tiết cuộn mượt như Desktop; nút "⚡ 1 số chức năng thời gian thực" nằm gọn trong popup Lưu 3 Tầng mở Lưới 5 Card Grid.',
         '✍️ ĐăngLườiChépTay v187 (Mod 54): Diệt vĩnh viễn lỗi ô vuông đen (.notdef tofu), động cơ Mực Thật NFD ghép đủ 134 chữ tiếng Việt có dấu chỉ từ Tờ Mẫu 45 Ô hoặc Bảng Vẽ Trực Tiếp bằng chuột/ngón tay, giao diện 3 Bước hướng dẫn cực dễ dùng kèm chỉnh độ đậm nét bút, cỡ chữ & độ nghiêng.',
-        '🎙️ Giọng Đăng v187 (Mod 55 — 100% Code + OSS): Tích hợp VieNeu-TTS v3 Turbo 48kHz (0 Cloud API Key, nhân bản cả chất giọng lẫn nhấn nhá tự nhiên) + OpenVoice v2 (5 ngoại ngữ) + thuật toán Pitch-Synchronous TD-PSOLA sạch trong không rè trên trình duyệt Mobile.',
-        '📦 Kho 67 Gói OSS & Khiên Nút Đóng Toàn Hệ Thống: Bấm thẻ Kho 67 Gói OSS mở trực tiếp Cửa Sổ Nổi tải bù/dọn RAM; lắp Khiên UniversalDialogCloseGuard bảo chứng 100% mọi hộp thoại & cửa sổ nổi ở cả 55 module luôn có nút ✕ Đóng rõ nét!',
+        '🎙️ Giọng Đăng v187 (Mod 55 — 100% Code + ngoại tuyến): Tích hợp VieNeu-TTS v3 Turbo 48kHz (0 Cloud Mã kết nối AI, nhân bản cả chất giọng lẫn nhấn nhá tự nhiên) + OpenVoice v2 (5 ngoại ngữ) + thuật toán Pitch-Synchronous TD-PSOLA sạch trong không rè trên trình duyệt Mobile.',
+        '📦 Kho 67 gói tiện ích ngoại tuyến & Khiên Nút Đóng Toàn Hệ Thống: Bấm thẻ Kho 67 gói tiện ích ngoại tuyến mở trực tiếp Cửa Sổ Nổi tải bù/dọn bộ nhớ máy; lắp Khiên UniversalDialogCloseGuard bảo chứng 100% mọi hộp thoại & cửa sổ nổi ở cả 55 module luôn có nút ✕ Đóng rõ nét!',
       ],
     },
     {
-      version: 'v131.0 — Siêu Bản 51 Module: Học Ngoại Ngữ Qua Trang Web + Flashcard 6 Chế Độ (Mod 51), 20 Phút Thông Thái 8 Trụ Cột + Xuất PDF Bìa/Biểu Đồ (Mod 50), ĐăngLovePDF Căn Giữa + Font Gốc 3 Tầng & Autotester Kiểm Dịch 5 Ngôn Ngữ',
+      version: 'v131.0 — Siêu Bản 51 Module: Học Ngoại Ngữ Qua Trang Web + Flashcard 6 Chế Độ (Mod 51), 20 Phút Thông Thái 8 Trụ Cột + Xuất PDF Bìa/Biểu Đồ (Mod 50), ĐăngLovePDF Căn Giữa + Font Gốc 3 Tầng & Bác sĩ App Kiểm Dịch 5 Ngôn Ngữ',
       date: '24/11/2026',
       dateLabel: 'Đã tích hợp',
       badgeTone: 'emerald',
       highlights: [
-        '🎓 Học Ngoại Ngữ Qua Trang Web (Mod 51 — Zero-Idle RAM): Mục mới cuối menu Ngôn ngữ bằng cả 6 thứ tiếng ngăn cách bởi dấu `/`; chọn ngôn ngữ mẹ đẻ & nhiều ngoại ngữ mục tiêu cùng lúc; bảng từ vựng trích từ chính dịch thuật web (ẩn/hiện cột tối thiểu 2 ngôn ngữ), phiên âm 6 thứ tiếng + đọc giọng bản xứ 🔊, 10 bảng Ngữ pháp đối chiếu, dấu ⭐ yêu thích, tạo Flashcard 6 chế độ lưu nội bộ và xuất PDF Sổ tay / PDF Thẻ In Cắt 2 Mặt / Anki-Quizlet .TSV / .HTML Offline!',
+        '🎓 Học Ngoại Ngữ Qua Trang Web (Mod 51 — Zero-Idle bộ nhớ máy): Mục mới cuối menu Ngôn ngữ bằng cả 6 thứ tiếng ngăn cách bởi dấu `/`; chọn ngôn ngữ mẹ đẻ & nhiều ngoại ngữ mục tiêu cùng lúc; bảng từ vựng trích từ chính dịch thuật web (ẩn/hiện cột tối thiểu 2 ngôn ngữ), phiên âm 6 thứ tiếng + đọc giọng bản xứ 🔊, 10 bảng Ngữ pháp đối chiếu, dấu ⭐ yêu thích, tạo Flashcard 6 chế độ lưu nội bộ và xuất PDF Sổ tay / PDF Thẻ In Cắt 2 Mặt / Anki-Quizlet .TSV / .HTML Offline!',
         '🧠 20 Phút Thông Thái Mỗi Ngày 8 Trụ Cột & Xuất PDF Tạp Chí (Mod 50): Bao phủ đủ 8 mảng tri thức người trưởng thành (thêm Y học PubMed NIH, Pháp luật/Xã hội & Tâm lý/Mô hình Tư duy), lá chắn lọc sạch 100% tin cũ 2020–2024, giao diện báo cáo cỡ chữ lớn sinh động có màu sắc và nút Xuất Báo Cáo PDF thuần tự chèn ngày hôm nay trên trang bìa + hệ thống biểu đồ sắc nét không cắt nét!',
-        '📕 ĐăngLovePDF 48 Công Cụ Căn Giữa Responsive & Đồng Bộ Font Gốc 3 Tầng (Mod 46/46B/46C): Sửa triệt để lỗi lệch trái trên Desktop, nâng cấp kết xuất HiDPI 2x–3x sắc nét mọi khung, ưu tiên dùng Tier-0 Font nhúng gốc PDF + Font Tiếng Việt 1:1 `fonts.gstatic.com` (Tinos/Arimo/Cousine/Carlito/Caladea/NotoSerif) + Font máy Electron/Web, và sửa P0 Xem trước PDF + đồng bộ thời gian YouTube Khung chính ➔ Cửa sổ nổi Desktop (Mod 39 & yt_pip_frame)!',
-        '🩺 Autotester Ultra Kiểm Dịch 5 Ngôn Ngữ (Mod 48): Tự động chuyển qua cả 5 ngôn ngữ quốc tế (EN/简体/繁體/KO/JA), mở cửa sổ & pop-up để phát hiện và báo cáo ngay mọi chuỗi tiếng Việt chưa dịch!',
+        '📕 ĐăngLovePDF 48 Công Cụ Căn Giữa tự vừa màn hình & Đồng Bộ Font Gốc 3 Tầng (Mod 46/46B/46C): Sửa triệt để lỗi lệch trái trên Desktop, nâng cấp kết xuất HiDPI 2x–3x sắc nét mọi khung, ưu tiên dùng Tier-0 Font nhúng gốc PDF + Font Tiếng Việt 1:1 `fonts.gstatic.com` (Tinos/Arimo/Cousine/Carlito/Caladea/NotoSerif) + Font máy Electron/Web, và sửa P0 Xem trước PDF + đồng bộ thời gian YouTube Khung chính ➔ Cửa sổ nổi Desktop (Mod 39 & yt_pip_frame)!',
+        '🩺 Bác sĩ App Ultra Kiểm Dịch 5 Ngôn Ngữ (Mod 48): Tự động chuyển qua cả 5 ngôn ngữ quốc tế (EN/简体/繁體/KO/JA), mở cửa sổ & pop-up để phát hiện và báo cáo ngay mọi chuỗi tiếng Việt chưa dịch!',
       ],
     },
     {
-      version: 'v105.0 — Bản Đại Tu Cuối Cùng: 6 Chế Độ AI (Thêm Chế Độ 6 Tạo Bìa), Tự Copy + Chia Đôi Màn Hình Gemini & NotebookLM, Story Bible Giàu Định Dạng Kiểu Word + File PDF & Quy Trình 4 Bước Tab 1',
+      version: 'v105.0 — Bản Đại Tu Cuối Cùng: 6 Chế Độ AI (Thêm Chế Độ 6 Tạo Bìa), Tự Copy + Chia Đôi Màn Hình Gemini & NotebookLM, Sổ Cốt Truyện Giàu Định Dạng Kiểu Word + File PDF & Quy Trình 4 Bước Tab 1',
       date: '23/11/2026',
       dateLabel: 'Mới nhất',
       badgeTone: 'emerald',
       highlights: [
         'Tự Động Copy Prompt & Chia Đôi Màn Hình Gemini / NotebookLM (Tab 1, 2, 3, 4): Mọi Chế độ 1–6 tự động copy sẵn câu lệnh tổng hợp, nhắc rõ Mô hình & Mức tư duy mong muốn (Hydrogen / Neon / Argon / Carbon luôn hiện đủ) và mở cửa sổ chia đôi 50/50 với Gemini Web/App (hoặc Google NotebookLM cho Chế độ 3, 4, 5 & Tab 4).',
-        'Cảnh Báo Thông Minh Khi Chương Truyện Thay Đổi: Tự phát hiện sửa/thêm chương để nhắc cập nhật Tham mưu cốt truyện (Chế độ 2) và Story Bible trước khi chạy Chế độ 1/Chế độ 2 (có ô "Không hiện cảnh báo này cho lần sau") và hiện nhắc nhở trực tiếp ngay cạnh Story Bible ở Tab 4.',
-        'Chế Độ 6 Mới — Tạo Bìa Truyện Bằng AI (10+ Phong Cách + Tự Nhập Tự Do): Kết hợp Story Bible & nhân vật để sinh câu lệnh vẽ bìa chuẩn, kèm hình mô phỏng chỉ đúng nút "+ → 🖼️ Tạo hình ảnh" trên Gemini.',
-        'Story Bible Kiểu Word/Google Docs + File Story Bible + Quy Trình 4 Bước Tab 1: Soạn/dán giữ trọn Bảng, Icon, Emoji, Hình ảnh; xuất PDF Story Bible tự lưu bản sao vào thư mục con "Story Bible/" & liên kết tự động cho toàn bộ Chế độ 1–6; thanh quy trình 4 bước gạch chân ngay trên Tab 1 bấm nhảy thẳng tới đúng chế độ!',
+        'Cảnh Báo Thông Minh Khi Chương Truyện Thay Đổi: Tự phát hiện sửa/thêm chương để nhắc cập nhật Tham mưu cốt truyện (Chế độ 2) và Sổ Cốt Truyện trước khi chạy Chế độ 1/Chế độ 2 (có ô "Không hiện cảnh báo này cho lần sau") và hiện nhắc nhở trực tiếp ngay cạnh Sổ Cốt Truyện ở Tab 4.',
+        'Chế Độ 6 Mới — Tạo Bìa Truyện Bằng AI (10+ Phong Cách + Tự Nhập Tự Do): Kết hợp Sổ Cốt Truyện & nhân vật để sinh câu lệnh vẽ bìa chuẩn, kèm hình mô phỏng chỉ đúng nút "+ → 🖼️ Tạo hình ảnh" trên Gemini.',
+        'Sổ Cốt Truyện Kiểu Word/Google Docs + File Sổ Cốt Truyện + Quy Trình 4 Bước Tab 1: Soạn/dán giữ trọn Bảng, Icon, Emoji, Hình ảnh; xuất PDF Sổ Cốt Truyện tự lưu bản sao vào thư mục con "Sổ Cốt Truyện/" & liên kết tự động cho toàn bộ Chế độ 1–6; thanh quy trình 4 bước gạch chân ngay trên Tab 1 bấm nhảy thẳng tới đúng chế độ!',
       ],
     },
     {
@@ -1728,7 +1728,7 @@
       ],
     },
     {
-      version: 'v52.0 — Nối Âm Thanh YouTube ➔ MP3 Nền Mục 3, Tự Lưu 2s Toàn Diện, Cổng Gọn & Sửa Triệt Để Responsive Mobile + Fullscreen Video Tab 6',
+      version: 'v52.0 — Nối Âm Thanh YouTube ➔ MP3 Nền Mục 3, Tự Lưu 2s Toàn Diện, Cổng Gọn & Sửa Triệt Để tự vừa màn hình Mobile + Fullscreen Video Tab 6',
       date: '17/11/2026',
       dateLabel: 'Mới nhất',
       badgeTone: 'emerald',
@@ -1771,7 +1771,7 @@
       highlights: [
         'Module 44 Mới (Tab 6 — Ô Thống Kê Truy Cập Duy Nhất): Nằm gọn ở khoảng trống giữa hàng đầu Tab 6 trên Desktop (và ngay dưới 2 nút góc trên trên Mobile/Tablet), hiển thị trực quan số người Đang truy cập cùng tổng lượt truy cập Hôm nay, Tuần này, Tháng này, Năm này và Toàn lịch sử theo múi giờ Việt Nam (GMT+7).',
         'Bộ Biểu Tượng Chân Dung Mới Đồng Bộ 100%: Thay toàn bộ favicon, bộ icon cài App PWA (Desktop, Android Maskable, iOS Apple Touch), logo đầu Cổng Kết Nối, thanh Header, Tab 6 PWA Status và Thẻ Giới Thiệu Tác Giả bằng ảnh chân dung "Web viết tiểu thuyết và giải trí" sắc nét.',
-        'Video Hướng Dẫn Toàn Diện 20 Mốc (~09:52) & Spotlight Thật Mod 33: Mở rộng chi tiết lên 20 phân đoạn + 54 phụ đề song ngữ Việt/Anh bao quát đủ 44 Module gồm Đồng hồ Múi giờ & Báo thức MP3 (Mod 42), Thời tiết Real-Time 60FPS (Mod 43), Phát nhạc/YouTube trong nền + Màn hình thu nhỏ kéo thả, Guest Mode, Tải App PWA và Mod 44.',
+        'Video Hướng Dẫn Toàn Diện 20 Mốc (~09:52) & Spotlight Thật Mod 33: Mở rộng chi tiết lên 20 phân đoạn + 54 phụ đề song ngữ Việt/Anh bao quát đủ 44 Module gồm Đồng hồ Múi giờ & Báo thức MP3 (Mod 42), Thời tiết Real-Time mượt mà (Mod 43), Phát nhạc/YouTube trong nền + Màn hình thu nhỏ kéo thả, Guest Mode, Tải App PWA và Mod 44.',
         'Trải Nghiệm Đa Thiết Bị Hoàn Thiện: Giữ nguyên Khiên Chống Reload 7 tầng (Mod 36), Lưu trạng thái tệp _studio_workspace_state.json (Mod 41), 5 nút Thu gọn/Mở rộng rõ chữ ở Tab 5, YouTube không quảng cáo & phát trong nền cùng responsive sạch 100% cả Web lẫn App PWA.',
       ],
     },
@@ -1784,8 +1784,8 @@
         'Module 39 Mới (Tab 5 Mục 5 — Xem Video YouTube hoặc Cài Video YouTube Làm Background): Hướng dẫn copy link YouTube chi tiết PC/Mobile, dán link mở trình phát sạch quảng cáo với Toàn màn hình, Lặp lại, Lặp đoạn A-B, Tốc độ, Tua ±10s, Âm lượng & cài video YouTube làm background xuyên suốt trang web.',
         'Video Hướng Dẫn & Giọng Đọc Việt Tự Nhiên (Mod 28 / Mod 33): Nâng cấp rạp video lớn hơn kèm nút Xem Toàn Màn Hình, đặt thanh Phụ đề Song ngữ VI/EN tách rời DƯỚI khung video (không che hình ảnh), cập nhật đủ 14 phân đoạn bao quát toàn bộ 39 Module, sửa dứt điểm lỗi Tắt tiếng (Mute) ở cả Video & Chatbot, đồng thời chặn fallback giọng Anh khi đọc Tiếng Việt.',
         'Linh Vật Viên Bi Số 8 Bản Vẽ 3D Cute (Mod 27): Thiết kế lại hình ảnh Bi Số 8 3D long lanh mắt sao má hồng giống nhân vật mẫu; khi thu gọn góc dưới phải chỉ hiện riêng Viên Bi Số 8 kèm dấu X đóng ở góc trái trên.',
-        'Tab 3 AI 5 Chế Độ Tách Biệt & Gemini 4 Hydrogen #1 (Mod 02 / 14 / 15 / 16): Đặt Gemini 4 Hydrogen làm mô hình ưu tiên số 1 cho cả 5 chế độ; Chế độ 1 chạy độc quyền Prompt Tổng Hợp từ Story Bible & Dàn ý Chế độ 2, còn Chế độ 2–5 tách biệt gọn nhẹ kèm nút Mở to / Thu nhỏ Hộp Lệnh AI.',
-        'Tab 2 & Mod 19 Hộp Xác Nhận Cập Nhật Story Bible Sau Duyệt + Mod 34 Google Sheets Sạch: Sau khi duyệt chương mới sẽ hỏi cập nhật Story Bible lũy tiến + gợi ý NotebookLM; báo lỗi gửi về Google Sheet nay chỉ ghi ngắn gọn đúng nội dung bug người dùng nhập.',
+        'Tab 3 AI 5 Chế Độ Tách Biệt & Gemini 4 Hydrogen #1 (Mod 02 / 14 / 15 / 16): Đặt Gemini 4 Hydrogen làm mô hình ưu tiên số 1 cho cả 5 chế độ; Chế độ 1 chạy độc quyền Câu lệnh tổng hợp từ Sổ Cốt Truyện & Dàn ý Chế độ 2, còn Chế độ 2–5 tách biệt gọn nhẹ kèm nút Mở to / Thu nhỏ Hộp Lệnh AI.',
+        'Tab 2 & Mod 19 Hộp Xác Nhận Cập Nhật Sổ Cốt Truyện Sau Duyệt + Mod 34 Google Sheets Sạch: Sau khi duyệt chương mới sẽ hỏi cập nhật Sổ Cốt Truyện lũy tiến + gợi ý NotebookLM; báo lỗi gửi về Google Sheet nay chỉ ghi ngắn gọn đúng nội dung bug người dùng nhập.',
       ],
     },
     {
@@ -1795,7 +1795,7 @@
       badgeTone: 'emerald',
       highlights: [
         'AI Model Catalog & Router (Mod 02 / Mod 15): Bổ sung chính thức 🧪 Gemini 4 Hydrogen (1M ngữ cảnh) kèm trọn bộ 4 mức tư duy LOW / MEDIUM / HIGH / Siêu Cao (XHIGH) — tự động chuẩn hóa tham số API riêng giữa Gemini 4 (LOW..XHIGH, chống gửi nhầm MINIMAL gây lỗi 400) và Gemini 3.x / 2.5.',
-        'Đồng bộ đồng loạt tới MỌI chức năng AI: Trung tâm điều khiển Tab 3 + 4 nút pill Tư duy (Thấp / Trung bình / Cao / XHIGH), Cổng Xác nhận Bước 2, Chế độ 5 Biểu đồ (#mode5-thinking-level-select), Chatbot Viên Bi Số 8 (Mod 27), Tab 4 Đồng bộ AI Story Bible (sửa lỗi truyền tham số mod12 & bổ sung bộ chọn mô hình/tư duy), và Cửa sổ Duyệt & Chốt Bản Thảo (Mod 19).',
+        'Đồng bộ đồng loạt tới MỌI chức năng AI: Trung tâm điều khiển Tab 3 + 4 nút pill Tư duy (Thấp / Trung bình / Cao / XHIGH), Cổng Xác nhận Bước 2, Chế độ 5 Biểu đồ (#mode5-thinking-level-select), Chatbot Viên Bi Số 8 (Mod 27), Tab 4 Đồng bộ AI Sổ Cốt Truyện (sửa lỗi truyền tham số mod12 & bổ sung bộ chọn mô hình/tư duy), và Cửa sổ Duyệt & Chốt Bản Thảo (Mod 19).',
         'Tab 6 Author Credits (Mod 35): Nâng cấp khung vinh danh tác giả Mai Hải Đăng nổi bật rực rỡ với viền ánh kim/tím, huy hiệu Spotlight và dòng giải thích ấm áp về nickname ở nhà "Bi" — nguồn gốc tên gọi Web Viết Tiểu Thuyết Của Bi.'
       ],
     },
@@ -1820,10 +1820,10 @@
       badgeTone: 'emerald',
       highlights: [
         'Tab 5 — Nền Đơn Sắc & Thu Gọn: Bổ sung 2 lựa chọn Nền Đen Tối Giản (OLED pitch-black #000000) và Nền Trắng Tối Giản (#ffffff giấy in chữ tương phản cao) vào Kho Tranh Nền Nghệ Thuật 0MB; thêm thanh điều khiển nhanh "⏫ Thu gọn hết Tab 5" và "⏬ Mở rộng tất cả Tab 5" giúp tối ưu front-end gọn gàng.',
-        'Tab 4 — Khung Story Bible Mẫu (Box 1) hiển thị song song Box 2: Sửa triệt để tình trạng Box 1 bị thu gọn để trống khoảng trắng lớn; mặc định mở rộng song song Khung Cấu Trúc Mẫu và Nội dung Story Bible chính thức.',
-        'Tab 4 — Hướng dẫn dán ngược từ NotebookLM & Gemini Flash tự động bóc tách: Bổ sung chỉ dẫn chi tiết dán Story Bible từ NotebookLM vào ô Box 2; tích hợp nút "⚡ Đồng Bộ Gemini Flash" và sự kiện tự động kích hoạt mô hình Gemini Flash liên kết API Key để bóc tách cập nhật vào Hồ sơ nhân vật đa chiều, Ma trận "Ai biết gì" và Sổ cái phục bút.',
+        'Tab 4 — Khung Sổ Cốt Truyện Mẫu (Box 1) hiển thị song song Box 2: Sửa triệt để tình trạng Box 1 bị thu gọn để trống khoảng trắng lớn; mặc định mở rộng song song Khung Cấu Trúc Mẫu và Nội dung Sổ Cốt Truyện chính thức.',
+        'Tab 4 — Hướng dẫn dán ngược từ NotebookLM & Gemini Flash tự động bóc tách: Bổ sung chỉ dẫn chi tiết dán Sổ Cốt Truyện từ NotebookLM vào ô Box 2; tích hợp nút "⚡ Đồng Bộ Gemini Flash" và sự kiện tự động kích hoạt mô hình Gemini Flash liên kết Mã kết nối AI để bóc tách cập nhật vào Hồ sơ nhân vật đa chiều, Ma trận "Ai biết gì" và Sổ cái phục bút.',
         'Tab 1 — Nút Tạo Chương Mới: Bổ sung nút "➕ Tạo Chương Mới" ngay cạnh bộ chọn chương ở Bàn viết Tab 1, bấm 1 cú nhấp là khởi tạo chương mới và bắt đầu gõ ngay mà không phải chuyển sang Tab 2.',
-        'Lá Chắn Chống Tải Lại Trang (Anti-Reload Guard): Cấu hình bỏ qua tệp bản thảo trong VS Code Live Server (.vscode/settings.json) và cô lập ghi đĩa ngầm, đảm bảo quá trình gõ chữ và tự động sao lưu 3 tầng (RAM + IDB + Thư mục ổ cứng) diễn ra hoàn toàn êm đềm, không bao giờ tự động reload trang hay nhảy về màn hình Cổng kết nối.'
+        'Lá Chắn Chống Tải Lại Trang (Anti-Reload Guard): Cấu hình bỏ qua tệp bản thảo trong VS Code Live Server (.vscode/settings.json) và cô lập ghi đĩa ngầm, đảm bảo quá trình gõ chữ và tự động sao lưu 3 tầng (bộ nhớ máy + IDB + Thư mục ổ cứng) diễn ra hoàn toàn êm đềm, không bao giờ tự động reload trang hay nhảy về màn hình Cổng kết nối.'
       ],
     },
     {
@@ -1843,9 +1843,9 @@
       version: 'v38.2 — Module 32: Sân Khấu Nền Đa Tầng Kính Mờ & Cầu Nối Gemini Web Argon 4 / Carbon 4',
       date: '12/11/2026',
       highlights: [
-        'Vá triệt để lỗi đen đặc nền web khi chọn Kho Tranh Nghệ Thuật hoặc Tải Ảnh/Video nền: sửa selector CSS từ body.dark sang html.dark / html:not(.dark), bổ sung canvas vẽ tranh chuyên biệt #mod32-procedural-art-canvas (z-[2]) và lưu trữ nhị phân IndexedDB bền vững qua F5.',
+        'Vá triệt để lỗi đen đặc nền web khi chọn Kho Tranh Nghệ Thuật hoặc Tải Ảnh/Video nền: sửa selector CSS từ body.dark sang html.dark / html:not(.dark), bổ sung canvas vẽ tranh chuyên biệt #mod32-procedural-art-canvas (z-[2]) và lưu trữ nhị phân Bộ nhớ ứng dụng bền vững qua F5.',
         'Bảng điều khiển Module 32 trong Tab 5 (#mod32-backdrop-stage-panel): chọn nhanh Preset độ trong suốt kính (Rõ Nét 88%, Cân Bằng 72%, Phim Đêm 58%), nút "Soi Rõ Nền 100%" giữ chuột xem toàn bộ nền, bộ lọc màu rạp phim (Vignette, Glow) và tự động kiểm định live getComputedStyle.',
-        'Cầu nối Gemini Web Argon 4 / Carbon 4 (20.000+ từ): tích hợp trực tiếp ở cả Màn hình Duyệt Prompt Tổng (#modal-confirm-synthesized-prompt) và Màn hình Đang Chạy AI (#global-ai-blocking-loader) với 2 đường link bôi đậm gạch chân ("ấn vào đây để copy toàn bộ prompt tổng hợp" + link thẳng tới gemini.google.com/app) và ghi chú rõ ràng cần nâng cấp Pro cho Argon 4, Ultra cho Carbon 4.',
+        'Cầu nối Gemini Web Argon 4 / Carbon 4 (20.000+ từ): tích hợp trực tiếp ở cả Màn hình Duyệt Câu lệnh tổng hợp (#modal-confirm-synthesized-prompt) và Màn hình Đang Chạy AI (#global-ai-blocking-loader) với 2 đường link bôi đậm gạch chân ("ấn vào đây để copy toàn bộ prompt tổng hợp" + link thẳng tới gemini.google.com/app) và ghi chú rõ ràng cần nâng cấp Pro cho Argon 4, Ultra cho Carbon 4.',
         'Đồng bộ Video Hướng Dẫn Cảnh 9 (28 giây, phụ đề song ngữ Việt/Anh & giọng đọc AI) + Danh bạ tính năng Tab 3 & Tab 5 trong Module 31.',
       ],
     },
@@ -1856,11 +1856,11 @@
       highlights: [
         'Hợp nhất thành 1 file HTML sạch và 30 tệp JavaScript chuyên biệt, xóa bỏ hoàn toàn tình trạng gắn trùng sự kiện hoặc xung đột trạng thái.',
         'Dọn gọn Tab 3: bỏ 4 nút chế độ bên phải, bỏ thanh phụ dư thừa và khung dưới; tích hợp trọn vẹn Chèn nối tiếp / Thay thế / Sao chép / Cấu hình Prompt lên thanh đầu.',
-        'Bỏ link Google Studio thừa và bảng thông số model rườm rà trong bảng chọn mô hình (API Key đã liên kết trực tiếp từ Két Sắt Tab 6).',
+        'Bỏ link Google Studio thừa và bảng thông số model rườm rà trong bảng chọn mô hình (Mã kết nối AI đã liên kết trực tiếp từ Két Sắt Tab 6).',
         'Khung soạn lệnh AI mặc định mở ở kích thước siêu rộng, tự động sửa dứt điểm lỗi báo thiếu câu lệnh khi người dùng đã gõ lệnh.',
-        'Quy trình chạy AI chia 2 bước tường minh: (1) Ghép Story Bible + Mốc chuyển cảnh/POV + RAG BM25 + Câu lệnh -> (2) Hộp thoại xác nhận chọn lại mô hình kèm cảnh báo tránh dùng Flash-Lite cho chương chính.',
-        'Bổ sung Chế độ 5 (Mode 5): AI phân tích diễn biến nhiều chương tự chọn và vẽ Biểu đồ Cốt Truyện SVG + Niên biểu chống mâu thuẫn.',
-        'Duyệt & Chốt Bản Thảo: gỡ bỏ cửa sổ đầu ra dư thừa, giữ màn hình chờ gọn gàng và tự động trích xuất cập nhật Story Bible + mở khóa trạng thái Đã duyệt.',
+        'Quy trình chạy AI chia 2 bước tường minh: (1) Ghép Sổ Cốt Truyện + Mốc chuyển cảnh/POV + tìm nhanh chi tiết cũ Tìm nhanh chi tiết cũ + Câu lệnh -> (2) Hộp thoại xác nhận chọn lại mô hình kèm cảnh báo tránh dùng Flash-Lite cho chương chính.',
+        'Bổ sung Chế độ 5 (Chế độ 5): AI phân tích diễn biến nhiều chương tự chọn và vẽ Biểu đồ Cốt Truyện SVG + Niên biểu chống mâu thuẫn.',
+        'Duyệt & Chốt Bản Thảo: gỡ bỏ cửa sổ đầu ra dư thừa, giữ màn hình chờ gọn gàng và tự động trích xuất cập nhật Sổ Cốt Truyện + mở khóa trạng thái Đã duyệt.',
         'Google Docs AI Diff Review tại Tab 1: đoạn chữ AI thêm vào hiển thị màu riêng biệt để tác giả bấm Chấp nhận hoặc Không chấp nhận từng cụm.',
         'Pomodoro Đồng Bộ 2 Chiều: sử dụng chung 1 kho trạng thái cho cả Tab 5 và thanh nổi Pomodoro.',
         'Kho Phiên Bản Time-Machine tại Tab 6: lưu snapshot liên tục, xem trước Preview phiên bản cũ toàn màn hình, so sánh Diff và khôi phục an toàn.',
@@ -1876,7 +1876,7 @@
         'Bổ sung Từ điển Ngũ quan (Thị giác, Thính giác, Khứu giác, Xúc giác, Nội tâm) kèm công cụ viết Lời Tác Giả đầu/cuối chương.',
         'Ra mắt Lore Whisper (nhắc ngầm hồ sơ nhân vật ngay khi đang gõ tên) và thanh theo dõi Mục tiêu chữ hằng ngày.',
         'Tích hợp Quét từ sáo rỗng AI (Anti-Cliché), Đường cong cảm xúc SVG, So sánh nhịp độ mở/cao trào/kết chương.',
-        'Khóa lưu 3 tầng (LocalStorage tức thời + IndexedDB + Đồng bộ thư mục ổ cứng thật File System Access API).',
+        'Khóa lưu 3 tầng (Bộ nhớ cài đặt tức thời + Bộ nhớ ứng dụng + Đồng bộ thư mục ổ cứng thật File System Access API).',
       ],
     },
     {
@@ -1886,7 +1886,7 @@
       highlights: [
         'Thiết kế thanh 6 Tab cố định dưới đáy cho điện thoại màn hình dọc kết hợp thanh chèn nhanh ngoặc thoại 「 」, — , ***.',
         'Trình phát nhạc MP3 tích hợp bộ lặp đoạn A-B chuẩn xác từng mili-giây và 7 hiệu ứng âm thanh WebAudio ngoại tuyến.',
-        'Cảnh nền hạt sáng 60FPS tối ưu tiết kiệm pin trên điện thoại và chế độ Đèn lồng / Mưa / Đom đóm êm mắt.',
+        'Cảnh nền hạt sáng mượt mà tối ưu tiết kiệm pin trên điện thoại và chế độ Đèn lồng / Mưa / Đom đóm êm mắt.',
       ],
     },
   ]);
@@ -1901,7 +1901,7 @@
       badge: 'GEMINI 4 (XHIGH / Pro / Ultra)',
       toneClass: 'border-cyan-500/40 bg-cyan-500/10 text-cyan-300',
       advice:
-        'Gemini 4 Hydrogen cân bằng mượt giữa tốc độ & suy luận đa tầng Story Bible (hỗ trợ đầy đủ LOW / MEDIUM / HIGH / XHIGH); Argon 4 & Carbon 4 chuyên sâu đại tự sự và tâm lý chiến.'
+        'Gemini 4 Hydrogen cân bằng mượt giữa tốc độ & suy luận đa tầng Sổ Cốt Truyện (hỗ trợ đầy đủ LOW / MEDIUM / HIGH / XHIGH); Argon 4 & Carbon 4 chuyên sâu đại tự sự và tâm lý chiến.'
     },
     {
       tier: 'CẤP ĐỘ CAO NHẤT — ĐỀ XUẤT VIẾT CHƯƠNG CHÍNH & PHỤC BÚT DÀI HƠI',
@@ -2716,7 +2716,7 @@
         { code: '✍️ 1. Viết Tiểu Thuyết', desc: 'Tập Trung & Chi Tiết 4 Tab (Đóng 2 tầng)', color: '#10b981' },
         { code: '🎵 2. Giải Trí (6 Cụm)', desc: 'YouTube, Nhạc 5 cụm, Nền 6 cụm, Tri ân đời đầu', color: '#f43f5e' },
         { code: '🌍 3. Học Tập & Thế Giới', desc: 'Đầu Tư, 20 Phút, Ngoại Ngữ, Dịch, Casio', color: '#38bdf8' },
-        { code: '🧰 4. Công Cụ & Quản Lý', desc: 'PDF 7 nhóm, Scan 5 nhóm, Chép Tay, Giọng OSS', color: '#f59e0b' },
+        { code: '🧰 4. Công Cụ & Quản Lý', desc: 'PDF 7 nhóm, Scan 5 nhóm, Chép Tay, Giọng ngoại tuyến', color: '#f59e0b' },
       ];
       const activeIdx = Math.floor((t * 4) % 4);
       const cols = 2;
@@ -2769,7 +2769,7 @@
       ctx.font = 'bold 10px "Be Vietnam Pro", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('⚡ Khung Xanh → 5 Card Thời Gian Thực · Kho 67 Gói OSS · Mọi cửa sổ nổi luôn ghim nút ✕ Đóng', x + w / 2, mobBarY + 11);
+      ctx.fillText('⚡ Khung Xanh → 5 Card Thời Gian Thực · Kho 67 gói tiện ích ngoại tuyến · Mọi cửa sổ nổi luôn ghim nút ✕ Đóng', x + w / 2, mobBarY + 11);
     },
 
     renderSceneTab1DiffReview(ctx, x, y, w, h, t, accent) {
@@ -2788,7 +2788,7 @@
       ctx.font = 'bold 11px Inter, system-ui, sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillText('📄 BẢN THẢO TAB 1 — PHÂN BIỆT MÀU CHỮ AI VIẾT (GOOGLE DOCS DIFF)', x + 14, y + 12);
+      ctx.fillText('📄 BẢN THẢO TAB 1 — PHÂN BIỆT MÀU CHỮ AI VIẾT (So sánh bản sửa trực quan)', x + 14, y + 12);
 
       // Đoạn tác giả viết
       ctx.fillStyle = '#cbd5e1';
@@ -2900,7 +2900,7 @@
 
       ctx.fillStyle = '#34d399';
       ctx.font = 'bold 11px Inter, system-ui, sans-serif';
-      ctx.fillText('🔍 BM25 CỤC BỘ (0 TOKEN API)', rx + 12, y + 12);
+      ctx.fillText('🔍 Tìm nhanh chi tiết cũ CỤC BỘ (Miễn phí hoàn toàn)', rx + 12, y + 12);
 
       this.drawRoundedRect(ctx, rx + 12, y + 36, colW - 24, 28, 7);
       ctx.fillStyle = '#020617';
@@ -2941,7 +2941,7 @@
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.fillText('NHẬP LỆNH SIÊU RỘNG', x1 + 12, y + 18);
-      const inputs = ['✓ Câu lệnh tác giả', '✓ Story Bible Tab 4', '✓ Mốc chuyển POV', '✓ Ký ức BM25 RAG'];
+      const inputs = ['✓ Câu lệnh tác giả', '✓ Story Bible Tab 4', '✓ Mốc chuyển POV', '✓ Ký ức Tìm nhanh chi tiết cũ'];
       inputs.forEach((lbl, idx) => {
         ctx.fillStyle = '#cbd5e1';
         ctx.font = '10.5px Inter, system-ui, sans-serif';
@@ -3356,7 +3356,7 @@
 
       ctx.fillStyle = '#38bdf8';
       ctx.font = 'bold 11px Inter, system-ui, sans-serif';
-      ctx.fillText('🌦️ MOD 43: THỜI TIẾT REAL-TIME 60FPS', rx + 12, y + 12);
+      ctx.fillText('🌦️ MOD 43: THỜI TIẾT REAL-TIME mượt mà', rx + 12, y + 12);
 
       this.drawRoundedRect(ctx, rx + 14, y + 38, halfW - 28, h - 52, 10);
       ctx.fillStyle = 'rgba(15, 23, 42, 0.68)';

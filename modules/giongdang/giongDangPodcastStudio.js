@@ -463,7 +463,7 @@
           return { ok: true, engine: 'browser_timbre_2real_hosts', isCloned: true };
         }
         this.isPlaying = false;
-        const failReason = podRes?.reason || 'Chưa tạo được luồng ngữ điệu cho Podcast (kiểm tra API Key và mạng).';
+        const failReason = podRes?.reason || 'Chưa tạo được âm thanh Podcast (kiểm tra kết nối mạng và mã kết nối AI).';
         onComplete({
           engine: 'podcast_guide_error',
           isCloned: false,
@@ -532,7 +532,7 @@
         return {
           ok: false,
           errorCode: 'NO_API_KEY',
-          reason: 'Chưa có Gemini API Key. Hãy nhập API Key ở Cổng Kết Nối để tạo luồng ngữ điệu đối thoại trước khi ráp giọng 2 người.',
+          reason: 'Chưa có mã kết nối Gemini. Hãy nhập mã kết nối AI để tạo cuộc trò chuyện Podcast 2 người.',
         };
       }
 
