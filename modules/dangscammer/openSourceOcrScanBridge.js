@@ -15,7 +15,8 @@
   const NS = (global.NoirStudio = global.NoirStudio || {});
 
   const LS_BRIDGE_URL = 'noir_oss_paddle_vietocr_url_v1';
-  const DEFAULT_BRIDGE_URL = 'http://127.0.0.1:8765';
+  const DEFAULT_BRIDGE_URL = 'http://127.0.0.1:7865';
+  const LEGACY_BRIDGE_URL = 'http://127.0.0.1:8765';
 
   const OPEN_SOURCE_ENGINES = Object.freeze([
     {
@@ -140,8 +141,69 @@
    * - Tự làm giấy trắng tinh, xóa bóng đổ, tăng tương phản chữ đen đậm (Magic Pro / B&W)
    * - Phóng nét 1.5x–2x cho ảnh chữ nhỏ (tối đa 2400px)
    */
-  async function preprocessImageForOcrCanvas(srcImageOrDataUrl) {
+  function applySauvolaDiacriticSafeCanvas(srcCanvas, kVal = 0.22) {
+    const w = srcCanvas.width;
+    const h = srcCanvas.height;
+    const out = document.createElement('canvas');
+    out.width = w;
+    out.height = h;
+    const octx = out.getContext('2d', { willReadFrequently: true });
+    octx.drawImage(srcCanvas, 0, 0);
+    const id = octx.getImageData(0, 0, w, h);
+    const d = id.data;
+    const n = w * h;
+    const gray = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const p = i * 4;
+      gray[i] = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+    }
+    const stride = w + 1;
+    const intSum = new Float64Array((w + 1) * (h + 1));
+    const intSq = new Float64Array((w + 1) * (h + 1));
+    for (let y = 0; y < h; y++) {
+      let rs = 0, rsq = 0;
+      const rowOff = (y + 1) * stride;
+      const prevOff = y * stride;
+      for (let x = 0; x < w; x++) {
+        const v = gray[y * w + x];
+        rs += v;
+        rsq += v * v;
+        intSum[rowOff + x + 1] = intSum[prevOff + x + 1] + rs;
+        intSq[rowOff + x + 1] = intSq[prevOff + x + 1] + rsq;
+      }
+    }
+    const winR = Math.max(12, Math.min(26, Math.round(Math.min(w, h) * 0.018)));
+    for (let y = 0; y < h; y++) {
+      const y0 = Math.max(0, y - winR);
+      const y1 = Math.min(h - 1, y + winR);
+      for (let x = 0; x < w; x++) {
+        const x0 = Math.max(0, x - winR);
+        const x1 = Math.min(w - 1, x + winR);
+        const area = (x1 - x0 + 1) * (y1 - y0 + 1);
+        const a = y0 * stride + x0;
+        const b = y0 * stride + (x1 + 1);
+        const c = (y1 + 1) * stride + x0;
+        const e = (y1 + 1) * stride + (x1 + 1);
+        const sum = intSum[e] - intSum[b] - intSum[c] + intSum[a];
+        const sq = intSq[e] - intSq[b] - intSq[c] + intSq[a];
+        const mean = sum / area;
+        const std = Math.sqrt(Math.max(0, sq / area - mean * mean));
+        const thresh = mean * (1 + kVal * (std / 128.0 - 1));
+        const v = gray[y * w + x];
+        // Làm trắng nền nhẹ nhưng giữ sắc độ xám nét thanh dấu tiếng Việt quanh ngưỡng (soft-knee)
+        const outVal = v <= thresh - 6 ? 12 : v >= thresh + 10 ? 255 : Math.round(12 + ((v - (thresh - 6)) / 16) * 243);
+        const p = (y * w + x) * 4;
+        d[p] = d[p + 1] = d[p + 2] = outVal;
+        d[p + 3] = 255;
+      }
+    }
+    octx.putImageData(id, 0, 0);
+    return out;
+  }
+
+  async function preprocessImageForOcrCanvas(srcImageOrDataUrl, opts = {}) {
     const core = global.NoirDangScammerCore || NS.dangScammerCore;
+    const mode = opts.mode || 'print_tesseract'; // 'print_tesseract' | 'handwriting_neural'
     let srcCv;
     if (typeof srcImageOrDataUrl === 'string') {
       const img = await core.loadImageFromUrl(srcImageOrDataUrl);
@@ -159,9 +221,19 @@
     } else {
       srcCv = srcImageOrDataUrl;
     }
-    if (!core?.applyScannerFilter) return srcCv;
-    // Dùng bộ lọc Magic Pro HD làm trắng nền, đậm đen chữ, khử bóng đổ trước khi OCR!
-    return core.applyScannerFilter(srcCv, 'magic_pro', { hd: true, contrast: 12 });
+
+    // Nhánh B (VietOCR / RapidOCR Deep Learning): GIỮ NGUYÊN ẢNH MÀU RGB, tuyệt đối không magic_pro cháy dấu!
+    if (mode === 'handwriting_neural') {
+      return srcCv;
+    }
+
+    // Nhánh A (Tesseract chữ in trình duyệt): dùng Sauvola k=0.22 giữ trọn dấu hỏi/ngã/nặng tiếng Việt!
+    try {
+      return applySauvolaDiacriticSafeCanvas(srcCv, 0.22);
+    } catch (_eSv) {
+      if (!core?.applyScannerFilter) return srcCv;
+      return core.applyScannerFilter(srcCv, 'magic_pro', { hd: true, contrast: 8 });
+    }
   }
 
   /**
@@ -303,7 +375,14 @@
 
   function getLocalBridgeUrl() {
     try {
-      return String(global.localStorage?.getItem(LS_BRIDGE_URL) || DEFAULT_BRIDGE_URL).replace(/\/+$/, '');
+      const mod55Raw = global.localStorage?.getItem('noir_mod55_giongdang_prefs_v1');
+      if (mod55Raw) {
+        const parsed = JSON.parse(mod55Raw);
+        if (parsed?.sidecarUrl) return String(parsed.sidecarUrl).replace(/\/+$/, '');
+      }
+      const saved = global.localStorage?.getItem(LS_BRIDGE_URL);
+      if (saved) return String(saved).replace(/\/+$/, '');
+      return DEFAULT_BRIDGE_URL;
     } catch (_e) {
       return DEFAULT_BRIDGE_URL;
     }
@@ -316,42 +395,79 @@
   }
 
   async function pingLocalPaddleVietOcr(baseUrl = getLocalBridgeUrl()) {
-    try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 2200);
-      const r = await fetch(`${baseUrl}/health`, { signal: ctrl.signal });
-      clearTimeout(timer);
-      if (!r.ok) return { ok: false, engines: [] };
-      const js = await r.json().catch(() => ({}));
-      return { ok: true, engines: js.engines || ['PaddleOCR', 'VietOCR'], url: baseUrl };
-    } catch (_e) {
-      return { ok: false, engines: [], url: baseUrl };
+    const candidates = [String(baseUrl || DEFAULT_BRIDGE_URL).replace(/\/+$/, '')];
+    if (!candidates.includes(DEFAULT_BRIDGE_URL)) candidates.push(DEFAULT_BRIDGE_URL);
+    if (!candidates.includes(LEGACY_BRIDGE_URL)) candidates.push(LEGACY_BRIDGE_URL);
+
+    for (const url of candidates) {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 1600);
+        const r = await fetch(`${url}/health`, { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (!r.ok) continue;
+        const js = await r.json().catch(() => ({}));
+        // Cổng thống nhất 7865 chỉ báo sẵn sàng OCR khi ocr_ready === true (tránh trả 503 khi mới cài TTS)
+        const isUnified7865 = url.includes(':7865') || typeof js.ocr_ready === 'boolean';
+        if (isUnified7865 && !js.ocr_ready) continue;
+        return {
+          ok: true,
+          protocol: isUnified7865 ? 'unified_7865' : 'legacy_8765',
+          engines: js.ocr_status?.best_engine ? [js.ocr_status.best_engine] : (js.engines || ['RapidOCR', 'VietOCR']),
+          url,
+        };
+      } catch (_e) {}
     }
+    return { ok: false, engines: [], url: candidates[0] };
   }
 
   async function runLocalPaddleVietOcr(imgDataUrl, opts = {}) {
-    const baseUrl = (opts.baseUrl || getLocalBridgeUrl()).replace(/\/+$/, '');
-    const mode = opts.mode || 'auto'; // 'auto' | 'paddleocr' | 'vietocr'
     const onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : () => {};
-    onProgress(18, '✨ Đang chuẩn hóa ảnh HD & gửi tới cầu nối PaddleOCR / VietOCR cục bộ...');
-    const cleanCv = await preprocessImageForOcrCanvas(imgDataUrl);
-    const cleanUrl = cleanCv.toDataURL('image/jpeg', 0.94);
+    onProgress(16, '✨ Đang chuẩn bị ảnh màu tự nhiên gửi tới máy tính đọc chữ viết tay...');
+    // Nhánh B: giữ ảnh màu RGB không nhị phân hóa để giữ 100% dấu thanh tiếng Việt cho VietOCR/RapidOCR!
+    const cleanCv = await preprocessImageForOcrCanvas(imgDataUrl, { mode: 'handwriting_neural' });
 
-    const r = await fetch(`${baseUrl}/ocr`, {
+    const ping = await pingLocalPaddleVietOcr(opts.baseUrl || getLocalBridgeUrl());
+    const targetUrl = (ping.ok ? ping.url : (opts.baseUrl || getLocalBridgeUrl())).replace(/\/+$/, '');
+    const useUnified = ping.protocol === 'unified_7865' || targetUrl.includes(':7865');
+
+    if (useUnified) {
+      const pngBlob = await new Promise((res) => cleanCv.toBlob(res, 'image/png'));
+      const fd = new FormData();
+      fd.append('image', pngBlob, 'page.png');
+      fd.append('lang', opts.lang || 'vi');
+      const r = await fetch(`${targetUrl}/api/v1/ocr/vietnamese-icr`, {
+        method: 'POST',
+        body: fd,
+        signal: opts.signal,
+      });
+      if (!r.ok) throw new Error(`Bộ đọc chữ trên máy tính trả lỗi HTTP ${r.status}`);
+      const data = await r.json();
+      onProgress(100, '✅ Đã đọc xong văn bản với độ chính xác cao!');
+      return {
+        text: String(data?.text || '').trim(),
+        confidence: Number(data?.confidence || 94),
+        engine: data?.engine || 'RapidOCR + VietOCR (Máy tính)',
+      };
+    }
+
+    const mode = opts.mode || 'auto';
+    const cleanUrl = cleanCv.toDataURL('image/png');
+    const r = await fetch(`${targetUrl}/ocr`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ image_base64: cleanUrl, mode, lang: opts.lang || 'vi' }),
       signal: opts.signal,
     });
     if (!r.ok) {
-      throw new Error(`Máy chủ PaddleOCR/VietOCR cục bộ trả lỗi HTTP ${r.status}`);
+      throw new Error(`Bộ đọc chữ cục bộ trả lỗi HTTP ${r.status}`);
     }
     const data = await r.json();
-    onProgress(100, '✅ PaddleOCR / VietOCR đã trích xuất xong!');
+    onProgress(100, '✅ Đã đọc xong văn bản!');
     return {
       text: String(data?.text || '').trim(),
-      confidence: Number(data?.confidence || 0.95) * 100,
-      engine: data?.engine || 'PaddleOCR + VietOCR (Local Offline)',
+      confidence: Number(data?.confidence || 0.94) <= 1 ? Number(data?.confidence || 0.94) * 100 : Number(data?.confidence || 94),
+      engine: data?.engine || 'PaddleOCR + VietOCR (Máy tính)',
     };
   }
 

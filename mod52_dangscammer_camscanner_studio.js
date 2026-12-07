@@ -1507,23 +1507,50 @@
         }
         lastCamDrawBox = { offX, offY, drawW, drawH };
 
-        // Mặc định KHÔNG tự động dò bo 4 góc gây phiền phức: giữ khung chữ nhật khớp khung chụp trừ lề nhẹ 2.5%
-        // (Người dùng vẫn có thể kéo chỉnh 4 góc tay hoặc bấm nút Tự dò 4 góc khi cần!)
+        // v201 PhanBienGemini: Kích hoạt lại tự động dò 4 góc mượt mà qua quadTracker (EMA + Hysteresis chống rung ~140ms/lượt)
         if (!liveQuad) {
           liveQuad = [
-            { x: 0.025, y: 0.025 },
-            { x: 0.975, y: 0.025 },
-            { x: 0.975, y: 0.975 },
-            { x: 0.025, y: 0.975 },
+            { x: 0.04, y: 0.04 },
+            { x: 0.96, y: 0.04 },
+            { x: 0.96, y: 0.96 },
+            { x: 0.04, y: 0.96 },
           ];
         }
-        if (statusPill && !manualCamQuadMode && ts - lastDetectTs >= 350) {
+        if (!manualCamQuadMode && activeCamMode !== 'id_card' && ts - lastDetectTs >= 145) {
           lastDetectTs = ts;
-          if (activeCamMode === 'id_card') {
-            statusPill.textContent = idCardStep === 0 ? '🪪 Canh Mặt Trước Thẻ ID' : '🪪 Canh Mặt Sau Thẻ ID';
-          } else {
-            statusPill.textContent = `📷 Khung chuẩn trừ lề nhẹ · Bấm chụp ngay${this.camHdEnabled ? ' · HD' : ''}`;
+          try {
+            const det = this.core.detectDocumentQuad(videoEl, {
+              withConfidence: true,
+              probeSize: 220,
+              camMode: activeCamMode,
+            });
+            if (det?.quad && quadTracker?.update) {
+              const tracked = quadTracker.update(det.quad, det.confidence || 0);
+              if (tracked?.quad) {
+                liveQuad = tracked.quad;
+                liveConfidence = tracked.confidence || 0;
+                liveLocked = Boolean(tracked.isLocked);
+              }
+            } else if (det?.quad) {
+              liveQuad = det.quad;
+              liveConfidence = det.confidence || 0;
+              liveLocked = liveConfidence >= 0.75;
+            }
+          } catch (_eDetLive) {}
+          if (statusPill) {
+            statusPill.textContent = liveLocked
+              ? '🟢 Đã khóa chắc 4 góc — Giữ yên để chụp sắc nét!'
+              : liveConfidence >= 0.62
+              ? '🎯 Đang căn 4 góc trang giấy...'
+              : '📷 Đưa cả 4 mép giấy vào khung (hoặc chạm kéo 4 chấm góc)';
           }
+          if (this.camAutoShutter && liveLocked && liveConfidence >= 0.74 && !capturingBusy && (ts - autoCaptureTriggeredAt > 2600)) {
+            autoCaptureTriggeredAt = ts;
+            camModal.querySelector('#btn-ds-cam-shutter')?.click?.();
+          }
+        } else if (statusPill && !manualCamQuadMode && activeCamMode === 'id_card' && ts - lastDetectTs >= 350) {
+          lastDetectTs = ts;
+          statusPill.textContent = idCardStep === 0 ? '🪪 Canh Mặt Trước Thẻ ID' : '🪪 Canh Mặt Sau Thẻ ID';
         }
 
         if (liveQuad && activeCamMode !== 'id_card') {
@@ -2783,15 +2810,31 @@
       if (pageRec.rotation) baseCv = this.core.rotateCanvas90(baseCv, pageRec.rotation);
       canvasEl.width = baseCv.width;
       canvasEl.height = baseCv.height;
+      canvasEl.style.touchAction = 'none';
       const ctx = canvasEl.getContext('2d');
       let draggingIdx = -1;
+
+      const isConvexOrdered = (q) => {
+        if (!Array.isArray(q) || q.length !== 4) return false;
+        let sign = 0;
+        for (let i = 0; i < 4; i++) {
+          const a = q[i], b = q[(i + 1) % 4], c = q[(i + 2) % 4];
+          if (Math.hypot(b.x - a.x, b.y - a.y) < 0.08) return false;
+          const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+          if (Math.abs(cross) < 1e-4) return false;
+          const s = cross > 0 ? 1 : -1;
+          if (!sign) sign = s;
+          else if (sign !== s) return false;
+        }
+        return true;
+      };
 
       const draw = () => {
         ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
         ctx.drawImage(baseCv, 0, 0);
         const pts = pageRec.quad.map((p) => ({ x: p.x * canvasEl.width, y: p.y * canvasEl.height }));
         ctx.save();
-        ctx.fillStyle = 'rgba(16, 185, 129, 0.18)';
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
         ctx.strokeStyle = '#34d399';
         ctx.lineWidth = Math.max(3, canvasEl.width * 0.005);
         ctx.beginPath();
@@ -2800,6 +2843,7 @@
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+
         const rad = Math.max(14, canvasEl.width * 0.022);
         pts.forEach((pt, idx) => {
           ctx.beginPath();
@@ -2810,47 +2854,110 @@
           ctx.strokeStyle = '#ffffff';
           ctx.stroke();
         });
+
+        // v201 PhanBienGemini: KÍNH LÚP PHÓNG ĐẠI 2.5x TỰ NÉ NGÓN TAY & MÉP MÀN HÌNH!
+        if (draggingIdx >= 0 && pts[draggingIdx]) {
+          const p = pts[draggingIdx];
+          const loupeR = Math.max(54, Math.min(82, Math.round(Math.min(canvasEl.width, canvasEl.height) * 0.12)));
+          const zoom = 2.5;
+          // Đặt kính lúp phía trên điểm chạm; nếu sát mép trên thì tự lật sang ngang/xuống dưới để không bị cắt hay ngón tay che
+          let lx = p.x;
+          let ly = p.y - loupeR * 2.05;
+          if (ly - loupeR < 10) {
+            ly = Math.min(canvasEl.height - loupeR - 10, p.y + loupeR * 0.35);
+            lx = p.x < canvasEl.width * 0.5 ? p.x + loupeR * 2.1 : p.x - loupeR * 2.1;
+          }
+          lx = Math.max(loupeR + 8, Math.min(canvasEl.width - loupeR - 8, lx));
+          ly = Math.max(loupeR + 8, Math.min(canvasEl.height - loupeR - 8, ly));
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(lx, ly, loupeR, 0, Math.PI * 2);
+          ctx.closePath();
+          ctx.clip();
+          ctx.fillStyle = '#09090b';
+          ctx.fillRect(lx - loupeR, ly - loupeR, loupeR * 2, loupeR * 2);
+          const srcSpan = (loupeR * 2) / zoom;
+          ctx.drawImage(
+            baseCv,
+            p.x - srcSpan * 0.5,
+            p.y - srcSpan * 0.5,
+            srcSpan,
+            srcSpan,
+            lx - loupeR,
+            ly - loupeR,
+            loupeR * 2,
+            loupeR * 2
+          );
+          // Vẽ 2 cạnh xanh nối tới đỉnh phóng đại bên trong kính lúp
+          const prevPt = pts[(draggingIdx + 3) % 4];
+          const nextPt = pts[(draggingIdx + 1) % 4];
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(lx + (prevPt.x - p.x) * zoom, ly + (prevPt.y - p.y) * zoom);
+          ctx.lineTo(lx, ly);
+          ctx.lineTo(lx + (nextPt.x - p.x) * zoom, ly + (nextPt.y - p.y) * zoom);
+          ctx.stroke();
+          // Tâm chữ thập căn chuẩn từng pixel mép giấy
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(lx - 14, ly); ctx.lineTo(lx + 14, ly);
+          ctx.moveTo(lx, ly - 14); ctx.lineTo(lx, ly + 14);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.beginPath();
+          ctx.arc(lx, ly, loupeR, 0, Math.PI * 2);
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#fbbf24';
+          ctx.stroke();
+        }
         ctx.restore();
       };
 
       const getPos = (ev) => {
         const rect = canvasEl.getBoundingClientRect();
-        const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
-        const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
         return {
-          x: Math.max(0.01, Math.min(0.99, (clientX - rect.left) / Math.max(1, rect.width))),
-          y: Math.max(0.01, Math.min(0.99, (clientY - rect.top) / Math.max(1, rect.height))),
+          x: Math.max(0.008, Math.min(0.992, (ev.clientX - rect.left) / Math.max(1, rect.width))),
+          y: Math.max(0.008, Math.min(0.992, (ev.clientY - rect.top) / Math.max(1, rect.height))),
         };
       };
 
       const onDown = (ev) => {
         ev.preventDefault();
         const pos = getPos(ev);
-        let best = -1, bestD = 0.14;
+        let best = -1, bestD = 0.16;
         pageRec.quad.forEach((p, idx) => {
           const d = Math.hypot(p.x - pos.x, p.y - pos.y);
           if (d < bestD) { bestD = d; best = idx; }
         });
         draggingIdx = best;
+        if (draggingIdx >= 0) canvasEl.setPointerCapture?.(ev.pointerId);
         draw();
       };
       const onMove = (ev) => {
         if (draggingIdx < 0) return;
         ev.preventDefault();
-        pageRec.quad[draggingIdx] = getPos(ev);
+        const candidate = pageRec.quad.map((p, i) => (i === draggingIdx ? getPos(ev) : p));
+        if (isConvexOrdered(candidate)) {
+          pageRec.quad[draggingIdx] = candidate[draggingIdx];
+        }
         draw();
       };
-      const onUp = () => {
+      const onUp = (ev) => {
+        if (draggingIdx >= 0) {
+          try { canvasEl.releasePointerCapture?.(ev.pointerId); } catch (_eRel) {}
+        }
         draggingIdx = -1;
         draw();
       };
 
-      canvasEl.addEventListener('mousedown', onDown);
-      canvasEl.addEventListener('mousemove', onMove);
-      global.addEventListener('mouseup', onUp);
-      canvasEl.addEventListener('touchstart', onDown, { passive: false });
-      canvasEl.addEventListener('touchmove', onMove, { passive: false });
-      canvasEl.addEventListener('touchend', onUp);
+      canvasEl.addEventListener('pointerdown', onDown);
+      canvasEl.addEventListener('pointermove', onMove);
+      canvasEl.addEventListener('pointerup', onUp);
+      canvasEl.addEventListener('pointercancel', onUp);
       draw();
     }
 

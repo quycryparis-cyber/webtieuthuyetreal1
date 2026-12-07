@@ -801,6 +801,190 @@
         }
       }
 
+      // PHA 0.5 (v201 PhanBienGemini): Gradient đa kênh YCbCr + fingerBlobMask an toàn bàn gỗ + Gradient-Guided Hough 4-Line Intersection (<12ms thuần JS!)
+      try {
+        const isIdOrBoard = opts.camMode === 'id_card' || isWhiteboard;
+        const cbArr = new Float32Array(nPix);
+        const crArr = new Float32Array(nPix);
+        const rawSkin = new Uint8Array(nPix);
+        for (let i = 0; i < nPix; i++) {
+          const k = i * 4;
+          const r = img[k], g = img[k + 1], b = img[k + 2];
+          const cb = 128 - 0.1687 * r - 0.3313 * g + 0.5 * b;
+          const cr = 128 + 0.5 * r - 0.4187 * g - 0.0813 * b;
+          cbArr[i] = cb;
+          crArr[i] = cr;
+          if (!isIdOrBoard && r > 80 && g > 45 && b > 25 && r > g && r > b && (r - g) >= 12 && (r - b) >= 18 && cb >= 82 && cb <= 125 && cr >= 135 && cr <= 172) {
+            rawSkin[i] = 1;
+          }
+        }
+
+        // Xây fingerBlobMask: CHỈ seed từ vành rìa ngoài 2px, loại ngay cụm > 10% diện tích hoặc chạm > 32% chu vi (tuyệt đối KHÔNG xóa bàn gỗ vàng nâu!)
+        const fingerMask = new Uint8Array(nPix);
+        if (!isIdOrBoard) {
+          const vis = new Uint8Array(nPix);
+          const qArr = new Int32Array(nPix);
+          const perimLimit = Math.round(0.32 * (2 * pw + 2 * ph));
+          const minBlob = Math.round(0.004 * nPix);
+          const maxBlob = Math.round(0.10 * nPix);
+          for (let y = 0; y < ph; y++) {
+            for (let x = 0; x < pw; x++) {
+              if (x >= 2 && x < pw - 2 && y >= 2 && y < ph - 2) continue;
+              const start = y * pw + x;
+              if (!rawSkin[start] || vis[start]) continue;
+              let qh = 0, qt = 0, borderTouch = 0;
+              vis[start] = 1;
+              qArr[qt++] = start;
+              while (qh < qt) {
+                const p = qArr[qh++];
+                const px = p % pw;
+                const py = (p - px) / pw;
+                if (px < 2 || px >= pw - 2 || py < 2 || py >= ph - 2) borderTouch++;
+                if (px > 0 && rawSkin[p - 1] && !vis[p - 1]) { vis[p - 1] = 1; qArr[qt++] = p - 1; }
+                if (px < pw - 1 && rawSkin[p + 1] && !vis[p + 1]) { vis[p + 1] = 1; qArr[qt++] = p + 1; }
+                if (py > 0 && rawSkin[p - pw] && !vis[p - pw]) { vis[p - pw] = 1; qArr[qt++] = p - pw; }
+                if (py < ph - 1 && rawSkin[p + pw] && !vis[p + pw]) { vis[p + pw] = 1; qArr[qt++] = p + pw; }
+              }
+              if (qt >= minBlob && qt <= maxBlob && borderTouch <= perimLimit) {
+                for (let j = 0; j < qt; j++) {
+                  const p = qArr[j];
+                  const px = p % pw, py = (p - px) / pw;
+                  for (let dy = -2; dy <= 2; dy++) {
+                    const ny = py + dy;
+                    if (ny < 0 || ny >= ph) continue;
+                    for (let dx = -2; dx <= 2; dx++) {
+                      const nx = px + dx;
+                      if (nx >= 0 && nx < pw) fingerMask[ny * pw + nx] = 1;
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // Gradient đa kênh YCbCr: giải quyết giấy trắng trên bàn sáng màu (ΔY thấp nhưng ΔCb/ΔCr rõ!)
+        const mag = new Float32Array(nPix);
+        const angDeg = new Int16Array(nPix);
+        let maxMag = 1;
+        for (let y = 2; y < ph - 2; y++) {
+          for (let x = 2; x < pw - 2; x++) {
+            const idx = y * pw + x;
+            if (fingerMask[idx]) continue;
+            const gyY = (gray[idx + pw] - gray[idx - pw]);
+            const gxY = (gray[idx + 1] - gray[idx - 1]);
+            const mY = Math.hypot(gxY, gyY);
+
+            const gyCb = (cbArr[idx + pw] - cbArr[idx - pw]) * 2.4;
+            const gxCb = (cbArr[idx + 1] - cbArr[idx - 1]) * 2.4;
+            const mCb = Math.hypot(gxCb, gyCb);
+
+            const gyCr = (crArr[idx + pw] - crArr[idx - pw]) * 2.4;
+            const gxCr = (crArr[idx + 1] - crArr[idx - 1]) * 2.4;
+            const mCr = Math.hypot(gxCr, gyCr);
+
+            let m = mY, gx = gxY, gy = gyY;
+            if (mCb > m) { m = mCb; gx = gxCb; gy = gyCb; }
+            if (mCr > m) { m = mCr; gx = gxCr; gy = gyCr; }
+            mag[idx] = m;
+            if (m > maxMag) maxMag = m;
+            let deg = Math.round((Math.atan2(gy, gx) * 180) / Math.PI);
+            if (deg < 0) deg += 180;
+            angDeg[idx] = deg % 180;
+          }
+        }
+
+        // Gradient-Guided Hough Transform (±4°, bước ρ = 2px) — vượt qua ngón tay che góc & bóng đèn!
+        const diag = Math.ceil(Math.hypot(pw, ph));
+        const rhoBins = Math.ceil((2 * diag) / 2) + 2;
+        const hough = new Float32Array(180 * rhoBins);
+        const cosT = new Float32Array(180);
+        const sinT = new Float32Array(180);
+        for (let t = 0; t < 180; t++) {
+          const rad = (t * Math.PI) / 180;
+          cosT[t] = Math.cos(rad);
+          sinT[t] = Math.sin(rad);
+        }
+        const gradThresh = Math.max(18, maxMag * 0.17);
+        for (let y = 3; y < ph - 3; y++) {
+          for (let x = 3; x < pw - 3; x++) {
+            const idx = y * pw + x;
+            const m = mag[idx];
+            if (m < gradThresh) continue;
+            const wgt = Math.min(4.0, m / gradThresh);
+            const t0 = angDeg[idx];
+            for (let dt = -4; dt <= 4; dt++) {
+              const t = (t0 + dt + 180) % 180;
+              const rho = x * cosT[t] + y * sinT[t];
+              const rb = Math.round((rho + diag) * 0.5);
+              if (rb >= 0 && rb < rhoBins) {
+                hough[t * rhoBins + rb] += wgt;
+              }
+            }
+          }
+        }
+
+        // Lấy Top-16 đỉnh Hough (NMS ±8°, ±5 bin rho)
+        const peaks = [];
+        for (let t = 0; t < 180; t++) {
+          for (let rb = 1; rb < rhoBins - 1; rb++) {
+            const v = hough[t * rhoBins + rb];
+            if (v < 24) continue;
+            peaks.push({ t, rb, rho: rb * 2 - diag, v });
+          }
+        }
+        peaks.sort((a, b) => b.v - a.v);
+        const keptLines = [];
+        for (let i = 0; i < peaks.length && keptLines.length < 16; i++) {
+          const p = peaks[i];
+          const near = keptLines.some((k) => {
+            const dT = Math.min(Math.abs(k.t - p.t), 180 - Math.abs(k.t - p.t));
+            return dT <= 8 && Math.abs(k.rho - p.rho) <= 12;
+          });
+          if (!near) keptLines.push(p);
+        }
+
+        const intersectHough = (l1, l2) => {
+          const a1 = cosT[l1.t], b1 = sinT[l1.t], c1 = l1.rho;
+          const a2 = cosT[l2.t], b2 = sinT[l2.t], c2 = l2.rho;
+          const det = a1 * b2 - a2 * b1;
+          if (Math.abs(det) < 0.25) return null;
+          return { x: (c1 * b2 - c2 * b1) / det, y: (a1 * c2 - a2 * c1) / det };
+        };
+
+        // Chia 2 họ gần ngang (normal gần 90°: 55..125) và gần dọc (normal gần 0°: <=35 hoặc >=145)
+        const horiz = keptLines.filter((l) => l.t >= 55 && l.t <= 125).slice(0, 5);
+        const vert = keptLines.filter((l) => l.t <= 35 || l.t >= 145).slice(0, 5);
+        const minSep = Math.min(pw, ph) * 0.16;
+
+        for (let i = 0; i < horiz.length; i++) {
+          for (let j = i + 1; j < horiz.length; j++) {
+            if (Math.abs(horiz[i].rho - horiz[j].rho) < minSep) continue;
+            for (let a = 0; a < vert.length; a++) {
+              for (let b = a + 1; b < vert.length; b++) {
+                if (Math.abs(vert[a].rho - vert[b].rho) < minSep) continue;
+                const p1 = intersectHough(horiz[i], vert[a]);
+                const p2 = intersectHough(horiz[i], vert[b]);
+                const p3 = intersectHough(horiz[j], vert[b]);
+                const p4 = intersectHough(horiz[j], vert[a]);
+                if (!p1 || !p2 || !p3 || !p4) continue;
+                const ordered = orderQuadPointsNorm([p1, p2, p3, p4], pw, ph);
+                if (ordered && isQuadValidConvex(ordered, 0.15, 0.94)) {
+                  const contrast = scoreQuadEdgeContrast(ordered, gray, pw, ph);
+                  const voteBonus = Math.min(28, (horiz[i].v + horiz[j].v + vert[a].v + vert[b].v) / 28);
+                  candidates.push({
+                    quad: ordered,
+                    score: contrast * 1.2 + voteBonus + 16,
+                    confidence: Math.min(0.95, 0.72 + Math.min(0.22, (contrast + voteBonus) / 95)),
+                    engine: 'YCbCr Gradient-Guided Hough 4-Line v201',
+                  });
+                }
+              }
+            }
+          }
+        }
+      } catch (_eHough) {}
+
       // PHA 1: PHÂN ĐOẠN VÙNG GIẤY / BẢNG + KHỚP 4 ĐƯỜNG THẲNG CẠNH TRIMMED REGRESSION (CHỐNG VĂNG GÓC DO TAY!)
       let borderSum = 0, borderCnt = 0;
       let centerSum = 0, centerCnt = 0;

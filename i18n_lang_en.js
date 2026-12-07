@@ -10,6 +10,13 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    // === v201 PhanBienGemini Strings ===
+    "Đọc văn bản và tạo Podcast đối thoại bằng chính giọng thật của bạn — tự nhiên, liền mạch, dễ dùng.": "Read text and create conversational Podcasts in your own real voice — natural, seamless, and easy to use.",
+    "🟢 Đã khóa chắc 4 góc — Giữ yên để chụp sắc nét!": "🟢 4 corners locked — Hold steady for a crisp shot!",
+    "🎯 Đang căn 4 góc trang giấy...": "🎯 Aligning the 4 page corners...",
+    "📷 Đưa cả 4 mép giấy vào khung (hoặc chạm kéo 4 chấm góc)": "📷 Fit all 4 page edges inside the frame (or drag the 4 corner dots)",
+    "⚡ Đang phát lại liền mạch ngay từ bộ nhớ đã lưu!": "⚡ Playing seamlessly right from saved cache!",
+    "⏳ Đang chuẩn bị giọng đọc mượt mà...": "⏳ Preparing smooth voice playback...",
     "Đọc văn bản & truyện bằng chính giọng của bạn · Tự nhiên, liền mạch · 6 ngôn ngữ": "Read text & stories in your own voice · Natural, seamless · 6 languages",
     "Nhập tệp giọng": "Import voice",
     // === v200 LanguageGraphicBi Plain-Language Pack ===
@@ -10253,6 +10260,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v200)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v200)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v200)...": "⏳ Loading all assets & 55 Studio modules (v200)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v200)...": "Loading all resources & 55 Studio modules (v200)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v201)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v201)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v201)...": "⏳ Loading all assets & 55 Studio modules (v201)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v201)...": "Loading all resources & 55 Studio modules (v201)...",
   });
 
   const promptExact = Object.freeze({

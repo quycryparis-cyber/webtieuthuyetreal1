@@ -304,7 +304,7 @@
     const ossBridge = global.NoirOssOcrScanBridge || NS.ossOcrBridge;
     const unifiedSidecarUrl = (() => {
       try {
-        const raw = global.localStorage?.getItem('mod55_giongdang_prefs_v1');
+        const raw = global.localStorage?.getItem('noir_mod55_giongdang_prefs_v1') || global.localStorage?.getItem('mod55_giongdang_prefs_v1');
         if (raw) return String(JSON.parse(raw).sidecarUrl || 'http://127.0.0.1:7865').replace(/\/+$/, '');
       } catch (_e) {}
       return 'http://127.0.0.1:7865';
@@ -320,8 +320,9 @@
         if (hRes.ok) {
           const hJson = await hRes.json().catch(() => ({}));
           if (hJson?.ocr_ready) {
-            onProgress(35, '🚀 Phát hiện máy chủ VietOCR + PaddleOCR Local (7865) — đang đọc chữ viết tay siêu chính xác...');
-            const imgBlob = await new Promise((res) => prep.cleanWhiteCanvas.toBlob(res, 'image/png'));
+            onProgress(35, '🚀 Đang gửi ảnh rõ nét tới máy tính để đọc chữ viết tay chính xác cao...');
+            const neuralCanvas = prep.warpedColorCanvas || prep.deskewedCanvas || prep.cleanWhiteCanvas;
+            const imgBlob = await new Promise((res) => neuralCanvas.toBlob(res, 'image/png'));
             const fd = new FormData();
             fd.append('image', imgBlob, 'page.png');
             fd.append('lang', 'vi');

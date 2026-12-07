@@ -230,13 +230,26 @@ class VoiceEngineOrchestrator:
                 from config import VOICE_BANK_DIR
 
                 encoded_count = 0
+                first_voice = None
                 if VOICE_BANK_DIR.exists():
                     for wav_file in VOICE_BANK_DIR.rglob("*.wav"):
                         if encoded_count >= 24:
                             break
-                        if self._get_vieneu_voice_dict(model, str(wav_file)) is not None:
+                        vdict = self._get_vieneu_voice_dict(model, str(wav_file))
+                        if vdict is not None:
+                            if first_voice is None:
+                                first_voice = vdict
                             encoded_count += 1
                 info["preencoded_refs"] = encoded_count
+                # v201 PhanBienGemini: Chạy 1 lượt đọc nháp ngắn để ép ONNX Runtime biên dịch đồ thị & làm ấm RAM ngay khi mở trạm!
+                infer_stream_fn = getattr(model, "infer_stream", None)
+                if callable(infer_stream_fn) and first_voice is not None:
+                    try:
+                        for _dummy in infer_stream_fn(text="Xin chào.", voice=first_voice, denoise=True, use_ref_codes=True, max_chars=80):
+                            break
+                        info["jit_warmed"] = True
+                    except Exception:
+                        info["jit_warmed"] = False
             except Exception as exc:
                 info["error"] = str(exc)
         return info

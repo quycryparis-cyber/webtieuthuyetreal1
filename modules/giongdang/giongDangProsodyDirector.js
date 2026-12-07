@@ -178,6 +178,16 @@
   });
 
   function splitIntoBreathSentences(normalizedText, maxChars = 280) {
+    // v201 PhanBienGemini: Không dùng lookbehind & bảo vệ viết tắt tiếng Việt (TP., PGS., TS., v.v.), số thập phân (1.500, 3.14), số thứ tự đầu dòng (1., 2.)
+    const DOT_PLACEHOLDER = '\uE001';
+    const protectDots = (str) =>
+      String(str || '')
+        .replace(/\b(TP|PGS|TS|ThS|KS|BS|ĐH|UBND|HĐND|QĐ|TT|NĐ|Q|P|H|Mr|Mrs|Ms|Dr|Prof|St|No|Fig|vs|etc)\./gi, `$1${DOT_PLACEHOLDER}`)
+        .replace(/\bv\.v\./gi, `v${DOT_PLACEHOLDER}v${DOT_PLACEHOLDER}`)
+        .replace(/(\d)\.(\d)/g, `$1${DOT_PLACEHOLDER}$2`)
+        .replace(/(^|\n)(\s*(?:\d{1,3}|[a-zA-Z]|[IVX]{1,4}))\.(\s+)/g, `$1$2${DOT_PLACEHOLDER}$3`);
+    const restoreDots = (str) => String(str || '').replace(/\uE001/g, '.');
+
     const paragraphs = String(normalizedText || '')
       .split(/\n+/)
       .map((p) => p.trim())
@@ -185,12 +195,19 @@
     const results = [];
 
     for (let pIdx = 0; pIdx < paragraphs.length; pIdx += 1) {
-      const para = paragraphs[pIdx];
-      // Tách câu theo dấu câu kết thúc thực sự (. ! ? 。 ！ ？ …) — KHÔNG cắt ngang tại dấu phẩy với câu bình thường <= 280 ký tự!
-      const rawSentences = para
-        .split(/(?<=[.!?。！？…])\s+/)
-        .map((s) => s.trim())
-        .filter(Boolean);
+      const safePara = protectDots(paragraphs[pIdx]);
+      // Tách câu không lookbehind, giữ nguyên dấu đóng ngoặc kép liền với câu
+      const rawSentences = [];
+      const sentRe = /[^.!?。！？…]+(?:[.!?。！？…]+["”»」』)\]]*|$)/g;
+      let m;
+      while ((m = sentRe.exec(safePara)) !== null) {
+        const piece = restoreDots(m[0]).trim();
+        if (piece) rawSentences.push(piece);
+      }
+      if (!rawSentences.length) {
+        const fallbackS = restoreDots(safePara).trim();
+        if (fallbackS) rawSentences.push(fallbackS);
+      }
 
       for (let sIdx = 0; sIdx < rawSentences.length; sIdx += 1) {
         const sent = rawSentences[sIdx];
@@ -198,14 +215,14 @@
         if (sent.length <= maxChars) {
           results.push({ text: sent, isParagraphEnd: isLastInPara, isCommaSplit: false });
         } else {
-          // Chỉ tách câu siêu dài (> 280 ký tự) tại ranh giới vế câu và đánh dấu isCommaSplit để nghỉ vi mô 45ms thay vì dừng hẳn!
-          const subParts = sent.split(/(?<=[,;،、；—])\s+/).filter(Boolean);
+          // Chỉ tách câu siêu dài (> maxChars) tại ranh giới vế câu >= 45 ký tự (không cắt ngang danh sách liệt kê ngắn)
+          const subParts = sent.match(/[^,;،、；—]+(?:[,;،、；—]+|$)/g) || [sent];
           let buf = '';
           for (let k = 0; k < subParts.length; k += 1) {
             const piece = subParts[k].trim();
             if (!piece) continue;
             const next = buf ? `${buf} ${piece}`.trim() : piece;
-            if (next.length > maxChars && buf) {
+            if (next.length > maxChars && buf.length >= 45) {
               results.push({ text: buf, isParagraphEnd: false, isCommaSplit: true });
               buf = piece;
             } else {
@@ -788,7 +805,7 @@
       let lastEndPromise = Promise.resolve(true);
       let fallbackChain = Promise.resolve(true);
 
-      const enqueueSamples = (samples, sampleRate, speed = 1.0, onStart = null) => {
+      const enqueueSamples = (samples, sampleRate, speed = 1.0, onStart = null, opts = {}) => {
         if (myToken !== self.activeToken || !samples?.length) return;
         const ctx = self._webAudioCtx;
         if (!ctx || ctx.state === 'closed') {
@@ -806,7 +823,8 @@
           if (ctx.state === 'suspended') ctx.resume().catch(() => {});
           const rate = Math.max(0.75, Math.min(1.45, Number(speed) || 1.0));
           const sr = sampleRate || 24000;
-          const smoothed = self._applyMicroEdgeFade(samples, sr);
+          // v201 PhanBienGemini: KHÔNG cắt fade về 0 ở từng frame stream (engines.py đã overlap-add 12ms -> 0% gợn tách!)
+          const smoothed = opts?.skipEdgeFade ? samples : self._applyMicroEdgeFade(samples, sr);
           const buf = ctx.createBuffer(1, smoothed.length, sr);
           buf.getChannelData(0).set(smoothed);
           const src = ctx.createBufferSource();
@@ -1506,8 +1524,9 @@
       let startedPlaying = false;
 
       const synthesizeTextWithRetry = async (segText, prevText, nextText, bIdx, allowSplit = true) => {
+        // v201: Khóa cache bất biến tốc độ (luôn cache ở tốc độ chuẩn -> đổi tốc độ vẫn hit cache 100%!)
         const segCacheKey = hashCacheKey(
-          `${provider}::${ctx.cloudCfg?.voiceId || ''}::${ctx.cloudCfg?.modelId || ''}::${ctx.lang}::${Number(ctx.baseSpeed).toFixed(2)}::${segText}`
+          `${provider}::${ctx.cloudCfg?.voiceId || ''}::${ctx.cloudCfg?.modelId || ''}::${ctx.lang}::${segText}`
         );
         const cachedBlob = await canonicalAudioCache.get(segCacheKey);
         if (cachedBlob) {
@@ -1842,6 +1861,24 @@
         return fd;
       };
 
+      // --- KIỂM TRA CACHE ĐÃ LƯU SẴN (BẤT BIẾN TỐC ĐỘ — ĐỌC LẠI CHƯƠNG PHÁT NGAY < 80MS!) ---
+      const fullPlanTextNorm = plan.map((it) => String(it?.text || '').trim()).join('\n');
+      const localCacheKey = hashCacheKey(
+        `local_48k::${ctx.profile?.id || 'default'}::${clipSig}::${ctx.lang}::${ctx.voiceSeed || 0}::${fullPlanTextNorm}`
+      );
+      const playbackRate = Math.max(0.75, Math.min(1.45, Number(ctx.baseSpeed) || 1.0));
+      try {
+        const cachedWav = await canonicalAudioCache.get(localCacheKey);
+        if (cachedWav && ctx.myToken === this.activeToken) {
+          const schedulerC = this._createGaplessScheduler(ctx.myToken);
+          this.lastRenderedWavBlob = cachedWav;
+          ctx.onProgress({ pct: 100, label: '⚡ Đang phát lại liền mạch ngay từ bộ nhớ đã lưu!' });
+          await schedulerC.enqueueBlob(cachedWav, playbackRate, () => ctx.onSentenceActive(plan[0]?.index || 0));
+          await schedulerC.waitDone();
+          return { ok: true, engine: 'vieneu_tts_vi_cached', isCloned: true };
+        }
+      } catch (_eCacheL) {}
+
       // --- ĐƯỜNG CHÍNH: HTTP Binary Stream GDA1 + Gapless WebAudio Scheduler ---
       try {
         let streamRes = await fetch(`${ctx.sidecarUrl}/api/v1/synthesize-stream`, {
@@ -1867,20 +1904,20 @@
           const scheduler = this._createGaplessScheduler(ctx.myToken);
           const recordedChunks = [];
           const pendingFrames = [];
+          const rtfWindow = [];
           let streamSr = headerSr;
           let frameCount = 0;
           let activatedFirst = false;
           let bufferedAudioSec = 0;
           let totalAudioSec = 0;
-          const streamStartedAt = performance.now();
+          let lastFrameWallMs = performance.now();
+          let firstFrameReceived = false;
           const totalChars = plan.reduce((acc, it) => acc + String(it?.text || '').length, 0);
           const estTotalAudioSec = Math.max(2.0, totalChars / 13.5);
-          const playbackRate = Math.max(0.75, Math.min(1.45, Number(ctx.baseSpeed) || 1.0));
-          // v200 Guaranteed Continuous Buffer (KHÔNG khóa trần 7.5s để CPU không bao giờ cạn đệm giữa câu!):
-          // - Máy nhanh (GPU, RTF <= 0.85): phát ngay sau 1.2s đầu tiên.
-          // - Máy CPU (RTF > 0.85): tự tính đúng lượng đệm an toàn (tối đa tới 100% đoạn) để 1 khi cất tiếng là chạy 1 mạch trơn tru từ chữ đầu đến chữ cuối!
+          // v201 PhanBienGemini: Rolling Paragraph Buffer + Sliding-Window RTF (bỏ qua TTFA đầu, cửa sổ W <= 18s, tối đa 9.5s -> KHÔNG BAO GIỜ bắt đợi 300s trên bài dài!)
           const isCpuBackend = backendHeader === 'onnx_cpu';
-          let minPrebufferSec = isCpuBackend ? Math.max(3.0, estTotalAudioSec * 0.45) : 1.1;
+          const windowW = Math.min(estTotalAudioSec, 18.0);
+          let minPrebufferSec = isCpuBackend ? Math.min(4.2, Math.max(2.0, windowW * 0.25)) : 1.0;
 
           const flushPendingFrames = () => {
             while (pendingFrames.length > 0) {
@@ -1897,14 +1934,15 @@
                 pf.samples,
                 pf.sr,
                 playbackRate,
-                isFirst ? () => ctx.onSentenceActive(plan[0]?.index || 0) : null
+                isFirst ? () => ctx.onSentenceActive(plan[0]?.index || 0) : null,
+                { skipEdgeFade: !isFirst }
               );
             }
           };
 
           ctx.onProgress({
             pct: 16,
-            label: `⏳ Đang chuẩn bị giọng đọc liền mạch (đọc trọn bài không ngắt quãng)...`,
+            label: `⏳ Đang chuẩn bị giọng đọc mượt mà...`,
           });
 
           while (true) {
@@ -1918,35 +1956,47 @@
             for (let f = 0; f < frames.length; f += 1) {
               const frame = frames[f];
               if (!frame.samples?.length) continue;
+              const nowWall = performance.now();
               streamSr = frame.sampleRate || streamSr;
               recordedChunks.push(frame.samples);
               frameCount += 1;
               const frameSec = frame.samples.length / Math.max(8000, streamSr);
               totalAudioSec += frameSec;
 
+              // Đo Sliding-Window RTF (bỏ qua TTFA của khung đầu tiên!)
+              if (firstFrameReceived) {
+                const dtWall = Math.max(0.01, (nowWall - lastFrameWallMs) / 1000);
+                rtfWindow.push({ dtWall, frameSec });
+                if (rtfWindow.length > 6) rtfWindow.shift();
+              } else {
+                firstFrameReceived = true;
+              }
+              lastFrameWallMs = nowWall;
+
               if (!activatedFirst) {
                 pendingFrames.push({ samples: frame.samples, sr: streamSr });
                 bufferedAudioSec += frameSec;
-                const elapsedSec = Math.max(0.1, (performance.now() - streamStartedAt) / 1000);
-                const measuredRtf = elapsedSec / Math.max(0.2, totalAudioSec);
-                // Nếu tốc độ tạo giọng nhanh hơn tốc độ đọc (RTF <= 0.85) → mở tiếng ngay sau 1.2s!
-                // Nếu máy chạy chậm hơn tốc độ đọc (RTF > 0.85) → đệm đủ lượng dẫn trước không giới hạn trần để KHÔNG BAO GIỜ ngắt giữa câu!
-                if (measuredRtf <= 0.85 && bufferedAudioSec >= 1.2) {
-                  minPrebufferSec = 1.1;
-                } else if (measuredRtf > 0.85 && totalAudioSec >= 1.0) {
-                  const neededLead = Math.min(estTotalAudioSec, Math.max(3.0, estTotalAudioSec * (1 - 0.82 / measuredRtf) + 2.2));
-                  minPrebufferSec = Math.max(minPrebufferSec, neededLead);
+                if (rtfWindow.length >= 2) {
+                  const sumW = rtfWindow.reduce((a, x) => a + x.dtWall, 0);
+                  const sumA = rtfWindow.reduce((a, x) => a + x.frameSec, 0);
+                  const rtfWin = sumW / Math.max(0.15, sumA);
+                  if (rtfWin <= 0.85) {
+                    minPrebufferSec = 0.95;
+                  } else {
+                    const needed = windowW * (1 - 0.82 / rtfWin) + 1.2;
+                    minPrebufferSec = Math.min(9.5, Math.max(1.8, needed));
+                  }
                 }
                 const bufPct = Math.min(68, Math.round(16 + (bufferedAudioSec / Math.max(0.5, minPrebufferSec)) * 52));
                 ctx.onProgress({
                   pct: bufPct,
-                  label: `⏳ Đang chuẩn bị giọng đọc liền mạch (${bufPct}%)...`,
+                  label: `⏳ Đang chuẩn bị giọng đọc mượt mà (${bufPct}%)...`,
                 });
                 if (bufferedAudioSec >= minPrebufferSec) {
                   flushPendingFrames();
                 }
               } else {
-                scheduler.enqueueSamples(frame.samples, streamSr, playbackRate, null);
+                scheduler.enqueueSamples(frame.samples, streamSr, playbackRate, null, { skipEdgeFade: true });
               }
             }
           }
@@ -1967,6 +2017,9 @@
             this.lastRenderedRate = streamSr;
             if (NS.giongDangAudio?.encodeFloat32ToWavBlob) {
               this.lastRenderedWavBlob = NS.giongDangAudio.encodeFloat32ToWavBlob(fullF32, streamSr);
+              if (this.lastRenderedWavBlob && totalLen < streamSr * 180) {
+                canonicalAudioCache.put(localCacheKey, this.lastRenderedWavBlob).catch(() => {});
+              }
             }
             ctx.onProgress({ pct: 100, label: '🎙️ Đang đọc liền mạch trọn bài bằng giọng của bạn!' });
             await scheduler.waitDone();

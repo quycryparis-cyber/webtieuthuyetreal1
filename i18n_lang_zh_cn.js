@@ -10,6 +10,13 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    // === v201 PhanBienGemini Strings ===
+    "Đọc văn bản và tạo Podcast đối thoại bằng chính giọng thật của bạn — tự nhiên, liền mạch, dễ dùng.": "用您自己的真实声音朗读文本并制作对话播客——自然、连贯、简单易用。",
+    "🟢 Đã khóa chắc 4 góc — Giữ yên để chụp sắc nét!": "🟢 已稳固锁定四角——请保持稳定清晰拍摄！",
+    "🎯 Đang căn 4 góc trang giấy...": "🎯 正在校准页面四角...",
+    "📷 Đưa cả 4 mép giấy vào khung (hoặc chạm kéo 4 chấm góc)": "📷 请将纸张四边放入框内（或拖动 4 个角点）",
+    "⚡ Đang phát lại liền mạch ngay từ bộ nhớ đã lưu!": "⚡ 正从本地缓存立即连贯播放！",
+    "⏳ Đang chuẩn bị giọng đọc mượt mà...": "⏳ 正在准备流畅朗读...",
     "Đọc văn bản & truyện bằng chính giọng của bạn · Tự nhiên, liền mạch · 6 ngôn ngữ": "用您自己的声音朗读文本与小说 · 自然连贯 · 支持 6 种语言",
     "Nhập tệp giọng": "导入语音",
     // === v200 LanguageGraphicBi Plain-Language Pack ===
@@ -10253,6 +10260,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v200)": "✍️ Bi小说创作工作室 — 跨平台全能写作套件 (v200)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v200)...": "⏳ 正在加载全部资源与 55 个工作室模块 (v200)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v200)...": "正在加载全部资源与 55 个工作室模块 (v200)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v201)": "✍️ Bi小说创作工作室 — 跨平台全能写作套件 (v201)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v201)...": "⏳ 正在加载全部资源与 55 个工作室模块 (v201)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v201)...": "正在加载全部资源与 55 个工作室模块 (v201)...",
   });
 
   const promptExact = Object.freeze({

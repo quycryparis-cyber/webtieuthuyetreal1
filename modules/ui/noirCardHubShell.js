@@ -2166,7 +2166,7 @@
       return this.openNestedCardsModal({
         title: 'Giọng Đăng — Đọc Văn Bản & Podcast Bằng Giọng Của Bạn',
         icon: '🎙️',
-        subtitle: 'Ưu tiên động cơ OSS VieNeu-TTS & OpenVoice v2 (0 API Key) · Trình duyệt TD-PSOLA sạch không rè.',
+        subtitle: 'Đọc văn bản và tạo Podcast đối thoại bằng chính giọng thật của bạn — tự nhiên, liền mạch, dễ dùng.',
         colsClass: 'grid-cols-1 sm:grid-cols-2',
         maxWidth: 'max-w-4xl',
         gridAtId: 'noir-giongdang-4cards-grid',

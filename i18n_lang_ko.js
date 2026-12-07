@@ -10,6 +10,13 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    // === v201 PhanBienGemini Strings ===
+    "Đọc văn bản và tạo Podcast đối thoại bằng chính giọng thật của bạn — tự nhiên, liền mạch, dễ dùng.": "내 실제 목소리로 텍스트를 읽고 대화형 팟캐스트를 만드세요 — 자연스럽고 끊김 없이 간편합니다.",
+    "🟢 Đã khóa chắc 4 góc — Giữ yên để chụp sắc nét!": "🟢 네 모서리 고정됨 — 선명한 촬영을 위해 잠시 유지하세요!",
+    "🎯 Đang căn 4 góc trang giấy...": "🎯 종이 네 모서리를 맞추는 중...",
+    "📷 Đưa cả 4 mép giấy vào khung (hoặc chạm kéo 4 chấm góc)": "📷 종이 네 가장자리를 프레임 안에 맞추세요 (또는 4개 꼭짓점 드래그)",
+    "⚡ Đang phát lại liền mạch ngay từ bộ nhớ đã lưu!": "⚡ 저장된 캐시에서 즉시 끊김 없이 재생 중!",
+    "⏳ Đang chuẩn bị giọng đọc mượt mà...": "⏳ 매끄러운 음성 재생 준비 중...",
     "Đọc văn bản & truyện bằng chính giọng của bạn · Tự nhiên, liền mạch · 6 ngôn ngữ": "내 목소리로 텍스트와 소설 읽기 · 자연스럽고 끊김 없음 · 6개 언어",
     "Nhập tệp giọng": "음성 불러오기",
     // === v200 LanguageGraphicBi Plain-Language Pack ===
@@ -10253,6 +10260,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v200)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v200)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v200)...": "⏳ 모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v200)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v200)...": "모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v200)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v201)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v201)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v201)...": "⏳ 모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v201)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v201)...": "모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v201)...",
   });
 
   const promptExact = Object.freeze({
