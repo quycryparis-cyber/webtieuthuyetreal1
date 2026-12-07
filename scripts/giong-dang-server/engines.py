@@ -687,6 +687,30 @@ class VoiceEngineOrchestrator:
 
                     stream_succeeded = False
                     emitted_any = False
+                    xfade_n = max(64, int(sr_native * 0.012))
+                    prev_tail = None
+
+                    def _emit_smooth(raw_arr):
+                        nonlocal prev_tail, emitted_any
+                        if raw_arr.size == 0:
+                            return
+                        if prev_tail is not None and raw_arr.size > xfade_n:
+                            n_ov = min(len(prev_tail), xfade_n)
+                            w = np.linspace(0.0, 1.0, n_ov, dtype=np.float32)
+                            blended = prev_tail[-n_ov:] * (1.0 - w) + raw_arr[:n_ov] * w
+                            body = raw_arr[n_ov:-xfade_n] if raw_arr.size > (n_ov + xfade_n) else np.empty(0, dtype=np.float32)
+                            out_chunk = np.concatenate([blended, body]) if body.size > 0 else blended
+                            prev_tail = raw_arr[-xfade_n:].copy()
+                        elif raw_arr.size > xfade_n:
+                            out_chunk = raw_arr[:-xfade_n]
+                            prev_tail = raw_arr[-xfade_n:].copy()
+                        else:
+                            out_chunk = np.concatenate([prev_tail, raw_arr]) if prev_tail is not None else raw_arr
+                            prev_tail = None
+                        if out_chunk.size > 0:
+                            emitted_any = True
+                            asyncio.run_coroutine_threadsafe(q.put(("chunk", out_chunk, sr_native)), loop).result()
+
                     if callable(infer_stream_fn):
                         try:
                             for chunk in infer_stream_fn(**kw):
@@ -696,9 +720,10 @@ class VoiceEngineOrchestrator:
                                 sr_out = int(getattr(model, "sample_rate", sr_native) or sr_native)
                                 if sr_out != sr_native:
                                     arr = resample_linear(arr, sr_out, sr_native)
-                                arr = self._apply_boundary_antipop(arr, fade_samples=160)
-                                emitted_any = True
-                                asyncio.run_coroutine_threadsafe(q.put(("chunk", arr, sr_native)), loop).result()
+                                _emit_smooth(arr)
+                            if prev_tail is not None and prev_tail.size > 0:
+                                asyncio.run_coroutine_threadsafe(q.put(("chunk", prev_tail, sr_native)), loop).result()
+                                prev_tail = None
                             stream_succeeded = emitted_any
                         except TypeError:
                             # Tương thích bản VieNeu cũ hơn không nhận apply_watermark/max_chars
@@ -711,9 +736,10 @@ class VoiceEngineOrchestrator:
                                     sr_out = int(getattr(model, "sample_rate", sr_native) or sr_native)
                                     if sr_out != sr_native:
                                         arr = resample_linear(arr, sr_out, sr_native)
-                                    arr = self._apply_boundary_antipop(arr, fade_samples=160)
-                                    emitted_any = True
-                                    asyncio.run_coroutine_threadsafe(q.put(("chunk", arr, sr_native)), loop).result()
+                                    _emit_smooth(arr)
+                                if prev_tail is not None and prev_tail.size > 0:
+                                    asyncio.run_coroutine_threadsafe(q.put(("chunk", prev_tail, sr_native)), loop).result()
+                                    prev_tail = None
                                 stream_succeeded = emitted_any
                             except Exception:
                                 stream_succeeded = False

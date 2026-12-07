@@ -304,6 +304,7 @@
                 : `
                   <button type="button" id="at-btn-run-all" class="at-btn-big at-btn-green">▶ Khám tổng quát</button>
                   <button type="button" id="at-btn-run-current" class="at-btn-big at-btn-blue">⚡ Kiểm tra trang này</button>
+                  <button type="button" id="at-btn-vision-stepper" class="at-btn-big" style="grid-column:1 / -1;background:linear-gradient(135deg,#4f46e5,#0891b2);color:#fff;min-height:42px;font-size:12px;">👁️ Chế độ Bấm Từng Nút (LanguageGraphicBi · Chờ Thị Giác)</button>
                 `
             }
           </div>
@@ -755,6 +756,11 @@ Chi tiết: ${escHtml(it.techDetail || '')}
       });
       r.querySelector('#at-btn-run-current')?.addEventListener('click', () => {
         this.showRunConfirmModal(() => this.ctrl.runCurrentScreenOnly());
+      });
+      r.querySelector('#at-btn-vision-stepper')?.addEventListener('click', async () => {
+        if (!AT.visionStepper) return this.ctrl.notify('⚠️ Chưa nạp chế độ Bấm Từng Nút.', 'warning');
+        const info = await AT.visionStepper.initSession({ lang: 'zh-CN' });
+        this.ctrl.notify(`👁️ Đã bật Vision-Stepper (${info.totalSteps} bước · zh-CN). Gọi nextStep() để bấm từng nút chờ Thị giác Antigravity!`, 'success');
       });
       r.querySelector('#at-btn-stop')?.addEventListener('click', () => this.ctrl.abortRun());
 

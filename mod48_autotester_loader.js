@@ -39,6 +39,7 @@
     'autotester/modules/securityA11ySeoAndPerf.js',
     'autotester/generated/surfaceCatalog.js',
     'autotester/modules/bridgeAndCoEvolution.js',
+    'autotester/modules/visionStepperMode.js',
     'autotester/suites/appSuites.js',
     'autotester/ui/shell.js',
     'autotester/main.js',
@@ -146,6 +147,24 @@
         await ensureLoaded();
         return globalScope.__AUTOTESTER__.updateBaselines();
       },
+      visionStepper: {
+        async initSession(opts) {
+          await ensureLoaded();
+          return globalScope.__AUTOTESTER__.visionStepper.initSession(opts);
+        },
+        async nextStep() {
+          await ensureLoaded();
+          return globalScope.__AUTOTESTER__.visionStepper.nextStep();
+        },
+        async getCurrentState() {
+          await ensureLoaded();
+          return globalScope.__AUTOTESTER__.visionStepper.getCurrentState();
+        },
+        async finishSession() {
+          await ensureLoaded();
+          return globalScope.__AUTOTESTER__.visionStepper.finishSession();
+        },
+      },
     };
   }
 
@@ -190,9 +209,9 @@
   try {
     const params = new URLSearchParams(globalScope.location?.search || '');
     const atMode = params.get('autotest');
-    if (atMode === '1' || atMode === 'auto') {
+    if (atMode === '1' || atMode === 'auto' || atMode === 'stepper') {
       const boot = () => setTimeout(async () => {
-        if (atMode === 'auto') {
+        if (atMode === 'auto' || atMode === 'stepper') {
           const gate = document.getElementById('app-entry-connection-gate');
           const gateVisible = gate && !gate.classList.contains('hidden') && getComputedStyle(gate).display !== 'none';
           if (gateVisible) {
@@ -202,7 +221,9 @@
           }
         }
         const engine = await loaderApi.open();
-        if (atMode === 'auto' && engine && typeof engine.runAllSelected === 'function') {
+        if (atMode === 'stepper' && globalScope.__AUTOTESTER__?.visionStepper?.initSession) {
+          await globalScope.__AUTOTESTER__.visionStepper.initSession({ lang: params.get('lang') || 'zh-CN' });
+        } else if (atMode === 'auto' && engine && typeof engine.runAllSelected === 'function') {
           setTimeout(() => {
             if (!engine.isRunning) engine.runAllSelected();
           }, 300);

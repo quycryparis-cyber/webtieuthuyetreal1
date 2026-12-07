@@ -1429,7 +1429,7 @@
 
     return {
       sourceMode: 'offline_estimate',
-      sourceLabel: 'Ước lượng ngoại tuyến (Chưa có kết nối Open-Meteo)',
+      sourceLabel: 'Dự báo tạm (chưa có kết nối mạng)',
       locationName: displayName || 'Hà Nội, Việt Nam',
       zoneIana: zoneIana || 'Asia/Ho_Chi_Minh',
       lat: Number(lat) || 21.0285,
@@ -1925,7 +1925,7 @@
 
         const parsed = {
           sourceMode: 'open_meteo_live',
-          sourceLabel: 'Thời tiết thực (Open-Meteo Realtime)',
+          sourceLabel: 'Thời tiết trực tiếp hiện tại',
           locationName: displayLocationName || data.timezone || 'Khu vực đang chọn',
           zoneIana: data.timezone || zoneIana || 'Asia/Ho_Chi_Minh',
           lat: Number(lat),

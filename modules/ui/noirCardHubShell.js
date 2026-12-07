@@ -176,7 +176,7 @@
               id: 'learn_translator',
               icon: '🌐',
               title: 'Dịch Ngôn Ngữ Thông Minh',
-              desc: 'Dịch nhanh 0-Token, AI ngữ cảnh & văn học.',
+              desc: 'Dịch nhanh miễn phí, dịch ngữ cảnh bằng AI & dịch văn học.',
               accent: 'indigo',
               getBadge: () => '3 chế độ',
               action: 'callback',
@@ -270,7 +270,7 @@
               id: 'work_giongdang',
               icon: '🎙️',
               title: 'Giọng Đăng',
-              desc: 'Nhập gói .zip hoặc tạo giọng thật 100% OSS, đọc văn bản & Podcast.',
+              desc: 'Nhập tệp .zip đã lưu hoặc thu âm tạo giọng của riêng bạn để đọc truyện & Podcast.',
               accent: 'violet',
               getBadge: () => 'Nhập / Tạo giọng',
               action: 'callback',
@@ -405,8 +405,8 @@
             {
               id: 'sys_oss_ram',
               icon: '📦',
-              title: 'Kho 72 Gói OSS & Tối Ưu RAM',
-              desc: 'Tải bù thư viện offline và dọn bộ nhớ.',
+              title: 'Kho Công Cụ Ngoại Tuyến & Dọn Bộ Nhớ',
+              desc: 'Tải sẵn công cụ dùng khi không có mạng và dọn nhẹ máy.',
               accent: 'emerald',
               getBadge: () => {
                 try {
@@ -418,7 +418,7 @@
                     return installed < total ? `Thiếu ${total - installed}` : `${installed}/${total} gói`;
                   }
                 } catch (_e) {}
-                return '72 gói OSS';
+                return '72 công cụ';
               },
               action: 'callback',
               run: () => {
@@ -1986,8 +1986,8 @@
         maxWidth: 'max-w-4xl',
         gridAtId: 'noir-translator-3cards-grid',
         cards: [
-          { id: 'tr_instant', icon: '⚡', title: 'Dịch Nhanh 0-Token', desc: 'Dịch tức thì không tốn API Key, hỗ trợ đa ngôn ngữ.', accent: 'emerald', run: () => openMode('instant') },
-          { id: 'tr_manual', icon: '📋', title: 'Dịch Văn Học (Prompt)', desc: 'Tạo prompt dịch giữ nguyên xưng hô & sắc thái Light Novel.', accent: 'amber', run: () => openMode('manual_ai') },
+          { id: 'tr_instant', icon: '⚡', title: 'Dịch Nhanh Miễn Phí', desc: 'Dịch tức thì không cần khóa API, hỗ trợ nhiều ngôn ngữ.', accent: 'emerald', run: () => openMode('instant') },
+          { id: 'tr_manual', icon: '📋', title: 'Dịch Văn Học Giữ Giọng Văn', desc: 'Tạo mẫu lệnh dịch giữ đúng xưng hô và sắc thái truyện.', accent: 'amber', run: () => openMode('manual_ai') },
           { id: 'tr_api', icon: '🤖', title: 'Dịch AI Ngữ Cảnh (API)', desc: 'Dịch tự động chuẩn ngữ cảnh bằng API Gemini.', accent: 'indigo', run: () => openMode('auto_api') },
         ],
       });
@@ -2164,7 +2164,7 @@
         }
       };
       return this.openNestedCardsModal({
-        title: 'Giọng Đăng — Nhân Bản Giọng Thật 100% OSS (4 Phân Khu)',
+        title: 'Giọng Đăng — Đọc Văn Bản & Podcast Bằng Giọng Của Bạn',
         icon: '🎙️',
         subtitle: 'Ưu tiên động cơ OSS VieNeu-TTS & OpenVoice v2 (0 API Key) · Trình duyệt TD-PSOLA sạch không rè.',
         colsClass: 'grid-cols-1 sm:grid-cols-2',
@@ -2334,7 +2334,7 @@
           title: 'Cụm 1: Viết Tiểu Thuyết & AI Studio',
           desc: 'Chọn giữa Viết Tập Trung siêu gọn (không xao nhãng) hoặc Viết Chi Tiết đầy đủ 4 Tab (Bàn Viết · Quản Lý Chương · AI 5 Chế Độ · Story Bible).',
           bullets: [
-            'Tích hợp xuất sách Word .DOCX / PDF / EPUB, Diff kiểu Google Docs & tìm ký ức cũ BM25 0-Token.',
+            'Tích hợp xuất sách Word .DOCX / PDF / EPUB, so sánh sửa bài kiểu Google Docs & tìm lại chi tiết truyện cũ cực nhanh.',
           ],
         },
         {
@@ -2351,12 +2351,12 @@
           id: 'step_hub_work_system',
           targetSelector: '[data-home-hub="WORK_SYSTEM"]',
           icon: '🧰',
-          title: 'Cụm 4: Bộ Siêu Công Cụ (Giọng Đăng, Chép Tay, PDF & 72 OSS)',
-          desc: 'Kho siêu công cụ làm việc miễn phí 100% không cần gửi dữ liệu lên máy chủ bên thứ 3.',
+          title: 'Cụm 4: Bộ Công Cụ Tiện Ích (Giọng Đăng, Chép Tay, PDF & Tối Ưu Máy)',
+          desc: 'Kho công cụ làm việc miễn phí 100% xử lý trực tiếp trên máy bạn.',
           bullets: [
-            '🎙️ Giọng Đăng 100% OSS (nhân bản giọng thật .zip V2, đọc văn bản & Podcast 2 người).',
-            '✍️ ĐăngLườiChépTay (biến thiên chữ viết tay tự nhiên 6 ngôn ngữ · 8 mẫu giấy vở).',
-            '📕 ĐăngLovePDF (50 công cụ PDF) · 🛡️ ĐăngScammer · 📦 Kho 72 Gói OSS xanh sạch!',
+            '🎙️ Giọng Đăng (tạo giọng đọc từ chính giọng nói của bạn, lưu tệp .zip, đọc văn bản & Podcast).',
+            '✍️ ĐăngLườiChépTay (biến chữ đánh máy thành bài viết tay tự nhiên trên nhiều loại giấy vở).',
+            '📕 ĐăngLovePDF (50 công cụ xử lý PDF) · 🛡️ ĐăngScammer · 📦 Kho công cụ chạy ngoại tuyến!',
           ],
         },
       ];

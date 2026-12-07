@@ -1207,7 +1207,7 @@
             this.isPlaying = false;
             onComplete({
               engine: scRes.engine || 'vieneu_tts_vi',
-              engineLabel: `🖥️ Trạm Local 48kHz (${scRes.engine || 'VieNeu-TTS'} + 12 chỉ số âm học)`,
+              engineLabel: `🖥️ Máy tính cá nhân (Giọng thật chất lượng cao)`,
               isCloned: Boolean(scRes.isCloned),
               hasDownloadableAudio: Boolean(this.lastRenderedWavBlob),
             });
@@ -1264,7 +1264,7 @@
             this.isPlaying = false;
             onComplete({
               engine: 'mobile_locked_acoustic_wsola',
-              engineLabel: '📱 Chế độ Mobile/0-.BAT (Khóa cứng 12 chỉ số + SoundTouchJS WSOLA · 0% rè · 0% giọng Google)',
+              engineLabel: '📱 Chế độ đọc trực tiếp trên điện thoại / trình duyệt (Giọng của bạn)',
               isCloned: true,
               isSimulatedTimbre: true,
               hasDownloadableAudio: Boolean(this.lastRenderedWavBlob),
@@ -1497,8 +1497,9 @@
       const provider = String(ctx.cloudCfg?.provider || 'elevenlabs');
       const pMeta = bridge.PROVIDERS?.[provider] || { shortLabel: provider };
 
-      // Cụm đầu ngắn (<= 220 ký tự) để phát ngay tức thì, các cụm sau gộp <= 720 ký tự + tải song song 2 đoạn kế tiếp
-      const batches = this._splitPlanIntoAdaptiveBatches(plan, { firstMaxChars: 220, nextMaxChars: 720 });
+      const totalChars = plan.reduce((acc, it) => acc + String(it?.text || '').length, 0);
+      const stitchWholeBeforePlay = totalChars <= 3500;
+      const batches = this._splitPlanIntoAdaptiveBatches(plan, { firstMaxChars: stitchWholeBeforePlay ? 680 : 280, nextMaxChars: 720 });
       const scheduler = this._createGaplessScheduler(ctx.myToken);
       const chunks = [];
       let sampleRate = 44100;
@@ -1591,9 +1592,11 @@
         const batch = batches[b];
         ctx.onProgress({
           pct: Math.round(10 + ((b + 0.35) / batches.length) * 82),
-          label: startedPlaying
-            ? `🏆 ${pMeta.shortLabel} đang phát liên tục & tải trước đoạn ${b + 1}/${batches.length}...`
-            : `🏆 Đang khởi phát GIỌNG THẬT qua ${pMeta.shortLabel} (${b + 1}/${batches.length})...`,
+          label: stitchWholeBeforePlay
+            ? `⏳ Đang chuẩn bị giọng đọc liền mạch (${b + 1}/${batches.length})...`
+            : startedPlaying
+            ? `🎙️ Đang đọc liền mạch & tải trước đoạn ${b + 1}/${batches.length}...`
+            : `⏳ Đang chuẩn bị giọng đọc qua ${pMeta.shortLabel} (${b + 1}/${batches.length})...`,
         });
 
         const res = await ensureBatchPromise(b);
@@ -1601,36 +1604,48 @@
         if (b + 1 < batches.length) ensureBatchPromise(b + 1);
 
         if (!res?.ok) {
-          if (chunks.length === 0 && !startedPlaying) return res || { ok: false, reason: 'Lỗi tổng hợp Cloud.' };
+          if (chunks.length === 0 && !startedPlaying) return res || { ok: false, reason: 'Không tạo được âm thanh.' };
           continue;
         }
-        if (res.samples && res.samples.length > 0) {
-          sampleRate = res.sampleRate || 44100;
-          chunks.push({ samples: res.samples, pauseAfterMs: batch.pauseAfterMs });
+        let segSamples = res.samples;
+        let segSr = res.sampleRate || 44100;
+        if ((!segSamples || !segSamples.length) && res.blob && bt?.decodeAudioBlobToMono) {
+          const dec = await bt.decodeAudioBlobToMono(res.blob).catch(() => null);
+          if (dec?.samples?.length) {
+            segSamples = dec.samples;
+            segSr = dec.sampleRate || 44100;
+          }
         }
-        startedPlaying = true;
-        const firstIdx = batch.indices[0] || 0;
-        if (res.samples && res.samples.length > 0) {
-          const playSamples =
-            b < batches.length - 1 && bt?.concatSegmentsWithBreath
-              ? bt.concatSegmentsWithBreath(
-                  [{ samples: res.samples, pauseAfterMs: batch.pauseAfterMs }, { samples: new Float32Array(24), pauseAfterMs: 0 }],
-                  sampleRate,
-                  Math.min(0.22, ctx.breathLevel * 0.35),
-                  ctx.voiceSeed + firstIdx * 23
-                )
-              : res.samples;
-          scheduler.enqueueSamples(playSamples, sampleRate, 1.0, () => ctx.onSentenceActive(firstIdx));
-        } else if (res.blob) {
-          await scheduler.enqueueBlob(res.blob, 1.0, () => ctx.onSentenceActive(firstIdx));
+        if (segSamples && segSamples.length > 0) {
+          sampleRate = segSr;
+          chunks.push({ samples: segSamples, pauseAfterMs: batch.pauseAfterMs });
+        }
+        if (!stitchWholeBeforePlay) {
+          startedPlaying = true;
+          const firstIdx = batch.indices[0] || 0;
+          if (segSamples && segSamples.length > 0) {
+            const playSamples =
+              b < batches.length - 1 && bt?.concatSegmentsWithBreath
+                ? bt.concatSegmentsWithBreath(
+                    [{ samples: segSamples, pauseAfterMs: batch.pauseAfterMs }, { samples: new Float32Array(24), pauseAfterMs: 0 }],
+                    sampleRate,
+                    Math.min(0.22, ctx.breathLevel * 0.35),
+                    ctx.voiceSeed + firstIdx * 23
+                  )
+                : segSamples;
+            scheduler.enqueueSamples(playSamples, sampleRate, 1.0, () => ctx.onSentenceActive(firstIdx));
+          } else if (res.blob) {
+            await scheduler.enqueueBlob(res.blob, 1.0, () => ctx.onSentenceActive(firstIdx));
+          }
         }
       }
 
-      if (!startedPlaying || ctx.myToken !== this.activeToken) {
+      if (!chunks.length && !startedPlaying) {
         return { ok: false, errorCode: 'NO_AUDIO', reason: `${pMeta.shortLabel} không tạo được âm thanh.` };
       }
+      if (ctx.myToken !== this.activeToken) return { ok: false, errorCode: 'CANCELLED', reason: 'Đã dừng.' };
 
-      if (chunks.length && NS.giongDangAudio?.encodeFloat32ToWavBlob) {
+      if (chunks.length) {
         const stitched = bt?.concatSegmentsWithBreath
           ? bt.concatSegmentsWithBreath(chunks, sampleRate, Math.min(0.25, ctx.breathLevel * 0.4), ctx.voiceSeed)
           : bt?.concatSegmentsClean
@@ -1638,11 +1653,17 @@
           : chunks[0].samples;
         this.lastRenderedSamples = stitched;
         this.lastRenderedRate = sampleRate;
-        this.lastRenderedWavBlob = NS.giongDangAudio.encodeFloat32ToWavBlob(stitched, sampleRate);
+        if (NS.giongDangAudio?.encodeFloat32ToWavBlob) {
+          this.lastRenderedWavBlob = NS.giongDangAudio.encodeFloat32ToWavBlob(stitched, sampleRate);
+        }
+        if (stitchWholeBeforePlay) {
+          startedPlaying = true;
+          scheduler.enqueueSamples(stitched, sampleRate, 1.0, () => ctx.onSentenceActive(plan[0]?.index || 0));
+        }
       }
 
-      const engineLabel = `🏆 ${pMeta.shortLabel} · Voice ID ${String(ctx.cloudCfg?.voiceId || '').slice(0, 10)}…`;
-      ctx.onProgress({ pct: 100, label: `🔊 Đang phát liền mạch 100% GIỌNG THẬT qua ${pMeta.shortLabel}!` });
+      const engineLabel = `🏆 ${pMeta.shortLabel} (Giọng của bạn)`;
+      ctx.onProgress({ pct: 100, label: `🔊 Đang đọc liền mạch từ đầu tới cuối bằng giọng của bạn!` });
       await scheduler.waitDone();
       return { ok: true, engine: `cloud_${provider}`, engineLabel, isCloned: true };
     }
@@ -1660,8 +1681,10 @@
         : 101;
       const breathLevel = Number.isFinite(Number(ctx.breathLevel)) ? Number(ctx.breathLevel) : 0.55;
 
-      // v198: Gộp lô dài hợp lý (240 / 480 ký tự) + PREFETCH song song lô kế tiếp + retry chống mất câu!
-      const batches = this._splitPlanIntoAdaptiveBatches(plan, { firstMaxChars: 240, nextMaxChars: 480, lockSinglePersona: true });
+      // v200: Ghép trọn 1 dải âm thanh liên tục trước khi phát (<= 3500 ký tự) để TUYỆT ĐỐI không ngắt quãng giữa câu!
+      const totalChars = plan.reduce((acc, it) => acc + String(it?.text || '').length, 0);
+      const stitchWholeBeforePlay = totalChars <= 3500;
+      const batches = this._splitPlanIntoAdaptiveBatches(plan, { firstMaxChars: stitchWholeBeforePlay ? 460 : 280, nextMaxChars: 480, lockSinglePersona: true });
       const scheduler = this._createGaplessScheduler(ctx.myToken);
       const chunks = [];
       let sampleRate = 22050;
@@ -1717,13 +1740,14 @@
         const batch = batches[b];
         ctx.onProgress({
           pct: Math.round(8 + ((b + 0.3) / Math.max(1, batches.length)) * 84),
-          label: startedPlaying
-            ? `🧩 OSS Offline (0 API Key) đang phát liền mạch đoạn ${b + 1}/${batches.length}...`
-            : `🧩 Đang khởi phát đoạn ${b + 1}/${batches.length} bằng OSS Offline 0-API-Key...`,
+          label: stitchWholeBeforePlay
+            ? `⏳ Đang chuẩn bị giọng đọc liền mạch (${b + 1}/${batches.length})...`
+            : startedPlaying
+            ? `🎙️ Đang đọc liền mạch đoạn ${b + 1}/${batches.length}...`
+            : `⏳ Đang chuẩn bị đọc trên máy (${b + 1}/${batches.length})...`,
         });
 
         const res = await nextPromise;
-        // Nạp trước ngay lô b+1 trong khi lô b vừa đẩy vào WebAudio scheduler!
         nextPromise = b + 1 < batches.length ? synthOfflineOne(batches[b + 1].text, true) : null;
         if (!res?.ok || !res.samples?.length) {
           if (chunks.length === 0) return res;
@@ -1735,24 +1759,26 @@
         const finalSamples = res.samples;
 
         chunks.push({ samples: finalSamples, pauseAfterMs: batch.pauseAfterMs });
-        startedPlaying = true;
 
-        const playSamples =
-          b < batches.length - 1 && bt?.concatSegmentsWithBreath
-            ? bt.concatSegmentsWithBreath(
-                [{ samples: finalSamples, pauseAfterMs: Math.min(220, batch.pauseAfterMs) }, { samples: new Float32Array(24), pauseAfterMs: 0 }],
-                sampleRate,
-                Math.min(0.28, breathLevel),
-                voiceSeed + b * 31
-              )
-            : finalSamples;
+        if (!stitchWholeBeforePlay) {
+          startedPlaying = true;
+          const playSamples =
+            b < batches.length - 1 && bt?.concatSegmentsWithBreath
+              ? bt.concatSegmentsWithBreath(
+                  [{ samples: finalSamples, pauseAfterMs: Math.min(220, batch.pauseAfterMs) }, { samples: new Float32Array(24), pauseAfterMs: 0 }],
+                  sampleRate,
+                  Math.min(0.28, breathLevel),
+                  voiceSeed + b * 31
+                )
+              : finalSamples;
 
-        const segIdx = batch.indices[0] ?? b;
-        scheduler.enqueueSamples(playSamples, sampleRate, effectiveSpeed, () => ctx.onSentenceActive(segIdx));
+          const segIdx = batch.indices[0] ?? b;
+          scheduler.enqueueSamples(playSamples, sampleRate, effectiveSpeed, () => ctx.onSentenceActive(segIdx));
+        }
       }
 
       if (!chunks.length || ctx.myToken !== this.activeToken) {
-        return { ok: false, errorCode: 'NO_AUDIO', reason: 'OSS Offline chưa sinh được âm thanh.' };
+        return { ok: false, errorCode: 'NO_AUDIO', reason: 'Chưa tạo được âm thanh đọc trên máy.' };
       }
 
       const stitched = bt?.concatSegmentsWithBreath
@@ -1764,11 +1790,13 @@
       this.lastRenderedRate = sampleRate;
       this.lastRenderedWavBlob = NS.giongDangAudio?.encodeFloat32ToWavBlob?.(stitched, sampleRate) || null;
 
-      const engineLabel =
-        usedEngineName === 'piper_wasm'
-          ? '🧩 OSS Offline (Piper vi_VN + Chuyển giọng bạn · 0 API Key)'
-          : '🧩 OSS Offline (MMS-TTS-VIE + Chuyển giọng bạn · 0 API Key)';
-      ctx.onProgress({ pct: 100, label: `🔊 Đang phát liền mạch trọn bài (${plan.length} câu) — 0 API Key!` });
+      if (stitchWholeBeforePlay) {
+        startedPlaying = true;
+        scheduler.enqueueSamples(stitched, sampleRate, effectiveSpeed, () => ctx.onSentenceActive(plan[0]?.index || 0));
+      }
+
+      const engineLabel = '📱 Chế độ đọc trực tiếp trên máy (miễn phí)';
+      ctx.onProgress({ pct: 100, label: `🔊 Đang đọc liền mạch trọn bài (${plan.length} câu)!` });
       await scheduler.waitDone();
       return { ok: true, engine: `offline_${usedEngineName}`, engineLabel, isCloned: true, sentencesPlayed: chunks.length };
     }
@@ -1848,11 +1876,11 @@
           const totalChars = plan.reduce((acc, it) => acc + String(it?.text || '').length, 0);
           const estTotalAudioSec = Math.max(2.0, totalChars / 13.5);
           const playbackRate = Math.max(0.75, Math.min(1.45, Number(ctx.baseSpeed) || 1.0));
-          // v198 Adaptive Jitter Pre-Buffer:
-          // - GPU CUDA nhanh (RTF < 0.4): phát ngay sau 0.6s đầu tiên.
-          // - CPU ONNX (RTF ~ 0.9–1.4): tự tính lượng đệm chống giật theo RTF đo thực tế để phát 1 mạch không khựng giữa các câu!
+          // v200 Guaranteed Continuous Buffer (KHÔNG khóa trần 7.5s để CPU không bao giờ cạn đệm giữa câu!):
+          // - Máy nhanh (GPU, RTF <= 0.85): phát ngay sau 1.2s đầu tiên.
+          // - Máy CPU (RTF > 0.85): tự tính đúng lượng đệm an toàn (tối đa tới 100% đoạn) để 1 khi cất tiếng là chạy 1 mạch trơn tru từ chữ đầu đến chữ cuối!
           const isCpuBackend = backendHeader === 'onnx_cpu';
-          let minPrebufferSec = isCpuBackend ? Math.min(5.5, Math.max(2.2, estTotalAudioSec * 0.28)) : 0.65;
+          let minPrebufferSec = isCpuBackend ? Math.max(3.0, estTotalAudioSec * 0.45) : 1.1;
 
           const flushPendingFrames = () => {
             while (pendingFrames.length > 0) {
@@ -1861,8 +1889,8 @@
               if (isFirst) {
                 activatedFirst = true;
                 ctx.onProgress({
-                  pct: 68,
-                  label: `🎙️ Đang phát liền mạch 100% GIỌNG THẬT 48kHz (0% ngắt quãng)!`,
+                  pct: 72,
+                  label: `🎙️ Đang đọc liền mạch từ đầu tới cuối bằng giọng của bạn!`,
                 });
               }
               scheduler.enqueueSamples(
@@ -1875,10 +1903,8 @@
           };
 
           ctx.onProgress({
-            pct: 18,
-            label: isCpuBackend
-              ? `⚡ Đang nạp đệm chống giật 48kHz (đọc 1 mạch từ đầu tới cuối)...`
-              : `⚡ Đang stream trực tiếp 48kHz từ Trạm Local (phát tức thì)...`,
+            pct: 16,
+            label: `⏳ Đang chuẩn bị giọng đọc liền mạch (đọc trọn bài không ngắt quãng)...`,
           });
 
           while (true) {
@@ -1903,18 +1929,18 @@
                 bufferedAudioSec += frameSec;
                 const elapsedSec = Math.max(0.1, (performance.now() - streamStartedAt) / 1000);
                 const measuredRtf = elapsedSec / Math.max(0.2, totalAudioSec);
-                // Nếu tốc độ sinh nhanh hơn thực tế (RTF <= 0.82) → mở phát ngay lập tức!
-                // Nếu CPU sinh chậm hơn thực tế (RTF > 1.0) → nâng mức đệm lên vừa đủ (tối đa 7.5s) để tránh khựng giữa bài!
-                if (measuredRtf <= 0.82 && bufferedAudioSec >= 0.7) {
-                  minPrebufferSec = 0.65;
-                } else if (measuredRtf > 1.0 && totalAudioSec >= 1.2) {
-                  const neededLead = Math.min(7.5, Math.max(2.6, estTotalAudioSec * (1 - 0.82 / measuredRtf)));
+                // Nếu tốc độ tạo giọng nhanh hơn tốc độ đọc (RTF <= 0.85) → mở tiếng ngay sau 1.2s!
+                // Nếu máy chạy chậm hơn tốc độ đọc (RTF > 0.85) → đệm đủ lượng dẫn trước không giới hạn trần để KHÔNG BAO GIỜ ngắt giữa câu!
+                if (measuredRtf <= 0.85 && bufferedAudioSec >= 1.2) {
+                  minPrebufferSec = 1.1;
+                } else if (measuredRtf > 0.85 && totalAudioSec >= 1.0) {
+                  const neededLead = Math.min(estTotalAudioSec, Math.max(3.0, estTotalAudioSec * (1 - 0.82 / measuredRtf) + 2.2));
                   minPrebufferSec = Math.max(minPrebufferSec, neededLead);
                 }
-                const bufPct = Math.min(62, Math.round(18 + (bufferedAudioSec / Math.max(0.5, minPrebufferSec)) * 44));
+                const bufPct = Math.min(68, Math.round(16 + (bufferedAudioSec / Math.max(0.5, minPrebufferSec)) * 52));
                 ctx.onProgress({
                   pct: bufPct,
-                  label: `⚡ Đang nạp đệm chống giật 48kHz (${bufferedAudioSec.toFixed(1)}s/${minPrebufferSec.toFixed(1)}s)...`,
+                  label: `⏳ Đang chuẩn bị giọng đọc liền mạch (${bufPct}%)...`,
                 });
                 if (bufferedAudioSec >= minPrebufferSec) {
                   flushPendingFrames();
@@ -1942,7 +1968,7 @@
             if (NS.giongDangAudio?.encodeFloat32ToWavBlob) {
               this.lastRenderedWavBlob = NS.giongDangAudio.encodeFloat32ToWavBlob(fullF32, streamSr);
             }
-            ctx.onProgress({ pct: 100, label: '🎙️ Đang phát trọn bài liền mạch bằng GIỌNG THẬT 48kHz của bạn!' });
+            ctx.onProgress({ pct: 100, label: '🎙️ Đang đọc liền mạch trọn bài bằng giọng của bạn!' });
             await scheduler.waitDone();
             return { ok: true, engine: engineHeader.replace('_stream', ''), isCloned };
           }
@@ -1951,13 +1977,14 @@
         // Rơi êm về /api/v1/synthesize nếu máy chủ Local là bản cũ chưa có /api/v1/synthesize-stream
       }
 
-      // --- DỰ PHÒNG SONG SONG: /api/v1/synthesize với Cụm 0 nhỏ + Prefetch cụm kế tiếp + Gapless Scheduler ---
+      // --- DỰ PHÒNG LIỀN MẠCH: /api/v1/synthesize ghép trọn 1 mạch (0% dừng giữa câu 1 và câu 2!) ---
+      const totalCharsFallback = plan.reduce((acc, it) => acc + String(it?.text || '').length, 0);
+      const stitchWholeFallback = totalCharsFallback <= 3500;
       const chunkGroups = [];
-      if (plan.length <= 2) {
+      if (stitchWholeFallback || plan.length <= 4) {
         chunkGroups.push(plan);
       } else {
-        chunkGroups.push(plan.slice(0, 1));
-        for (let i = 1; i < plan.length; i += 4) {
+        for (let i = 0; i < plan.length; i += 4) {
           chunkGroups.push(plan.slice(i, i + 4));
         }
       }
@@ -2103,9 +2130,10 @@
         : 101;
       const breathLevel = Number.isFinite(Number(ctx.breathLevel)) ? Number(ctx.breathLevel) : 0.55;
 
-      // v198: Khóa cứng 1 Persona kể chuyện duy nhất (không đổi styleInstruction giữa các lô -> 0% đổi giọng ở câu 4!)
-      // + Hàng đợi tuần tự 1-ahead (chống 429 khi bắn 3 request song song!) + retry backoff + tự tách đôi khi lỗi (0% rớt câu!).
-      const batches = this._splitPlanIntoAdaptiveBatches(plan, { firstMaxChars: 280, nextMaxChars: 680, lockSinglePersona: true });
+      // v200: Khóa cứng 1 giọng duy nhất & ghép trọn 1 dải âm thanh trước khi phát (<= 3500 ký tự) để 0% ngắt quãng từng câu!
+      const totalCharsB = plan.reduce((acc, it) => acc + String(it?.text || '').length, 0);
+      const stitchWholeBeforePlay = totalCharsB <= 3500;
+      const batches = this._splitPlanIntoAdaptiveBatches(plan, { firstMaxChars: stitchWholeBeforePlay ? 680 : 320, nextMaxChars: 680, lockSinglePersona: true });
       const scheduler = this._createGaplessScheduler(ctx.myToken);
       const chunks = [];
       let sampleRate = 24000;
@@ -2184,9 +2212,11 @@
         const batch = batches[b];
         ctx.onProgress({
           pct: Math.round(10 + ((b + 0.35) / batches.length) * 82),
-          label: startedPlaying
-            ? `🎙️ Đang phát liên tục & tải trước đoạn ${b + 1}/${batches.length} (khóa 1 giọng)...`
-            : `🎙️ Đang khởi phát giọng cố định đoạn ${b + 1}/${batches.length}...`,
+          label: stitchWholeBeforePlay
+            ? `⏳ Đang chuẩn bị giọng đọc liền mạch (${b + 1}/${batches.length})...`
+            : startedPlaying
+            ? `🎙️ Đang đọc liền mạch & tải trước đoạn ${b + 1}/${batches.length}...`
+            : `⏳ Đang chuẩn bị giọng đọc (${b + 1}/${batches.length})...`,
         });
 
         const res = await pendingNext;
@@ -2194,25 +2224,27 @@
 
         if (!res?.ok) {
           if (chunks.length === 0) {
-            return { ok: false, errorCode: res?.errorCode, reason: res?.reason || 'Lỗi tổng hợp.' };
+            return { ok: false, errorCode: res?.errorCode, reason: res?.reason || 'Lỗi tạo giọng đọc.' };
           }
           continue;
         }
 
         sampleRate = res.sampleRate || 24000;
         chunks.push({ samples: res.samples, pauseAfterMs: batch.pauseAfterMs });
-        startedPlaying = true;
-        const firstIdx = batch.indices[0] || 0;
-        const playSamples =
-          b < batches.length - 1 && bt.concatSegmentsWithBreath
-            ? bt.concatSegmentsWithBreath(
-                [{ samples: res.samples, pauseAfterMs: batch.pauseAfterMs }, { samples: new Float32Array(24), pauseAfterMs: 0 }],
-                sampleRate,
-                Math.min(0.32, breathLevel),
-                voiceSeed + firstIdx * 31
-              )
-            : res.samples;
-        scheduler.enqueueSamples(playSamples, sampleRate, effectivePlaybackSpeed, () => ctx.onSentenceActive(firstIdx));
+        if (!stitchWholeBeforePlay) {
+          startedPlaying = true;
+          const firstIdx = batch.indices[0] || 0;
+          const playSamples =
+            b < batches.length - 1 && bt.concatSegmentsWithBreath
+              ? bt.concatSegmentsWithBreath(
+                  [{ samples: res.samples, pauseAfterMs: batch.pauseAfterMs }, { samples: new Float32Array(24), pauseAfterMs: 0 }],
+                  sampleRate,
+                  Math.min(0.32, breathLevel),
+                  voiceSeed + firstIdx * 31
+                )
+              : res.samples;
+          scheduler.enqueueSamples(playSamples, sampleRate, effectivePlaybackSpeed, () => ctx.onSentenceActive(firstIdx));
+        }
       }
 
       if (!chunks.length || ctx.myToken !== this.activeToken) {
@@ -2229,7 +2261,12 @@
       this.lastRenderedRate = sampleRate;
       this.lastRenderedWavBlob = fullWavBlob;
 
-      ctx.onProgress({ pct: 100, label: '🔊 Đang phát liền mạch bằng giọng của bạn!' });
+      if (stitchWholeBeforePlay) {
+        startedPlaying = true;
+        scheduler.enqueueSamples(stitched, sampleRate, effectivePlaybackSpeed, () => ctx.onSentenceActive(plan[0]?.index || 0));
+      }
+
+      ctx.onProgress({ pct: 100, label: '🔊 Đang đọc liền mạch trọn bài bằng giọng của bạn!' });
       await scheduler.waitDone();
       return { ok: true, engine: 'browser_timbre_transfer', isCloned: true };
     }
