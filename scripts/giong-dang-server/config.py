@@ -28,7 +28,7 @@ MODELS_CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 DEFAULT_HOST = os.environ.get("GIONGDANG_HOST", "0.0.0.0")
 DEFAULT_PORT = int(os.environ.get("GIONGDANG_PORT", "7865"))
-SERVER_VERSION = "2.2.0-v206-ram-parallel"
+SERVER_VERSION = "2.3.0-v207-mobile-https-bridge"
 TARGET_SAMPLE_RATE = 24000
 TARGET_LUFS = -16.0
 

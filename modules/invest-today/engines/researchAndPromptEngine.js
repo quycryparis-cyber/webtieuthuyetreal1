@@ -1699,6 +1699,7 @@ ${knowledgeDigest}
         document.body.appendChild(ta);
         ta.focus();
         ta.select();
+        ta.setSelectionRange(0, text.length);
         const ok = document.execCommand('copy');
         document.body.removeChild(ta);
         if (ok) return { ok: true, method: 'execCommand' };

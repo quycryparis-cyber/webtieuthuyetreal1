@@ -2491,118 +2491,7 @@
       });
     });
 
-    host.querySelector('#inv-w2-btn-full-auto-ai')?.addEventListener('click', async () => {
-      const runFullAutoInvest = async () => {
-        const gBridge = globalScope.NoirGeminiBridge || NS.geminiBridge;
-        const apiKey = gBridge?.getApiKey?.() || NS.geminiRouter?.getEffectiveActiveKey?.();
-        if (!apiKey) {
-          gBridge?.openApiKeyQuickModal?.({ onSaved: () => render() });
-          return;
-        }
-        const gVal = (goalEl?.value || '').trim();
-        const nVal = (notesEl?.value || '').trim();
-        const tickerVal = (host.querySelector('#inv-w2-stock-ticker')?.value || '').trim().toUpperCase();
-        INV.storageAdapter.savePrefs({ promptMode: uiState.w2Mode, userGoal: gVal, fieldNotes: nVal });
-
-        const loader = gBridge?.showAiFullLoadingOverlay?.(
-          '🚀 Đang chạy quy trình Đầu Tư AI → PDF...',
-          'Bước 1/4: Kiểm tra dữ liệu thị trường, bài báo & link nguồn thật'
-        );
-        let builtPromptText = '';
-        const applyInvestReplyAndExport = async (replyText, groundingUrls = []) => {
-          commitGeminiReplyToInvestState(replyText, groundingUrls);
-          const focusToPdfMode = uiState.w2Focus === 'gold'
-            ? 'gold'
-            : uiState.w2Focus === 'real_estate'
-              ? 'real_estate'
-              : (uiState.w2Focus === 'stock' && INV.stateManager.stockData?.symbol ? 'stock' : 'overview');
-          INV.storageAdapter.setSession('wizard_stage', 'dashboard');
-          uiState.wizardStage = 'dashboard';
-          INV.stateManager.activeTab = 'overview';
-          uiState.highlightExportPdfCta = true;
-          render();
-          const pdfRes = await INV.pdfExporter.exportInvestPdf(focusToPdfMode, loadInvReaderPrefs());
-          NS.utils?.showToast?.(`✅ Đã hoàn tất AI & xuất thẳng Báo cáo PDF (${pdfRes.pages} trang — đủ 100% trích dẫn, phân tích & biểu đồ)!`, 'success', 5000);
-          return pdfRes;
-        };
-
-        try {
-          if (INV.ensureFreshMarketDataBeforePrompt) {
-            loader?.update?.('🔍 Bước 1/4: Đang bảo đảm đủ 100% dữ liệu sống hôm nay (Vàng, Tỷ giá, VN-Index, Lãi suất, BĐS & Tin nóng)...', 18);
-            const ready = await INV.ensureFreshMarketDataBeforePrompt({
-              areaLabel: INV.stateManager.userRegion?.areaLabel || '',
-              stockTicker: uiState.w2Focus === 'stock' ? tickerVal : '',
-              onStatus: (m) => loader?.addLog?.(m, 'info'),
-            });
-            loader?.addLog?.(
-              `✅ Bước 1: Đủ dữ liệu hôm nay (${ready.asOfDate}) — Vàng=${ready.goldReady ? 'Live' : 'Search'}, Tỷ giá=${ready.fxReady ? 'Live' : 'Search'}, VN-Index=${ready.vnIndexReady ? 'Live' : 'Search'}, ${ready.newsCount} bài báo, ${ready.realEstateSignalsCount} tín hiệu BĐS.`,
-              'ok'
-            );
-          }
-
-          builtPromptText = INV.promptComposer.buildGeminiPrompt({
-            mode: uiState.w2Mode || 'veteran30',
-            focus: uiState.w2Focus || 'general',
-            userGoal: gVal,
-            fieldNotes: nVal,
-          });
-          loader?.update?.('🧠 Bước 2/4: Đang gửi Prompt + Dữ liệu sang Gemini AI...', 44);
-          loader?.setSub?.(`Đã đóng gói ${builtPromptText.length.toLocaleString('vi-VN')} ký tự dữ liệu & lệnh phân tích`);
-          loader?.addLog?.(`📤 Bước 2: Đã gửi Prompt đầy đủ (${builtPromptText.length.toLocaleString('vi-VN')} ký tự) tới Gemini API...`, 'info');
-
-          const aiRes = await gBridge.callGeminiWithGrounding({
-            prompt: builtPromptText,
-            apiKey,
-            taskType: 'deep_analysis',
-            temperature: 0.2,
-            maxOutputTokens: 16384,
-            useGoogleSearch: true,
-          });
-          const reply = String(aiRes?.text || '').trim();
-          if (!reply) throw new Error('Gemini trả về phản hồi rỗng.');
-          loader?.addLog?.(
-            `✅ Bước 3: Gemini (${aiRes.model}${aiRes.usedGrounding ? ' + Google Search' : ''}) đã hoàn tất (${reply.length.toLocaleString('vi-VN')} ký tự, ${aiRes.groundingUrls?.length || 0} nguồn bổ sung).`,
-            'ok'
-          );
-
-          loader?.update?.('📄 Bước 4/4: Đang đồng bộ 6 biểu đồ & xuất thẳng Báo cáo PDF...', 88);
-          loader?.addLog?.('📄 Bước 4: Đang dựng file PDF kèm đầy đủ biểu đồ & trích dẫn...', 'info');
-          await applyInvestReplyAndExport(reply, aiRes?.groundingUrls || []);
-          loader?.close?.();
-        } catch (err) {
-          loader?.addLog?.(`❌ Lỗi: ${err?.message || err}`, 'err');
-          if (!builtPromptText) {
-            try {
-              builtPromptText = INV.promptComposer.buildGeminiPrompt({
-                mode: uiState.w2Mode || 'veteran30',
-                focus: uiState.w2Focus || 'general',
-                userGoal: gVal,
-                fieldNotes: nVal,
-              });
-            } catch (_ePr) {}
-          }
-          loader?.showError?.(
-            '⚠️ Không thể hoàn tất luồng Đầu Tư AI tự động',
-            String(err?.message || err),
-            {
-              onRetry: () => runFullAutoInvest(),
-              onChangeKey: () => render(),
-              manualFallback: builtPromptText
-                ? {
-                    taskTitle: 'Đầu Tư Hôm Nay — Dán kết quả Gemini Web → Xuất PDF ngay',
-                    promptText: builtPromptText,
-                    applyBtnLabel: '✅ Đồng bộ 6 Biểu đồ & Xuất thẳng PDF ngay',
-                    onApplyPasted: async (pasted) => {
-                      await applyInvestReplyAndExport(pasted, []);
-                    },
-                  }
-                : null,
-            }
-          );
-        }
-      };
-      await runFullAutoInvest();
-    });
+    // v207: Đã gỡ toàn bộ luồng Tự động hoàn toàn AI API ở Đầu Tư Hôm Nay (giữ sạch luồng Copy Prompt -> Gemini miễn phí)
 
     // Nút Quét lại toàn bộ dữ liệu hôm nay 1 chạm ngay trên Thanh Trạng Thái Dữ Liệu Sống
     host.querySelector('#inv-w2-btn-refresh-live-now')?.addEventListener('click', async () => {
@@ -2622,37 +2511,44 @@
       }
     });
 
-    // Bước 1: Tự đảm bảo dữ liệu hôm nay -> Copy sẵn câu lệnh & chuyển hướng thẳng sang Gemini!
-    host.querySelector('#inv-w2-btn-launch-gemini')?.addEventListener('click', async () => {
+    // Bước 1 (v207): Copy sẵn câu lệnh & mở thẳng Gemini NGAY trong cử chỉ bấm (không await mạng trước window.open gây chặn popup trên Mobile/iOS!)
+    host.querySelector('#inv-w2-btn-launch-gemini')?.addEventListener('click', () => {
       const gVal = (goalEl?.value || '').trim();
       const nVal = (notesEl?.value || '').trim();
       const tickerVal = (host.querySelector('#inv-w2-stock-ticker')?.value || '').trim().toUpperCase();
       INV.storageAdapter.savePrefs({ promptMode: uiState.w2Mode, userGoal: gVal, fieldNotes: nVal });
-      if (INV.ensureFreshMarketDataBeforePrompt) {
-        NS.utils?.showToast?.('📡 Đang nạp đủ dữ liệu sống hôm nay trước khi sao chép câu lệnh...', 'info', 2500);
-        await INV.ensureFreshMarketDataBeforePrompt({
-          areaLabel: INV.stateManager.userRegion?.areaLabel || '',
-          stockTicker: uiState.w2Focus === 'stock' ? tickerVal : '',
-        }).catch(() => null);
-      }
       const promptText = INV.promptComposer.buildGeminiPrompt({
         mode: uiState.w2Mode || 'veteran30',
         focus: uiState.w2Focus || 'general',
         userGoal: gVal,
         fieldNotes: nVal,
       });
-      const copied = await INV.promptComposer.safeCopyText(promptText);
-      if (!copied.ok) INV.promptComposer.showManualCopyModal(promptText);
-      if (NS.geminiSplitBridge?.launchExternalSplitWindow) {
-        NS.geminiSplitBridge.launchExternalSplitWindow('GEMINI', false);
+      if (NS.geminiBridge?.copyPromptAndOpenGemini) {
+        NS.geminiBridge.copyPromptAndOpenGemini(promptText, {
+          toastMsg: '✅ Đã copy sẵn toàn bộ câu lệnh đầu tư! Trên Điện thoại: CHẠM GIỮ 1–2 giây vào ô nhập Gemini rồi bấm "Dán".',
+        });
       } else {
-        window.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer');
+        INV.promptComposer.safeCopyText(promptText).then((copied) => {
+          if (!copied.ok) INV.promptComposer.showManualCopyModal(promptText);
+        });
+        if (NS.geminiSplitBridge?.launchExternalSplitWindow) {
+          NS.geminiSplitBridge.launchExternalSplitWindow('GEMINI', false);
+        } else {
+          window.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer');
+        }
+        NS.utils?.showToast?.(
+          '✅ Đã copy sẵn toàn bộ câu lệnh đầu tư! Trên Điện thoại: CHẠM GIỮ 1–2 giây vào ô nhập Gemini rồi bấm "Dán".',
+          'success',
+          6000
+        );
       }
-      NS.utils?.showToast?.(
-        '✅ Đã copy sẵn toàn bộ câu lệnh đầu tư! Trên Điện thoại: CHẠM GIỮ 1–2 giây vào ô nhập Gemini rồi bấm "Dán" (tránh gợi ý bàn phím hay cắt thiếu dòng!).',
-        'success',
-        6000
-      );
+      // Làm mới ngầm dữ liệu sống cho lần bấm tiếp theo nếu chưa có (không làm đứt user-gesture hiện tại!)
+      if (INV.ensureFreshMarketDataBeforePrompt && !INV.stateManager?.evaluationReport?.items?.length) {
+        INV.ensureFreshMarketDataBeforePrompt({
+          areaLabel: INV.stateManager.userRegion?.areaLabel || '',
+          stockTicker: uiState.w2Focus === 'stock' ? tickerVal : '',
+        }).catch(() => null);
+      }
     });
 
     host.querySelector('#inv-w2-btn-preview-prompt')?.addEventListener('click', () => {
@@ -2903,51 +2799,7 @@
       });
     });
 
-    host.querySelector('#inv-btn-gemini-api-direct')?.addEventListener('click', async () => {
-      const bridge = globalScope.NoirGeminiBridge || NS.geminiBridge;
-      if (!bridge) return;
-      const runDirect = async () => {
-        const btn = host.querySelector('#inv-btn-gemini-api-direct');
-        const origHtml = btn ? btn.innerHTML : '';
-        try {
-          if (btn) {
-            btn.disabled = true;
-            btn.textContent = '⏳ Đang gọi Gemini API...';
-          }
-          const prefs = INV.storageAdapter.getPrefs();
-          const promptText = INV.promptComposer.buildGeminiPrompt({
-            mode: prefs.promptMode || 'veteran30',
-            anonymize: uiState.anonymizeGemini,
-          });
-          // v190: LUÔN bật Google Search Grounding + 16.384 tokens để tra cứu số liệu thật & viết đủ >= 3.200 từ!
-          const aiRes = typeof bridge.callGeminiWithGrounding === 'function'
-            ? await bridge.callGeminiWithGrounding({
-                prompt: promptText,
-                taskType: 'deep_analysis',
-                temperature: 0.2,
-                maxOutputTokens: 16384,
-                useGoogleSearch: true,
-              })
-            : { text: await bridge.callGeminiText(promptText) };
-          const reply = String(aiRes?.text || '').trim();
-          const ovTa = host.querySelector('#inv-inp-gemini-paste-ov');
-          if (ovTa) ovTa.value = reply;
-          handleSyncGeminiReply(reply, true);
-        } catch (err) {
-          NS.utils?.showToast?.('⚠️ ' + (err?.message || err), 'error', 4200);
-        } finally {
-          if (btn && btn.isConnected) {
-            btn.disabled = false;
-            btn.innerHTML = origHtml || '⚡ Gọi Gemini API Trực Tiếp (1 chạm)';
-          }
-        }
-      };
-      if (!bridge.hasApiKey()) {
-        bridge.openApiKeyQuickModal({ onSaved: () => runDirect() });
-        return;
-      }
-      await runDirect();
-    });
+    // v207: Đã gỡ listener thừa #inv-btn-gemini-api-direct
 
     host.querySelector('#inv-btn-save-audit')?.addEventListener('click', async () => {
       const rep = INV.stateManager.evaluationReport;

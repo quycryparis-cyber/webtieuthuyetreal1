@@ -101,11 +101,11 @@
     if (tier === 'eco' || heapPressureHigh) {
       browserWorkers = 1;
     } else if (isMobile && !isTablet) {
-      if (effectiveRamGb <= 3) browserWorkers = 1;
-      else if (effectiveRamGb <= 5) browserWorkers = tier === 'turbo' ? 2 : 1;
-      else browserWorkers = tier === 'turbo' ? 3 : 2;
+      // v207 Mobile RAM Guard: iOS Safari/WebKit giới hạn ~250-400MB/tab -> ép cứng 1 Worker trên Mobile <= 6GB chống OOM!
+      if (effectiveRamGb <= 6) browserWorkers = 1;
+      else browserWorkers = tier === 'turbo' ? 2 : 1;
     } else if (isTablet) {
-      browserWorkers = effectiveRamGb >= 6 ? (tier === 'turbo' ? 3 : 2) : 1;
+      browserWorkers = effectiveRamGb >= 8 ? (tier === 'turbo' ? 2 : 1) : 1;
     } else {
       // Desktop / Laptop: mở rộng theo bậc RAM (4GB -> 8GB -> 12GB -> 16GB -> 32GB+)
       if (effectiveRamGb <= 4) browserWorkers = 1;
@@ -484,15 +484,15 @@
       };
     }
 
-    init(lang, voiceId = '') {
+    init(lang, voiceId = '', timbreProfile = null) {
       if (!this.worker) this._spawn();
-      return this._send({ type: 'INIT', lang, voiceId }, 90000);
+      return this._send({ type: 'INIT', lang, voiceId, timbreProfile }, 90000);
     }
 
     async synthChunk(payload) {
       if (!this.worker || this.chunksProcessed >= WORKER_RECYCLE_EVERY) {
         this._spawn();
-        await this.init(payload.lang || 'vi', payload.voiceId || '');
+        await this.init(payload.lang || 'vi', payload.voiceId || '', payload.timbreProfile || null);
       }
       this.busy = true;
       try {
@@ -962,7 +962,10 @@
         }
       }
 
-      const isShortText = doc.totalRawChars <= SHORT_TEXT_FULL_PRERENDER_CHARS;
+      // v207 Mobile Fast-Start: trên điện thoại chỉ đợi 100% khi <= 3 câu; >= 4 câu phát ngay sau 2 câu đầu (khỏi chờ 20-30s)!
+      const isShortText = accel.deviceKind === 'mobile'
+        ? doc.chunks.length <= 3
+        : doc.totalRawChars <= SHORT_TEXT_FULL_PRERENDER_CHARS;
       const playMode =
         options.playMode === 'wait_100_percent'
           ? 'wait_100_percent'
@@ -993,6 +996,7 @@
         clips,
         timbreProfile: options.timbreProfile || profile.timbreProfile || null,
         sidecarUrl,
+        sidecarPin: String(options.sidecarPin || '').trim(),
         sidecarDevice: String(options.sidecarDevice || sidecarHealth?.device || 'cpu').toLowerCase(),
         sidecarHealth,
         speedTier,
@@ -1139,8 +1143,8 @@
         }
         const dir = NS.giongDangDirector;
         if (dir?.syncVoiceBankToSidecar && job.clips.length > 0) {
-          // v205 FIX: truyền đúng chuỗi `profileIdStr` (KHÔNG truyền object `job.profile`!)
-          const res = await dir.syncVoiceBankToSidecar(job.sidecarUrl, profileIdStr, job.clips);
+          // v205 FIX: truyền đúng chuỗi `profileIdStr` + v207 truyền `job.sidecarPin`
+          const res = await dir.syncVoiceBankToSidecar(job.sidecarUrl, profileIdStr, job.clips, job.sidecarPin || '');
           if (res?.ok) {
             this._sidecarSyncedKey = syncKey;
             job.needsRefAudioUpload = false;
@@ -1204,7 +1208,7 @@
         const w1 = new PiperWorkerSlot(1, onModelProgress);
         this._workers = [w1];
         try {
-          await w1.init(job.lang);
+          await w1.init(job.lang, '', job.timbreProfile);
           slots.push(w1);
           if (desiredConcurrency >= 2 && remainingToDo >= 2 && !job.cancelled) {
             const extraInit = [];
@@ -1216,7 +1220,7 @@
               }
               const wk = new PiperWorkerSlot(s, onModelProgress);
               this._workers.push(wk);
-              extraInit.push(wk.init(job.lang).then(() => slots.push(wk)).catch(() => wk.terminate()));
+              extraInit.push(wk.init(job.lang, '', job.timbreProfile).then(() => slots.push(wk)).catch(() => wk.terminate()));
             }
             await Promise.allSettled(extraInit);
           }
@@ -1338,8 +1342,10 @@
         const tmr = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_e) {} }, 180000) : null;
         let okBatch = false;
         try {
+          const batchHeaders = job.sidecarPin ? { 'X-GD-Bridge-Pin': job.sidecarPin } : undefined;
           const res = await fetch(`${baseUrl}/api/v1/synthesize-batch`, {
             method: 'POST',
+            headers: batchHeaders,
             body: fd,
             signal: ctrl ? ctrl.signal : undefined,
           });
@@ -1602,8 +1608,10 @@
         if (ctrl) job.abortControllers.add(ctrl);
         const tmr = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_e) {} }, timeoutMs) : null;
         try {
+          const pinHeaders = job.sidecarPin ? { 'X-GD-Bridge-Pin': job.sidecarPin } : undefined;
           return await fetch(endpoint, {
             method: 'POST',
+            headers: pinHeaders,
             body: fd,
             signal: ctrl ? ctrl.signal : undefined,
           });
@@ -1681,6 +1689,7 @@
         const rawRes = await off.synthesizeSentenceOffline({
           text: textToSpeak,
           lang: job.lang,
+          timbreProfile: job.timbreProfile || null,
           onProgress: (p) => {
             if (!job.cancelled) this._emitState({ statusLine: p.label || '' });
           },
@@ -1689,6 +1698,7 @@
         const processed = dsp.processVoiceChunk(rawRes.samples, rawRes.sampleRate || 22050, job.timbreProfile, {
           applyTimbreTransfer: Boolean(job.timbreProfile),
           lightMode: isMobileOrLowRamEnv(),
+          baseVoiceF0Hz: rawRes.baseVoiceF0Hz || 195,
           pitchOffsetSt,
           targetSampleRate: job.targetSampleRate,
         });
@@ -2104,7 +2114,9 @@
               setTimeout(() => { try { URL.revokeObjectURL(prevUrl); } catch (_e) {} }, 1000);
             }
           }
-          if (seg.durationSec <= 20) triggerPrebake();
+          // v207 iOS Lock-Screen Fix: dựng sẵn đoạn kế tiếp NGAY khi đoạn hiện tại bắt đầu phát
+          // để onended luôn có sẵn Blob URL đồng bộ (không bị iOS WebKit ngắt Audio Session khi tắt màn hình!)
+          triggerPrebake();
         });
 
       while (currentSeg && myGen === this._playGenId && !job.cancelled) {

@@ -3215,14 +3215,10 @@
       if (!pvTa) return;
       pvTa.style.display = pvTa.style.display === 'none' ? 'block' : 'none';
     });
-    modal.querySelector('#noir-mp-copy-and-go')?.addEventListener('click', async () => {
-      await copyTextToClipboard(promptText);
-      NS.utils?.showToast?.('✅ Đã copy sẵn toàn bộ câu lệnh! Đang mở Gemini...', 'success', 3400);
-      if (NS.geminiSplitBridge?.launchExternalSplitWindow) {
-        NS.geminiSplitBridge.launchExternalSplitWindow('GEMINI', false);
-      } else {
-        global.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer');
-      }
+    modal.querySelector('#noir-mp-copy-and-go')?.addEventListener('click', () => {
+      copyPromptAndOpenGemini(promptText, {
+        toastMsg: '✅ Đã copy sẵn toàn bộ câu lệnh! Đang mở Gemini...',
+      });
     });
 
     const ta = modal.querySelector('#noir-manual-paste-input');
@@ -3311,6 +3307,50 @@
     return { close: closeModal };
   }
 
+  /**
+   * v207: Hàm dùng chung cho toàn bộ Mod 45–55 — Copy Prompt chuẩn Mobile/iOS (có setSelectionRange + execCommand)
+   * và mở thẳng Gemini NGAY trong cùng user-gesture (KHÔNG await trước window.open gây chặn popup trên Safari/Mobile!).
+   */
+  function copyPromptAndOpenGemini(promptText, opts = {}) {
+    const text = String(promptText || '');
+    const url = String(opts.url || 'https://gemini.google.com/app');
+    let syncCopied = false;
+    try {
+      if (typeof document !== 'undefined' && text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;font-size:16px;';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        syncCopied = Boolean(document.execCommand && document.execCommand('copy'));
+        ta.remove();
+      }
+    } catch (_eSync) {}
+
+    // Song song ghi bằng Clipboard API hiện đại (không chặn đồng bộ window.open!)
+    if (!syncCopied && global.navigator?.clipboard?.writeText && text) {
+      global.navigator.clipboard.writeText(text).catch(() => {});
+    }
+
+    // Mở Gemini NGAY trong cử chỉ click (an toàn 100% trên iOS Safari & Android!)
+    try {
+      if (opts.useSplit !== false && NS.geminiSplitBridge?.launchExternalSplitWindow) {
+        NS.geminiSplitBridge.launchExternalSplitWindow('GEMINI', false);
+      } else {
+        global.open(url, '_blank', 'noopener,noreferrer');
+      }
+    } catch (_eOpen) {}
+
+    const msg =
+      opts.toastMsg ||
+      '✅ Đã sao chép sẵn toàn bộ câu lệnh! Đang mở Gemini để bạn dán (Ctrl+V hoặc chạm giữ → Dán trên điện thoại)...';
+    NS.utils?.showToast?.(msg, 'success', 3800);
+    return Promise.resolve({ ok: true, syncCopied });
+  }
+
   const exported = Object.freeze({
     API_STORAGE_KEY,
     PROMPT_CHINH_TIEU_DE_CHUAN,
@@ -3333,6 +3373,7 @@
     syncApiKeyAcrossModules,
     uint8ToBase64,
     copyTextToClipboard,
+    copyPromptAndOpenGemini,
     copyStandardPrompt,
     openPromptPreviewModal,
     openApiKeyQuickModal,

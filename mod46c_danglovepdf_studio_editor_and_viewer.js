@@ -493,8 +493,7 @@
             <span id="mod46-pv-search-stat" class="text-[10px] font-bold text-amber-300"></span>
             <button type="button" id="btn-mod46-pv-find-next" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-amber-600 text-[10px] font-bold cursor-pointer">▼</button>
           </div>
-          <button type="button" id="btn-mod46-pv-ai-summary" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold cursor-pointer" title="AI tóm tắt nhanh nội dung tài liệu PDF này">🤖 Tóm tắt AI</button>
-          <button type="button" id="btn-mod46-pv-ai-manual" class="px-2.5 py-1.5 rounded-xl border border-sky-500/55 bg-sky-950/45 hover:bg-sky-900/65 text-sky-200 text-xs font-bold cursor-pointer" title="Dùng AI Thủ công 0-Token không cần API Key">📋 AI Thủ công</button>
+          <button type="button" id="btn-mod46-pv-ai-manual" class="px-2.5 py-1.5 rounded-xl border border-sky-500/55 bg-sky-950/45 hover:bg-sky-900/65 text-sky-200 text-xs font-bold cursor-pointer" title="Sao chép câu lệnh gửi sang Gemini miễn phí">📋 Chép sang Gemini (Miễn phí)</button>
           <a href="${resItem.url}" download="${escHtml(resItem.name)}" class="px-3 py-1.5 min-h-[36px] inline-flex items-center rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0 whitespace-nowrap">⬇️ Tải</a>
           <button type="button" id="btn-mod46-pv-close" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
         </div>
@@ -1373,16 +1372,10 @@
             <button type="button" id="btn-mod46-ed-redo" class="px-2 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer" title="Làm lại">↪️</button>
             <button type="button" id="btn-mod46-ed-clear-page" class="px-2 py-1.5 rounded-xl bg-rose-900/70 hover:bg-rose-600 text-rose-100 font-bold cursor-pointer">🧹 Xóa trang này</button>
           </div>
-          <!-- Thanh 6 Công cụ Trợ lý AI PDF Editor (1 chạm) -->
+          <!-- Thanh trợ lý gửi Gemini miễn phí (v207: gỡ nút AI tự động API) -->
           <div class="p-2 rounded-2xl border border-cyan-500/35 bg-zinc-950/90 flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span class="px-2 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 font-bold">✨ Trợ lý AI (1 chạm):</span>
-            <button type="button" id="btn-mod46-ai-ed-polish" class="px-2.5 py-1.5 rounded-xl bg-emerald-700/80 hover:bg-emerald-600 text-white font-bold cursor-pointer">✨ Sửa chính tả trang</button>
-            <button type="button" id="btn-mod46-ai-ed-translate" class="px-2.5 py-1.5 rounded-xl bg-sky-700/80 hover:bg-sky-600 text-white font-bold cursor-pointer">🌐 Dịch trang AI</button>
-            <button type="button" id="btn-mod46-ai-ed-redact" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-rose-700 text-rose-200 font-bold border border-rose-500/40 cursor-pointer">🛡️ Che đen PII AI</button>
-            <button type="button" id="btn-mod46-ai-ed-summary" class="px-2.5 py-1.5 rounded-xl bg-amber-700/80 hover:bg-amber-600 text-white font-bold cursor-pointer">📝 Tóm tắt &amp; Dán Note</button>
-            <button type="button" id="btn-mod46-ai-ed-table" class="px-2.5 py-1.5 rounded-xl bg-teal-700/80 hover:bg-teal-600 text-white font-bold cursor-pointer">📊 Bóc bảng → Excel</button>
-            <button type="button" id="btn-mod46-ai-ed-ocr" class="px-2.5 py-1.5 rounded-xl bg-violet-700/80 hover:bg-violet-600 text-white font-bold cursor-pointer">👁️ OCR AI trang Scan</button>
-            <button type="button" id="btn-mod46-ai-ed-manual" class="px-2.5 py-1.5 rounded-xl border border-sky-400/60 bg-sky-950/60 hover:bg-sky-800 text-sky-100 font-bold cursor-pointer">📋 Chép sang Gemini (Miễn phí)</button>
+            <span class="px-2 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 font-bold">✨ Trợ lý Gemini (Miễn phí):</span>
+            <button type="button" id="btn-mod46-ai-ed-manual" class="px-3 py-1.5 rounded-xl border border-sky-400/60 bg-sky-950/60 hover:bg-sky-800 text-sky-100 font-bold cursor-pointer">📋 Chép trang này sang Gemini hỗ trợ sửa / dịch / bóc bảng (Miễn phí)</button>
           </div>
 
           <!-- Thanh thuộc tính kiểu Word + Điều hướng trang -->

@@ -3616,9 +3616,8 @@
               <div class="p-3 rounded-xl border border-amber-500/35 bg-zinc-950 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="font-bold text-amber-300">Bước 2 · Copy Siêu Lệnh 6 Quy Tắc &amp; Dán ảnh vào Gemini Web</span>
-                  <div class="flex gap-1.5">
-                    <button type="button" id="m52-man-copy-prompt" data-at-id="m52-ofs-man-copy" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold cursor-pointer">📋 Copy Siêu Lệnh</button>
-                    <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" data-at-id="m52-ofs-man-gemini" class="px-3 py-1.5 min-h-[36px] inline-flex items-center rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold">🌐 Mở Gemini ↗</a>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button type="button" id="m52-man-copy-prompt" data-at-id="m52-ofs-man-copy" class="px-3.5 py-1.5 min-h-[36px] rounded-xl bg-gradient-to-r from-amber-600 to-indigo-600 hover:from-amber-500 hover:to-indigo-500 text-white font-bold cursor-pointer">🚀 Copy Siêu Lệnh &amp; Mở Gemini ngay</button>
                   </div>
                 </div>
                 <textarea id="m52-man-prompt" rows="5" readonly class="w-full p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-[11px] font-mono text-zinc-300"></textarea>
@@ -3666,10 +3665,26 @@
           this.downloadBlob(new Blob([u8], { type: normRes.mimeType }), `AnhChuan_DangScammer.${ext}`);
         });
 
-        modal.querySelector('#m52-man-copy-prompt')?.addEventListener('click', async () => {
+        modal.querySelector('#m52-man-copy-prompt')?.addEventListener('click', () => {
           const val = modal.querySelector('#m52-man-prompt')?.value || '';
-          await global.navigator?.clipboard?.writeText?.(val);
-          this.toast('✅ Đã chép Siêu Lệnh 6 Quy Tắc!', 'success', 2200);
+          if (gBridge?.copyPromptAndOpenGemini) {
+            gBridge.copyPromptAndOpenGemini(val, {
+              toastMsg: '✅ Đã chép Siêu Lệnh 6 Quy Tắc! Đang mở Gemini để bạn dán & gửi kèm ảnh...',
+            });
+            return;
+          }
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = val;
+            ta.setAttribute('readonly', '');
+            ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+            document.body.appendChild(ta);
+            ta.focus(); ta.select(); ta.setSelectionRange(0, val.length);
+            document.execCommand('copy');
+            ta.remove();
+          } catch (_eC) {}
+          this.toast('✅ Đã chép Siêu Lệnh 6 Quy Tắc! Đang mở Gemini...', 'success', 2800);
+          global.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer');
         });
 
         modal.querySelector('#m52-man-paste')?.addEventListener('click', async () => {
@@ -3809,21 +3824,13 @@
                     </div>
                   ` : ''}
 
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <button type="button" id="btn-ofs-ai-fast" data-at-id="m52-ofs-ai-fast" class="p-3 min-h-[54px] rounded-xl border ${recMode === 'gemini_api' ? 'border-amber-400' : 'border-violet-500/45'} bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white text-xs font-bold cursor-pointer text-left space-y-0.5">
+                  <div class="grid grid-cols-1 gap-2">
+                    <button type="button" id="btn-ofs-ai-manual" data-at-id="m52-ofs-ai-manual" class="p-3 min-h-[54px] rounded-xl border border-sky-400/65 bg-sky-950/45 hover:bg-sky-900/60 text-sky-100 text-xs font-bold cursor-pointer text-left space-y-0.5">
                       <div class="flex items-center justify-between gap-1">
-                        <span>⚡ Cách 2 — AI Đọc Nhanh 1 Chạm</span>
-                        ${recMode === 'gemini_api' ? '<span class="px-1.5 py-0.5 rounded bg-black/40 text-amber-200 text-[10px]">★ GỢI Ý</span>' : ''}
+                        <span>📋 Cách 2 — Chép câu lệnh sang Gemini (Miễn phí · Chuẩn nhất)</span>
+                        <span class="px-1.5 py-0.5 rounded bg-sky-500 text-zinc-950 text-[10px]">★ GỢI Ý</span>
                       </div>
-                      <div class="text-[10px] font-normal text-white/90">${isSolver ? 'Giải đề có công thức rõ đẹp' : 'Gửi ảnh rõ nét cho Gemini đọc nhanh'}</div>
-                    </button>
-
-                    <button type="button" id="btn-ofs-ai-manual" data-at-id="m52-ofs-ai-manual" class="p-3 min-h-[54px] rounded-xl border ${recMode === 'manual_0token' ? 'border-sky-400' : 'border-sky-500/45'} bg-sky-950/45 hover:bg-sky-900/60 text-sky-100 text-xs font-bold cursor-pointer text-left space-y-0.5">
-                      <div class="flex items-center justify-between gap-1">
-                        <span>📋 Cách 3 — Chép sang Gemini (Miễn phí)</span>
-                        ${recMode === 'manual_0token' ? '<span class="px-1.5 py-0.5 rounded bg-sky-500 text-zinc-950 text-[10px]">★ GỢI Ý</span>' : ''}
-                      </div>
-                      <div class="text-[10px] font-normal text-sky-200/85">Hướng dẫn 3 bước chép &amp; dán kết quả tự gọn</div>
+                      <div class="text-[10px] font-normal text-sky-200/85">Copy sẵn siêu lệnh + mở Gemini gửi ảnh, rồi dán kết quả về tự làm sạch</div>
                     </button>
                   </div>
                 </div>
@@ -4079,9 +4086,8 @@
                 </select>
               </label>
               <div class="space-y-2 pt-1">
-                <button type="button" id="btn-tr-run-code" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">🚀 Quét chữ &amp; Dịch ngay (100% JS · 0-API-Key)</button>
-                <button type="button" id="btn-tr-ai-fast" class="w-full py-2 rounded-xl bg-gradient-to-r from-violet-600 to-amber-600 text-white text-xs font-bold cursor-pointer">⚡ AI Siêu Tốc · Dịch chuẩn ngữ cảnh (Gemini API)</button>
-                <button type="button" id="btn-tr-ai-manual" class="w-full py-2 rounded-xl border border-sky-500/55 bg-sky-950/40 text-sky-100 text-xs font-bold cursor-pointer">📋 AI Thủ Công (0-Token · Copy Prompt + Gửi ảnh)</button>
+                <button type="button" id="btn-tr-run-code" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">🚀 Quét chữ &amp; Dịch ngay (Miễn phí trên máy)</button>
+                <button type="button" id="btn-tr-ai-manual" class="w-full py-2.5 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-xs font-bold cursor-pointer">📋 Copy câu lệnh dịch sát ngữ cảnh &amp; Mở Gemini (Miễn phí)</button>
               </div>
             </div>
             <div class="lg:col-span-7 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 space-y-3 text-xs">
@@ -4101,6 +4107,7 @@
           </div>
         `;
         body.querySelector('#sel-tr-lang')?.addEventListener('change', (ev) => { targetLang = ev.target.value; });
+        body.querySelector('#ta-tr-src')?.addEventListener('input', (ev) => { srcText = String(ev.target.value || ''); });
         body.querySelector('#btn-tr-cam')?.addEventListener('click', () => this.openLiveCameraModal((u, close) => { close(); imgUrl = u; render(); }, { title: '🌐 Chụp Ảnh Cần Dịch' }));
         body.querySelector('#inp-tr-file')?.addEventListener('change', async (ev) => { if (ev.target.files?.[0]) { imgUrl = await this.core.fileToDataUrl(ev.target.files[0]); render(); } });
 
@@ -4133,24 +4140,17 @@
           }
         });
 
-        const trPrompt = () => `Hãy đọc trực tiếp toàn bộ chữ trong ảnh tôi đính kèm (đối chiếu và sửa lỗi bản quét thô nếu có) và dịch thật tự nhiên, chuẩn ngữ cảnh sang ngôn ngữ "${targetLang}". Giữ rõ từng đoạn/mục.\n${srcText ? `\n--- BẢN QUÉT THÔ ---\n${srcText}` : ''}`;
-
-        body.querySelector('#btn-tr-ai-fast')?.addEventListener('click', async () => {
-          const gBridge = global.NoirGeminiBridge || NS.geminiBridge;
-          if (!gBridge?.hasApiKey?.()) { gBridge?.openApiKeyQuickModal?.(); return; }
-          const loader = gBridge.showAiFullLoadingOverlay?.('⚡ Đang dịch ảnh bằng Gemini AI...', 'Đọc trực tiếp chữ trên ảnh & dịch tự nhiên');
-          try {
-            const parts = [{ text: trPrompt() }];
-            if (imgUrl) parts.push({ inlineData: { mimeType: /^data:image\/png/i.test(imgUrl) ? 'image/png' : 'image/jpeg', data: imgUrl.split(',')[1] || '' } });
-            dstText = await gBridge.callGeminiGenerateContent({ parts, taskType: 'doc_multimodal', temperature: 0.2 });
-            loader?.close?.();
-            render();
-          } catch (err) {
-            loader?.showError?.('⚠️ Lỗi Gemini API', String(err?.message || err));
-          }
-        });
+        const trPrompt = () => {
+          const liveSrc = String(body.querySelector('#ta-tr-src')?.value || srcText || '').trim();
+          return [
+            `Bạn là Biên dịch viên bản xứ chuyên dịch tài liệu, biển báo, sách và ghi chú ảnh chụp.`,
+            `Hãy đọc trực tiếp toàn bộ chữ trong ảnh tôi đính kèm (đối chiếu & hiệu đính mọi lỗi quét OCR nếu có bên dưới), sau đó dịch thật tự nhiên, đúng văn phong và giữ nguyên cấu trúc từng đoạn/bảng sang ngôn ngữ "${targetLang}".`,
+            liveSrc ? `\n--- BẢN QUÉT THAM KHẢO ---\n${liveSrc}` : '',
+          ].filter(Boolean).join('\n');
+        };
 
         body.querySelector('#btn-tr-ai-manual')?.addEventListener('click', () => {
+          srcText = String(body.querySelector('#ta-tr-src')?.value || srcText || '');
           const gBridge = global.NoirGeminiBridge || NS.geminiBridge;
           gBridge?.openManualAiAssistantModal?.({
             taskTitle: 'Dịch Ảnh — Chép sang Gemini (Miễn phí)',

@@ -30,6 +30,47 @@
     ja: 'en_US-lessac-medium',
     ko: 'en_US-lessac-medium',
   });
+  const MALE_PIPER_VOICES = Object.freeze({
+    vi: 'vi_VN-25hours_single-low',
+    en: 'en_US-ryan-medium',
+  });
+  const VOICE_BASE_F0_HZ = Object.freeze({
+    'vi_VN-25hours_single-low': 124,
+    'vi_VN-vais1000-medium': 195,
+    'en_US-ryan-medium': 120,
+    'en_US-lessac-medium': 190,
+    'zh_CN-huayan-medium': 200,
+  });
+
+  function resolvePiperVoiceForProfile(lang = 'vi', timbreProfile = null, voiceIdOverride = '') {
+    const cleanLang = String(lang || 'vi');
+    const defaultVoice = DEFAULT_PIPER_VOICES[cleanLang] || DEFAULT_PIPER_VOICES.vi;
+    if (voiceIdOverride) {
+      return {
+        voiceId: voiceIdOverride,
+        fallbackVoiceId: defaultVoice,
+        baseVoiceF0Hz: VOICE_BASE_F0_HZ[voiceIdOverride] || 180,
+      };
+    }
+    const f0 = Number(timbreProfile?.medianF0Hz || 0);
+    const genderHint = String(timbreProfile?.genderRegister || timbreProfile?.gender || '').toLowerCase();
+    const wantsMale =
+      (f0 >= 65 && f0 < 162) ||
+      (!f0 && (genderHint.includes('male') && !genderHint.includes('female') || genderHint.includes('nam')));
+    if (wantsMale && MALE_PIPER_VOICES[cleanLang]) {
+      const maleId = MALE_PIPER_VOICES[cleanLang];
+      return {
+        voiceId: maleId,
+        fallbackVoiceId: defaultVoice,
+        baseVoiceF0Hz: VOICE_BASE_F0_HZ[maleId] || 124,
+      };
+    }
+    return {
+      voiceId: defaultVoice,
+      fallbackVoiceId: defaultVoice,
+      baseVoiceF0Hz: VOICE_BASE_F0_HZ[defaultVoice] || 195,
+    };
+  }
   const DEFAULT_MMS_MODELS = Object.freeze({
     vi: 'Xenova/mms-tts-vie',
     en: 'Xenova/mms-tts-eng',
@@ -115,8 +156,9 @@
     return _piperLoading;
   }
 
-  async function ensurePiperVoiceDownloaded(lang = 'vi', onProgress = null) {
-    const voiceId = DEFAULT_PIPER_VOICES[lang] || DEFAULT_PIPER_VOICES.vi;
+  async function ensurePiperVoiceDownloaded(lang = 'vi', onProgress = null, voiceIdOverride = '', timbreProfile = null) {
+    const resolved = resolvePiperVoiceForProfile(lang, timbreProfile, voiceIdOverride);
+    const voiceId = resolved.voiceId;
     const mod = await loadPiperModule();
     if (!mod || typeof mod.predict !== 'function') {
       throw new Error('Không nạp được thư viện đọc tiếng Việt trên máy.');
@@ -150,7 +192,7 @@
       });
     }
     _lastStatus = { ready: true, engine: 'piper_wasm', voiceId, downloadedPct: 100 };
-    return { mod, voiceId };
+    return { mod, voiceId, baseVoiceF0Hz: resolved.baseVoiceF0Hz, fallbackVoiceId: resolved.fallbackVoiceId };
   }
 
   async function ensureMmsPipeline(lang = 'vi', onProgress = null) {
@@ -181,14 +223,19 @@
     return { pipe, modelId };
   }
 
-  async function predownloadOfflineModel(lang = 'vi', onProgress = null) {
+  async function predownloadOfflineModel(lang = 'vi', onProgress = null, timbreProfile = null) {
     try {
-      const res = await ensurePiperVoiceDownloaded(lang, onProgress);
-      return { ok: true, engine: 'piper_wasm', voiceId: res.voiceId };
+      const res = await ensurePiperVoiceDownloaded(lang, onProgress, '', timbreProfile);
+      return { ok: true, engine: 'piper_wasm', voiceId: res.voiceId, baseVoiceF0Hz: res.baseVoiceF0Hz };
     } catch (errPiper) {
       try {
+        const fallback = resolvePiperVoiceForProfile(lang, null, '').voiceId;
+        const resFb = await ensurePiperVoiceDownloaded(lang, onProgress, fallback, null);
+        return { ok: true, engine: 'piper_wasm', voiceId: resFb.voiceId, baseVoiceF0Hz: resFb.baseVoiceF0Hz };
+      } catch (_eFb) {}
+      try {
         const mms = await ensureMmsPipeline(lang, onProgress);
-        return { ok: true, engine: 'mms_tts_wasm', voiceId: mms.modelId };
+        return { ok: true, engine: 'mms_tts_wasm', voiceId: mms.modelId, baseVoiceF0Hz: 165 };
       } catch (errMms) {
         return {
           ok: false,
@@ -200,25 +247,33 @@
 
   /**
    * Tổng hợp 1 câu/đoạn văn bằng OSS Neural TTS 100% Offline trên trình duyệt (0 API Key!)
-   * v203: Mọi lượt gọi được xếp hàng qua `_predictFifoMutex` để tuyệt đối không bao giờ cướp callback / treo câu số 2!
+   * v207: Tự chọn giọng gốc Nam (vi_VN-25hours_single-low) hoặc Nữ (vi_VN-vais1000-medium) theo medianF0Hz!
    */
-  function synthesizeSentenceOffline({ text, lang = 'vi', onProgress = null } = {}) {
+  function synthesizeSentenceOffline({ text, lang = 'vi', timbreProfile = null, voiceId: voiceIdOverride = '', onProgress = null } = {}) {
     const runTask = async () => {
       const cleanText = normalizeTextForOfflineTts(text);
       if (!cleanText) return { ok: false, errorCode: 'EMPTY_TEXT', reason: 'Đoạn văn trống.' };
 
-      // Tầng A: Piper VITS WASM (vi_VN-vais1000-medium — phát âm Tiếng Việt cực rõ & nhẹ)
-      try {
-        const { mod, voiceId } = await ensurePiperVoiceDownloaded(lang, onProgress);
-        const wavBlob = await mod.predict({ text: cleanText, voiceId });
-        if (wavBlob && wavBlob.size > 200) {
-          const dec = await decodeWavBlobToFloat32(wavBlob);
-          if (dec.samples && dec.samples.length > 100) {
-            return { ok: true, samples: dec.samples, sampleRate: dec.sampleRate, engine: 'piper_wasm', voiceId };
+      const resolved = resolvePiperVoiceForProfile(lang, timbreProfile, voiceIdOverride);
+      const tryVoices = resolved.voiceId !== resolved.fallbackVoiceId
+        ? [resolved.voiceId, resolved.fallbackVoiceId]
+        : [resolved.voiceId];
+
+      // Tầng A: Piper VITS WASM (Nam vi_VN-25hours_single-low / Nữ vi_VN-vais1000-medium)
+      for (let vIdx = 0; vIdx < tryVoices.length; vIdx += 1) {
+        const candId = tryVoices[vIdx];
+        try {
+          const { mod, voiceId, baseVoiceF0Hz } = await ensurePiperVoiceDownloaded(lang, onProgress, candId, timbreProfile);
+          const wavBlob = await mod.predict({ text: cleanText, voiceId });
+          if (wavBlob && wavBlob.size > 200) {
+            const dec = await decodeWavBlobToFloat32(wavBlob);
+            if (dec.samples && dec.samples.length > 100) {
+              return { ok: true, samples: dec.samples, sampleRate: dec.sampleRate, engine: 'piper_wasm', voiceId, baseVoiceF0Hz };
+            }
           }
+        } catch (_ePiper) {
+          // Thử giọng dự phòng tiếp theo hoặc rơi sang Tầng B (MMS-TTS-VIE)
         }
-      } catch (_ePiper) {
-        // Fallback mượt sang Tầng B (Transformers.js Xenova/mms-tts-vie)
       }
 
       // Tầng B: Transformers.js MMS-TTS-VIE (ONNX q8 thuần WASM)
@@ -267,7 +322,10 @@
     PIPER_ESM_URL,
     TRANSFORMERS_ESM_URL,
     DEFAULT_PIPER_VOICES,
+    MALE_PIPER_VOICES,
+    VOICE_BASE_F0_HZ,
     DEFAULT_MMS_MODELS,
+    resolvePiperVoiceForProfile,
     normalizeTextForOfflineTts,
     predownloadOfflineModel,
     synthesizeSentenceOffline,
@@ -277,4 +335,7 @@
 
   NS.giongDangOfflineWasm = api;
   global.NoirGiongDangOfflineWasm = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
 })(typeof window !== 'undefined' ? window : globalThis);

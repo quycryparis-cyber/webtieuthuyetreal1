@@ -734,6 +734,22 @@
       registerLabelVi,
       bestReferenceClipId,
       voiceDesignPrompt,
+      geminiCoachPrompt: buildGeminiVoiceCoachPrompt({
+        medianF0Hz,
+        f0MinHz,
+        f0MaxHz,
+        avgPitchRangeSt,
+        formantsHz: { f1, f2, f3, f4 },
+        hnrDb,
+        avgSnrDb,
+        avgLufs,
+        speakingRateSps,
+        registerLabelVi,
+        accentLabelVi: accentInfo.labelVi,
+        overallScore,
+        totalDurationSec,
+        voiceDesignPrompt,
+      }),
       elevenLabsLabels: {
         accent: accentEn.toLowerCase(),
         gender: genderEn,
@@ -848,6 +864,27 @@
     };
   }
 
+  function buildGeminiVoiceCoachPrompt(p = {}, profileName = 'Giọng Đăng') {
+    const f = p.formantsHz || {};
+    return [
+      `Bạn là Chuyên gia Âm học & Đạo diễn Sách nói Tiếng Việt (20 năm kinh nghiệm thu âm & tối ưu giọng đọc dài).`,
+      `Tôi vừa đo hồ sơ âm học thật cho giọng đọc "${profileName}" trên ứng dụng Bi Novel Studio (v207 — hỗ trợ đọc chương truyện dài 20.000+ từ liền mạch đa luồng trên PC và chế độ đọc độc lập trên Điện thoại):`,
+      ``,
+      `📊 THÔNG SỐ ÂM HỌC THẬT ĐÃ ĐO:`,
+      `- Chất giọng & Vùng miền: ${p.registerLabelVi || 'Chưa rõ'} · ${p.accentLabelVi || 'Tiếng Việt'}`,
+      `- Cao độ trung bình: ${p.medianF0Hz || 0} Hz (biên độ ${p.f0MinHz || 0}–${p.f0MaxHz || 0} Hz, độ biểu cảm ${p.avgPitchRangeSt || 0} nửa cung)`,
+      `- Tần số cộng hưởng thanh quản: F1=${f.f1 || 0}Hz / F2=${f.f2 || 0}Hz / F3=${f.f3 || 0}Hz / F4=${f.f4 || 0}Hz`,
+      `- Độ trong trẻo (HNR): ${p.hnrDb || 0} dB · Độ sạch nền (SNR): ${p.avgSnrDb || 0} dB · Âm lượng: ${p.avgLufs || 0} LUFS`,
+      `- Nhịp nói tự nhiên: ${p.speakingRateSps || 0} âm tiết/giây · Tổng thời lượng mẫu: ${p.totalDurationSec || 0}s (${p.overallScore || 0}/100 điểm)`,
+      `- Mô tả chuẩn quốc tế: "${p.voiceDesignPrompt || ''}"`,
+      ``,
+      `🎯 YÊU CẦU PHÂN TÍCH NGẮN GỌN, THỰC CHIẾN (KHÔNG DÙNG THUẬT NGỮ RỐI RẮM):`,
+      `1. Đánh giá điểm mạnh & điểm cần cải thiện nhất của mẫu thu này (khoảng cách micro, tiếng vang phòng, tốc độ đọc, độ trầm ấm).`,
+      `2. Gợi ý thông số đọc sách nói tối ưu trên Bi Novel Studio (tốc độ đọc khuyến nghị 0.90x–1.15x, nhịp nghỉ giữa đoạn, thể loại truyện/podcast hợp nhất với chất giọng này).`,
+      `3. Viết sẵn 3 câu mẫu tiếng Việt mới (mỗi câu ~25–35 từ, đa thanh điệu) để tôi thu bổ sung giúp giọng nhân bản giống thật hơn nữa.`,
+    ].join('\n');
+  }
+
   const api = Object.freeze({
     removeDcAndHighpass75,
     resampleCatmullRom,
@@ -857,6 +894,7 @@
     extractFormantsFromFrame,
     analyzeClipDeep,
     buildAcousticPassportFromClips,
+    buildGeminiVoiceCoachPrompt,
     buildMasterReferencePack,
   });
 

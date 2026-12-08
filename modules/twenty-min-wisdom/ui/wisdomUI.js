@@ -304,42 +304,47 @@
     });
   }
 
-  async function copyPromptAndOpenGemini() {
+  function copyPromptAndOpenGemini() {
     if (!state.scanResult) return;
     const promptText = W20.buildGeminiWisdomPrompt(state.scanResult, {
       focusMode: state.focusMode,
       customTopic: state.customTopic,
     });
     state.lastCopiedPrompt = promptText;
+    const bridge = globalScope.NoirGeminiBridge || NS.geminiBridge;
+    if (bridge?.copyPromptAndOpenGemini) {
+      bridge.copyPromptAndOpenGemini(promptText, {
+        toastMsg: '✅ Đã copy câu lệnh 30 Phút Thông Thái! Trên Điện thoại: CHẠM GIỮ 1–2 giây vào ô chat Gemini rồi bấm "Dán".',
+      });
+      return;
+    }
     let copiedOk = false;
-    try {
-      if (globalScope.navigator?.clipboard?.writeText) {
-        await globalScope.navigator.clipboard.writeText(promptText);
-        copiedOk = true;
-      }
-    } catch (_eClip) {}
-    if (!copiedOk && typeof document !== 'undefined') {
+    if (typeof document !== 'undefined') {
       try {
         const ta = document.createElement('textarea');
         ta.value = promptText;
         ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.left = '-9999px';
-        ta.style.top = '0';
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
         document.body.appendChild(ta);
+        ta.focus();
         ta.select();
         ta.setSelectionRange(0, promptText.length);
-        copiedOk = document.execCommand('copy');
+        copiedOk = Boolean(document.execCommand('copy'));
         ta.remove();
       } catch (_eExec) {}
     }
-    if (copiedOk) {
-      toast('✅ Đã copy câu lệnh! Trên Điện thoại: CHẠM GIỮ 1–2 giây vào ô chat Gemini rồi bấm nút "Dán" (tránh gợi ý bàn phím hay cắt thiếu dòng).', 'success', 5500);
-    } else {
-      toast('ℹ️ Trình duyệt chặn tự copy — bấm "Xem trước câu lệnh", chạm giữ để Chọn tất cả & Sao chép.', 'warning', 4500);
+    if (!copiedOk && globalScope.navigator?.clipboard?.writeText) {
+      globalScope.navigator.clipboard.writeText(promptText).catch(() => {});
     }
+    toast(
+      copiedOk
+        ? '✅ Đã copy câu lệnh! Trên Điện thoại: CHẠM GIỮ 1–2 giây vào ô chat Gemini rồi bấm nút "Dán".'
+        : 'ℹ️ Đang mở Gemini — nếu cần hãy bấm "Xem trước câu lệnh" để sao chép thủ công.',
+      copiedOk ? 'success' : 'info',
+      5200
+    );
     try {
-      globalScope.open('https://gemini.google.com/app', '_blank', 'noopener');
+      globalScope.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer');
     } catch (_eOpen) {}
   }
 
@@ -1014,134 +1019,7 @@
         },
       });
     });
-    root.querySelector('#wis20-btn-full-auto-ai-pdf')?.addEventListener('click', async () => {
-      const runFullAutoWisdom = async () => {
-        const bridge = globalScope.NoirGeminiBridge || NS.geminiBridge;
-        if (!bridge?.hasApiKey?.() || !state.scanResult) {
-          bridge?.openApiKeyQuickModal?.({ onSaved: () => render() });
-          return;
-        }
-        const totalItems = state.scanResult?.totalItems || 0;
-        const loader = bridge.showAiFullLoadingOverlay?.(
-          '🚀 AI đang tổng hợp 8 trụ cột & xuất thẳng Báo cáo PDF...',
-          'Bước 1/4: Kiểm tra dữ liệu báo chí & đóng gói Prompt chuyên sâu'
-        );
-        let builtWisdomPrompt = '';
-        const applyWisdomReplyAndExport = async (replyText, groundingUrls = []) => {
-          finalizeWisdomReplyState(replyText, groundingUrls);
-          state.phase = 'dashboard';
-          state.activeTab = 'briefing';
-          state.highlightExportPdfCta = true;
-          render();
-          const res = await W20.exportWisdomReportPdf(state.scanResult, state.geminiParsed, loadReaderPrefs());
-          toast(`✅ Đã xuất xong Báo cáo PDF 30 Phút Thông Thái (${res.pages} trang — kèm Trang Bìa, Biểu đồ & Đầy đủ Trích dẫn)!`, 'success', 5000);
-          return res;
-        };
-
-        try {
-          loader?.addLog?.(`✅ Bước 1: Code đã quét ${totalItems} bài báo/chỉ số khoa học kèm link nguồn gốc.`, 'ok');
-          builtWisdomPrompt = W20.buildGeminiWisdomPrompt(state.scanResult, {
-            focusMode: state.focusMode,
-            customTopic: state.customTopic,
-          });
-          loader?.update?.('🧠 Bước 2/4: Đang gửi Prompt 8 trụ cột tới Gemini AI...', 36);
-          loader?.setSub?.(`Đang gửi ${builtWisdomPrompt.length.toLocaleString('vi-VN')} ký tự dữ liệu & cấu trúc phân tích`);
-          loader?.addLog?.(`📤 Bước 2: Đã gửi Prompt (${builtWisdomPrompt.length.toLocaleString('vi-VN')} ký tự) tới Gemini API...`, 'info');
-
-          const aiRes = await bridge.callGeminiWithGrounding({
-            prompt: builtWisdomPrompt,
-            taskType: 'deep_analysis',
-            temperature: 0.2,
-            maxOutputTokens: 16384,
-            useGoogleSearch: true,
-          });
-          const reply = String(aiRes?.text || '').trim();
-          if (!reply) throw new Error('Gemini trả về phản hồi rỗng.');
-          loader?.addLog?.(
-            `✅ Bước 3: Gemini (${aiRes.model}${aiRes.usedGrounding ? ' + Google Search' : ''}) đã trả lời ${reply.length.toLocaleString('vi-VN')} ký tự (${aiRes.groundingUrls?.length || 0} nguồn bổ sung).`,
-            'ok'
-          );
-
-          loader?.update?.('📄 Bước 4/4: Đang tổng hợp 8 trụ cột & xuất thẳng Báo cáo PDF...', 88);
-          loader?.addLog?.('📄 Bước 4: Đang xuất PDF kèm Trang Bìa, Biểu đồ & Đầy đủ Trích dẫn...', 'info');
-          await applyWisdomReplyAndExport(reply, aiRes.groundingUrls || []);
-          loader?.close?.();
-        } catch (err) {
-          loader?.addLog?.(`❌ Lỗi: ${err?.message || err}`, 'err');
-          if (!builtWisdomPrompt) {
-            try {
-              builtWisdomPrompt = W20.buildGeminiWisdomPrompt(state.scanResult, {
-                focusMode: state.focusMode,
-                customTopic: state.customTopic,
-              });
-            } catch (_eWp) {}
-          }
-          loader?.showError?.(
-            '⚠️ Không thể hoàn tất luồng 30 Phút Thông Thái AI tự động',
-            String(err?.message || err),
-            {
-              onRetry: () => runFullAutoWisdom(),
-              onChangeKey: () => render(),
-              manualFallback: builtWisdomPrompt
-                ? {
-                    taskTitle: '30 Phút Thông Thái — Dán kết quả Gemini Web → Xuất PDF ngay',
-                    promptText: builtWisdomPrompt,
-                    applyBtnLabel: '✅ Tổng hợp 8 Trụ cột & Xuất thẳng PDF ngay',
-                    onApplyPasted: async (pasted) => {
-                      await applyWisdomReplyAndExport(pasted);
-                    },
-                  }
-                : null,
-            }
-          );
-        }
-      };
-      await runFullAutoWisdom();
-    });
-    root.querySelector('#wis20-btn-gemini-api-direct')?.addEventListener('click', async () => {
-      const bridge = globalScope.NoirGeminiBridge || NS.geminiBridge;
-      if (!bridge || !state.scanResult) return;
-      const runDirect = async () => {
-        const btn = root.querySelector('#wis20-btn-gemini-api-direct');
-        const origHtml = btn ? btn.innerHTML : '';
-        try {
-          if (btn) {
-            btn.disabled = true;
-            btn.textContent = '⏳ Đang gọi Gemini API...';
-          }
-          const promptText = W20.buildGeminiWisdomPrompt(state.scanResult, {
-            focusMode: state.focusMode,
-            customTopic: state.customTopic,
-          });
-          const aiRes = bridge.callGeminiWithGrounding
-            ? await bridge.callGeminiWithGrounding({
-                prompt: promptText,
-                taskType: 'deep_analysis',
-                temperature: 0.2,
-                maxOutputTokens: 16384,
-                useGoogleSearch: true,
-              })
-            : { text: await bridge.callGeminiText(promptText) };
-          const reply = String(aiRes?.text || '').trim();
-          state.geminiReplyRaw = reply;
-          const ta = state.hostEl?.querySelector('#wis20-gemini-paste-box');
-          if (ta) ta.value = reply;
-          syncGeminiReplyAndCountdown();
-        } catch (err) {
-          toast('⚠️ ' + (err?.message || err), 'error', 4200);
-        } finally {
-          if (btn && btn.isConnected) {
-            btn.disabled = false;
-            btn.innerHTML = origHtml || '⚡ Gọi Gemini API Trực Tiếp (1 chạm)';
-          }
-        }
-      };
-      if (!bridge.hasApiKey()) {
-        bridge.openApiKeyQuickModal({ onSaved: () => runDirect() });
-        return;
-      }
-      await runDirect();
-    });
+    // v207: Đã gỡ sạch toàn bộ luồng Tự động hoàn toàn AI API ở 30 Phút Thông Thái (giữ sạch luồng Copy Prompt -> Gemini miễn phí)
     root.querySelector('#wis20-btn-preview-prompt')?.addEventListener('click', () => {
       const box = root.querySelector('#wis20-prompt-preview-box');
       if (!box || !state.scanResult) return;

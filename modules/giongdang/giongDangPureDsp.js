@@ -264,6 +264,196 @@
   }
 
   /**
+   * v207: Cubic Catmull-Rom Upsampler (16kHz -> 22.05kHz sạch răng cưa dải cao cho model Nam 25hours_low)
+   */
+  function resampleCubicCatmullRom(samples, srcSr, dstSr) {
+    if (!samples || !samples.length || !srcSr || !dstSr || Math.abs(srcSr - dstSr) < 10) {
+      return new Float32Array(samples || 0);
+    }
+    if (dstSr < srcSr) return resampleLinear(samples, srcSr, dstSr);
+    const n = samples.length;
+    const ratio = srcSr / dstSr;
+    const outLen = Math.max(1, Math.round(n / ratio));
+    const out = new Float32Array(outLen);
+    for (let i = 0; i < outLen; i += 1) {
+      const pos = i * ratio;
+      const idx = Math.floor(pos);
+      const t = pos - idx;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const p0 = samples[idx > 0 ? idx - 1 : 0];
+      const p1 = samples[idx < n ? idx : n - 1];
+      const p2 = samples[idx + 1 < n ? idx + 1 : n - 1];
+      const p3 = samples[idx + 2 < n ? idx + 2 : n - 1];
+      const v =
+        0.5 *
+        (2 * p1 +
+          (-p0 + p2) * t +
+          (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+          (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+      out[i] = Number.isFinite(v) ? clamp(v, -1.05, 1.05) : 0;
+    }
+    return out;
+  }
+
+  /**
+   * v207: Radix-2 Cooley-Tukey FFT tại chỗ (không cấp phát rác, kích thước lũy thừa 2 như 512)
+   */
+  function fftRadix2InPlace(re, im, inverse = false) {
+    const n = re.length;
+    let j = 0;
+    for (let i = 1; i < n; i += 1) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) {
+        const tr = re[i]; re[i] = re[j]; re[j] = tr;
+        const ti = im[i]; im[i] = im[j]; im[j] = ti;
+      }
+    }
+    const sign = inverse ? 1 : -1;
+    for (let len = 2; len <= n; len <<= 1) {
+      const half = len >> 1;
+      const ang = (sign * 2 * Math.PI) / len;
+      const wLenR = Math.cos(ang);
+      const wLenI = Math.sin(ang);
+      for (let i = 0; i < n; i += len) {
+        let wR = 1;
+        let wI = 0;
+        for (let k = 0; k < half; k += 1) {
+          const uR = re[i + k];
+          const uI = im[i + k];
+          const vR = re[i + k + half] * wR - im[i + k + half] * wI;
+          const vI = re[i + k + half] * wI + im[i + k + half] * wR;
+          re[i + k] = uR + vR;
+          im[i + k] = uI + vI;
+          re[i + k + half] = uR - vR;
+          im[i + k + half] = uI - vI;
+          const nextWR = wR * wLenR - wI * wLenI;
+          wI = wR * wLenI + wI * wLenR;
+          wR = nextWR;
+        }
+      }
+    }
+    if (inverse) {
+      const invN = 1 / n;
+      for (let i = 0; i < n; i += 1) {
+        re[i] *= invN;
+        im[i] *= invN;
+      }
+    }
+  }
+
+  /**
+   * v207: Zero-Pole-Explosion 512-pt FFT Cepstral Spectral Envelope Formant Warping
+   * + Voiced/Unvoiced Gate (giữ sắc phụ âm xát s/x/kh/tr, 0% vòng hồi tiếp IIR -> 0% nổ NaN!).
+   * @param {Float32Array} samples
+   * @param {number} sampleRate
+   * @param {number} warpAlpha  > 1 kéo Formant lên sáng/nữ; < 1 kéo Formant xuống trầm/nam (kẹp [0.85, 1.18])
+   */
+  function applyCepstralFormantWarp(samples, sampleRate = 22050, warpAlpha = 1.0) {
+    if (!samples || samples.length < 512) return new Float32Array(samples || 0);
+    const alpha = clamp(Number(warpAlpha) || 1.0, 0.85, 1.18);
+    if (Math.abs(alpha - 1.0) < 0.025) return new Float32Array(samples);
+
+    const n = samples.length;
+    const fftSize = 512;
+    const hop = 128; // 75% overlap-add Hann mượt tuyệt đối
+    const half = fftSize >> 1;
+    const cepOrder = 14;
+
+    const win = new Float32Array(fftSize);
+    for (let i = 0; i < fftSize; i += 1) {
+      win[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (fftSize - 1));
+    }
+
+    const out = new Float32Array(n);
+    const norm = new Float32Array(n);
+    const re = new Float32Array(fftSize);
+    const im = new Float32Array(fftSize);
+    const logMag = new Float32Array(fftSize);
+    const cepIm = new Float32Array(fftSize);
+    const envOrig = new Float32Array(half + 1);
+
+    for (let pos = 0; pos < n; pos += hop) {
+      // Tính ZCR & năng lượng cục bộ để làm Voiced/Unvoiced Gate
+      let energy = 0;
+      let zc = 0;
+      let prevS = 0;
+      for (let i = 0; i < fftSize; i += 1) {
+        const idx = pos + i;
+        const s = idx < n && Number.isFinite(samples[idx]) ? samples[idx] : 0;
+        re[i] = s * win[i];
+        im[i] = 0;
+        energy += s * s;
+        if (i > 0 && ((s >= 0 && prevS < 0) || (s < 0 && prevS >= 0))) zc += 1;
+        prevS = s;
+      }
+      const zcr = zc / fftSize;
+      const rms = Math.sqrt(energy / fftSize);
+
+      // Phụ âm vô thanh (s, x, kh, ph) hoặc khoảng lặng -> giữ nguyên không biến dạng phổ!
+      if (rms < 0.004 || zcr > 0.30) {
+        for (let i = 0; i < fftSize && pos + i < n; i += 1) {
+          const w = win[i];
+          out[pos + i] += re[i] * w;
+          norm[pos + i] += w * w;
+        }
+        continue;
+      }
+
+      // 1. FFT khung hữu thanh
+      fftRadix2InPlace(re, im, false);
+
+      // 2. Tính log-magnitude và Cepstrum bậc thấp (liftering 14 hệ số -> đường bao Formant mượt)
+      for (let k = 0; k < fftSize; k += 1) {
+        const mag = Math.hypot(re[k], im[k]);
+        logMag[k] = Math.log(mag + 1e-6);
+        cepIm[k] = 0;
+      }
+      fftRadix2InPlace(logMag, cepIm, true);
+      // Cửa sổ liftering mượt
+      for (let k = cepOrder + 1; k < fftSize - cepOrder; k += 1) {
+        logMag[k] = 0;
+        cepIm[k] = 0;
+      }
+      fftRadix2InPlace(logMag, cepIm, false);
+      for (let k = 0; k <= half; k += 1) {
+        envOrig[k] = logMag[k];
+      }
+
+      // 3. Kéo dịch đường bao phổ theo alpha (kẹp mức chỉnh ±9 dB tránh chói/rè)
+      for (let k = 1; k < half; k += 1) {
+        const srcK = clamp(k / alpha, 0, half);
+        const k0 = Math.floor(srcK);
+        const frac = srcK - k0;
+        const eWarp = envOrig[k0] + (envOrig[Math.min(half, k0 + 1)] - envOrig[k0]) * frac;
+        const deltaLog = clamp(eWarp - envOrig[k], -1.05, 1.05);
+        const gain = Math.exp(deltaLog);
+        re[k] *= gain;
+        im[k] *= gain;
+        re[fftSize - k] *= gain;
+        im[fftSize - k] *= gain;
+      }
+
+      // 4. IFFT & Overlap-Add
+      fftRadix2InPlace(re, im, true);
+      for (let i = 0; i < fftSize && pos + i < n; i += 1) {
+        const w = win[i];
+        const v = Number.isFinite(re[i]) ? re[i] : 0;
+        out[pos + i] += v * w;
+        norm[pos + i] += w * w;
+      }
+    }
+
+    for (let i = 0; i < n; i += 1) {
+      const v = norm[i] > 1e-5 ? out[i] / norm[i] : samples[i];
+      out[i] = Number.isFinite(v) ? clamp(v, -1.0, 1.0) : 0;
+    }
+    return out;
+  }
+
+  /**
    * Pure-JS WSOLA Time-Stretch giữ nguyên pha cục bộ (cửa sổ Hann 28ms, tìm tương quan ±6ms)
    * Dùng kết hợp resample để dịch cao độ ±2.0 semitones mà vẫn giữ nguyên tốc độ nói 1.0x!
    */
@@ -341,9 +531,10 @@
 
   function pitchShiftWsola(samples, sampleRate = 22050, semitones = 0, opts = {}) {
     if (!samples || samples.length < 512) return samples || new Float32Array(0);
-    if (opts.lightMode) return new Float32Array(samples);
-    const st = clamp(Number(semitones) || 0, -2.0, 2.0);
-    if (Math.abs(st) <= 0.45) return new Float32Array(samples);
+    // v207: KHÔNG tắt pitch-shift trên Mobile (WSOLA 1 câu chỉ tốn ~18ms & ~2MB RAM) + mở rộng ngưỡng ±5.0 semitones!
+    const maxSt = Number(opts.maxSemitones || 5.0);
+    const st = clamp(Number(semitones) || 0, -maxSt, maxSt);
+    if (Math.abs(st) <= 0.35) return new Float32Array(samples);
 
     const pitchFactor = Math.pow(2, st / 12);
     // Bước 1: giãn thời gian bằng WSOLA theo pitchFactor
@@ -555,15 +746,24 @@
     // Áp âm sắc người dùng từ hồ sơ giọng (chỉ khi không phải giọng đã clone trực tiếp từ Sidecar GPU)
     if (timbreProfile && opts.applyTimbreTransfer !== false) {
       const targetF0 = Number(timbreProfile.medianF0Hz || 0);
-      const baseF0 = Number(opts.baseVoiceF0Hz || 195); // vi_VN-vais1000-medium ~195Hz
+      const baseF0 = Number(opts.baseVoiceF0Hz || 195); // 124Hz (Nam 25hours_low) hoặc 195Hz (Nữ vais1000)
       let deltaSt = 0;
-      if (targetF0 >= 75 && targetF0 <= 320 && baseF0 >= 75) {
+      if (targetF0 >= 65 && targetF0 <= 340 && baseF0 >= 65) {
         deltaSt = 12 * Math.log2(targetF0 / baseF0);
       }
       if (opts.pitchOffsetSt) deltaSt += Number(opts.pitchOffsetSt) || 0;
-      // Dịch cao độ nhẹ bằng WSOLA bảo toàn thanh điệu (kẹp ±2.0 semitones)
-      if (!opts.lightMode && Math.abs(deltaSt) > 0.45) {
-        audio = pitchShiftWsola(audio, sr, deltaSt, { lightMode: Boolean(opts.lightMode) });
+      // v207: Bật lại WSOLA trên cả Mobile & Desktop (mở rộng ±5.0 semitones) + 512-pt Cepstral Formant Warping!
+      const appliedSt = clamp(deltaSt, -5.0, 5.0);
+      if (Math.abs(appliedSt) > 0.35) {
+        audio = pitchShiftWsola(audio, sr, appliedSt, { maxSemitones: 5.0 });
+        // Dịch nhẹ chiều dài thanh quản (Formant) về tỷ lệ sinh học thực của người dùng (tránh giọng bị nén hay méo)
+        const pitchRatio = Math.pow(2, appliedSt / 12);
+        const desiredVtAlpha = clamp(Math.pow(targetF0 / Math.max(65, baseF0), 0.26), 0.85, 1.18);
+        // Vì WSOLA+Resample tự dịch phổ theo pitchRatio, ta bù bằng desiredVtAlpha / pitchRatio (kẹp an toàn)
+        const cepstralCorr = clamp(desiredVtAlpha / Math.max(0.7, pitchRatio), 0.85, 1.18);
+        if (Math.abs(cepstralCorr - 1.0) >= 0.03) {
+          audio = applyCepstralFormantWarp(audio, sr, cepstralCorr);
+        }
       }
       // v205: Vá lệch tên khóa EQ -> đọc cả `spectralBandsDb` (BrowserVoiceTransfer) lẫn `bandDb`!
       const eqBands =
@@ -572,8 +772,8 @@
         [];
       if (eqBands.length) {
         audio = applyFormantBiquad10Band(audio, sr, eqBands, {
-          strength: opts.eqStrength ?? 0.65,
-          maxGainDb: 5.0,
+          strength: opts.eqStrength ?? 0.68,
+          maxGainDb: 5.2,
           deHarshDb: -1.1,
         });
       } else {
@@ -589,7 +789,7 @@
 
     const targetSr = Number(opts.targetSampleRate) || sr;
     if (targetSr > 0 && Math.abs(targetSr - sr) >= 100) {
-      audio = resampleLinear(audio, sr, targetSr);
+      audio = targetSr > sr ? resampleCubicCatmullRom(audio, sr, targetSr) : resampleLinear(audio, sr, targetSr);
       sr = targetSr;
     }
 
@@ -602,12 +802,14 @@
     decodeWavPcm16Sync,
     trimSilenceVietnamese,
     applyFormantBiquad10Band,
+    applyCepstralFormantWarp,
     pitchShiftWsola,
     timeStretchWsola,
     normalizeLoudnessClamped,
     generateRoomTonePause,
     crossfadeJoin,
     resampleLinear,
+    resampleCubicCatmullRom,
     float32ToInt16,
     int16ToFloat32,
     buildWavHeader44,

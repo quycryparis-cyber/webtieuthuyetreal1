@@ -1509,8 +1509,7 @@
         <label class="block space-y-1"><span class="font-bold">Từ khóa ngắt tệp (khi chọn Tách theo từ khóa):</span>
           <input id="opt-pro-split-kw" type="text" placeholder="VD: HÓA ĐƠN GIÁ TRỊ GIA TĂNG" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700" />
         </label>
-        <button type="button" id="btn-pro-ai-split-kw" class="w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white text-[11px] font-bold cursor-pointer">⚡ AI Siêu Tốc · Gợi ý từ khóa ngắt hồ sơ (Gemini 3.8 Flash)</button>
-        <button type="button" id="btn-pro-manual-ai-split" class="w-full py-1.5 px-3 rounded-xl border border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold cursor-pointer">📋 AI Thủ Công (0-Token · Copy Prompt &amp; Dán từ khóa)</button>`;
+        <button type="button" id="btn-pro-manual-ai-split" class="w-full py-1.5 px-3 rounded-xl border border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold cursor-pointer">📋 Chép sang Gemini gợi ý từ khóa ngắt hồ sơ (Miễn phí)</button>`;
     }
 
     if (toolId === 'svg_eml_to_pdf') {
@@ -1531,8 +1530,7 @@
 Email=an@example.com
 XacNhan=true</textarea>
         </label>
-        <button type="button" id="btn-pro-ai-fill-form" class="w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white text-[11px] font-bold cursor-pointer">⚡ AI Siêu Tốc · Chuyển ghi chú thành dữ liệu Form (Gemini 3.8 Flash)</button>
-        <button type="button" id="btn-pro-manual-ai-form" class="w-full py-1.5 px-3 rounded-xl border border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold cursor-pointer">📋 AI Thủ Công (0-Token · Copy Prompt &amp; Dán dữ liệu Form)</button>`;
+        <button type="button" id="btn-pro-manual-ai-form" class="w-full py-1.5 px-3 rounded-xl border border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold cursor-pointer">📋 Chép sang Gemini điền dữ liệu Form (Miễn phí)</button>`;
     }
 
     if (toolId === 'pdf_mail_merge') {
@@ -1617,9 +1615,8 @@ XacNhan=true</textarea>
         <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
           <span class="font-bold">Danh sách mục (Mỗi dòng: Tên mục | Số trang):</span>
           <div class="flex items-center gap-1.5 flex-wrap shrink-0">
-            <button type="button" id="btn-pro-toc-autodetect" data-at-id="mod46-toc-code-scan" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-[10.5px] font-bold cursor-pointer">🔍 Quét bằng Code (0-Token)</button>
-            <button type="button" id="btn-pro-ai-fast-toc" data-at-id="mod46-toc-ai-fast" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white text-[10.5px] font-bold cursor-pointer">⚡ AI Siêu Tốc</button>
-            <button type="button" id="btn-pro-manual-ai-toc" data-at-id="mod46-toc-ai-manual" class="px-2.5 py-1 rounded-lg border border-sky-500/50 bg-sky-950/40 hover:bg-sky-900/60 text-sky-200 text-[10.5px] font-bold cursor-pointer">📋 AI Thủ Công (0-Token)</button>
+            <button type="button" id="btn-pro-toc-autodetect" data-at-id="mod46-toc-code-scan" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-[10.5px] font-bold cursor-pointer">🔍 Quét trên máy (Miễn phí)</button>
+            <button type="button" id="btn-pro-manual-ai-toc" data-at-id="mod46-toc-ai-manual" class="px-2.5 py-1 rounded-lg border border-sky-500/50 bg-sky-950/40 hover:bg-sky-900/60 text-sky-200 text-[10.5px] font-bold cursor-pointer">📋 Chép sang Gemini tạo mục lục (Miễn phí)</button>
           </div>
         </div>
         <div id="mod46-toc-confidence-badge" class="hidden px-2.5 py-1.5 rounded-lg border border-emerald-500/35 bg-emerald-950/25 text-[10.5px] text-emerald-200"></div>
@@ -1700,7 +1697,6 @@ Chương 3: Tổng kết | 12</textarea>
     if (toolId === 'metadata_editor') {
       return `
         <label class="flex items-center gap-2 p-2 rounded-xl border border-rose-500/40 bg-rose-950/30"><input id="opt-pro-meta-scrub" type="checkbox" class="accent-rose-400" /><span class="font-bold text-rose-200">🧹 Xóa trắng 100% siêu dữ liệu ẩn (Scrubber)</span></label>
-        <button type="button" id="btn-pro-ai-gen-meta" class="w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white text-[11px] font-bold cursor-pointer">⚡ AI Tự Điền Tiêu đề, Tác giả &amp; Từ khóa</button>
         <button type="button" id="btn-pro-manual-ai-meta" class="w-full py-1.5 px-3 rounded-xl border border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold cursor-pointer">📋 Chép sang Gemini tạo thông tin tệp (Miễn phí)</button>
         <label class="block space-y-1"><span class="font-bold">Tiêu đề mới:</span><input id="opt-pro-meta-title" type="text" placeholder="Giữ nguyên hoặc nhập mới" class="w-full px-2 py-1 rounded bg-zinc-950 border border-zinc-700" /></label>
         <label class="block space-y-1"><span class="font-bold">Tác giả:</span><input id="opt-pro-meta-author" type="text" placeholder="Tên tác giả" class="w-full px-2 py-1 rounded bg-zinc-950 border border-zinc-700" /></label>
@@ -1728,8 +1724,7 @@ Chương 3: Tổng kết | 12</textarea>
         <label class="block space-y-1"><span class="font-bold">Từ khóa nhạy cảm cần che đen vĩnh viễn (cách nhau bằng dấu phẩy):</span>
           <input id="opt-pro-redact-words" type="text" placeholder="Ví dụ: 0912345678, CCCD, bí mật" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700" />
         </label>
-        <button type="button" id="btn-pro-ai-scan-pii" class="w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white text-[11px] font-bold cursor-pointer">⚡ AI Siêu Tốc · Quét thông tin cá nhân nhạy cảm (Gemini)</button>
-        <button type="button" id="btn-pro-manual-ai-pii" class="w-full py-1.5 px-3 rounded-xl border border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold cursor-pointer">📋 AI Thủ Công · Tự quét thông tin nhạy cảm (Miễn phí)</button>
+        <button type="button" id="btn-pro-manual-ai-pii" class="w-full py-1.5 px-3 rounded-xl border border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold cursor-pointer">📋 Chép sang Gemini quét thông tin nhạy cảm (Miễn phí)</button>
         <div class="p-2 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1">
           <div class="text-[11px] font-bold text-amber-300">🤖 Tự động tìm &amp; che đen thông tin nhạy cảm:</div>
           <label class="flex items-center gap-2 text-[11px]"><input id="opt-pro-redact-phone" type="checkbox" class="accent-rose-500" /><span>Số điện thoại Việt Nam (03/05/07/08/09...)</span></label>

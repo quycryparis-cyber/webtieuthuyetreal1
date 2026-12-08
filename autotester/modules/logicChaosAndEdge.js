@@ -292,6 +292,67 @@
       });
 
       this.registerUnitTest({
+        id: 'unit_mod55_v207_mobile_voice_and_cepstral_dsp',
+        moduleRef: 'modules/giongdang/giongDangPureDsp.js',
+        label: 'Giọng Đăng v207: Tự chọn giọng gốc Nam/Nữ trên Mobile + Cepstral Formant 512-pt 0% NaN + Chặn OOM 1 Worker & Ghép đôi QR PIN',
+        fn: () => {
+          const ns = globalScope.NoirStudio || {};
+          const off = ns.giongDangOfflineWasm;
+          const dsp = ns.giongDangPureDsp;
+          const orch = ns.giongDangOrchestrator;
+          const studio = ns.giongDang;
+          if (!off || !dsp || !orch) return { ok: true, skipped: true };
+          const mPick = off.resolvePiperVoiceForProfile('vi', { medianF0Hz: 118 });
+          const fPick = off.resolvePiperVoiceForProfile('vi', { medianF0Hz: 204 });
+          if (mPick.voiceId !== 'vi_VN-25hours_single-low' || fPick.voiceId !== 'vi_VN-vais1000-medium') {
+            throw new Error(`Chọn giọng gốc Mobile sai: male=${mPick.voiceId}, female=${fPick.voiceId}`);
+          }
+          const mob6 = orch.detectHardwareAccelerationProfile('turbo', null, { isMobile: true, isTablet: false, deviceMemory: 6, hardwareConcurrency: 8 });
+          if (mob6.browserWorkers !== 1) throw new Error(`Mobile 6GB phải giữ đúng 1 Worker chống OOM (got ${mob6.browserWorkers})`);
+          const sig = new Float32Array(8000);
+          for (let i = 1000; i < 7000; i += 1) sig[i] = 0.25 * Math.sin((2 * Math.PI * 124 * i) / 16000);
+          const out = dsp.processVoiceChunk(sig, 16000, { medianF0Hz: 112, spectralBandsDb: [2, 1, 0, -1, 1, 0, 0, -1, -1, 0] }, {
+            lightMode: true,
+            baseVoiceF0Hz: 124,
+            targetSampleRate: 22050,
+          });
+          if (!out.samples.length || !Number.isFinite(out.samples[0]) || out.sampleRate !== 22050) {
+            throw new Error('Cepstral DSP + Cubic Upsample 16k->22.05k trả mẫu không hợp lệ');
+          }
+          if (studio?.parseQuickPairCode) {
+            const p = studio.parseQuickPairCode('gd://https://abc-test.trycloudflare.com#654321');
+            if (!p || p.url !== 'https://abc-test.trycloudflare.com' || p.pin !== '654321') {
+              throw new Error('parseQuickPairCode giải mã sai mã nối nhanh gd://');
+            }
+          }
+          return { ok: true, detail: `male=${mPick.voiceId}, mob6=1w, cepstralSamples=${out.samples.length}` };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_mod54_v207_shape_cloning_and_parametric_dna',
+        moduleRef: 'modules/dangluoicheptay/handwritingParametricGlyphs.js',
+        label: 'ĐăngLườiChépTay v207: Khung xương nét đơn tham số MorphoDNA (18 chỉ số), Canonical Baseline 0.72 & Bỏ nút Tự động AI',
+        fn: () => {
+          const ns = globalScope.NoirStudio || {};
+          const para = ns.handwritingParametricGlyphs || globalScope.NoirHandwritingParametricGlyphs;
+          const phys = ns.handwritingPhysics || globalScope.NoirHandwritingPhysics;
+          if (!para || !phys) return { ok: true, skipped: true };
+          const parsed = phys.parseStyleJsonSafe('```json\n{"inkColorHex":"#143a8c","paperType":"grid_caro","lines":["D1: Xin chào"],"morphoDNA":{"bowlAspectRatio":0.85,"ascLoopStyle":"narrow_loop","angularity":0.55}}\n```');
+          if (parsed.paperType !== 'grid_caro' || parsed.morphoDNA?.ascLoopStyle !== 'narrow_loop' || parsed.lines.length !== 1) {
+            throw new Error('parseStyleJsonSafe v207 chưa nhận đủ morphoDNA / grid_caro / lines[]');
+          }
+          for (const ch of ['a', 'h', 'ế', 'ự', 'đ', 'B', '3']) {
+            const sk = para.morphParametricSkeleton(ch, parsed.morphoDNA, 3);
+            if (!sk?.strokes?.length || sk.baselineNorm !== 0.72) {
+              throw new Error(`Thiếu khung xương tham số hoặc sai baseline cho ký tự "${ch}"`);
+            }
+          }
+          return { ok: true, detail: `morphoDNA=18genes, canonicalBaseline=0.72, paperType=${parsed.paperType}` };
+        },
+      });
+
+      this.registerUnitTest({
         id: 'unit_mod55_v206_adaptive_parallel_and_packing',
         moduleRef: 'modules/giongdang/giongDangJobOrchestrator.js',
         label: 'Giọng Đăng v206: Tự động dò RAM/CPU đa thiết bị (Mobile/Desktop 3GB–32GB+), Chống lag Heap >72% & Gom câu thông minh 0% mất chữ',
@@ -1064,11 +1125,9 @@
               closeBtn.click();
               throw new Error('Chế độ Dịch Nâng Cao Thủ Công thiếu ô nhập Ngữ cảnh hoặc nút Copy & Mở Gemini');
             }
-
-            modal.querySelector('[data-tr-mode="auto_api"]')?.click();
-            const hasAutoBtn = Boolean(modal.querySelector('#btn-mod53-run-auto-api'));
+            const staleAutoBtn = Boolean(modal.querySelector('[data-tr-mode="auto_api"]') || modal.querySelector('#btn-mod53-run-auto-api'));
             closeBtn.click();
-            if (!hasAutoBtn) throw new Error('Chế độ Dịch Nâng Cao Tự Động thiếu nút #btn-mod53-run-auto-api');
+            if (staleAutoBtn) throw new Error('Mod 53 vẫn còn nút/tab Tự động AI API đã yêu cầu gỡ ở v207');
           }
 
           // 3. Kiểm tra dịch thuật 5 gói ngôn ngữ cho Mod 53

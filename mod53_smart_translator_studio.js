@@ -422,16 +422,13 @@
               <button type="button" id="btn-mod53-close-studio" data-at-id="mod53-studio-close" data-at-expect="closes:#modal-mod53-smart-translator" aria-label="Đóng trình dịch ngôn ngữ" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
             </div>
 
-            <!-- Thanh chọn 3 Chế độ dịch (Mobile vuốt ngang gọn nhẹ, Desktop 3 cột) -->
-            <div id="mod53-mode-bar" class="noir-m-scroll-x relative z-20 px-3 sm:px-5 py-2 border-b border-zinc-800 bg-zinc-900/95 flex sm:grid sm:grid-cols-3 gap-1.5 overflow-x-auto flex-nowrap shrink-0">
+            <!-- Thanh chọn 2 Chế độ dịch gọn sạch (v207: gỡ bỏ Tự động API) -->
+            <div id="mod53-mode-bar" class="noir-m-scroll-x relative z-20 px-3 sm:px-5 py-2 border-b border-zinc-800 bg-zinc-900/95 flex sm:grid sm:grid-cols-2 gap-1.5 overflow-x-auto flex-nowrap shrink-0">
               <button type="button" data-tr-mode="instant" data-at-id="mod53-mode-instant" class="mod53-mode-btn shrink-0 whitespace-nowrap sm:whitespace-normal px-3 py-2 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition text-center">
                 🌐 Dịch Nhanh Miễn Phí (Kiểu Google Dịch)
               </button>
               <button type="button" data-tr-mode="manual_ai" data-at-id="mod53-mode-manual" class="mod53-mode-btn shrink-0 whitespace-nowrap sm:whitespace-normal px-3 py-2 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition text-center">
-                ✨ Dịch Sát Ngữ Cảnh · Miễn Phí (Khuyên dùng)
-              </button>
-              <button type="button" data-tr-mode="auto_api" data-at-id="mod53-mode-auto" class="mod53-mode-btn shrink-0 whitespace-nowrap sm:whitespace-normal px-3 py-2 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition text-center">
-                ⚡ Dịch Sát Ngữ Cảnh Tự Động (Đã kết nối AI)
+                ✨ Dịch Sát Ngữ Cảnh Với Gemini · Miễn Phí (Khuyên dùng)
               </button>
             </div>
 
@@ -513,7 +510,7 @@
       const body = document.getElementById('mod53-studio-body');
       if (!body) return;
       if (this.activeMode === 'instant') this.renderInstantMode(body);
-      else this.renderAdvancedMode(body, this.activeMode === 'auto_api');
+      else this.renderAdvancedMode(body, false);
       try {
         NS.i18n?.translateElement?.(document.getElementById('modal-mod53-smart-translator'));
       } catch (_e) {}
@@ -597,17 +594,12 @@
             </div>
           </div>
 
-          <!-- 2 Nút chuyển nhanh sang Dịch Nâng Cao (giữ nguyên văn bản & ngôn ngữ đã chọn) -->
-          <div class="rounded-2xl border border-amber-400/40 bg-gradient-to-r from-emerald-950/45 via-zinc-900 to-violet-950/45 p-3.5 space-y-2">
+          <!-- Nút chuyển nhanh sang Dịch Sát Ngữ Cảnh Miễn Phí (v207: gỡ bỏ nút Tự động API) -->
+          <div class="rounded-2xl border border-amber-400/40 bg-gradient-to-r from-emerald-950/45 via-zinc-900 to-sky-950/45 p-3.5 space-y-2">
             <div class="text-xs font-bold text-amber-200">💡 Cần dịch sát ngữ cảnh, sắc thái trêu đùa / kính ngữ / văn học mà Google Dịch dễ dịch sai nghĩa đen?</div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <button type="button" id="btn-mod53-jump-manual" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer shadow">
-                ✨ Dịch Sát Ngữ Cảnh Với Gemini (Miễn phí · Khuyên dùng)
-              </button>
-              <button type="button" id="btn-mod53-jump-auto" class="py-2.5 px-4 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer shadow">
-                ⚡ Dịch Nâng Cao Tự Động 1 Chạm (Liên Kết Key API)
-              </button>
-            </div>
+            <button type="button" id="btn-mod53-jump-manual" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer shadow">
+              ✨ Dịch Sát Ngữ Cảnh Với Gemini (Miễn phí · Copy sẵn câu lệnh &amp; Mở Gemini)
+            </button>
           </div>
 
           <!-- Lịch sử dịch gần đây -->
@@ -723,11 +715,6 @@
       body.querySelector('#btn-mod53-jump-manual')?.addEventListener('click', () => {
         this.syncInputsFromDom();
         this.activeMode = 'manual_ai';
-        this.renderBody();
-      });
-      body.querySelector('#btn-mod53-jump-auto')?.addEventListener('click', () => {
-        this.syncInputsFromDom();
-        this.activeMode = 'auto_api';
         this.renderBody();
       });
       body.querySelector('#btn-mod53-clear-hist')?.addEventListener('click', () => {
@@ -952,12 +939,26 @@
           else await global.navigator?.clipboard?.writeText?.(fullP);
           this.toast('✅ Đã chép toàn bộ câu lệnh dịch ngữ cảnh!', 'success', 2800);
         });
-        body.querySelector('#btn-mod53-copy-and-open-gemini')?.addEventListener('click', async () => {
+        body.querySelector('#btn-mod53-copy-and-open-gemini')?.addEventListener('click', () => {
           this.syncInputsFromDom();
           if (!this.sourceText.trim()) return this.toast('⚠️ Hãy nhập nội dung cần dịch ở Bước 1 trước khi gửi sang Gemini!', 'warning', 2800);
           const fullP = getCurrentFullPrompt();
-          if (gBridge?.copyTextToClipboard) await gBridge.copyTextToClipboard(fullP);
-          else await global.navigator?.clipboard?.writeText?.(fullP);
+          if (gBridge?.copyPromptAndOpenGemini) {
+            gBridge.copyPromptAndOpenGemini(fullP, {
+              toastMsg: '✅ Đã chép trọn bộ câu lệnh dịch! Đang mở Gemini để bạn dán (Ctrl+V / Chạm giữ Dán)...',
+            });
+            return;
+          }
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = fullP;
+            ta.setAttribute('readonly', '');
+            ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+            document.body.appendChild(ta);
+            ta.focus(); ta.select(); ta.setSelectionRange(0, fullP.length);
+            document.execCommand('copy');
+            ta.remove();
+          } catch (_eC) {}
           this.toast('✅ Đã chép trọn bộ câu lệnh dịch! Đang mở Gemini để bạn dán (Ctrl+V)...', 'success', 3800);
           if (NS.geminiSplitBridge?.launchExternalSplitWindow) {
             NS.geminiSplitBridge.launchExternalSplitWindow('GEMINI', false);

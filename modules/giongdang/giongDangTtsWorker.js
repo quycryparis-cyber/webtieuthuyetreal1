@@ -27,6 +27,47 @@ const DEFAULT_PIPER_VOICES = Object.freeze({
   ja: 'en_US-lessac-medium',
   ko: 'en_US-lessac-medium',
 });
+const MALE_PIPER_VOICES = Object.freeze({
+  vi: 'vi_VN-25hours_single-low',
+  en: 'en_US-ryan-medium',
+});
+const VOICE_BASE_F0_HZ = Object.freeze({
+  'vi_VN-25hours_single-low': 124,
+  'vi_VN-vais1000-medium': 195,
+  'en_US-ryan-medium': 120,
+  'en_US-lessac-medium': 190,
+  'zh_CN-huayan-medium': 200,
+});
+
+function resolvePiperVoiceForProfile(lang = 'vi', timbreProfile = null, voiceIdOverride = '') {
+  const cleanLang = String(lang || 'vi');
+  const defaultVoice = DEFAULT_PIPER_VOICES[cleanLang] || DEFAULT_PIPER_VOICES.vi;
+  if (voiceIdOverride) {
+    return {
+      voiceId: voiceIdOverride,
+      fallbackVoiceId: defaultVoice,
+      baseVoiceF0Hz: VOICE_BASE_F0_HZ[voiceIdOverride] || 180,
+    };
+  }
+  const f0 = Number(timbreProfile?.medianF0Hz || 0);
+  const genderHint = String(timbreProfile?.genderRegister || timbreProfile?.gender || '').toLowerCase();
+  const wantsMale =
+    (f0 >= 65 && f0 < 162) ||
+    (!f0 && ((genderHint.includes('male') && !genderHint.includes('female')) || genderHint.includes('nam')));
+  if (wantsMale && MALE_PIPER_VOICES[cleanLang]) {
+    const maleId = MALE_PIPER_VOICES[cleanLang];
+    return {
+      voiceId: maleId,
+      fallbackVoiceId: defaultVoice,
+      baseVoiceF0Hz: VOICE_BASE_F0_HZ[maleId] || 124,
+    };
+  }
+  return {
+    voiceId: defaultVoice,
+    fallbackVoiceId: defaultVoice,
+    baseVoiceF0Hz: VOICE_BASE_F0_HZ[defaultVoice] || 195,
+  };
+}
 
 const DEFAULT_MMS_MODELS = Object.freeze({
   vi: 'Xenova/mms-tts-vie',
@@ -36,6 +77,7 @@ const DEFAULT_MMS_MODELS = Object.freeze({
 let _dsp = null;
 let _piperMod = null;
 let _transformersMod = null;
+let _activePiperVoiceId = '';
 const _downloadedVoices = new Set();
 const _mmsPipelines = new Map();
 let _fifoQueue = Promise.resolve();
@@ -70,8 +112,9 @@ async function withOpfsLock(fn) {
   return fn();
 }
 
-async function ensurePiperReady(lang = 'vi', voiceIdOverride = '') {
-  const voiceId = voiceIdOverride || DEFAULT_PIPER_VOICES[lang] || DEFAULT_PIPER_VOICES.vi;
+async function ensurePiperReady(lang = 'vi', voiceIdOverride = '', timbreProfile = null) {
+  const resolved = resolvePiperVoiceForProfile(lang, timbreProfile, voiceIdOverride);
+  const voiceId = resolved.voiceId;
   if (!_piperMod) {
     // Khởi tạo trước ort global hint (nếu thư viện đọc từ globalThis)
     globalThis.ort = globalThis.ort || { env: { wasm: { numThreads: 1, simd: true, proxy: false, wasmPaths: ORT_WASM_PATHS } } };
@@ -82,6 +125,16 @@ async function ensurePiperReady(lang = 'vi', voiceIdOverride = '') {
   }
   if (!_piperMod || typeof _piperMod.predict !== 'function') {
     throw new Error('Không nạp được Piper WASM trong Worker.');
+  }
+
+  // v207 Mobile RAM Guard: giải phóng session ONNX cũ khi đổi giọng Nam/Nữ để luôn giữ RAM < 280MB!
+  if (_activePiperVoiceId && _activePiperVoiceId !== voiceId) {
+    try {
+      if (_piperMod.TtsSession?._instance?.ortSession?.release) {
+        await _piperMod.TtsSession._instance.ortSession.release();
+      }
+      if (_piperMod.TtsSession) _piperMod.TtsSession._instance = null;
+    } catch (_eRel) {}
   }
 
   if (!_downloadedVoices.has(voiceId)) {
@@ -106,7 +159,8 @@ async function ensurePiperReady(lang = 'vi', voiceIdOverride = '') {
     });
   }
 
-  return { mod: _piperMod, voiceId };
+  _activePiperVoiceId = voiceId;
+  return { mod: _piperMod, voiceId, baseVoiceF0Hz: resolved.baseVoiceF0Hz, fallbackVoiceId: resolved.fallbackVoiceId };
 }
 
 async function ensureMmsPipeline(lang = 'vi') {
@@ -162,23 +216,32 @@ async function synthSingleChunkInternal(msg) {
   let rawSamples = null;
   let rawSr = 22050;
   let usedEngine = 'piper_wasm';
+  let baseVoiceF0Hz = 195;
 
-  // Tầng A: Piper WASM (ưu tiên tốc độ & độ rõ 6 thanh điệu)
+  // Tầng A: Piper WASM (v207 tự chọn giọng gốc Nam vi_VN-25hours_single-low hoặc Nữ vi_VN-vais1000-medium!)
   if (msg.preferEngine !== 'mms_tts_wasm') {
-    try {
-      const { mod, voiceId } = await ensurePiperReady(msg.lang || 'vi', msg.voiceId || '');
-      const wavBlob = await mod.predict({ text: cleanText, voiceId });
-      if (wavBlob && wavBlob.size > 128) {
-        const ab = await wavBlob.arrayBuffer();
-        const dec = dsp.decodeWavPcm16Sync(ab);
-        if (dec && dec.samples.length > 64) {
-          rawSamples = dec.samples;
-          rawSr = dec.sampleRate || 22050;
-          usedEngine = 'piper_wasm';
+    const resolved = resolvePiperVoiceForProfile(msg.lang || 'vi', msg.timbreProfile || null, msg.voiceId || '');
+    const tryVoices = resolved.voiceId !== resolved.fallbackVoiceId
+      ? [resolved.voiceId, resolved.fallbackVoiceId]
+      : [resolved.voiceId];
+    for (let vIdx = 0; vIdx < tryVoices.length; vIdx += 1) {
+      try {
+        const { mod, voiceId, baseVoiceF0Hz: vF0 } = await ensurePiperReady(msg.lang || 'vi', tryVoices[vIdx], msg.timbreProfile || null);
+        const wavBlob = await mod.predict({ text: cleanText, voiceId });
+        if (wavBlob && wavBlob.size > 128) {
+          const ab = await wavBlob.arrayBuffer();
+          const dec = dsp.decodeWavPcm16Sync(ab);
+          if (dec && dec.samples.length > 64) {
+            rawSamples = dec.samples;
+            rawSr = dec.sampleRate || 22050;
+            usedEngine = 'piper_wasm';
+            baseVoiceF0Hz = vF0 || 195;
+            break;
+          }
         }
+      } catch (_ePiper) {
+        // Thử giọng dự phòng hoặc rơi sang Tầng B (MMS-TTS-VIE)
       }
-    } catch (_ePiper) {
-      // Rơi sang Tầng B (MMS-TTS-VIE)
     }
   }
 
@@ -191,6 +254,7 @@ async function synthSingleChunkInternal(msg) {
     if (audioArr && audioArr.length > 64) {
       rawSamples = audioArr instanceof Float32Array ? audioArr : new Float32Array(audioArr);
       usedEngine = 'mms_tts_wasm';
+      baseVoiceF0Hz = 165;
     }
   }
 
@@ -201,6 +265,7 @@ async function synthSingleChunkInternal(msg) {
   const processed = dsp.processVoiceChunk(rawSamples, rawSr, msg.timbreProfile || null, {
     applyTimbreTransfer: msg.applyTimbreTransfer !== false,
     lightMode: Boolean(msg.lightMode),
+    baseVoiceF0Hz,
     pitchOffsetSt: Number(msg.pitchOffsetSt || 0),
     targetSampleRate,
   });
@@ -226,9 +291,16 @@ self.onmessage = (ev) => {
       if (msg.type === 'INIT') {
         try {
           await ensurePureDsp();
-          const { voiceId } = await ensurePiperReady(msg.lang || 'vi', msg.voiceId || '');
+          const { voiceId } = await ensurePiperReady(msg.lang || 'vi', msg.voiceId || '', msg.timbreProfile || null);
           self.postMessage({ type: 'READY', reqId: msg.reqId, voiceId });
         } catch (err) {
+          // Tự dự phòng về giọng mặc định nếu model phụ lỗi mạng
+          try {
+            const fallbackId = DEFAULT_PIPER_VOICES[msg.lang || 'vi'] || DEFAULT_PIPER_VOICES.vi;
+            const { voiceId } = await ensurePiperReady(msg.lang || 'vi', fallbackId, null);
+            self.postMessage({ type: 'READY', reqId: msg.reqId, voiceId });
+            return;
+          } catch (_eFb) {}
           self.postMessage({
             type: 'INIT_ERROR',
             reqId: msg.reqId,

@@ -13,7 +13,16 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import threading
 import time
+import urllib.request
+from pathlib import Path
 from typing import Dict, List, Optional, Set
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
@@ -38,6 +47,89 @@ from ocr_icr_engine import LocalVietnameseIcrEngine
 hw_profile = detect_hardware_profile()
 orchestrator = VoiceEngineOrchestrator(hw_profile)
 ocr_icr_engine = LocalVietnameseIcrEngine(hw_profile.device)
+
+# v207: Mã PIN 6 số bảo vệ đường hầm HTTPS công khai (localhost 127.0.0.1 miễn PIN để giữ tương thích ngược 100%)
+BRIDGE_PIN = str(os.environ.get("GD_BRIDGE_PIN") or f"{secrets.randbelow(900000) + 100000}").strip()
+_tunnel_state: Dict[str, object] = {
+    "url": "",
+    "status": "starting",
+    "error": "",
+    "proc": None,
+}
+_CLOUDFLARED_WIN_URL = "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe"
+_CLOUDFLARED_LINUX_URL = "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64"
+
+
+def _resolve_cloudflared_binary() -> Optional[str]:
+    existing = shutil.which("cloudflared")
+    if existing:
+        return existing
+    base_dir = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".giongdang_local_ai") / "GiongDangLocalAI"
+    base_dir.mkdir(parents=True, exist_ok=True)
+    bin_name = "cloudflared.exe" if sys.platform == "win32" else "cloudflared"
+    target = base_dir / bin_name
+    if target.exists() and target.stat().st_size > 5_000_000:
+        return str(target)
+    try:
+        dl_url = _CLOUDFLARED_WIN_URL if sys.platform == "win32" else _CLOUDFLARED_LINUX_URL
+        print(f"[GiongDang v207] Dang tai cloudflared tu dong cho ket noi dien thoai HTTPS...")
+        tmp = base_dir / f"{bin_name}.part"
+        urllib.request.urlretrieve(dl_url, str(tmp))
+        if tmp.exists() and tmp.stat().st_size > 5_000_000:
+            tmp.replace(target)
+            if sys.platform != "win32":
+                os.chmod(target, 0o755)
+            return str(target)
+    except Exception as e:
+        _tunnel_state["error"] = f"Khong tai duoc cloudflared: {e}"
+    return None
+
+
+def _start_cloudflared_tunnel_worker() -> None:
+    if str(os.environ.get("GD_DISABLE_TUNNEL", "")).strip().lower() in ("1", "true", "yes"):
+        _tunnel_state["status"] = "disabled"
+        return
+    bin_path = _resolve_cloudflared_binary()
+    if not bin_path:
+        _tunnel_state["status"] = "unavailable"
+        return
+    try:
+        cmd = [bin_path, "tunnel", "--url", f"http://127.0.0.1:{DEFAULT_PORT}", "--no-autoupdate"]
+        creationflags = 0x08000000 if sys.platform == "win32" else 0
+        proc = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="ignore",
+            creationflags=creationflags,
+        )
+        _tunnel_state["proc"] = proc
+        url_re = re.compile(r"https://[a-zA-Z0-9-]+\.trycloudflare\.com")
+        for line in iter(proc.stdout.readline, ""):
+            m = url_re.search(line)
+            if m and not _tunnel_state["url"]:
+                t_url = m.group(0).strip()
+                _tunnel_state["url"] = t_url
+                _tunnel_state["status"] = "ready"
+                print("\n" + "=" * 68)
+                print(f"📱 [MOBILE HTTPS BRIDGE READY] Link: {t_url}")
+                print(f"🔐 [MA PIN KET NOI DIEN THOAI] PIN : {BRIDGE_PIN}")
+                print(f"📋 [MA NOI NHANH DAN VAO APP]      : gd://{t_url}#{BRIDGE_PIN}")
+                print("=" * 68 + "\n", flush=True)
+    except Exception as e:
+        _tunnel_state["status"] = "error"
+        _tunnel_state["error"] = str(e)
+
+
+def _is_loopback_request(request: Request) -> bool:
+    host_hdr = str(request.headers.get("host") or "").lower().split(":")[0]
+    client_host = str(getattr(request.client, "host", "") or "").lower()
+    forwarded_host = str(request.headers.get("x-forwarded-host") or "").lower()
+    if "trycloudflare.com" in host_hdr or "trycloudflare.com" in forwarded_host:
+        return False
+    return client_host in ("127.0.0.1", "::1", "localhost") and host_hdr in ("127.0.0.1", "localhost", "")
 
 app = FastAPI(
     title="Giọng Đăng Local GPU Sidecar",
@@ -72,9 +164,15 @@ async def _allow_private_network_cors(request: Request, call_next):
       bị Chromium 130+ từ chối trên preflight từ HTTPS GitHub Pages/PWA -> 127.0.0.1:7865.
     """
     origin = request.headers.get("origin") or "*"
-    req_headers = request.headers.get("access-control-request-headers") or "Content-Type, Authorization, X-Requested-With"
+    req_headers = request.headers.get("access-control-request-headers") or "Content-Type, Authorization, X-Requested-With, X-GD-Bridge-Pin"
     if request.method == "OPTIONS":
         resp = Response(status_code=204)
+    elif (
+        request.url.path.startswith("/api/v1/")
+        and not _is_loopback_request(request)
+        and str(request.headers.get("x-gd-bridge-pin") or "").strip() != BRIDGE_PIN
+    ):
+        resp = JSONResponse({"ok": False, "detail": "Mã PIN kết nối điện thoại chưa đúng hoặc đã đổi. Hãy quét lại mã QR trên máy tính."}, status_code=401)
     else:
         resp = await call_next(request)
     resp.headers["Access-Control-Allow-Origin"] = origin
@@ -108,6 +206,17 @@ async def broadcast_progress(payload: Dict) -> None:
 @app.on_event("startup")
 async def _warmup_models_on_startup():
     asyncio.create_task(asyncio.to_thread(orchestrator.warmup_default_models))
+    threading.Thread(target=_start_cloudflared_tunnel_worker, daemon=True, name="gd-cloudflared").start()
+
+
+@app.on_event("shutdown")
+async def _shutdown_cloudflared_tunnel():
+    proc = _tunnel_state.get("proc")
+    if proc is not None:
+        try:
+            proc.terminate()
+        except Exception:
+            pass
 
 
 @app.get("/health")
@@ -145,19 +254,28 @@ async def health_check():
             "engine_details": engines,
             "local_url": f"http://127.0.0.1:{DEFAULT_PORT}",
             "lan_urls": lan_urls,
+            "tunnel_url": str(_tunnel_state.get("url") or ""),
+            "tunnel_status": str(_tunnel_state.get("status") or ""),
+            "pin_required": bool(_tunnel_state.get("url")),
         }
     )
 
 
 @app.get("/api/v1/lan-info")
-async def get_lan_info():
+async def get_lan_info(request: Request):
     lan_urls = [f"http://{ip}:{DEFAULT_PORT}" for ip in hw_profile.lan_ips]
-    primary_mobile_url = lan_urls[0] if lan_urls else f"http://127.0.0.1:{DEFAULT_PORT}"
+    t_url = str(_tunnel_state.get("url") or "")
+    primary_mobile_url = t_url or (lan_urls[0] if lan_urls else f"http://127.0.0.1:{DEFAULT_PORT}")
+    is_local = _is_loopback_request(request)
     return JSONResponse(
         {
             "ok": True,
             "local_url": f"http://127.0.0.1:{DEFAULT_PORT}",
             "lan_urls": lan_urls,
+            "tunnel_url": t_url,
+            "tunnel_status": str(_tunnel_state.get("status") or ""),
+            "bridge_pin": BRIDGE_PIN if is_local else "",
+            "quick_pair_code": f"gd://{t_url}#{BRIDGE_PIN}" if (is_local and t_url) else "",
             "recommended_mobile_url": primary_mobile_url,
         }
     )

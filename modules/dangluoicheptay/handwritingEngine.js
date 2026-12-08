@@ -1517,7 +1517,7 @@
         signatureStampDataUrl: mode === 'signature_stamp' ? cleanInkPreviewUrl : null,
         glyphSprites: extractedGlyphCount > 0 ? glyphSprites : null,
         glyphPool: extractedGlyphCount > 0 ? glyphPool : null,
-        hasLabeledGlyphs: mode === 'guided_sheet_to_ttf' || mode === 'glyph_grid',
+        hasLabeledGlyphs: mode === 'guided_sheet_to_ttf' || mode === 'glyph_grid' || extractedGlyphCount > 0,
         extractedGlyphCount,
         synthesizedTtf,
         sourceWidth,
@@ -2218,12 +2218,19 @@
       const sprites = activeSample?.glyphSprites || null;
       const skeletonMap = activeSample?.skeletonMap || null;
       const altSkeletonMap = activeSample?.altSkeletonMap || null;
+      const activeMorphoDNA = activeSample?.morphoDNA || opts.morphoDNA || null;
+      const paraLib = global.NoirHandwritingParametricGlyphs || NS.handwritingParametricGlyphs || null;
       const phys = global.NoirHandwritingPhysics || NS.handwritingPhysics || null;
       const wordChars = Array.from(wordNfc);
       const decompFn = forge?.decomposeVietnameseNfd;
 
-      // Single-Stroke Skeleton Branch (Ưu tiên nét cong liên tục + Curvature Ink Pooling + Procedural Ligatures + E06 Fallback)
-      if (skeletonMap && Object.keys(skeletonMap).length > 5 && phys) {
+      // v207: Unified Physical Single-Stroke Skeleton Branch!
+      // Kết hợp: (1) Chữ thật cắt từ ảnh vở ô ly (`skeletonMap`) + (2) Chữ tham số biến hình `morphoDNA` (`handwritingParametricGlyphs.js`)
+      // Vẽ thống nhất qua 1 ngòi bút vật lý duy nhất (áp lực theo hướng nét + đọng mực góc cua + nối nét Cubic Bézier liền mạch -> 0% lộ Patrick Hand!)
+      const useUnifiedSkeletonMode =
+        Boolean(phys) &&
+        ((skeletonMap && Object.keys(skeletonMap).length > 0) || Boolean(activeMorphoDNA && paraLib));
+      if (useUnifiedSkeletonMode) {
         ctx.save();
         ctx.translate(x, baselineY + dy);
         if (rot || shearX) ctx.transform(Math.cos(rot), Math.sin(rot), -Math.sin(rot) + shearX, Math.cos(rot), 0, 0);
@@ -2231,21 +2238,36 @@
         let sx = 0;
         let prevExit = null;
         const markovPick = phys.createMarkovAntiRepeatSelector();
-        const ligProb = Number(opts.cursiveConnectionProb ?? 0.35);
-        const nibMm = Number(opts.nibSizeMm ?? 0.5);
-        const nibBaseScale = nibMm >= 0.7 ? 1.32 : (nibMm <= 0.38 ? 0.76 : 1.0);
-        const boxH = wordSize * 1.15;
-        const boxW = wordSize * 0.92;
+        const ligProb = Number(activeMorphoDNA?.cursiveConnectionProb ?? opts.cursiveConnectionProb ?? 0.72);
+        const nibMm = Number(activeMorphoDNA?.nibSizeMm ?? opts.nibSizeMm ?? 0.5);
+        const nibBaseScale = nibMm >= 0.7 ? 1.28 : (nibMm <= 0.38 ? 0.76 : 1.0);
+        const waveAmp = Number(activeMorphoDNA?.baselineWaveAmp ?? 0.35) * wordSize * 0.055;
+        const boxH = wordSize * 1.18;
+        const boxW = wordSize * 0.96;
 
         for (let ci = 0; ci < wordChars.length; ci++) {
           const ch = wordChars[ci];
           const baseCh = decompFn ? decompFn(ch).base : ch;
-          const hasAlt = Boolean(altSkeletonMap?.[ch] || altSkeletonMap?.[baseCh]);
+          const hasAlt = Boolean(altSkeletonMap?.[ch]);
           const vIdx = markovPick(ch, hasAlt);
-          const skel = (vIdx === 1 && hasAlt ? (altSkeletonMap[ch] || altSkeletonMap[baseCh]) : null) || skeletonMap[ch] || skeletonMap[baseCh];
+          // Ưu tiên 1: Chữ thật cắt chính xác từ ảnh vở ô ly (khớp nguyên ký tự có dấu)
+          let skel = (vIdx === 1 && hasAlt ? altSkeletonMap[ch] : null) || skeletonMap?.[ch] || null;
+          // Ưu tiên 2 (v207): Khung xương nét đơn tham số biến hình theo `morphoDNA` (0% Ransom-Note!)
+          if (!skel?.strokes?.length && paraLib?.morphParametricSkeleton) {
+            const pSkel = paraLib.morphParametricSkeleton(ch, activeMorphoDNA, (ci + 1) * 73 + Math.round(x));
+            if (pSkel?.strokes?.length) {
+              skel = {
+                ...pSkel,
+                strokes: pSkel.strokes.map((arr) => ({ pts: arr.map((pt) => ({ x: pt.x, y: pt.y, r: 1.15 })) })),
+              };
+            }
+          }
+          // Ưu tiên 3: Chữ gốc không dấu trong skeletonMap nếu vẫn chưa có
+          if (!skel?.strokes?.length && skeletonMap?.[baseCh]?.strokes?.length) {
+            skel = skeletonMap[baseCh];
+          }
 
           if (!skel?.strokes?.length) {
-            // E06 Fallback: Ký tự hiếm / CJK / Toán / Emoji mượn font sạch cùng nét mảnh
             const cw = ctx.measureText(ch).width;
             ctx.fillStyle = inkFill;
             ctx.font = `${weight} ${Math.round(wordSize * 0.94)}px "${fontFamily}", "Patrick Hand", sans-serif`;
@@ -2255,32 +2277,34 @@
             continue;
           }
 
-          // Vertical Collision Avoidance E11
           const colAdj = phys.computeVerticalCollisionAdjustment(ch, wordSize * 0.25, wordSize * 0.38);
           const glyphScaleY = colAdj.scaleY;
-          const glyphNudgeY = colAdj.nudgeY;
-          const gOffY = -boxH * 0.70 + glyphNudgeY;
+          const charWaveY = Math.sin((x + sx) * 0.032) * waveAmp;
+          const baselineAnchor = skel.baselineNorm || 0.72;
+          const gOffY = -boxH * baselineAnchor * glyphScaleY + colAdj.nudgeY + charWaveY;
 
-          // Procedural Quadratic Bezier Ligature nối từ chữ trước (mảnh hơn 40%, nhạt hơn 15%)
-          const curEntry = {
-            x: sx + (skel.entryAnchor?.x ?? 0.15) * boxW,
-            y: gOffY + (skel.entryAnchor?.y ?? 0.62) * boxH * glyphScaleY,
-          };
-          if (prevExit && rng() < ligProb && /[a-zà-ỹ]/.test(ch)) {
+          // Cubic Bézier Cursive Ligature nối liền nét chữ trước -> chữ sau
+          const curEntry = skel.entryAnchor ? {
+            x: sx + skel.entryAnchor.x * boxW,
+            y: gOffY + skel.entryAnchor.y * boxH * glyphScaleY,
+          } : null;
+          if (prevExit && curEntry && rng() < ligProb && /[a-zà-ỹ]/.test(ch)) {
             ctx.save();
-            ctx.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${Math.max(0.45, inkAlpha * 0.85).toFixed(2)})`;
-            ctx.lineWidth = Math.max(0.75, Number(penThickness) * nibBaseScale * 0.60);
+            ctx.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${Math.max(0.45, inkAlpha * 0.80).toFixed(2)})`;
+            ctx.lineWidth = Math.max(0.7, Number(penThickness) * nibBaseScale * 0.56);
             ctx.lineCap = 'round';
-            const ctrlX = (prevExit.x + curEntry.x) * 0.5;
-            const ctrlY = Math.max(prevExit.y, curEntry.y) + 2.5;
+            const c1x = prevExit.x + (curEntry.x - prevExit.x) * 0.38;
+            const c1y = prevExit.y + 1.8;
+            const c2x = prevExit.x + (curEntry.x - prevExit.x) * 0.72;
+            const c2y = curEntry.y + 1.4;
             ctx.beginPath();
             ctx.moveTo(prevExit.x, prevExit.y);
-            ctx.quadraticCurveTo(ctrlX, ctrlY, curEntry.x, curEntry.y);
+            ctx.bezierCurveTo(c1x, c1y, c2x, c2y, curEntry.x, curEntry.y);
             ctx.stroke();
             ctx.restore();
           }
 
-          // Vẽ từng nét skeleton với curvature ink pooling
+          // Vẽ từng nét qua 1 ngòi bút vật lý duy nhất (nét đi xuống đậm hơn 1.12x, nét hất lên mảnh hơn 0.84x + đọng mực góc cua!)
           ctx.fillStyle = inkFill;
           ctx.strokeStyle = inkFill;
           ctx.lineCap = 'round';
@@ -2293,8 +2317,15 @@
               const p1 = { x: sx + pts[pi + 1].x * boxW, y: gOffY + pts[pi + 1].y * boxH * glyphScaleY };
               const pPrev = pi > 0 ? { x: sx + pts[pi - 1].x * boxW, y: gOffY + pts[pi - 1].y * boxH * glyphScaleY } : null;
               const pNext = pi + 2 < pts.length ? { x: sx + pts[pi + 2].x * boxW, y: gOffY + pts[pi + 2].y * boxH * glyphScaleY } : null;
-              const pooledR = phys.computeCurvatureInkRadius(pPrev, p0, p1, (pts[pi].r || 1.3) * 0.88 * nibBaseScale * Number(penThickness));
-              ctx.lineWidth = Math.max(1.0, Math.min(4.8, pooledR));
+              const dyStroke = p1.y - p0.y;
+              const dirPressure = dyStroke > 0.4 ? 1.12 : (dyStroke < -0.4 ? 0.84 : 0.98);
+              const pooledR = phys.computeCurvatureInkRadius(
+                pPrev,
+                p0,
+                p1,
+                (pts[pi].r || 1.2) * 0.86 * dirPressure * nibBaseScale * Number(penThickness) * Number(activeMorphoDNA?.strokeWeightScale || 1.0)
+              );
+              ctx.lineWidth = Math.max(0.95, Math.min(4.6, pooledR));
               ctx.beginPath();
               ctx.moveTo(p0.x, p0.y);
               if (pNext) {
@@ -2308,12 +2339,13 @@
             }
           }
 
-          prevExit = /[a-zà-ỹ]/.test(ch) ? {
-            x: sx + (skel.exitAnchor?.x ?? 0.78) * boxW,
-            y: gOffY + (skel.exitAnchor?.y ?? 0.64) * boxH * glyphScaleY,
+          prevExit = skel.exitAnchor && /[a-zà-ỹ]/.test(ch) ? {
+            x: sx + skel.exitAnchor.x * boxW,
+            y: gOffY + skel.exitAnchor.y * boxH * glyphScaleY,
           } : null;
-          const jitterW = 1 + (vIdx === 2 ? signedRand(rng) * 0.05 : 0);
-          sx += Math.max(wordSize * 0.34, skel.advanceWidth * boxW * jitterW) + letterSpacing;
+          const jitterW = 1 + (vIdx === 2 ? signedRand(rng) * 0.04 : 0);
+          const minAdv = /[il1.,!':;]/.test(ch) ? wordSize * 0.22 : wordSize * 0.34;
+          sx += Math.max(minAdv, (skel.advanceWidth || 0.52) * boxW * jitterW) + letterSpacing;
         }
         ctx.restore();
         x += sx * sampleScaleX + signedRand(rng) * 1.1 * jitter;
@@ -2565,8 +2597,11 @@
     const charCount = Array.from(s).length;
     const letterSp = Math.max(0, Number(measureOpts.letterSpacing) || 0) * Math.max(0, charCount);
     const scaleX = Number(measureOpts.sampleScaleX) || 1;
+    // v207: Khi đang dùng chế độ khung xương tham số / nét thật -> nhân chuẩn tỷ lệ bề rộng bụng chữ `bowlAspectRatio`
+    const dnaAspect = Number(measureOpts.morphoDNA?.bowlAspectRatio || 1.0);
+    const dnaSpacing = Number(measureOpts.morphoDNA?.letterSpacingScale || 1.0);
     const boldMult = measureOpts.bold ? 1.07 : 1.0;
-    const glyphBoost = measureOpts.hasCustomGlyphs && !/^\s+$/.test(s) ? 1.18 : 1.05;
+    const glyphBoost = measureOpts.hasCustomGlyphs && !/^\s+$/.test(s) ? (1.14 * dnaAspect * dnaSpacing) : 1.05;
     return (baseW * boldMult * glyphBoost + letterSp) * scaleX;
   }
 

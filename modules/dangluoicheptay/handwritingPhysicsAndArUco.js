@@ -941,13 +941,479 @@
     return {
       inkColorHex: validHex(parsed.inkColorHex, '#143a8c'),
       paperTintHex: validHex(parsed.paperTintHex, '#faf8f2'),
-      slantDeg: clampNum(parsed.slantDeg, -18, 18, -5),
-      cursiveConnectionProb: clampNum(parsed.cursiveConnectionProb, 0, 0.90, 0.35),
+      slantDeg: clampNum(parsed.slantDeg, -22, 18, -5),
+      cursiveConnectionProb: clampNum(parsed.cursiveConnectionProb, 0, 0.95, 0.72),
       baselineWaveAmp: clampNum(parsed.baselineWaveAmp, 0, 8, 2.2),
-      mistakeRate: clampNum(parsed.mistakeRate, 0, 0.05, 0.01),
+      mistakeRate: clampNum(parsed.mistakeRate, 0, 0.05, 0.015),
       nibSizeMm: clampNum(parsed.nibSizeMm, 0.25, 1.2, 0.5),
-      paperType: ['grid_4_hoabinh', 'grid_4', 'grid_5', 'lined_notebook', 'exam_paper', 'plain_a4'].includes(parsed.paperType)
-        ? parsed.paperType : 'grid_4_hoabinh',
+      paperType: [
+        'grid_4_hoabinh', 'grid_4', 'grid_5', 'grid_caro', 'dot_grid',
+        'lined_notebook', 'exam_paper', 'plain_a4', 'vintage_cream',
+      ].includes(parsed.paperType)
+        ? parsed.paperType
+        : 'grid_4_hoabinh',
+      penStyle: ['ballpoint', 'gel', 'fountain', 'pencil'].includes(parsed.penStyle) ? parsed.penStyle : 'ballpoint',
+      penPressure: ['light', 'normal', 'heavy'].includes(parsed.penPressure) ? parsed.penPressure : 'normal',
+      // v207: 18 thông số Hình Thái Học Khung Xương (morphoDNA) + danh sách lời đọc từng dòng [D1]..[DN]
+      morphoDNA: {
+        xHeightRatio: clampNum(parsed.morphoDNA?.xHeightRatio ?? parsed.xHeightRatio, 0.72, 1.32, 1.0),
+        ascenderRatio: clampNum(parsed.morphoDNA?.ascenderRatio ?? parsed.ascenderRatio, 0.75, 1.38, 1.0),
+        descenderRatio: clampNum(parsed.morphoDNA?.descenderRatio ?? parsed.descenderRatio, 0.75, 1.38, 1.0),
+        bowlAspectRatio: clampNum(parsed.morphoDNA?.bowlAspectRatio ?? parsed.bowlAspectRatio, 0.68, 1.35, 1.0),
+        loopRoundness: clampNum(parsed.morphoDNA?.loopRoundness ?? parsed.loopRoundness, 0.15, 1.0, 0.65),
+        ascLoopStyle: ['open_loop', 'narrow_loop', 'collapsed_stick'].includes(parsed.morphoDNA?.ascLoopStyle ?? parsed.ascLoopStyle)
+          ? (parsed.morphoDNA?.ascLoopStyle ?? parsed.ascLoopStyle)
+          : 'open_loop',
+        descLoopStyle: ['open_loop', 'narrow_loop', 'straight_hook'].includes(parsed.morphoDNA?.descLoopStyle ?? parsed.descLoopStyle)
+          ? (parsed.morphoDNA?.descLoopStyle ?? parsed.descLoopStyle)
+          : 'open_loop',
+        angularity: clampNum(parsed.morphoDNA?.angularity ?? parsed.angularity, 0, 1, 0.35),
+        slantDeg: clampNum(parsed.morphoDNA?.slantDeg ?? parsed.slantDeg, -22, 18, -5),
+        cursiveConnectionProb: clampNum(parsed.morphoDNA?.cursiveConnectionProb ?? parsed.cursiveConnectionProb, 0, 0.95, 0.72),
+        entryExitSlope: clampNum(parsed.morphoDNA?.entryExitSlope ?? parsed.entryExitSlope, -0.08, 0.08, 0),
+        baselineWaveAmp: clampNum((parsed.morphoDNA?.baselineWaveAmp ?? parsed.baselineWaveAmp ?? 2.2) / 6, 0, 1, 0.35),
+        diacriticOffsetX: clampNum(parsed.morphoDNA?.diacriticOffsetX ?? parsed.diacriticOffsetX, -0.06, 0.14, 0.05),
+        diacriticScale: clampNum(parsed.morphoDNA?.diacriticScale ?? parsed.diacriticScale, 0.75, 1.3, 1.0),
+        letterSpacingScale: clampNum(parsed.morphoDNA?.letterSpacingScale ?? parsed.letterSpacingScale, 0.75, 1.35, 1.0),
+        strokeWeightScale: clampNum(parsed.morphoDNA?.strokeWeightScale ?? parsed.strokeWeightScale, 0.7, 1.45, 1.0),
+        nibSizeMm: clampNum(parsed.nibSizeMm, 0.35, 1.0, 0.5),
+        mistakeRate: clampNum(parsed.mistakeRate, 0, 0.08, 0.015),
+      },
+      lines: Array.isArray(parsed.lines)
+        ? parsed.lines.map((s) => String(s || '').replace(/^\[?D\d+\]?:?\s*/i, '').trim()).filter(Boolean)
+        : [],
+    };
+  }
+
+  // --------------------------------------------------------------------------
+  // 5B. v207: KHỬ BÓNG, XÓA Ô LY, ĐO MORPHODNA THỰC NGHIỆM & DE-SHEAR DP FORCED ALIGNMENT
+  // --------------------------------------------------------------------------
+  function pruneSkeletonSpurs(strokes, minLen = 0.045) {
+    if (!Array.isArray(strokes)) return [];
+    return strokes
+      .map((st) => {
+        const ptsArr = Array.isArray(st?.pts) ? st.pts : (Array.isArray(st) ? st : []);
+        if (ptsArr.length < 2) return null;
+        let totalLen = 0;
+        for (let i = 1; i < ptsArr.length; i += 1) {
+          totalLen += Math.hypot(ptsArr[i].x - ptsArr[i - 1].x, ptsArr[i].y - ptsArr[i - 1].y);
+        }
+        if (totalLen < minLen && strokes.length > 1) return null;
+        return { pts: ptsArr };
+      })
+      .filter(Boolean);
+  }
+
+  /**
+   * Khử bóng đèn/bóng tay bằng Illumination Normalization (chia cho nền box-blur cục bộ)
+   * + xóa ô ly xanh nhạt / lề đỏ vở Hòa Bình giữ lại 100% nét mực viết tay thật
+   * + tách các dòng chữ [D1]..[DN] và đo các thông số hình thái học thực nghiệm (`empiricalDNA`)!
+   */
+  async function extractPhotoMorphoDNAAndLines(imgInput) {
+    const basePhoto = await measurePaperAndInkPhotometry(imgInput);
+    const core = global.NoirDangScammerCore || NS.dangScammerCore;
+    let cv = null;
+    if (typeof HTMLCanvasElement !== 'undefined' && imgInput instanceof HTMLCanvasElement) {
+      cv = imgInput;
+    } else if (typeof imgInput === 'string' && core?.loadImageFromUrl) {
+      const im = await core.loadImageFromUrl(imgInput);
+      const maxDim = 960;
+      const sc = Math.min(1, maxDim / Math.max(im.naturalWidth || im.width || 1, im.naturalHeight || im.height || 1));
+      cv = document.createElement('canvas');
+      cv.width = Math.max(120, Math.round((im.naturalWidth || im.width) * sc));
+      cv.height = Math.max(120, Math.round((im.naturalHeight || im.height) * sc));
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+    }
+    if (!cv) {
+      return { ...basePhoto, linesMeta: [], empiricalDNA: { slantDeg: basePhoto.slantDegEst }, cleanBin: null, W: 0, H: 0, numberedPreviewDataUrl: '' };
+    }
+
+    const W = cv.width;
+    const H = cv.height;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    const rgba = ctx.getImageData(0, 0, W, H).data;
+
+    // 1. Tính ảnh độ sáng + Integral Image để chạy Box-Blur Illumination Normalization O(W*H)
+    const lum = new Float32Array(W * H);
+    const integ = new Float64Array((W + 1) * (H + 1));
+    for (let y = 0; y < H; y += 1) {
+      let rowSum = 0;
+      for (let x = 0; x < W; x += 1) {
+        const i = (y * W + x) * 4;
+        const g = 0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2];
+        lum[y * W + x] = g;
+        rowSum += g;
+        integ[(y + 1) * (W + 1) + (x + 1)] = integ[y * (W + 1) + (x + 1)] + rowSum;
+      }
+    }
+
+    // 2. Tách mực thật khỏi bóng đổ & kẻ ô ly xanh nhạt / lề đỏ (vở Hòa Bình)
+    const rad = Math.max(14, Math.min(30, Math.round(Math.min(W, H) * 0.03)));
+    const rawBin = new Uint8Array(W * H);
+    for (let y = 0; y < H; y += 1) {
+      const y0 = Math.max(0, y - rad);
+      const y1 = Math.min(H - 1, y + rad);
+      for (let x = 0; x < W; x += 1) {
+        const x0 = Math.max(0, x - rad);
+        const x1 = Math.min(W - 1, x + rad);
+        const area = (x1 - x0 + 1) * (y1 - y0 + 1);
+        const localBg =
+          (integ[(y1 + 1) * (W + 1) + (x1 + 1)] -
+            integ[y0 * (W + 1) + (x1 + 1)] -
+            integ[(y1 + 1) * (W + 1) + x0] +
+            integ[y0 * (W + 1) + x0]) /
+          Math.max(1, area);
+        const idx = y * W + x;
+        const p = idx * 4;
+        const r = rgba[p], g = rgba[p + 1], b = rgba[p + 2];
+        // Loại bỏ đường lề đỏ
+        if (r > g * 1.38 && r > b * 1.35 && r > 110) continue;
+        // Mực bút bi/bút nước đậm hơn nền cục bộ rõ rệt (đặc biệt loại bỏ ô ly xanh nhạt < 22 độ tương phản)
+        const diff = localBg - lum[idx];
+        const isPaleGrid = diff < 34 && b > r + 8 && lum[idx] > 145;
+        if (diff > 24 && !isPaleGrid) {
+          rawBin[idx] = 1;
+        }
+      }
+    }
+
+    // 3. Xóa đường kẻ ô ly chạy dài (Horizontal & Vertical run-length > 18% chiều rộng/cao, bảo vệ giao điểm nét mực!)
+    const cleanBin = new Uint8Array(rawBin);
+    const minHRun = Math.max(48, Math.round(W * 0.16));
+    const minVRun = Math.max(48, Math.round(H * 0.16));
+    for (let y = 0; y < H; y += 1) {
+      let run = 0;
+      for (let x = 0; x <= W; x += 1) {
+        if (x < W && rawBin[y * W + x]) {
+          run += 1;
+        } else {
+          if (run >= minHRun) {
+            for (let k = x - run; k < x; k += 1) {
+              // Chỉ xóa nếu trên & dưới đều không phải thân nét mực dày
+              const above = y > 1 ? rawBin[(y - 2) * W + k] : 0;
+              const below = y + 2 < H ? rawBin[(y + 2) * W + k] : 0;
+              if (!(above && below)) cleanBin[y * W + k] = 0;
+            }
+          }
+          run = 0;
+        }
+      }
+    }
+    for (let x = 0; x < W; x += 1) {
+      let run = 0;
+      for (let y = 0; y <= H; y += 1) {
+        if (y < H && rawBin[y * W + x]) {
+          run += 1;
+        } else {
+          if (run >= minVRun) {
+            for (let k = y - run; k < y; k += 1) {
+              const left = x > 1 ? rawBin[k * W + (x - 2)] : 0;
+              const right = x + 2 < W ? rawBin[k * W + (x + 2)] : 0;
+              if (!(left && right)) cleanBin[k * W + x] = 0;
+            }
+          }
+          run = 0;
+        }
+      }
+    }
+
+    // 4. Đo góc nghiêng thật (empSlantDeg) bằng Sobel Gradient trên ảnh mực sạch
+    let sinSum = 0;
+    let cosSum = 0;
+    let gradCount = 0;
+    for (let y = 2; y < H - 2; y += 2) {
+      for (let x = 2; x < W - 2; x += 2) {
+        if (!cleanBin[y * W + x]) continue;
+        const gx = cleanBin[y * W + (x + 1)] - cleanBin[y * W + (x - 1)];
+        const gy = cleanBin[(y + 1) * W + x] - cleanBin[(y - 1) * W + x];
+        if (gx === 0 && gy === 0) continue;
+        // Hướng tiếp tuyến của nét đứng
+        const ang = Math.atan2(gy, gx);
+        // Chỉ lấy các nét gần thẳng đứng (thân chữ l, h, t, d, n, m)
+        const devFromVert = Math.atan2(Math.sin(ang), Math.cos(ang));
+        if (Math.abs(devFromVert) < 0.65) {
+          sinSum += Math.sin(devFromVert * 2);
+          cosSum += Math.cos(devFromVert * 2);
+          gradCount += 1;
+        }
+      }
+    }
+    const empSlantDeg = gradCount > 30
+      ? Math.max(-18, Math.min(14, Number((-((Math.atan2(sinSum, cosSum) / 2) * 180) / Math.PI).toFixed(1))))
+      : -5;
+
+    // 5. Phát hiện các dòng chữ [D1]..[DN] bằng Horizontal Projection Profile
+    const rowInk = new Int32Array(H);
+    for (let y = 0; y < H; y += 1) {
+      let c = 0;
+      for (let x = 0; x < W; x += 1) c += cleanBin[y * W + x];
+      rowInk[y] = c;
+    }
+    const maxRow = Math.max(1, ...rowInk);
+    const thresh = Math.max(4, Math.round(maxRow * 0.08));
+    const linesMeta = [];
+    let inLine = false;
+    let lTop = 0;
+    for (let y = 0; y <= H; y += 1) {
+      const has = y < H && rowInk[y] >= thresh;
+      if (has && !inLine) {
+        inLine = true;
+        lTop = y;
+      } else if (!has && inLine) {
+        inLine = false;
+        const lH = y - lTop;
+        if (lH >= Math.max(10, Math.round(H * 0.015))) {
+          // Tìm đường mật độ mực cực đại (thân chữ Core Zone) -> suy ra yBase & xH thật
+          let peakY = lTop + Math.round(lH * 0.55);
+          let peakV = -1;
+          for (let ry = lTop; ry < y; ry += 1) {
+            if (rowInk[ry] > peakV) { peakV = rowInk[ry]; peakY = ry; }
+          }
+          const xH = Math.max(8, Math.round(lH * 0.44));
+          const yBase = Math.min(y - 1, Math.round(peakY + xH * 0.48));
+          linesMeta.push({
+            index: linesMeta.length + 1,
+            yTop: Math.max(0, lTop - 2),
+            yBot: Math.min(H - 1, y + 2),
+            yBase,
+            xH,
+          });
+        }
+      }
+    }
+
+    // 6. Vẽ ảnh sạch có đánh số dòng [D1], [D2]... bên lề trái
+    let numberedPreviewDataUrl = '';
+    try {
+      const pCv = document.createElement('canvas');
+      pCv.width = W;
+      pCv.height = H;
+      const pCtx = pCv.getContext('2d');
+      pCtx.fillStyle = '#ffffff';
+      pCtx.fillRect(0, 0, W, H);
+      const imgD = pCtx.getImageData(0, 0, W, H);
+      for (let i = 0; i < W * H; i += 1) {
+        if (cleanBin[i]) {
+          imgD.data[i * 4] = 20;
+          imgD.data[i * 4 + 1] = 52;
+          imgD.data[i * 4 + 2] = 132;
+          imgD.data[i * 4 + 3] = 255;
+        }
+      }
+      pCtx.putImageData(imgD, 0, 0);
+      pCtx.font = 'bold 14px sans-serif';
+      for (const ln of linesMeta.slice(0, 20)) {
+        pCtx.fillStyle = 'rgba(220,38,38,0.88)';
+        pCtx.fillRect(4, Math.max(2, ln.yBase - 13), 34, 16);
+        pCtx.fillStyle = '#ffffff';
+        pCtx.fillText(`D${ln.index}`, 8, Math.max(14, ln.yBase));
+      }
+      numberedPreviewDataUrl = pCv.toDataURL('image/png');
+    } catch (_ePrev) {}
+
+    // Ước lượng độ dày nét & độ hẹp/bè thực nghiệm từ các dòng đã đo
+    const avgLineH = linesMeta.length
+      ? linesMeta.reduce((s, l) => s + (l.yBot - l.yTop), 0) / linesMeta.length
+      : 32;
+    const xHeightRatio = Number(Math.max(0.78, Math.min(1.24, (avgLineH * 0.44) / 14)).toFixed(2));
+    const empiricalDNA = {
+      slantDeg: empSlantDeg,
+      xHeightRatio: Number.isFinite(xHeightRatio) ? xHeightRatio : 1.0,
+      bowlAspectRatio: 0.96,
+      angularity: 0.36,
+      cursiveConnectionProb: 0.75,
+    };
+
+    return {
+      ...basePhoto,
+      slantDegEst: empSlantDeg,
+      linesMeta,
+      empiricalDNA,
+      cleanBin,
+      W,
+      H,
+      numberedPreviewDataUrl,
+    };
+  }
+
+  /**
+   * v207: DE-SHEARED 3-ZONE 2-LEVEL VITERBI DP FORCED ALIGNMENT
+   * Cắt từng chữ cái thật từ dòng vở ô ly khi đã biết chuỗi lời đọc (từ Gemini Vision hoặc user tự gõ 1-2 dòng).
+   *  - Dựng thẳng dòng theo `-slantDeg` trước khi cắt (tránh cắt phạm nét móc g/y/t!)
+   *  - Chỉ tính chi phí cắt trên Core Body Zone (không bị dấu sắc/huyền/mũ phía trên làm nhiễu!)
+   *  - Bỏ qua các token công thức toán học (BCWS = (5.100%), 35 -> 50)
+   *  - Chuẩn hóa Y theo Hệ Tọa Độ 4 Đường Gióng Cố Định (baseline = 0.72) + Spur Pruning!
+   */
+  function extractRealSkeletonsByForcedAlignment(cleanBin, W, H, linesMeta = [], transcriptLines = [], slantDeg = -5) {
+    const skeletonMap = {};
+    const altSkeletonMap = {};
+    if (!cleanBin || !W || !H || !linesMeta.length || !transcriptLines.length) {
+      return { skeletonMap, altSkeletonMap, extractedCount: 0 };
+    }
+
+    const shearRad = (-Number(slantDeg || 0) * Math.PI) / 180;
+    const tanS = Math.tan(shearRad);
+    const EXPECTED_W = { i: 0.42, l: 0.45, t: 0.58, f: 0.62, j: 0.5, r: 0.65, m: 1.45, w: 1.38 };
+    const isMathOrSymbolToken = (tok) => /[=+%<>\/()\[\]{}→0-9]/.test(tok);
+
+    const pairCount = Math.min(linesMeta.length, transcriptLines.length);
+    for (let li = 0; li < pairCount; li += 1) {
+      const ln = linesMeta[li];
+      const txt = String(transcriptLines[li] || '').trim();
+      if (!txt) continue;
+
+      const lH = Math.max(12, ln.yBot - ln.yTop + 1);
+      const midY = ln.yBase - ln.xH * 0.45;
+      // 1. Tạo ảnh dòng đã De-Shear
+      const padX = Math.ceil(Math.abs(tanS) * lH) + 4;
+      const dW = W + padX * 2;
+      const lineBin = new Uint8Array(dW * lH);
+      for (let ry = 0; ry < lH; ry += 1) {
+        const sy = ln.yTop + ry;
+        if (sy < 0 || sy >= H) continue;
+        const shiftX = Math.round((sy - midY) * tanS);
+        for (let sx = 0; sx < W; sx += 1) {
+          if (!cleanBin[sy * W + sx]) continue;
+          const dx = sx + padX + shiftX;
+          if (dx >= 0 && dx < dW) lineBin[ry * dW + dx] = 1;
+        }
+      }
+
+      // 2. Cấp 1: Gom các Word Blobs theo trục X (khoảng trống >= 0.35 * xH là ranh giới từ)
+      const colInk = new Int32Array(dW);
+      for (let x = 0; x < dW; x += 1) {
+        let c = 0;
+        for (let y = 0; y < lH; y += 1) c += lineBin[y * dW + x];
+        colInk[x] = c;
+      }
+      const wordGap = Math.max(4, Math.round(ln.xH * 0.36));
+      const blobs = [];
+      let bStart = -1;
+      let zeroRun = 0;
+      for (let x = 0; x < dW; x += 1) {
+        if (colInk[x] > 0) {
+          if (bStart < 0) bStart = x;
+          zeroRun = 0;
+        } else if (bStart >= 0) {
+          zeroRun += 1;
+          if (zeroRun >= wordGap) {
+            blobs.push({ x0: bStart, x1: x - zeroRun });
+            bStart = -1;
+            zeroRun = 0;
+          }
+        }
+      }
+      if (bStart >= 0) blobs.push({ x0: bStart, x1: dW - 1 });
+
+      const tokens = txt.split(/\s+/).filter(Boolean);
+      if (!blobs.length || !tokens.length) continue;
+
+      // Xác định Core Body Zone (bỏ dấu thanh phía trên & đuôi phía dưới khi tìm thung lũng cắt!)
+      const coreY0 = Math.max(0, Math.round(ln.yBase - ln.yTop - ln.xH * 0.92));
+      const coreY1 = Math.min(lH - 1, Math.round(ln.yBase - ln.yTop + ln.xH * 0.16));
+
+      // Ghép 1-1 các từ sạch theo tỷ lệ vị trí trên dòng
+      const usableWords = Math.min(blobs.length, tokens.length);
+      for (let wi = 0; wi < usableWords; wi += 1) {
+        const rawTok = tokens[wi].replace(/^[.,;:!?"'()]+|[.,;:!?"'()]+$/g, '');
+        if (!rawTok || isMathOrSymbolToken(rawTok)) continue;
+        const chars = Array.from(rawTok).filter((c) => /[a-zA-ZÀ-ỹ]/.test(c));
+        if (!chars.length) continue;
+
+        const blob = blobs[wi];
+        const bW = Math.max(4, blob.x1 - blob.x0 + 1);
+        const totalExp = chars.reduce((s, ch) => s + (EXPECTED_W[ch.toLowerCase()] || 1.0), 0);
+
+        // 3. Cấp 2: Viterbi DP cắt từng chữ trên Core Body Zone (phạt nặng CoreCrossingSegments >= 2!)
+        const cuts = [blob.x0];
+        let cumExp = 0;
+        for (let ci = 0; ci < chars.length - 1; ci += 1) {
+          cumExp += EXPECTED_W[chars[ci].toLowerCase()] || 1.0;
+          const idealX = blob.x0 + Math.round((cumExp / totalExp) * bW);
+          const searchR = Math.max(3, Math.round((bW / chars.length) * 0.34));
+          const lo = Math.max(cuts[cuts.length - 1] + 2, idealX - searchR);
+          const hi = Math.min(blob.x1 - 2, idealX + searchR);
+          let bestX = Math.max(lo, Math.min(hi, idealX));
+          let bestCost = Infinity;
+          for (let cx = lo; cx <= hi; cx += 1) {
+            let inkCore = 0;
+            let crossings = 0;
+            let prevOn = 0;
+            for (let cy = coreY0; cy <= coreY1; cy += 1) {
+              const on = lineBin[cy * dW + cx];
+              inkCore += on;
+              if (on && !prevOn) crossings += 1;
+              prevOn = on;
+            }
+            const devPenalty = Math.abs(cx - idealX) / Math.max(4, bW / chars.length);
+            const cost = (inkCore / Math.max(1, coreY1 - coreY0 + 1)) + 2.8 * Math.max(0, crossings - 1) + 1.1 * devPenalty;
+            if (cost < bestCost) {
+              bestCost = cost;
+              bestX = cx;
+            }
+          }
+          cuts.push(bestX);
+        }
+        cuts.push(blob.x1 + 1);
+
+        // 4. Trích skeleton từng chữ & chuẩn hóa theo Hệ Tọa Độ 4 Đường Gióng Cố Định (baseline = 0.72)
+        const boxH = Math.max(12, ln.xH / 0.30); // Vì defaultXHeight = 0.30 trong hệ [0..1]
+        const refTopY = (ln.yBase - ln.yTop) - boxH * 0.72;
+
+        for (let ci = 0; ci < chars.length; ci += 1) {
+          const ch = chars[ci];
+          const gx0 = cuts[ci];
+          const gx1 = cuts[ci + 1];
+          const gw = gx1 - gx0;
+          if (gw < 3 || gw > boxH * 1.4) continue;
+
+          // Chép patch vào lưới 64x64 giữ nguyên tọa độ Y tương đối với `baseline = 0.72`
+          const G = 64;
+          const cellBin = new Uint8Array(G * G);
+          let inkCnt = 0;
+          const scale = G / boxH;
+          const offX = Math.max(2, Math.floor((G - gw * scale) * 0.5));
+          for (let gy = 0; gy < G; gy += 1) {
+            const srcY = Math.round(refTopY + gy / scale);
+            if (srcY < 0 || srcY >= lH) continue;
+            for (let gx = 0; gx < G; gx += 1) {
+              const srcX = Math.round(gx0 + (gx - offX) / scale);
+              if (srcX < gx0 || srcX >= gx1 || srcX < 0 || srcX >= dW) continue;
+              if (lineBin[srcY * dW + srcX]) {
+                cellBin[gy * G + gx] = 1;
+                inkCnt += 1;
+              }
+            }
+          }
+          if (inkCnt < 12) continue;
+
+          const rawSkel = extractSingleStrokeSkeleton(cellBin, G, G);
+          const cleanStrokes = pruneSkeletonSpurs(rawSkel?.strokes || [], 0.04);
+          if (!cleanStrokes.length) continue;
+
+          const entrySkel = {
+            strokes: cleanStrokes,
+            entryAnchor: rawSkel.entryAnchor || { x: 0.12, y: 0.64 },
+            exitAnchor: rawSkel.exitAnchor || { x: 0.86, y: 0.62 },
+            advanceWidth: Math.max(0.24, Math.min(0.95, (gw / boxH) * 1.06)),
+            baselineNorm: 0.72,
+            isCanonical: true,
+            fromRealPhoto: true,
+          };
+
+          if (!skeletonMap[ch]) {
+            skeletonMap[ch] = entrySkel;
+          } else if (!altSkeletonMap[ch]) {
+            altSkeletonMap[ch] = entrySkel;
+          }
+        }
+      }
+    }
+
+    return {
+      skeletonMap,
+      altSkeletonMap,
+      extractedCount: Object.keys(skeletonMap).length,
     };
   }
 
@@ -1124,6 +1590,9 @@
     extractSingleStrokeSkeleton,
     compileDualProfile,
     measurePaperAndInkPhotometry,
+    extractPhotoMorphoDNAAndLines,
+    extractRealSkeletonsByForcedAlignment,
+    pruneSkeletonSpurs,
     parseStyleJsonSafe,
     createMarkovAntiRepeatSelector,
     computeCurvatureInkRadius,

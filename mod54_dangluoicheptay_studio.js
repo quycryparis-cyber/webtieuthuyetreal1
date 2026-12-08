@@ -133,6 +133,9 @@
           hasLabeledGlyphs: Boolean(safeCfg.sampleProfile.hasLabeledGlyphs),
           useGlyphMixing: Boolean(safeCfg.sampleProfile.useGlyphMixing),
           vectorGlyphs: safeCfg.sampleProfile.vectorGlyphs || null,
+          morphoDNA: safeCfg.sampleProfile.morphoDNA || null,
+          skeletonMap: safeCfg.sampleProfile.skeletonMap || null,
+          altSkeletonMap: safeCfg.sampleProfile.altSkeletonMap || null,
           extractedGlyphCount: Number(safeCfg.sampleProfile.extractedGlyphCount) || 0,
         };
       }
@@ -1007,134 +1010,279 @@
     }
 
     // ------------------------------------------------------------------------
-    // FLOATING MODAL 1C: 1-PHOTO QUICK STYLE EXTRACTOR (PHOTOMETRY + E07 JSON)
+    // ------------------------------------------------------------------------
+    // FLOATING MODAL 1C (v207): HỌC HÌNH DÁNG CHỮ VIẾT TAY THẬT TỪ 1 ẢNH VỞ Ô LY
     // ------------------------------------------------------------------------
     openFloating1PhotoStyleModal() {
       const phys = global.NoirHandwritingPhysics || NS.handwritingPhysics;
+      const paraLib = global.NoirHandwritingParametricGlyphs || NS.handwritingParametricGlyphs;
       const cfg = this.ensureCfg();
-      if (!phys) return this.toast('⚠️ Tính năng lấy kiểu chữ từ 1 ảnh chưa sẵn sàng, hãy tải lại trang!', 'warning');
+      if (!phys) return this.toast('⚠️ Tính năng học dáng chữ từ 1 ảnh chưa sẵn sàng, hãy tải lại trang!', 'warning');
       document.getElementById('m54-1photo-modal')?.remove();
       const modal = document.createElement('div');
       modal.id = 'm54-1photo-modal';
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('data-at-id', 'm54-1photo-modal');
       modal.className = 'fixed inset-0 z-[2147483646] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
       document.body.appendChild(modal);
       let photoUrl = '';
       let photoStats = null;
+      let manualLinesText = '';
 
-      const STYLE_PROMPT = `Hãy nhìn bức ảnh trang vở viết tay đính kèm và trả về CHỈ 1 khối JSON chuẩn sau (không kèm chữ thừa):\n{\n  "inkColorHex": "#143a8c",\n  "paperTintHex": "#fdfbf2",\n  "slantDeg": -5,\n  "cursiveConnectionProb": 0.45,\n  "baselineWaveAmp": 2.4,\n  "mistakeRate": 0.01,\n  "nibSizeMm": 0.5,\n  "paperType": "grid_4_hoabinh"\n}`;
+      const HANDWRITING_DNA_V2_PROMPT = [
+        `Bạn là Chuyên gia Giám định Tự dạng & Tái tạo Chữ viết tay Tiếng Việt (Bi Novel Studio v207).`,
+        `Tôi đã đính kèm 1 ảnh chụp trang vở viết tay thật của tôi. Hãy quan sát kỹ HÌNH DÁNG từng nét chữ (độ cao thân chữ, vòng khuyết chữ h/l/g/y, độ hẹp/bè bụng chữ a/o/e, độ góc cạnh vs tròn bầu, kiểu nối nét, cách đặt dấu thanh, loại bút và loại giấy) rồi trả về DUY NHẤT 1 khối mã JSON chuẩn dưới đây (KHÔNG kèm lời giải thích thừa):`,
+        '```json',
+        `{`,
+        `  "lines": [`,
+        `    "Chép chính xác từng chữ của dòng 1 trong ảnh (giữ nguyên dấu tiếng Việt)",`,
+        `    "Chép chính xác từng chữ của dòng 2 trong ảnh"`,
+        `  ],`,
+        `  "inkColorHex": "#143a8c",`,
+        `  "paperTintHex": "#fdfbf2",`,
+        `  "paperType": "grid_4_hoabinh",`,
+        `  "penStyle": "ballpoint",`,
+        `  "penPressure": "normal",`,
+        `  "slantDeg": -6,`,
+        `  "cursiveConnectionProb": 0.78,`,
+        `  "baselineWaveAmp": 2.4,`,
+        `  "mistakeRate": 0.015,`,
+        `  "nibSizeMm": 0.5,`,
+        `  "morphoDNA": {`,
+        `    "xHeightRatio": 1.0,`,
+        `    "ascenderRatio": 1.08,`,
+        `    "descenderRatio": 1.05,`,
+        `    "bowlAspectRatio": 0.92,`,
+        `    "loopRoundness": 0.55,`,
+        `    "ascLoopStyle": "open_loop",`,
+        `    "descLoopStyle": "open_loop",`,
+        `    "angularity": 0.42,`,
+        `    "entryExitSlope": 0.01,`,
+        `    "diacriticOffsetX": 0.06,`,
+        `    "diacriticScale": 1.0,`,
+        `    "letterSpacingScale": 0.96,`,
+        `    "strokeWeightScale": 1.0`,
+        `  }`,
+        `}`,
+        '```',
+        `Ghi chú giá trị hợp lệ:`,
+        `- paperType: "grid_4_hoabinh" | "grid_4" | "grid_5" | "grid_caro" | "dot_grid" | "lined_notebook" | "exam_paper" | "plain_a4" | "vintage_cream"`,
+        `- ascLoopStyle (chữ h, l, b, k): "open_loop" (vòng khuyết rộng) | "narrow_loop" (vòng mảnh) | "collapsed_stick" (nét thẳng đứng không vòng)`,
+        `- descLoopStyle (chữ g, y, j): "open_loop" | "narrow_loop" | "straight_hook" (móc thẳng không vòng)`,
+        `- bowlAspectRatio: 0.72 (chữ gầy hẹp) → 1.0 (cân đối) → 1.30 (chữ bè rộng)`,
+        `- angularity: 0.15 (tròn mềm mại) → 0.85 (góc cạnh bút bi viết nhanh)`,
+      ].join('\n');
 
-      const applyStyleObj = (obj) => {
+      const applyStyleAndShapeObj = (obj, typedLines = []) => {
         if (!obj) return;
         if (obj.inkColorHex) cfg.inkColor = obj.inkColorHex;
         if (obj.paperTintHex) cfg.paperColorHex = obj.paperTintHex;
         if (typeof obj.slantDeg === 'number') cfg.slantDeg = obj.slantDeg;
         if (typeof obj.cursiveConnectionProb === 'number') cfg.cursiveConnectionProb = obj.cursiveConnectionProb;
         if (typeof obj.nibSizeMm === 'number') cfg.nibSizeMm = obj.nibSizeMm;
+        if (obj.penStyle) cfg.penStyle = obj.penStyle;
+        if (obj.penPressure) cfg.penPressure = obj.penPressure;
         if (typeof obj.mistakeRate === 'number') { cfg.mistakeRate = obj.mistakeRate; cfg.autoMistakeStrike = obj.mistakeRate > 0.004; }
         if (obj.paperType) cfg.paperType = obj.paperType;
+
+        // Hợp nhất morphoDNA thực nghiệm từ ảnh + JSON Gemini Vision
+        const fusedDNA = paraLib?.fuseEmpiricalAndAiMorphoDNA
+          ? paraLib.fuseEmpiricalAndAiMorphoDNA(photoStats?.empiricalDNA || {}, obj.morphoDNA || {})
+          : (obj.morphoDNA || photoStats?.empiricalDNA || {});
+
+        // Cắt nét chữ thật trực tiếp từ ảnh sạch bằng De-Shear DP Forced Alignment nếu có dòng chữ đối chiếu
+        const alignLines = typedLines.length ? typedLines : (Array.isArray(obj.lines) ? obj.lines : []);
+        let realSkels = { skeletonMap: {}, altSkeletonMap: {}, extractedCount: 0 };
+        if (photoStats?.cleanBin && photoStats?.linesMeta?.length && alignLines.length && phys.extractRealSkeletonsByForcedAlignment) {
+          realSkels = phys.extractRealSkeletonsByForcedAlignment(
+            photoStats.cleanBin,
+            photoStats.W,
+            photoStats.H,
+            photoStats.linesMeta,
+            alignLines,
+            fusedDNA.slantDeg ?? cfg.slantDeg
+          );
+        }
+
+        // Gắn hồ sơ hình dáng chữ thật + morphoDNA vào activeSample để engine vẽ bằng 1 ngòi bút vật lý thống nhất!
+        this.sampleProfile = {
+          ...(this.sampleProfile || {}),
+          mode: 'photo_shape_clone_v207',
+          inkHex: cfg.inkColor,
+          slantDeg: fusedDNA.slantDeg ?? cfg.slantDeg,
+          scaleX: fusedDNA.bowlAspectRatio || 1.0,
+          morphoDNA: fusedDNA,
+          skeletonMap: realSkels.extractedCount > 0 ? realSkels.skeletonMap : (this.sampleProfile?.skeletonMap || {}),
+          altSkeletonMap: realSkels.extractedCount > 0 ? realSkels.altSkeletonMap : (this.sampleProfile?.altSkeletonMap || {}),
+          extractedGlyphCount: realSkels.extractedCount,
+          hasLabeledGlyphs: true,
+          cleanWhitePreviewUrl: photoStats?.numberedPreviewDataUrl || photoUrl || this.sampleProfile?.cleanWhitePreviewUrl || '',
+          analyzedAt: Date.now(),
+        };
+        if (this.engine?.setActiveSampleProfile) {
+          this.engine.setActiveSampleProfile(this.sampleProfile);
+        }
         this.markDirty();
         this.refreshPreviewNow();
+        return { extractedCount: realSkels.extractedCount, hasDna: true };
       };
 
       const render = () => {
         modal.innerHTML = `
           <div class="w-full max-w-xl max-h-[92dvh] rounded-2xl border border-cyan-400/50 bg-zinc-900 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
             <div class="px-4 py-3 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between gap-2 shrink-0">
-              <div class="font-bold text-sm text-cyan-300">📸 Chụp 1 Trang Vở Lấy Nhanh Màu Giấy &amp; Kiểu Chữ</div>
+              <div class="font-bold text-sm text-cyan-300">📸 Học Hình Dáng Chữ Viết Tay Thật Từ 1 Ảnh Vở</div>
               <button type="button" id="m54-1p-close" data-at-id="m54-1p-close" class="px-3 py-1.5 min-h-[38px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0">✕ Đóng</button>
             </div>
             <div class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 text-xs">
+              <!-- BƯỚC 1: CHỌN 1 ẢNH TRANG VỞ Ô LY -->
               <div class="p-3 rounded-xl border border-cyan-500/35 bg-zinc-950 space-y-2.5 text-center">
-                <label data-at-id="m54-1p-upload" class="w-full py-2.5 px-4 min-h-[42px] inline-flex items-center justify-center rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer">📷 Chọn 1 Ảnh Chữ Viết Tay Mẫu<input id="m54-1p-file" type="file" accept="image/*" class="hidden" /></label>
-                ${photoUrl ? `<img src="${photoUrl}" class="max-h-[28dvh] mx-auto rounded-lg object-contain border border-zinc-800" />` : ''}
+                <label data-at-id="m54-1p-upload" class="w-full py-2.5 px-4 min-h-[42px] inline-flex items-center justify-center rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer">
+                  📷 Bước 1: Chọn 1 Ảnh Trang Vở Viết Tay Của Bạn
+                  <input id="m54-1p-file" type="file" accept="image/*" class="hidden" />
+                </label>
+                ${photoStats?.numberedPreviewDataUrl || photoUrl ? `
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
+                    <img src="${photoUrl}" class="max-h-[24dvh] mx-auto rounded-lg object-contain border border-zinc-800" alt="Ảnh vở gốc" />
+                    ${photoStats?.numberedPreviewDataUrl ? `<img src="${photoStats.numberedPreviewDataUrl}" class="max-h-[24dvh] mx-auto rounded-lg object-contain border border-emerald-500/40 bg-white" alt="Ảnh đã xóa ô ly & đánh số dòng" />` : ''}
+                  </div>
+                ` : ''}
                 ${photoStats ? `
                   <div class="p-2.5 rounded-xl bg-zinc-900 border border-emerald-500/40 text-left space-y-1">
-                    <div class="font-bold text-emerald-300">✅ Đã tự nhận diện xong màu giấy và màu mực:</div>
+                    <div class="font-bold text-emerald-300">✅ Đã tự xóa ô ly, khử bóng đèn và tìm thấy ${photoStats.linesMeta?.length || 0} dòng chữ thật:</div>
                     <div class="flex flex-wrap gap-3 text-[11px]">
-                      <span>🎨 Màu giấy: <b class="inline-block w-3 h-3 rounded align-middle border border-white/40" style="background:${photoStats.paperTintHex}"></b> <code>${photoStats.paperTintHex}</code></span>
-                      <span>✒️ Màu mực: <b class="inline-block w-3 h-3 rounded align-middle border border-white/40" style="background:${photoStats.inkColorHex}"></b> <code>${photoStats.inkColorHex}</code></span>
+                      <span>🎨 Giấy: <b class="inline-block w-3 h-3 rounded align-middle border border-white/40" style="background:${photoStats.paperTintHex}"></b></span>
+                      <span>✒️ Mực: <b class="inline-block w-3 h-3 rounded align-middle border border-white/40" style="background:${photoStats.inkColorHex}"></b></span>
+                      <span>📐 Nghiêng: <b>${photoStats.slantDegEst}°</b></span>
                       <span>📏 Lề đỏ: <b>${photoStats.hasRedMargin ? 'Có' : 'Không'}</b></span>
                     </div>
                   </div>
                 ` : ''}
               </div>
 
+              <!-- BƯỚC 2A: COPY CÂU LỆNH NÂNG CẤP & MỞ GEMINI (MIỄN PHÍ 0 ĐỒNG) -->
               <div class="p-3 rounded-xl border border-violet-500/35 bg-zinc-950 space-y-2">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="font-bold text-violet-300">🪄 Tùy chọn: Nhờ AI nhận diện kỹ thêm độ nghiêng &amp; kiểu nét</span>
-                  <div class="flex gap-1.5">
-                    <button type="button" id="m54-1p-api" class="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-bold cursor-pointer">⚡ Phân tích bằng AI</button>
-                    <button type="button" id="m54-1p-copy" class="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-600 text-white font-bold cursor-pointer">📋 Chép câu lệnh miễn phí</button>
-                  </div>
-                </div>
-                <textarea id="m54-1p-json" rows="4" placeholder='Nếu bạn nhờ AI bên ngoài phân tích ảnh, hãy dán kết quả vào đây...' class="w-full p-2 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-mono text-zinc-100"></textarea>
+                <div class="font-bold text-violet-300">🚀 Bước 2 (Khuyên dùng · Miễn phí): Nhờ Gemini đọc chữ &amp; đo 18 đặc trưng dáng nét</div>
+                <p class="text-[11px] text-zinc-400 leading-relaxed">
+                  Bấm nút bên dưới để sao chép sẵn câu lệnh chuẩn &amp; mở Gemini. Gửi kèm ảnh trang vở của bạn lên Gemini rồi dán khối kết quả trả về vào ô dưới — hệ thống sẽ cắt đúng hình dáng từng chữ thật của bạn!
+                </p>
+                <button type="button" id="m54-1p-copy" data-at-id="m54-1p-copy-open-gemini" class="w-full py-2.5 px-4 min-h-[42px] rounded-xl bg-gradient-to-r from-violet-600 to-sky-600 hover:from-violet-500 hover:to-sky-500 text-white font-bold cursor-pointer">
+                  🚀 Sao chép câu lệnh phân tích dáng chữ &amp; Mở Gemini ngay (Miễn phí)
+                </button>
+                <textarea id="m54-1p-json" rows="4" placeholder="Dán khối kết quả JSON từ Gemini vào đây..." class="w-full p-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-mono text-zinc-100"></textarea>
+              </div>
+
+              <!-- BƯỚC 2B: TỰ GÕ NHANH 1-2 DÒNG (100% OFFLINE KHÔNG CẦN AI) -->
+              <div class="p-3 rounded-xl border border-emerald-500/30 bg-zinc-950 space-y-1.5">
+                <div class="font-bold text-emerald-300">✍️ Hoặc tự gõ nhanh 1–2 dòng chữ đầu trong ảnh (Không cần mở AI)</div>
+                <textarea id="m54-1p-manual-lines" rows="2" placeholder="Mỗi dòng ứng với dòng D1, D2 trên ảnh đã xóa ô ly bên trên..." class="w-full p-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-zinc-100">${manualLinesText}</textarea>
               </div>
             </div>
             <div class="px-4 py-3 bg-zinc-950 border-t border-zinc-800 flex justify-end gap-2 shrink-0">
-              <button type="button" id="m54-1p-apply" data-at-id="m54-1p-apply" class="px-5 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">✅ Áp dụng Phong Cách Vào Bản Vẽ</button>
+              <button type="button" id="m54-1p-apply" data-at-id="m54-1p-apply" class="px-5 py-2.5 min-h-[42px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">✅ Tạo Nét Chữ Của Tôi &amp; Áp Dụng Ngay</button>
             </div>
           </div>
         `;
         try { NS.i18n?.translateElement?.(modal); } catch (_eTr) {}
         modal.querySelector('#m54-1p-close')?.addEventListener('click', () => modal.remove());
         modal.addEventListener('click', (ev) => { if (ev.target === modal) modal.remove(); });
+        modal.querySelector('#m54-1p-manual-lines')?.addEventListener('input', (ev) => {
+          manualLinesText = String(ev.target.value || '');
+        });
         modal.querySelector('#m54-1p-file')?.addEventListener('change', async (ev) => {
           const f = ev.target.files?.[0];
           if (!f) return;
           photoUrl = await this.scamCore.fileToDataUrl(f);
-          photoStats = await phys.measurePaperAndInkPhotometry(photoUrl);
+          photoStats = phys.extractPhotoMorphoDNAAndLines
+            ? await phys.extractPhotoMorphoDNAAndLines(photoUrl)
+            : await phys.measurePaperAndInkPhotometry(photoUrl);
           render();
         });
         modal.querySelector('#m54-1p-copy')?.addEventListener('click', async () => {
-          await global.navigator?.clipboard?.writeText?.(STYLE_PROMPT);
-          this.toast('✅ Đã chép câu lệnh mẫu miễn phí!', 'success', 2200);
-        });
-        modal.querySelector('#m54-1p-api')?.addEventListener('click', async () => {
-          if (!photoUrl) return this.toast('⚠️ Hãy nạp 1 ảnh vở trước!', 'warning');
-          const gBridge = global.NoirGeminiBridge || NS.geminiBridge;
-          if (!gBridge?.hasApiKey?.()) { gBridge?.openApiKeyQuickModal?.(); return; }
-          try {
-            const b64 = photoUrl.split(',')[1] || '';
-            const out = await gBridge.callGeminiGenerateContent({
-              parts: [{ text: STYLE_PROMPT }, { inlineData: { mimeType: 'image/jpeg', data: b64 } }],
-              taskType: 'doc_multimodal',
-              temperature: 0.1,
+          if (NS.geminiBridge?.copyPromptAndOpenGemini) {
+            await NS.geminiBridge.copyPromptAndOpenGemini(HANDWRITING_DNA_V2_PROMPT, {
+              toastMsg: '✅ Đã chép câu lệnh phân tích dáng chữ (18 đặc trưng)! Đang mở Gemini để bạn dán & gửi kèm ảnh...',
             });
-            const box = modal.querySelector('#m54-1p-json');
-            if (box) box.value = String(out || '').trim();
-          } catch (err) {
-            this.toast(`❌ Lỗi API: ${err?.message || err}`, 'error');
+            return;
           }
+          let copied = false;
+          try {
+            if (global.navigator?.clipboard?.writeText) {
+              await global.navigator.clipboard.writeText(HANDWRITING_DNA_V2_PROMPT);
+              copied = true;
+            }
+          } catch (_eC) {}
+          if (!copied) {
+            try {
+              const ta = document.createElement('textarea');
+              ta.value = HANDWRITING_DNA_V2_PROMPT;
+              ta.setAttribute('readonly', '');
+              ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+              document.body.appendChild(ta);
+              ta.focus();
+              ta.select();
+              ta.setSelectionRange(0, HANDWRITING_DNA_V2_PROMPT.length);
+              copied = document.execCommand('copy');
+              ta.remove();
+            } catch (_eFb) {}
+          }
+          this.toast(
+            copied
+              ? '✅ Đã chép câu lệnh phân tích dáng chữ! Đang mở Gemini để bạn dán & đính kèm ảnh vở...'
+              : 'ℹ️ Đang mở Gemini — hãy chép câu lệnh và gửi kèm ảnh trang vở của bạn.',
+            copied ? 'success' : 'info',
+            4200
+          );
+          try { global.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer'); } catch (_eOp) {}
         });
         modal.querySelector('#m54-1p-apply')?.addEventListener('click', () => {
           const jsonTxt = String(modal.querySelector('#m54-1p-json')?.value || '').trim();
+          const typedArr = String(modal.querySelector('#m54-1p-manual-lines')?.value || '')
+            .split(/\r?\n/)
+            .map((s) => s.trim())
+            .filter(Boolean);
           if (jsonTxt) {
             try {
               const safeObj = phys.parseStyleJsonSafe(jsonTxt);
-              applyStyleObj(safeObj);
+              const res = applyStyleAndShapeObj(safeObj, typedArr);
               modal.remove();
               this.renderWorkspace();
-              this.toast('✅ Đã áp dụng phong cách chữ viết tay mới!', 'success', 2600);
+              this.toast(
+                res?.extractedCount > 0
+                  ? `✅ Đã học ${res.extractedCount} nét chữ thật từ ảnh vở + đồng bộ trọn bộ dáng nét liền mạch!`
+                  : '✅ Đã áp dụng trọn bộ 18 đặc trưng dáng nét viết tay thật của bạn!',
+                'success',
+                3800
+              );
               return;
             } catch (eJson) {
               return this.toast(eJson.message, 'warning', 3200);
             }
           }
           if (photoStats) {
-            applyStyleObj({
-              inkColorHex: photoStats.inkColorHex,
-              paperTintHex: photoStats.paperTintHex,
-              paperType: photoStats.hasRedMargin ? 'grid_4_hoabinh' : 'plain_a4',
-              slantDeg: photoStats.slantDegEst,
-            });
+            const res = applyStyleAndShapeObj(
+              {
+                inkColorHex: photoStats.inkColorHex,
+                paperTintHex: photoStats.paperTintHex,
+                paperType: photoStats.hasRedMargin ? 'grid_4_hoabinh' : 'plain_a4',
+                slantDeg: photoStats.slantDegEst,
+                morphoDNA: photoStats.empiricalDNA || {},
+              },
+              typedArr
+            );
             modal.remove();
             this.renderWorkspace();
-            this.toast('✅ Đã áp dụng màu mực & màu giấy từ ảnh trang vở!', 'success', 2600);
+            this.toast(
+              res?.extractedCount > 0
+                ? `✅ Đã tách ${res.extractedCount} nét chữ thật từ ảnh vở (không cần AI) + áp dụng dáng chữ liền mạch!`
+                : '✅ Đã tự đo dáng nét, độ nghiêng & màu mực từ ảnh vở và áp dụng nét viết tay liền mạch!',
+              'success',
+              3600
+            );
             return;
           }
-          this.toast('⚠️ Hãy chọn 1 ảnh trang vở hoặc dán thông số phong cách trước!', 'warning');
+          this.toast('⚠️ Hãy chọn 1 ảnh trang vở hoặc dán kết quả phân tích trước nhé!', 'warning');
         });
       };
       render();

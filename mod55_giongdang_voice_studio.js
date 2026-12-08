@@ -84,6 +84,7 @@
         lockedAccent: 'north_hanoi',
         breathLevel: 0.55,
         sidecarUrl: 'http://127.0.0.1:7865',
+        sidecarPin: '',
         activeProfileId: '',
       };
       try {
@@ -270,6 +271,7 @@
               <button type="button" data-gd-tab="podcast" data-at-id="mod55-tab-podcast" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🎧 2. Podcast 2 Giọng</button>
               <button type="button" data-gd-tab="integrate" data-at-id="mod55-tab-integrate" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🔗 3. Dùng Cho Toàn Ứng Dụng</button>
               <button type="button" data-gd-tab="record" data-at-id="mod55-tab-record" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🎙️ 4. Quản Lý / Thu Mẫu Giọng</button>
+              <button type="button" data-gd-tab="gpu" data-at-id="mod55-tab-mobile-bridge" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">📱 5. Dùng Trên Điện Thoại</button>
             </div>
 
             <!-- Thân nội dung cuộn mượt -->
@@ -1720,13 +1722,51 @@
         this.toast(`✅ Đã tải xong file giọng chuẩn (${pack.masterDurationSec} giây · ghép từ ${pack.includedAnchors.length} đoạn sạch nhất)!`, 'success', 7000);
         this.renderActiveTab();
       });
-      body.querySelector('#btn-mod55-copy-voice-prompt')?.addEventListener('click', () => {
-        const promptTxt = this.getActiveProfile()?.acousticPassport?.voiceDesignPrompt || '';
+      body.querySelector('#btn-mod55-copy-voice-prompt')?.addEventListener('click', async () => {
+        const prof = this.getActiveProfile();
+        const pass = prof?.acousticPassport;
+        if (!pass) return;
+        const promptTxt =
+          pass.geminiCoachPrompt ||
+          NS.giongDangVoiceAnalyzerPro?.buildGeminiVoiceCoachPrompt?.(pass, prof?.name || 'Giọng Đăng') ||
+          pass.voiceDesignPrompt ||
+          '';
         if (!promptTxt) return;
+        if (NS.geminiBridge?.copyPromptAndOpenGemini) {
+          await NS.geminiBridge.copyPromptAndOpenGemini(promptTxt, {
+            toastMsg: '✅ Đã chép Hồ sơ phân tích giọng (12 chỉ số)! Đang mở Gemini để bạn dán...',
+          });
+          return;
+        }
+        let copied = false;
         try {
-          global.navigator?.clipboard?.writeText?.(promptTxt);
-          this.toast('📋 Đã chép mô tả giọng nói vào bộ nhớ tạm!', 'success', 3800);
+          if (global.navigator?.clipboard?.writeText) {
+            await global.navigator.clipboard.writeText(promptTxt);
+            copied = true;
+          }
         } catch (_eCp) {}
+        if (!copied) {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = promptTxt;
+            ta.setAttribute('readonly', '');
+            ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            ta.setSelectionRange(0, promptTxt.length);
+            copied = document.execCommand('copy');
+            ta.remove();
+          } catch (_eFb) {}
+        }
+        this.toast(
+          copied
+            ? '✅ Đã chép Hồ sơ phân tích giọng! Đang mở Gemini để bạn dán (Ctrl+V / Chạm giữ Dán)...'
+            : 'ℹ️ Hãy dán hồ sơ giọng sang Gemini.',
+          copied ? 'success' : 'info',
+          4200
+        );
+        try { global.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer'); } catch (_eOp) {}
       });
       body.querySelector('#btn-mod55-ab-play-orig')?.addEventListener('click', () => {
         const bestId = this.getActiveProfile()?.bestReferenceClipId || 'neutral_warm';
@@ -2296,6 +2336,7 @@
         voiceSeed,
         breathLevel: Number.isFinite(Number(this.prefs.breathLevel)) ? Number(this.prefs.breathLevel) : 0.55,
         sidecarUrl: this.prefs.sidecarUrl,
+        sidecarPin: this.prefs.sidecarPin || '',
         engineMode: this.prefs.voiceEngineMode || 'auto',
         cloudClone: profile?.cloudClone || null,
         strictRealVoiceOnly: strictReal,
@@ -2641,7 +2682,8 @@
       this.activeProfileId = newProf.id;
       this.savePrefs({ activeProfileId: newProf.id, hostBProfileId: newProf.id });
       this.clips = [];
-      this.activeTab = 'studio';
+      this.viewStage = 'CREATE';
+      this.activeTab = 'record';
       this.renderActiveTab();
       if (typeof this.openTenStepVoiceWizard === 'function') {
         this.openTenStepVoiceWizard();
@@ -3039,96 +3081,302 @@
     }
 
     // ------------------------------------------------------------------------
-    // TAB 4: CẦU NỐI GIỌNG THẬT RTX GPU (LOCAL SIDECAR PC + WIFI LAN MOBILE)
+    // TAB 5 (v207): DÙNG GIỌNG ĐĂNG TRÊN ĐIỆN THOẠI (ĐỘC LẬP 0-.BAT + QR HTTPS + COLAB)
     // ------------------------------------------------------------------------
+    parseQuickPairCode(rawInput) {
+      const s = String(rawInput || '').trim();
+      if (!s) return null;
+      // Hỗ trợ 3 định dạng: (1) gd://https://xxx.trycloudflare.com#123456, (2) Deep-link ?gd_bridge=...&gd_pin=..., (3) URL thuần
+      if (/^gd:\/\//i.test(s)) {
+        const body = s.slice(5);
+        const hashIdx = body.lastIndexOf('#');
+        const url = (hashIdx > 0 ? body.slice(0, hashIdx) : body).trim().replace(/\/+$/, '');
+        const pin = hashIdx > 0 ? body.slice(hashIdx + 1).trim() : '';
+        if (/^https?:\/\//i.test(url)) return { url, pin };
+      }
+      if (s.includes('gd_bridge=')) {
+        try {
+          const u = new URL(s);
+          const url = String(u.searchParams.get('gd_bridge') || '').trim().replace(/\/+$/, '');
+          const pin = String(u.searchParams.get('gd_pin') || '').trim();
+          if (/^https?:\/\//i.test(url)) return { url, pin };
+        } catch (_eU) {}
+      }
+      if (/^https?:\/\//i.test(s)) {
+        const hashIdx = s.lastIndexOf('#');
+        const url = (hashIdx > 0 ? s.slice(0, hashIdx) : s).trim().replace(/\/+$/, '');
+        const pin = hashIdx > 0 ? s.slice(hashIdx + 1).trim() : '';
+        return { url, pin };
+      }
+      return null;
+    }
+
+    applyQuickPairData(parsed, silent = false) {
+      if (!parsed || !parsed.url) return false;
+      this.savePrefs({
+        sidecarUrl: parsed.url,
+        sidecarPin: parsed.pin || '',
+        voiceEngineMode: 'auto',
+      });
+      if (!silent) {
+        this.toast('✅ Đã ghép đôi điện thoại với Trạm Giọng Thật thành công! Giờ bạn có thể bấm đọc truyện ngay.', 'success', 4200);
+      }
+      return true;
+    }
+
     renderGpuBridgeTab(body) {
       const st = this.sidecarStatus;
-      const mobileLanUrl = st?.lanUrls?.[0] || '';
+      const isMobileUa = /android|iphone|ipad|ipod|mobile/i.test(String(global.navigator?.userAgent || ''));
+      const tunnelUrl = st?.tunnelUrl || this._lastLanInfo?.tunnel_url || '';
+      const bridgePin = this._lastLanInfo?.bridge_pin || this.prefs.sidecarPin || '';
+      const quickPairCode = tunnelUrl && bridgePin ? `gd://${tunnelUrl}#${bridgePin}` : (this._lastLanInfo?.quick_pair_code || '');
+      const deepLinkUrl = tunnelUrl
+        ? `https://quycryparis-cyber.github.io/webtieuthuyetreal1/?gd_bridge=${encodeURIComponent(tunnelUrl)}${bridgePin ? `&gd_pin=${encodeURIComponent(bridgePin)}` : ''}`
+        : '';
+      const colabNotebookUrl =
+        'https://colab.research.google.com/github/quycryparis-cyber/webtieuthuyetreal1/blob/main/scripts/giong-dang-server/BiNovel_GiongDang_Colab.ipynb';
       const clipCount = this.clips.length;
+      const curMode = this.prefs.voiceEngineMode || 'auto';
+      const isPairedHttps = /^https:\/\//i.test(String(this.prefs.sidecarUrl || ''));
+
       body.innerHTML = `
-        <div class="rounded-2xl border border-amber-500/40 bg-zinc-900/90 p-4 space-y-4">
-          <div class="space-y-1">
-            <h3 class="text-sm font-bold text-amber-200">⚡ Cầu Nối Giọng Thật Siêu Giống 95%+ (Card RTX GPU Trên Máy Tính)</h3>
-            <p class="text-xs text-zinc-300 leading-relaxed">
-              Chạy tệp <strong>Mo_Giong_Dang_Local_GPU.bat</strong> trong thư mục dự án trên máy tính để bật máy chủ giọng thật cổng <strong>7865</strong> (hỗ trợ cả điện thoại truy cập qua cùng mạng Wi-Fi!). Khi tắt máy chủ GPU, Giọng Đăng vẫn tự chạy mượt bằng chế độ Trình duyệt.
-            </p>
+        <div class="space-y-4">
+          <div class="rounded-2xl border border-emerald-500/45 bg-gradient-to-br from-emerald-950/45 via-zinc-900 to-zinc-950 p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-emerald-200">📱 Dùng Giọng Đăng Ngay Trên Điện Thoại (Không Cần File .BAT)</h3>
+                <p class="text-xs text-zinc-300 mt-0.5 leading-relaxed">
+                  Chọn 1 trong 3 cách bên dưới tùy theo bạn đang cầm riêng điện thoại hay có bật thêm máy tính ở nhà.
+                </p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${isPairedHttps ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200' : 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200'}">
+                ${isPairedHttps ? '🔗 Đang nối Trạm từ xa' : '📱 Chế độ độc lập trên điện thoại'}
+              </span>
+            </div>
           </div>
 
-          <div class="flex flex-col sm:flex-row gap-2">
-            <input type="url" id="mod55-sidecar-url" value="${escHtml(this.prefs.sidecarUrl)}" placeholder="http://127.0.0.1:7865 hoặc http://192.168.1.x:7865" class="flex-1 px-3 py-2 min-h-[40px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-zinc-100 font-mono" />
-            <button type="button" id="btn-mod55-test-sidecar" class="px-4 py-2 min-h-[40px] rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer whitespace-nowrap">🔍 Kiểm tra kết nối</button>
-            <button type="button" id="btn-mod55-sync-bank-gpu" class="px-4 py-2 min-h-[40px] rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer whitespace-nowrap">⬆️ Đồng bộ ${clipCount} mẫu lên GPU</button>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <!-- THẺ 1: ĐỌC ĐỘC LẬP 100% TRÊN ĐIỆN THOẠI -->
+            <div class="rounded-2xl border ${curMode === 'mobile_locked_acoustic' || !isPairedHttps ? 'border-emerald-400/70 bg-emerald-950/20' : 'border-zinc-800 bg-zinc-900/85'} p-4 flex flex-col justify-between gap-3">
+              <div class="space-y-1.5">
+                <div class="text-sm font-bold text-emerald-200">1. 📱 Đọc ngay trên điện thoại</div>
+                <p class="text-xs text-zinc-300 leading-relaxed">
+                  <strong>Miễn phí · Không cần máy tính.</strong> Tự chọn giọng Nam hoặc Nữ gần nhất với mẫu giọng bạn đã thu, giữ âm sắc trầm bổng tự nhiên và đọc liền mạch không bị giật máy.
+                </p>
+              </div>
+              <button type="button" id="btn-mod55-mobile-standalone-now" data-at-id="mod55-mobile-standalone" class="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">
+                ✅ Bật chế độ đọc ngay trên điện thoại
+              </button>
+            </div>
+
+            <!-- THẺ 2: QUÉT QR NỐI MÁY TÍNH Ở NHÀ (GIỌNG THẬT 100%) -->
+            <div class="rounded-2xl border ${isPairedHttps ? 'border-sky-400/70 bg-sky-950/25' : 'border-zinc-800 bg-zinc-900/85'} p-4 flex flex-col justify-between gap-3">
+              <div class="space-y-1.5">
+                <div class="text-sm font-bold text-sky-200">2. 🔗 Nối máy tính ở nhà qua QR</div>
+                <p class="text-xs text-zinc-300 leading-relaxed">
+                  <strong>Giọng thật 100% · Siêu nhanh.</strong> Chỉ cần mở Trạm trên máy tính 1 lần, máy tự tạo mã QR an toàn để điện thoại quét và dùng chung từ xa (kể cả khác Wi-Fi!).
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="btn-mod55-scan-qr-inapp" data-at-id="mod55-scan-qr-inapp" class="flex-1 px-3 py-2 min-h-[40px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">
+                  📷 Quét mã QR
+                </button>
+                <button type="button" id="btn-mod55-test-sidecar" data-at-id="mod55-test-sidecar" class="px-3 py-2 min-h-[40px] rounded-xl border border-amber-400/60 bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 text-xs font-bold cursor-pointer">
+                  🔍 Kiểm tra
+                </button>
+              </div>
+            </div>
+
+            <!-- THẺ 3: CHẠY MIỄN PHÍ TRÊN GOOGLE COLAB (KHÔNG CẦN PC) -->
+            <div class="rounded-2xl border border-violet-500/40 bg-zinc-900/85 p-4 flex flex-col justify-between gap-3">
+              <div class="space-y-1.5">
+                <div class="text-sm font-bold text-violet-200">3. ☁️ Chạy miễn phí trên Google Colab</div>
+                <p class="text-xs text-zinc-300 leading-relaxed">
+                  <strong>Không cần máy tính cá nhân.</strong> Mở trang Google Colab miễn phí (bật GPU miễn phí), bấm Chạy ▶ rồi quét mã QR hoặc dán mã nối nhanh vào khung bên dưới.
+                </p>
+              </div>
+              <a href="${colabNotebookUrl}" target="_blank" rel="noopener noreferrer" id="btn-mod55-open-colab" data-at-id="mod55-open-colab" class="w-full text-center px-3.5 py-2.5 min-h-[42px] rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5">
+                🚀 Mở Trạm Google Colab miễn phí ↗
+              </a>
+            </div>
           </div>
 
-          <div class="p-3.5 rounded-xl border ${st?.ok ? 'border-emerald-500/50 bg-emerald-950/30 text-emerald-100' : 'border-zinc-800 bg-zinc-950/80 text-zinc-300'} text-xs space-y-2">
-            ${st
-              ? (st.ok
-                ? `
-                  <div class="font-bold text-emerald-300">✅ Đã kết nối máy chủ GPU: ${escHtml(st.gpuName)} (${st.vramTotalMb ? `${st.vramTotalMb} MB VRAM` : 'CPU'}) · Chế độ: ${escHtml(String(st.device || 'cpu').toUpperCase())}</div>
-                  <div class="flex flex-wrap gap-1.5">
-                    ${(st.engineDetails || []).map((eng) => `
-                      <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${eng.ready ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'bg-zinc-800 border-zinc-700 text-zinc-400'}">
-                        ${eng.ready ? '✅' : '⏳'} ${escHtml(eng.name || eng.id)}
-                      </span>
-                    `).join('')}
-                  </div>
-                  ${st.driverUpgradeHint ? `<div class="p-2 rounded-lg bg-amber-950/40 border border-amber-500/40 text-amber-200 text-[11px]">💡 ${escHtml(st.driverUpgradeHint)}</div>` : ''}
-                `
-                : `ℹ️ Trạng thái: ${escHtml(st.reason)} — Mở tệp <strong>Mo_Giong_Dang_Local_GPU.bat</strong> trên máy tính rồi bấm kiểm tra lại.`)
-              : 'ℹ️ Chưa kiểm tra kết nối. Chạy Mo_Giong_Dang_Local_GPU.bat trên PC rồi bấm "🔍 Kiểm tra kết nối".'}
+          <!-- KHUNG GHÉP ĐÔI NHANH (DÁN MÃ gd://... HOẶC ĐỊA CHỈ + MÃ PIN) -->
+          <div class="rounded-2xl border border-zinc-800 bg-zinc-900/90 p-4 space-y-3">
+            <div class="text-xs font-bold text-zinc-200">📋 Ghép đôi nhanh cho Điện thoại (Dán mã nối nhanh từ máy tính hoặc Google Colab)</div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input type="text" id="inp-mod55-quick-pair-code" value="${escHtml(this.prefs.sidecarUrl && this.prefs.sidecarPin ? `gd://${this.prefs.sidecarUrl}#${this.prefs.sidecarPin}` : this.prefs.sidecarUrl)}" placeholder="Dán mã gd://https://...#123456 hoặc đường dẫn trạm giọng thật" class="flex-1 px-3 py-2 min-h-[42px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-zinc-100 font-mono" />
+              <button type="button" id="btn-mod55-apply-quick-pair" data-at-id="mod55-apply-quick-pair" class="px-4 py-2 min-h-[42px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer whitespace-nowrap">🔗 Lưu &amp; Kết nối ngay</button>
+              <button type="button" id="btn-mod55-sync-bank-gpu" data-at-id="mod55-sync-bank" class="px-4 py-2 min-h-[42px] rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer whitespace-nowrap">⬆️ Gửi ${clipCount} mẫu giọng</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input type="url" id="mod55-sidecar-url" value="${escHtml(this.prefs.sidecarUrl)}" placeholder="Địa chỉ trạm (https://... hoặc http://127.0.0.1:7865)" class="sm:col-span-2 px-3 py-2 min-h-[38px] rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 font-mono" />
+              <input type="text" id="mod55-sidecar-pin" value="${escHtml(this.prefs.sidecarPin || '')}" placeholder="Mã PIN 6 số (nếu dùng từ xa)" class="px-3 py-2 min-h-[38px] rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 font-mono" />
+            </div>
+
+            <div class="p-3 rounded-xl border ${st?.ok ? 'border-emerald-500/50 bg-emerald-950/30 text-emerald-100' : 'border-zinc-800 bg-zinc-950/80 text-zinc-300'} text-xs space-y-1.5">
+              ${st
+                ? (st.ok
+                  ? `<div class="font-bold text-emerald-300">✅ Đã kết nối Trạm Giọng Thật: ${escHtml(st.gpuName || 'Máy tính cá nhân')} (${escHtml(String(st.device || 'cpu').toUpperCase())})</div>
+                     <div class="text-[11px] text-zinc-300">Bạn có thể qua Tab 1 và bấm đọc truyện ngay với tốc độ song song đa luồng!</div>`
+                  : `ℹ️ Hiện chưa kết nối tới Trạm từ xa. Đừng lo — trên điện thoại vẫn đọc trực tiếp miễn phí bằng Chế độ 1!`)
+                : (isMobileUa
+                  ? 'ℹ️ Trên điện thoại, bạn có thể bấm đọc ngay bằng Chế độ 1 (không cần máy tính), hoặc dán mã nối nhanh từ máy tính / Google Colab để dùng giọng thật 100%.'
+                  : 'ℹ️ Trên máy tính: bật tệp Mo_Giong_Dang_Local_GPU.bat rồi bấm "🔍 Kiểm tra" để hiện Mã QR cho điện thoại quét.')}
+            </div>
           </div>
 
-          ${mobileLanUrl ? `
-            <div class="p-3.5 rounded-xl border border-sky-500/40 bg-sky-950/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div class="space-y-1 text-xs">
-                <div class="font-bold text-sky-200">📱 Dùng chung máy chủ GPU từ Điện thoại (cùng Wi-Fi)</div>
-                <p class="text-[11px] text-zinc-300">Mở Giọng Đăng → Tab 4 trên điện thoại và dán địa chỉ LAN bên dưới:</p>
+          <!-- KHUNG HIỆN MÃ QR CHO ĐIỆN THOẠI QUÉT (KHI MÁY TÍNH ĐÃ BẬT TRẠM) -->
+          ${deepLinkUrl ? `
+            <div class="p-4 rounded-2xl border border-sky-400/55 bg-sky-950/25 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div class="space-y-1.5 text-xs flex-1 min-w-0">
+                <div class="font-bold text-sky-200 text-sm">📱 Mã QR Kết Nối Điện Thoại (An toàn · Dùng được mọi nơi)</div>
+                <p class="text-zinc-300 leading-relaxed">
+                  Dùng camera điện thoại quét mã QR bên cạnh, hoặc sao chép mã nối nhanh bên dưới rồi dán vào Tab <strong>📱 5. Dùng Trên Điện Thoại</strong> trên điện thoại:
+                </p>
                 <div class="flex flex-wrap items-center gap-2 pt-1">
-                  <code class="px-2.5 py-1 rounded-lg bg-zinc-950 border border-sky-500/40 text-sky-300 font-mono text-xs select-all">${escHtml(mobileLanUrl)}</code>
-                  <button type="button" id="btn-mod55-copy-lan-url" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold cursor-pointer">📋 Sao chép IP Wi-Fi</button>
+                  <code class="px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-sky-500/40 text-sky-300 font-mono text-[11px] break-all select-all">${escHtml(quickPairCode || deepLinkUrl)}</code>
+                  <button type="button" id="btn-mod55-copy-lan-url" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">📋 Sao chép mã nối nhanh</button>
                 </div>
               </div>
-              <div id="mod55-lan-qr-box" class="p-2 rounded-xl bg-white shrink-0"></div>
+              <div id="mod55-lan-qr-box" class="p-2.5 rounded-xl bg-white shrink-0 shadow-lg"></div>
             </div>
           ` : ''}
+
+          <!-- KHUNG QUÉT QR TRONG APP (CHO IOS WEBCLIP & ANDROID APK) -->
+          <div id="mod55-qr-scanner-wrap" class="hidden rounded-2xl border border-sky-400/50 bg-zinc-950 p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-sky-200">📷 Đưa mã QR trên màn hình máy tính vào khung camera...</span>
+              <button type="button" id="btn-mod55-close-qr-scan" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-rose-600 text-white text-xs font-bold cursor-pointer">✕ Đóng camera</button>
+            </div>
+            <video id="mod55-qr-video" playsinline muted class="w-full max-h-[260px] rounded-xl bg-black object-cover"></video>
+          </div>
         </div>
       `;
+
+      body.querySelector('#btn-mod55-mobile-standalone-now')?.addEventListener('click', () => {
+        this.savePrefs({ voiceEngineMode: 'mobile_locked_acoustic', sidecarUrl: '', sidecarPin: '' });
+        this.toast('✅ Đã bật chế độ đọc ngay trên điện thoại (Miễn phí · Tự khớp giọng Nam/Nữ)!', 'success', 3800);
+        this.activeTab = 'reader';
+        this.renderActiveTab();
+      });
+
+      const refreshSidecarAndQr = async (urlToTest) => {
+        const cleanU = String(urlToTest || '').trim().replace(/\/+$/, '');
+        this.sidecarStatus = await NS.giongDangDirector.synth.probeLocalGpuSidecar(cleanU || 'http://127.0.0.1:7865');
+        if (this.sidecarStatus?.ok && /^http:\/\/(127\.0\.0\.1|localhost)/i.test(this.sidecarStatus.resolvedUrl || '')) {
+          try {
+            const rInfo = await fetch(`${this.sidecarStatus.resolvedUrl}/api/v1/lan-info`, { cache: 'no-store' });
+            if (rInfo.ok) this._lastLanInfo = await rInfo.json();
+          } catch (_eInf) {}
+        }
+        this.renderActiveTab();
+      };
+
+      body.querySelector('#btn-mod55-apply-quick-pair')?.addEventListener('click', async () => {
+        const raw = String(body.querySelector('#inp-mod55-quick-pair-code')?.value || '').trim();
+        const parsed = this.parseQuickPairCode(raw);
+        if (!parsed) {
+          this.toast('⚠️ Mã nối chưa đúng định dạng (cần bắt đầu bằng gd:// hoặc https://).', 'warning', 3200);
+          return;
+        }
+        this.applyQuickPairData(parsed, false);
+        await refreshSidecarAndQr(parsed.url);
+      });
 
       body.querySelector('#mod55-sidecar-url')?.addEventListener('change', (ev) => {
         this.savePrefs({ sidecarUrl: String(ev.target.value || '').trim() });
       });
+      body.querySelector('#mod55-sidecar-pin')?.addEventListener('change', (ev) => {
+        this.savePrefs({ sidecarPin: String(ev.target.value || '').trim() });
+      });
       body.querySelector('#btn-mod55-test-sidecar')?.addEventListener('click', async () => {
         const url = String(body.querySelector('#mod55-sidecar-url')?.value || '').trim();
-        this.savePrefs({ sidecarUrl: url });
-        this.sidecarStatus = await NS.giongDangDirector.synth.probeLocalGpuSidecar(url);
-        this.renderActiveTab();
+        const pin = String(body.querySelector('#mod55-sidecar-pin')?.value || '').trim();
+        this.savePrefs({ sidecarUrl: url, sidecarPin: pin });
+        await refreshSidecarAndQr(url);
       });
       body.querySelector('#btn-mod55-sync-bank-gpu')?.addEventListener('click', async () => {
         const url = String(body.querySelector('#mod55-sidecar-url')?.value || this.prefs.sidecarUrl || '').trim();
-        this.savePrefs({ sidecarUrl: url });
-        const res = await NS.giongDangDirector.synth.syncVoiceBankToSidecar(url, this.activeProfileId, this.clips);
+        const pin = String(body.querySelector('#mod55-sidecar-pin')?.value || this.prefs.sidecarPin || '').trim();
+        this.savePrefs({ sidecarUrl: url, sidecarPin: pin });
+        const res = await NS.giongDangDirector.synth.syncVoiceBankToSidecar(url, this.activeProfileId, this.clips, pin);
         if (res.ok) {
-          this.toast(`✅ Đã đồng bộ ${res.savedCount} mẫu giọng sạch sang máy tính cá nhân!`, 'success');
+          this.toast(`✅ Đã đồng bộ ${res.savedCount} mẫu giọng sạch sang Trạm Giọng Thật!`, 'success');
         } else {
           this.toast(`⚠️ ${res.reason}`, 'warning', 3800);
         }
       });
-      body.querySelector('#btn-mod55-copy-lan-url')?.addEventListener('click', () => {
+      body.querySelector('#btn-mod55-copy-lan-url')?.addEventListener('click', async () => {
+        const val = quickPairCode || deepLinkUrl;
+        if (!val) return;
         try {
-          global.navigator?.clipboard?.writeText?.(mobileLanUrl);
-          this.toast(`✅ Đã sao chép địa chỉ Wi-Fi LAN: ${mobileLanUrl}`, 'success');
+          if (global.navigator?.clipboard?.writeText) await global.navigator.clipboard.writeText(val);
         } catch (_eCp) {}
+        this.toast('✅ Đã sao chép mã nối nhanh cho điện thoại!', 'success', 3200);
       });
 
-      // Vẽ mã QR cho địa chỉ LAN nếu qrcode-generator đã sẵn sàng trong NoirOssHub
-      if (mobileLanUrl) {
+      // Quét QR ngay trong App (giải quyết iOS WebClip & Android APK cô lập bộ nhớ!)
+      body.querySelector('#btn-mod55-scan-qr-inapp')?.addEventListener('click', async () => {
+        const wrap = body.querySelector('#mod55-qr-scanner-wrap');
+        const video = body.querySelector('#mod55-qr-video');
+        if (!wrap || !video) return;
+        if (!global.navigator?.mediaDevices?.getUserMedia || typeof global.BarcodeDetector !== 'function') {
+          this.toast('ℹ️ Hãy dùng camera điện thoại quét QR trên máy tính, hoặc sao chép mã gd://... dán vào ô bên dưới nhé!', 'info', 4500);
+          body.querySelector('#inp-mod55-quick-pair-code')?.focus();
+          return;
+        }
+        wrap.classList.remove('hidden');
+        let stream = null;
+        let scanning = true;
+        const stopCam = () => {
+          scanning = false;
+          try { stream?.getTracks?.().forEach((t) => t.stop()); } catch (_e) {}
+          wrap.classList.add('hidden');
+        };
+        body.querySelector('#btn-mod55-close-qr-scan')?.addEventListener('click', stopCam, { once: true });
+        try {
+          stream = await global.navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          video.srcObject = stream;
+          await video.play();
+          const detector = new global.BarcodeDetector({ formats: ['qr_code'] });
+          const tick = async () => {
+            if (!scanning || !video.isConnected) return;
+            try {
+              const codes = await detector.detect(video);
+              for (const c of codes || []) {
+                const parsed = this.parseQuickPairCode(c.rawValue || '');
+                if (parsed) {
+                  stopCam();
+                  this.applyQuickPairData(parsed, false);
+                  await refreshSidecarAndQr(parsed.url);
+                  return;
+                }
+              }
+            } catch (_eDet) {}
+            if (scanning) setTimeout(tick, 320);
+          };
+          tick();
+        } catch (_eCam) {
+          stopCam();
+          this.toast('⚠️ Chưa mở được camera — bạn hãy dán mã nối nhanh vào ô bên dưới nhé!', 'warning', 3800);
+        }
+      });
+
+      // Tự kiểm tra trạm PC cục bộ khi mới mở tab trên Desktop để hiện ngay QR!
+      if (!isMobileUa && !this._autoProbedBridgeTab) {
+        this._autoProbedBridgeTab = true;
+        refreshSidecarAndQr(this.prefs.sidecarUrl || 'http://127.0.0.1:7865').catch(() => {});
+      }
+
+      if (deepLinkUrl) {
         const qrHost = body.querySelector('#mod55-lan-qr-box');
         if (qrHost) {
           const drawQr = () => {
             try {
               if (typeof global.qrcode === 'function') {
                 const qr = global.qrcode(0, 'M');
-                qr.addData(mobileLanUrl);
+                qr.addData(deepLinkUrl);
                 qr.make();
                 qrHost.innerHTML = qr.createSvgTag({ cellSize: 3, margin: 1 });
               } else {
@@ -3187,6 +3435,7 @@
         voiceSeed,
         breathLevel: Number.isFinite(Number(this.prefs.breathLevel)) ? Number(this.prefs.breathLevel) : 0.55,
         sidecarUrl: this.prefs.sidecarUrl,
+        sidecarPin: this.prefs.sidecarPin || '',
         engineMode: options.engineMode || this.prefs.voiceEngineMode || 'auto',
         cloudClone: profile?.cloudClone || null,
         strictRealVoiceOnly: strictReal,
@@ -3601,9 +3850,29 @@
       }
     }
 
+    consumeDeepLinkBridgeParams() {
+      try {
+        if (typeof global.location === 'undefined' || !global.location.search) return false;
+        const sp = new URLSearchParams(global.location.search);
+        const brUrl = String(sp.get('gd_bridge') || '').trim().replace(/\/+$/, '');
+        const brPin = String(sp.get('gd_pin') || '').trim();
+        if (brUrl && /^https?:\/\//i.test(brUrl)) {
+          this.applyQuickPairData({ url: brUrl, pin: brPin }, false);
+          sp.delete('gd_bridge');
+          sp.delete('gd_pin');
+          const cleanQs = sp.toString();
+          const newUrl = `${global.location.pathname}${cleanQs ? `?${cleanQs}` : ''}${global.location.hash || ''}`;
+          global.history?.replaceState?.(null, '', newUrl);
+          return true;
+        }
+      } catch (_eDl) {}
+      return false;
+    }
+
     init() {
       if (this._initialized) return this;
       this._initialized = true;
+      this.consumeDeepLinkBridgeParams();
       this.bindGlobalFeatureReadAloud();
       this.bindGlobalBatchProgressUi();
       return this;

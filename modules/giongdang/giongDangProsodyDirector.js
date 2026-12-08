@@ -1019,6 +1019,8 @@
             engineDetails: Array.isArray(data.engine_details) ? data.engine_details : [],
             lanUrls: Array.isArray(data.lan_urls) ? data.lan_urls : [],
             localUrl: data.local_url || url,
+            tunnelUrl: String(data.tunnel_url || ''),
+            pinRequired: Boolean(data.pin_required),
             acousticPostprocessReady: Boolean(data.acoustic_postprocess_ready),
             version: data.version || '2.1',
           };
@@ -1044,7 +1046,7 @@
       };
     }
 
-    async syncVoiceBankToSidecar(baseUrl, profileId, clips = []) {
+    async syncVoiceBankToSidecar(baseUrl, profileId, clips = [], sidecarPin = '') {
       const cleanUrl = String(baseUrl || '').trim().replace(/\/+$/, '');
       if (!cleanUrl) return { ok: false, reason: 'Chưa nhập địa chỉ máy chủ GPU.' };
       if (!Array.isArray(clips) || !clips.length) {
@@ -1066,9 +1068,10 @@
             );
           }
         }
+        const headers = sidecarPin ? { 'X-GD-Bridge-Pin': String(sidecarPin).trim() } : undefined;
         const res = await fetch(
           `${cleanUrl}/api/v1/profiles/${encodeURIComponent(profileId || 'default')}/sync-bank`,
-          { method: 'POST', body: fd }
+          { method: 'POST', headers, body: fd }
         );
         if (!res.ok) return { ok: false, reason: `HTTP ${res.status}` };
         const data = await res.json().catch(() => ({}));
@@ -1078,7 +1081,7 @@
       }
     }
 
-    async trainUserVoiceOnSidecar(baseUrl, profileId, lang, clips = [], existingEmbeddingB64 = '') {
+    async trainUserVoiceOnSidecar(baseUrl, profileId, lang, clips = [], existingEmbeddingB64 = '', sidecarPin = '') {
       const cleanUrl = String(baseUrl || '').trim().replace(/\/+$/, '');
       if (!cleanUrl) return { ok: false, reason: 'Chưa cấu hình địa chỉ máy chủ Tạo Giọng Local.' };
       if (!existingEmbeddingB64 && (!Array.isArray(clips) || !clips.length)) {
@@ -1102,9 +1105,10 @@
             );
           }
         }
+        const headers = sidecarPin ? { 'X-GD-Bridge-Pin': String(sidecarPin).trim() } : undefined;
         const res = await fetch(
           `${cleanUrl}/api/v1/profiles/${encodeURIComponent(profileId || 'voice_giongdang_primary')}/train-voice`,
-          { method: 'POST', body: fd }
+          { method: 'POST', headers, body: fd }
         );
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) {
@@ -1224,6 +1228,7 @@
           const activeSidecarUrl = probe.resolvedUrl || sidecarUrl || 'http://127.0.0.1:7865';
           const scRes = await this._runViaLocalGpuSidecar(plan, {
             sidecarUrl: activeSidecarUrl,
+            sidecarPin: String(options.sidecarPin || '').trim(),
             sidecarDevice: probe.device || 'cpu',
             sidecarHealth: probe,
             speedTier,
@@ -1268,12 +1273,12 @@
         return { ok: false, engine: 'blocked_local_offline', isCloned: false, blocked: true, errorCode: 'LOCAL_OFFLINE', reason: sidecarFailureReason };
       }
 
-      // === TẦNG 2B (v194): CHẾ ĐỘ MOBILE / TRÌNH DUYỆT 0-.BAT KHÓA 12 CHỈ SỐ (0% RÈ · 0% NHẢY GIỌNG GOOGLE!) ===
+      // === TẦNG 2B (v207): CHẾ ĐỘ MOBILE / ĐIỆN THOẠI ĐỘC LẬP 0-.BAT · 0 API KEY (NAM/NỮ + CEPSTRAL FORMANT!) ===
       const isMobileEnv = /android|iphone|ipad|ipod|mobile/i.test(String(global.navigator?.userAgent || '')) || Number(global.innerWidth || 1024) < 768;
       const hasAnalyzedVoiceData = Boolean(profile?.acousticPassport || profile?.timbreProfile || clips.length > 0);
       const wantsMobileLockedMode =
         engineMode === 'mobile_locked_acoustic' ||
-        (engineMode === 'auto' && isMobileEnv && hasAnalyzedVoiceData);
+        (engineMode === 'auto' && isMobileEnv);
 
       if (wantsMobileLockedMode && myToken === this.activeToken) {
         const btM = NS.giongDangBrowserTransfer;
@@ -1283,12 +1288,45 @@
         }
         if (!tpM && (profile?.acousticPassport?.medianF0Hz || profile?.fingerprint?.medianF0Hz)) {
           tpM = {
-            version: 'v194_passport_timbre',
+            version: 'v207_passport_timbre',
             medianF0Hz: Number(profile.acousticPassport?.medianF0Hz || profile.fingerprint?.medianF0Hz) || 155,
+            genderRegister: profile.acousticPassport?.genderRegister || '',
             spectralBandsDb: null,
           };
         }
-        if (tpM && btM?.transferAudioToUserTimbre) {
+        // v207: Ưu tiên chạy THẲNG bộ đọc độc lập trên điện thoại (tự chọn Nam 25hours / Nữ vais1000 + WSOLA + Cepstral Formant, 0 cần API Key!)
+        if ((NS.giongDangOrchestrator || NS.giongDangOfflineWasm?.synthesizeSentenceOffline) && myToken === this.activeToken) {
+          const oRes = await this._runViaOfflineWasmVoiceTransfer(plan, {
+            lang,
+            profile,
+            timbreProfile: tpM,
+            acousticPassport: profile?.acousticPassport || null,
+            baseSpeed,
+            rawText: rawFullText,
+            playMode,
+            speedTier,
+            showLoadingModal,
+            voiceSeed: options.voiceSeed || profile?.lockedVoiceSeed || 101,
+            breathLevel: Number.isFinite(Number(options.breathLevel)) ? Number(options.breathLevel) : 0.55,
+            myToken,
+            onProgress,
+            onSentenceActive,
+          });
+          if (oRes?.ok && myToken === this.activeToken) {
+            this.isPlaying = false;
+            onComplete({
+              engine: 'mobile_offline_wasm_locked',
+              engineLabel: '📱 Đọc trực tiếp trên điện thoại (Miễn phí · Tự khớp chất giọng)',
+              isCloned: true,
+              isSimulatedTimbre: true,
+              hasDownloadableAudio: Boolean(oRes.hasDownloadableAudio || this.lastRenderedWavBlob),
+              jobHash: oRes.jobHash || '',
+            });
+            return { ok: true, engine: 'mobile_offline_wasm_locked', isCloned: true, jobHash: oRes.jobHash || '' };
+          }
+        }
+        // Dự phòng phụ nếu Offline WASM không chạy được và máy đã có sẵn Gemini API Key
+        if (tpM && btM?.transferAudioToUserTimbre && myToken === this.activeToken) {
           const bRes = await this._runViaBrowserTimbreTransfer(plan, {
             lang,
             profile,
@@ -1316,37 +1354,6 @@
               jobHash: bRes.jobHash || '',
             });
             return { ok: true, engine: 'mobile_locked_acoustic_wsola', isCloned: true, jobHash: bRes.jobHash || '' };
-          }
-          // Nếu chưa có Gemini Key hoặc 429 -> thử OSS Offline WASM + Khóa 12 chỉ số (vẫn CẤM tuyệt đối giọng Google!)
-          if ((NS.giongDangOrchestrator || NS.giongDangOfflineWasm?.synthesizeSentenceOffline) && myToken === this.activeToken) {
-            const oRes = await this._runViaOfflineWasmVoiceTransfer(plan, {
-              lang,
-              profile,
-              timbreProfile: tpM,
-              acousticPassport: profile?.acousticPassport || null,
-              baseSpeed,
-              rawText: rawFullText,
-              playMode,
-              speedTier,
-              showLoadingModal,
-              voiceSeed: options.voiceSeed || profile?.lockedVoiceSeed || 101,
-              breathLevel: Number.isFinite(Number(options.breathLevel)) ? Number(options.breathLevel) : 0.55,
-              myToken,
-              onProgress,
-              onSentenceActive,
-            });
-            if (oRes?.ok && myToken === this.activeToken) {
-              this.isPlaying = false;
-              onComplete({
-                engine: 'mobile_offline_wasm_locked',
-                engineLabel: '📱 Đọc ngoại tuyến liền mạch trên máy (Giọng của bạn)',
-                isCloned: true,
-                isSimulatedTimbre: true,
-                hasDownloadableAudio: Boolean(oRes.hasDownloadableAudio || this.lastRenderedWavBlob),
-                jobHash: oRes.jobHash || '',
-              });
-              return { ok: true, engine: 'mobile_offline_wasm_locked', isCloned: true, jobHash: oRes.jobHash || '' };
-            }
           }
         }
       }
@@ -1916,12 +1923,15 @@
           baseSpeed: ctx.baseSpeed || 1.0,
           voiceSeed: ctx.voiceSeed || ctx.profile?.lockedVoiceSeed || 101,
           sidecarUrl: ctx.sidecarUrl,
+          sidecarPin: ctx.sidecarPin || '',
           sidecarDevice: ctx.sidecarDevice || 'cpu',
           sidecarHealth: ctx.sidecarHealth || null,
           speedTier: ctx.speedTier || 'auto',
           precomputedDoc: ctx.precomputedDoc || null,
           backendTier: 'local_7865',
-          engineLabel: '🖥️ Máy tính cá nhân (Giọng thật liền mạch)',
+          engineLabel: /^https:\/\//i.test(String(ctx.sidecarUrl || ''))
+            ? '🔗 Trạm Giọng Thật từ xa (HTTPS · Giọng thật 100%)'
+            : '🖥️ Máy tính cá nhân (Giọng thật liền mạch)',
           requireRealClone: Boolean(ctx.requireRealClone),
           playMode: ctx.playMode || 'stream_when_ready',
           showLoadingModal: ctx.showLoadingModal !== false,

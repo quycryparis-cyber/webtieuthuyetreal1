@@ -982,12 +982,7 @@
       modal.style.display = 'flex';
       try { NS.sessionVault?.setActiveModal?.('danglovepdf', initialToolId || null); } catch (_eSvOpen) {}
       try { NS.i18n?.translateElement?.(modal); } catch (_eTrModal) {}
-      try {
-        (global.NoirGeminiBridge || NS.geminiBridge)?.maybeShowWelcomeApiUpsellModal?.('danglovepdf', () => {
-          if (this.activeTool) this.renderUploadOrWorkspaceScreen();
-          else this.renderHubScreen();
-        });
-      } catch (_eUpsell) {}
+      // v207: Gỡ hộp thoại mời gắn API Key mở đầu để giữ giao diện sạch 0-Token & Copy Prompt Gemini miễn phí!
 
       if (initialToolId) {
         const found = getActiveAllTools().find((t) => t.id === initialToolId);
@@ -1411,14 +1406,11 @@
             <button type="button" id="btn-mod46-choice-close" class="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold cursor-pointer shrink-0">✕</button>
           </div>
           <div class="space-y-2.5 pt-1">
-            <button type="button" id="btn-mod46-choice-ai-auto" class="noir-ai-blink-btn w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs sm:text-sm shadow-xl cursor-pointer transition">
-              ${hasKey ? '✨ Định dạng & Xử lý chính xác bằng AI (1 chạm tự động)' : '🔗 Kết nối AI của bạn để xử lý chính xác 1 chạm'}
-            </button>
-            <button type="button" id="btn-mod46-choice-ai-manual" class="w-full py-3 px-4 rounded-xl border border-emerald-500/55 bg-emerald-950/40 hover:bg-emerald-900/60 text-emerald-200 font-bold text-xs sm:text-sm cursor-pointer transition">
-              📋 Dùng AI Thủ công (Không cần API Key · Copy Prompt + Gửi file lên Gemini → Dán kết quả)
+            <button type="button" id="btn-mod46-choice-ai-manual" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs sm:text-sm shadow-xl cursor-pointer transition">
+              📋 Copy câu lệnh chuẩn &amp; Gửi file sang Gemini (Miễn phí · Khuyên dùng)
             </button>
             <button type="button" id="btn-mod46-choice-no-ai" class="w-full py-2.5 px-4 rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-semibold cursor-pointer transition">
-              Tôi không cần AI (Bạn bỏ qua AI, độ chính xác của file sẽ giảm đi đáng kể)
+              ⚡ Xử lý ngay trên máy (Không cần mở AI)
             </button>
           </div>
         </div>
@@ -1584,33 +1576,23 @@
         const hasGKey = Boolean(geminiBridge?.hasApiKey?.());
 
         const aiHelperBarHtml = isTheme10
-          ? `<div id="mod46-ai-helper-bar" class="rounded-2xl border ${hasGKey ? 'border-emerald-500/45 bg-emerald-950/25' : 'border-cyan-500/35 bg-zinc-900/85'} p-3 flex flex-wrap items-center justify-between gap-2">
-               <div class="text-xs font-bold ${hasGKey ? 'text-emerald-300' : 'text-cyan-200'}">
-                 ${hasGKey ? '✅ Đã liên kết Gemini API Key — Sẵn sàng tự động định dạng PDF chuẩn 1 chạm!' : '💡 Kết nối Gemini API Key miễn phí để tự động chuẩn hóa tiêu đề, bảng biểu & xuất PDF siêu đẹp!'}
+          ? `<div id="mod46-ai-helper-bar" class="rounded-2xl border border-cyan-500/35 bg-zinc-900/85 p-3 flex flex-wrap items-center justify-between gap-2">
+               <div class="text-xs font-bold text-cyan-200">
+                 💡 Dùng miễn phí hoàn toàn: Xử lý trực tiếp trên máy hoặc sao chép sẵn câu lệnh gửi sang Gemini!
                </div>
                <div class="flex flex-wrap items-center gap-2">
-                 <button type="button" id="btn-mod46-view-std-prompt" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer transition">👁️ Xem Prompt chuẩn</button>
-                 <button type="button" id="btn-mod46-gemini-key-pill" class="px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition ${hasGKey ? 'border-emerald-500/50 bg-emerald-950/50 text-emerald-300' : 'border-cyan-500/45 bg-cyan-950/40 text-cyan-200'}">
-                   ${hasGKey ? '🔑 Đổi API Key' : '🔗 Kết nối AI của bạn'}
-                 </button>
+                 <button type="button" id="btn-mod46-view-std-prompt" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer transition">👁️ Xem câu lệnh chuẩn</button>
                </div>
              </div>`
           : '';
 
         const theme10CtaBelowDropzoneHtml = isTheme10
           ? `<div id="mod46-theme10-ai-cta-box" class="rounded-2xl border border-zinc-800 bg-zinc-900/85 p-4 space-y-2.5 text-center">
-               ${hasGKey
-                 ? `<button type="button" id="btn-mod46-run-ai-beautify" class="noir-ai-blink-btn w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-sm sm:text-base shadow-xl cursor-pointer transition">
-                      ✨ Định dạng văn bản chính xác bằng AI để xuất PDF đẹp
-                    </button>`
-                 : `<button type="button" id="btn-mod46-connect-ai" class="noir-ai-blink-btn w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold text-sm sm:text-base shadow-xl cursor-pointer transition">
-                      🔗 Kết nối AI của bạn
-                    </button>`}
-               <button type="button" id="btn-mod46-theme10-manual-ai" class="w-full py-2.5 px-4 rounded-xl border border-emerald-500/55 bg-emerald-950/35 hover:bg-emerald-900/55 text-emerald-200 font-bold text-xs sm:text-sm cursor-pointer transition">
-                 📋 Dùng AI Thủ công (Không cần API Key · Copy Prompt + Gửi file lên Gemini → Dán kết quả)
+               <button type="button" id="btn-mod46-theme10-manual-ai" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs sm:text-sm shadow-xl cursor-pointer transition">
+                 📋 Copy câu lệnh chuẩn &amp; Gửi file sang Gemini (Miễn phí · Không cần API Key)
                </button>
                <button type="button" id="btn-mod46-skip-ai" class="w-full py-2 px-4 rounded-xl border border-zinc-700 bg-zinc-950/80 hover:bg-zinc-800 text-zinc-300 text-xs font-semibold cursor-pointer transition">
-                 Tôi không cần AI (Bạn bỏ qua AI, độ chính xác của file sẽ giảm đi đáng kể)
+                 ⚡ Xử lý trực tiếp trên máy (Không cần mở AI)
                </button>
              </div>`
           : '';
@@ -1859,34 +1841,22 @@
                   🚀 ${escHtml(tool.actionLabel)}
                 </button>
                 ${tool.id === 'ocr_pdf' ? `
-                  <button type="button" id="btn-mod46-ocr-ai-fast" ${canRun ? '' : 'disabled'} data-at-id="mod46-ocr-ai-fast" class="w-full py-2.5 px-3 rounded-2xl font-bold text-xs shadow-lg transition ${canRun ? 'bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white cursor-pointer' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'}">
-                    ⚡ AI Đọc Chữ Siêu Nhanh (Gemini)
-                  </button>
-                  <button type="button" id="btn-pro-manual-ai-ocr" data-at-id="mod46-ocr-manual-ai" class="w-full py-2 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
+                  <button type="button" id="btn-pro-manual-ai-ocr" data-at-id="mod46-ocr-manual-ai" class="w-full py-2.5 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
                     📋 Chép câu lệnh gửi Gemini (Miễn phí)
                   </button>
                 ` : ''}
                 ${tool.id === 'compare_pdf' ? `
-                  <button type="button" id="btn-mod46-tool-ai-fast" ${canRun ? '' : 'disabled'} data-at-id="mod46-compare-ai-fast" class="w-full py-2.5 px-3 rounded-2xl font-bold text-xs shadow-lg transition ${canRun ? 'bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white cursor-pointer' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'}">
-                    ⚡ AI So Sánh &amp; Tóm Tắt Điểm Khác Nhau
-                  </button>
-                  <button type="button" id="btn-pro-manual-ai-compare" ${canRun ? '' : 'disabled'} data-at-id="mod46-compare-manual-ai" class="w-full py-2 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
+                  <button type="button" id="btn-pro-manual-ai-compare" ${canRun ? '' : 'disabled'} data-at-id="mod46-compare-manual-ai" class="w-full py-2.5 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
                     📋 Chép bản so sánh gửi Gemini (Miễn phí)
                   </button>
                 ` : ''}
                 ${tool.id === 'pdf_to_excel' ? `
-                  <button type="button" id="btn-mod46-tool-ai-fast" ${canRun ? '' : 'disabled'} data-at-id="mod46-p2x-ai-fast" class="w-full py-2.5 px-3 rounded-2xl font-bold text-xs shadow-lg transition ${canRun ? 'bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white cursor-pointer' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'}">
-                    ⚡ AI Bóc Bảng &amp; Chuẩn Hóa Excel
-                  </button>
-                  <button type="button" id="btn-pro-manual-ai-p2x" ${canRun ? '' : 'disabled'} data-at-id="mod46-p2x-manual-ai" class="w-full py-2 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
+                  <button type="button" id="btn-pro-manual-ai-p2x" ${canRun ? '' : 'disabled'} data-at-id="mod46-p2x-manual-ai" class="w-full py-2.5 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
                     📋 Chép sang Gemini bóc bảng → Excel (Miễn phí)
                   </button>
                 ` : ''}
                 ${tool.id === 'pdf_to_docx' ? `
-                  <button type="button" id="btn-mod46-tool-ai-fast" ${canRun ? '' : 'disabled'} data-at-id="mod46-p2d-ai-fast" class="w-full py-2.5 px-3 rounded-2xl font-bold text-xs shadow-lg transition ${canRun ? 'bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white cursor-pointer' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'}">
-                    ⚡ AI Chuẩn Hóa Sang Word
-                  </button>
-                  <button type="button" id="btn-pro-manual-ai-p2d" ${canRun ? '' : 'disabled'} data-at-id="mod46-p2d-manual-ai" class="w-full py-2 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
+                  <button type="button" id="btn-pro-manual-ai-p2d" ${canRun ? '' : 'disabled'} data-at-id="mod46-p2d-manual-ai" class="w-full py-2.5 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
                     📋 Chép sang Gemini đổi PDF → Word (Miễn phí)
                   </button>
                 ` : ''}
@@ -4180,14 +4150,8 @@
                     ${confBadgeHtml}
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5">
-                    <button type="button" id="btn-mod46-vision-key-pill" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${hasKey ? 'border-emerald-500/50 bg-emerald-950/40 text-emerald-300' : 'border-zinc-700 bg-zinc-800 text-zinc-200'}">
-                      ${hasKey ? '✅ API Key sẵn sàng' : '🔑 Gắn API Key'}
-                    </button>
-                    <button type="button" id="btn-mod46-run-gemini-vision" data-at-id="mod46-ai-fast-locator" class="px-3 py-1 rounded-lg bg-gradient-to-r from-violet-600 to-amber-600 hover:from-violet-500 hover:to-amber-500 text-white text-[11px] font-bold shadow cursor-pointer ${(comp?.recommendGeminiVision || confRec === 'AI_RECOMMENDED') ? 'animate-pulse' : ''}">
-                      ⚡ AI Siêu Tốc · Định Vị Block-ID (Gemini 3.8 Flash)
-                    </button>
-                    <button type="button" id="btn-mod46-vision-manual-ai" data-at-id="mod46-vision-manual-ai" class="px-3 py-1 rounded-lg border border-sky-400/65 bg-sky-950/60 hover:bg-sky-800/80 text-sky-100 text-[11px] font-bold shadow cursor-pointer">
-                      📋 AI Thủ công (0-Token · Block-ID)
+                    <button type="button" id="btn-mod46-vision-manual-ai" data-at-id="mod46-vision-manual-ai" class="px-3 py-1.5 rounded-lg border border-sky-400/65 bg-sky-950/60 hover:bg-sky-800/80 text-sky-100 text-[11px] font-bold shadow cursor-pointer">
+                      📋 Chép sang Gemini chỉnh bố cục chuẩn (Miễn phí)
                     </button>
                   </div>
                 </div>
