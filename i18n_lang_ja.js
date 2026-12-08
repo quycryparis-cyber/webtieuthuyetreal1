@@ -10,6 +10,13 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "⚡ Tự động chia luồng theo bộ nhớ máy": "⚡ 端末のメモリ容量に合わせて並列処理を自動最適化",
+    "Tốc độ xử lý theo bộ nhớ máy (mượt app không lag):": "端末メモリに応じた処理速度（重くならず快適）：",
+    "🔋 Tiết kiệm": "🔋 省メモリ",
+    "⚡ Tự động": "⚡ 自動",
+    "Theo RAM": "RAM最適",
+    "🚀 Siêu tốc": "🚀 ターボ",
+    "Nhanh nhất": "最速処理",
     "⏳ Đang chuẩn bị câu tiếp theo...": "⏳ 次の文を準備中...",
     "⏳ Đang nạp câu sau...": "⏳ 次の文を読み込み中...",
     "🐢 Máy đang tạo giọng bằng CPU nên hơi chậm — bạn nên bấm «Đợi làm xong hết 100%» rồi ẩn xuống góc để nghe 1 mạch thật êm!": "🐢 現在 CPU で音声を生成しているため少し時間がかかります —「100% 完了したら通知する」を選んで最小化すると、完了後に途切れず一気に聴けます！",
@@ -10566,6 +10573,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v205)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v205)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v205)...": "⏳ 全リソースと55個のスタジオモジュールを読み込み中 (v205)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v205)...": "全リソースと55個のスタジオモジュールを読み込み中 (v205)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v206)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v206)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v206)...": "⏳ 全リソースと55個のスタジオモジュールを読み込み中 (v206)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v206)...": "全リソースと55個のスタジオモジュールを読み込み中 (v206)...",
   });
 
   const promptExact = Object.freeze({
@@ -10763,6 +10773,8 @@
   });
 
   const patterns = Object.freeze([
+    [/^⚡ Đang xử lý cùng lúc\s*(\d+)\s*luồng song song\s*\(tối ưu cho\s*(điện thoại|máy tính bảng|máy tính)\s*(\d+)GB\)$/, (_, n, dev, gb) => `⚡ ${n} 並列で同時処理中（${dev === "điện thoại" ? "スマホ" : dev === "máy tính bảng" ? "タブレット" : "PC"} ${gb}GB に最適化）`],
+    [/^⚡ Đang xử lý song song\s*(\d+)\s*luồng\s*\((điện thoại|máy tính bảng|máy tính)\s*(\d+)GB\)\s*·\s*Mở lại Trạm PC để chạy nhanh hơn gấp 3 lần!$/, (_, n, dev, gb) => `⚡ ${n} 並列で処理中（${dev === "điện thoại" ? "スマホ" : dev === "máy tính bảng" ? "タブレット" : "PC"} ${gb}GB）· PCステーション再起動で3倍高速化！`],
     [/^⏳ Đang chuẩn bị câu tiếp theo\s*\((\d+)\/(\d+)\)\.\.\.$/, "⏳ 次の文を準備中（$1/$2）..."],
     [/^(\d+)\s*\/\s*(\d+)\s*câu\s*\(([\d.,]+)\s*từ\)$/, "$1 / $2 文（$3 語）"],
     [/^(\d+)\s*\/\s*(\d+)\s*câu$/, "$1 / $2 文"],

@@ -10,6 +10,13 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "⚡ Tự động chia luồng theo bộ nhớ máy": "⚡ 根据设备内存自动分配并行处理速度",
+    "Tốc độ xử lý theo bộ nhớ máy (mượt app không lag):": "按设备内存选择处理速度（流畅不卡顿）：",
+    "🔋 Tiết kiệm": "🔋 节能",
+    "⚡ Tự động": "⚡ 自动",
+    "Theo RAM": "按内存",
+    "🚀 Siêu tốc": "🚀 极速",
+    "Nhanh nhất": "最快处理",
     "⏳ Đang chuẩn bị câu tiếp theo...": "⏳ 正在准备下一句...",
     "⏳ Đang nạp câu sau...": "⏳ 正在加载下一句...",
     "🐢 Máy đang tạo giọng bằng CPU nên hơi chậm — bạn nên bấm «Đợi làm xong hết 100%» rồi ẩn xuống góc để nghe 1 mạch thật êm!": "🐢 当前电脑使用 CPU 生成语音速度稍慢 — 建议点击「全部处理完 100% 后通知我」并收起到角落，完成后即可一气呵成流畅收听！",
@@ -10566,6 +10573,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v205)": "✍️ Bi小说创作工作室 — 跨平台全能写作套件 (v205)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v205)...": "⏳ 正在加载全部资源与 55 个工作室模块 (v205)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v205)...": "正在加载全部资源与 55 个工作室模块 (v205)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v206)": "✍️ Bi小说创作工作室 — 跨平台全能写作套件 (v206)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v206)...": "⏳ 正在加载全部资源与 55 个工作室模块 (v206)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v206)...": "正在加载全部资源与 55 个工作室模块 (v206)...",
   });
 
   const promptExact = Object.freeze({
@@ -10763,6 +10773,8 @@
   });
 
   const patterns = Object.freeze([
+    [/^⚡ Đang xử lý cùng lúc\s*(\d+)\s*luồng song song\s*\(tối ưu cho\s*(điện thoại|máy tính bảng|máy tính)\s*(\d+)GB\)$/, (_, n, dev, gb) => `⚡ 正在同时并行处理 ${n} 条通道（已针对 ${dev === "điện thoại" ? "手机" : dev === "máy tính bảng" ? "平板" : "电脑"} ${gb}GB 内存优化）`],
+    [/^⚡ Đang xử lý song song\s*(\d+)\s*luồng\s*\((điện thoại|máy tính bảng|máy tính)\s*(\d+)GB\)\s*·\s*Mở lại Trạm PC để chạy nhanh hơn gấp 3 lần!$/, (_, n, dev, gb) => `⚡ 正在并行处理 ${n} 条通道（${dev === "điện thoại" ? "手机" : dev === "máy tính bảng" ? "平板" : "电脑"} ${gb}GB）· 重启电脑语音站即可提速 3 倍！`],
     [/^⏳ Đang chuẩn bị câu tiếp theo\s*\((\d+)\/(\d+)\)\.\.\.$/, "⏳ 正在准备下一句（$1/$2）..."],
     [/^(\d+)\s*\/\s*(\d+)\s*câu\s*\(([\d.,]+)\s*từ\)$/, "$1 / $2 句（$3 字）"],
     [/^(\d+)\s*\/\s*(\d+)\s*câu$/, "$1 / $2 句"],

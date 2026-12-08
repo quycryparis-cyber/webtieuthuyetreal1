@@ -126,6 +126,14 @@ async def health_check():
             "driver_version": hw_profile.driver_version,
             "driver_cuda_max": hw_profile.driver_cuda_max,
             "device": hw_profile.device,
+            "total_ram_gb": hw_profile.total_ram_gb,
+            "available_ram_gb": hw_profile.available_ram_gb,
+            "cpu_physical_cores": hw_profile.cpu_physical_cores,
+            "cpu_logical_threads": hw_profile.cpu_logical_threads,
+            "parallel_slots": hw_profile.recommended_cpu_slots if hw_profile.device == "cpu" else 1,
+            "max_turbo_slots": hw_profile.max_turbo_slots if hw_profile.device == "cpu" else 1,
+            "gpu_batch_size": hw_profile.gpu_batch_size,
+            "batch_endpoint_ready": True,
             "fp16_enabled": hw_profile.fp16_enabled,
             "sequential_offload": hw_profile.sequential_offload,
             "ffmpeg_available": hw_profile.ffmpeg_available,
@@ -507,10 +515,11 @@ async def synthesize_single_chunk_endpoint(
     require_real_clone: str = Form(default="false"),
     preferred_anchor: str = Form(default=""),
     acoustic_passport_json: str = Form(default=""),
+    speed_tier: str = Form(default="auto"),
 ):
     """
-    v203: Endpoint tổng hợp từng câu/chunk (180–260 ký tự) đồng bộ với GiongDangJobOrchestrator & IndexedDB Checkpoint.
-    Khóa asyncio.Lock (concurrency=1 chống CUDA OOM), giữ cố định voice_dict + locked_seed, 0% mất câu!
+    v206: Endpoint tổng hợp từng câu song song qua Pool ONNX CPU đa nhân (hoặc GPU CUDA),
+    tự co giãn theo RAM/CPU (`speed_tier`: eco | auto | turbo), 0% mất câu!
     """
     t0 = time.perf_counter()
     clean_text = str(text or "").strip()
@@ -539,6 +548,7 @@ async def synthesize_single_chunk_endpoint(
             require_real_clone=strict_clone,
             preferred_anchor=str(preferred_anchor or "").strip(),
             acoustic_passport=acoustic_passport,
+            speed_tier=str(speed_tier or "auto"),
         )
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"CHUNK_SYNTH_FAILED: {exc}")
@@ -554,6 +564,88 @@ async def synthesize_single_chunk_endpoint(
             "X-Engine": str(eng_name),
             "X-GiongDang-Engine": str(eng_name),
             "X-GiongDang-Is-Cloned": "true" if is_cl else "false",
+            "X-GiongDang-Latency-Ms": str(latency_ms),
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@app.post("/api/v1/synthesize-batch")
+async def synthesize_batch_chunks_endpoint(
+    items_json: str = Form(...),
+    profile_id: str = Form(default="default"),
+    lang: str = Form(default="vi"),
+    speed: float = Form(default=1.0),
+    voice_seed: int = Form(default=0),
+    require_real_clone: str = Form(default="false"),
+    preferred_anchor: str = Form(default=""),
+    acoustic_passport_json: str = Form(default=""),
+    speed_tier: str = Form(default="auto"),
+):
+    """
+    v206: Endpoint tổng hợp hàng loạt nhiều câu trong 1 lượt (khung nhị phân GDB1):
+    - GPU CUDA: dùng `infer_batch` gộp 12–32 câu/lượt.
+    - CPU ONNX: bắn song song đồng thời qua Pool `K` thực thể theo RAM & CPU máy!
+    """
+    import struct
+    import numpy as np
+
+    t0 = time.perf_counter()
+    try:
+        items = json.loads(items_json)
+        if not isinstance(items, list) or not items:
+            raise ValueError("items_json rỗng.")
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"items_json không hợp lệ: {exc}")
+
+    acoustic_passport: Optional[Dict] = None
+    if acoustic_passport_json:
+        try:
+            parsed_ap = json.loads(acoustic_passport_json)
+            if isinstance(parsed_ap, dict):
+                acoustic_passport = parsed_ap
+        except Exception:
+            acoustic_passport = None
+
+    ref_bank = load_profile_reference_bank(profile_id, lang)
+    strict_clone = str(require_real_clone).lower() in ("1", "true", "yes")
+    results = await orchestrator.synthesize_batch_chunks(
+        items=items,
+        lang=lang,
+        speed=max(0.75, min(1.45, float(speed))),
+        ref_bank=ref_bank,
+        profile_id=profile_id,
+        voice_seed=int(voice_seed or 0),
+        require_real_clone=strict_clone,
+        preferred_anchor=str(preferred_anchor or "").strip(),
+        acoustic_passport=acoustic_passport,
+        speed_tier=str(speed_tier or "auto"),
+    )
+
+    chunks_bytes = bytearray()
+    any_cloned = False
+    last_eng = "vieneu_tts_vi_batch"
+    for c_idx, arr_f32, sr_val, eng, is_cl in results:
+        if arr_f32 is not None and len(arr_f32) > 0:
+            clipped = np.clip(arr_f32, -0.98, 0.98)
+            pcm16 = (clipped * 32767.0).astype("<i2").tobytes()
+            flags = 1 if is_cl else 0
+            if is_cl:
+                any_cloned = True
+            last_eng = eng
+        else:
+            pcm16 = b""
+            flags = 0
+        chunks_bytes.extend(struct.pack("<4sIIII", b"GDB1", int(c_idx), int(sr_val), len(pcm16), flags))
+        chunks_bytes.extend(pcm16)
+
+    latency_ms = int((time.perf_counter() - t0) * 1000)
+    return Response(
+        content=bytes(chunks_bytes),
+        media_type="application/octet-stream",
+        headers={
+            "X-GiongDang-Engine": str(last_eng),
+            "X-GiongDang-Is-Cloned": "true" if any_cloned else "false",
             "X-GiongDang-Latency-Ms": str(latency_ms),
             "Cache-Control": "no-store",
         },

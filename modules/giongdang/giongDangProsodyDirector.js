@@ -1006,6 +1006,13 @@
             gpuName: data.gpu || 'NVIDIA CUDA GPU',
             vramTotalMb: Number(data.vram_total_mb) || 0,
             device: data.device || 'cpu',
+            totalRamGb: Number(data.total_ram_gb) || 0,
+            availableRamGb: Number(data.available_ram_gb) || 0,
+            cpuLogicalThreads: Number(data.cpu_logical_threads) || 0,
+            parallelSlots: Number(data.parallel_slots) || 0,
+            maxTurboSlots: Number(data.max_turbo_slots) || 0,
+            gpuBatchSize: Number(data.gpu_batch_size) || 12,
+            batchEndpointReady: Boolean(data.batch_endpoint_ready),
             driverVersion: data.driver_version || '',
             driverUpgradeHint: data.driver_upgrade_hint || '',
             engines: data.engines || ['vieneu_tts_vi'],
@@ -1143,6 +1150,7 @@
       const onComplete = typeof options.onComplete === 'function' ? options.onComplete : () => {};
       const rawFullText = String(options.rawText || plan.map((p) => p?.text || '').join('\n')).trim();
       const playMode = options.playMode || 'stream_when_ready';
+      const speedTier = options.speedTier || 'auto';
       const showLoadingModal = options.showLoadingModal !== false;
 
       // === TẦNG 1 (v193): CLOUD TRUE VOICE CLONING (ELEVENLABS / FISH AUDIO / CARTESIA / GEMINI VOICES) ===
@@ -1217,6 +1225,8 @@
           const scRes = await this._runViaLocalGpuSidecar(plan, {
             sidecarUrl: activeSidecarUrl,
             sidecarDevice: probe.device || 'cpu',
+            sidecarHealth: probe,
+            speedTier,
             lang,
             profile,
             clips,
@@ -1317,6 +1327,7 @@
               baseSpeed,
               rawText: rawFullText,
               playMode,
+              speedTier,
               showLoadingModal,
               voiceSeed: options.voiceSeed || profile?.lockedVoiceSeed || 101,
               breathLevel: Number.isFinite(Number(options.breathLevel)) ? Number(options.breathLevel) : 0.55,
@@ -1377,6 +1388,7 @@
           baseSpeed,
           rawText: rawFullText,
           playMode,
+          speedTier,
           showLoadingModal,
           voiceSeed: options.voiceSeed || profile?.lockedVoiceSeed || 101,
           breathLevel: Number.isFinite(Number(options.breathLevel)) ? Number(options.breathLevel) : 0.55,
@@ -1461,6 +1473,7 @@
           baseSpeed,
           rawText: rawFullText,
           playMode,
+          speedTier,
           showLoadingModal,
           voiceSeed: options.voiceSeed || profile?.lockedVoiceSeed || 101,
           breathLevel: Number.isFinite(Number(options.breathLevel)) ? Number(options.breathLevel) : 0.55,
@@ -1742,6 +1755,7 @@
           profile: ctx.profile || {},
           timbreProfile: ctx.timbreProfile || ctx.profile?.timbreProfile || null,
           baseSpeed: ctx.baseSpeed || 1.0,
+          speedTier: ctx.speedTier || 'auto',
           voiceSeed: ctx.voiceSeed || ctx.profile?.lockedVoiceSeed || 101,
           backendTier: 'browser_piper_wasm',
           engineLabel: '📱 Đọc trực tiếp trên máy (liền mạch 100% miễn phí)',
@@ -1903,6 +1917,8 @@
           voiceSeed: ctx.voiceSeed || ctx.profile?.lockedVoiceSeed || 101,
           sidecarUrl: ctx.sidecarUrl,
           sidecarDevice: ctx.sidecarDevice || 'cpu',
+          sidecarHealth: ctx.sidecarHealth || null,
+          speedTier: ctx.speedTier || 'auto',
           precomputedDoc: ctx.precomputedDoc || null,
           backendTier: 'local_7865',
           engineLabel: '🖥️ Máy tính cá nhân (Giọng thật liền mạch)',

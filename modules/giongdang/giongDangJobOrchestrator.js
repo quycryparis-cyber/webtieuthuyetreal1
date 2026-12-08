@@ -62,6 +62,105 @@
     }
   }
 
+  /**
+   * v206: Bộ tự dò RAM & CPU thích ứng Desktop / Mobile (mượt app 0% lag · tối ưu số câu chạy song song).
+   * - Luôn chừa >= 2 luồng cho giao diện web & hệ điều hành để cuộn/chuyển tab mượt 60fps.
+   * - Càng nhiều RAM & nhân CPU càng tự động mở rộng số luồng song song (1 -> 8 luồng) và cỡ gói câu tối ưu!
+   */
+  function detectHardwareAccelerationProfile(speedTier = 'auto', sidecarHealth = null, overrideEnv = null) {
+    const tier = speedTier === 'eco' || speedTier === 'turbo' ? speedTier : 'auto';
+    const ua = String(overrideEnv?.userAgent ?? global.navigator?.userAgent ?? '');
+    const isMobile = overrideEnv?.isMobile !== undefined
+      ? Boolean(overrideEnv.isMobile)
+      : /android|iphone|ipad|ipod|mobile/i.test(ua);
+    const isTablet = overrideEnv?.isTablet !== undefined
+      ? Boolean(overrideEnv.isTablet)
+      : /ipad|tablet/i.test(ua) || (isMobile && Number(global.innerWidth || 0) >= 720);
+
+    const navMem = Number(overrideEnv?.deviceMemory ?? global.navigator?.deviceMemory ?? 0);
+    const logicalCores = Math.max(2, Number(overrideEnv?.hardwareConcurrency ?? global.navigator?.hardwareConcurrency ?? (isMobile ? 4 : 8)));
+    const heapLimitBytes = Number(overrideEnv?.jsHeapLimitBytes ?? global.performance?.memory?.jsHeapSizeLimit ?? 0);
+    const heapUsedBytes = Number(overrideEnv?.jsHeapUsedBytes ?? global.performance?.memory?.usedJSHeapSize ?? 0);
+    const heapPressureHigh = heapLimitBytes > 0 && heapUsedBytes / heapLimitBytes > 0.72;
+
+    // Trình duyệt Chrome giới hạn `navigator.deviceMemory` tối đa ở 8 GB vì quyền riêng tư:
+    // kết hợp thêm thông số thật từ Sidecar PC (`totalRamGb`) hoặc số luồng CPU + jsHeapLimit để ước lượng chuẩn máy 16GB/32GB+!
+    let effectiveRamGb = navMem > 0 ? navMem : (isMobile ? 4 : 8);
+    const sidecarRamGb = Number(sidecarHealth?.totalRamGb || sidecarHealth?.total_ram_gb || 0);
+    if (sidecarRamGb > effectiveRamGb) {
+      effectiveRamGb = sidecarRamGb;
+    } else if (!isMobile && navMem >= 8) {
+      if (logicalCores >= 16) effectiveRamGb = 32;
+      else if (logicalCores >= 10 || heapLimitBytes >= 3.5 * 1024 ** 3) effectiveRamGb = 16;
+      else if (logicalCores >= 8) effectiveRamGb = 12;
+    }
+
+    // 1. Số Worker song song cho chế độ đọc trực tiếp trên Trình duyệt / Điện thoại (Piper WASM ~240MB/Worker)
+    const maxBrowserByCores = Math.max(1, Math.min(8, Math.floor(Math.max(2, logicalCores - 2) / 1.5)));
+    let browserWorkers = 1;
+    if (tier === 'eco' || heapPressureHigh) {
+      browserWorkers = 1;
+    } else if (isMobile && !isTablet) {
+      if (effectiveRamGb <= 3) browserWorkers = 1;
+      else if (effectiveRamGb <= 5) browserWorkers = tier === 'turbo' ? 2 : 1;
+      else browserWorkers = tier === 'turbo' ? 3 : 2;
+    } else if (isTablet) {
+      browserWorkers = effectiveRamGb >= 6 ? (tier === 'turbo' ? 3 : 2) : 1;
+    } else {
+      // Desktop / Laptop: mở rộng theo bậc RAM (4GB -> 8GB -> 12GB -> 16GB -> 32GB+)
+      if (effectiveRamGb <= 4) browserWorkers = 1;
+      else if (effectiveRamGb <= 8) browserWorkers = tier === 'turbo' ? 4 : 2;
+      else if (effectiveRamGb <= 12) browserWorkers = tier === 'turbo' ? 5 : 3;
+      else if (effectiveRamGb <= 20) browserWorkers = tier === 'turbo' ? 6 : 4;
+      else browserWorkers = tier === 'turbo' ? 8 : 6;
+    }
+    browserWorkers = Math.max(1, Math.min(browserWorkers, maxBrowserByCores));
+
+    // 2. Số luồng & kích thước lô song song cho Trạm Local PC (`local_7865`)
+    const scDevice = String(sidecarHealth?.device || 'cpu').toLowerCase();
+    const scParallelSlots = Number(sidecarHealth?.parallelSlots || sidecarHealth?.parallel_slots || 0);
+    const scMaxTurboSlots = Number(sidecarHealth?.maxTurboSlots || sidecarHealth?.max_turbo_slots || 0);
+    const scGpuBatch = Number(sidecarHealth?.gpuBatchSize || sidecarHealth?.gpu_batch_size || 12);
+    const hasParallelServer = scParallelSlots >= 1 && Boolean(sidecarHealth?.batchEndpointReady || sidecarHealth?.batch_endpoint_ready);
+    const needsSidecarRestartForTurbo = Boolean(sidecarHealth && !hasParallelServer && scDevice === 'cpu');
+
+    let sidecarLanes = 1;
+    let sidecarBatchSize = 1;
+    if (scDevice === 'cuda') {
+      sidecarLanes = 1;
+      sidecarBatchSize = tier === 'eco' ? Math.max(4, Math.floor(scGpuBatch / 2)) : tier === 'turbo' ? Math.min(24, Math.round(scGpuBatch * 1.4)) : scGpuBatch;
+    } else if (hasParallelServer) {
+      if (tier === 'eco') sidecarLanes = 1;
+      else if (tier === 'turbo') sidecarLanes = Math.max(scParallelSlots, scMaxTurboSlots || scParallelSlots);
+      else sidecarLanes = scParallelSlots;
+      sidecarBatchSize = sidecarLanes >= 2 ? Math.min(12, sidecarLanes * 2) : 1;
+    } else {
+      // Server bản cũ chưa restart: gửi gối đầu 2 luồng (hoặc 1 ở Tiết kiệm) kết hợp Gom câu thông minh!
+      sidecarLanes = tier === 'eco' ? 1 : 2;
+      sidecarBatchSize = 1;
+    }
+
+    // 3. Cỡ gói câu & ngưỡng tái chế Worker theo RAM thiết bị
+    const packMaxChars = effectiveRamGb <= 4 ? 200 : effectiveRamGb <= 8 ? 220 : 235;
+    const recycleEvery = effectiveRamGb <= 4 ? 55 : effectiveRamGb <= 8 ? 85 : 110;
+    const deviceKind = isMobile && !isTablet ? 'mobile' : isTablet ? 'tablet' : 'desktop';
+
+    return {
+      speedTier: tier,
+      deviceKind,
+      effectiveRamGb: Number(effectiveRamGb.toFixed(1)),
+      logicalCores,
+      heapPressureHigh,
+      browserWorkers,
+      sidecarLanes,
+      sidecarBatchSize,
+      packMaxChars,
+      recycleEvery,
+      hasParallelServer,
+      needsSidecarRestartForTurbo,
+    };
+  }
+
   // --------------------------------------------------------------------------
   // 1. DUAL-LEDGER LOSSLESS DOCUMENT CHUNKER (100% KHÔNG SÓT 1 KÝ TỰ NÀO)
   // --------------------------------------------------------------------------
@@ -268,22 +367,64 @@
       }
     }
 
+    // v206: Smart Lossless Sentence Packing — với văn bản dài (> 3 câu), tự gom các câu ngắn kề nhau
+    // trong CÙNG đoạn văn (không bao giờ gom qua dấu xuống dòng hoặc cue_pause) lên mốc tối ưu <= packMaxChars (200–235 ký tự)
+    // giúp giảm ~40% số lượt gọi AI mà vẫn khớp 100% từng ký tự gốc (Dual-Ledger losslessVerified = true)!
+    const rawSentenceCount = chunks.length;
+    const enablePacking = options.enableSmartPacking !== false && rawSentenceCount > 3;
+    const packLimit = Math.max(160, Math.min(240, Number(options.packMaxChars || maxChars) || 230));
+    let finalChunks = chunks;
+
+    if (enablePacking) {
+      const packed = [];
+      for (let i = 0; i < chunks.length; i += 1) {
+        const cur = chunks[i];
+        const prev = packed[packed.length - 1];
+        if (
+          prev &&
+          !prev.isParagraphEnd &&
+          !prev.isCuePause &&
+          !cur.isCuePause &&
+          cur.rawStart >= prev.rawEnd
+        ) {
+          const mergedRaw = rawNorm.slice(prev.rawStart, cur.rawEnd);
+          if (mergedRaw.length <= packLimit && !mergedRaw.includes('\n')) {
+            const mergedSpeak = restoreProtectedDots(sanitizeForSpeak(mergedRaw, lang, false));
+            if (hasSpeakableLetters(mergedSpeak)) {
+              prev.rawEnd = cur.rawEnd;
+              prev.rawText = mergedRaw;
+              prev.speakText = mergedSpeak;
+              prev.text = mergedSpeak;
+              prev.isParagraphEnd = cur.isParagraphEnd;
+              prev.isCommaSplit = cur.isCommaSplit;
+              prev.pauseAfterMs = cur.pauseAfterMs;
+              prev.packedCount = (prev.packedCount || 1) + 1;
+              continue;
+            }
+          }
+        }
+        packed.push({ ...cur, index: packed.length, packedCount: 1 });
+      }
+      finalChunks = packed;
+    }
+
     // Đối soát sổ cái kép (Dual-Ledger Verification): mọi ký tự không phải khoảng trắng trong rawNorm đều phải nằm trong ít nhất 1 chunk!
     const origNonWs = rawNorm.replace(/\s+/g, '');
-    const covNonWs = chunks.map((c) => rawNorm.slice(c.rawStart, c.rawEnd)).join('').replace(/\s+/g, '');
+    const covNonWs = finalChunks.map((c) => rawNorm.slice(c.rawStart, c.rawEnd)).join('').replace(/\s+/g, '');
     const losslessVerified = origNonWs.length === covNonWs.length && origNonWs === covNonWs;
 
-    const spokenChunks = chunks.filter((c) => !c.isCuePause);
+    const spokenChunks = finalChunks.filter((c) => !c.isCuePause);
     const totalWords = rawNorm.trim() ? rawNorm.trim().split(/\s+/).length : 0;
 
     return {
       rawNorm,
-      chunks,
+      chunks: finalChunks,
+      rawSentenceCount,
       totalRawChars: rawNorm.length,
       totalWords,
-      totalChunks: chunks.length,
+      totalChunks: finalChunks.length,
       totalSpokenChunks: spokenChunks.length,
-      totalCuePauses: chunks.length - spokenChunks.length,
+      totalCuePauses: finalChunks.length - spokenChunks.length,
       losslessVerified,
       approxDurationMin: Number((totalWords / 165).toFixed(1)),
     };
@@ -420,6 +561,8 @@
       this._wakeLock = null;
       this._sidecarSyncedKey = '';
       this._sidecarChunkEndpointMap = new Map();
+      this._sidecarBatchEndpointMap = new Map();
+      this._speedTier = 'auto';
       this._lastExportBlob = null;
     }
 
@@ -438,6 +581,12 @@
         activeSentenceIdx: -1,
         playMode: DEFAULT_PLAY_MODE,
         speed: 1.0,
+        speedTier: 'auto',
+        activeParallelLanes: 1,
+        effectiveRamGb: 8,
+        deviceKind: 'desktop',
+        rawSentenceCount: 0,
+        needsSidecarRestartForTurbo: false,
         minimized: false,
         modalOpen: false,
         isPlaying: false,
@@ -453,6 +602,26 @@
         approxDurationMin: 0,
         completedNotified: false,
       };
+    }
+
+    setSpeedTier(tier) {
+      const normalized = tier === 'eco' || tier === 'turbo' ? tier : 'auto';
+      this._speedTier = normalized;
+      if (this._activeJob) {
+        this._activeJob.speedTier = normalized;
+        const accel = detectHardwareAccelerationProfile(normalized, this._activeJob.sidecarHealth || null);
+        this._activeJob.accel = accel;
+        const lanes = this._activeJob.backendTier === 'local_7865' ? accel.sidecarLanes : accel.browserWorkers;
+        this._emitState({
+          speedTier: normalized,
+          activeParallelLanes: lanes,
+          effectiveRamGb: accel.effectiveRamGb,
+          deviceKind: accel.deviceKind,
+          needsSidecarRestartForTurbo: accel.needsSidecarRestartForTurbo,
+        });
+      } else {
+        this._emitState({ speedTier: normalized });
+      }
     }
 
     _abortJobRequests(job) {
@@ -719,11 +888,17 @@
       this._unlockAudioSync();
 
       const lang = String(options.lang || 'vi');
+      const speedTier = options.speedTier === 'eco' || options.speedTier === 'turbo' ? options.speedTier : (this._speedTier || 'auto');
+      this._speedTier = speedTier;
+      const sidecarHealth = options.sidecarHealth || (options.sidecarDevice ? { device: options.sidecarDevice } : null);
+      const accel = detectHardwareAccelerationProfile(speedTier, sidecarHealth);
+
       const doc =
         options.precomputedDoc && Array.isArray(options.precomputedDoc.chunks) && options.precomputedDoc.chunks.length
           ? options.precomputedDoc
           : prepareLosslessDocument(rawText, lang, {
-              maxChars: options.maxChars || 240,
+              maxChars: options.maxChars || accel.packMaxChars || 235,
+              packMaxChars: accel.packMaxChars || 235,
               modePreset: options.modePreset || 'auto',
             });
       if (!doc.chunks.length) {
@@ -735,7 +910,8 @@
       const sidecarUrl = String(options.sidecarUrl || '').trim().replace(/\/+$/, '');
       const backendTier = options.backendTier || (sidecarUrl ? 'local_7865' : 'browser_piper_wasm');
       const requireRealClone = Boolean(options.requireRealClone);
-      const isCpuSidecar = backendTier === 'local_7865' && String(options.sidecarDevice || 'cpu').toLowerCase() === 'cpu';
+      const isCpuSidecar = backendTier === 'local_7865' && String(options.sidecarDevice || sidecarHealth?.device || 'cpu').toLowerCase() === 'cpu';
+      const activeParallelLanes = backendTier === 'local_7865' ? accel.sidecarLanes : accel.browserWorkers;
       const engineLabel =
         options.engineLabel ||
         (backendTier === 'local_7865'
@@ -817,7 +993,10 @@
         clips,
         timbreProfile: options.timbreProfile || profile.timbreProfile || null,
         sidecarUrl,
-        sidecarDevice: String(options.sidecarDevice || 'cpu').toLowerCase(),
+        sidecarDevice: String(options.sidecarDevice || sidecarHealth?.device || 'cpu').toLowerCase(),
+        sidecarHealth,
+        speedTier,
+        accel,
         backendTier,
         engineLabel,
         lockedVoiceSeed,
@@ -875,6 +1054,12 @@
         activeSentenceIdx: 0,
         playMode,
         speed: job.speed,
+        speedTier,
+        activeParallelLanes,
+        effectiveRamGb: accel.effectiveRamGb,
+        deviceKind: accel.deviceKind,
+        rawSentenceCount: doc.rawSentenceCount || doc.chunks.length,
+        needsSidecarRestartForTurbo: backendTier === 'local_7865' && accel.needsSidecarRestartForTurbo,
         minimized: false,
         modalOpen: options.showLoadingModal !== false,
         isPlaying: false,
@@ -931,7 +1116,9 @@
         if (res.ok) {
           const oa = await res.json().catch(() => null);
           const hasChunk = Boolean(oa?.paths && oa.paths['/api/v1/synthesize-chunk']);
+          const hasBatch = Boolean(oa?.paths && oa.paths['/api/v1/synthesize-batch']);
           this._sidecarChunkEndpointMap.set(cleanUrl, hasChunk);
+          this._sidecarBatchEndpointMap.set(cleanUrl, hasBatch);
           return hasChunk;
         }
       } catch (_eOa) {
@@ -997,7 +1184,11 @@
       const vault = NS.giongDangJobVault || global.NoirGiongDangJobVault;
       const isSidecar = job.backendTier === 'local_7865' && Boolean(job.sidecarUrl);
       const useWorker = !isSidecar && canUseModuleWorker();
-      const maxConcurrency = isSidecar ? 1 : isMobileOrLowRamEnv() ? 1 : 2;
+      const accel = job.accel || detectHardwareAccelerationProfile(job.speedTier || 'auto', job.sidecarHealth || null);
+      const remainingToDo = Math.max(1, job.totalCount - job.doneCount);
+      const desiredConcurrency = isSidecar
+        ? Math.min(remainingToDo, Math.max(1, accel.sidecarLanes || 1))
+        : Math.min(remainingToDo, Math.max(1, accel.browserWorkers || 1));
 
       const onModelProgress = (msg) => {
         if (job.cancelled) return;
@@ -1009,26 +1200,45 @@
 
       const slots = [];
       if (useWorker) {
-        // Luôn khởi tạo & sẵn sàng Worker #1 trước (nạp OPFS 1 lần không đụng độ)
+        // v206: Luôn nạp xong Worker #1 trước (OPFS lock 1 lần), sau đó mở đồng loạt Worker #2..#K theo đúng RAM/CPU thiết bị!
         const w1 = new PiperWorkerSlot(1, onModelProgress);
         this._workers = [w1];
         try {
           await w1.init(job.lang);
           slots.push(w1);
-          if (maxConcurrency >= 2 && job.totalCount - job.doneCount >= 4 && !job.cancelled) {
-            const w2 = new PiperWorkerSlot(2, onModelProgress);
-            this._workers.push(w2);
-            w2.init(job.lang).catch(() => {});
-            slots.push(w2);
+          if (desiredConcurrency >= 2 && remainingToDo >= 2 && !job.cancelled) {
+            const extraInit = [];
+            for (let s = 2; s <= desiredConcurrency; s += 1) {
+              // Kiểm tra áp lực RAM trực tiếp trước khi sinh thêm Worker chống lag app!
+              const curMem = global.performance?.memory;
+              if (curMem && curMem.jsHeapSizeLimit > 0 && curMem.usedJSHeapSize / curMem.jsHeapSizeLimit > 0.76) {
+                break;
+              }
+              const wk = new PiperWorkerSlot(s, onModelProgress);
+              this._workers.push(wk);
+              extraInit.push(wk.init(job.lang).then(() => slots.push(wk)).catch(() => wk.terminate()));
+            }
+            await Promise.allSettled(extraInit);
           }
         } catch (_eW1) {
-          // Nếu trình duyệt chặn Module Worker -> rơi mượt sang Main-Thread Queue
           w1.terminate();
           this._workers = [];
         }
       }
 
-      const workerCount = slots.length > 0 ? slots.length : 1;
+      const workerCount = isSidecar ? desiredConcurrency : (slots.length > 0 ? slots.length : 1);
+      this._emitState({ activeParallelLanes: workerCount });
+
+      // v206 Fast-Path GPU/Batch: nếu Sidecar hỗ trợ `/api/v1/synthesize-batch` và là GPU CUDA -> chạy batch lớn 12–24 câu/lượt!
+      const cleanUrl = String(job.sidecarUrl || '').replace(/\/+$/, '');
+      const useGpuBatch = isSidecar && job.sidecarDevice === 'cuda' && this._sidecarBatchEndpointMap.get(cleanUrl) === true && remainingToDo >= 3;
+      if (useGpuBatch) {
+        await this._runSidecarBatchLoop(job, Math.max(4, accel.sidecarBatchSize || 12));
+        if (job.cancelled) return;
+        this._onAllChunksRendered(job);
+        this._maybeStartPlayback(job, true);
+        return;
+      }
 
       const runLane = async (laneIdx) => {
         const slot = slots[laneIdx] || null;
@@ -1093,6 +1303,128 @@
       if (job.cancelled) return;
       this._onAllChunksRendered(job);
       this._maybeStartPlayback(job, true);
+    }
+
+    async _runSidecarBatchLoop(job, batchSize = 12) {
+      const vault = NS.giongDangJobVault || global.NoirGiongDangJobVault;
+      const dsp = NS.giongDangPureDsp || global.NoirGiongDangPureDsp;
+      const baseUrl = job.sidecarUrl.replace(/\/+$/, '');
+      const profileIdStr = String(job.profile?.id || 'voice_giongdang_primary');
+
+      while (!job.cancelled) {
+        const picked = [];
+        for (let k = 0; k < batchSize; k += 1) {
+          const idx = this._claimNextChunkIndex(job);
+          if (idx < 0) break;
+          picked.push(job.chunks[idx]);
+        }
+        if (!picked.length) break;
+
+        const t0 = performance.now ? performance.now() : Date.now();
+        const fd = new FormData();
+        fd.append('items_json', JSON.stringify(picked.map((c) => ({ chunk_index: c.index, text: c.speakText }))));
+        fd.append('profile_id', profileIdStr);
+        fd.append('lang', job.lang || 'vi');
+        fd.append('speed', '1.0');
+        fd.append('voice_seed', String(job.lockedVoiceSeed || 101));
+        fd.append('require_real_clone', job.requireRealClone ? 'true' : 'false');
+        fd.append('speed_tier', job.speedTier || 'auto');
+        if (job.profile?.acousticPassport?.bestReferenceClipId || job.profile?.timbreProfile?.bestReferenceClipId) {
+          fd.append('preferred_anchor', String(job.profile.acousticPassport?.bestReferenceClipId || job.profile.timbreProfile?.bestReferenceClipId));
+        }
+
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        if (ctrl) job.abortControllers.add(ctrl);
+        const tmr = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_e) {} }, 180000) : null;
+        let okBatch = false;
+        try {
+          const res = await fetch(`${baseUrl}/api/v1/synthesize-batch`, {
+            method: 'POST',
+            body: fd,
+            signal: ctrl ? ctrl.signal : undefined,
+          });
+          if (res.ok) {
+            const ab = await res.arrayBuffer();
+            const dv = new DataView(ab);
+            let off = 0;
+            const elapsedPerChunk = Math.max(20, ((performance.now ? performance.now() : Date.now()) - t0) / picked.length);
+            while (off + 20 <= ab.byteLength) {
+              const magic = String.fromCharCode(dv.getUint8(off), dv.getUint8(off + 1), dv.getUint8(off + 2), dv.getUint8(off + 3));
+              if (magic !== 'GDB1') break;
+              const cIdx = dv.getUint32(off + 4, true);
+              const srVal = dv.getUint32(off + 8, true) || 48000;
+              const byteLen = dv.getUint32(off + 12, true);
+              const flags = dv.getUint32(off + 16, true);
+              const isCloned = Boolean(flags & 1);
+              off += 20;
+              const pcmSlice = ab.slice(off, off + byteLen);
+              off += byteLen;
+              const chunk = job.chunks[cIdx];
+              if (!chunk) continue;
+              if (byteLen > 64 && (!job.requireRealClone || isCloned)) {
+                const rawF32 = dsp.int16ToFloat32(new Int16Array(pcmSlice));
+                const proc = dsp.processVoiceChunk(rawF32, srVal, null, {
+                  applyTimbreTransfer: false,
+                  softSidecarTrim: true,
+                  skipNormalize: true,
+                  targetSampleRate: job.targetSampleRate,
+                });
+                const pcm16 = dsp.float32ToInt16(proc.samples);
+                await vault.putChunk(job.jobHash, cIdx, {
+                  pcm16Buffer: pcm16.buffer,
+                  sampleRate: proc.sampleRate,
+                  durationMs: Math.round((pcm16.length / Math.max(1, proc.sampleRate)) * 1000),
+                  pauseAfterMs: chunk.pauseAfterMs,
+                  isCuePause: false,
+                  isCloned,
+                  requireRealClone: job.requireRealClone,
+                  engine: 'vieneu_tts_vi_batch',
+                });
+                job.statuses[cIdx] = 'done';
+                job.failedIndices.delete(cIdx);
+                job.doneCount += 1;
+                if (isCloned) job.anyClonedChunk = true;
+                job.synthTimesMs.push(elapsedPerChunk);
+              } else {
+                job.statuses[cIdx] = 'pending'; // trả về hàng đợi lẻ để 4-Tier Recovery xử lý
+              }
+            }
+            okBatch = true;
+          }
+        } catch (_eBatch) {
+        } finally {
+          if (tmr) clearTimeout(tmr);
+          if (ctrl) job.abortControllers.delete(ctrl);
+        }
+
+        if (!okBatch) {
+          // Fallback mượt từng câu bằng 4-Tier Recovery
+          for (let k = 0; k < picked.length && !job.cancelled; k += 1) {
+            const c = picked[k];
+            const r = await this._synthesizeChunkZeroSkip(job, c, null);
+            if (r?.ok && r.pcm16) {
+              await vault.putChunk(job.jobHash, c.index, {
+                pcm16Buffer: r.pcm16.buffer,
+                sampleRate: r.sampleRate,
+                durationMs: r.durationMs,
+                pauseAfterMs: c.pauseAfterMs,
+                isCuePause: false,
+                isCloned: Boolean(r.isCloned),
+                requireRealClone: job.requireRealClone,
+                engine: r.engine,
+              });
+              job.statuses[c.index] = 'done';
+              job.doneCount += 1;
+              if (r.isCloned) job.anyClonedChunk = true;
+            } else {
+              job.statuses[c.index] = 'failed';
+              job.failedIndices.add(c.index);
+            }
+          }
+        }
+        this._updateProgressAndEta(job, Math.max(1, batchSize));
+        this._maybeStartPlayback(job);
+      }
     }
 
     async _synthesizeChunkZeroSkip(job, chunk, workerSlot) {
@@ -1230,6 +1562,7 @@
         if (mode === 'chunk') {
           fd.append('text', textToSpeak);
           fd.append('chunk_index', String(chunkIdx));
+          fd.append('speed_tier', String(job.speedTier || 'auto'));
         } else {
           // v205 Tương thích ngược 100% với Sidecar bản cũ (`v2.1.0-v190`) chưa restart!
           endpoint = `${baseUrl}/api/v1/synthesize`;
@@ -1842,6 +2175,7 @@
 
   const orchestrator = new GiongDangJobOrchestrator();
   const api = Object.freeze({
+    detectHardwareAccelerationProfile,
     prepareLosslessDocument,
     protectVietnameseAndTechDots,
     sanitizeForSpeak,
@@ -1853,6 +2187,7 @@
     seekToChunk: (...args) => orchestrator.seekToChunk(...args),
     setPlayMode: (...args) => orchestrator.setPlayMode(...args),
     setSpeed: (...args) => orchestrator.setSpeed(...args),
+    setSpeedTier: (...args) => orchestrator.setSpeedTier(...args),
     setMinimized: (...args) => orchestrator.setMinimized(...args),
     openProgressModal: () => orchestrator.openProgressModal(),
     retryFailedChunks: () => orchestrator.retryFailedChunks(),

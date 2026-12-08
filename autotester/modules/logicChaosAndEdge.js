@@ -292,6 +292,52 @@
       });
 
       this.registerUnitTest({
+        id: 'unit_mod55_v206_adaptive_parallel_and_packing',
+        moduleRef: 'modules/giongdang/giongDangJobOrchestrator.js',
+        label: 'Giọng Đăng v206: Tự động dò RAM/CPU đa thiết bị (Mobile/Desktop 3GB–32GB+), Chống lag Heap >72% & Gom câu thông minh 0% mất chữ',
+        fn: () => {
+          const ns = globalScope.NoirStudio;
+          const orch = ns?.giongDangOrchestrator;
+          if (!orch || typeof orch.detectHardwareAccelerationProfile !== 'function') {
+            return { ok: true, skipped: true };
+          }
+          // 1. Mobile 3GB phải giữ 1 luồng chống văng app; Desktop 16GB/32GB tự mở rộng theo RAM
+          const pMob3 = orch.detectHardwareAccelerationProfile('auto', null, { isMobile: true, isTablet: false, deviceMemory: 3, hardwareConcurrency: 4 });
+          const pDesk8 = orch.detectHardwareAccelerationProfile('auto', null, { isMobile: false, isTablet: false, deviceMemory: 8, hardwareConcurrency: 8 });
+          const pDesk16 = orch.detectHardwareAccelerationProfile('auto', { device: 'cpu', totalRamGb: 16, parallelSlots: 3, maxTurboSlots: 5, batchEndpointReady: true }, { isMobile: false, isTablet: false, deviceMemory: 8, hardwareConcurrency: 12 });
+          const pDesk16Turbo = orch.detectHardwareAccelerationProfile('turbo', { device: 'cpu', totalRamGb: 16, parallelSlots: 3, maxTurboSlots: 5, batchEndpointReady: true }, { isMobile: false, isTablet: false, deviceMemory: 8, hardwareConcurrency: 12 });
+          const pWs32 = orch.detectHardwareAccelerationProfile('turbo', null, { isMobile: false, isTablet: false, deviceMemory: 8, hardwareConcurrency: 16 });
+          const pLag = orch.detectHardwareAccelerationProfile('turbo', null, { isMobile: false, isTablet: false, deviceMemory: 8, hardwareConcurrency: 12, jsHeapLimitBytes: 1000, jsHeapUsedBytes: 850 });
+          if (pMob3.browserWorkers !== 1) throw new Error(`Mobile 3GB phải chạy 1 luồng (got ${pMob3.browserWorkers})`);
+          if (pDesk16.browserWorkers <= pDesk8.browserWorkers && pDesk16.sidecarLanes < 3) {
+            throw new Error(`Desktop 16GB phải mở rộng hơn 8GB (desk16=${JSON.stringify(pDesk16)})`);
+          }
+          if (pDesk16Turbo.sidecarLanes < pDesk16.sidecarLanes || pDesk16Turbo.sidecarLanes !== 5) {
+            throw new Error(`Turbo 16GB phải dùng 5 luồng Sidecar (got ${pDesk16Turbo.sidecarLanes})`);
+          }
+          if (pWs32.browserWorkers < 6) throw new Error(`Workstation 32GB Turbo phải đạt >=6 worker (got ${pWs32.browserWorkers})`);
+          if (pLag.browserWorkers !== 1 || !pLag.heapPressureHigh) throw new Error('Chưa hạ về 1 luồng khi áp lực RAM Heap > 72%');
+
+          // 2. Kiểm tra Gom câu thông minh 100% không mất chữ trên văn bản dài (> 20 câu)
+          const longPara = Array.from({ length: 30 }, (_, i) => `Câu ngắn số ${i + 1} diễn tả nhịp truyện nhanh gọn.`).join(' ');
+          const packed = orch.prepareLosslessDocument(longPara, 'vi', { maxChars: 235 });
+          if (!packed.losslessVerified) throw new Error('Smart Lossless Packing làm sai lệch losslessVerified!');
+          if (!(packed.rawSentenceCount >= 30 && packed.totalSpokenChunks < packed.rawSentenceCount)) {
+            throw new Error(`Smart Packing chưa gom gọn câu ngắn (raw=${packed.rawSentenceCount}, packed=${packed.totalSpokenChunks})`);
+          }
+          // 3. Kiểm tra văn bản 2 câu ngắn KHÔNG bị gom (bảo toàn chuẩn test 2 câu)
+          const twoS = orch.prepareLosslessDocument('Xin chào câu một. Đây là câu hai.', 'vi', { maxChars: 235 });
+          if (!twoS.losslessVerified || twoS.totalSpokenChunks !== 2) {
+            throw new Error(`2 câu ngắn bị gom sai (chunks=${twoS.totalSpokenChunks})`);
+          }
+          return {
+            ok: true,
+            detail: `mob3=${pMob3.browserWorkers}w, desk16=${pDesk16.browserWorkers}w/${pDesk16.sidecarLanes}sc(turbo=${pDesk16Turbo.sidecarLanes}), ws32=${pWs32.browserWorkers}w, pack=${packed.rawSentenceCount}->${packed.totalSpokenChunks}`,
+          };
+        },
+      });
+
+      this.registerUnitTest({
         id: 'unit_mod55_v205_zero_voice_mix_and_stale_token_guard',
         moduleRef: 'modules/giongdang/giongDangJobOrchestrator.js',
         label: 'Giọng Đăng v205: Khóa cấm trộn giọng Piper/Google + Thanh lọc Cache gd_job_v205 + EQ spectralBandsDb + softSidecarTrim',

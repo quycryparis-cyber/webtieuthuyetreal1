@@ -10,6 +10,13 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "⚡ Tự động chia luồng theo bộ nhớ máy": "⚡ Automatically scales parallel lanes to device memory",
+    "Tốc độ xử lý theo bộ nhớ máy (mượt app không lag):": "Processing speed by device memory (smooth, lag-free):",
+    "🔋 Tiết kiệm": "🔋 Eco",
+    "⚡ Tự động": "⚡ Auto",
+    "Theo RAM": "By RAM",
+    "🚀 Siêu tốc": "🚀 Turbo",
+    "Nhanh nhất": "Fastest",
     "⏳ Đang chuẩn bị câu tiếp theo...": "⏳ Preparing next sentence...",
     "⏳ Đang nạp câu sau...": "⏳ Loading next sentence...",
     "🐢 Máy đang tạo giọng bằng CPU nên hơi chậm — bạn nên bấm «Đợi làm xong hết 100%» rồi ẩn xuống góc để nghe 1 mạch thật êm!": "🐢 Your PC is generating voice on CPU so it is slightly slower — click \"Wait until 100% done\" and minimize to corner for smooth uninterrupted listening!",
@@ -10566,6 +10573,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v205)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v205)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v205)...": "⏳ Loading all assets & 55 Studio modules (v205)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v205)...": "Loading all resources & 55 Studio modules (v205)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v206)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v206)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v206)...": "⏳ Loading all assets & 55 Studio modules (v206)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v206)...": "Loading all resources & 55 Studio modules (v206)...",
   });
 
   const promptExact = Object.freeze({
@@ -10763,6 +10773,8 @@
   });
 
   const patterns = Object.freeze([
+    [/^⚡ Đang xử lý cùng lúc\s*(\d+)\s*luồng song song\s*\(tối ưu cho\s*(điện thoại|máy tính bảng|máy tính)\s*(\d+)GB\)$/, (_, n, dev, gb) => `⚡ Processing ${n} parallel lanes at once (tuned for ${dev === "điện thoại" ? "phone" : dev === "máy tính bảng" ? "tablet" : "PC"} ${gb}GB)`],
+    [/^⚡ Đang xử lý song song\s*(\d+)\s*luồng\s*\((điện thoại|máy tính bảng|máy tính)\s*(\d+)GB\)\s*·\s*Mở lại Trạm PC để chạy nhanh hơn gấp 3 lần!$/, (_, n, dev, gb) => `⚡ Running ${n} parallel lanes (${dev === "điện thoại" ? "phone" : dev === "máy tính bảng" ? "tablet" : "PC"} ${gb}GB) · Restart PC Station for 3x speed!`],
     [/^⏳ Đang chuẩn bị câu tiếp theo\s*\((\d+)\/(\d+)\)\.\.\.$/, "⏳ Preparing next sentence ($1/$2)..."],
     [/^(\d+)\s*\/\s*(\d+)\s*câu\s*\(([\d.,]+)\s*từ\)$/, "$1 / $2 sentences ($3 words)"],
     [/^(\d+)\s*\/\s*(\d+)\s*câu$/, "$1 / $2 sentences"],

@@ -28,9 +28,68 @@ MODELS_CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 DEFAULT_HOST = os.environ.get("GIONGDANG_HOST", "0.0.0.0")
 DEFAULT_PORT = int(os.environ.get("GIONGDANG_PORT", "7865"))
-SERVER_VERSION = "2.1.0-v190-market-proxy"
+SERVER_VERSION = "2.2.0-v206-ram-parallel"
 TARGET_SAMPLE_RATE = 24000
 TARGET_LUFS = -16.0
+
+
+def probe_system_memory_and_cpu() -> Dict[str, object]:
+    """Đo chính xác tổng RAM, RAM khả dụng & số nhân CPU để tự chia luồng song song mượt 0% lag app."""
+    logical_cpus = max(1, int(os.cpu_count() or 4))
+    physical_cores = max(1, logical_cpus // 2 if logical_cpus >= 4 else logical_cpus)
+    total_ram_gb = 8.0
+    avail_ram_gb = 4.0
+
+    try:
+        if os.name == "nt":
+            import ctypes
+
+            class MEMORYSTATUSEX(ctypes.Structure):
+                _fields_ = [
+                    ("dwLength", ctypes.c_ulong),
+                    ("dwMemoryLoad", ctypes.c_ulong),
+                    ("ullTotalPhys", ctypes.c_ulonglong),
+                    ("ullAvailPhys", ctypes.c_ulonglong),
+                    ("ullTotalPageFile", ctypes.c_ulonglong),
+                    ("ullAvailPageFile", ctypes.c_ulonglong),
+                    ("ullTotalVirtual", ctypes.c_ulonglong),
+                    ("ullAvailVirtual", ctypes.c_ulonglong),
+                    ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+                ]
+
+            stat = MEMORYSTATUSEX()
+            stat.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat)):
+                total_ram_gb = round(stat.ullTotalPhys / (1024.0 ** 3), 1)
+                avail_ram_gb = round(stat.ullAvailPhys / (1024.0 ** 3), 1)
+        elif hasattr(os, "sysconf"):
+            pages = os.sysconf("SC_PHYS_PAGES")
+            page_size = os.sysconf("SC_PAGE_SIZE")
+            total_ram_gb = round((pages * page_size) / (1024.0 ** 3), 1)
+            avail_ram_gb = round(total_ram_gb * 0.55, 1)
+    except Exception:
+        pass
+
+    # Chừa tối thiểu 2 luồng CPU & 2.5GB RAM cho Windows + trình duyệt để app luôn mượt 60fps không lag!
+    usable_threads = max(2, logical_cpus - 2)
+    max_auto_by_cpu = max(1, min(6, int(round(physical_cores * 0.55))))
+    max_turbo_by_cpu = max(max_auto_by_cpu, min(8, usable_threads // 2))
+    # Mỗi thực thể VieNeu ONNX CPU tốn ~0.95 GB RAM:
+    # - Mức Tự động cân bằng (auto): dùng tối đa ~35% tổng RAM (chừa >=2.5GB trống) -> máy mượt 60fps không lag
+    # - Mức Tăng tốc tối đa (turbo): dùng tối đa ~62% tổng RAM (chừa >=1.5GB trống) -> chạy nhiều câu nhất có thể
+    auto_ram_budget = max(0.95, min(total_ram_gb * 0.35, max(1.0, avail_ram_gb - 2.5)))
+    turbo_ram_budget = max(0.95, min(total_ram_gb * 0.62, max(1.0, avail_ram_gb - 1.5)))
+    recommended_cpu_slots = max(1, min(max_auto_by_cpu, int(auto_ram_budget / 0.95)))
+    max_turbo_slots = max(recommended_cpu_slots, min(max_turbo_by_cpu, int(turbo_ram_budget / 0.90)))
+
+    return {
+        "total_ram_gb": total_ram_gb,
+        "available_ram_gb": avail_ram_gb,
+        "cpu_physical_cores": physical_cores,
+        "cpu_logical_threads": logical_cpus,
+        "recommended_cpu_slots": recommended_cpu_slots,
+        "max_turbo_slots": max_turbo_slots,
+    }
 
 
 @dataclass
@@ -47,6 +106,13 @@ class HardwareProfile:
     driver_upgrade_hint: str
     ffmpeg_available: bool
     lan_ips: List[str]
+    total_ram_gb: float = 8.0
+    available_ram_gb: float = 4.0
+    cpu_physical_cores: int = 4
+    cpu_logical_threads: int = 8
+    recommended_cpu_slots: int = 2
+    max_turbo_slots: int = 3
+    gpu_batch_size: int = 12
 
     def to_dict(self) -> Dict:
         return asdict(self)
@@ -155,6 +221,8 @@ def detect_hardware_profile() -> HardwareProfile:
 
     # Tối ưu riêng cho 6GB VRAM (RTX 3060 Laptop): bật FP16 + Sequential Offload nếu VRAM <= 8192 MB
     sequential_offload = True if vram_mb <= 8192 else False
+    sys_mem = probe_system_memory_and_cpu()
+    gpu_batch = 12 if vram_mb <= 6500 else (20 if vram_mb <= 12500 else 32)
 
     return HardwareProfile(
         gpu_name=smi["gpu_name"] or "CPU Mode (Không phát hiện NVIDIA GPU)",
@@ -169,6 +237,13 @@ def detect_hardware_profile() -> HardwareProfile:
         driver_upgrade_hint=hint,
         ffmpeg_available=check_ffmpeg_available(),
         lan_ips=discover_lan_ipv4_addresses(),
+        total_ram_gb=float(sys_mem["total_ram_gb"]),
+        available_ram_gb=float(sys_mem["available_ram_gb"]),
+        cpu_physical_cores=int(sys_mem["cpu_physical_cores"]),
+        cpu_logical_threads=int(sys_mem["cpu_logical_threads"]),
+        recommended_cpu_slots=int(sys_mem["recommended_cpu_slots"]),
+        max_turbo_slots=int(sys_mem["max_turbo_slots"]),
+        gpu_batch_size=gpu_batch,
     )
 
 

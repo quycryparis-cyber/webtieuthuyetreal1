@@ -10,6 +10,13 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "⚡ Tự động chia luồng theo bộ nhớ máy": "⚡ 기기 메모리에 맞춰 병렬 처리 속도 자동 조절",
+    "Tốc độ xử lý theo bộ nhớ máy (mượt app không lag):": "기기 메모리별 처리 속도 (앱 끊김 없이 쾌적):",
+    "🔋 Tiết kiệm": "🔋 절전",
+    "⚡ Tự động": "⚡ 자동",
+    "Theo RAM": "RAM 맞춤",
+    "🚀 Siêu tốc": "🚀 초고속",
+    "Nhanh nhất": "최고 속도",
     "⏳ Đang chuẩn bị câu tiếp theo...": "⏳ 다음 문장을 준비하는 중...",
     "⏳ Đang nạp câu sau...": "⏳ 다음 문장 불러오는 중...",
     "🐢 Máy đang tạo giọng bằng CPU nên hơi chậm — bạn nên bấm «Đợi làm xong hết 100%» rồi ẩn xuống góc để nghe 1 mạch thật êm!": "🐢 현재 PC가 CPU로 음성을 생성해 다소 느립니다 — \"100% 완료 후 알려주세요\"를 누르고 숨겨두시면 끊김 없이 한 번에 들으실 수 있습니다!",
@@ -10566,6 +10573,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v205)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v205)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v205)...": "⏳ 모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v205)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v205)...": "모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v205)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v206)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v206)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v206)...": "⏳ 모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v206)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v206)...": "모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v206)...",
   });
 
   const promptExact = Object.freeze({
@@ -10763,6 +10773,8 @@
   });
 
   const patterns = Object.freeze([
+    [/^⚡ Đang xử lý cùng lúc\s*(\d+)\s*luồng song song\s*\(tối ưu cho\s*(điện thoại|máy tính bảng|máy tính)\s*(\d+)GB\)$/, (_, n, dev, gb) => `⚡ ${n}개 작업 동시 병렬 처리 중 (${dev === "điện thoại" ? "스마트폰" : dev === "máy tính bảng" ? "태블릿" : "PC"} ${gb}GB 최적화)`],
+    [/^⚡ Đang xử lý song song\s*(\d+)\s*luồng\s*\((điện thoại|máy tính bảng|máy tính)\s*(\d+)GB\)\s*·\s*Mở lại Trạm PC để chạy nhanh hơn gấp 3 lần!$/, (_, n, dev, gb) => `⚡ ${n}개 병렬 처리 중 (${dev === "điện thoại" ? "스마트폰" : dev === "máy tính bảng" ? "태블릿" : "PC"} ${gb}GB) · PC 서버 재시작 시 3배 빨라집니다!`],
     [/^⏳ Đang chuẩn bị câu tiếp theo\s*\((\d+)\/(\d+)\)\.\.\.$/, "⏳ 다음 문장 준비 중 ($1/$2)..."],
     [/^(\d+)\s*\/\s*(\d+)\s*câu\s*\(([\d.,]+)\s*từ\)$/, "$1 / $2 문장 ($3단어)"],
     [/^(\d+)\s*\/\s*(\d+)\s*câu$/, "$1 / $2 문장"],

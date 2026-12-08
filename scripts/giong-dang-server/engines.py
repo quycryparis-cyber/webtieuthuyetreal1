@@ -195,6 +195,74 @@ class VoiceEngineOrchestrator:
             self._loaded_model = None
             self._active_loaded_name = None
             release_gpu_vram()
+        if hasattr(self, "_vieneu_pool") and self._vieneu_pool:
+            self._vieneu_pool.clear()
+            self._vieneu_pool_locks.clear()
+
+    def _resolve_desired_pool_slots(self, speed_tier: str = "auto") -> int:
+        if self.hw.torch_cuda_ready:
+            return 1
+        tier = str(speed_tier or "auto").strip().lower()
+        if tier == "eco":
+            return 1
+        rec = max(1, int(getattr(self.hw, "recommended_cpu_slots", 2) or 2))
+        mx = max(rec, int(getattr(self.hw, "max_turbo_slots", rec) or rec))
+        if tier == "turbo":
+            return mx
+        return rec
+
+    def _ensure_vieneu_pool_sync(self, desired_slots: int = 1):
+        """
+        v206: Pool đa thực thể ONNX CPU (`OnnxV3LiteEngine` nhả GIL C++ -> chạy song song thật sự!).
+        Mỗi thực thể được cấp đúng số luồng `max(2, usable_threads // desired_slots)` để
+        vừa khai thác tối đa CPU/RAM, vừa chừa >= 2 luồng cho Windows/Chrome luôn mượt không lag!
+        """
+        from vieneu import Vieneu  # type: ignore
+
+        if not hasattr(self, "_vieneu_pool"):
+            self._vieneu_pool = []
+            self._vieneu_pool_locks = []
+            self._vieneu_pool_rr = 0
+
+        target_slots = 1 if self.hw.torch_cuda_ready else max(1, min(8, int(desired_slots)))
+        if self._loaded_model is not None and self._active_loaded_name == "vieneu_tts_vi" and not self._vieneu_pool:
+            self._vieneu_pool.append(self._loaded_model)
+            self._vieneu_pool_locks.append(asyncio.Lock())
+
+        target_device = "cuda" if self.hw.torch_cuda_ready else "cpu"
+        logical_cpus = max(2, int(os.cpu_count() or 6))
+        usable_threads = max(2, logical_cpus - 2)
+        threads_per_slot = max(2, min(6, usable_threads // max(1, target_slots)))
+
+        while len(self._vieneu_pool) < target_slots:
+            try:
+                inst = Vieneu(mode="v3turbo", device=target_device, threads=threads_per_slot)
+            except TypeError:
+                try:
+                    inst = Vieneu(mode="v3turbo", device=target_device)
+                except TypeError:
+                    inst = Vieneu(mode="v3turbo")
+            self._vieneu_pool.append(inst)
+            self._vieneu_pool_locks.append(asyncio.Lock())
+            if self._loaded_model is None:
+                self._loaded_model = inst
+                self._active_loaded_name = "vieneu_tts_vi"
+
+        return self._vieneu_pool, self._vieneu_pool_locks
+
+    async def _acquire_vieneu_slot(self, speed_tier: str = "auto"):
+        if not hasattr(self, "_vieneu_pool_init_lock"):
+            self._vieneu_pool_init_lock = asyncio.Lock()
+        desired = self._resolve_desired_pool_slots(speed_tier)
+        async with self._vieneu_pool_init_lock:
+            pool, locks = await asyncio.to_thread(self._ensure_vieneu_pool_sync, desired)
+        # Tìm slot đang rảnh trước để cân bằng tải tức thì
+        for idx, lk in enumerate(locks):
+            if not lk.locked():
+                return idx, pool[idx], lk
+        rr = getattr(self, "_vieneu_pool_rr", 0) % len(pool)
+        self._vieneu_pool_rr = (rr + 1) % len(pool)
+        return rr, pool[rr], locks[rr]
 
     def _ensure_vieneu_loaded(self):
         if self._active_loaded_name == "vieneu_tts_vi" and self._loaded_model is not None:
@@ -823,18 +891,99 @@ class VoiceEngineOrchestrator:
         require_real_clone: bool = False,
         preferred_anchor: str = "",
         acoustic_passport: Optional[Dict] = None,
+        speed_tier: str = "auto",
     ):
         """
-        v203: Tổng hợp đúng 1 chunk (1–2 câu <= 260 ký tự) với khóa asyncio.Lock chống CUDA OOM,
-        cố định voice_dict + locked_seed, kèm 3-Tier Server Recovery (tách đôi -> làm sạch -> fallback)
-        để tuyệt đối không sót 1 câu nào trên chương 20.000+ từ!
+        v206: Tổng hợp 1 chunk (180–240 ký tự) qua Pool đa thực thể ONNX CPU song song thật sự
+        (hoặc GPU CUDA), tự co giãn theo RAM/CPU (`speed_tier`), cố định voice_dict + locked_seed,
+        kèm 3-Tier Server Recovery (tách đôi -> làm sạch -> fallback) -> 0% sót câu!
         """
-        if not hasattr(self, "_chunk_synth_lock") or self._chunk_synth_lock is None:
-            self._chunk_synth_lock = asyncio.Lock()
-
         clean_text = str(text or "").strip()
         if not clean_text:
             return np.zeros(0, dtype=np.float32), 24000, "empty", False
+
+        available = {e["id"]: e for e in self.get_available_engines()}
+        can_fast_vieneu = (
+            lang == "vi"
+            and available.get("vieneu_tts_vi", {}).get("ready")
+            and len(ref_bank) > 0
+        )
+
+        if can_fast_vieneu:
+            from audio_pipeline import resample_linear
+
+            canonical_a = pick_canonical_reference_clip(ref_bank, preferred_anchor)
+            if canonical_a and canonical_a.get("wav_path"):
+                _slot_idx, model, slot_lock = await self._acquire_vieneu_slot(speed_tier)
+                locked_seed = _derive_profile_seed(profile_id, voice_seed)
+                ref_wav_path = str(canonical_a["wav_path"])
+
+                def _infer_one_sync(txt: str) -> Tuple[np.ndarray, int]:
+                    voice_dict = self._get_vieneu_voice_dict(model, ref_wav_path)
+                    sr_native = int(getattr(model, "sample_rate", 48000) or 48000)
+                    _seed_everything(locked_seed)
+                    kw: Dict[str, object] = {
+                        "text": txt,
+                        "denoise": True,
+                        "use_ref_codes": True,
+                        "temperature": 0.55,
+                        "max_chars": 240,
+                        "apply_watermark": False,
+                    }
+                    if voice_dict is not None:
+                        kw["voice"] = voice_dict
+                    else:
+                        kw["ref_audio"] = ref_wav_path
+                    try:
+                        wav_np = model.infer(**kw)
+                    except TypeError:
+                        compat = {k: v for k, v in kw.items() if k not in ("apply_watermark", "max_chars")}
+                        wav_np = model.infer(**compat)
+                    arr = np.asarray(wav_np, dtype=np.float32).reshape(-1)
+                    sr_out = int(getattr(model, "sample_rate", sr_native) or sr_native)
+                    if sr_out != sr_native:
+                        arr = resample_linear(arr, sr_out, sr_native)
+                    if arr.size > 0:
+                        arr = self._apply_boundary_antipop(arr, fade_samples=160)
+                    return arr, sr_native
+
+                async with slot_lock:
+                    try:
+                        arr, sr_v = await asyncio.to_thread(_infer_one_sync, clean_text)
+                        if arr is not None and arr.size > 64:
+                            return arr, int(sr_v), "vieneu_tts_vi_parallel", True
+                    except Exception:
+                        pass
+
+                    # Tầng 2: Tách đôi an toàn
+                    if len(clean_text) >= 50:
+                        mid = len(clean_text) // 2
+                        cut = clean_text.rfind(",", 0, mid + 25)
+                        if cut < 20:
+                            cut = clean_text.rfind(" ", 0, mid + 20)
+                        if 15 <= cut < len(clean_text) - 10:
+                            try:
+                                a1, sr1 = await asyncio.to_thread(_infer_one_sync, clean_text[: cut + 1].strip())
+                                a2, sr2 = await asyncio.to_thread(_infer_one_sync, clean_text[cut + 1 :].strip())
+                                if sr2 != sr1:
+                                    a2 = resample_linear(a2, sr2, sr1)
+                                gap = np.zeros(int(sr1 * 0.05), dtype=np.float32)
+                                return np.concatenate([a1, gap, a2]), int(sr1), "vieneu_tts_vi_bisect", True
+                            except Exception:
+                                pass
+
+                    # Tầng 3: Làm sạch ký tự lạ
+                    import re
+                    sanitized = re.sub(r"https?://\S+", "liên kết web", clean_text)
+                    sanitized = re.sub(r"[^\w\sÀ-ỹ.,!?;:()\-–—\"'%]", " ", sanitized)
+                    sanitized = re.sub(r"\s+", " ", sanitized).strip()
+                    if sanitized and sanitized != clean_text:
+                        arr, sr_v = await asyncio.to_thread(_infer_one_sync, sanitized)
+                        if arr is not None and arr.size > 64:
+                            return arr, int(sr_v), "vieneu_tts_vi_sanitized", True
+
+        if not hasattr(self, "_chunk_synth_lock") or self._chunk_synth_lock is None:
+            self._chunk_synth_lock = asyncio.Lock()
 
         async with self._chunk_synth_lock:
             single_plan = [{"index": 0, "text": clean_text, "pauseAfterMs": 0, "speedRatio": 1.0}]
@@ -856,74 +1005,110 @@ class VoiceEngineOrchestrator:
                     return audio, int(sr), str(eng), bool(is_cl)
             except Exception:
                 pass
-
-            # Tầng 2 Server Recovery: tách đôi tại dấu phẩy/khoảng trắng rồi nối lại sạch sẽ
-            if len(clean_text) >= 50:
-                mid = len(clean_text) // 2
-                cut = clean_text.rfind(",", 0, mid + 25)
-                if cut < 20:
-                    cut = clean_text.rfind(" ", 0, mid + 20)
-                if 15 <= cut < len(clean_text) - 10:
-                    left = clean_text[: cut + 1].strip()
-                    right = clean_text[cut + 1 :].strip()
-                    try:
-                        a1, sr1, e1, cl1 = await self.synthesize_plan(
-                            plan=[{"index": 0, "text": left, "pauseAfterMs": 0, "speedRatio": 1.0}],
-                            lang=lang,
-                            speed=speed,
-                            ref_bank=ref_bank,
-                            profile_id=profile_id,
-                            engine_preference="auto",
-                            require_real_clone=require_real_clone,
-                            voice_seed=voice_seed,
-                            breath_level=0.0,
-                            preferred_anchor=preferred_anchor,
-                            acoustic_passport=acoustic_passport,
-                        )
-                        a2, sr2, _e2, _cl2 = await self.synthesize_plan(
-                            plan=[{"index": 0, "text": right, "pauseAfterMs": 0, "speedRatio": 1.0}],
-                            lang=lang,
-                            speed=speed,
-                            ref_bank=ref_bank,
-                            profile_id=profile_id,
-                            engine_preference="auto",
-                            require_real_clone=require_real_clone,
-                            voice_seed=voice_seed,
-                            breath_level=0.0,
-                            preferred_anchor=preferred_anchor,
-                            acoustic_passport=acoustic_passport,
-                        )
-                        if sr2 != sr1:
-                            a2 = resample_linear(a2, sr2, sr1)
-                        gap = np.zeros(int(sr1 * 0.06), dtype=np.float32)
-                        merged = np.concatenate([a1, gap, a2])
-                        return merged, int(sr1), f"{e1}_bisect", bool(cl1)
-                    except Exception:
-                        pass
-
-            # Tầng 3 Server Recovery: làm sạch ký tự lạ và thử lại 1 lần cuối
-            import re
-            sanitized = re.sub(r"https?://\S+", "liên kết web", clean_text)
-            sanitized = re.sub(r"[^\w\sÀ-ỹ.,!?;:()\-–—\"'%]", " ", sanitized)
-            sanitized = re.sub(r"\s+", " ", sanitized).strip()
-            if sanitized and sanitized != clean_text:
-                audio, sr, eng, is_cl = await self.synthesize_plan(
-                    plan=[{"index": 0, "text": sanitized, "pauseAfterMs": 0, "speedRatio": 1.0}],
-                    lang=lang,
-                    speed=speed,
-                    ref_bank=ref_bank,
-                    profile_id=profile_id,
-                    engine_preference="auto",
-                    require_real_clone=require_real_clone,
-                    voice_seed=voice_seed,
-                    breath_level=0.0,
-                    preferred_anchor=preferred_anchor,
-                    acoustic_passport=acoustic_passport,
-                )
-                if audio is not None and len(audio) > 64:
-                    return audio, int(sr), f"{eng}_sanitized", bool(is_cl)
-
             raise RuntimeError("CHUNK_SYNTH_FAILED")
+
+    async def synthesize_batch_chunks(
+        self,
+        items: List[Dict],
+        lang: str,
+        speed: float,
+        ref_bank: Dict[str, Dict],
+        profile_id: str,
+        voice_seed: int = 0,
+        require_real_clone: bool = False,
+        preferred_anchor: str = "",
+        acoustic_passport: Optional[Dict] = None,
+        speed_tier: str = "auto",
+    ) -> List[Tuple[int, np.ndarray, int, str, bool]]:
+        """
+        v206: Tổng hợp hàng loạt nhiều câu trong 1 lượt:
+        - Trên GPU CUDA: dùng `model.infer_batch(..., batch_size=gpu_batch_size)` siêu tốc 6–12×!
+        - Trên CPU ONNX: bắn song song đồng thời qua Pool `K` thực thể (`K = 1..8` theo RAM/CPU)!
+        """
+        if not items:
+            return []
+
+        available = {e["id"]: e for e in self.get_available_engines()}
+        can_gpu_batch = (
+            self.hw.torch_cuda_ready
+            and lang == "vi"
+            and available.get("vieneu_tts_vi", {}).get("ready")
+            and len(ref_bank) > 0
+        )
+
+        if can_gpu_batch:
+            canonical_a = pick_canonical_reference_clip(ref_bank, preferred_anchor)
+            if canonical_a and canonical_a.get("wav_path"):
+                _sidx, model, slot_lock = await self._acquire_vieneu_slot(speed_tier)
+                infer_batch_fn = getattr(model, "infer_batch", None)
+                if callable(infer_batch_fn):
+                    ref_wav_path = str(canonical_a["wav_path"])
+                    locked_seed = _derive_profile_seed(profile_id, voice_seed)
+                    gpu_bs = int(getattr(self.hw, "gpu_batch_size", 12) or 12)
+                    if str(speed_tier).lower() == "turbo":
+                        gpu_bs = min(32, int(gpu_bs * 1.4))
+                    elif str(speed_tier).lower() == "eco":
+                        gpu_bs = max(4, gpu_bs // 2)
+
+                    def _run_gpu_batch_sync():
+                        voice_dict = self._get_vieneu_voice_dict(model, ref_wav_path)
+                        sr_native = int(getattr(model, "sample_rate", 48000) or 48000)
+                        _seed_everything(locked_seed)
+                        texts = [str(it.get("text") or "").strip() for it in items]
+                        kw = {
+                            "texts": texts,
+                            "denoise": True,
+                            "use_ref_codes": True,
+                            "temperature": 0.55,
+                            "max_chars": 240,
+                            "apply_watermark": False,
+                            "batch_size": gpu_bs,
+                        }
+                        if voice_dict is not None:
+                            kw["voice"] = voice_dict
+                        else:
+                            kw["ref_audio"] = ref_wav_path
+                        wavs = infer_batch_fn(**kw)
+                        out_list = []
+                        for it, w in zip(items, wavs):
+                            arr = np.asarray(w, dtype=np.float32).reshape(-1)
+                            if arr.size > 0:
+                                arr = self._apply_boundary_antipop(arr, fade_samples=160)
+                            out_list.append((int(it.get("chunk_index", 0)), arr, sr_native, "vieneu_tts_vi_gpu_batch", True))
+                        return out_list
+
+                    async with slot_lock:
+                        try:
+                            return await asyncio.to_thread(_run_gpu_batch_sync)
+                        except Exception:
+                            pass
+
+        # Đường CPU ONNX đa nhân song song (hoặc dự phòng): chạy đồng thời `K` slots!
+        slots = self._resolve_desired_pool_slots(speed_tier)
+        sem = asyncio.Semaphore(max(1, slots))
+
+        async def _one_item(it: Dict):
+            c_idx = int(it.get("chunk_index", 0))
+            txt = str(it.get("text") or "").strip()
+            async with sem:
+                try:
+                    arr, sr_v, eng, is_cl = await self.synthesize_single_chunk(
+                        text=txt,
+                        lang=lang,
+                        speed=speed,
+                        ref_bank=ref_bank,
+                        profile_id=profile_id,
+                        voice_seed=voice_seed,
+                        require_real_clone=require_real_clone,
+                        preferred_anchor=preferred_anchor,
+                        acoustic_passport=acoustic_passport,
+                        speed_tier=speed_tier,
+                    )
+                    return c_idx, arr, int(sr_v), str(eng), bool(is_cl)
+                except Exception:
+                    return c_idx, np.zeros(0, dtype=np.float32), 24000, "failed", False
+
+        return list(await asyncio.gather(*[_one_item(it) for it in items]))
 
     async def _run_vieneu_tts(
         self,

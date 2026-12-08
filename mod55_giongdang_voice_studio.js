@@ -2287,6 +2287,7 @@
         rawText: text,
         precomputedDoc,
         playMode: this.prefs.batchPlayMode || 'stream_when_ready',
+        speedTier: this.prefs.batchSpeedTier || 'auto',
         showLoadingModal: true,
         profile,
         clips: this.clips.filter((c) => c.lang === this.readerLang || c.lang === 'vi'),
@@ -3177,6 +3178,7 @@
         lang: cleanLang,
         rawText: String(rawText || ''),
         playMode: this.prefs.batchPlayMode || 'stream_when_ready',
+        speedTier: this.prefs.batchSpeedTier || 'auto',
         showLoadingModal: options.showLoadingModal !== undefined ? Boolean(options.showLoadingModal) : String(rawText || '').length > 220,
         profile,
         clips: this.clips.filter((c) => c.lang === cleanLang || c.lang === 'vi'),
@@ -3309,6 +3311,25 @@
                   <span>0 / 0 câu</span>
                   <span>Tự lưu trên máy · Tải lại trang không mất công</span>
                 </div>
+                <div id="gd-loader-parallel-line" class="text-[11px] text-emerald-300/90 font-medium">⚡ Tự động chia luồng theo bộ nhớ máy</div>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="text-[11px] font-bold text-zinc-300">Tốc độ xử lý theo bộ nhớ máy (mượt app không lag):</div>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button type="button" id="btn-gd-tier-eco" data-at-id="btn-gd-tier-eco" data-at-safe="true" class="text-center px-2 py-2 rounded-xl border transition min-h-[44px] border-zinc-700 bg-zinc-900/70 hover:bg-zinc-800/80">
+                    <div class="text-[11px] font-bold text-zinc-200">🔋 Tiết kiệm</div>
+                    <div class="text-[10px] text-zinc-400 leading-tight">Nhẹ máy</div>
+                  </button>
+                  <button type="button" id="btn-gd-tier-auto" data-at-id="btn-gd-tier-auto" data-at-safe="true" class="text-center px-2 py-2 rounded-xl border transition min-h-[44px] border-emerald-400/70 bg-emerald-950/40 hover:bg-emerald-900/45">
+                    <div class="text-[11px] font-bold text-emerald-200">⚡ Tự động</div>
+                    <div class="text-[10px] text-zinc-300 leading-tight">Theo RAM</div>
+                  </button>
+                  <button type="button" id="btn-gd-tier-turbo" data-at-id="btn-gd-tier-turbo" data-at-safe="true" class="text-center px-2 py-2 rounded-xl border transition min-h-[44px] border-zinc-700 bg-zinc-900/70 hover:bg-zinc-800/80">
+                    <div class="text-[11px] font-bold text-violet-200">🚀 Siêu tốc</div>
+                    <div class="text-[10px] text-zinc-400 leading-tight">Nhanh nhất</div>
+                  </button>
+                </div>
               </div>
 
               <div class="space-y-1.5">
@@ -3359,6 +3380,13 @@
           this.savePrefs({ batchPlayMode: 'wait_100_percent' });
           NS.giongDangOrchestrator?.setPlayMode?.('wait_100_percent');
         });
+        const applySpeedTier = (tier) => {
+          this.savePrefs({ batchSpeedTier: tier });
+          NS.giongDangOrchestrator?.setSpeedTier?.(tier);
+        };
+        modal.querySelector('#btn-gd-tier-eco')?.addEventListener('click', () => applySpeedTier('eco'));
+        modal.querySelector('#btn-gd-tier-auto')?.addEventListener('click', () => applySpeedTier('auto'));
+        modal.querySelector('#btn-gd-tier-turbo')?.addEventListener('click', () => applySpeedTier('turbo'));
         modal.querySelector('#btn-gd-loader-play-toggle')?.addEventListener('click', () => {
           const st = NS.giongDangOrchestrator?.getState?.();
           if (st?.isPlaying) NS.giongDangOrchestrator?.pause?.();
@@ -3454,6 +3482,10 @@
       const pctEl = modal.querySelector('#gd-loader-pct');
       const barEl = modal.querySelector('#gd-loader-bar');
       const metaEl = modal.querySelector('#gd-loader-meta');
+      const parallelLineEl = modal.querySelector('#gd-loader-parallel-line');
+      const btnTierEco = modal.querySelector('#btn-gd-tier-eco');
+      const btnTierAuto = modal.querySelector('#btn-gd-tier-auto');
+      const btnTierTurbo = modal.querySelector('#btn-gd-tier-turbo');
       const btnStream = modal.querySelector('#btn-gd-mode-stream');
       const btnWait = modal.querySelector('#btn-gd-mode-wait100');
       const readyBox = modal.querySelector('#gd-loader-actions-ready');
@@ -3482,6 +3514,24 @@
       if (metaEl) {
         metaEl.innerHTML = `<span>${st.doneCount} / ${st.totalCount} câu (${(st.totalWords || 0).toLocaleString('vi-VN')} từ)</span><span>Tự lưu trên máy · Đổi tốc độ không mất công</span>`;
       }
+      if (parallelLineEl) {
+        const lanes = Math.max(1, Number(st.activeParallelLanes || 1));
+        const ramGb = Math.max(2, Math.round(Number(st.effectiveRamGb || 8)));
+        const devTxt = st.deviceKind === 'mobile' ? 'điện thoại' : st.deviceKind === 'tablet' ? 'máy tính bảng' : 'máy tính';
+        parallelLineEl.textContent = st.needsSidecarRestartForTurbo
+          ? `⚡ Đang xử lý song song ${lanes} luồng (${devTxt} ${ramGb}GB) · Mở lại Trạm PC để chạy nhanh hơn gấp 3 lần!`
+          : `⚡ Đang xử lý cùng lúc ${lanes} luồng song song (tối ưu cho ${devTxt} ${ramGb}GB)`;
+      }
+      const curTier = st.speedTier || this.prefs?.batchSpeedTier || 'auto';
+      const setTierStyle = (btn, active, activeCls) => {
+        if (!btn) return;
+        btn.className = `text-center px-2 py-2 rounded-xl border transition min-h-[44px] ${
+          active ? activeCls : 'border-zinc-700 bg-zinc-900/70 hover:bg-zinc-800/80'
+        }`;
+      };
+      setTierStyle(btnTierEco, curTier === 'eco', 'border-sky-400 bg-sky-950/50 ring-1 ring-sky-400/50');
+      setTierStyle(btnTierAuto, curTier === 'auto', 'border-emerald-400 bg-emerald-950/50 ring-1 ring-emerald-400/50');
+      setTierStyle(btnTierTurbo, curTier === 'turbo', 'border-violet-400 bg-violet-950/50 ring-1 ring-violet-400/50');
 
       const isStream = st.playMode !== 'wait_100_percent';
       if (btnStream) {
@@ -3541,6 +3591,13 @@
           playBtn.textContent = st.isPlaying ? '▶️ Nghe từ đầu' : '▶️ Nghe ngay';
         }
         completeToast.classList.remove('hidden');
+      }
+
+      // v206: Đồng bộ dịch 5 ngôn ngữ ngay lập tức cho mọi dòng tiến độ động (không sót 1 chữ Việt!)
+      if (NS.i18n && NS.i18n.currentLang && NS.i18n.currentLang !== 'vi') {
+        if (showModal) NS.i18n.translateElement(modal);
+        if (showPill) NS.i18n.translateElement(pill);
+        if (!completeToast.classList.contains('hidden')) NS.i18n.translateElement(completeToast);
       }
     }
 
