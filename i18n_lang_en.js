@@ -10,6 +10,9 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "⏳ Đang chuẩn bị câu tiếp theo...": "⏳ Preparing next sentence...",
+    "⏳ Đang nạp câu sau...": "⏳ Loading next sentence...",
+    "🐢 Máy đang tạo giọng bằng CPU nên hơi chậm — bạn nên bấm «Đợi làm xong hết 100%» rồi ẩn xuống góc để nghe 1 mạch thật êm!": "🐢 Your PC is generating voice on CPU so it is slightly slower — click \"Wait until 100% done\" and minimize to corner for smooth uninterrupted listening!",
     "🎙️ Đang chuẩn bị giọng đọc liền mạch": "🎙️ Preparing Seamless Voice Reading",
     "✅ Giọng đọc đã sẵn sàng 100%": "✅ Voice Reading 100% Ready",
     "Hệ thống đang xử lý trọn vẹn toàn bộ văn bản, không bỏ sót câu nào": "Processing your entire text smoothly without skipping a single sentence",
@@ -10560,6 +10563,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v204)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v204)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v204)...": "⏳ Loading all assets & 55 Studio modules (v204)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v204)...": "Loading all resources & 55 Studio modules (v204)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v205)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v205)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v205)...": "⏳ Loading all assets & 55 Studio modules (v205)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v205)...": "Loading all resources & 55 Studio modules (v205)...",
   });
 
   const promptExact = Object.freeze({
@@ -10757,6 +10763,7 @@
   });
 
   const patterns = Object.freeze([
+    [/^⏳ Đang chuẩn bị câu tiếp theo\s*\((\d+)\/(\d+)\)\.\.\.$/, "⏳ Preparing next sentence ($1/$2)..."],
     [/^(\d+)\s*\/\s*(\d+)\s*câu\s*\(([\d.,]+)\s*từ\)$/, "$1 / $2 sentences ($3 words)"],
     [/^(\d+)\s*\/\s*(\d+)\s*câu$/, "$1 / $2 sentences"],
     [/^Tiếng Chuông Lúc Mười Ba Giờ$/iu, "The Bell at Thirteen O'Clock"],

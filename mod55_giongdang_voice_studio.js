@@ -1930,8 +1930,18 @@
         this.renderActiveTab();
       });
 
-      body.querySelector('#btn-mod55-speak-now')?.addEventListener('click', () => this.runReaderPlayback(false));
-      body.querySelector('#btn-mod55-speak-temp-ai')?.addEventListener('click', () => this.runReaderPlayback(true));
+      body.querySelector('#btn-mod55-speak-now')?.addEventListener('click', () => {
+        const now = Date.now();
+        if (now - (this._lastSpeakClickAt || 0) < 350) return;
+        this._lastSpeakClickAt = now;
+        this.runReaderPlayback(false);
+      });
+      body.querySelector('#btn-mod55-speak-temp-ai')?.addEventListener('click', () => {
+        const now = Date.now();
+        if (now - (this._lastSpeakClickAt || 0) < 350) return;
+        this._lastSpeakClickAt = now;
+        this.runReaderPlayback(true);
+      });
       body.querySelector('#btn-mod55-stop-reader')?.addEventListener('click', () => {
         this.stopAllAudio();
         this.statusMsg = '⏹️ Đã dừng đọc.';
@@ -2245,14 +2255,15 @@
       const statusEl = document.getElementById('mod55-synth-status');
       if (statusEl) statusEl.textContent = this.statusMsg;
 
-      // v203: Đóng gói 100% không sót câu bằng Dual-Ledger Lossless Chunker khi có mặt Orchestrator
+      // v205: Đóng gói 100% không sót câu bằng Dual-Ledger Lossless Chunker và truyền `precomputedDoc` xuống Orchestrator
       let plan = [];
+      let precomputedDoc = null;
       if (NS.giongDangOrchestrator?.prepareLosslessDocument) {
-        const doc = NS.giongDangOrchestrator.prepareLosslessDocument(text, this.readerLang, {
+        precomputedDoc = NS.giongDangOrchestrator.prepareLosslessDocument(text, this.readerLang, {
           modePreset: this.readerModePreset,
           maxChars: 240,
         });
-        plan = doc.chunks;
+        plan = precomputedDoc.chunks;
       } else {
         plan = await NS.giongDangDirector.buildProsodyPlan(text, {
           lang: this.readerLang,
@@ -2274,6 +2285,7 @@
       await NS.giongDangDirector.synth.synthesizeAndPlay(plan, {
         lang: this.readerLang,
         rawText: text,
+        precomputedDoc,
         playMode: this.prefs.batchPlayMode || 'stream_when_ready',
         showLoadingModal: true,
         profile,
@@ -2300,6 +2312,7 @@
           }
         },
         onComplete: (info) => {
+          if (info?.cancelled) return;
           if (info?.engineLabel) {
             this.lastUsedEngineLabel = info.engineLabel;
           } else if (info?.engine) {
@@ -3312,6 +3325,10 @@
                 </div>
               </div>
 
+              <div id="gd-loader-cpu-hint" class="hidden p-2.5 rounded-xl border border-amber-500/35 bg-amber-950/30 text-[11px] text-amber-200 leading-snug">
+                🐢 Máy đang tạo giọng bằng CPU nên hơi chậm — bạn nên bấm «Đợi làm xong hết 100%» rồi ẩn xuống góc để nghe 1 mạch thật êm!
+              </div>
+
               <div id="gd-loader-actions-ready" class="hidden flex-wrap items-center gap-2 pt-1">
                 <button type="button" id="btn-gd-loader-play-toggle" data-at-id="btn-gd-loader-play-toggle" data-at-safe="true" class="flex-1 min-w-[120px] min-h-[40px] px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">▶️ Nghe ngay</button>
                 <button type="button" id="btn-gd-loader-dl-wav" data-at-id="btn-gd-loader-dl-wav" data-at-safe="true" class="min-h-[40px] px-3 py-2 rounded-xl border border-cyan-500/50 bg-cyan-950/50 hover:bg-cyan-900/60 text-cyan-100 font-bold text-xs">💾 Tải .WAV</button>
@@ -3440,6 +3457,7 @@
       const btnStream = modal.querySelector('#btn-gd-mode-stream');
       const btnWait = modal.querySelector('#btn-gd-mode-wait100');
       const readyBox = modal.querySelector('#gd-loader-actions-ready');
+      const cpuHintBox = modal.querySelector('#gd-loader-cpu-hint');
       const playToggle = modal.querySelector('#btn-gd-loader-play-toggle');
       const failedBox = modal.querySelector('#gd-loader-failed-box');
       const failedText = modal.querySelector('#gd-loader-failed-text');
@@ -3447,7 +3465,13 @@
       if (titleEl) {
         titleEl.textContent = isDoneAll
           ? '✅ Giọng đọc đã sẵn sàng 100%'
-          : '🎙️ Đang chuẩn bị giọng đọc liền mạch';
+          : st.isBuffering
+            ? '⏳ Đang chuẩn bị câu tiếp theo...'
+            : '🎙️ Đang chuẩn bị giọng đọc liền mạch';
+      }
+      if (cpuHintBox) {
+        const showCpuHint = Boolean(st.isCpuSlowMode && !isDoneAll && st.totalCount > 5);
+        cpuHintBox.classList.toggle('hidden', !showCpuHint);
       }
       if (subEl) {
         subEl.textContent = st.engineLabel || 'Đang xử lý trọn vẹn văn bản, không bỏ sót câu nào';
@@ -3477,7 +3501,13 @@
         readyBox.classList.toggle('flex', canControl);
       }
       if (playToggle) {
-        playToggle.textContent = st.isPlaying ? '⏸️ Tạm dừng' : st.isPaused ? '▶️ Nghe tiếp' : '▶️ Nghe ngay';
+        playToggle.textContent = st.isBuffering
+          ? '⏳ Đang nạp câu sau...'
+          : st.isPlaying
+            ? '⏸️ Tạm dừng'
+            : st.isPaused
+              ? '▶️ Nghe tiếp'
+              : '▶️ Nghe ngay';
       }
       if (failedBox && failedText) {
         const hasFail = st.failedCount > 0;

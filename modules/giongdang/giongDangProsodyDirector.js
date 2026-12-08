@@ -1211,10 +1211,12 @@
       const hasExplicitEmptySidecar = Object.prototype.hasOwnProperty.call(options, 'sidecarUrl') && String(options.sidecarUrl || '').trim() === '';
       if (!hasExplicitEmptySidecar && (sidecarUrl || !/android|iphone|ipad|ipod|mobile/i.test(String(global.navigator?.userAgent || ''))) && options.preferSidecar !== false && (engineMode === 'auto' || engineMode === 'local_48khz')) {
         const probe = await this.probeLocalGpuSidecar(sidecarUrl || 'http://127.0.0.1:7865');
-        if (probe.ok && myToken === this.activeToken) {
+        if (myToken !== this.activeToken) return { ok: false, cancelled: true };
+        if (probe.ok) {
           const activeSidecarUrl = probe.resolvedUrl || sidecarUrl || 'http://127.0.0.1:7865';
           const scRes = await this._runViaLocalGpuSidecar(plan, {
             sidecarUrl: activeSidecarUrl,
+            sidecarDevice: probe.device || 'cpu',
             lang,
             profile,
             clips,
@@ -1223,13 +1225,15 @@
             breathLevel: Number.isFinite(Number(options.breathLevel)) ? Number(options.breathLevel) : 0.55,
             myToken,
             rawText: rawFullText,
+            precomputedDoc: options.precomputedDoc || null,
             playMode,
             showLoadingModal,
             requireRealClone: strictRealVoiceOnly,
             onProgress,
             onSentenceActive,
           });
-          if (scRes?.ok && myToken === this.activeToken) {
+          if (myToken !== this.activeToken || scRes?.cancelled) return { ok: false, cancelled: true };
+          if (scRes?.ok) {
             this.isPlaying = false;
             onComplete({
               engine: scRes.engine || 'vieneu_tts_vi',
@@ -1247,6 +1251,7 @@
       } else {
         sidecarFailureReason = 'Chưa cấu hình địa chỉ máy chủ Tạo Giọng Local.';
       }
+      if (myToken !== this.activeToken) return { ok: false, cancelled: true };
       if (engineMode === 'local_48khz') {
         this.isPlaying = false;
         onComplete({ engine: 'blocked_local_offline', isCloned: false, blocked: true, errorCode: 'LOCAL_OFFLINE', reason: sidecarFailureReason, hasDownloadableAudio: false });
@@ -1336,12 +1341,13 @@
       }
 
       // === LÁ CHẮN KHÓA GIỌNG THẬT TUYỆT ĐỐI (v194 CANONICAL VOICE LOCK) ===
-      // Khi đang BẬT strictRealVoiceOnly trên PC ở chế độ 'auto':
-      // TUYỆT ĐỐI KHÔNG tự ý rơi về giọng Google!
+      // v205 FIX: Nếu phiên này đã bị hủy bởi phiên đọc mới (Stale Token) -> return ngay, TUYỆT ĐỐI không bắn Toast chặn!
+      if (myToken !== this.activeToken) return { ok: false, cancelled: true };
       if (strictRealVoiceOnly && engineMode === 'auto') {
         this.isPlaying = false;
         const lockedReason =
           cloudFailureReason ||
+          sidecarFailureReason ||
           '🔒 Chưa kết nối được chế độ đọc giọng thật. Bạn có thể chọn "Đọc trực tiếp trên điện thoại / trình duyệt" trong Cài đặt đọc, hoặc kết nối dịch vụ giọng đọc nâng cao.';
         onComplete({
           engine: 'blocked_no_real_clone',
@@ -1508,6 +1514,7 @@
         } catch (_eFb3) {}
       }
 
+      if (myToken !== this.activeToken) return { ok: false, cancelled: true };
       this.isPlaying = false;
       const friendlyReason = !timbreProfile
         ? 'Bạn chưa tạo hoặc chưa nhập gói giọng (.zip) của mình.'
@@ -1883,8 +1890,8 @@
     }
 
     async _runViaLocalGpuSidecar(plan, ctx) {
-      // v203: Dùng GiongDangJobOrchestrator + `/api/v1/synthesize-chunk` + IndexedDB Checkpoint
-      // để chương 20.000+ từ đọc liền mạch 100% không rớt câu, không nổ RAM và hỗ trợ F5 khôi phục tức thì!
+      // v205: GiongDangJobOrchestrator đã tích hợp đầy đủ cả `/api/v1/synthesize-chunk` lẫn tương thích ngược
+      // `/api/v1/synthesize` (chạy ngay kể cả khi Sidecar bản cũ chưa restart!), IndexedDB Checkpoint v205 và Luật Cấm Trộn Giọng!
       if (NS.giongDangOrchestrator?.startJob && ctx.sidecarUrl) {
         const rawText = String(ctx.rawText || plan.map((p) => p?.text || '').join('\n')).trim();
         const orchRes = await NS.giongDangOrchestrator.startJob(rawText, {
@@ -1895,6 +1902,8 @@
           baseSpeed: ctx.baseSpeed || 1.0,
           voiceSeed: ctx.voiceSeed || ctx.profile?.lockedVoiceSeed || 101,
           sidecarUrl: ctx.sidecarUrl,
+          sidecarDevice: ctx.sidecarDevice || 'cpu',
+          precomputedDoc: ctx.precomputedDoc || null,
           backendTier: 'local_7865',
           engineLabel: '🖥️ Máy tính cá nhân (Giọng thật liền mạch)',
           requireRealClone: Boolean(ctx.requireRealClone),
@@ -1907,7 +1916,10 @@
           this.lastRenderedJobHash = orchRes.jobHash || '';
           return orchRes;
         }
-        // Nếu server local bản cũ chưa có endpoint `/api/v1/synthesize-chunk`, rơi êm xuống luồng stream bên dưới
+        // v205 FIX: Nếu bị hủy bởi phiên mới, bị khóa giọng thật, hoặc thất bại rõ ràng -> trả thẳng KHÔNG chạy lặp luồng cũ!
+        if (orchRes?.cancelled || orchRes?.blocked || orchRes?.errorCode === 'NOT_REAL_CLONE' || orchRes?.errorCode === 'ALL_CHUNKS_FAILED') {
+          return orchRes;
+        }
       }
 
       // v195: Ưu tiên Streaming nhị phân GDA1 thời gian thực (/api/v1/synthesize-stream) + WebAudio Lookahead Scheduler

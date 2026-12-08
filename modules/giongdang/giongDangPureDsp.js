@@ -532,7 +532,25 @@
       return { samples: new Float32Array(0), sampleRate: Number(opts.targetSampleRate) || sampleRate };
     }
     let sr = Math.max(8000, Number(sampleRate) || 22050);
-    let audio = trimSilenceVietnamese(rawSamples, sr, opts.trimOpts || {});
+
+    // v205: Hỗ trợ `softSidecarTrim` cho WAV đã master từ Sidecar VieNeu-TTS (-54 dBFS, hangover 55/85ms, fade 4/5ms)
+    // để vừa không cắt đúp phụ âm đầu/cuối, vừa loại khoảng lặng dư giữ nhịp 280–360ms chuẩn!
+    let audio;
+    if (opts.skipTrim === true) {
+      audio = new Float32Array(rawSamples);
+    } else if (opts.softSidecarTrim === true) {
+      audio = trimSilenceVietnamese(rawSamples, sr, {
+        rmsGate: 0.002,
+        peakGate: 0.008,
+        leadMs: 55,
+        trailMs: 85,
+        fadeInMs: 4,
+        fadeOutMs: 5,
+        ...(opts.trimOpts || {}),
+      });
+    } else {
+      audio = trimSilenceVietnamese(rawSamples, sr, opts.trimOpts || {});
+    }
 
     // Áp âm sắc người dùng từ hồ sơ giọng (chỉ khi không phải giọng đã clone trực tiếp từ Sidecar GPU)
     if (timbreProfile && opts.applyTimbreTransfer !== false) {
@@ -547,9 +565,13 @@
       if (!opts.lightMode && Math.abs(deltaSt) > 0.45) {
         audio = pitchShiftWsola(audio, sr, deltaSt, { lightMode: Boolean(opts.lightMode) });
       }
-      // 10-Band Formant Biquad EQ
-      if (Array.isArray(timbreProfile.bandDb) && timbreProfile.bandDb.length) {
-        audio = applyFormantBiquad10Band(audio, sr, timbreProfile.bandDb, {
+      // v205: Vá lệch tên khóa EQ -> đọc cả `spectralBandsDb` (BrowserVoiceTransfer) lẫn `bandDb`!
+      const eqBands =
+        (Array.isArray(timbreProfile.spectralBandsDb) && timbreProfile.spectralBandsDb.length && timbreProfile.spectralBandsDb) ||
+        (Array.isArray(timbreProfile.bandDb) && timbreProfile.bandDb.length && timbreProfile.bandDb) ||
+        [];
+      if (eqBands.length) {
+        audio = applyFormantBiquad10Band(audio, sr, eqBands, {
           strength: opts.eqStrength ?? 0.65,
           maxGainDb: 5.0,
           deHarshDb: -1.1,
@@ -557,11 +579,13 @@
       } else {
         audio = applyFormantBiquad10Band(audio, sr, [], { highpass: true, deHarshDb: -0.8 });
       }
-    } else {
+    } else if (opts.softSidecarTrim !== true) {
       audio = applyFormantBiquad10Band(audio, sr, [], { highpass: true });
     }
 
-    audio = normalizeLoudnessClamped(audio, sr, opts.loudnessOpts || {});
+    if (opts.skipNormalize !== true) {
+      audio = normalizeLoudnessClamped(audio, sr, opts.loudnessOpts || {});
+    }
 
     const targetSr = Number(opts.targetSampleRate) || sr;
     if (targetSr > 0 && Math.abs(targetSr - sr) >= 100) {

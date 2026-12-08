@@ -18,6 +18,7 @@
 
   const DB_NAME = 'BiNovelGiongDangVault_v1';
   const DB_VERSION = 1;
+  const SCHEMA_VERSION = 'gd_job_v205';
   const STORE_JOBS = 'jobs';
   const STORE_CHUNKS = 'chunks';
   const MAX_RETAINED_JOBS = 3;
@@ -25,8 +26,14 @@
 
   let _dbPromise = null;
   let _useMemoryFallback = false;
+  let _purgedLegacyOnce = false;
   const _memJobs = new Map();
   const _memChunks = new Map();
+
+  function isSimulatedOrNonCloneEngine(engineName) {
+    const e = String(engineName || '').toLowerCase();
+    return /piper|mms_tts|edge_neural|google|speech_synthesis|fallback_ai/.test(e);
+  }
 
   function fnv1aHex64(str) {
     let h1 = 0x811c9dc5;
@@ -59,18 +66,20 @@
   }
 
   /**
-   * Công thức khóa phiên chuẩn (KHÔNG chứa `speed` để đổi tốc độ vẫn giữ nguyên 100% cache!)
+   * Công thức khóa phiên chuẩn v205 (KHÔNG chứa `speed` để đổi tốc độ vẫn giữ nguyên 100% cache,
+   * NHƯNG khóa chặt `schema`, `requireRealClone` & `voicePackSig` thật để cấm nhiễm độc cache!)
    */
   async function computeJobHash(params = {}) {
     const rawNorm = String(params.rawText || '').normalize('NFC');
     const textHash = await sha256Hex(rawNorm);
     const sigPayload = JSON.stringify({
-      schema: 'gd_job_v203',
+      schema: SCHEMA_VERSION,
       profileId: String(params.profileId || 'default'),
       voicePackSig: String(params.voicePackSig || 'none'),
       lang: String(params.lang || 'vi'),
       lockedVoiceSeed: Number(params.lockedVoiceSeed || 42),
       backendTier: String(params.backendTier || 'browser_piper_wasm'),
+      requireRealClone: Boolean(params.requireRealClone),
       dspVersion: String(params.dspVersion || 'pure_dsp_v1'),
       textHash,
     });
@@ -99,7 +108,14 @@
             chunkStore.createIndex('by_job', 'jobHash', { unique: false });
           }
         };
-        req.onsuccess = () => resolve(req.result);
+        req.onsuccess = () => {
+          const db = req.result;
+          resolve(db);
+          if (!_purgedLegacyOnce) {
+            _purgedLegacyOnce = true;
+            purgeLegacyOrPoisonedJobs(db).catch(() => {});
+          }
+        };
         req.onerror = () => {
           _useMemoryFallback = true;
           resolve(null);
@@ -119,10 +135,32 @@
     });
   }
 
+  async function purgeLegacyOrPoisonedJobs(dbOverride = null) {
+    try {
+      const db = dbOverride || (await openDb());
+      if (!db) {
+        for (const [k, j] of Array.from(_memJobs.entries())) {
+          if (j?.schema !== SCHEMA_VERSION) await deleteJob(k);
+        }
+        return;
+      }
+      const tx = db.transaction(STORE_JOBS, 'readonly');
+      const all = await idbReq(tx.objectStore(STORE_JOBS).getAll());
+      const jobs = Array.isArray(all) ? all : [];
+      for (let i = 0; i < jobs.length; i += 1) {
+        const j = jobs[i];
+        if (!j || j.schema !== SCHEMA_VERSION) {
+          await deleteJob(j.jobHash);
+        }
+      }
+    } catch (_ePurge) {}
+  }
+
   async function saveJobMeta(meta) {
     if (!meta || !meta.jobHash) return;
     const record = {
       ...meta,
+      schema: SCHEMA_VERSION,
       lastAccessAt: Date.now(),
     };
     const db = await openDb();
@@ -215,7 +253,14 @@
   }
 
   async function putChunk(jobHash, chunkIdx, payload) {
-    if (!jobHash || chunkIdx < 0 || !payload) return;
+    if (!jobHash || chunkIdx < 0 || !payload) return false;
+    const engineName = String(payload.engine || 'piper_wasm');
+    const isCuePause = Boolean(payload.isCuePause);
+    const isCloned = payload.isCloned === true;
+    // v205 Zero-Poison Guard: cấm tuyệt đối ghi chunk giọng giả (Piper/MMS/Edge) vào job yêu cầu giọng thật!
+    if (payload.requireRealClone === true && !isCuePause && (!isCloned || isSimulatedOrNonCloneEngine(engineName))) {
+      return false;
+    }
     const id = `${jobHash}::${chunkIdx}`;
     const buf =
       payload.pcm16Buffer instanceof ArrayBuffer
@@ -229,14 +274,16 @@
 
     const rec = {
       id,
+      schema: SCHEMA_VERSION,
       jobHash,
       chunkIdx: Number(chunkIdx),
       pcm16Buffer: buf,
       sampleRate: Number(payload.sampleRate || 22050),
       durationMs: Number(payload.durationMs || 0),
       pauseAfterMs: Number(payload.pauseAfterMs || 0),
-      isCuePause: Boolean(payload.isCuePause),
-      engine: String(payload.engine || 'piper_wasm'),
+      isCuePause,
+      isCloned,
+      engine: engineName,
       byteLength: buf.byteLength,
       savedAt: Date.now(),
     };
@@ -296,26 +343,33 @@
       durationMs: rec.durationMs || 0,
       pauseAfterMs: rec.pauseAfterMs || 0,
       isCuePause: Boolean(rec.isCuePause),
+      isCloned: Boolean(rec.isCloned),
       engine: rec.engine || 'piper_wasm',
     };
   }
 
-  async function getCompletedChunkIndices(jobHash) {
+  async function getCompletedChunkIndices(jobHash, opts = {}) {
     const doneSet = new Set();
     if (!jobHash) return doneSet;
+    const strictClone = Boolean(opts.requireRealClone);
     const db = await openDb();
     if (!db) {
       for (const [k, v] of _memChunks.entries()) {
-        if (k.startsWith(`${jobHash}::`)) doneSet.add(Number(v.chunkIdx));
+        if (!k.startsWith(`${jobHash}::`)) continue;
+        if (v.schema !== SCHEMA_VERSION) continue;
+        if (strictClone && !v.isCuePause && (!v.isCloned || isSimulatedOrNonCloneEngine(v.engine))) continue;
+        doneSet.add(Number(v.chunkIdx));
       }
       return doneSet;
     }
     const tx = db.transaction(STORE_CHUNKS, 'readonly');
     const idx = tx.objectStore(STORE_CHUNKS).index('by_job');
-    const keys = await idbReq(idx.getAllKeys(global.IDBKeyRange.only(jobHash)));
-    for (let i = 0; i < keys.length; i += 1) {
-      const parts = String(keys[i]).split('::');
-      const n = Number(parts[1]);
+    const records = await idbReq(idx.getAll(global.IDBKeyRange.only(jobHash)));
+    for (let i = 0; i < records.length; i += 1) {
+      const rec = records[i];
+      if (!rec || rec.schema !== SCHEMA_VERSION) continue;
+      if (strictClone && !rec.isCuePause && (!rec.isCloned || isSimulatedOrNonCloneEngine(rec.engine))) continue;
+      const n = Number(rec.chunkIdx);
       if (Number.isFinite(n) && n >= 0) doneSet.add(n);
     }
     return doneSet;
@@ -466,7 +520,10 @@
 
   const api = Object.freeze({
     DB_NAME,
+    SCHEMA_VERSION,
     MAX_RETAINED_JOBS,
+    isSimulatedOrNonCloneEngine,
+    purgeLegacyOrPoisonedJobs,
     computeJobHash,
     saveJobMeta,
     getJobMeta,

@@ -10,6 +10,9 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "⏳ Đang chuẩn bị câu tiếp theo...": "⏳ 正在准备下一句...",
+    "⏳ Đang nạp câu sau...": "⏳ 正在加载下一句...",
+    "🐢 Máy đang tạo giọng bằng CPU nên hơi chậm — bạn nên bấm «Đợi làm xong hết 100%» rồi ẩn xuống góc để nghe 1 mạch thật êm!": "🐢 当前电脑使用 CPU 生成语音速度稍慢 — 建议点击「全部处理完 100% 后通知我」并收起到角落，完成后即可一气呵成流畅收听！",
     "🎙️ Đang chuẩn bị giọng đọc liền mạch": "🎙️ 正在准备流畅语音朗读",
     "✅ Giọng đọc đã sẵn sàng 100%": "✅ 语音朗读已 100% 就绪",
     "Hệ thống đang xử lý trọn vẹn toàn bộ văn bản, không bỏ sót câu nào": "系统正在完整处理全文，绝不遗漏任何一句",
@@ -10560,6 +10563,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v204)": "✍️ Bi小说创作工作室 — 跨平台全能写作套件 (v204)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v204)...": "⏳ 正在加载全部资源与 55 个工作室模块 (v204)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v204)...": "正在加载全部资源与 55 个工作室模块 (v204)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v205)": "✍️ Bi小说创作工作室 — 跨平台全能写作套件 (v205)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v205)...": "⏳ 正在加载全部资源与 55 个工作室模块 (v205)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v205)...": "正在加载全部资源与 55 个工作室模块 (v205)...",
   });
 
   const promptExact = Object.freeze({
@@ -10757,6 +10763,7 @@
   });
 
   const patterns = Object.freeze([
+    [/^⏳ Đang chuẩn bị câu tiếp theo\s*\((\d+)\/(\d+)\)\.\.\.$/, "⏳ 正在准备下一句（$1/$2）..."],
     [/^(\d+)\s*\/\s*(\d+)\s*câu\s*\(([\d.,]+)\s*từ\)$/, "$1 / $2 句（$3 字）"],
     [/^(\d+)\s*\/\s*(\d+)\s*câu$/, "$1 / $2 句"],
     [/^(#\d+:\s*(?:Chương|Chapter|第)\s*1[^:：]*[:：]\s*)Tiếng Chuông Lúc Mười Ba Giờ$/iu, "$1十三点的钟声"],

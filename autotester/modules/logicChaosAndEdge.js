@@ -292,6 +292,50 @@
       });
 
       this.registerUnitTest({
+        id: 'unit_mod55_v205_zero_voice_mix_and_stale_token_guard',
+        moduleRef: 'modules/giongdang/giongDangJobOrchestrator.js',
+        label: 'Giọng Đăng v205: Khóa cấm trộn giọng Piper/Google + Thanh lọc Cache gd_job_v205 + EQ spectralBandsDb + softSidecarTrim',
+        fn: async () => {
+          const ns = globalScope.NoirStudio;
+          const vault = ns?.giongDangJobVault;
+          const dsp = ns?.giongDangPureDsp;
+          if (!vault || !dsp) return { ok: true, skipped: true };
+          if (vault.SCHEMA_VERSION !== 'gd_job_v205') {
+            throw new Error(`Expected SCHEMA_VERSION=gd_job_v205, got ${vault.SCHEMA_VERSION}`);
+          }
+          const testHash = await vault.computeJobHash({
+            profileId: '__at_v205__',
+            voicePackSig: 'clip1:12345',
+            lang: 'vi',
+            backendTier: 'local_7865',
+            requireRealClone: true,
+            rawText: 'Kiểm tra cấm nhiễm độc cache.',
+          });
+          // Cố tình ghi chunk Piper giả vào job đòi giọng thật -> PHẢI trả false (chặn 100%)!
+          const blockedWrite = await vault.putChunk(testHash, 0, {
+            pcm16Buffer: new Int16Array(100).buffer,
+            sampleRate: 22050,
+            durationMs: 100,
+            isCloned: false,
+            requireRealClone: true,
+            engine: 'piper_wasm',
+          });
+          if (blockedWrite !== false) {
+            throw new Error('JobVault KHÔNG chặn ghi chunk piper_wasm vào job requireRealClone=true!');
+          }
+          // Kiểm tra PureDSP nhận `spectralBandsDb` & `softSidecarTrim`
+          const sig = new Float32Array(11025);
+          for (let i = 3000; i < 7500; i += 1) sig[i] = 0.22 * Math.sin((2 * Math.PI * 165 * i) / 22050);
+          const outEq = dsp.processVoiceChunk(sig, 22050, { medianF0Hz: 165, spectralBandsDb: [2, 1, 0, -1, 1, 0, 0, -1, -1, 0] });
+          const outSoft = dsp.processVoiceChunk(sig, 22050, null, { applyTimbreTransfer: false, softSidecarTrim: true, skipNormalize: true });
+          if (!outEq.samples.length || !outSoft.samples.length) {
+            throw new Error('PureDSP spectralBandsDb hoặc softSidecarTrim trả rỗng');
+          }
+          return { ok: true, detail: `schema=${vault.SCHEMA_VERSION}, poisonBlocked=true, softTrimSamples=${outSoft.samples.length}` };
+        },
+      });
+
+      this.registerUnitTest({
         id: 'unit_mod55_giongdang_lossless_20k_and_dsp',
         moduleRef: 'modules/giongdang/giongDangJobOrchestrator.js',
         label: 'Giọng Đăng v203: Dual-Ledger 100% không sót câu + Pure-JS DSP + jobHash bất biến tốc độ',

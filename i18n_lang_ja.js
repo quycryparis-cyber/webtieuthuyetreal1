@@ -10,6 +10,9 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "⏳ Đang chuẩn bị câu tiếp theo...": "⏳ 次の文を準備中...",
+    "⏳ Đang nạp câu sau...": "⏳ 次の文を読み込み中...",
+    "🐢 Máy đang tạo giọng bằng CPU nên hơi chậm — bạn nên bấm «Đợi làm xong hết 100%» rồi ẩn xuống góc để nghe 1 mạch thật êm!": "🐢 現在 CPU で音声を生成しているため少し時間がかかります —「100% 完了したら通知する」を選んで最小化すると、完了後に途切れず一気に聴けます！",
     "🎙️ Đang chuẩn bị giọng đọc liền mạch": "🎙️ 途切れない音声読み上げを準備中",
     "✅ Giọng đọc đã sẵn sàng 100%": "✅ 音声読み上げが 100% 完了しました",
     "Hệ thống đang xử lý trọn vẹn toàn bộ văn bản, không bỏ sót câu nào": "一文も飛ばさず全文をスムーズに処理しています",
@@ -10560,6 +10563,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v204)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v204)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v204)...": "⏳ 全リソースと55個のスタジオモジュールを読み込み中 (v204)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v204)...": "全リソースと55個のスタジオモジュールを読み込み中 (v204)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v205)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v205)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v205)...": "⏳ 全リソースと55個のスタジオモジュールを読み込み中 (v205)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v205)...": "全リソースと55個のスタジオモジュールを読み込み中 (v205)...",
   });
 
   const promptExact = Object.freeze({
@@ -10757,6 +10763,7 @@
   });
 
   const patterns = Object.freeze([
+    [/^⏳ Đang chuẩn bị câu tiếp theo\s*\((\d+)\/(\d+)\)\.\.\.$/, "⏳ 次の文を準備中（$1/$2）..."],
     [/^(\d+)\s*\/\s*(\d+)\s*câu\s*\(([\d.,]+)\s*từ\)$/, "$1 / $2 文（$3 語）"],
     [/^(\d+)\s*\/\s*(\d+)\s*câu$/, "$1 / $2 文"],
     [/^(#\d+:\s*(?:Chương|Chapter|第)\s*1[^:：]*[:：]\s*)Tiếng Chuông Lúc Mười Ba Giờ$/iu, "$1十三時の鐘の音"],

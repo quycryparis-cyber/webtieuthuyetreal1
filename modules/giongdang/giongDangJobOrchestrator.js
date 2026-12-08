@@ -419,6 +419,7 @@
       this._rafId = 0;
       this._wakeLock = null;
       this._sidecarSyncedKey = '';
+      this._sidecarChunkEndpointMap = new Map();
       this._lastExportBlob = null;
     }
 
@@ -441,6 +442,8 @@
         modalOpen: false,
         isPlaying: false,
         isPaused: false,
+        isBuffering: false,
+        isCpuSlowMode: false,
         engineTier: '',
         engineLabel: '',
         statusLine: '',
@@ -450,6 +453,14 @@
         approxDurationMin: 0,
         completedNotified: false,
       };
+    }
+
+    _abortJobRequests(job) {
+      if (!job || !job.abortControllers) return;
+      for (const ctrl of job.abortControllers) {
+        try { ctrl.abort(); } catch (_e) {}
+      }
+      job.abortControllers.clear();
     }
 
     getState() {
@@ -608,8 +619,10 @@
     stop(cancelBackground = true) {
       this._stopPlaybackOnly();
       if (cancelBackground && this._activeJob) {
-        this._activeJob.cancelled = true;
-        this._activeJob.doneResolve?.({ ok: false, errorCode: 'CANCELLED', reason: 'Người dùng đã dừng.' });
+        const oldJob = this._activeJob;
+        oldJob.cancelled = true;
+        this._abortJobRequests(oldJob);
+        oldJob.doneResolve?.({ ok: false, cancelled: true, errorCode: 'CANCELLED', reason: 'Người dùng đã dừng.' });
         this._activeJob = null;
         this._terminateAllWorkers();
         this._releaseWakeLock();
@@ -617,12 +630,13 @@
           phase: 'cancelled',
           isPlaying: false,
           isPaused: false,
+          isBuffering: false,
           modalOpen: false,
           minimized: false,
           statusLine: 'Đã dừng đọc.',
         });
       } else {
-        this._emitState({ isPlaying: false, isPaused: true, phase: this._state.doneCount >= this._state.totalCount ? 'completed' : 'paused' });
+        this._emitState({ isPlaying: false, isPaused: true, isBuffering: false, phase: this._state.doneCount >= this._state.totalCount ? 'completed' : 'paused' });
       }
     }
 
@@ -693,37 +707,53 @@
         return { ok: false, errorCode: 'MISSING_CORE', reason: 'Thiếu lõi xử lý Giọng Đăng v203.' };
       }
 
-      // Hủy job cũ nếu đang chạy
+      // v205: Hủy sạch job cũ + giải phóng doneResolve & hủy fetch đang treo -> 0% Promise treo hay Toast đè!
       if (this._activeJob) {
-        this._activeJob.cancelled = true;
+        const prevJob = this._activeJob;
+        prevJob.cancelled = true;
+        this._abortJobRequests(prevJob);
         this._stopPlaybackOnly();
+        prevJob.doneResolve?.({ ok: false, cancelled: true, errorCode: 'SUPERSEDED', reason: 'Đã chuyển sang phiên đọc mới.' });
+        this._activeJob = null;
       }
       this._unlockAudioSync();
 
       const lang = String(options.lang || 'vi');
-      const doc = prepareLosslessDocument(rawText, lang, {
-        maxChars: options.maxChars || 240,
-        modePreset: options.modePreset || 'auto',
-      });
+      const doc =
+        options.precomputedDoc && Array.isArray(options.precomputedDoc.chunks) && options.precomputedDoc.chunks.length
+          ? options.precomputedDoc
+          : prepareLosslessDocument(rawText, lang, {
+              maxChars: options.maxChars || 240,
+              modePreset: options.modePreset || 'auto',
+            });
       if (!doc.chunks.length) {
         return { ok: false, errorCode: 'EMPTY_TEXT', reason: 'Vui lòng nhập văn bản cần đọc.' };
       }
 
       const profile = options.profile || {};
-      const sidecarUrl = String(options.sidecarUrl || '').trim();
+      const clips = Array.isArray(options.clips) ? options.clips : [];
+      const sidecarUrl = String(options.sidecarUrl || '').trim().replace(/\/+$/, '');
       const backendTier = options.backendTier || (sidecarUrl ? 'local_7865' : 'browser_piper_wasm');
+      const requireRealClone = Boolean(options.requireRealClone);
+      const isCpuSidecar = backendTier === 'local_7865' && String(options.sidecarDevice || 'cpu').toLowerCase() === 'cpu';
       const engineLabel =
         options.engineLabel ||
         (backendTier === 'local_7865'
           ? '🖥️ Máy tính cá nhân (Giọng thật liền mạch)'
           : '📱 Đọc trực tiếp trên máy (100% miễn phí)');
 
-      const voicePackSig = String(
-        profile.updatedAt ||
-          profile.timbreProfile?.version ||
-          profile.acousticPassport?.version ||
-          'default'
-      );
+      const clipPackSig = clips
+        .map((c) => `${c.anchorId || 'a'}:${c.wavBlob?.size || 0}`)
+        .join('|');
+      const voicePackSig = [
+        clipPackSig || 'noclips',
+        String(profile.updatedAt || ''),
+        String(profile.speakerEmbeddingB64 || '').slice(0, 16),
+        String(profile.timbreProfile?.version || profile.acousticPassport?.version || ''),
+      ]
+        .filter(Boolean)
+        .join('::');
+
       const lockedVoiceSeed = Number(options.voiceSeed || profile.lockedVoiceSeed || 101);
       const jobHash = await vault.computeJobHash({
         profileId: profile.id || 'default',
@@ -731,12 +761,13 @@
         lang,
         lockedVoiceSeed,
         backendTier,
+        requireRealClone,
         dspVersion: dsp.DSP_VERSION,
         rawText: doc.rawNorm,
       });
 
       await vault.enforceLruQuota(jobHash);
-      const completedSet = await vault.getCompletedChunkIndices(jobHash);
+      const completedSet = await vault.getCompletedChunkIndices(jobHash, { requireRealClone });
 
       // Các dòng cue_pause không cần gọi AI -> đánh dấu done ngay và lưu nhẹ vào vault
       for (let i = 0; i < doc.chunks.length; i += 1) {
@@ -747,6 +778,8 @@
             durationMs: 0,
             pauseAfterMs: doc.chunks[i].pauseAfterMs,
             isCuePause: true,
+            isCloned: true,
+            requireRealClone,
             engine: 'cue_pause',
           });
           completedSet.add(i);
@@ -781,13 +814,19 @@
         isShortText,
         speed: Math.max(0.75, Math.min(1.5, Number(options.speed || options.baseSpeed) || 1.0)),
         profile,
-        clips: Array.isArray(options.clips) ? options.clips : [],
+        clips,
         timbreProfile: options.timbreProfile || profile.timbreProfile || null,
         sidecarUrl,
+        sidecarDevice: String(options.sidecarDevice || 'cpu').toLowerCase(),
         backendTier,
         engineLabel,
         lockedVoiceSeed,
-        requireRealClone: Boolean(options.requireRealClone),
+        requireRealClone,
+        needsRefAudioUpload: clips.length > 0,
+        anyClonedChunk: backendTier === 'local_7865' && resumedCount > 0,
+        lastErrorCode: '',
+        lastErrorReason: '',
+        abortControllers: new Set(),
         viewportAnchor: 0,
         currentPlayIdx: 0,
         playbackStarted: false,
@@ -809,6 +848,7 @@
         totalChunks: doc.chunks.length,
         totalWords: doc.totalWords,
         backendTier,
+        requireRealClone,
         lang,
         approxBytes: 0,
       });
@@ -839,6 +879,8 @@
         modalOpen: options.showLoadingModal !== false,
         isPlaying: false,
         isPaused: false,
+        isBuffering: false,
+        isCpuSlowMode: isCpuSidecar,
         engineTier: backendTier,
         engineLabel,
         statusLine: resumeLine,
@@ -852,9 +894,10 @@
       job.onProgress({ pct: initPct, label: resumeLine });
       this._acquireWakeLock();
 
-      // Nếu đồng bộ mẫu giọng sang Sidecar (1 lần duy nhất cho cả chương!)
+      // Đồng bộ mẫu giọng sang Sidecar (đúng profileId chuỗi!) & dò khả năng endpoint 1 lần
       if (backendTier === 'local_7865' && sidecarUrl) {
         await this._ensureSidecarVoiceBankSynced(job);
+        await this._detectSidecarChunkEndpoint(sidecarUrl);
       }
 
       const completionPromise = new Promise((resolve) => {
@@ -875,17 +918,56 @@
       return completionPromise;
     }
 
+    async _detectSidecarChunkEndpoint(sidecarUrl) {
+      const cleanUrl = String(sidecarUrl || '').trim().replace(/\/+$/, '');
+      if (!cleanUrl) return false;
+      if (this._sidecarChunkEndpointMap.has(cleanUrl)) {
+        return this._sidecarChunkEndpointMap.get(cleanUrl);
+      }
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const tmr = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_e) {} }, 1800) : null;
+      try {
+        const res = await fetch(`${cleanUrl}/openapi.json`, { method: 'GET', signal: ctrl ? ctrl.signal : undefined });
+        if (res.ok) {
+          const oa = await res.json().catch(() => null);
+          const hasChunk = Boolean(oa?.paths && oa.paths['/api/v1/synthesize-chunk']);
+          this._sidecarChunkEndpointMap.set(cleanUrl, hasChunk);
+          return hasChunk;
+        }
+      } catch (_eOa) {
+      } finally {
+        if (tmr) clearTimeout(tmr);
+      }
+      return true;
+    }
+
     async _ensureSidecarVoiceBankSynced(job) {
       try {
+        const profileIdStr = String(job.profile?.id || 'voice_giongdang_primary');
         const clipSig = job.clips.map((c) => `${c.anchorId}:${c.wavBlob?.size || 0}`).join('|');
-        const syncKey = `${job.sidecarUrl}::${job.profile?.id || 'default'}::${clipSig}`;
-        if (this._sidecarSyncedKey === syncKey) return;
+        const syncKey = `${job.sidecarUrl}::${profileIdStr}::${clipSig}`;
+        if (this._sidecarSyncedKey === syncKey) {
+          job.needsRefAudioUpload = false;
+          return true;
+        }
         const dir = NS.giongDangDirector;
         if (dir?.syncVoiceBankToSidecar && job.clips.length > 0) {
-          await dir.syncVoiceBankToSidecar(job.sidecarUrl, job.profile, job.clips, job.lang);
+          // v205 FIX: truyền đúng chuỗi `profileIdStr` (KHÔNG truyền object `job.profile`!)
+          const res = await dir.syncVoiceBankToSidecar(job.sidecarUrl, profileIdStr, job.clips);
+          if (res?.ok) {
+            this._sidecarSyncedKey = syncKey;
+            job.needsRefAudioUpload = false;
+            return true;
+          }
+          job.needsRefAudioUpload = true;
+          return false;
         }
-        this._sidecarSyncedKey = syncKey;
-      } catch (_eSync) {}
+        job.needsRefAudioUpload = false;
+        return true;
+      } catch (_eSync) {
+        job.needsRefAudioUpload = job.clips.length > 0;
+        return false;
+      }
     }
 
     _claimNextChunkIndex(job) {
@@ -962,27 +1044,39 @@
           if (job.cancelled) break;
 
           if (res?.ok && res.pcm16) {
-            await vault.putChunk(job.jobHash, chunkIdx, {
+            const savedOk = await vault.putChunk(job.jobHash, chunkIdx, {
               pcm16Buffer: res.pcm16.buffer,
               sampleRate: res.sampleRate,
               durationMs: res.durationMs,
               pauseAfterMs: chunk.pauseAfterMs,
               isCuePause: false,
+              isCloned: Boolean(res.isCloned),
+              requireRealClone: job.requireRealClone,
               engine: res.engine,
             });
-            job.statuses[chunkIdx] = 'done';
-            job.failedIndices.delete(chunkIdx);
-            job.doneCount += 1;
-            job.synthTimesMs.push(elapsedMs);
-            if (job.synthTimesMs.length > 24) job.synthTimesMs.shift();
-            if (res.durationMs > 0) {
-              job.audioDurationsMs.push(res.durationMs);
-              if (job.audioDurationsMs.length > 24) job.audioDurationsMs.shift();
+            if (savedOk === false) {
+              job.statuses[chunkIdx] = 'failed';
+              job.failedIndices.add(chunkIdx);
+              job.lastErrorCode = 'NOT_REAL_CLONE';
+              job.lastErrorReason = 'Hệ thống đã chặn lưu nhầm giọng không phải giọng thật của bạn.';
+            } else {
+              job.statuses[chunkIdx] = 'done';
+              job.failedIndices.delete(chunkIdx);
+              job.doneCount += 1;
+              if (res.isCloned) job.anyClonedChunk = true;
+              job.synthTimesMs.push(elapsedMs);
+              if (job.synthTimesMs.length > 24) job.synthTimesMs.shift();
+              if (res.durationMs > 0) {
+                job.audioDurationsMs.push(res.durationMs);
+                if (job.audioDurationsMs.length > 24) job.audioDurationsMs.shift();
+              }
             }
           } else {
             // Tầng 4: Đánh dấu lỗi tường minh (TUYỆT ĐỐI KHÔNG im lặng bỏ qua!)
             job.statuses[chunkIdx] = 'failed';
             job.failedIndices.add(chunkIdx);
+            if (res?.errorCode) job.lastErrorCode = res.errorCode;
+            if (res?.reason) job.lastErrorReason = res.reason;
           }
 
           this._updateProgressAndEta(job, workerCount);
@@ -1003,15 +1097,23 @@
 
     async _synthesizeChunkZeroSkip(job, chunk, workerSlot) {
       const dsp = NS.giongDangPureDsp || global.NoirGiongDangPureDsp;
+      const strictSidecarOnly = job.backendTier === 'local_7865' || job.requireRealClone === true;
+      let lastErrCode = 'CHUNK_SYNTH_FAILED';
+      let lastErrMsg = '';
+
       const runRaw = async (textToSpeak, preferFallback = false) => {
         if (!textToSpeak || !hasSpeakableLetters(textToSpeak)) {
-          return { ok: true, pcm16: new Int16Array(0), sampleRate: job.targetSampleRate, durationMs: 0, engine: 'empty' };
+          return { ok: true, pcm16: new Int16Array(0), sampleRate: job.targetSampleRate, durationMs: 0, engine: 'empty', isCloned: strictSidecarOnly };
         }
-        // Nhánh 1: Local Sidecar `/api/v1/synthesize-chunk`
-        if (job.backendTier === 'local_7865' && job.sidecarUrl && !preferFallback) {
+        // v205 ZERO VOICE-MIX LAW: Khi dùng Local Sidecar hoặc bật Khóa Giọng Thật,
+        // CẤM TUYỆT ĐỐI rơi sang Piper WASM nữ hay giọng Google/Edge ở bất kỳ tầng nào!
+        if (strictSidecarOnly) {
+          if (!job.sidecarUrl) {
+            return { ok: false, errorCode: 'NO_SIDECAR_URL', reason: 'Chưa kết nối Trạm Giọng Thật trên máy tính.' };
+          }
           return this._callSidecarChunk(job, chunk.index, textToSpeak);
         }
-        // Nhánh 2: Piper WASM Worker cô lập
+        // Nhánh 2: Piper WASM Worker cô lập (chỉ khi người dùng CHỦ ĐỘNG chạy chế độ trên máy/trình duyệt!)
         if (workerSlot) {
           const wRes = await workerSlot.synthChunk({
             chunkIdx: chunk.index,
@@ -1031,23 +1133,31 @@
             sampleRate: wRes.sampleRate || job.targetSampleRate,
             durationMs: wRes.durationMs || 0,
             engine: wRes.engine || 'piper_wasm',
+            isCloned: false,
           };
         }
         // Nhánh 3: Serialized Main-Thread Queue Fallback (cho file:// hoặc WebView không hỗ trợ Module Worker)
         return this._synthOnMainThreadSerialized(job, textToSpeak, chunk.pitchOffsetSt || 0);
       };
 
-      // TẦNG 1: Thử trực tiếp (2 nhịp)
+      // TẦNG 1: Thử trực tiếp (2 nhịp; nếu bị từ chối NOT_REAL_CLONE thì dừng ngay không lặp vô ích)
       for (let att = 0; att < 2; att += 1) {
-        if (job.cancelled) return { ok: false };
+        if (job.cancelled) return { ok: false, errorCode: 'CANCELLED' };
         try {
           const r = await runRaw(chunk.speakText, false);
           if (r?.ok && r.pcm16?.length > 0) return r;
-        } catch (_e1) {}
-        if (att === 0) await new Promise((r) => setTimeout(r, 220));
+          if (r?.errorCode) lastErrCode = r.errorCode;
+          if (r?.reason) lastErrMsg = r.reason;
+          if (r?.errorCode === 'NOT_REAL_CLONE') return r;
+        } catch (err1) {
+          lastErrCode = err1?.code || 'CHUNK_SYNTH_FAILED';
+          lastErrMsg = String(err1?.message || err1 || '');
+          if (lastErrCode === 'NOT_REAL_CLONE') return { ok: false, errorCode: lastErrCode, reason: lastErrMsg };
+        }
+        if (att === 0) await new Promise((r) => setTimeout(r, 250));
       }
 
-      // TẦNG 2: Tách đôi an toàn (Recursive Safe Bisect xuống 45–130 ký tự) + Equal-Power Crossfade 14ms
+      // TẦNG 2: Tách đôi an toàn (Recursive Safe Bisect xuống 45–130 ký tự) + Equal-Power Crossfade 14ms (trên CÙNG engine!)
       if (chunk.speakText.length >= 60 && !job.cancelled) {
         const mid = Math.floor(chunk.speakText.length / 2);
         let splitAt = chunk.speakText.lastIndexOf(',', mid + 25);
@@ -1070,77 +1180,159 @@
                 sampleRate: sr,
                 durationMs: Math.round((pcm16.length / Math.max(1, sr)) * 1000),
                 engine: `${r1.engine}_bisect`,
+                isCloned: Boolean(r1.isCloned && r2.isCloned),
               };
             }
           } catch (_e2) {}
         }
       }
 
-      // TẦNG 3: Làm sạch ký tự đặc biệt mạnh + chuyển lõi dự phòng chéo (Sidecar -> Piper WASM hoặc Piper -> MMS-TTS)
+      // TẦNG 3: Làm sạch ký tự đặc biệt mạnh (nếu là Sidecar/khóa giọng thật -> vẫn CHỈ gọi Sidecar!)
       const cleaned = sanitizeForSpeak(chunk.rawText, job.lang, true);
       if (cleaned && !job.cancelled) {
         try {
-          const r3 = await runRaw(cleaned, true);
+          const r3 = await runRaw(cleaned, !strictSidecarOnly);
           if (r3?.ok && r3.pcm16?.length > 0) return r3;
-        } catch (_e3) {}
-
-        // Nếu đang ở Sidecar mà lỗi riêng câu này và không khóa strict -> fallback sang Piper WASM để 0% sót câu!
-        if (job.backendTier === 'local_7865' && !job.requireRealClone) {
-          try {
-            const rFb = await this._synthOnMainThreadSerialized(job, cleaned, chunk.pitchOffsetSt || 0);
-            if (rFb?.ok && rFb.pcm16?.length > 0) return rFb;
-          } catch (_eFb) {}
+        } catch (err3) {
+          lastErrMsg = String(err3?.message || lastErrMsg);
         }
       }
 
-      // TẦNG 4: Trả lỗi tường minh để hiện nút thử lại (cấm im lặng bỏ qua!)
-      return { ok: false, errorCode: 'CHUNK_SYNTH_FAILED' };
+      // TẦNG 4: Trả lỗi tường minh để hiện nút thử lại (cấm im lặng bỏ qua & cấm nhảy sang giọng nữ Piper!)
+      return { ok: false, errorCode: lastErrCode, reason: lastErrMsg || 'Chưa tạo được âm thanh cho câu này.' };
     }
 
     async _callSidecarChunk(job, chunkIdx, textToSpeak) {
       const dsp = NS.giongDangPureDsp || global.NoirGiongDangPureDsp;
-      const fd = new FormData();
-      fd.append('text', textToSpeak);
-      fd.append('chunk_index', String(chunkIdx));
-      fd.append('profile_id', job.profile?.id || 'default');
-      fd.append('lang', job.lang || 'vi');
-      fd.append('speed', '1.0'); // Khóa tốc độ chuẩn 1.0 khi lưu cache -> đổi tốc độ giữ 100% cache!
-      fd.append('voice_seed', String(job.lockedVoiceSeed || 101));
-      fd.append('require_real_clone', job.requireRealClone ? 'true' : 'false');
-      if (job.profile?.acousticPassport?.bestReferenceClipId || job.profile?.timbreProfile?.bestReferenceClipId) {
-        fd.append('preferred_anchor', String(job.profile.acousticPassport?.bestReferenceClipId || job.profile.timbreProfile?.bestReferenceClipId));
+      const baseUrl = job.sidecarUrl.replace(/\/+$/, '');
+      const profileIdStr = String(job.profile?.id || 'voice_giongdang_primary');
+      const useNewChunkEndpoint = this._sidecarChunkEndpointMap.get(baseUrl) !== false;
+      const timeoutMs = Math.max(120000, textToSpeak.length * 600);
+
+      const postToSidecar = async (mode) => {
+        const fd = new FormData();
+        fd.append('profile_id', profileIdStr);
+        fd.append('lang', job.lang || 'vi');
+        fd.append('speed', '1.0'); // Khóa tốc độ chuẩn 1.0 khi lưu cache -> đổi tốc độ giữ 100% cache!
+        fd.append('voice_seed', String(job.lockedVoiceSeed || 101));
+        fd.append('require_real_clone', job.requireRealClone ? 'true' : 'false');
+        if (job.profile?.acousticPassport?.bestReferenceClipId || job.profile?.timbreProfile?.bestReferenceClipId) {
+          fd.append('preferred_anchor', String(job.profile.acousticPassport?.bestReferenceClipId || job.profile.timbreProfile?.bestReferenceClipId));
+        }
+        if (job.profile?.acousticPassport) {
+          fd.append('acoustic_passport_json', JSON.stringify(job.profile.acousticPassport));
+        }
+        if (job.profile?.speakerEmbeddingB64) {
+          fd.append('embedding_b64', job.profile.speakerEmbeddingB64);
+        }
+
+        let endpoint = `${baseUrl}/api/v1/synthesize-chunk`;
+        if (mode === 'chunk') {
+          fd.append('text', textToSpeak);
+          fd.append('chunk_index', String(chunkIdx));
+        } else {
+          // v205 Tương thích ngược 100% với Sidecar bản cũ (`v2.1.0-v190`) chưa restart!
+          endpoint = `${baseUrl}/api/v1/synthesize`;
+          fd.append('engine_preference', 'auto');
+          fd.append('breath_level', '0');
+          fd.append(
+            'plan_json',
+            JSON.stringify([
+              {
+                index: chunkIdx,
+                text: textToSpeak,
+                pauseAfterMs: 0,
+                speedRatio: 1.0,
+                speaker: 'A',
+              },
+            ])
+          );
+          if (job.needsRefAudioUpload && job.clips.length > 0) {
+            for (let i = 0; i < job.clips.length; i += 1) {
+              const c = job.clips[i];
+              if (c?.wavBlob) {
+                fd.append('ref_audio', c.wavBlob, `${c.anchorId || `anchor_${i}`}.wav`);
+                fd.append(
+                  'ref_meta',
+                  JSON.stringify({
+                    anchorId: c.anchorId || `anchor_${i}`,
+                    promptText: c.promptText || '',
+                    lang: c.lang || job.lang || 'vi',
+                  })
+                );
+              }
+            }
+          }
+        }
+
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        if (ctrl) job.abortControllers.add(ctrl);
+        const tmr = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_e) {} }, timeoutMs) : null;
+        try {
+          return await fetch(endpoint, {
+            method: 'POST',
+            body: fd,
+            signal: ctrl ? ctrl.signal : undefined,
+          });
+        } finally {
+          if (tmr) clearTimeout(tmr);
+          if (ctrl) job.abortControllers.delete(ctrl);
+        }
+      };
+
+      let res = await postToSidecar(useNewChunkEndpoint ? 'chunk' : 'legacy_synthesize');
+      // Nếu server cũ trả 404 cho `/api/v1/synthesize-chunk` -> tự chuyển mượt sang `/api/v1/synthesize` & ghi nhớ!
+      if (useNewChunkEndpoint && res.status === 404) {
+        this._sidecarChunkEndpointMap.set(baseUrl, false);
+        res = await postToSidecar('legacy_synthesize');
       }
-      if (job.profile?.acousticPassport) {
-        fd.append('acoustic_passport_json', JSON.stringify(job.profile.acousticPassport));
+      if (!res.ok) {
+        let detail = `HTTP ${res.status}`;
+        try {
+          const j = await res.json();
+          if (j?.detail) detail = String(j.detail);
+        } catch (_eJ) {}
+        const err = new Error(detail);
+        err.code = res.status === 400 || res.status === 503 ? 'SIDECAR_REJECTED' : `HTTP_${res.status}`;
+        throw err;
       }
 
-      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const tmr = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_e) {} }, 45000) : null;
-      try {
-        const res = await fetch(`${job.sidecarUrl.replace(/\/+$/, '')}/api/v1/synthesize-chunk`, {
-          method: 'POST',
-          body: fd,
-          signal: ctrl ? ctrl.signal : undefined,
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const ab = await res.arrayBuffer();
-        const dec = dsp.decodeWavPcm16Sync(ab);
-        if (!dec || !dec.samples.length) throw new Error('Empty WAV from sidecar');
-        const processed = dsp.processVoiceChunk(dec.samples, dec.sampleRate, null, {
-          applyTimbreTransfer: false,
-          targetSampleRate: job.targetSampleRate,
-        });
-        const pcm16 = dsp.float32ToInt16(processed.samples);
-        return {
-          ok: true,
-          pcm16,
-          sampleRate: processed.sampleRate,
-          durationMs: Math.round((pcm16.length / Math.max(1, processed.sampleRate)) * 1000),
-          engine: res.headers.get('X-Engine') || 'local_sidecar_chunk',
-        };
-      } finally {
-        if (tmr) clearTimeout(tmr);
+      // Đánh dấu đã upload mẫu giọng thành công cho các câu sau không cần gửi lại ref_audio
+      job.needsRefAudioUpload = false;
+
+      const engineHdr = String(res.headers.get('X-GiongDang-Engine') || res.headers.get('X-Engine') || 'vieneu_tts_vi');
+      const isClonedHdrRaw = res.headers.get('X-GiongDang-Is-Cloned');
+      const isCloned =
+        isClonedHdrRaw !== null
+          ? String(isClonedHdrRaw).toLowerCase() === 'true'
+          : !/edge_neural|piper|google/i.test(engineHdr);
+
+      if (job.requireRealClone && (!isCloned || /edge_neural|piper|google/i.test(engineHdr))) {
+        const err = new Error('Trạm Local chưa nạp đủ mẫu giọng thật của bạn (đã chặn giọng AI hệ thống).');
+        err.code = 'NOT_REAL_CLONE';
+        throw err;
       }
+
+      const ab = await res.arrayBuffer();
+      const dec = dsp.decodeWavPcm16Sync(ab);
+      if (!dec || !dec.samples.length) throw new Error('Empty WAV from sidecar');
+
+      // v205: Dùng `softSidecarTrim` (-54 dBFS, hangover 55/85ms, skipNormalize) giữ nguyên 100% âm đầu/cuối VieNeu!
+      const processed = dsp.processVoiceChunk(dec.samples, dec.sampleRate, null, {
+        applyTimbreTransfer: false,
+        softSidecarTrim: true,
+        skipNormalize: true,
+        targetSampleRate: job.targetSampleRate,
+      });
+      const pcm16 = dsp.float32ToInt16(processed.samples);
+      return {
+        ok: true,
+        pcm16,
+        sampleRate: processed.sampleRate,
+        durationMs: Math.round((pcm16.length / Math.max(1, processed.sampleRate)) * 1000),
+        engine: engineHdr,
+        isCloned,
+      };
     }
 
     _synthOnMainThreadSerialized(job, textToSpeak, pitchOffsetSt = 0) {
@@ -1233,10 +1425,14 @@
         completedNotified: job.doneCount > 0 && failedCount === 0,
       });
       if (job.doneCount === 0) {
+        // Nếu 100% câu đều lỗi -> đóng modal loading để tránh chồng chéo với thông báo lỗi chính!
+        this._emitState({ modalOpen: false, minimized: false, isPlaying: false, isBuffering: false });
         const failRes = {
           ok: false,
-          errorCode: 'ALL_CHUNKS_FAILED',
-          reason: 'Không tạo được âm thanh cho văn bản này.',
+          blocked: Boolean(job.requireRealClone),
+          isCloned: false,
+          errorCode: job.lastErrorCode || 'ALL_CHUNKS_FAILED',
+          reason: job.lastErrorReason || 'Không tạo được âm thanh giọng thật cho văn bản này.',
           failedCount,
         };
         job.doneResolve?.(failRes);
@@ -1271,8 +1467,11 @@
         ? job.audioDurationsMs.reduce((a, b) => a + b, 0) / job.audioDurationsMs.length
         : 3200;
       const rtf = avgSynth / Math.max(500, avgAudio);
-      // Nếu máy chậm (RTF > 0.85), đệm trước nhiều câu hơn (6–10 câu) để đọc liên tục không bị khựng ở câu #3!
-      const lead = rtf > 0.9 ? 8 : rtf > 0.65 ? 5 : 3;
+      if (rtf > 1.05 && !this._state.isCpuSlowMode) {
+        this._emitState({ isCpuSlowMode: true });
+      }
+      // v205: Với bài dài trên CPU chậm (RTF > 0.9), đệm 5 câu đầu (~20-25s audio) để nghe sớm kèm chỉ báo isBuffering minh bạch
+      const lead = rtf > 0.85 ? 5 : 3;
       return Math.min(job.totalCount, lead);
     }
 
@@ -1350,10 +1549,19 @@
       for (let i = startIdx; i < job.totalCount; i += 1) {
         if (myGen !== this._playGenId || job.cancelled) return;
 
-        // Đợi câu i render xong nếu đang chạy nền
+        // Đợi câu i render xong nếu đang chạy nền -> bật `isBuffering` minh bạch khi loa rỗng!
         while (job.statuses[i] !== 'done' && job.statuses[i] !== 'failed') {
           if (myGen !== this._playGenId || job.cancelled) return;
-          await new Promise((r) => setTimeout(r, 80));
+          if (this._activeSources.size === 0 && !this._state.isBuffering) {
+            this._emitState({
+              isBuffering: true,
+              statusLine: `⏳ Đang chuẩn bị câu tiếp theo (${i + 1}/${job.totalCount})...`,
+            });
+          }
+          await new Promise((r) => setTimeout(r, 90));
+        }
+        if (this._state.isBuffering) {
+          this._emitState({ isBuffering: false });
         }
 
         // Giữ cửa sổ Sliding-Window <= 28 giây ahead -> Peak RAM phát nhạc < 25 MB!
@@ -1609,7 +1817,7 @@
         ok: true,
         engine: job.backendTier,
         engineLabel: job.engineLabel,
-        isCloned: job.backendTier === 'local_7865',
+        isCloned: Boolean(job.anyClonedChunk && job.backendTier === 'local_7865'),
         sentencesPlayed: job.doneCount,
         failedCount: job.failedIndices.size,
         jobHash: job.jobHash,
