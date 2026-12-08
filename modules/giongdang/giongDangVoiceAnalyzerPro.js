@@ -673,6 +673,12 @@
         : lockedAccent === 'central_hue'
         ? 'Central Hue/Da Nang Vietnamese'
         : 'Standard Northern Hanoi Vietnamese';
+    const accentLabelVi =
+      lockedAccent === 'south_saigon'
+        ? 'Miền Nam (Sài Gòn)'
+        : lockedAccent === 'central_hue'
+        ? 'Miền Trung (Huế / Đà Nẵng)'
+        : 'Miền Bắc (Hà Nội chuẩn)';
 
     const genderEn = medianF0Hz < 172 ? 'male' : 'female';
     const timbreDescEn =
@@ -745,7 +751,7 @@
         avgLufs,
         speakingRateSps,
         registerLabelVi,
-        accentLabelVi: accentInfo.labelVi,
+        accentLabelVi,
         overallScore,
         totalDurationSec,
         voiceDesignPrompt,

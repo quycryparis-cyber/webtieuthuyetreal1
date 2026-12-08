@@ -573,7 +573,7 @@
             </div>
 
             <div class="flex flex-wrap gap-2">
-              <button type="button" id="wis20-btn-copy-gemini" class="wis20-btn wis20-btn-gemini flex-1 py-2.5">
+              <button type="button" id="wis20-btn-copy-gemini" data-ai-prompt-cta="true" class="wis20-btn wis20-btn-gemini flex-1 py-2.5">
                 📋 Tự động sao chép &amp; Mở Gemini
               </button>
               <button type="button" id="wis20-btn-preview-prompt" class="wis20-btn py-2.5">
@@ -728,7 +728,7 @@
             Bạn hoàn toàn có thể đọc trọn vẹn 5 mục khoa học ở tab <b>📰 Thông tin thô</b>.
             Nếu muốn Gemini tóm tắt 60 giây, rút ra <b>Mô hình Tư duy</b> và vẽ <b>Sơ đồ Nhân Quả chuyên sâu</b>, bấm nút bên dưới để quay lại Bước 1–2 nhé!
           </p>
-          <button type="button" id="wis20-btn-goto-gemini-hub" class="wis20-btn wis20-btn-gemini px-4 py-2.5">
+          <button type="button" id="wis20-btn-goto-gemini-hub" data-ai-prompt-cta="true" class="wis20-btn wis20-btn-gemini px-4 py-2.5">
             ✨ Mở Bước 1–2 Đồng bộ Gemini ngay
           </button>
         </div>
@@ -819,7 +819,7 @@
         })()}
 
         <div class="flex flex-wrap justify-end gap-2">
-          <button type="button" id="wis20-btn-goto-gemini-hub" class="wis20-btn">🔄 Đổi góc nhìn / Dán lại bản Gemini khác</button>
+          <button type="button" id="wis20-btn-goto-gemini-hub-alt" data-ai-prompt-cta="true" class="wis20-btn">🔄 Đổi góc nhìn / Dán lại bản Gemini khác</button>
         </div>
       </div>
     `;
@@ -839,7 +839,7 @@
             <button type="button" data-wis20-tab="clean_news" class="wis20-subtab ${state.activeTab === 'clean_news' ? 'is-active' : ''}">🗞️ Đọc tin nhanh</button>
           </div>
           ${!state.geminiParsed ? `
-            <button type="button" id="wis20-btn-top-sync-gemini" class="wis20-btn wis20-btn-gemini text-[11px] py-1.5">
+            <button type="button" id="wis20-btn-top-sync-gemini" data-ai-prompt-cta="true" class="wis20-btn wis20-btn-gemini text-[11px] py-1.5">
               🤖 Đồng bộ Gemini (Khoa học hơn nữa)
             </button>
           ` : ''}

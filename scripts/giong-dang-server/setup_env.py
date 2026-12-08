@@ -69,6 +69,14 @@ def install_base(py: Path) -> None:
         run_cmd([str(py), "-m", "pip", "install", "librosa", "huggingface_hub", "unidecode", "pydub", "pypinyin", "jieba", "cn2an", "inflect", "eng_to_ipa"])
     # Tải sẵn bộ trọng số OpenVoice v2 (125MB) 1 lần duy nhất vào models_cache/openvoice_v2/
     run_cmd([str(py), "-c", "from openvoice_cloner import ensure_openvoice_v2_weights; ensure_openvoice_v2_weights(); print('OpenVoice v2 Ready!')"])
+    # v208: Đảm bảo cài sẵn VieNeu-TTS v3 Turbo cho tiếng Việt 48kHz song song với OpenVoice v2 (6 ngôn ngữ)
+    has_vn = subprocess.call(
+        [str(py), "-c", "import vieneu"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    if has_vn != 0:
+        run_cmd([str(py), "-m", "pip", "install", "vieneu"])
 
 
 def install_gpu_cloning(py: Path) -> None:

@@ -353,6 +353,98 @@
       });
 
       this.registerUnitTest({
+        id: 'unit_mod55_v208_multilang_and_openvoice_onnx',
+        moduleRef: 'modules/giongdang/giongDangOpenVoiceOnnx.js',
+        label: 'Giọng Đăng v208: 6 ngôn ngữ thật (KO=mms-kor, JA=kokoro, ZH-TW chuyển Phồn→Giản), Delta-EQ chuẩn & OpenVoice v2 ONNX',
+        fn: () => {
+          const ns = globalScope.NoirStudio || {};
+          const off = ns.giongDangOfflineWasm;
+          const dsp = ns.giongDangPureDsp;
+          const ov2 = ns.giongDangOpenVoiceOnnx;
+          if (!off || !dsp || !ov2) return { ok: true, skipped: true };
+          const rKo = off.resolvePiperVoiceForProfile('ko', { medianF0Hz: 130 });
+          const rJa = off.resolvePiperVoiceForProfile('ja', { medianF0Hz: 130 });
+          if (rKo.voiceId !== 'Xenova/mms-tts-kor' || rKo.engineHint !== 'mms_tts_wasm') {
+            throw new Error(`Tiếng Hàn vẫn bị map sai: ${JSON.stringify(rKo)}`);
+          }
+          if (!String(rJa.voiceId).startsWith('kokoro:') || rJa.engineHint !== 'kokoro_wasm') {
+            throw new Error(`Tiếng Nhật vẫn bị map sai: ${JSON.stringify(rJa)}`);
+          }
+          if (typeof dsp.measure10BandSpectrumDb !== 'function') {
+            throw new Error('Thiếu hàm measure10BandSpectrumDb để tính Delta-EQ');
+          }
+          const testSig = new Float32Array(2205);
+          for (let i = 0; i < testSig.length; i += 1) testSig[i] = 0.25 * Math.sin((2 * Math.PI * 220 * i) / 22050);
+          const bands = dsp.measure10BandSpectrumDb(testSig, 22050);
+          if (!Array.isArray(bands) || bands.length !== 10 || bands.some((v) => !Number.isFinite(v))) {
+            throw new Error('measure10BandSpectrumDb trả về phổ không hợp lệ');
+          }
+          const stft = ov2.computeStftMagnitude(testSig);
+          if (!stft || stft.frames < 1 || stft.framesFirst.length !== stft.frames * 513 || stft.binsFirst.length !== stft.frames * 513) {
+            throw new Error('OpenVoice v2 STFT magnitude sai kích thước [1, frames, 513]');
+          }
+          return { ok: true, detail: `ko=${rKo.voiceId}, ja=${rJa.voiceId}, deltaEqBands=10, ov2Frames=${stft.frames}` };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_mod54_v208_real_shape_wiring_and_organic_render',
+        moduleRef: 'modules/dangluoicheptay/handwritingParametricGlyphs.js',
+        label: 'ĐăngLườiChépTay v208: Nối đúng cfg.sampleProfile, rút nét thật từ Uint8Array, Hermite chính xác & nghiêng phải chuẩn',
+        fn: () => {
+          const ns = globalScope.NoirStudio || {};
+          const para = ns.handwritingParametricGlyphs;
+          const phys = ns.handwritingPhysics;
+          if (!para || !phys) return { ok: true, skipped: true };
+          // 1. fuseEmpiricalAndAiMorphoDNA: AI Vision PHẢI ghi đè empirical dummy constants
+          const fused = para.fuseEmpiricalAndAiMorphoDNA({ bowlAspectRatio: 0.96, slantDeg: -5 }, { bowlAspectRatio: 1.18, slantDeg: 14, messiness: 0.72 });
+          if (Math.abs(fused.bowlAspectRatio - 1.18) > 0.01 || Math.abs(fused.slantDeg - 14) > 0.01 || Math.abs(fused.messiness - 0.72) > 0.01) {
+            throw new Error(`fuseEmpiricalAndAiMorphoDNA vẫn bị empirical ghi đè: ${JSON.stringify(fused)}`);
+          }
+          // 2. extractSingleStrokeSkeleton phải đọc được trực tiếp Uint8Array (không trả 0 strokes!)
+          const G = 64;
+          const bin = new Uint8Array(G * G);
+          for (let y = 14; y < 50; y += 1) {
+            for (let x = 28; x <= 32; x += 1) bin[y * G + x] = 1;
+          }
+          const skBin = phys.extractSingleStrokeSkeleton(bin, G, G);
+          if (!skBin?.strokes?.length) {
+            throw new Error('extractSingleStrokeSkeleton trả 0 nét khi nhận Uint8Array!');
+          }
+          // 3. slantDeg > 0 PHẢI làm đỉnh chữ l (y nhỏ hơn baseline) nghiêng sang PHẢI (x lớn hơn chân chữ)
+          const skRight = para.morphParametricSkeleton('l', { slantDeg: 18, slantJitterDeg: 0, messiness: 0, angularity: 0.2 }, 7);
+          const ptsL = skRight?.strokes?.[0] || [];
+          const topPt = ptsL.reduce((a, b) => (b.y < a.y ? b : a), ptsL[0]);
+          const botPt = ptsL.reduce((a, b) => (b.y > a.y ? b : a), ptsL[0]);
+          if (!topPt || !botPt || topPt.x <= botPt.x) {
+            throw new Error(`Lỗi ngược dấu slantDeg=+18: topX=${topPt?.x}, botX=${botPt?.x}`);
+          }
+          return { ok: true, detail: `aiWinsFuse=true, uint8Strokes=${skBin.strokes.length}, slantRightDelta=${(topPt.x - botPt.x).toFixed(3)}` };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_i18n_v208_dynamic_textcontent_and_ai_pulse',
+        moduleRef: 'mod30_master_bootloader_and_integrity_guard.js',
+        label: 'i18n v208 & Nút Prompt AI nổi bật: Hỗ trợ label/alt + MutationObserver textContent + >=10 nút .bi-ai-prompt-pulse',
+        fn: () => {
+          const ns = globalScope.NoirStudio || {};
+          const i18n = ns.i18n;
+          if (!i18n) return { ok: true, skipped: true };
+          if (!Array.isArray(i18n.translatableAttrs) || !i18n.translatableAttrs.includes('label')) {
+            throw new Error('i18n.translatableAttrs chưa bao gồm "label" cho <optgroup>');
+          }
+          const aiBtns = document.querySelectorAll('[data-ai-prompt-cta="true"]');
+          if (aiBtns.length < 10) {
+            throw new Error(`Số nút [data-ai-prompt-cta="true"] trong DOM quá ít: ${aiBtns.length}`);
+          }
+          const hasPulseCss = Boolean(document.getElementById('bi-v208-ai-prompt-pulse-css'));
+          if (!hasPulseCss) throw new Error('Thiếu CSS hiệu ứng nhấp nháy #bi-v208-ai-prompt-pulse-css');
+          return { ok: true, detail: `translatableAttrs=${i18n.translatableAttrs.join(',')}, domAiCtaBtns=${aiBtns.length}` };
+        },
+      });
+
+      this.registerUnitTest({
         id: 'unit_mod55_v206_adaptive_parallel_and_packing',
         moduleRef: 'modules/giongdang/giongDangJobOrchestrator.js',
         label: 'Giọng Đăng v206: Tự động dò RAM/CPU đa thiết bị (Mobile/Desktop 3GB–32GB+), Chống lag Heap >72% & Gom câu thông minh 0% mất chữ',

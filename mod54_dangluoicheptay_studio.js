@@ -1030,48 +1030,71 @@
       let photoStats = null;
       let manualLinesText = '';
 
-      const HANDWRITING_DNA_V2_PROMPT = [
-        `Bạn là Chuyên gia Giám định Tự dạng & Tái tạo Chữ viết tay Tiếng Việt (Bi Novel Studio v207).`,
-        `Tôi đã đính kèm 1 ảnh chụp trang vở viết tay thật của tôi. Hãy quan sát kỹ HÌNH DÁNG từng nét chữ (độ cao thân chữ, vòng khuyết chữ h/l/g/y, độ hẹp/bè bụng chữ a/o/e, độ góc cạnh vs tròn bầu, kiểu nối nét, cách đặt dấu thanh, loại bút và loại giấy) rồi trả về DUY NHẤT 1 khối mã JSON chuẩn dưới đây (KHÔNG kèm lời giải thích thừa):`,
+      const HANDWRITING_DNA_V3_PROMPT = [
+        `Bạn là Chuyên gia Pháp y Chữ viết tay & Thư pháp học (Bi Novel Studio v208).`,
+        `Tôi đã đính kèm 1 ảnh chụp trang vở viết tay thật của tôi. Hãy quan sát THẬT KỸ hình dạng, độ nghiêng, độ bè ngang/hẹp dọc, cách uốn lượn vòng khuyết, độ ngoằn nghèo phóng khoáng, nét nối chữ, màu mực, độ đậm nhạt ngòi bút và thói quen viết từng chữ cái (a, o, e, l, h, g, y, f, t, r, s, chữ hoa...) rồi trả về DUY NHẤT 1 khối mã JSON chuẩn dưới đây (KHÔNG giải thích ngoài JSON):`,
         '```json',
         `{`,
+        `  "styleSummaryVi": "Mô tả ngắn bằng tiếng Việt cảm quan tổng thể nét chữ trong ảnh (VD: chữ nghiêng phải rõ, ngoằn nghèo phóng khoáng, vòng khuyết f/g/y thả dài, mực bút bi đen hơi xước)",`,
         `  "lines": [`,
-        `    "Chép chính xác từng chữ của dòng 1 trong ảnh (giữ nguyên dấu tiếng Việt)",`,
-        `    "Chép chính xác từng chữ của dòng 2 trong ảnh"`,
+        `    "Chép chính xác từng chữ của dòng 1 trong ảnh (giữ nguyên chữ hoa/thường & dấu)",`,
+        `    "Chép chính xác từng chữ của dòng 2 trong ảnh",`,
+        `    "Chép chính xác từng chữ của dòng 3 trong ảnh (nếu có)"`,
         `  ],`,
-        `  "inkColorHex": "#143a8c",`,
+        `  "inkColorHex": "#1c2028",`,
         `  "paperTintHex": "#fdfbf2",`,
         `  "paperType": "grid_4_hoabinh",`,
         `  "penStyle": "ballpoint",`,
         `  "penPressure": "normal",`,
-        `  "slantDeg": -6,`,
-        `  "cursiveConnectionProb": 0.78,`,
-        `  "baselineWaveAmp": 2.4,`,
+        `  "slantDeg": 12,`,
+        `  "cursiveConnectionProb": 0.86,`,
+        `  "baselineWaveAmp": 0.58,`,
         `  "mistakeRate": 0.015,`,
         `  "nibSizeMm": 0.5,`,
         `  "morphoDNA": {`,
-        `    "xHeightRatio": 1.0,`,
-        `    "ascenderRatio": 1.08,`,
-        `    "descenderRatio": 1.05,`,
-        `    "bowlAspectRatio": 0.92,`,
-        `    "loopRoundness": 0.55,`,
+        `    "xHeightRatio": 0.96,`,
+        `    "ascenderRatio": 1.24,`,
+        `    "descenderRatio": 1.28,`,
+        `    "bowlAspectRatio": 1.08,`,
+        `    "loopRoundness": 0.62,`,
         `    "ascLoopStyle": "open_loop",`,
         `    "descLoopStyle": "open_loop",`,
-        `    "angularity": 0.42,`,
-        `    "entryExitSlope": 0.01,`,
-        `    "diacriticOffsetX": 0.06,`,
+        `    "angularity": 0.44,`,
+        `    "slantDeg": 12,`,
+        `    "slantJitterDeg": 5.5,`,
+        `    "messiness": 0.62,`,
+        `    "wordTiltDeg": 1.8,`,
+        `    "cursiveConnectionProb": 0.86,`,
+        `    "entryExitSlope": 0.02,`,
+        `    "exitFlourishLen": 0.14,`,
+        `    "tBarStyle": "high_sweeping",`,
+        `    "baselineWaveAmp": 0.58,`,
+        `    "diacriticOffsetX": 0.07,`,
         `    "diacriticScale": 1.0,`,
-        `    "letterSpacingScale": 0.96,`,
-        `    "strokeWeightScale": 1.0`,
+        `    "letterSpacingScale": 0.92,`,
+        `    "strokeWeightScale": 1.04,`,
+        `    "pressureContrast": 0.62,`,
+        `    "inkDryness": 0.24,`,
+        `    "glyphQuirks": {`,
+        `      "aOpenTop": true,`,
+        `      "oUnclosed": false,`,
+        `      "fTallLoop": true,`,
+        `      "gLongTail": true,`,
+        `      "rFlatArch": true,`,
+        `      "capsCursive": true`,
+        `    }`,
         `  }`,
         `}`,
         '```',
-        `Ghi chú giá trị hợp lệ:`,
-        `- paperType: "grid_4_hoabinh" | "grid_4" | "grid_5" | "grid_caro" | "dot_grid" | "lined_notebook" | "exam_paper" | "plain_a4" | "vintage_cream"`,
-        `- ascLoopStyle (chữ h, l, b, k): "open_loop" (vòng khuyết rộng) | "narrow_loop" (vòng mảnh) | "collapsed_stick" (nét thẳng đứng không vòng)`,
-        `- descLoopStyle (chữ g, y, j): "open_loop" | "narrow_loop" | "straight_hook" (móc thẳng không vòng)`,
-        `- bowlAspectRatio: 0.72 (chữ gầy hẹp) → 1.0 (cân đối) → 1.30 (chữ bè rộng)`,
-        `- angularity: 0.15 (tròn mềm mại) → 0.85 (góc cạnh bút bi viết nhanh)`,
+        `Quy ước đo CHÍNH XÁC (hãy đo thật đúng theo ảnh mẫu, KHÔNG điền số mặc định):`,
+        `- slantDeg: DƯƠNG (+) là đỉnh chữ NGHIÊNG PHẢI (+6 đến +22 cho chữ nghiêng phải rõ), 0 là thẳng đứng, ÂM (-) là ngả trái (-4 đến -18).`,
+        `- messiness: 0.10 (rất nắn nót gọn gàng) → 0.45 (tự nhiên đời thường) → 0.85 (ngoằn nghèo phóng khoáng, chữ to nhỏ & xô lệch tự nhiên).`,
+        `- slantJitterDeg: 1.5 (nghiêng đều) → 7.0 (mỗi chữ nghiêng lệch khác nhau rõ rệt).`,
+        `- bowlAspectRatio: 0.72 (chữ gầy hẹp cao) → 1.0 (cân đối) → 1.32 (chữ bè ngang rộng).`,
+        `- ascenderRatio / descenderRatio: 0.85 (ngắn gọn) → 1.35 (vươn dài phóng khoáng, đuôi g/y/f chạm nhẹ dòng trên/dưới).`,
+        `- tBarStyle: "high_sweeping" (gạch t/đ vươn dài bay sang chữ kế bên) | "centered" (ngắn gọn) | "slashed" (gạch chéo mạnh).`,
+        `- ascLoopStyle (h, l, b, k, f): "open_loop" | "narrow_loop" | "collapsed_stick". descLoopStyle (g, y, j): "open_loop" | "narrow_loop" | "straight_hook".`,
+        `- paperType: "grid_4_hoabinh" | "grid_4" | "grid_5" | "grid_caro" | "dot_grid" | "lined_notebook" | "exam_paper" | "plain_a4" | "vintage_cream".`,
       ].join('\n');
 
       const applyStyleAndShapeObj = (obj, typedLines = []) => {
@@ -1086,10 +1109,12 @@
         if (typeof obj.mistakeRate === 'number') { cfg.mistakeRate = obj.mistakeRate; cfg.autoMistakeStrike = obj.mistakeRate > 0.004; }
         if (obj.paperType) cfg.paperType = obj.paperType;
 
-        // Hợp nhất morphoDNA thực nghiệm từ ảnh + JSON Gemini Vision
+        // Hợp nhất morphoDNA thực nghiệm từ ảnh + JSON Gemini Vision (v208: Gemini Vision luôn ưu tiên hơn hằng số dự phòng!)
         const fusedDNA = paraLib?.fuseEmpiricalAndAiMorphoDNA
-          ? paraLib.fuseEmpiricalAndAiMorphoDNA(photoStats?.empiricalDNA || {}, obj.morphoDNA || {})
+          ? paraLib.fuseEmpiricalAndAiMorphoDNA(photoStats?.empiricalDNA || {}, obj.morphoDNA || obj || {})
           : (obj.morphoDNA || photoStats?.empiricalDNA || {});
+        if (typeof fusedDNA.slantDeg === 'number') cfg.slantDeg = fusedDNA.slantDeg;
+        if (typeof fusedDNA.cursiveConnectionProb === 'number') cfg.cursiveConnectionProb = fusedDNA.cursiveConnectionProb;
 
         // Cắt nét chữ thật trực tiếp từ ảnh sạch bằng De-Shear DP Forced Alignment nếu có dòng chữ đối chiếu
         const alignLines = typedLines.length ? typedLines : (Array.isArray(obj.lines) ? obj.lines : []);
@@ -1105,24 +1130,29 @@
           );
         }
 
-        // Gắn hồ sơ hình dáng chữ thật + morphoDNA vào activeSample để engine vẽ bằng 1 ngòi bút vật lý thống nhất!
-        this.sampleProfile = {
-          ...(this.sampleProfile || {}),
-          mode: 'photo_shape_clone_v207',
+        // v208 FIX CHÍ MẠNG: Gắn TRỰC TIẾP vào `cfg.sampleProfile` + bật `cfg.useSampleProfile = true` để engine LUÔN vẽ nét bút thật (0% rơi về Patrick Hand!)
+        const clonedProfile = {
+          ...(cfg.sampleProfile || {}),
+          mode: 'photo_shape_clone_v208',
+          styleSummaryVi: String(obj.styleSummaryVi || fusedDNA.styleSummaryVi || ''),
           inkHex: cfg.inkColor,
           slantDeg: fusedDNA.slantDeg ?? cfg.slantDeg,
-          scaleX: fusedDNA.bowlAspectRatio || 1.0,
+          scaleX: 1.0,
           morphoDNA: fusedDNA,
-          skeletonMap: realSkels.extractedCount > 0 ? realSkels.skeletonMap : (this.sampleProfile?.skeletonMap || {}),
-          altSkeletonMap: realSkels.extractedCount > 0 ? realSkels.altSkeletonMap : (this.sampleProfile?.altSkeletonMap || {}),
+          skeletonMap: realSkels.extractedCount > 0 ? realSkels.skeletonMap : (cfg.sampleProfile?.skeletonMap || {}),
+          altSkeletonMap: realSkels.extractedCount > 0 ? realSkels.altSkeletonMap : (cfg.sampleProfile?.altSkeletonMap || {}),
           extractedGlyphCount: realSkels.extractedCount,
           hasLabeledGlyphs: true,
-          cleanWhitePreviewUrl: photoStats?.numberedPreviewDataUrl || photoUrl || this.sampleProfile?.cleanWhitePreviewUrl || '',
+          cleanWhitePreviewUrl: photoStats?.numberedPreviewDataUrl || photoUrl || cfg.sampleProfile?.cleanWhitePreviewUrl || '',
           analyzedAt: Date.now(),
         };
-        if (this.engine?.setActiveSampleProfile) {
-          this.engine.setActiveSampleProfile(this.sampleProfile);
-        }
+        cfg.sampleProfile = clonedProfile;
+        cfg.useSampleProfile = true;
+        cfg.morphoDNA = fusedDNA;
+        this.sampleProfile = clonedProfile;
+        this.loadedSampleFileName = realSkels.extractedCount > 0
+          ? `Chữ thật từ ảnh (${realSkels.extractedCount} chữ gốc + 30 gen hình thái)`
+          : `Chữ viết tay theo ảnh (${obj.styleSummaryVi ? obj.styleSummaryVi.slice(0, 42) : '30 gen hình thái tự nhiên'})`;
         this.markDirty();
         this.refreshPreviewNow();
         return { extractedCount: realSkels.extractedCount, hasDna: true };
@@ -1163,11 +1193,11 @@
 
               <!-- BƯỚC 2A: COPY CÂU LỆNH NÂNG CẤP & MỞ GEMINI (MIỄN PHÍ 0 ĐỒNG) -->
               <div class="p-3 rounded-xl border border-violet-500/35 bg-zinc-950 space-y-2">
-                <div class="font-bold text-violet-300">🚀 Bước 2 (Khuyên dùng · Miễn phí): Nhờ Gemini đọc chữ &amp; đo 18 đặc trưng dáng nét</div>
+                <div class="font-bold text-violet-300">🚀 Bước 2 (Khuyên dùng · Miễn phí): Nhờ Gemini đọc chữ &amp; đo 30 đặc trưng dáng nét</div>
                 <p class="text-[11px] text-zinc-400 leading-relaxed">
                   Bấm nút bên dưới để sao chép sẵn câu lệnh chuẩn &amp; mở Gemini. Gửi kèm ảnh trang vở của bạn lên Gemini rồi dán khối kết quả trả về vào ô dưới — hệ thống sẽ cắt đúng hình dáng từng chữ thật của bạn!
                 </p>
-                <button type="button" id="m54-1p-copy" data-at-id="m54-1p-copy-open-gemini" class="w-full py-2.5 px-4 min-h-[42px] rounded-xl bg-gradient-to-r from-violet-600 to-sky-600 hover:from-violet-500 hover:to-sky-500 text-white font-bold cursor-pointer">
+                <button type="button" id="m54-1p-copy" data-at-id="m54-1p-copy-open-gemini" data-ai-prompt-cta="true" class="bi-ai-prompt-pulse w-full py-2.5 px-4 min-h-[42px] rounded-xl bg-gradient-to-r from-violet-600 to-sky-600 hover:from-violet-500 hover:to-sky-500 text-white font-bold cursor-pointer">
                   🚀 Sao chép câu lệnh phân tích dáng chữ &amp; Mở Gemini ngay (Miễn phí)
                 </button>
                 <textarea id="m54-1p-json" rows="4" placeholder="Dán khối kết quả JSON từ Gemini vào đây..." class="w-full p-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-mono text-zinc-100"></textarea>
@@ -1201,28 +1231,28 @@
         });
         modal.querySelector('#m54-1p-copy')?.addEventListener('click', async () => {
           if (NS.geminiBridge?.copyPromptAndOpenGemini) {
-            await NS.geminiBridge.copyPromptAndOpenGemini(HANDWRITING_DNA_V2_PROMPT, {
-              toastMsg: '✅ Đã chép câu lệnh phân tích dáng chữ (18 đặc trưng)! Đang mở Gemini để bạn dán & gửi kèm ảnh...',
+            await NS.geminiBridge.copyPromptAndOpenGemini(HANDWRITING_DNA_V3_PROMPT, {
+              toastMsg: '✅ Đã chép siêu câu lệnh phân tích dáng chữ (30 đặc trưng)! Đang mở Gemini để bạn dán & gửi kèm ảnh...',
             });
             return;
           }
           let copied = false;
           try {
             if (global.navigator?.clipboard?.writeText) {
-              await global.navigator.clipboard.writeText(HANDWRITING_DNA_V2_PROMPT);
+              await global.navigator.clipboard.writeText(HANDWRITING_DNA_V3_PROMPT);
               copied = true;
             }
           } catch (_eC) {}
           if (!copied) {
             try {
               const ta = document.createElement('textarea');
-              ta.value = HANDWRITING_DNA_V2_PROMPT;
+              ta.value = HANDWRITING_DNA_V3_PROMPT;
               ta.setAttribute('readonly', '');
               ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
               document.body.appendChild(ta);
               ta.focus();
               ta.select();
-              ta.setSelectionRange(0, HANDWRITING_DNA_V2_PROMPT.length);
+              ta.setSelectionRange(0, HANDWRITING_DNA_V3_PROMPT.length);
               copied = document.execCommand('copy');
               ta.remove();
             } catch (_eFb) {}
@@ -1251,7 +1281,7 @@
               this.toast(
                 res?.extractedCount > 0
                   ? `✅ Đã học ${res.extractedCount} nét chữ thật từ ảnh vở + đồng bộ trọn bộ dáng nét liền mạch!`
-                  : '✅ Đã áp dụng trọn bộ 18 đặc trưng dáng nét viết tay thật của bạn!',
+                  : '✅ Đã áp dụng trọn bộ 30 đặc trưng dáng nét viết tay thật của bạn!',
                 'success',
                 3800
               );

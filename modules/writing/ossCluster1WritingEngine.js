@@ -1123,7 +1123,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="font-bold text-emerald-300">📄 Câu lệnh vẽ sơ đồ sẵn sàng gửi AI:</span>
                   <div class="noir-m-scroll-x w-full sm:w-auto max-w-full min-w-0 flex items-center gap-1.5">
-                    <button type="button" id="btn-oss-dp-copy" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold text-[11px] shrink-0 whitespace-nowrap cursor-pointer">📋 Sao chép câu lệnh</button>
+                    <button type="button" id="btn-oss-dp-copy" data-ai-prompt-cta="true" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold text-[11px] shrink-0 whitespace-nowrap cursor-pointer">📋 Sao chép câu lệnh</button>
                     <button type="button" id="btn-oss-dp-apply" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] shrink-0 whitespace-nowrap cursor-pointer">🚀 Nạp vào Ô lệnh AI</button>
                     <button type="button" id="btn-oss-dp-test-compile" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px] shrink-0 whitespace-nowrap cursor-pointer">🎨 Chạy thử trên Studio Sơ Đồ</button>
                   </div>

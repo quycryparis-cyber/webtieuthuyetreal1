@@ -1469,7 +1469,7 @@
                   <div class="flex flex-wrap items-center gap-1.5">
                     <button type="button" id="btn-mod55-run-deep-analysis" data-at-id="mod55-run-deep-analysis" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-[11.5px] font-bold cursor-pointer">🔍 Kiểm tra chất lượng giọng</button>
                     <button type="button" id="btn-mod55-export-master-elevenlabs" data-at-id="mod55-export-master-elevenlabs" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11.5px] font-bold cursor-pointer">📥 Tải file giọng chuẩn (.WAV)</button>
-                    ${pass?.voiceDesignPrompt ? `<button type="button" id="btn-mod55-copy-voice-prompt" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-[11px] font-bold cursor-pointer">📋 Chép mô tả giọng</button>` : ''}
+                    ${pass?.voiceDesignPrompt ? `<button type="button" id="btn-mod55-copy-voice-prompt" data-ai-prompt-cta="true" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-[11px] font-bold cursor-pointer">📋 Chép mô tả giọng</button>` : ''}
                     ${this.clips.length ? `<button type="button" id="btn-mod55-ab-play-orig" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/50 text-emerald-200 text-[11px] font-bold cursor-pointer">🎧 Nghe lại giọng gốc của bạn</button>` : ''}
                   </div>
                 </div>`;

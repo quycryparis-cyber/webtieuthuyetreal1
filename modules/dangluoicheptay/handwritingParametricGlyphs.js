@@ -31,24 +31,39 @@
   });
 
   const DEFAULT_MORPHO_DNA = Object.freeze({
-    xHeightRatio: 1.0,        // 0.72..1.32
-    ascenderRatio: 1.0,       // 0.75..1.38
-    descenderRatio: 1.0,      // 0.75..1.38
-    bowlAspectRatio: 1.0,     // 0.68..1.35 (hẹp mảnh vs bè tròn)
-    loopRoundness: 0.65,      // 0.15..1.0 (0.2 = góc cạnh bút bi, 0.9 = tròn bầu)
+    xHeightRatio: 0.98,       // 0.72..1.35
+    ascenderRatio: 1.16,      // 0.75..1.48
+    descenderRatio: 1.20,     // 0.75..1.48
+    bowlAspectRatio: 1.02,    // 0.68..1.38 (hẹp mảnh vs bè ngang)
+    loopRoundness: 0.64,      // 0.15..1.0
     ascLoopStyle: 'open_loop', // 'open_loop' | 'narrow_loop' | 'collapsed_stick'
     descLoopStyle: 'open_loop', // 'open_loop' | 'narrow_loop' | 'straight_hook'
-    angularity: 0.32,         // 0..1 (cao = nét gãy tự nhiên, thấp = lượn mượt)
-    slantDeg: -6,             // -22..+18 (âm = nghiêng phải tự nhiên)
-    cursiveConnectionProb: 0.76, // 0..1
-    entryExitSlope: 0.0,      // -0.08..+0.08 (vị trí y của điểm nối nét quanh baseline)
-    baselineWaveAmp: 0.35,    // 0..1
-    diacriticOffsetX: 0.05,   // -0.06..+0.14 (lệch nhẹ sang phải tự nhiên của dấu Việt)
+    angularity: 0.38,         // 0..1 (cao = nét gãy bút bi, thấp = lượn mượt)
+    slantDeg: 10,             // v208: -25..+25 (DƯƠNG = nghiêng phải tự nhiên!)
+    slantJitterDeg: 4.2,      // 0..10 (dao động nghiêng từng chữ -> hết cảm giác máy!)
+    messiness: 0.48,          // 0..1 (độ ngoằn nghèo phóng khoáng tự nhiên)
+    wordTiltDeg: 1.3,         // -4..+4 (độ dốc nhẹ từng từ)
+    cursiveConnectionProb: 0.84, // 0..0.98
+    entryExitSlope: 0.01,     // -0.08..+0.08
+    exitFlourishLen: 0.11,    // 0..0.30 (đuôi hất cuối chữ/cuối từ)
+    tBarStyle: 'high_sweeping', // 'high_sweeping' | 'centered' | 'slashed'
+    baselineWaveAmp: 0.48,    // 0..1
+    diacriticOffsetX: 0.06,   // -0.06..+0.14
     diacriticScale: 1.0,      // 0.75..1.3
-    letterSpacingScale: 1.0,  // 0.75..1.35
-    strokeWeightScale: 1.0,   // 0.7..1.45
+    letterSpacingScale: 0.94, // 0.72..1.35
+    strokeWeightScale: 1.02,  // 0.7..1.5
+    pressureContrast: 0.58,   // 0.1..1.0 (tương phản nét sổ đậm vs nét hất mảnh)
+    inkDryness: 0.18,         // 0..0.65 (độ xước mực bút bi tự nhiên)
     nibSizeMm: 0.5,           // 0.35..1.0
-    mistakeRate: 0.02,        // 0..0.08
+    mistakeRate: 0.018,       // 0..0.08
+    glyphQuirks: Object.freeze({
+      aOpenTop: false,
+      oUnclosed: false,
+      fTallLoop: true,
+      gLongTail: true,
+      rFlatArch: false,
+      capsCursive: true,
+    }),
   });
 
   function clamp(v, lo, hi) {
@@ -76,25 +91,44 @@
     const descStyle = ['open_loop', 'narrow_loop', 'straight_hook'].includes(String(d.descLoopStyle || ''))
       ? String(d.descLoopStyle)
       : DEFAULT_MORPHO_DNA.descLoopStyle;
+    const q = d.glyphQuirks && typeof d.glyphQuirks === 'object' ? d.glyphQuirks : {};
+    const tBar = ['high_sweeping', 'centered', 'slashed'].includes(String(d.tBarStyle || ''))
+      ? String(d.tBarStyle)
+      : DEFAULT_MORPHO_DNA.tBarStyle;
     return {
-      xHeightRatio: clamp(d.xHeightRatio ?? DEFAULT_MORPHO_DNA.xHeightRatio, 0.72, 1.32),
-      ascenderRatio: clamp(d.ascenderRatio ?? DEFAULT_MORPHO_DNA.ascenderRatio, 0.75, 1.38),
-      descenderRatio: clamp(d.descenderRatio ?? DEFAULT_MORPHO_DNA.descenderRatio, 0.75, 1.38),
-      bowlAspectRatio: clamp(d.bowlAspectRatio ?? DEFAULT_MORPHO_DNA.bowlAspectRatio, 0.68, 1.35),
+      xHeightRatio: clamp(d.xHeightRatio ?? DEFAULT_MORPHO_DNA.xHeightRatio, 0.72, 1.35),
+      ascenderRatio: clamp(d.ascenderRatio ?? DEFAULT_MORPHO_DNA.ascenderRatio, 0.75, 1.48),
+      descenderRatio: clamp(d.descenderRatio ?? DEFAULT_MORPHO_DNA.descenderRatio, 0.75, 1.48),
+      bowlAspectRatio: clamp(d.bowlAspectRatio ?? DEFAULT_MORPHO_DNA.bowlAspectRatio, 0.68, 1.38),
       loopRoundness: clamp(d.loopRoundness ?? DEFAULT_MORPHO_DNA.loopRoundness, 0.15, 1.0),
       ascLoopStyle: ascStyle,
       descLoopStyle: descStyle,
       angularity: clamp(d.angularity ?? DEFAULT_MORPHO_DNA.angularity, 0.0, 1.0),
-      slantDeg: clamp(d.slantDeg ?? DEFAULT_MORPHO_DNA.slantDeg, -22, 18),
-      cursiveConnectionProb: clamp(d.cursiveConnectionProb ?? DEFAULT_MORPHO_DNA.cursiveConnectionProb, 0.0, 1.0),
+      slantDeg: clamp(d.slantDeg ?? DEFAULT_MORPHO_DNA.slantDeg, -25, 25),
+      slantJitterDeg: clamp(d.slantJitterDeg ?? DEFAULT_MORPHO_DNA.slantJitterDeg, 0, 10),
+      messiness: clamp(d.messiness ?? DEFAULT_MORPHO_DNA.messiness, 0, 1),
+      wordTiltDeg: clamp(d.wordTiltDeg ?? DEFAULT_MORPHO_DNA.wordTiltDeg, -4, 4),
+      cursiveConnectionProb: clamp(d.cursiveConnectionProb ?? DEFAULT_MORPHO_DNA.cursiveConnectionProb, 0.0, 0.98),
       entryExitSlope: clamp(d.entryExitSlope ?? DEFAULT_MORPHO_DNA.entryExitSlope, -0.08, 0.08),
+      exitFlourishLen: clamp(d.exitFlourishLen ?? DEFAULT_MORPHO_DNA.exitFlourishLen, 0, 0.30),
+      tBarStyle: tBar,
       baselineWaveAmp: clamp(d.baselineWaveAmp ?? DEFAULT_MORPHO_DNA.baselineWaveAmp, 0.0, 1.0),
       diacriticOffsetX: clamp(d.diacriticOffsetX ?? DEFAULT_MORPHO_DNA.diacriticOffsetX, -0.06, 0.14),
       diacriticScale: clamp(d.diacriticScale ?? DEFAULT_MORPHO_DNA.diacriticScale, 0.75, 1.3),
-      letterSpacingScale: clamp(d.letterSpacingScale ?? DEFAULT_MORPHO_DNA.letterSpacingScale, 0.75, 1.35),
-      strokeWeightScale: clamp(d.strokeWeightScale ?? DEFAULT_MORPHO_DNA.strokeWeightScale, 0.7, 1.45),
+      letterSpacingScale: clamp(d.letterSpacingScale ?? DEFAULT_MORPHO_DNA.letterSpacingScale, 0.72, 1.35),
+      strokeWeightScale: clamp(d.strokeWeightScale ?? DEFAULT_MORPHO_DNA.strokeWeightScale, 0.7, 1.5),
+      pressureContrast: clamp(d.pressureContrast ?? DEFAULT_MORPHO_DNA.pressureContrast, 0.1, 1.0),
+      inkDryness: clamp(d.inkDryness ?? DEFAULT_MORPHO_DNA.inkDryness, 0, 0.65),
       nibSizeMm: clamp(d.nibSizeMm ?? DEFAULT_MORPHO_DNA.nibSizeMm, 0.35, 1.0),
       mistakeRate: clamp(d.mistakeRate ?? DEFAULT_MORPHO_DNA.mistakeRate, 0.0, 0.08),
+      glyphQuirks: {
+        aOpenTop: Boolean(q.aOpenTop),
+        oUnclosed: Boolean(q.oUnclosed),
+        fTallLoop: q.fTallLoop !== false,
+        gLongTail: q.gLongTail !== false,
+        rFlatArch: Boolean(q.rFlatArch),
+        capsCursive: q.capsCursive !== false,
+      },
     };
   }
 
@@ -306,13 +340,13 @@
       ],
     },
     r: {
-      w: 0.44,
+      w: 0.40,
       entry: { x: 0.04, y: 0.64 },
-      exit: { x: 0.43, y: 0.62 },
+      exit: { x: 0.39, y: 0.54 },
       strokes: [
         pts([
-          [0.05, 0.64, 'entry'], [0.14, 0.43], [0.12, 0.71], [0.17, 0.50],
-          [0.27, 0.42], [0.37, 0.47], [0.34, 0.69], [0.43, 0.62, 'exit'],
+          [0.05, 0.64, 'entry'], [0.16, 0.42], [0.13, 0.71], [0.16, 0.51],
+          [0.26, 0.42], [0.36, 0.45], [0.39, 0.54, 'exit'],
         ]),
       ],
     },
@@ -553,13 +587,13 @@
   }
 
   /**
-   * Làm mượt chuỗi điểm bằng Catmull-Rom spline (tự điều chỉnh theo `angularity`:
-   * angularity thấp -> lượn tròn mềm; angularity cao -> giữ góc cua bút bi tự nhiên!)
+   * v208: Nội suy Cubic Hermite chuẩn toán học (đảm bảo đi CHÍNH XÁC qua p2 tại t = 1 -> 0% răng cưa!)
+   * Tiếp tuyến m_k = smoothScale * (p_{k+1} - p_{k-1}) / 2: angularity cao -> nét gãy bút bi sắc; thấp -> lượn mượt!
    */
-  function smoothStrokeCatmullRom(strokePts, angularity = 0.32) {
+  function smoothStrokeCatmullRom(strokePts, angularity = 0.38) {
     if (!Array.isArray(strokePts) || strokePts.length <= 2) return strokePts || [];
-    const tension = clamp(1.0 - angularity * 0.72, 0.25, 1.0);
-    const steps = angularity > 0.7 ? 2 : 3;
+    const smoothScale = clamp(1.0 - angularity * 0.78, 0.18, 1.0);
+    const steps = angularity > 0.72 ? 3 : 4;
     const out = [];
     const n = strokePts.length;
     for (let i = 0; i < n - 1; i += 1) {
@@ -567,28 +601,22 @@
       const p1 = strokePts[i];
       const p2 = strokePts[i + 1];
       const p3 = strokePts[Math.min(n - 1, i + 2)];
+      const m1x = 0.5 * smoothScale * (p2.x - p0.x);
+      const m1y = 0.5 * smoothScale * (p2.y - p0.y);
+      const m2x = 0.5 * smoothScale * (p3.x - p1.x);
+      const m2y = 0.5 * smoothScale * (p3.y - p1.y);
       out.push({ x: p1.x, y: p1.y });
       for (let s = 1; s < steps; s += 1) {
         const t = s / steps;
         const t2 = t * t;
         const t3 = t2 * t;
-        const cX =
-          p1.x +
-          0.5 * tension * (-p0.x + p2.x) * t +
-          (0.5 * tension * (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) + (1 - tension) * (p2.x - p1.x) * 0) * t2 +
-          0.5 * tension * (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3;
-        const cY =
-          p1.y +
-          0.5 * tension * (-p0.y + p2.y) * t +
-          0.5 * tension * (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 +
-          0.5 * tension * (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3;
-        // Blend nhẹ với nội suy tuyến tính khi angularity cao để giữ nét gãy bút bi
-        const linX = p1.x + (p2.x - p1.x) * t;
-        const linY = p1.y + (p2.y - p1.y) * t;
-        const blend = clamp(angularity * 0.55, 0, 0.65);
+        const h00 = 2 * t3 - 3 * t2 + 1;
+        const h10 = t3 - 2 * t2 + t;
+        const h01 = -2 * t3 + 3 * t2;
+        const h11 = t3 - t2;
         out.push({
-          x: cX * (1 - blend) + linX * blend,
-          y: cY * (1 - blend) + linY * blend,
+          x: h00 * p1.x + h10 * m1x + h01 * p2.x + h11 * m2x,
+          y: h00 * p1.y + h10 * m1y + h01 * p2.y + h11 * m2y,
         });
       }
     }
@@ -597,50 +625,80 @@
   }
 
   /**
-   * Biến hình hình thái học 1 ký tự theo đúng `morphoDNA` + `variantSeed` (0 lặp khuôn!)
+   * Biến hình hình thái học hữu cơ 1 ký tự theo đúng `morphoDNA` + `variantSeed` (0 lặp khuôn!)
+   * v208: Chuẩn hóa dấu góc nghiêng (slantDeg > 0 = NGẢ PHẢI!), thêm dao động từng chữ theo `messiness` & `glyphQuirks`!
    */
   function morphParametricSkeleton(ch, rawMorphoDNA = null, variantSeed = 1) {
     const dna = normalizeMorphoDNA(rawMorphoDNA);
     const dec = decomposeVietnameseChar(ch);
-    const def = BASE_GLYPHS[ch] || BASE_GLYPHS[dec.base] || BASE_GLYPHS[String(dec.base || '').toLowerCase()];
+    const baseKey = String(dec.base || ch);
+    const def = BASE_GLYPHS[ch] || BASE_GLYPHS[baseKey] || BASE_GLYPHS[baseKey.toLowerCase()];
     if (!def) return null;
 
-    const rng = seededRand((variantSeed * 2654435761) ^ (ch.charCodeAt(0) * 97));
+    const rng = seededRand((variantSeed * 2654435761) ^ (ch.charCodeAt(0) * 131) ^ ((variantSeed >>> 3) * 31));
+    const mess = dna.messiness;
     const baseY = CANONICAL_METRICS.baseline; // 0.72
-    const xScale = dna.bowlAspectRatio * (0.96 + rng() * 0.08);
-    const xHScale = dna.xHeightRatio * (0.97 + rng() * 0.06);
-    const ascScale = dna.ascenderRatio * (0.96 + rng() * 0.08);
-    const descScale = dna.descenderRatio * (0.96 + rng() * 0.08);
-    const slantRad = (dna.slantDeg * Math.PI) / 180;
-    const shearK = Math.tan(slantRad); // âm = đỉnh chữ nghiêng sang phải!
-    const jitterAmp = 0.008 + dna.angularity * 0.007;
+    const xScale = dna.bowlAspectRatio * (1 + (rng() - 0.5) * (0.10 + mess * 0.16));
+    const xHScale = dna.xHeightRatio * (1 + (rng() - 0.5) * (0.08 + mess * 0.16));
+    const ascScale = dna.ascenderRatio * (1 + (rng() - 0.5) * (0.10 + mess * 0.18));
+    const descScale = dna.descenderRatio * (1 + (rng() - 0.5) * (0.10 + mess * 0.18));
+    // v208: DƯƠNG = nghiêng đỉnh chữ sang PHẢI! Thêm dao động nghiêng riêng mỗi chữ (`slantJitterDeg`)
+    const charSlantDeg = clamp(dna.slantDeg + (rng() - 0.5) * 2 * dna.slantJitterDeg, -30, 32);
+    const slantRad = (charSlantDeg * Math.PI) / 180;
+    const shearK = Math.tan(slantRad); // -(y - baseY) * shearK > 0 khi y < baseY & slantDeg > 0 -> NGẢ PHẢI!
+    const charVertOffset = (rng() - 0.5) * (0.015 + mess * 0.042);
+    const jitterAmp = 0.012 + dna.angularity * 0.010 + mess * 0.022;
+    const quirks = dna.glyphQuirks || DEFAULT_MORPHO_DNA.glyphQuirks;
+    const lowerBase = baseKey.toLowerCase();
 
-    const transformPoint = (p, centerW) => {
+    const transformPoint = (p, centerW, ptIdx, strokeLen) => {
       let x = p.x;
       let y = p.y;
 
-      // 1. Điều chỉnh kiểu vòng khuyết trên (`h, l, b, k, f`) và dưới (`g, y, j`)
+      // 1. Kiểu vòng khuyết trên (`h, l, b, k, f`) và dưới (`g, y, j`) + thói quen viết phóng khoáng
       if (p.role === 'asc') {
         if (dna.ascLoopStyle === 'collapsed_stick') {
           x = centerW * 0.34 + (x - centerW * 0.34) * 0.25;
         } else if (dna.ascLoopStyle === 'narrow_loop') {
-          x = centerW * 0.34 + (x - centerW * 0.34) * 0.58;
+          x = centerW * 0.34 + (x - centerW * 0.34) * 0.60;
         } else {
-          const loopExpand = 0.75 + dna.loopRoundness * 0.45;
+          const loopExpand = 0.80 + dna.loopRoundness * 0.48 + (quirks.fTallLoop && lowerBase === 'f' ? 0.16 : 0);
           x = centerW * 0.34 + (x - centerW * 0.34) * loopExpand;
         }
       } else if (p.role === 'desc') {
         if (dna.descLoopStyle === 'straight_hook') {
-          x = centerW * 0.65 + (x - centerW * 0.65) * 0.28;
+          x = centerW * 0.62 + (x - centerW * 0.62) * 0.28;
         } else if (dna.descLoopStyle === 'narrow_loop') {
-          x = centerW * 0.55 + (x - centerW * 0.55) * 0.58;
+          x = centerW * 0.54 + (x - centerW * 0.54) * 0.60;
         } else {
-          const dExpand = 0.75 + dna.loopRoundness * 0.42;
-          x = centerW * 0.55 + (x - centerW * 0.55) * dExpand;
+          const dExpand = 0.80 + dna.loopRoundness * 0.46 + (quirks.gLongTail && (lowerBase === 'g' || lowerBase === 'y') ? 0.18 : 0);
+          x = centerW * 0.54 + (x - centerW * 0.54) * dExpand;
         }
       }
 
-      // 2. Co giãn chiều cao theo 3 vùng quanh đường cơ sở cố định (`baseline = 0.72`)
+      // 1B. Thói quen chữ cái tự nhiên (`glyphQuirks` + `tBarStyle` + chữ hoa uốn mềm)
+      if (p.role === 'cross' && (lowerBase === 't' || lowerBase === 'd')) {
+        if (dna.tBarStyle === 'high_sweeping') {
+          y -= 0.04;
+          if (ptIdx === strokeLen - 1) { x += 0.20 + mess * 0.12; y -= 0.03; }
+        } else if (dna.tBarStyle === 'slashed') {
+          if (ptIdx === 0) y += 0.04;
+          if (ptIdx === strokeLen - 1) { x += 0.16; y -= 0.06; }
+        }
+      }
+      if (quirks.aOpenTop && lowerBase === 'a' && ptIdx === 0) {
+        x += 0.05; y += 0.04;
+      }
+      if (quirks.oUnclosed && lowerBase === 'o' && ptIdx === strokeLen - 1) {
+        x -= 0.06; y -= 0.03;
+      }
+      if (quirks.capsCursive && dec.isUpper) {
+        // Uốn nhẹ nét chữ hoa in thẳng thành chữ hoa viết tay mềm mại có độ cong đầu/đuôi
+        if (ptIdx === 0) { x -= 0.04; y += 0.03; }
+        if (ptIdx === strokeLen - 1) { x += 0.05 + dna.exitFlourishLen * 0.4; y -= 0.02; }
+      }
+
+      // 2. Co giãn chiều cao theo 3 vùng quanh đường cơ sở (`baseline = 0.72`)
       if (y < CANONICAL_METRICS.xTop) {
         const xSpan = (baseY - CANONICAL_METRICS.xTop) * xHScale;
         const ascExtra = (CANONICAL_METRICS.xTop - y) * ascScale;
@@ -651,16 +709,20 @@
         y = baseY + (y - baseY) * descScale;
       }
 
-      // 3. Điểm vào / điểm ra nối nét
+      // 3. Điểm vào / điểm ra nối nét + đuôi hất tự nhiên
       if (p.role === 'entry' || p.role === 'exit') {
-        y = clamp(y + dna.entryExitSlope, 0.44, 0.78);
+        y = clamp(y + dna.entryExitSlope, 0.42, 0.78);
+        if (p.role === 'exit' && dna.exitFlourishLen > 0.02) {
+          x += dna.exitFlourishLen * 0.45;
+          y -= dna.exitFlourishLen * 0.12;
+        }
       }
 
-      // 4. Độ hẹp/bè bụng chữ + nghiêng chữ (slantDeg) + rung vi mô tự nhiên
+      // 4. Độ bè bụng chữ + NGHIÊNG ĐÚNG CHIỀU (slantDeg > 0 -> NGẢ PHẢI!) + rung hữu cơ từng điểm
       x = x * xScale - (y - baseY) * shearK;
       x += (rng() - 0.5) * jitterAmp;
-      y += (rng() - 0.5) * jitterAmp;
-      return { x, y: clamp(y, 0.02, 0.99) };
+      y += charVertOffset + (rng() - 0.5) * jitterAmp;
+      return { x, y: clamp(y, -0.14, 1.16) };
     };
 
     const rawStrokes = def.strokes.slice();
@@ -670,12 +732,18 @@
     }
 
     const finalStrokes = rawStrokes.map((st) => {
-      const morphed = st.map((p) => transformPoint(p, def.w));
+      const morphed = st.map((p, idx) => transformPoint(p, def.w, idx, st.length));
       return smoothStrokeCatmullRom(morphed, dna.angularity);
     });
 
-    const entryPt = def.entry ? transformPoint({ ...def.entry, role: 'entry' }, def.w) : null;
-    const exitPt = def.exit ? transformPoint({ ...def.exit, role: 'exit' }, def.w) : null;
+    // v208: Neo entry/exit KHỚP CHÍNH XÁC đầu/đuôi nét chữ thật -> 0% nét nối lơ lửng đứt đoạn!
+    const primaryStroke = finalStrokes[0] || [];
+    const entryPt = def.entry && primaryStroke.length
+      ? { x: primaryStroke[0].x, y: primaryStroke[0].y }
+      : null;
+    const exitPt = def.exit && primaryStroke.length
+      ? { x: primaryStroke[primaryStroke.length - 1].x, y: primaryStroke[primaryStroke.length - 1].y }
+      : null;
     const advanceWidth = Math.max(0.18, def.w * xScale * dna.letterSpacingScale);
 
     return {
@@ -691,19 +759,31 @@
   }
 
   /**
-   * Hợp nhất `morphoDNA` đo thực nghiệm từ ảnh vở ô ly với JSON Gemini Vision
-   * (ưu tiên số đo hình học thật từ pixel cho xHeight/slant/strokeWidth, dùng Gemini cho loopStyle/roundness!)
+   * v208 FIX CHÍ MẠNG: Hợp nhất `morphoDNA` — thông số Gemini Vision phân tích thực tế LUÔN ưu tiên
+   * ghi đè các hằng số dự phòng của `empirical`!
    */
   function fuseEmpiricalAndAiMorphoDNA(empirical = {}, aiJson = {}) {
+    const cleanEmp = {};
+    if (empirical && typeof empirical === 'object') {
+      for (const [k, v] of Object.entries(empirical)) {
+        if (v !== undefined && v !== null && v !== '') cleanEmp[k] = v;
+      }
+    }
+    const cleanAi = {};
+    if (aiJson && typeof aiJson === 'object') {
+      for (const [k, v] of Object.entries(aiJson)) {
+        if (v !== undefined && v !== null && v !== '') cleanAi[k] = v;
+      }
+    }
     return normalizeMorphoDNA({
       ...DEFAULT_MORPHO_DNA,
-      ...(aiJson || {}),
-      ...(empirical || {}),
-      // Các đặc trưng định tính mà Gemini Vision đọc rất sắc (kiểu vòng khuyết, độ tròn góc) giữ ưu tiên nếu có
-      ascLoopStyle: aiJson?.ascLoopStyle || empirical?.ascLoopStyle || DEFAULT_MORPHO_DNA.ascLoopStyle,
-      descLoopStyle: aiJson?.descLoopStyle || empirical?.descLoopStyle || DEFAULT_MORPHO_DNA.descLoopStyle,
-      loopRoundness: aiJson?.loopRoundness ?? empirical?.loopRoundness ?? DEFAULT_MORPHO_DNA.loopRoundness,
-      cursiveConnectionProb: aiJson?.cursiveConnectionProb ?? empirical?.cursiveConnectionProb ?? DEFAULT_MORPHO_DNA.cursiveConnectionProb,
+      ...cleanEmp,
+      ...cleanAi,
+      glyphQuirks: {
+        ...DEFAULT_MORPHO_DNA.glyphQuirks,
+        ...(cleanEmp.glyphQuirks || {}),
+        ...(cleanAi.glyphQuirks || {}),
+      },
     });
   }
 

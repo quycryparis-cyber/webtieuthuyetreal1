@@ -740,7 +740,7 @@
           <textarea id="noir-std-prompt-ta" readonly rows="13" class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-mono text-emerald-200 leading-relaxed"></textarea>
         </div>
         <div class="px-4 py-3 bg-zinc-950 border-t border-zinc-800 flex flex-wrap items-center justify-end gap-2">
-          <button type="button" id="noir-std-prompt-copy" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">📋 Chép câu lệnh</button>
+          <button type="button" id="noir-std-prompt-copy" data-ai-prompt-cta="true" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">📋 Chép câu lệnh</button>
           <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold">🚀 Mở Gemini Web</a>
           <button type="button" id="noir-std-prompt-ok" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-bold cursor-pointer">Đóng</button>
         </div>
@@ -3169,7 +3169,7 @@
           ` : `
             <div style="padding:11px 13px;border-radius:14px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.45);display:flex;flex-direction:column;gap:8px;">
               <div style="font-weight:700;color:#7dd3fc;">Bước 1: Copy câu lệnh cấu trúc chuẩn &amp; Mở thẳng sang Gemini (Miễn phí 0-Token)</div>
-              <button type="button" id="noir-mp-copy-and-go" class="noir-ai-blink-btn" style="width:100%;padding:12px 16px;border-radius:12px;border:none;background:linear-gradient(90deg,#0284c7,#7c3aed);color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;">
+              <button type="button" id="noir-mp-copy-and-go" data-ai-prompt-cta="true" class="noir-ai-blink-btn" style="width:100%;padding:12px 16px;border-radius:12px;border:none;background:linear-gradient(90deg,#0284c7,#7c3aed);color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;">
                 🚀 Copy sẵn câu lệnh &amp; Điều hướng sang Gemini ngay
               </button>
               <button type="button" id="noir-mp-toggle-prompt-view" style="align-self:flex-start;padding:5px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.35);background:#1e293b;color:#cbd5e1;font-size:11.5px;font-weight:700;cursor:pointer;">👁️ Xem khung câu lệnh chuẩn sẽ gửi</button>
@@ -3192,8 +3192,8 @@
           <div style="font-weight:700;color:#6ee7b7;margin-top:2px;">Bước 2: Dán câu trả lời từ Gemini vào khung dưới để trang web tự đọc &amp; thực hiện:</div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
             <button type="button" id="noir-mp-paste-clip" style="padding:8px 12px;border-radius:10px;border:none;background:#0284c7;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">📋 Dán từ Clipboard</button>
-            <button type="button" id="noir-mp-recopy" style="padding:8px 12px;border-radius:10px;border:1px solid rgba(148,163,184,0.35);background:#1e293b;color:#e2e8f0;font-size:12px;font-weight:700;cursor:pointer;">🔁 Chép lại Prompt</button>
-            <button type="button" id="noir-mp-reopen-gemini" style="padding:8px 12px;border-radius:10px;border:1px solid rgba(167,139,250,0.45);background:#4c1d95;color:#ede9fe;font-size:12px;font-weight:700;cursor:pointer;">🚀 Mở lại Gemini</button>
+            <button type="button" id="noir-mp-recopy" data-ai-prompt-cta="true" style="padding:8px 12px;border-radius:10px;border:1px solid rgba(148,163,184,0.35);background:#1e293b;color:#e2e8f0;font-size:12px;font-weight:700;cursor:pointer;">🔁 Chép lại Prompt</button>
+            <button type="button" id="noir-mp-reopen-gemini" data-ai-prompt-cta="true" style="padding:8px 12px;border-radius:10px;border:1px solid rgba(167,139,250,0.45);background:#4c1d95;color:#ede9fe;font-size:12px;font-weight:700;cursor:pointer;">🚀 Mở lại Gemini</button>
           </div>
 
           <textarea id="noir-manual-paste-input" rows="7" placeholder="${String(pastePlaceholder).replace(/"/g, '&quot;')}" style="width:100%;padding:12px;border-radius:14px;border:1.5px solid rgba(56,189,248,0.45);background:#090d16;color:#f8fafc;font-size:12.5px;font-family:ui-monospace,Consolas,monospace;line-height:1.5;box-sizing:border-box;resize:vertical;"></textarea>

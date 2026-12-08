@@ -244,7 +244,7 @@
       if (cutRel < 0) {
         for (let i = windowStr.length - 1; i >= 45; i -= 1) {
           const ch = windowStr[i];
-          if (ch === ',' || ch === '،' || ch === '、') {
+          if (ch === ',' || ch === '،' || ch === '、' || ch === '，') {
             cutRel = i + 1;
             break;
           }
@@ -995,6 +995,7 @@
         profile,
         clips,
         timbreProfile: options.timbreProfile || profile.timbreProfile || null,
+        targetSpeakerEmbedding: options.targetSpeakerEmbedding || null,
         sidecarUrl,
         sidecarPin: String(options.sidecarPin || '').trim(),
         sidecarDevice: String(options.sidecarDevice || sidecarHealth?.device || 'cpu').toLowerCase(),
@@ -1197,9 +1198,12 @@
       const onModelProgress = (msg) => {
         if (job.cancelled) return;
         const pct = Number(msg?.pct || 0);
-        const line = `📥 Đang tải gói đọc tiếng Việt lần đầu (${pct}%) — chỉ tải 1 lần, dùng mãi mãi...`;
+        const isOv2 = msg?.voiceId === 'openvoice_v2_onnx';
+        const line = isOv2
+          ? `🧬 Đang tải lõi màu giọng thật lần đầu (${pct}%) — chỉ tải 1 lần, lưu vĩnh viễn trên máy...`
+          : `📥 Đang tải gói đọc đa ngôn ngữ lần đầu (${pct}%) — chỉ tải 1 lần, dùng mãi mãi...`;
         this._emitState({ statusLine: line });
-        job.onProgress({ pct: Math.max(2, Math.min(15, Math.round(pct * 0.15))), label: line });
+        job.onProgress({ pct: Math.max(2, Math.min(18, Math.round(pct * 0.18))), label: line });
       };
 
       const slots = [];
@@ -1458,6 +1462,7 @@
             text: textToSpeak,
             lang: job.lang,
             timbreProfile: job.timbreProfile,
+            targetSpeakerEmbedding: job.targetSpeakerEmbedding || null,
             applyTimbreTransfer: Boolean(job.timbreProfile),
             lightMode: isMobileOrLowRamEnv(),
             pitchOffsetSt: chunk.pitchOffsetSt || 0,
@@ -1471,7 +1476,7 @@
             sampleRate: wRes.sampleRate || job.targetSampleRate,
             durationMs: wRes.durationMs || 0,
             engine: wRes.engine || 'piper_wasm',
-            isCloned: false,
+            isCloned: Boolean(wRes.isCloned),
           };
         }
         // Nhánh 3: Serialized Main-Thread Queue Fallback (cho file:// hoặc WebView không hỗ trợ Module Worker)
@@ -1690,13 +1695,14 @@
           text: textToSpeak,
           lang: job.lang,
           timbreProfile: job.timbreProfile || null,
+          targetSpeakerEmbedding: job.targetSpeakerEmbedding || null,
           onProgress: (p) => {
             if (!job.cancelled) this._emitState({ statusLine: p.label || '' });
           },
         });
         if (!rawRes?.ok || !rawRes.samples?.length) return { ok: false };
         const processed = dsp.processVoiceChunk(rawRes.samples, rawRes.sampleRate || 22050, job.timbreProfile, {
-          applyTimbreTransfer: Boolean(job.timbreProfile),
+          applyTimbreTransfer: rawRes.neuralToneConverted ? false : Boolean(job.timbreProfile),
           lightMode: isMobileOrLowRamEnv(),
           baseVoiceF0Hz: rawRes.baseVoiceF0Hz || 195,
           pitchOffsetSt,
@@ -1709,6 +1715,7 @@
           sampleRate: processed.sampleRate,
           durationMs: Math.round((pcm16.length / Math.max(1, processed.sampleRate)) * 1000),
           engine: rawRes.engine || 'piper_wasm_main',
+          isCloned: Boolean(rawRes.neuralToneConverted || rawRes.isCloned),
         };
       });
       this._mainThreadFifo = task.catch(() => {});

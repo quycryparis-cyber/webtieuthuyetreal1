@@ -684,78 +684,114 @@
     return [first, last];
   }
 
-  function extractSingleStrokeSkeleton(canvasOrDataUrl, opts = {}) {
-    // Biến 1 ô nét chữ thành danh sách polyline [{ pts: [{ x, y, r }] }] + anchors chuẩn hóa
-    const maxW = opts.boxW || 84;
-    const maxH = opts.boxH || 108;
-    const cv = document.createElement('canvas');
-    cv.width = maxW; cv.height = maxH;
-    const ctx = cv.getContext('2d', { willReadFrequently: true });
-    if (typeof HTMLCanvasElement !== 'undefined' && canvasOrDataUrl instanceof HTMLCanvasElement) {
-      ctx.drawImage(canvasOrDataUrl, 0, 0, maxW, maxH);
-    }
-    const imgD = ctx.getImageData(0, 0, maxW, maxH).data;
-    cv.width = 1; cv.height = 1;
+  function extractSingleStrokeSkeleton(canvasOrBin, optsOrW = {}, maybeH = 0) {
+    // v208 FIX CHÍ MẠNG: Hỗ trợ nhận TRỰC TIẾP `Uint8Array` (từ Forced Alignment) lẫn `HTMLCanvasElement`!
+    const isDirectBin = canvasOrBin instanceof Uint8Array;
+    const opts = typeof optsOrW === 'object' && optsOrW !== null ? optsOrW : {};
+    const maxW = isDirectBin ? (Number(optsOrW) || opts.boxW || 64) : (opts.boxW || 84);
+    const maxH = isDirectBin ? (Number(maybeH) || Number(optsOrW) || opts.boxH || 64) : (opts.boxH || 108);
 
     const bin = new Uint8Array(maxW * maxH);
     let minX = maxW, maxX = 0, minY = maxH, maxY = 0;
-    for (let y = 0; y < maxH; y++) {
-      for (let x = 0; x < maxW; x++) {
-        const i = (y * maxW + x) * 4;
-        const alpha = imgD[i + 3];
-        const lum = 0.299 * imgD[i] + 0.587 * imgD[i + 1] + 0.114 * imgD[i + 2];
-        if (alpha > 80 && lum < 180) {
-          bin[y * maxW + x] = 1;
+
+    if (isDirectBin) {
+      const len = Math.min(bin.length, canvasOrBin.length);
+      for (let idx = 0; idx < len; idx += 1) {
+        if (canvasOrBin[idx]) {
+          bin[idx] = 1;
+          const x = idx % maxW;
+          const y = (idx / maxW) | 0;
           if (x < minX) minX = x;
           if (x > maxX) maxX = x;
           if (y < minY) minY = y;
           if (y > maxY) maxY = y;
         }
       }
+    } else {
+      const cv = document.createElement('canvas');
+      cv.width = maxW; cv.height = maxH;
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      if (typeof HTMLCanvasElement !== 'undefined' && canvasOrBin instanceof HTMLCanvasElement) {
+        ctx.drawImage(canvasOrBin, 0, 0, maxW, maxH);
+      }
+      const imgD = ctx.getImageData(0, 0, maxW, maxH).data;
+      cv.width = 1; cv.height = 1;
+      for (let y = 0; y < maxH; y++) {
+        for (let x = 0; x < maxW; x++) {
+          const i = (y * maxW + x) * 4;
+          const alpha = imgD[i + 3];
+          const lum = 0.299 * imgD[i] + 0.587 * imgD[i + 1] + 0.114 * imgD[i + 2];
+          if (alpha > 80 && lum < 180) {
+            bin[y * maxW + x] = 1;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+    }
+
+    if (maxX <= minX || maxY <= minY) {
+      return { strokes: [], advanceWidth: 0.48, entryAnchor: { x: 0.12, y: 0.64 }, exitAnchor: { x: 0.86, y: 0.64 }, bbox: { minX: 0, maxX: 1, minY: 0, maxY: 1 } };
     }
 
     const dist = chamferDistanceMap(bin, maxW, maxH);
     const skel = zhangSuenThinning(bin, maxW, maxH);
 
-    // Trace connected strokes from endpoints first
+    // v208: Truy vết nét ưu tiên xuất phát từ đầu mút bậc-1 (trái -> phải) để entry/exit chuẩn hướng viết tay!
     const visited = new Uint8Array(maxW * maxH);
     const strokes = [];
-    const dirs = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];
-
-    for (let y = 0; y < maxH; y++) {
-      for (let x = 0; x < maxW; x++) {
+    const dirs = [[1, 0], [1, 1], [0, 1], [1, -1], [0, -1], [-1, 1], [-1, 0], [-1, -1]];
+    const startCandidates = [];
+    for (let x = 0; x < maxW; x++) {
+      for (let y = 0; y < maxH; y++) {
         const idx = y * maxW + x;
-        if (!skel[idx] || visited[idx]) continue;
-        const rawChain = [];
-        let cx = x, cy = y;
-        while (true) {
-          visited[cy * maxW + cx] = 1;
-          const rVal = Math.max(0.7, Math.min(3.4, dist[cy * maxW + cx] * 1.15));
-          rawChain.push({ x: cx / maxW, y: cy / maxH, r: Number(rVal.toFixed(2)) });
-          let nextFound = null;
-          for (const [dx, dy] of dirs) {
-            const nx = cx + dx, ny = cy + dy;
-            if (nx >= 0 && nx < maxW && ny >= 0 && ny < maxH) {
-              const ni = ny * maxW + nx;
-              if (skel[ni] && !visited[ni]) {
-                nextFound = [nx, ny];
-                break;
-              }
+        if (!skel[idx]) continue;
+        let deg = 0;
+        for (const [dx, dy] of dirs) {
+          const nx = x + dx, ny = y + dy;
+          if (nx >= 0 && nx < maxW && ny >= 0 && ny < maxH && skel[ny * maxW + nx]) deg++;
+        }
+        if (deg === 1) startCandidates.push([x, y]);
+      }
+    }
+    const traceFrom = (sx, sy) => {
+      const idx0 = sy * maxW + sx;
+      if (!skel[idx0] || visited[idx0]) return;
+      const rawChain = [];
+      let cx = sx, cy = sy;
+      while (true) {
+        visited[cy * maxW + cx] = 1;
+        const rVal = Math.max(0.75, Math.min(3.2, dist[cy * maxW + cx] * 1.12));
+        rawChain.push({ x: cx / maxW, y: cy / maxH, r: Number(rVal.toFixed(2)) });
+        let nextFound = null;
+        for (const [dx, dy] of dirs) {
+          const nx = cx + dx, ny = cy + dy;
+          if (nx >= 0 && nx < maxW && ny >= 0 && ny < maxH) {
+            const ni = ny * maxW + nx;
+            if (skel[ni] && !visited[ni]) {
+              nextFound = [nx, ny];
+              break;
             }
           }
-          if (!nextFound) break;
-          cx = nextFound[0]; cy = nextFound[1];
         }
-        if (rawChain.length >= 2) {
-          const simp = rdpSimplify(rawChain.map((p) => ({ x: p.x * maxW, y: p.y * maxH, r: p.r })), opts.epsilon || 1.1)
-            .map((p) => ({ x: Number((p.x / maxW).toFixed(4)), y: Number((p.y / maxH).toFixed(4)), r: p.r }));
-          strokes.push({ pts: simp });
-        }
+        if (!nextFound) break;
+        cx = nextFound[0]; cy = nextFound[1];
       }
+      if (rawChain.length >= 2) {
+        const simp = rdpSimplify(rawChain.map((p) => ({ x: p.x * maxW, y: p.y * maxH, r: p.r })), opts.epsilon || 1.05)
+          .map((p) => ({ x: Number((p.x / maxW).toFixed(4)), y: Number((p.y / maxH).toFixed(4)), r: p.r }));
+        strokes.push({ pts: simp });
+      }
+    };
+    for (let i = 0; i < startCandidates.length; i += 1) traceFrom(startCandidates[i][0], startCandidates[i][1]);
+    for (let x = 0; x < maxW; x++) {
+      for (let y = 0; y < maxH; y++) traceFrom(x, y);
     }
 
     const advanceWidth = Math.max(0.28, Math.min(0.96, (maxX - minX + 10) / maxW));
-    const entryAnchor = strokes[0]?.pts?.[0] || { x: minX / maxW, y: 0.62 };
+    const entryAnchor = strokes[0]?.pts?.[0] || { x: minX / maxW, y: 0.64 };
     const lastStroke = strokes[strokes.length - 1];
     const exitAnchor = lastStroke?.pts?.[lastStroke.pts.length - 1] || { x: (maxX + 2) / maxW, y: 0.64 };
 
@@ -954,31 +990,56 @@
         : 'grid_4_hoabinh',
       penStyle: ['ballpoint', 'gel', 'fountain', 'pencil'].includes(parsed.penStyle) ? parsed.penStyle : 'ballpoint',
       penPressure: ['light', 'normal', 'heavy'].includes(parsed.penPressure) ? parsed.penPressure : 'normal',
-      // v207: 18 thông số Hình Thái Học Khung Xương (morphoDNA) + danh sách lời đọc từng dòng [D1]..[DN]
-      morphoDNA: {
-        xHeightRatio: clampNum(parsed.morphoDNA?.xHeightRatio ?? parsed.xHeightRatio, 0.72, 1.32, 1.0),
-        ascenderRatio: clampNum(parsed.morphoDNA?.ascenderRatio ?? parsed.ascenderRatio, 0.75, 1.38, 1.0),
-        descenderRatio: clampNum(parsed.morphoDNA?.descenderRatio ?? parsed.descenderRatio, 0.75, 1.38, 1.0),
-        bowlAspectRatio: clampNum(parsed.morphoDNA?.bowlAspectRatio ?? parsed.bowlAspectRatio, 0.68, 1.35, 1.0),
-        loopRoundness: clampNum(parsed.morphoDNA?.loopRoundness ?? parsed.loopRoundness, 0.15, 1.0, 0.65),
-        ascLoopStyle: ['open_loop', 'narrow_loop', 'collapsed_stick'].includes(parsed.morphoDNA?.ascLoopStyle ?? parsed.ascLoopStyle)
-          ? (parsed.morphoDNA?.ascLoopStyle ?? parsed.ascLoopStyle)
-          : 'open_loop',
-        descLoopStyle: ['open_loop', 'narrow_loop', 'straight_hook'].includes(parsed.morphoDNA?.descLoopStyle ?? parsed.descLoopStyle)
-          ? (parsed.morphoDNA?.descLoopStyle ?? parsed.descLoopStyle)
-          : 'open_loop',
-        angularity: clampNum(parsed.morphoDNA?.angularity ?? parsed.angularity, 0, 1, 0.35),
-        slantDeg: clampNum(parsed.morphoDNA?.slantDeg ?? parsed.slantDeg, -22, 18, -5),
-        cursiveConnectionProb: clampNum(parsed.morphoDNA?.cursiveConnectionProb ?? parsed.cursiveConnectionProb, 0, 0.95, 0.72),
-        entryExitSlope: clampNum(parsed.morphoDNA?.entryExitSlope ?? parsed.entryExitSlope, -0.08, 0.08, 0),
-        baselineWaveAmp: clampNum((parsed.morphoDNA?.baselineWaveAmp ?? parsed.baselineWaveAmp ?? 2.2) / 6, 0, 1, 0.35),
-        diacriticOffsetX: clampNum(parsed.morphoDNA?.diacriticOffsetX ?? parsed.diacriticOffsetX, -0.06, 0.14, 0.05),
-        diacriticScale: clampNum(parsed.morphoDNA?.diacriticScale ?? parsed.diacriticScale, 0.75, 1.3, 1.0),
-        letterSpacingScale: clampNum(parsed.morphoDNA?.letterSpacingScale ?? parsed.letterSpacingScale, 0.75, 1.35, 1.0),
-        strokeWeightScale: clampNum(parsed.morphoDNA?.strokeWeightScale ?? parsed.strokeWeightScale, 0.7, 1.45, 1.0),
-        nibSizeMm: clampNum(parsed.nibSizeMm, 0.35, 1.0, 0.5),
-        mistakeRate: clampNum(parsed.mistakeRate, 0, 0.08, 0.015),
-      },
+      // v208: 30+ thông số Hình Thái Học Chữ Viết Tay Tự Nhiên (HANDWRITING_DNA_V3) + danh sách lời đọc từng dòng
+      styleSummaryVi: String(parsed.styleSummaryVi || '').trim(),
+      morphoDNA: (() => {
+        const md = parsed.morphoDNA || {};
+        const rawWave = Number(md.baselineWaveAmp ?? parsed.baselineWaveAmp ?? 0.5);
+        const normWave = Number.isFinite(rawWave) ? (rawWave > 1.0 ? clampNum(rawWave / 6, 0, 1, 0.5) : clampNum(rawWave, 0, 1, 0.5)) : 0.5;
+        const q = md.glyphQuirks || parsed.glyphQuirks || {};
+        return {
+          styleSummaryVi: String(parsed.styleSummaryVi || md.styleSummaryVi || '').trim(),
+          xHeightRatio: clampNum(md.xHeightRatio ?? parsed.xHeightRatio, 0.72, 1.35, 0.98),
+          ascenderRatio: clampNum(md.ascenderRatio ?? parsed.ascenderRatio, 0.75, 1.48, 1.18),
+          descenderRatio: clampNum(md.descenderRatio ?? parsed.descenderRatio, 0.75, 1.48, 1.22),
+          bowlAspectRatio: clampNum(md.bowlAspectRatio ?? parsed.bowlAspectRatio, 0.68, 1.38, 1.04),
+          loopRoundness: clampNum(md.loopRoundness ?? parsed.loopRoundness, 0.15, 1.0, 0.62),
+          ascLoopStyle: ['open_loop', 'narrow_loop', 'collapsed_stick'].includes(md.ascLoopStyle ?? parsed.ascLoopStyle)
+            ? (md.ascLoopStyle ?? parsed.ascLoopStyle)
+            : 'open_loop',
+          descLoopStyle: ['open_loop', 'narrow_loop', 'straight_hook'].includes(md.descLoopStyle ?? parsed.descLoopStyle)
+            ? (md.descLoopStyle ?? parsed.descLoopStyle)
+            : 'open_loop',
+          angularity: clampNum(md.angularity ?? parsed.angularity, 0, 1, 0.42),
+          slantDeg: clampNum(md.slantDeg ?? parsed.slantDeg, -25, 25, 10),
+          slantJitterDeg: clampNum(md.slantJitterDeg ?? parsed.slantJitterDeg, 0, 10, 4.5),
+          messiness: clampNum(md.messiness ?? parsed.messiness, 0, 1, 0.52),
+          wordTiltDeg: clampNum(md.wordTiltDeg ?? parsed.wordTiltDeg, -4, 4, 1.4),
+          cursiveConnectionProb: clampNum(md.cursiveConnectionProb ?? parsed.cursiveConnectionProb, 0, 0.98, 0.84),
+          entryExitSlope: clampNum(md.entryExitSlope ?? parsed.entryExitSlope, -0.08, 0.08, 0.01),
+          exitFlourishLen: clampNum(md.exitFlourishLen ?? parsed.exitFlourishLen, 0, 0.3, 0.12),
+          tBarStyle: ['high_sweeping', 'centered', 'slashed'].includes(md.tBarStyle ?? parsed.tBarStyle)
+            ? (md.tBarStyle ?? parsed.tBarStyle)
+            : 'high_sweeping',
+          baselineWaveAmp: normWave,
+          diacriticOffsetX: clampNum(md.diacriticOffsetX ?? parsed.diacriticOffsetX, -0.06, 0.14, 0.06),
+          diacriticScale: clampNum(md.diacriticScale ?? parsed.diacriticScale, 0.75, 1.3, 1.0),
+          letterSpacingScale: clampNum(md.letterSpacingScale ?? parsed.letterSpacingScale, 0.72, 1.35, 0.93),
+          strokeWeightScale: clampNum(md.strokeWeightScale ?? parsed.strokeWeightScale, 0.7, 1.5, 1.02),
+          pressureContrast: clampNum(md.pressureContrast ?? parsed.pressureContrast, 0.1, 1.0, 0.58),
+          inkDryness: clampNum(md.inkDryness ?? parsed.inkDryness, 0, 0.65, 0.2),
+          nibSizeMm: clampNum(parsed.nibSizeMm, 0.35, 1.0, 0.5),
+          mistakeRate: clampNum(parsed.mistakeRate, 0, 0.08, 0.015),
+          glyphQuirks: {
+            aOpenTop: Boolean(q.aOpenTop),
+            oUnclosed: Boolean(q.oUnclosed),
+            fTallLoop: q.fTallLoop !== false,
+            gLongTail: q.gLongTail !== false,
+            rFlatArch: Boolean(q.rFlatArch),
+            capsCursive: q.capsCursive !== false,
+          },
+        };
+      })(),
       lines: Array.isArray(parsed.lines)
         ? parsed.lines.map((s) => String(s || '').replace(/^\[?D\d+\]?:?\s*/i, '').trim()).filter(Boolean)
         : [],
@@ -1420,12 +1481,17 @@
   // --------------------------------------------------------------------------
   // 6. MICRO-DYNAMICS LAYOUT, CURVATURE INK POOLING & VERTICAL COLLISION (E11)
   // --------------------------------------------------------------------------
-  function createMarkovAntiRepeatSelector() {
+  function createMarkovAntiRepeatSelector(seed = 1337) {
     const history = {};
+    let s = (Number(seed) || 1337) >>> 0;
+    const nextRand = () => {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
     return function pickVariant(ch, hasAlt = true) {
       const prev = history[ch] || [];
-      const maxOptions = hasAlt ? 3 : 2; // 0: base, 1: alt (nếu có), 2: jitter scale
-      let chosen = Math.floor(Math.random() * maxOptions);
+      const maxOptions = hasAlt ? 3 : 2;
+      let chosen = Math.floor(nextRand() * maxOptions);
       if (prev.length >= 2 && prev[prev.length - 1] === chosen && prev[prev.length - 2] === chosen) {
         chosen = (chosen + 1) % maxOptions;
       }

@@ -714,9 +714,66 @@
     return new Uint8Array(buf);
   }
 
+  // --------------------------------------------------------------------------
+  // 2B. ĐO PHỔ 10 DẢI THỰC TẾ CỦA SÓNG NGUỒN (v208 — ĐỂ TÍNH DELTA EQ CHÍNH XÁC!)
+  // --------------------------------------------------------------------------
+  function measure10BandSpectrumDb(samples, sampleRate) {
+    const sr = Number(sampleRate) || 22050;
+    if (!samples || samples.length < 512) return new Array(TIMBRE_BAND_FREQS.length).fill(0);
+    const N = 512;
+    const hop = 256;
+    const maxFrames = Math.min(32, Math.max(1, Math.floor((samples.length - N) / hop)));
+    const step = Math.max(1, Math.floor((samples.length - N) / Math.max(1, maxFrames * hop)));
+    const re = new Float32Array(N);
+    const im = new Float32Array(N);
+    const win = new Float32Array(N);
+    for (let i = 0; i < N; i += 1) win[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N - 1));
+    const acc = new Float64Array(TIMBRE_BAND_FREQS.length);
+    let activeFrames = 0;
+    for (let f = 0; f < maxFrames; f += 1) {
+      const start = Math.min(samples.length - N, f * hop * step);
+      let frameE = 0;
+      for (let i = 0; i < N; i += 1) {
+        const v = samples[start + i];
+        frameE += v * v;
+        re[i] = v * win[i];
+        im[i] = 0;
+      }
+      if (frameE / N < 1e-6) continue;
+      fftRadix2InPlace(re, im, false);
+      activeFrames += 1;
+      for (let b = 0; b < TIMBRE_BAND_FREQS.length; b += 1) {
+        const fc = TIMBRE_BAND_FREQS[b];
+        const fLo = fc / 1.38;
+        const fHi = fc * 1.38;
+        const kLo = Math.max(1, Math.floor((fLo * N) / sr));
+        const kHi = Math.min(N / 2 - 1, Math.ceil((fHi * N) / sr));
+        let bandE = 0;
+        let cnt = 0;
+        for (let k = kLo; k <= kHi; k += 1) {
+          bandE += re[k] * re[k] + im[k] * im[k];
+          cnt += 1;
+        }
+        acc[b] += bandE / Math.max(1, cnt);
+      }
+    }
+    if (!activeFrames) return new Array(TIMBRE_BAND_FREQS.length).fill(0);
+    const db = new Array(TIMBRE_BAND_FREQS.length);
+    let mean = 0;
+    for (let b = 0; b < TIMBRE_BAND_FREQS.length; b += 1) {
+      db[b] = 10 * Math.log10(Math.max(1e-12, acc[b] / activeFrames));
+      mean += db[b];
+    }
+    mean /= TIMBRE_BAND_FREQS.length;
+    for (let b = 0; b < TIMBRE_BAND_FREQS.length; b += 1) {
+      db[b] = Number((db[b] - mean).toFixed(2));
+    }
+    return db;
+  }
+
   /**
    * Chuỗi xử lý hoàn chỉnh cho 1 câu âm thanh (chạy được trong Worker & Main Thread):
-   * Trim 35/65ms -> WSOLA pitch shift (nếu cần) -> 10-Band Formant EQ -> Normalize -18 LUFS -> Resample đích.
+   * Trim 35/65ms -> WSOLA pitch shift (nếu cần) -> Delta 10-Band Formant EQ -> Normalize -18 LUFS -> Resample đích.
    */
   function processVoiceChunk(rawSamples, sampleRate = 22050, timbreProfile = null, opts = {}) {
     if (!rawSamples || !rawSamples.length) {
@@ -765,16 +822,22 @@
           audio = applyCepstralFormantWarp(audio, sr, cepstralCorr);
         }
       }
-      // v205: Vá lệch tên khóa EQ -> đọc cả `spectralBandsDb` (BrowserVoiceTransfer) lẫn `bandDb`!
-      const eqBands =
+      // v208: Đo phổ 10 dải thực tế của giọng nguồn rồi áp DELTA EQ (target[b] - src[b]) thay vì áp phổ tuyệt đối!
+      const rawTargetBands =
         (Array.isArray(timbreProfile.spectralBandsDb) && timbreProfile.spectralBandsDb.length && timbreProfile.spectralBandsDb) ||
         (Array.isArray(timbreProfile.bandDb) && timbreProfile.bandDb.length && timbreProfile.bandDb) ||
         [];
-      if (eqBands.length) {
-        audio = applyFormantBiquad10Band(audio, sr, eqBands, {
-          strength: opts.eqStrength ?? 0.68,
-          maxGainDb: 5.2,
-          deHarshDb: -1.1,
+      if (rawTargetBands.length) {
+        const srcBands = measure10BandSpectrumDb(audio, sr);
+        const deltaBands = rawTargetBands.map((v, idx) => {
+          const tVal = Number(v || 0);
+          const sVal = Number(srcBands[idx] || 0);
+          return clamp(tVal - sVal, -9.0, 9.0);
+        });
+        audio = applyFormantBiquad10Band(audio, sr, deltaBands, {
+          strength: opts.eqStrength ?? 0.52,
+          maxGainDb: 5.0,
+          deHarshDb: -0.9,
         });
       } else {
         audio = applyFormantBiquad10Band(audio, sr, [], { highpass: true, deHarshDb: -0.8 });
@@ -801,6 +864,7 @@
     TIMBRE_BAND_FREQS,
     decodeWavPcm16Sync,
     trimSilenceVietnamese,
+    measure10BandSpectrumDb,
     applyFormantBiquad10Band,
     applyCepstralFormantWarp,
     pitchShiftWsola,

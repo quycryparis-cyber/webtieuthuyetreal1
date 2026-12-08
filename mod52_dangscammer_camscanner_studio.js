@@ -3617,7 +3617,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="font-bold text-amber-300">Bước 2 · Copy Siêu Lệnh 6 Quy Tắc &amp; Dán ảnh vào Gemini Web</span>
                   <div class="flex flex-wrap gap-1.5">
-                    <button type="button" id="m52-man-copy-prompt" data-at-id="m52-ofs-man-copy" class="px-3.5 py-1.5 min-h-[36px] rounded-xl bg-gradient-to-r from-amber-600 to-indigo-600 hover:from-amber-500 hover:to-indigo-500 text-white font-bold cursor-pointer">🚀 Copy Siêu Lệnh &amp; Mở Gemini ngay</button>
+                    <button type="button" id="m52-man-copy-prompt" data-ai-prompt-cta="true" data-at-id="m52-ofs-man-copy" class="px-3.5 py-1.5 min-h-[36px] rounded-xl bg-gradient-to-r from-amber-600 to-indigo-600 hover:from-amber-500 hover:to-indigo-500 text-white font-bold cursor-pointer">🚀 Copy Siêu Lệnh &amp; Mở Gemini ngay</button>
                   </div>
                 </div>
                 <textarea id="m52-man-prompt" rows="5" readonly class="w-full p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-[11px] font-mono text-zinc-300"></textarea>
@@ -3825,7 +3825,7 @@
                   ` : ''}
 
                   <div class="grid grid-cols-1 gap-2">
-                    <button type="button" id="btn-ofs-ai-manual" data-at-id="m52-ofs-ai-manual" class="p-3 min-h-[54px] rounded-xl border border-sky-400/65 bg-sky-950/45 hover:bg-sky-900/60 text-sky-100 text-xs font-bold cursor-pointer text-left space-y-0.5">
+                    <button type="button" id="btn-ofs-ai-manual" data-ai-prompt-cta="true" data-at-id="m52-ofs-ai-manual" class="p-3 min-h-[54px] rounded-xl border border-sky-400/65 bg-sky-950/45 hover:bg-sky-900/60 text-sky-100 text-xs font-bold cursor-pointer text-left space-y-0.5">
                       <div class="flex items-center justify-between gap-1">
                         <span>📋 Cách 2 — Chép câu lệnh sang Gemini (Miễn phí · Chuẩn nhất)</span>
                         <span class="px-1.5 py-0.5 rounded bg-sky-500 text-zinc-950 text-[10px]">★ GỢI Ý</span>
@@ -4087,7 +4087,7 @@
               </label>
               <div class="space-y-2 pt-1">
                 <button type="button" id="btn-tr-run-code" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">🚀 Quét chữ &amp; Dịch ngay (Miễn phí trên máy)</button>
-                <button type="button" id="btn-tr-ai-manual" class="w-full py-2.5 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-xs font-bold cursor-pointer">📋 Copy câu lệnh dịch sát ngữ cảnh &amp; Mở Gemini (Miễn phí)</button>
+                <button type="button" id="btn-tr-ai-manual" data-ai-prompt-cta="true" class="w-full py-2.5 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-xs font-bold cursor-pointer">📋 Copy câu lệnh dịch sát ngữ cảnh &amp; Mở Gemini (Miễn phí)</button>
               </div>
             </div>
             <div class="lg:col-span-7 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 space-y-3 text-xs">

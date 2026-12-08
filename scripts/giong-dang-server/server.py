@@ -439,6 +439,15 @@ async def synthesize_voice(
         except Exception:
             continue
 
+    if embedding_b64 and str(embedding_b64).strip():
+        try:
+            import base64
+            emb_path = VOICE_BANK_DIR / _safe_id(profile_id) / "openvoice_v2_target_se.pt"
+            if not emb_path.exists():
+                emb_path.parent.mkdir(parents=True, exist_ok=True)
+                emb_path.write_bytes(base64.b64decode(str(embedding_b64).strip()))
+        except Exception:
+            pass
     ref_bank = load_profile_reference_bank(profile_id, lang)
     loop = asyncio.get_running_loop()
 
@@ -555,6 +564,15 @@ async def synthesize_voice_stream(
         except Exception:
             continue
 
+    if embedding_b64 and str(embedding_b64).strip():
+        try:
+            import base64
+            emb_path = VOICE_BANK_DIR / _safe_id(profile_id) / "openvoice_v2_target_se.pt"
+            if not emb_path.exists():
+                emb_path.parent.mkdir(parents=True, exist_ok=True)
+                emb_path.write_bytes(base64.b64decode(str(embedding_b64).strip()))
+        except Exception:
+            pass
     ref_bank = load_profile_reference_bank(profile_id, lang)
     strict_clone = str(require_real_clone).lower() in ("1", "true", "yes")
     available = {e["id"]: e for e in orchestrator.get_available_engines()}
@@ -633,6 +651,7 @@ async def synthesize_single_chunk_endpoint(
     require_real_clone: str = Form(default="false"),
     preferred_anchor: str = Form(default=""),
     acoustic_passport_json: str = Form(default=""),
+    embedding_b64: str = Form(default=""),
     speed_tier: str = Form(default="auto"),
 ):
     """
@@ -653,6 +672,15 @@ async def synthesize_single_chunk_endpoint(
         except Exception:
             acoustic_passport = None
 
+    if embedding_b64 and str(embedding_b64).strip():
+        try:
+            import base64
+            emb_path = VOICE_BANK_DIR / _safe_id(profile_id) / "openvoice_v2_target_se.pt"
+            if not emb_path.exists():
+                emb_path.parent.mkdir(parents=True, exist_ok=True)
+                emb_path.write_bytes(base64.b64decode(str(embedding_b64).strip()))
+        except Exception:
+            pass
     ref_bank = load_profile_reference_bank(profile_id, lang)
     strict_clone = str(require_real_clone).lower() in ("1", "true", "yes")
     try:
@@ -698,6 +726,7 @@ async def synthesize_batch_chunks_endpoint(
     require_real_clone: str = Form(default="false"),
     preferred_anchor: str = Form(default=""),
     acoustic_passport_json: str = Form(default=""),
+    embedding_b64: str = Form(default=""),
     speed_tier: str = Form(default="auto"),
 ):
     """
@@ -725,6 +754,15 @@ async def synthesize_batch_chunks_endpoint(
         except Exception:
             acoustic_passport = None
 
+    if embedding_b64 and str(embedding_b64).strip():
+        try:
+            import base64
+            emb_path = VOICE_BANK_DIR / _safe_id(profile_id) / "openvoice_v2_target_se.pt"
+            if not emb_path.exists():
+                emb_path.parent.mkdir(parents=True, exist_ok=True)
+                emb_path.write_bytes(base64.b64decode(str(embedding_b64).strip()))
+        except Exception:
+            pass
     ref_bank = load_profile_reference_bank(profile_id, lang)
     strict_clone = str(require_real_clone).lower() in ("1", "true", "yes")
     results = await orchestrator.synthesize_batch_chunks(

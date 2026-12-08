@@ -427,7 +427,7 @@
               <button type="button" data-tr-mode="instant" data-at-id="mod53-mode-instant" class="mod53-mode-btn shrink-0 whitespace-nowrap sm:whitespace-normal px-3 py-2 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition text-center">
                 🌐 Dịch Nhanh Miễn Phí (Kiểu Google Dịch)
               </button>
-              <button type="button" data-tr-mode="manual_ai" data-at-id="mod53-mode-manual" class="mod53-mode-btn shrink-0 whitespace-nowrap sm:whitespace-normal px-3 py-2 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition text-center">
+              <button type="button" data-tr-mode="manual_ai" data-at-id="mod53-mode-manual" data-ai-prompt-cta="true" class="mod53-mode-btn shrink-0 whitespace-nowrap sm:whitespace-normal px-3 py-2 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition text-center">
                 ✨ Dịch Sát Ngữ Cảnh Với Gemini · Miễn Phí (Khuyên dùng)
               </button>
             </div>
@@ -597,7 +597,7 @@
           <!-- Nút chuyển nhanh sang Dịch Sát Ngữ Cảnh Miễn Phí (v207: gỡ bỏ nút Tự động API) -->
           <div class="rounded-2xl border border-amber-400/40 bg-gradient-to-r from-emerald-950/45 via-zinc-900 to-sky-950/45 p-3.5 space-y-2">
             <div class="text-xs font-bold text-amber-200">💡 Cần dịch sát ngữ cảnh, sắc thái trêu đùa / kính ngữ / văn học mà Google Dịch dễ dịch sai nghĩa đen?</div>
-            <button type="button" id="btn-mod53-jump-manual" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer shadow">
+            <button type="button" id="btn-mod53-jump-manual" data-ai-prompt-cta="true" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer shadow">
               ✨ Dịch Sát Ngữ Cảnh Với Gemini (Miễn phí · Copy sẵn câu lệnh &amp; Mở Gemini)
             </button>
           </div>
@@ -847,14 +847,14 @@
               <div class="text-sm font-bold text-sky-200">
                 Bước 2: Chép câu lệnh đã chuẩn bị sẵn (Văn bản + Ngôn ngữ + Ngữ cảnh) và mở thẳng sang Gemini (Miễn phí)
               </div>
-              <button type="button" id="btn-mod53-copy-and-open-gemini" data-at-id="mod53-copy-open-gemini" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-sky-600 via-indigo-600 to-violet-600 hover:from-sky-500 hover:to-violet-500 text-white text-sm font-bold cursor-pointer shadow-xl transition">
+              <button type="button" id="btn-mod53-copy-and-open-gemini" data-ai-prompt-cta="true" data-at-id="mod53-copy-open-gemini" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-sky-600 via-indigo-600 to-violet-600 hover:from-sky-500 hover:to-violet-500 text-white text-sm font-bold cursor-pointer shadow-xl transition">
                 🚀 Copy sẵn toàn bộ khung câu lệnh &amp; Điều hướng sang Gemini ngay
               </button>
               <div class="flex flex-wrap items-center gap-2">
                 <button type="button" id="btn-mod53-toggle-prompt-pv" class="px-3 py-1.5 rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-bold cursor-pointer">
                   👁️ ${this.showPromptPreview ? 'Ẩn khung câu lệnh' : 'Xem khung câu lệnh đầy đủ sẽ gửi'}
                 </button>
-                <button type="button" id="btn-mod53-copy-only" class="px-3 py-1.5 rounded-xl border border-emerald-500/45 bg-emerald-950/40 hover:bg-emerald-800/50 text-emerald-200 text-xs font-bold cursor-pointer">
+                <button type="button" id="btn-mod53-copy-only" data-ai-prompt-cta="true" class="px-3 py-1.5 rounded-xl border border-emerald-500/45 bg-emerald-950/40 hover:bg-emerald-800/50 text-emerald-200 text-xs font-bold cursor-pointer">
                   📋 Chỉ chép câu lệnh AI
                 </button>
               </div>
@@ -1023,7 +1023,7 @@
           } catch (err) {
             if (st) {
               st.className = 'p-2.5 rounded-xl border border-amber-400/60 bg-amber-950/45 text-xs font-bold text-amber-200 text-center space-y-2';
-              st.innerHTML = `<div>⚠️ Lỗi Gemini API: ${escHtml(err?.message || err)}</div><button type="button" id="btn-mod53-fallback-manual" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">📋 Chuyển ngay sang Prompt Thủ Công 0-Token</button>`;
+              st.innerHTML = `<div>⚠️ Lỗi Gemini API: ${escHtml(err?.message || err)}</div><button type="button" id="btn-mod53-fallback-manual" data-ai-prompt-cta="true" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">📋 Chuyển ngay sang Prompt Thủ Công 0-Token</button>`;
               st.querySelector('#btn-mod53-fallback-manual')?.addEventListener('click', () => {
                 this.activeMode = 'manual_ai';
                 this.renderBody();

@@ -18,14 +18,15 @@
 const PIPER_ESM_URL = 'https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm';
 const ORT_WASM_PATHS = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';
 const TRANSFORMERS_ESM_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3/+esm';
+const KOKORO_ESM_URL = 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm';
 
 const DEFAULT_PIPER_VOICES = Object.freeze({
   vi: 'vi_VN-vais1000-medium',
   en: 'en_US-lessac-medium',
   'zh-CN': 'zh_CN-huayan-medium',
   'zh-TW': 'zh_CN-huayan-medium',
-  ja: 'en_US-lessac-medium',
-  ko: 'en_US-lessac-medium',
+  ja: '',
+  ko: '',
 });
 const MALE_PIPER_VOICES = Object.freeze({
   vi: 'vi_VN-25hours_single-low',
@@ -37,16 +38,64 @@ const VOICE_BASE_F0_HZ = Object.freeze({
   'en_US-ryan-medium': 120,
   'en_US-lessac-medium': 190,
   'zh_CN-huayan-medium': 200,
+  'kokoro:jm_kumo': 128,
+  'kokoro:jf_alpha': 205,
+  'Xenova/mms-tts-kor': 170,
 });
+const TRAD_TO_SIMP_MINI = new Map([
+  ['體','体'],['國','国'],['學','学'],['會','会'],['說','说'],['話','话'],['這','这'],['個','个'],['們','们'],['來','来'],
+  ['時','时'],['間','间'],['發','发'],['現','现'],['經','经'],['過','过'],['對','对'],['於','于'],['與','与'],['為','为'],
+  ['無','无'],['開','开'],['關','关'],['點','点'],['頭','头'],['見','见'],['長','长'],['門','门'],['問','问'],['題','题'],
+  ['動','动'],['機','机'],['電','电'],['書','书'],['寫','写'],['讀','读'],['聽','听'],['語','语'],['聲','声'],['臺','台'],
+  ['灣','湾'],['愛','爱'],['氣','气'],['讓','让'],['給','给'],['還','还'],['進','进'],['遠','远'],['運','运'],['選','选'],
+  ['邊','边'],['達','达'],['裡','里'],['裏','里'],['麼','么'],['實','实'],['際','际'],['處','处'],['備','备'],['從','从'],
+  ['當','当'],['應','应'],['該','该'],['樣','样'],['樂','乐'],['歡','欢'],['業','业'],['東','东'],['兩','两'],['華','华'],
+  ['後','后'],['變','变'],['號','号'],['園','园'],['圖','图'],['場','场'],['壞','坏'],['夢','梦'],['寶','宝'],['導','导'],
+  ['將','将'],['尋','寻'],['師','师'],['帶','带'],['幫','帮'],['廣','广'],['張','张'],['強','强'],['復','复'],['態','态'],
+  ['懷','怀'],['總','总'],['戰','战'],['戲','戏'],['據','据'],['換','换'],['數','数'],['斷','断'],['舊','旧'],['極','极'],
+  ['標','标'],['樹','树'],['檢','检'],['檔','档'],['歲','岁'],['濟','济'],['溫','温'],['漢','汉'],['滿','满'],['靈','灵'],
+  ['熱','热'],['燈','灯'],['獨','独'],['獲','获'],['環','环'],['畫','画'],['盡','尽'],['眾','众'],['確','确'],['碼','码'],
+  ['禮','礼'],['萬','万'],['離','离'],['種','种'],['稱','称'],['積','积'],['筆','笔'],['簡','简'],['紙','纸'],['級','级'],
+  ['細','细'],['終','终'],['組','组'],['結','结'],['絕','绝'],['統','统'],['線','线'],['練','练'],['編','编'],['繼','继'],
+  ['續','续'],['聯','联'],['職','职'],['臉','脸'],['腦','脑'],['藝','艺'],['節','节'],['葉','叶'],['著','着'],['藍','蓝'],
+  ['藥','药'],['雖','虽'],['裝','装'],['製','制'],['視','视'],['覺','觉'],['觀','观'],['計','计'],['認','认'],['議','议'],
+  ['記','记'],['講','讲'],['論','论'],['設','设'],['證','证'],['識','识'],['訴','诉'],['詞','词'],['試','试'],['請','请'],
+  ['課','课'],['誰','谁'],['調','调'],['談','谈'],['謝','谢'],['譯','译'],['護','护'],['財','财'],['貨','货'],['責','责'],
+  ['貴','贵'],['買','买'],['費','费'],['資','资'],['賣','卖'],['質','质'],['購','购'],['賽','赛'],['贏','赢'],['車','车'],
+  ['輕','轻'],['輪','轮'],['轉','转'],['農','农'],['連','连'],['遲','迟'],['適','适'],['郵','邮'],['鄰','邻'],['醫','医'],
+  ['錢','钱'],['錯','错'],['錄','录'],['鍵','键'],['鎖','锁'],['鏡','镜'],['鐵','铁'],['閃','闪'],['閉','闭'],['聞','闻'],
+  ['閱','阅'],['隊','队'],['陽','阳'],['陰','阴'],['陸','陆'],['險','险'],['隨','随'],['隱','隐'],['雙','双'],['雜','杂'],
+  ['難','难'],['雲','云'],['靜','静'],['響','响'],['頁','页'],['頂','顶'],['項','项'],['順','顺'],['須','须'],['預','预'],
+  ['領','领'],['額','额'],['顏','颜'],['願','愿'],['類','类'],['顧','顾'],['顯','显'],['風','风'],['飛','飞'],['飯','饭'],
+  ['飲','饮'],['養','养'],['館','馆'],['馬','马'],['駕','驾'],['驗','验'],['驚','惊'],['髮','发'],['魚','鱼'],['鮮','鲜'],
+  ['鳥','鸟'],['麗','丽'],['麵','面'],['黃','黄'],['黨','党'],['齊','齐'],['齡','龄'],['龍','龙'],
+]);
+function tradToSimpWorker(s) {
+  let out = '';
+  const str = String(s || '');
+  for (let i = 0; i < str.length; i += 1) out += TRAD_TO_SIMP_MINI.get(str[i]) || str[i];
+  return out;
+}
 
 function resolvePiperVoiceForProfile(lang = 'vi', timbreProfile = null, voiceIdOverride = '') {
   const cleanLang = String(lang || 'vi');
+  if (cleanLang === 'ko') {
+    return { voiceId: 'Xenova/mms-tts-kor', fallbackVoiceId: 'Xenova/mms-tts-kor', baseVoiceF0Hz: 170, engineHint: 'mms_tts_wasm' };
+  }
+  if (cleanLang === 'ja') {
+    const f0Ja = Number(timbreProfile?.medianF0Hz || 0);
+    const gJa = String(timbreProfile?.genderRegister || timbreProfile?.gender || '').toLowerCase();
+    const wantsMaleJa = (f0Ja >= 65 && f0Ja < 162) || (!f0Ja && ((gJa.includes('male') && !gJa.includes('female')) || gJa.includes('nam')));
+    const kVoice = wantsMaleJa ? 'jm_kumo' : 'jf_alpha';
+    return { voiceId: `kokoro:${kVoice}`, fallbackVoiceId: 'kokoro:jf_alpha', baseVoiceF0Hz: wantsMaleJa ? 128 : 205, engineHint: 'kokoro_wasm', kokoroVoice: kVoice };
+  }
   const defaultVoice = DEFAULT_PIPER_VOICES[cleanLang] || DEFAULT_PIPER_VOICES.vi;
   if (voiceIdOverride) {
     return {
       voiceId: voiceIdOverride,
       fallbackVoiceId: defaultVoice,
       baseVoiceF0Hz: VOICE_BASE_F0_HZ[voiceIdOverride] || 180,
+      engineHint: 'piper_wasm',
     };
   }
   const f0 = Number(timbreProfile?.medianF0Hz || 0);
@@ -60,27 +109,61 @@ function resolvePiperVoiceForProfile(lang = 'vi', timbreProfile = null, voiceIdO
       voiceId: maleId,
       fallbackVoiceId: defaultVoice,
       baseVoiceF0Hz: VOICE_BASE_F0_HZ[maleId] || 124,
+      engineHint: 'piper_wasm',
     };
   }
   return {
     voiceId: defaultVoice,
     fallbackVoiceId: defaultVoice,
     baseVoiceF0Hz: VOICE_BASE_F0_HZ[defaultVoice] || 195,
+    engineHint: 'piper_wasm',
   };
 }
 
 const DEFAULT_MMS_MODELS = Object.freeze({
   vi: 'Xenova/mms-tts-vie',
   en: 'Xenova/mms-tts-eng',
+  ko: 'Xenova/mms-tts-kor',
 });
 
 let _dsp = null;
+let _ov2 = null;
 let _piperMod = null;
+let _kokoroTts = null;
 let _transformersMod = null;
 let _activePiperVoiceId = '';
 const _downloadedVoices = new Set();
 const _mmsPipelines = new Map();
+const _sourceEmbCache = new Map();
 let _fifoQueue = Promise.resolve();
+
+async function ensureOpenVoiceOnnx() {
+  if (_ov2) return _ov2;
+  try {
+    await import('./giongDangOpenVoiceOnnx.js');
+    _ov2 = globalThis.NoirStudio?.giongDangOpenVoiceOnnx || globalThis.NoirGiongDangOpenVoiceOnnx || null;
+  } catch (_e) {
+    _ov2 = null;
+  }
+  return _ov2;
+}
+
+async function ensureKokoroReady() {
+  if (_kokoroTts) return _kokoroTts;
+  const mod = await import(KOKORO_ESM_URL);
+  const KokoroTTS = mod?.KokoroTTS || mod?.default?.KokoroTTS;
+  if (!KokoroTTS) throw new Error('Không nạp được Kokoro ONNX tiếng Nhật trong Worker.');
+  _kokoroTts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', {
+    dtype: 'q8',
+    device: 'wasm',
+    progress_callback: (info) => {
+      if (info?.status === 'progress') {
+        self.postMessage({ type: 'MODEL_PROGRESS', voiceId: 'kokoro-82m-ja', pct: Math.min(99, Math.round(Number(info.progress || 0))) });
+      }
+    },
+  });
+  return _kokoroTts;
+}
 
 async function ensurePureDsp() {
   if (_dsp) return _dsp;
@@ -164,7 +247,8 @@ async function ensurePiperReady(lang = 'vi', voiceIdOverride = '', timbreProfile
 }
 
 async function ensureMmsPipeline(lang = 'vi') {
-  const modelId = DEFAULT_MMS_MODELS[lang] || DEFAULT_MMS_MODELS.vi;
+  const modelId = DEFAULT_MMS_MODELS[lang];
+  if (!modelId) throw new Error(`Không có gói MMS dự phòng cho ngôn ngữ ${lang}.`);
   if (_mmsPipelines.has(modelId)) return { pipe: _mmsPipelines.get(modelId), modelId };
   if (!_transformersMod) {
     _transformersMod = await import(TRANSFORMERS_ESM_URL);
@@ -202,7 +286,8 @@ function normalizeOfflineText(text) {
 
 async function synthSingleChunkInternal(msg) {
   const dsp = await ensurePureDsp();
-  const cleanText = normalizeOfflineText(msg.text);
+  const cleanLang = String(msg.lang || 'vi');
+  let cleanText = normalizeOfflineText(msg.text);
   const targetSampleRate = Number(msg.targetSampleRate) || 22050;
   if (!cleanText) {
     return {
@@ -210,23 +295,55 @@ async function synthSingleChunkInternal(msg) {
       sampleRate: targetSampleRate,
       durationMs: 0,
       engine: 'empty',
+      isCloned: false,
     };
   }
+  if (cleanLang === 'zh-TW') cleanText = tradToSimpWorker(cleanText);
 
   let rawSamples = null;
   let rawSr = 22050;
   let usedEngine = 'piper_wasm';
+  let usedVoiceId = '';
   let baseVoiceF0Hz = 195;
 
-  // Tầng A: Piper WASM (v207 tự chọn giọng gốc Nam vi_VN-25hours_single-low hoặc Nữ vi_VN-vais1000-medium!)
-  if (msg.preferEngine !== 'mms_tts_wasm') {
-    const resolved = resolvePiperVoiceForProfile(msg.lang || 'vi', msg.timbreProfile || null, msg.voiceId || '');
+  const resolved = resolvePiperVoiceForProfile(cleanLang, msg.timbreProfile || null, msg.voiceId || '');
+
+  // Nhánh tiếng Nhật (`ja`): Kokoro-82M ONNX (KHÔNG map sang tiếng Anh!)
+  if (resolved.engineHint === 'kokoro_wasm') {
+    const tts = await ensureKokoroReady();
+    const audioObj = await tts.generate(cleanText, { voice: resolved.kokoroVoice || 'jf_alpha' });
+    const arr = audioObj?.audio;
+    rawSr = Number(audioObj?.sampling_rate || 24000);
+    if (arr && arr.length > 64) {
+      rawSamples = arr instanceof Float32Array ? arr : new Float32Array(arr);
+      usedEngine = 'kokoro_wasm';
+      usedVoiceId = resolved.voiceId;
+      baseVoiceF0Hz = resolved.baseVoiceF0Hz || 200;
+    }
+  }
+
+  // Nhánh tiếng Hàn (`ko`): Xenova/mms-tts-kor (KHÔNG map sang tiếng Anh!)
+  if (!rawSamples && resolved.engineHint === 'mms_tts_wasm') {
+    const { pipe, modelId } = await ensureMmsPipeline(cleanLang);
+    const out = await pipe(cleanText);
+    const audioArr = out?.audio;
+    rawSr = Number(out?.sampling_rate || 16000);
+    if (audioArr && audioArr.length > 64) {
+      rawSamples = audioArr instanceof Float32Array ? audioArr : new Float32Array(audioArr);
+      usedEngine = 'mms_tts_wasm';
+      usedVoiceId = modelId;
+      baseVoiceF0Hz = resolved.baseVoiceF0Hz || 170;
+    }
+  }
+
+  // Tầng A: Piper WASM (`vi`, `en`, `zh-CN`, `zh-TW`)
+  if (!rawSamples && msg.preferEngine !== 'mms_tts_wasm' && resolved.engineHint === 'piper_wasm') {
     const tryVoices = resolved.voiceId !== resolved.fallbackVoiceId
       ? [resolved.voiceId, resolved.fallbackVoiceId]
       : [resolved.voiceId];
     for (let vIdx = 0; vIdx < tryVoices.length; vIdx += 1) {
       try {
-        const { mod, voiceId, baseVoiceF0Hz: vF0 } = await ensurePiperReady(msg.lang || 'vi', tryVoices[vIdx], msg.timbreProfile || null);
+        const { mod, voiceId, baseVoiceF0Hz: vF0 } = await ensurePiperReady(cleanLang, tryVoices[vIdx], msg.timbreProfile || null);
         const wavBlob = await mod.predict({ text: cleanText, voiceId });
         if (wavBlob && wavBlob.size > 128) {
           const ab = await wavBlob.arrayBuffer();
@@ -235,35 +352,68 @@ async function synthSingleChunkInternal(msg) {
             rawSamples = dec.samples;
             rawSr = dec.sampleRate || 22050;
             usedEngine = 'piper_wasm';
+            usedVoiceId = voiceId;
             baseVoiceF0Hz = vF0 || 195;
             break;
           }
         }
       } catch (_ePiper) {
-        // Thử giọng dự phòng hoặc rơi sang Tầng B (MMS-TTS-VIE)
+        // Thử giọng dự phòng hoặc rơi sang Tầng B (nếu có MMS cho ngôn ngữ này)
       }
     }
   }
 
-  // Tầng B: Transformers.js Xenova/mms-tts-vie (q8 WASM dự phòng cùng Worker)
-  if (!rawSamples) {
-    const { pipe } = await ensureMmsPipeline(msg.lang || 'vi');
+  // Tầng B: Transformers.js MMS-TTS (chỉ ngôn ngữ hỗ trợ: vi / en / ko)
+  if (!rawSamples && DEFAULT_MMS_MODELS[cleanLang]) {
+    const { pipe, modelId } = await ensureMmsPipeline(cleanLang);
     const out = await pipe(cleanText);
     const audioArr = out?.audio;
     rawSr = Number(out?.sampling_rate || 16000);
     if (audioArr && audioArr.length > 64) {
       rawSamples = audioArr instanceof Float32Array ? audioArr : new Float32Array(audioArr);
       usedEngine = 'mms_tts_wasm';
+      usedVoiceId = modelId;
       baseVoiceF0Hz = 165;
     }
   }
 
   if (!rawSamples || rawSamples.length < 32) {
-    throw new Error('Không tạo được sóng âm cho đoạn văn bản này.');
+    throw new Error(`Không tạo được sóng âm cho đoạn văn bản (${cleanLang}).`);
+  }
+
+  // v208: Nếu có vector 256 chiều màu giọng thật của người dùng -> chạy OpenVoice v2 ONNX ngay trong Worker!
+  let neuralCloned = false;
+  if (msg.targetSpeakerEmbedding && msg.targetSpeakerEmbedding.length >= 256) {
+    try {
+      const ov2 = await ensureOpenVoiceOnnx();
+      if (ov2?.convertToneColor) {
+        const tgtEmb = msg.targetSpeakerEmbedding instanceof Float32Array
+          ? msg.targetSpeakerEmbedding
+          : new Float32Array(msg.targetSpeakerEmbedding);
+        const cachedSrcEmb = usedVoiceId ? _sourceEmbCache.get(usedVoiceId) || null : null;
+        const vc = await ov2.convertToneColor(rawSamples, rawSr, tgtEmb, {
+          sourceEmbedding256: cachedSrcEmb,
+          onProgress: (p) => {
+            if (p && Number.isFinite(p.pct)) {
+              self.postMessage({ type: 'MODEL_PROGRESS', voiceId: 'openvoice_v2_onnx', pct: p.pct });
+            }
+          },
+        });
+        if (vc?.ok && vc.samples?.length > 64) {
+          if (usedVoiceId && vc.sourceEmbedding256) _sourceEmbCache.set(usedVoiceId, vc.sourceEmbedding256);
+          rawSamples = vc.samples;
+          rawSr = vc.sampleRate || 22050;
+          usedEngine = `${usedEngine}+openvoice_v2_onnx`;
+          neuralCloned = true;
+        }
+      }
+    } catch (_eVc) {
+      // Dự phòng êm bằng Delta-EQ + Cepstral đã sửa
+    }
   }
 
   const processed = dsp.processVoiceChunk(rawSamples, rawSr, msg.timbreProfile || null, {
-    applyTimbreTransfer: msg.applyTimbreTransfer !== false,
+    applyTimbreTransfer: neuralCloned ? false : msg.applyTimbreTransfer !== false,
     lightMode: Boolean(msg.lightMode),
     baseVoiceF0Hz,
     pitchOffsetSt: Number(msg.pitchOffsetSt || 0),
@@ -278,6 +428,7 @@ async function synthSingleChunkInternal(msg) {
     sampleRate: processed.sampleRate,
     durationMs,
     engine: usedEngine,
+    isCloned: neuralCloned,
   };
 }
 
@@ -323,6 +474,7 @@ self.onmessage = (ev) => {
               sampleRate: res.sampleRate,
               durationMs: res.durationMs,
               engine: res.engine,
+              isCloned: Boolean(res.isCloned),
             },
             [buf]
           );

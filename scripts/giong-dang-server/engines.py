@@ -1353,20 +1353,37 @@ class VoiceEngineOrchestrator:
             if is_male_register and voice_name == male_v:
                 raise RuntimeError("Microsoft Edge Neural TTS tạm nghẽn — đã chặn đổi sang giọng nữ Google TTS để giữ nguyên danh tính giọng nam.")
             tl = gt_lang_map.get(lc, "vi")
-            words = seg_text.split()
             chunks_txt: List[str] = []
-            cur = ""
-            for w in words:
-                if len(cur) + len(w) + 1 <= 170:
-                    cur = f"{cur} {w}".strip()
-                else:
-                    if cur:
-                        chunks_txt.append(cur)
-                    cur = w
-            if cur:
-                chunks_txt.append(cur)
+            # v208: CJK (zh-CN, zh-TW, ja) không có dấu cách ASCII -> cắt an toàn theo ký tự & dấu câu <= 150 ký tự
+            if lc in ("zh-CN", "zh-TW", "ja"):
+                rem = seg_text.strip()
+                while rem:
+                    if len(rem) <= 150:
+                        chunks_txt.append(rem)
+                        break
+                    cut = -1
+                    for sep in ("。", "！", "？", "；", "，", "、", ",", " "):
+                        idx_s = rem.rfind(sep, 30, 150)
+                        if idx_s > cut:
+                            cut = idx_s + 1
+                    if cut <= 0:
+                        cut = 150
+                    chunks_txt.append(rem[:cut].strip())
+                    rem = rem[cut:].strip()
+            else:
+                words = seg_text.split()
+                cur = ""
+                for w in words:
+                    if len(cur) + len(w) + 1 <= 170:
+                        cur = f"{cur} {w}".strip()
+                    else:
+                        if cur:
+                            chunks_txt.append(cur)
+                        cur = w
+                if cur:
+                    chunks_txt.append(cur)
             if not chunks_txt:
-                chunks_txt = [seg_text[:170]]
+                chunks_txt = [seg_text[:150]]
 
             mp3_all = bytearray()
             for part in chunks_txt:

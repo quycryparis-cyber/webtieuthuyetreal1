@@ -1820,7 +1820,7 @@ ${knowledgeDigest}
 
           <div class="px-4 py-3 border-t border-zinc-800 bg-zinc-900/90 flex flex-wrap items-center justify-between gap-2 shrink-0">
             <button type="button" id="inv-gconf-back" class="px-3.5 py-2 rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer">← ${tr('Quay lại')}</button>
-            <button type="button" id="inv-gconf-launch" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-black shadow-lg cursor-pointer">
+            <button type="button" id="inv-gconf-launch" data-ai-prompt-cta="true" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-black shadow-lg cursor-pointer">
               🪟 ${tr('Chuyển hướng & Chia đôi màn hình sang Gemini ngay')}
             </button>
           </div>

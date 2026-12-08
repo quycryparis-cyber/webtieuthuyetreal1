@@ -2723,7 +2723,7 @@
               <button type="button" id="btn-v109-modal-download-ascii" class="px-3.5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold text-xs shadow-lg transition">
                 ⬇️ Tải File Sơ Đồ (.TXT)
               </button>
-              <button type="button" id="btn-v109-modal-open-gemini" class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-extrabold text-xs shadow-lg transition">
+              <button type="button" id="btn-v109-modal-open-gemini" data-ai-prompt-cta="true" class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-extrabold text-xs shadow-lg transition">
                 🪟 Chia Đôi Màn Hình Gemini
               </button>
             </div>

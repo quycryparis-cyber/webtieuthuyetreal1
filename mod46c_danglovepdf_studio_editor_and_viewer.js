@@ -493,7 +493,7 @@
             <span id="mod46-pv-search-stat" class="text-[10px] font-bold text-amber-300"></span>
             <button type="button" id="btn-mod46-pv-find-next" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-amber-600 text-[10px] font-bold cursor-pointer">▼</button>
           </div>
-          <button type="button" id="btn-mod46-pv-ai-manual" class="px-2.5 py-1.5 rounded-xl border border-sky-500/55 bg-sky-950/45 hover:bg-sky-900/65 text-sky-200 text-xs font-bold cursor-pointer" title="Sao chép câu lệnh gửi sang Gemini miễn phí">📋 Chép sang Gemini (Miễn phí)</button>
+          <button type="button" id="btn-mod46-pv-ai-manual" data-ai-prompt-cta="true" class="px-2.5 py-1.5 rounded-xl border border-sky-500/55 bg-sky-950/45 hover:bg-sky-900/65 text-sky-200 text-xs font-bold cursor-pointer" title="Sao chép câu lệnh gửi sang Gemini miễn phí">📋 Chép sang Gemini (Miễn phí)</button>
           <a href="${resItem.url}" download="${escHtml(resItem.name)}" class="px-3 py-1.5 min-h-[36px] inline-flex items-center rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0 whitespace-nowrap">⬇️ Tải</a>
           <button type="button" id="btn-mod46-pv-close" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
         </div>
@@ -1375,7 +1375,7 @@
           <!-- Thanh trợ lý gửi Gemini miễn phí (v207: gỡ nút AI tự động API) -->
           <div class="p-2 rounded-2xl border border-cyan-500/35 bg-zinc-950/90 flex flex-wrap items-center gap-1.5 text-[11px]">
             <span class="px-2 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 font-bold">✨ Trợ lý Gemini (Miễn phí):</span>
-            <button type="button" id="btn-mod46-ai-ed-manual" class="px-3 py-1.5 rounded-xl border border-sky-400/60 bg-sky-950/60 hover:bg-sky-800 text-sky-100 font-bold cursor-pointer">📋 Chép trang này sang Gemini hỗ trợ sửa / dịch / bóc bảng (Miễn phí)</button>
+            <button type="button" id="btn-mod46-ai-ed-manual" data-ai-prompt-cta="true" class="px-3 py-1.5 rounded-xl border border-sky-400/60 bg-sky-950/60 hover:bg-sky-800 text-sky-100 font-bold cursor-pointer">📋 Chép trang này sang Gemini hỗ trợ sửa / dịch / bóc bảng (Miễn phí)</button>
           </div>
 
           <!-- Thanh thuộc tính kiểu Word + Điều hướng trang -->

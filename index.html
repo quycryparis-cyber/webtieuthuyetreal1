@@ -22,7 +22,7 @@
   <meta name="msapplication-TileColor" content="#09090b" />
   <meta name="msapplication-TileImage" content="assets/app-icon-144.png?v=4402" />
   <link rel="manifest" href="manifest.json?v=4402" />
-  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v207)</title>
+  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v208)</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -1559,7 +1559,7 @@
         }, true);
       } catch (_eSub) {}
       try {
-        var TARGET_SW_CACHE = 'bi-novel-studio-pwa-v207';
+        var TARGET_SW_CACHE = 'bi-novel-studio-pwa-v208';
         var KEEP_OSS_CACHE = 'noir-oss-libs-v1';
         window.__noirAppUserEntered = false;
         if (typeof window !== 'undefined' && 'caches' in window && window.caches && typeof window.caches.keys === 'function') {
@@ -1595,6 +1595,131 @@
       } catch (_eSwClean) {}
     })();
   </script>
+  <style id="bi-v208-ai-prompt-pulse-css">
+    /* v208: Hiệu ứng nhấp nháy & quét sáng nổi bật cho TOÀN BỘ nút Prompt thủ công / Chuyển hướng AI (Mod 01–55) */
+    @keyframes biAiPromptGlowPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.72), 0 0 14px 1px rgba(139, 92, 246, 0.55);
+        filter: brightness(1.0);
+      }
+      50% {
+        box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.0), 0 0 24px 4px rgba(16, 185, 129, 0.75);
+        filter: brightness(1.12);
+      }
+    }
+    @keyframes biAiPromptShimmer {
+      0% { transform: translateX(-130%) skewX(-20deg); }
+      45%, 100% { transform: translateX(230%) skewX(-20deg); }
+    }
+    .bi-ai-prompt-pulse,
+    [data-ai-prompt-cta="true"],
+    .noir-ai-blink-btn,
+    .inv-gemini-btn,
+    .wis20-btn-gemini,
+    #btn-tab1-split-gemini,
+    #btn-tab3-split-gemini,
+    #btn-tab4-split-notebooklm,
+    #btn-cmd-split-gemini,
+    #btn-mode3-split-notebooklm,
+    #btn-mode4-split-notebooklm,
+    #btn-mode5-split-notebooklm,
+    #btn-mode6-split-gemini,
+    #btn-tab4-copy-notebooklm-prompt,
+    #btn-cmd-mode4-copy-critic-prompt,
+    #btn-mode6-copy-cover-prompt,
+    #btn-mod32-confirm-inline-copy-prompt,
+    #btn-copy-all-synthesized-prompt,
+    #btn-mod32-loader-inline-copy-prompt,
+    #btn-inline-copy-fallback-prompt,
+    #btn-modal-copy-fallback-prompt,
+    #mod16-btn-copy-synth-prompt,
+    #btn-split-launch-app-android,
+    #btn-split-launch-main,
+    #btn-v106-copy-nlm-short-cmd,
+    #btn-v106-export-prompt-pdf-for-gemini,
+    #btn-v109-modal-open-gemini,
+    #btn-mod46-choice-ai-manual,
+    #btn-mod46-theme10-manual-ai,
+    #btn-pro-manual-ai-ocr,
+    #btn-pro-manual-ai-compare,
+    #btn-pro-manual-ai-p2x,
+    #btn-pro-manual-ai-p2d,
+    #btn-mod46-vision-manual-ai,
+    #btn-pro-manual-ai-split,
+    #btn-pro-manual-ai-form,
+    #btn-pro-manual-ai-toc,
+    #btn-pro-manual-ai-meta,
+    #btn-pro-manual-ai-pii,
+    #btn-mod46-pv-ai-manual,
+    #btn-mod46-ai-ed-manual,
+    #noir-std-prompt-copy,
+    #noir-mp-copy-and-go,
+    #noir-mp-recopy,
+    #noir-mp-reopen-gemini,
+    #m52-man-copy-prompt,
+    #btn-ofs-ai-manual,
+    #btn-tr-ai-manual,
+    #mod53-mode-manual,
+    #btn-mod53-jump-manual,
+    #btn-mod53-copy-and-open-gemini,
+    #btn-mod53-copy-only,
+    #btn-mod53-fallback-manual,
+    #m54-1p-copy,
+    #btn-mod55-copy-voice-prompt,
+    #inv-gconf-launch,
+    #btn-oss-dp-copy {
+      position: relative;
+      overflow: hidden;
+      border-color: rgba(125, 211, 252, 0.85) !important;
+      animation: biAiPromptGlowPulse 2.1s ease-in-out infinite !important;
+    }
+    .bi-ai-prompt-pulse::after,
+    [data-ai-prompt-cta="true"]::after,
+    .noir-ai-blink-btn::after,
+    .inv-gemini-btn::after,
+    .wis20-btn-gemini::after,
+    #btn-tab1-split-gemini::after,
+    #btn-tab3-split-gemini::after,
+    #btn-tab4-split-notebooklm::after,
+    #btn-cmd-split-gemini::after,
+    #btn-mod46-choice-ai-manual::after,
+    #btn-mod46-theme10-manual-ai::after,
+    #btn-pro-manual-ai-ocr::after,
+    #btn-pro-manual-ai-compare::after,
+    #btn-pro-manual-ai-p2x::after,
+    #btn-pro-manual-ai-p2d::after,
+    #btn-mod46-vision-manual-ai::after,
+    #m52-man-copy-prompt::after,
+    #btn-ofs-ai-manual::after,
+    #btn-tr-ai-manual::after,
+    #btn-mod53-copy-and-open-gemini::after,
+    #btn-mod53-jump-manual::after,
+    #m54-1p-copy::after,
+    #btn-mod55-copy-voice-prompt::after,
+    #inv-gconf-launch::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+      pointer-events: none;
+      animation: biAiPromptShimmer 2.8s ease-in-out infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .bi-ai-prompt-pulse,
+      [data-ai-prompt-cta="true"],
+      .noir-ai-blink-btn,
+      .inv-gemini-btn,
+      .wis20-btn-gemini {
+        animation: none !important;
+        box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.85) !important;
+      }
+      .bi-ai-prompt-pulse::after,
+      [data-ai-prompt-cta="true"]::after {
+        display: none !important;
+      }
+    }
+  </style>
 </head>
 
 <body class="bg-studioLightBg dark:bg-noirBg text-studioLightText dark:text-zinc-100 font-sansUI w-full flex flex-col select-none transition-colors duration-200" data-s14-screen="SCREEN_1_WRITE" data-active-screen="SCREEN_1_WRITE" data-app-gate-locked="true">
@@ -1610,9 +1735,9 @@
     <div style="text-align:center;max-width:360px;">
       <div style="display:inline-flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;">
         <span style="font-size:15px;font-weight:700;color:#ecfdf5;letter-spacing:0.01em;">Sổ Tay Tiểu Thuyết Của Bi</span>
-        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v207</span>
+        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v208</span>
       </div>
-      <div id="app-boot-splash-status" style="margin-top:6px;font-size:12px;font-weight:600;color:#a7f3d0;">⏳ Đang tải toàn bộ tài nguyên &amp; 55 module Studio (v207)...</div>
+      <div id="app-boot-splash-status" style="margin-top:6px;font-size:12px;font-weight:600;color:#a7f3d0;">⏳ Đang tải toàn bộ tài nguyên &amp; 55 module Studio (v208)...</div>
     </div>
   </div>
   <script>
@@ -1716,7 +1841,7 @@
             <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-[10px] uppercase tracking-wider">
               <span>🔐 Cổng Kết Nối An Toàn Trước Khi Sáng Tác</span>
             </div>
-            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v207</span>
+            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v208</span>
           </div>
           <div class="flex items-center gap-3 min-w-0">
             <img id="gate-brand-app-logo" src="assets/app-icon-144.png" alt="Logo Studio Tiểu Thuyết Của Bi" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border-2 border-emerald-400/75 shadow-lg shadow-emerald-950/60 shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
@@ -1952,7 +2077,7 @@
           <span id="fs-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981] transition-colors shrink-0"></span>
           <img id="header-brand-app-logo" src="assets/app-icon-48.png" alt="Icon Web Viết Tiểu Thuyết Của Bi" class="w-4 h-4 sm:w-5 sm:h-5 rounded-md object-cover border border-emerald-400/75 shadow-sm shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
           <span id="brand-title-text" class="font-extrabold text-[11px] sm:text-xs leading-tight tracking-tight text-emerald-600 dark:text-emerald-400 truncate">Web viết tiểu thuyết của Bi</span>
-          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v207</span>
+          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v208</span>
           <span id="fs-status-text" class="hidden sm:inline-block text-[9.5px] leading-tight font-monoCode text-zinc-500 dark:text-zinc-400 border-l border-zinc-700 pl-1.5 truncate">Đã lưu tự động</span>
         </div>
         <div id="mod42-header-clock-dock" class="flex items-center pl-3.5 min-w-0 max-w-full leading-tight">
@@ -2311,7 +2436,7 @@
               <button type="button" id="btn-open-fullscreen-ai-command" class="px-3 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-xs sm:text-sm shadow-lg flex items-center gap-2 transition max-w-full text-left">
                 <span>🎛️ Chọn chế độ chạy mô hình, thông số và nhập câu lệnh</span>
               </button>
-              <button type="button" id="btn-tab3-split-gemini" class="px-2.5 py-1.5 rounded-xl border border-indigo-400/60 bg-indigo-500/20 hover:bg-indigo-500/35 text-indigo-100 font-bold text-[10.5px] shadow-sm transition whitespace-nowrap" title="Tự động tổng hợp, copy câu lệnh & chia đôi màn hình cùng Gemini Web/App (hoặc NotebookLM ở Chế độ 3-5)">
+              <button type="button" id="btn-tab3-split-gemini" data-ai-prompt-cta="true" class="px-2.5 py-1.5 rounded-xl border border-indigo-400/60 bg-indigo-500/20 hover:bg-indigo-500/35 text-indigo-100 font-bold text-[10.5px] shadow-sm transition whitespace-nowrap" title="Tự động tổng hợp, copy câu lệnh & chia đôi màn hình cùng Gemini Web/App (hoặc NotebookLM ở Chế độ 3-5)">
                 <span>🪟 Chia đôi màn hình với Gemini</span>
               </button>
               <button type="button" id="btn-toggle-tab3-secondary-tools" data-noir-collapse-target="tab3-top-secondary-tools" data-noir-collapse-key="tab3_top_secondary" class="noir-collapse-toggle px-3 py-2 rounded-xl border border-zinc-700 hover:bg-zinc-800 text-zinc-300 font-bold text-xs flex items-center gap-1.5 transition" title="Mở rộng / Rút gọn mốc chuyển cảnh, chat tự do và kiểm tra ngữ cảnh">
@@ -2706,7 +2831,7 @@
                       <button type="button" id="btn-tab1-split-bible-cmd" class="px-2.5 py-1.5 min-h-[38px] sm:min-h-[32px] rounded-lg border border-cyan-500/45 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 text-[11px] font-bold transition" title="Mở bảng chia đôi xem Story Bible hiện tại & Câu lệnh AI hiện tại ngay tại Tab 1">
                         <span>⚡ Chia đôi Bible &amp; Lệnh</span>
                       </button>
-                      <button type="button" id="btn-tab1-split-gemini" class="px-2.5 py-1.5 min-h-[38px] sm:min-h-[32px] rounded-lg border border-violet-400/55 bg-violet-500/15 hover:bg-violet-500/30 text-violet-200 text-[11px] font-bold transition whitespace-nowrap" title="Vừa sáng tác vừa chia đôi màn hình tương tác trực tiếp với Gemini Web / App">
+                      <button type="button" id="btn-tab1-split-gemini" data-ai-prompt-cta="true" class="px-2.5 py-1.5 min-h-[38px] sm:min-h-[32px] rounded-lg border border-violet-400/55 bg-violet-500/15 hover:bg-violet-500/30 text-violet-200 text-[11px] font-bold transition whitespace-nowrap" title="Vừa sáng tác vừa chia đôi màn hình tương tác trực tiếp với Gemini Web / App">
                         <span>🪟 Chia đôi màn hình với Gemini</span>
                       </button>
                     </div>
@@ -2977,7 +3102,7 @@
               sau đó
               <a id="btn-tab4-open-notebooklm" href="https://notebooklm.google.com/" target="_blank" rel="noopener noreferrer" class="inline font-extrabold text-indigo-300 underline decoration-2 underline-offset-4 hover:text-indigo-200 cursor-pointer">bấm vào đây để mở &amp; tạo ngay một Sổ tay Google NotebookLM mới ↗</a>
               rồi tải tệp TXT vừa lưu lên, và cuối cùng
-              <button type="button" id="btn-tab4-copy-notebooklm-prompt" class="inline font-extrabold text-amber-300 underline decoration-2 underline-offset-4 hover:text-amber-200 cursor-pointer bg-transparent border-0 p-0 align-baseline">bấm vào đây để copy trọn bộ câu lệnh cập nhật Story Bible chi tiết 100% từ Chương 1</button>
+              <button type="button" id="btn-tab4-copy-notebooklm-prompt" data-ai-prompt-cta="true" class="inline font-extrabold text-amber-300 underline decoration-2 underline-offset-4 hover:text-amber-200 cursor-pointer bg-transparent border-0 p-0 align-baseline">bấm vào đây để copy trọn bộ câu lệnh cập nhật Story Bible chi tiết 100% từ Chương 1</button>
               dán vào ô chat NotebookLM là hoàn tất!
             </p>
             <p class="text-[12px] sm:text-[13px] text-emerald-200 leading-relaxed pt-2 border-t border-amber-500/20">
@@ -3022,7 +3147,7 @@
                 <span class="px-2 py-0.5 rounded-md border border-emerald-500/50 bg-emerald-500/15 text-[10px] font-bold text-emerald-200 whitespace-nowrap"><span class="noir-collapse-state-label">Thu gọn</span> <span class="noir-collapse-arrow">▴</span></span>
               </button>
               <div class="flex items-center gap-1.5 flex-wrap">
-                <button type="button" id="btn-tab4-split-notebooklm" class="px-2.5 py-1 rounded-lg border border-sky-400/60 bg-sky-500/20 hover:bg-sky-500/35 text-sky-100 font-bold text-[10.5px] shadow-sm transition whitespace-nowrap" title="Copy sẵn câu lệnh khung Story Bible siêu chi tiết & chia đôi màn hình làm việc cùng NotebookLM">
+                <button type="button" id="btn-tab4-split-notebooklm" data-ai-prompt-cta="true" class="px-2.5 py-1 rounded-lg border border-sky-400/60 bg-sky-500/20 hover:bg-sky-500/35 text-sky-100 font-bold text-[10.5px] shadow-sm transition whitespace-nowrap" title="Copy sẵn câu lệnh khung Story Bible siêu chi tiết & chia đôi màn hình làm việc cùng NotebookLM">
                   <span>🪟 Chia đôi màn hình với NotebookLM</span>
                 </button>
                 <button type="button" id="btn-tab4-sync-bible-entities" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[11px] shadow flex items-center gap-1 transition" title="Dùng mô hình Gemini đã chọn (mặc định Hydrogen 4 / Flash) bóc tách nhân vật, ma trận bí mật và phục bút từ Story Bible">
@@ -4055,7 +4180,7 @@
             <button type="button" id="btn-cmd-open-bible-drawer" class="px-3 py-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-bold text-xs transition">
               🏛️ Xem/Sửa Story Bible
             </button>
-            <button type="button" id="btn-cmd-split-gemini" class="px-2.5 py-1.5 rounded-xl border border-violet-400/60 bg-violet-500/20 hover:bg-violet-500/35 text-violet-100 font-bold text-[10.5px] transition whitespace-nowrap" title="Tổng hợp, copy sẵn câu lệnh & chia đôi màn hình cùng Gemini Web/App (hoặc NotebookLM ở Chế độ 3-5)">
+            <button type="button" id="btn-cmd-split-gemini" data-ai-prompt-cta="true" class="px-2.5 py-1.5 rounded-xl border border-violet-400/60 bg-violet-500/20 hover:bg-violet-500/35 text-violet-100 font-bold text-[10.5px] transition whitespace-nowrap" title="Tổng hợp, copy sẵn câu lệnh & chia đôi màn hình cùng Gemini Web/App (hoặc NotebookLM ở Chế độ 3-5)">
               🪟 Chia đôi màn hình với Gemini
             </button>
             <button type="button" id="btn-cmd-open-sysprompt-drawer" class="px-3 py-1.5 rounded-xl border border-indigo-500/40 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 font-bold text-xs transition">
@@ -4243,7 +4368,7 @@
             <div id="cmd-mode3-prompt-advisory" class="hidden px-3 py-2.5 rounded-xl border border-amber-400/50 bg-amber-950/50 text-amber-100 text-[11px] leading-relaxed space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <strong class="text-amber-300">💡 Gợi ý cho Chế độ 3 (Kiểm Toán Logic Tiểu Thuyết Gia 30 Năm):</strong>
-                <button type="button" id="btn-mode3-split-notebooklm" class="px-2.5 py-1 rounded-lg border border-sky-400/60 bg-sky-500/20 hover:bg-sky-500/35 text-sky-100 font-bold text-[10px] transition">
+                <button type="button" id="btn-mode3-split-notebooklm" data-ai-prompt-cta="true" class="px-2.5 py-1 rounded-lg border border-sky-400/60 bg-sky-500/20 hover:bg-sky-500/35 text-sky-100 font-bold text-[10px] transition">
                   🪟 Chia đôi màn hình với NotebookLM
                 </button>
               </div>
@@ -4256,7 +4381,7 @@
             <div id="cmd-mode4-prompt-advisory" class="hidden px-3 py-2.5 rounded-xl border border-amber-400/50 bg-amber-950/50 text-amber-100 text-[11px] leading-relaxed space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <strong class="text-amber-300">💡 Gợi ý cho Chế độ 4 (Nhà Phê Bình 20 Năm Kinh Nghiệm — Khuyên dùng Google NotebookLM):</strong>
-                <button type="button" id="btn-mode4-split-notebooklm" class="px-2.5 py-1 rounded-lg border border-sky-400/60 bg-sky-500/20 hover:bg-sky-500/35 text-sky-100 font-bold text-[10px] transition">
+                <button type="button" id="btn-mode4-split-notebooklm" data-ai-prompt-cta="true" class="px-2.5 py-1 rounded-lg border border-sky-400/60 bg-sky-500/20 hover:bg-sky-500/35 text-sky-100 font-bold text-[10px] transition">
                   🪟 Chia đôi màn hình với NotebookLM
                 </button>
               </div>
@@ -4264,14 +4389,14 @@
                 <span>Thường thì mình sẽ để</span>
                 <a href="https://notebooklm.google.com/" target="_blank" rel="noopener noreferrer" class="underline decoration-2 underline-offset-4 font-extrabold text-cyan-300 hover:text-white px-0.5">Google NotebookLM ↗</a>
                 <span>là:</span>
-                <button type="button" id="btn-cmd-mode4-copy-critic-prompt" class="inline text-left font-bold text-amber-200 underline decoration-2 underline-offset-4 hover:text-white cursor-pointer bg-transparent border-0 p-0 align-baseline">Bạn là 1 nhà phê bình tiểu thuyết, văn học mạng và chính quy 20 năm kinh nghiệm cho các nhà xuất bản lớn và phân tích cho tôi hướng đi cốt truyện đã tối ưu chưa, có thực sự lôi cuốn độc giả không, có chỗ nào cần cải thiện để giữ chân người đọc và khiến sức mạnh, tốc độ của cốt truyện không bị ảo quá không?</button>
+                <button type="button" id="btn-cmd-mode4-copy-critic-prompt" data-ai-prompt-cta="true" class="inline text-left font-bold text-amber-200 underline decoration-2 underline-offset-4 hover:text-white cursor-pointer bg-transparent border-0 p-0 align-baseline">Bạn là 1 nhà phê bình tiểu thuyết, văn học mạng và chính quy 20 năm kinh nghiệm cho các nhà xuất bản lớn và phân tích cho tôi hướng đi cốt truyện đã tối ưu chưa, có thực sự lôi cuốn độc giả không, có chỗ nào cần cải thiện để giữ chân người đọc và khiến sức mạnh, tốc độ của cốt truyện không bị ảo quá không?</button>
                 <span>Bạn có thể copy câu mình gợi ý bằng cách bấm vào gạch chân 1 phát là xong.</span>
               </div>
             </div>
             <div id="cmd-mode5-prompt-advisory" class="hidden px-3 py-2.5 rounded-xl border border-amber-400/50 bg-amber-950/50 text-amber-100 text-[11px] leading-relaxed space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <strong class="text-amber-300">💡 Gợi ý cho Chế độ 5 (Vẽ Sơ Đồ Cốt Truyện, Timeline &amp; Mindmap Trên NotebookLM):</strong>
-                <button type="button" id="btn-mode5-split-notebooklm" class="px-2.5 py-1 rounded-lg border border-sky-400/60 bg-sky-500/20 hover:bg-sky-500/35 text-sky-100 font-bold text-[10px] transition">
+                <button type="button" id="btn-mode5-split-notebooklm" data-ai-prompt-cta="true" class="px-2.5 py-1 rounded-lg border border-sky-400/60 bg-sky-500/20 hover:bg-sky-500/35 text-sky-100 font-bold text-[10px] transition">
                   🪟 Chia đôi màn hình với NotebookLM
                 </button>
               </div>
@@ -4287,10 +4412,10 @@
                   🖼️ Chế Độ 6: Tạo Bìa Truyện Bằng AI (Kết Hợp Story Bible + Phong Cách Chuyên Nghiệp)
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <button type="button" id="btn-mode6-copy-cover-prompt" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10.5px] transition">
+                  <button type="button" id="btn-mode6-copy-cover-prompt" data-ai-prompt-cta="true" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10.5px] transition">
                     📋 Copy Lệnh Tạo Bìa
                   </button>
-                  <button type="button" id="btn-mode6-split-gemini" class="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-bold text-[10.5px] shadow transition">
+                  <button type="button" id="btn-mode6-split-gemini" data-ai-prompt-cta="true" class="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-bold text-[10.5px] shadow transition">
                     🪟 Chia đôi màn hình với Gemini
                   </button>
                 </div>
@@ -4482,7 +4607,7 @@
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
               <div class="flex flex-wrap items-center gap-2">
-                <button type="button" id="btn-mod32-confirm-inline-copy-prompt" class="px-3 py-1.5 rounded-lg border border-emerald-400/60 bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-100 font-extrabold text-[11px] transition">
+                <button type="button" id="btn-mod32-confirm-inline-copy-prompt" data-ai-prompt-cta="true" class="px-3 py-1.5 rounded-lg border border-emerald-400/60 bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-100 font-extrabold text-[11px] transition">
                   📋 Copy Toàn Bộ Câu Lệnh
                 </button>
                 <a id="link-mod32-confirm-open-gemini-web" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/30 text-amber-200 font-bold text-[11px] transition">
@@ -4504,7 +4629,7 @@
             <a id="link-open-gemini-direct-underlined" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" class="underline decoration-2 underline-offset-4 font-extrabold text-amber-300 hover:text-amber-200 px-0.5" title="Mở thẳng Gemini Web của bạn trong tab mới"><u>Gemini của bạn</u></a>
             nếu bạn muốn đảm bảo rằng AI bạn chạy là chuẩn nhất!
           </p>
-          <button type="button" id="btn-copy-all-synthesized-prompt" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-xs shadow-lg transition shrink-0">
+          <button type="button" id="btn-copy-all-synthesized-prompt" data-ai-prompt-cta="true" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-xs shadow-lg transition shrink-0">
             📋 Copy Toàn Bộ Câu Lệnh
           </button>
         </div>
@@ -4776,7 +4901,7 @@
         </div>
         <p>
           <span>Vì 1 số lí do mà mình chưa fix bug là chưa dùng được Argon 4 qua API, nên nếu bạn muốn viết sâu 20.000+ từ trong 1 lần hãy</span>
-          <button type="button" id="btn-mod32-loader-inline-copy-prompt" class="inline font-extrabold underline decoration-2 underline-offset-4 text-emerald-300 hover:text-emerald-200 cursor-pointer px-1" title="Sao chép ngay toàn bộ Prompt Tổng Hợp vào khay nhớ tạm">
+          <button type="button" id="btn-mod32-loader-inline-copy-prompt" data-ai-prompt-cta="true" class="inline font-extrabold underline decoration-2 underline-offset-4 text-emerald-300 hover:text-emerald-200 cursor-pointer px-1" title="Sao chép ngay toàn bộ Prompt Tổng Hợp vào khay nhớ tạm">
             ấn vào đây để copy toàn bộ prompt tổng hợp
           </button><span>, rồi vào thẳng Gemini Web của bạn (hoặc ứng dụng nếu bạn có) và</span>
           <a id="link-mod32-loader-open-gemini-web" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" class="inline font-extrabold underline decoration-2 underline-offset-4 text-amber-300 hover:text-amber-200 px-1" title="Mở thẳng trang Gemini Web của bạn trong tab mới">
@@ -5119,37 +5244,38 @@
   <script src="modules/dangscammer/ocrPipelineWorker.js?v=v197"></script>
   <script src="modules/dangscammer/viSpellViterbiPostprocessor.js?v=v197"></script>
   <script src="modules/dangscammer/localVisionIcrEngine.js?v=v197"></script>
-  <script src="mod52_dangscammer_camscanner_studio.js?v=v196"></script>
-  <script src="mod53_smart_translator_studio.js?v=v196"></script>
-  <script src="modules/dangluoicheptay/handwritingFontForge.js?v=v207"></script>
-  <script src="modules/dangluoicheptay/handwritingPhysicsAndArUco.js?v=v207"></script>
-  <script src="modules/dangluoicheptay/handwritingParametricGlyphs.js?v=v207"></script>
-  <script src="modules/dangluoicheptay/handwritingEngine.js?v=v207"></script>
-  <script src="mod54_dangluoicheptay_studio.js?v=v196"></script>
-  <script src="modules/session/unifiedSessionPersistence.js?v=v196"></script>
-  <script src="modules/giongdang/giongDangScripts6Lang.js?v=v196"></script>
-  <script src="modules/giongdang/giongDangVoiceAnalyzerPro.js?v=v196"></script>
-  <script src="modules/giongdang/giongDangAudioAnalyzer.js?v=v196"></script>
-  <script src="modules/giongdang/giongDangBrowserVoiceTransfer.js?v=v196"></script>
-  <script src="modules/giongdang/giongDangVoicePackCodec.js?v=v196"></script>
-  <script src="modules/giongdang/giongDangCloudCloneBridge.js?v=v196"></script>
-  <script src="modules/giongdang/giongDangPureDsp.js?v=v203"></script>
-  <script src="modules/giongdang/giongDangJobVault.js?v=v203"></script>
-  <script src="modules/giongdang/giongDangJobOrchestrator.js?v=v203"></script>
-  <script src="modules/giongdang/giongDangOfflineWasmTts.js?v=v196"></script>
-  <script src="modules/giongdang/giongDangProsodyDirector.js?v=v196"></script>
-  <script src="modules/giongdang/giongDangPodcastStudio.js?v=v196"></script>
-  <script src="mod55_giongdang_voice_studio.js?v=v196"></script>
-  <script src="modules/novelist/veteranNovelistToolkit.js?v=v196"></script>
-  <script src="systemFontScale.js?v=v196"></script>
-  <script src="miscFunHub.js?v=v196"></script>
-  <script src="i18n_lang_en.js?v=v196"></script>
-  <script src="i18n_lang_zh_cn.js?v=v196"></script>
-  <script src="i18n_lang_zh_tw.js?v=v196"></script>
-  <script src="i18n_lang_ko.js?v=v196"></script>
-  <script src="i18n_lang_ja.js?v=v196"></script>
-  <script src="modules/ui/noirCardHubShell.js?v=v196"></script>
-  <script src="modules/ui/noirDetailTabsOverhaul.js?v=v196"></script>
-  <script src="mod30_master_bootloader_and_integrity_guard.js?v=v196"></script>
+  <script src="mod52_dangscammer_camscanner_studio.js?v=v208"></script>
+  <script src="mod53_smart_translator_studio.js?v=v208"></script>
+  <script src="modules/dangluoicheptay/handwritingFontForge.js?v=v208"></script>
+  <script src="modules/dangluoicheptay/handwritingPhysicsAndArUco.js?v=v208"></script>
+  <script src="modules/dangluoicheptay/handwritingParametricGlyphs.js?v=v208"></script>
+  <script src="modules/dangluoicheptay/handwritingEngine.js?v=v208"></script>
+  <script src="mod54_dangluoicheptay_studio.js?v=v208"></script>
+  <script src="modules/session/unifiedSessionPersistence.js?v=v208"></script>
+  <script src="modules/giongdang/giongDangScripts6Lang.js?v=v208"></script>
+  <script src="modules/giongdang/giongDangVoiceAnalyzerPro.js?v=v208"></script>
+  <script src="modules/giongdang/giongDangAudioAnalyzer.js?v=v208"></script>
+  <script src="modules/giongdang/giongDangBrowserVoiceTransfer.js?v=v208"></script>
+  <script src="modules/giongdang/giongDangVoicePackCodec.js?v=v208"></script>
+  <script src="modules/giongdang/giongDangCloudCloneBridge.js?v=v208"></script>
+  <script src="modules/giongdang/giongDangPureDsp.js?v=v208"></script>
+  <script src="modules/giongdang/giongDangOpenVoiceOnnx.js?v=v208"></script>
+  <script src="modules/giongdang/giongDangJobVault.js?v=v208"></script>
+  <script src="modules/giongdang/giongDangJobOrchestrator.js?v=v208"></script>
+  <script src="modules/giongdang/giongDangOfflineWasmTts.js?v=v208"></script>
+  <script src="modules/giongdang/giongDangProsodyDirector.js?v=v208"></script>
+  <script src="modules/giongdang/giongDangPodcastStudio.js?v=v208"></script>
+  <script src="mod55_giongdang_voice_studio.js?v=v208"></script>
+  <script src="modules/novelist/veteranNovelistToolkit.js?v=v208"></script>
+  <script src="systemFontScale.js?v=v208"></script>
+  <script src="miscFunHub.js?v=v208"></script>
+  <script src="i18n_lang_en.js?v=v208"></script>
+  <script src="i18n_lang_zh_cn.js?v=v208"></script>
+  <script src="i18n_lang_zh_tw.js?v=v208"></script>
+  <script src="i18n_lang_ko.js?v=v208"></script>
+  <script src="i18n_lang_ja.js?v=v208"></script>
+  <script src="modules/ui/noirCardHubShell.js?v=v208"></script>
+  <script src="modules/ui/noirDetailTabsOverhaul.js?v=v208"></script>
+  <script src="mod30_master_bootloader_and_integrity_guard.js?v=v208"></script>
 </body>
 </html>

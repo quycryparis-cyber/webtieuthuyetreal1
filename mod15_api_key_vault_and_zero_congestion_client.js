@@ -4187,7 +4187,7 @@
             </p>
             <p class="text-zinc-100 font-semibold">
               👉 Cách xử lý nhanh trong 3 giây: Hãy bấm để copy
-              <button type="button" id="btn-inline-copy-fallback-prompt" class="underline decoration-2 decoration-emerald-400 text-emerald-300 hover:text-emerald-200 font-extrabold cursor-pointer px-1">
+              <button type="button" id="btn-inline-copy-fallback-prompt" data-ai-prompt-cta="true" class="underline decoration-2 decoration-emerald-400 text-emerald-300 hover:text-emerald-200 font-extrabold cursor-pointer px-1">
                 câu lệnh dưới đây
               </button>
               để dán trực tiếp vào
@@ -4213,7 +4213,7 @@
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" id="btn-modal-copy-fallback-prompt" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow transition">
+              <button type="button" id="btn-modal-copy-fallback-prompt" data-ai-prompt-cta="true" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow transition">
                 📋 Copy Toàn Bộ Câu Lệnh Ngay
               </button>
               <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold shadow transition">

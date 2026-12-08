@@ -1406,7 +1406,7 @@
             <button type="button" id="btn-mod46-choice-close" class="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold cursor-pointer shrink-0">✕</button>
           </div>
           <div class="space-y-2.5 pt-1">
-            <button type="button" id="btn-mod46-choice-ai-manual" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs sm:text-sm shadow-xl cursor-pointer transition">
+            <button type="button" id="btn-mod46-choice-ai-manual" data-ai-prompt-cta="true" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs sm:text-sm shadow-xl cursor-pointer transition">
               📋 Copy câu lệnh chuẩn &amp; Gửi file sang Gemini (Miễn phí · Khuyên dùng)
             </button>
             <button type="button" id="btn-mod46-choice-no-ai" class="w-full py-2.5 px-4 rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-semibold cursor-pointer transition">
@@ -1588,7 +1588,7 @@
 
         const theme10CtaBelowDropzoneHtml = isTheme10
           ? `<div id="mod46-theme10-ai-cta-box" class="rounded-2xl border border-zinc-800 bg-zinc-900/85 p-4 space-y-2.5 text-center">
-               <button type="button" id="btn-mod46-theme10-manual-ai" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs sm:text-sm shadow-xl cursor-pointer transition">
+               <button type="button" id="btn-mod46-theme10-manual-ai" data-ai-prompt-cta="true" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs sm:text-sm shadow-xl cursor-pointer transition">
                  📋 Copy câu lệnh chuẩn &amp; Gửi file sang Gemini (Miễn phí · Không cần API Key)
                </button>
                <button type="button" id="btn-mod46-skip-ai" class="w-full py-2 px-4 rounded-xl border border-zinc-700 bg-zinc-950/80 hover:bg-zinc-800 text-zinc-300 text-xs font-semibold cursor-pointer transition">
@@ -1841,22 +1841,22 @@
                   🚀 ${escHtml(tool.actionLabel)}
                 </button>
                 ${tool.id === 'ocr_pdf' ? `
-                  <button type="button" id="btn-pro-manual-ai-ocr" data-at-id="mod46-ocr-manual-ai" class="w-full py-2.5 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
+                  <button type="button" id="btn-pro-manual-ai-ocr" data-ai-prompt-cta="true" data-at-id="mod46-ocr-manual-ai" class="w-full py-2.5 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
                     📋 Chép câu lệnh gửi Gemini (Miễn phí)
                   </button>
                 ` : ''}
                 ${tool.id === 'compare_pdf' ? `
-                  <button type="button" id="btn-pro-manual-ai-compare" ${canRun ? '' : 'disabled'} data-at-id="mod46-compare-manual-ai" class="w-full py-2.5 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
+                  <button type="button" id="btn-pro-manual-ai-compare" data-ai-prompt-cta="true" ${canRun ? '' : 'disabled'} data-at-id="mod46-compare-manual-ai" class="w-full py-2.5 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
                     📋 Chép bản so sánh gửi Gemini (Miễn phí)
                   </button>
                 ` : ''}
                 ${tool.id === 'pdf_to_excel' ? `
-                  <button type="button" id="btn-pro-manual-ai-p2x" ${canRun ? '' : 'disabled'} data-at-id="mod46-p2x-manual-ai" class="w-full py-2.5 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
+                  <button type="button" id="btn-pro-manual-ai-p2x" data-ai-prompt-cta="true" ${canRun ? '' : 'disabled'} data-at-id="mod46-p2x-manual-ai" class="w-full py-2.5 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
                     📋 Chép sang Gemini bóc bảng → Excel (Miễn phí)
                   </button>
                 ` : ''}
                 ${tool.id === 'pdf_to_docx' ? `
-                  <button type="button" id="btn-pro-manual-ai-p2d" ${canRun ? '' : 'disabled'} data-at-id="mod46-p2d-manual-ai" class="w-full py-2.5 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
+                  <button type="button" id="btn-pro-manual-ai-p2d" data-ai-prompt-cta="true" ${canRun ? '' : 'disabled'} data-at-id="mod46-p2d-manual-ai" class="w-full py-2.5 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
                     📋 Chép sang Gemini đổi PDF → Word (Miễn phí)
                   </button>
                 ` : ''}
@@ -4150,7 +4150,7 @@
                     ${confBadgeHtml}
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5">
-                    <button type="button" id="btn-mod46-vision-manual-ai" data-at-id="mod46-vision-manual-ai" class="px-3 py-1.5 rounded-lg border border-sky-400/65 bg-sky-950/60 hover:bg-sky-800/80 text-sky-100 text-[11px] font-bold shadow cursor-pointer">
+                    <button type="button" id="btn-mod46-vision-manual-ai" data-ai-prompt-cta="true" data-at-id="mod46-vision-manual-ai" class="px-3 py-1.5 rounded-lg border border-sky-400/65 bg-sky-950/60 hover:bg-sky-800/80 text-sky-100 text-[11px] font-bold shadow cursor-pointer">
                       📋 Chép sang Gemini chỉnh bố cục chuẩn (Miễn phí)
                     </button>
                   </div>

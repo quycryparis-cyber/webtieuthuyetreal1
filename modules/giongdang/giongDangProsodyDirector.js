@@ -1294,12 +1294,30 @@
             spectralBandsDb: null,
           };
         }
-        // v207: Ưu tiên chạy THẲNG bộ đọc độc lập trên điện thoại (tự chọn Nam 25hours / Nữ vais1000 + WSOLA + Cepstral Formant, 0 cần API Key!)
+        // v208: Trích vector màu giọng thật 256 chiều (OpenVoice v2 ONNX) từ chính các clip .wav người dùng đã thu/nhập!
+        let targetSpeakerEmbedding = null;
+        const ov2 = NS.giongDangOpenVoiceOnnx;
+        if (ov2?.canRunNeuralVcOnDevice?.().ok && clips.length > 0 && myToken === this.activeToken) {
+          try {
+            const embRes = await ov2.extractSpeakerEmbeddingFromClips(clips, {
+              profileId: profile?.id || 'default',
+              onProgress,
+            });
+            if (embRes?.ok && embRes.embedding?.length >= 256) {
+              targetSpeakerEmbedding = embRes.embedding;
+            }
+          } catch (_eOv2) {
+            // Rơi êm về Delta-EQ + Cepstral đã vá
+          }
+        }
+        // v208: Chạy bộ đọc đa ngôn ngữ trên thiết bị (6 ngôn ngữ VI/EN/ZH-CN/ZH-TW/KO/JA + chuyển màu giọng OpenVoice v2 ONNX!)
         if ((NS.giongDangOrchestrator || NS.giongDangOfflineWasm?.synthesizeSentenceOffline) && myToken === this.activeToken) {
           const oRes = await this._runViaOfflineWasmVoiceTransfer(plan, {
             lang,
             profile,
+            clips,
             timbreProfile: tpM,
+            targetSpeakerEmbedding,
             acousticPassport: profile?.acousticPassport || null,
             baseSpeed,
             rawText: rawFullText,
@@ -1314,15 +1332,24 @@
           });
           if (oRes?.ok && myToken === this.activeToken) {
             this.isPlaying = false;
+            const realNeuralConverted = Boolean(oRes.isCloned || oRes.anyClonedChunk);
+            const honestLabel = realNeuralConverted
+              ? '🎙️ Giọng thật của bạn trên điện thoại (OpenVoice v2 · 6 ngôn ngữ)'
+              : '📱 Đọc trực tiếp trên điện thoại (Giọng mô phỏng cơ bản — kết nối QR PC/Colab để đạt 100% giọng thật)';
             onComplete({
-              engine: 'mobile_offline_wasm_locked',
-              engineLabel: '📱 Đọc trực tiếp trên điện thoại (Miễn phí · Tự khớp chất giọng)',
-              isCloned: true,
-              isSimulatedTimbre: true,
+              engine: realNeuralConverted ? 'mobile_openvoice_v2_onnx' : 'mobile_offline_wasm_dsp',
+              engineLabel: honestLabel,
+              isCloned: realNeuralConverted,
+              isSimulatedTimbre: !realNeuralConverted,
               hasDownloadableAudio: Boolean(oRes.hasDownloadableAudio || this.lastRenderedWavBlob),
               jobHash: oRes.jobHash || '',
             });
-            return { ok: true, engine: 'mobile_offline_wasm_locked', isCloned: true, jobHash: oRes.jobHash || '' };
+            return {
+              ok: true,
+              engine: realNeuralConverted ? 'mobile_openvoice_v2_onnx' : 'mobile_offline_wasm_dsp',
+              isCloned: realNeuralConverted,
+              jobHash: oRes.jobHash || '',
+            };
           }
         }
         // Dự phòng phụ nếu Offline WASM không chạy được và máy đã có sẵn Gemini API Key
@@ -1760,12 +1787,16 @@
         const orchRes = await NS.giongDangOrchestrator.startJob(rawText, {
           lang: ctx.lang || 'vi',
           profile: ctx.profile || {},
+          clips: ctx.clips || [],
           timbreProfile: ctx.timbreProfile || ctx.profile?.timbreProfile || null,
+          targetSpeakerEmbedding: ctx.targetSpeakerEmbedding || null,
           baseSpeed: ctx.baseSpeed || 1.0,
           speedTier: ctx.speedTier || 'auto',
           voiceSeed: ctx.voiceSeed || ctx.profile?.lockedVoiceSeed || 101,
           backendTier: 'browser_piper_wasm',
-          engineLabel: '📱 Đọc trực tiếp trên máy (liền mạch 100% miễn phí)',
+          engineLabel: ctx.targetSpeakerEmbedding
+            ? '🎙️ Giọng thật của bạn trực tiếp trên điện thoại (OpenVoice v2)'
+            : '📱 Đọc trực tiếp trên thiết bị (6 ngôn ngữ miễn phí)',
           playMode: ctx.playMode || 'stream_when_ready',
           showLoadingModal: ctx.showLoadingModal !== false,
           onProgress: ctx.onProgress,
@@ -2666,12 +2697,15 @@
       let lockedVoice = null;
       if (typeof global.speechSynthesis?.getVoices === 'function') {
         const voices = global.speechSynthesis.getVoices() || [];
+        const exactLower = bcp47.toLowerCase();
         const prefix = bcp47.slice(0, 2).toLowerCase();
-        const matches = voices.filter((v) => String(v.lang || '').toLowerCase().startsWith(prefix));
-        // Ưu tiên giọng Neural / Natural / Online / Google
+        // v208: Ưu tiên khớp chính xác mã vùng miền (ví dụ zh-tw Đài Loan trước zh-cn!)
+        const exactMatches = voices.filter((v) => String(v.lang || '').toLowerCase().replace('_', '-') === exactLower);
+        const prefixMatches = voices.filter((v) => String(v.lang || '').toLowerCase().startsWith(prefix));
+        const pool = exactMatches.length ? exactMatches : prefixMatches;
         lockedVoice =
-          matches.find((v) => /natural|neural|online|google/i.test(v.name || '')) ||
-          matches[0] ||
+          pool.find((v) => /natural|neural|online|google/i.test(v.name || '')) ||
+          pool[0] ||
           null;
       }
 

@@ -3134,7 +3134,7 @@
 
       bar.innerHTML = `
         <div class="flex flex-wrap items-center gap-1.5">
-          <button id="mod16-btn-copy-synth-prompt" type="button" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold transition">
+          <button id="mod16-btn-copy-synth-prompt" data-ai-prompt-cta="true" type="button" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold transition">
             📋 Sao chép Prompt Tổng
           </button>
           <button id="mod16-btn-export-synth-txt" type="button" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold transition">
@@ -4238,12 +4238,12 @@
             <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
               ${
                 isMobile && !isNotebook && this.isAndroidDevice()
-                  ? `<button type="button" id="btn-split-launch-app-android" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold shadow-lg transition">
+                  ? `<button type="button" id="btn-split-launch-app-android" data-ai-prompt-cta="true" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold shadow-lg transition">
                        📱 Mở Thẳng App Gemini (Tự Dò App) ↗
                      </button>`
                   : ''
               }
-              <button type="button" id="btn-split-launch-main" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-extrabold shadow-lg transition">
+              <button type="button" id="btn-split-launch-main" data-ai-prompt-cta="true" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-extrabold shadow-lg transition">
                 ${
                   isMobile
                     ? isNotebook
@@ -5415,7 +5415,7 @@
               <div class="space-y-2">
                 <div class="text-[11px] font-bold text-emerald-300">⚡ Lệnh gọi siêu ngắn dán vào ô Chat NotebookLM sau khi tạo Lưu ý:</div>
                 <div class="p-2.5 rounded-xl bg-zinc-950 border border-emerald-500/40 text-emerald-100 text-[11px] leading-relaxed select-text">${this.escapeHtml(shortTriggerCmd)}</div>
-                <button type="button" id="btn-v106-copy-nlm-short-cmd" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[11px] shadow transition">
+                <button type="button" id="btn-v106-copy-nlm-short-cmd" data-ai-prompt-cta="true" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[11px] shadow transition">
                   📋 Copy Lệnh Gọi Ghi Chú Siêu Ngắn (1 Chạm)
                 </button>
               </div>
@@ -5433,7 +5433,7 @@
       if (!isNotebookLmMode && len > 28000) {
         box.classList.remove('hidden');
         box.innerHTML = `
-          <button type="button" id="btn-v106-export-prompt-pdf-for-gemini" class="w-full text-left p-3.5 rounded-2xl border-2 border-amber-400/85 bg-gradient-to-r from-amber-950/80 via-rose-950/60 to-violet-950/75 hover:from-amber-900/85 hover:to-violet-900/80 text-amber-100 shadow-xl transition flex flex-wrap items-center justify-between gap-3">
+          <button type="button" id="btn-v106-export-prompt-pdf-for-gemini" data-ai-prompt-cta="true" class="w-full text-left p-3.5 rounded-2xl border-2 border-amber-400/85 bg-gradient-to-r from-amber-950/80 via-rose-950/60 to-violet-950/75 hover:from-amber-900/85 hover:to-violet-900/80 text-amber-100 shadow-xl transition flex flex-wrap items-center justify-between gap-3">
             <div class="space-y-1 flex-1 min-w-[220px]">
               <div class="font-black text-amber-300 text-xs sm:text-sm leading-snug">
                 📄 Prompt tổng của bạn có thể đang vượt quá giới hạn nhập lệnh của Gemini, bạn nên xuất file pdf câu lệnh và tải lên cho Gemini nó đọc =))

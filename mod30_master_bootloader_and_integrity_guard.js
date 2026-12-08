@@ -2937,7 +2937,8 @@
       this.lowerExactCache = {};
       this.translateCache = Object.create(null);
       this._reverseExactMap = null;
-      this.translatableAttrs = ['placeholder', 'title', 'aria-label', 'data-noir-hover-title'];
+      this.translatableAttrs = ['placeholder', 'title', 'aria-label', 'data-noir-hover-title', 'label', 'alt'];
+      this._pendingTranslateRoots = new Set();
       this.observer = null;
       this.observerDisabled = true;
       this.isApplying = false;
@@ -5125,7 +5126,12 @@
     }
 
     translateElement(rootEl) {
-      if (typeof document === 'undefined' || !rootEl || this.currentLang === 'vi' || this.isApplying) {
+      if (typeof document === 'undefined' || !rootEl || this.currentLang === 'vi') {
+        return false;
+      }
+      // v208: Nếu đang áp dịch đồng thời -> xếp vào hàng đợi `_pendingTranslateRoots` chạy nối tiếp, không bỏ rơi âm thầm!
+      if (this.isApplying) {
+        if (this._pendingTranslateRoots) this._pendingTranslateRoots.add(rootEl);
         return false;
       }
       this.isApplying = true;
@@ -5134,6 +5140,15 @@
         this.translateSubtree(rootEl);
       } finally {
         this.isApplying = false;
+      }
+      if (this._pendingTranslateRoots && this._pendingTranslateRoots.size > 0) {
+        const queued = Array.from(this._pendingTranslateRoots);
+        this._pendingTranslateRoots.clear();
+        for (let i = 0; i < queued.length; i += 1) {
+          if (queued[i] && queued[i].isConnected) {
+            this.translateElement(queued[i]);
+          }
+        }
       }
       return true;
     }
@@ -5396,12 +5411,25 @@
       this.observer = new MutationObserver((mutations) => {
         if (this.currentLang === 'vi' || this.isApplying) return;
         let queued = false;
+        const translatableAttrSet = new Set(this.translatableAttrs || []);
         for (let i = 0; i < mutations.length; i++) {
           const m = mutations[i];
           if (m.type === 'childList') {
             for (let j = 0; j < m.addedNodes.length; j++) {
               const n = m.addedNodes[j];
-              if (!n || n.nodeType !== 1) continue;
+              if (!n) continue;
+              // v208 FIX GAP #1: Xử lý cả Text Node (`nodeType === 3`) do `el.textContent = ...` / `el.innerText = ...` tạo ra!
+              if (n.nodeType === 3) {
+                const parentEl = m.target && m.target.nodeType === 1 ? m.target : n.parentElement;
+                if (!parentEl || parentEl.classList?.contains('hidden') || parentEl.hidden) continue;
+                const pTag = parentEl.tagName;
+                if (pTag === 'SCRIPT' || pTag === 'STYLE' || pTag === 'TEXTAREA' || pTag === 'CODE' || pTag === 'PRE') continue;
+                if (parentEl.matches?.(skipMutSelector) || parentEl.closest?.(skipMutSelector)) continue;
+                pending.add(parentEl);
+                queued = true;
+                continue;
+              }
+              if (n.nodeType !== 1) continue;
               const tag = n.tagName;
               if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'SVG' || tag === 'PATH' || tag === 'CANVAS') continue;
               if (n.classList?.contains('hidden') || n.hidden) continue;
@@ -5409,15 +5437,28 @@
               pending.add(n);
               queued = true;
             }
+          } else if (m.type === 'characterData') {
+            const parentEl = m.target?.parentElement;
+            if (!parentEl || parentEl.nodeType !== 1) continue;
+            const pTag = parentEl.tagName;
+            if (pTag === 'SCRIPT' || pTag === 'STYLE' || pTag === 'TEXTAREA' || pTag === 'CODE' || pTag === 'PRE') continue;
+            if (parentEl.classList?.contains('hidden') || parentEl.hidden) continue;
+            if (parentEl.matches?.(skipMutSelector) || parentEl.closest?.(skipMutSelector)) continue;
+            pending.add(parentEl);
+            queued = true;
           } else if (m.type === 'attributes') {
             const t = m.target;
             if (!t || t.nodeType !== 1) continue;
             if (t.matches?.(skipMutSelector) || t.closest?.(skipMutSelector)) continue;
+            // v208 FIX GAP #2 & #3: Dịch mọi thuộc tính dịch được (placeholder/title/aria-label/label) VÀ mọi panel/tab/popup khi bỏ ẩn!
+            const attrName = m.attributeName || '';
+            const isAttrChange = translatableAttrSet.has(attrName);
             const isReveal =
+              (attrName === 'class' || attrName === 'hidden' || attrName === 'style') &&
               !t.classList.contains('hidden') &&
               !t.hidden &&
-              (t.getAttribute('role') === 'dialog' || t.classList.contains('fixed') || /^modal-/i.test(t.id || ''));
-            if (isReveal) {
+              t.style?.display !== 'none';
+            if (isAttrChange || isReveal) {
               pending.add(t);
               queued = true;
             }
@@ -5430,8 +5471,9 @@
       this.observer.observe(document.body, {
         childList: true,
         subtree: true,
+        characterData: true,
         attributes: true,
-        attributeFilter: ['class', 'hidden'],
+        attributeFilter: ['class', 'hidden', 'style', 'placeholder', 'title', 'aria-label', 'label', 'alt'],
       });
       this.observerDisabled = false;
     }

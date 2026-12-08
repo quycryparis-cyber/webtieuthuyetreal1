@@ -465,7 +465,7 @@
               </label>
             </div>
             <div class="flex flex-wrap items-center justify-center gap-2">
-              <button type="button" id="inv-btn-gemini-split" class="inv-gemini-btn">
+              <button type="button" id="inv-btn-gemini-split" data-ai-prompt-cta="true" class="inv-gemini-btn">
                 🪟 Tự động sao chép &amp; Chia đôi màn hình với Gemini
               </button>
             </div>
@@ -752,7 +752,7 @@
           <div class="inv-card space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="text-xs font-extrabold text-amber-600 dark:text-amber-300">🧭 Nguồn đối chiếu gốc chuyên gia 30 năm cho Vàng (NHTW · TIPS 10Y · COT · ETF GLD · SJC)</div>
-              <button type="button" id="inv-btn-gold-to-gemini" class="inv-gemini-btn text-xs py-1 px-3">🪟 Hỏi sâu chuyên gia 30 năm về Vàng</button>
+              <button type="button" id="inv-btn-gold-to-gemini" data-ai-prompt-cta="true" class="inv-gemini-btn text-xs py-1 px-3">🪟 Hỏi sâu chuyên gia 30 năm về Vàng</button>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 text-xs">
               ${(INV.goldEngine.buildGoldDeepLinks ? INV.goldEngine.buildGoldDeepLinks() : [])
@@ -980,7 +980,7 @@
                     <input type="checkbox" id="inv-chk-anonymize-stock" ${uiState.anonymizeGemini ? 'checked' : ''} />
                     <span>Ẩn danh thành <strong>TÀI SẢN X</strong> để AI phân tích khách quan hơn</span>
                   </label>
-                  <button type="button" id="inv-btn-stock-to-gemini" class="inv-gemini-btn text-xs">
+                  <button type="button" id="inv-btn-stock-to-gemini" data-ai-prompt-cta="true" class="inv-gemini-btn text-xs">
                     🪟 Đưa mã ${esc(st.symbol)} sang hỏi sâu cùng Gemini
                   </button>
                 </div>
@@ -1234,7 +1234,7 @@
                 <input id="inv-srv-flood" type="text" value="${esc(sd.floodNote)}" placeholder="Ghi chú thực địa: ngập lụt mùa mưa, tiện ích chợ/trường, có tin cắt lỗ, đấu giá đất..." class="w-full px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs" />
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <button type="button" id="inv-btn-save-survey" class="inv-primary-btn py-1.5 px-3 text-xs">💾 Lưu khảo sát vào lịch sử khu vực &amp; đưa vào Prompt</button>
-                  <button type="button" id="inv-btn-re-to-gemini" class="inv-gemini-btn py-1.5 px-3 text-xs">🪟 Hỏi sâu chuyên gia 30 năm về khu vực này</button>
+                  <button type="button" id="inv-btn-re-to-gemini" data-ai-prompt-cta="true" class="inv-gemini-btn py-1.5 px-3 text-xs">🪟 Hỏi sâu chuyên gia 30 năm về khu vực này</button>
                 </div>
                 ${
                   surveys.length
@@ -1408,7 +1408,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" id="inv-btn-charts-rebuild-code" class="inv-secondary-btn text-xs">🔄 Dựng lại từ Code Bước 1</button>
-              <button type="button" id="inv-btn-charts-to-gemini" class="inv-gemini-btn text-xs py-1.5 px-3">🪟 Hỏi Gemini lấy dữ liệu biểu đồ</button>
+              <button type="button" id="inv-btn-charts-to-gemini" data-ai-prompt-cta="true" class="inv-gemini-btn text-xs py-1.5 px-3">🪟 Hỏi Gemini lấy dữ liệu biểu đồ</button>
             </div>
           </div>
 
@@ -1774,7 +1774,7 @@
 
             <!-- Nút chính Bước 1: Copy sẵn & Chuyển hướng sang Gemini ngay -->
             <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-              <button type="button" id="inv-w2-btn-launch-gemini" class="inv-gemini-btn text-xs sm:text-sm py-2.5 px-5">
+              <button type="button" id="inv-w2-btn-launch-gemini" data-ai-prompt-cta="true" class="inv-gemini-btn text-xs sm:text-sm py-2.5 px-5">
                 🪟 Copy sẵn câu lệnh &amp; Chuyển hướng sang Gemini ngay
               </button>
               <button type="button" id="inv-w2-btn-preview-prompt" class="inv-secondary-btn text-xs">👁️ Xem câu lệnh</button>
@@ -2146,7 +2146,7 @@
               🎧 Nghe Podcast Giọng Đăng
             </button>
             <button type="button" id="inv-btn-back-to-2steps" class="inv-secondary-btn text-xs py-1.5 px-3">🔁 Màn hình 2 Bước</button>
-            <button type="button" id="inv-btn-header-gemini" class="inv-gemini-btn text-xs py-2 px-3">
+            <button type="button" id="inv-btn-header-gemini" data-ai-prompt-cta="true" class="inv-gemini-btn text-xs py-2 px-3">
               🪟 Mở cùng Gemini
             </button>
           </div>
