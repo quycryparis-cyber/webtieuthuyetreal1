@@ -20,6 +20,7 @@
   const NS = (global.NoirStudio = global.NoirStudio || {});
 
   const PIPER_ESM_URL = 'https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm';
+  const ORT_WASM_PATHS = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';
   const TRANSFORMERS_ESM_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3/+esm';
   const DEFAULT_PIPER_VOICES = Object.freeze({
     vi: 'vi_VN-vais1000-medium',
@@ -41,6 +42,15 @@
   let _transformersMod = null;
   const _mmsPipelines = new Map();
   let _lastStatus = { ready: false, engine: 'none', voiceId: '', downloadedPct: 0 };
+  // v203: Khóa FIFO tuần tự tuyệt đối cho Piper/MMS WASM trên Main Thread -> chấm dứt vĩnh viễn lỗi treo câu số 2!
+  let _predictFifoMutex = Promise.resolve();
+
+  function withOpfsLock(fn) {
+    if (global.navigator?.locks?.request) {
+      return global.navigator.locks.request('gd_piper_opfs_lock', fn);
+    }
+    return fn();
+  }
 
   function normalizeTextForOfflineTts(rawText) {
     return String(rawText || '')
@@ -75,9 +85,27 @@
   async function loadPiperModule() {
     if (_piperMod) return _piperMod;
     if (_piperLoading) return _piperLoading;
+    try {
+      global.ort = global.ort || { env: { wasm: { numThreads: 1, simd: true, proxy: false, wasmPaths: ORT_WASM_PATHS } } };
+      if (global.ort?.env?.wasm) {
+        global.ort.env.wasm.numThreads = 1;
+        global.ort.env.wasm.simd = true;
+        global.ort.env.wasm.proxy = false;
+        global.ort.env.wasm.wasmPaths = ORT_WASM_PATHS;
+      }
+    } catch (_eOrt) {}
     _piperLoading = import(PIPER_ESM_URL)
       .then((mod) => {
         _piperMod = mod?.default && typeof mod.default.predict === 'function' ? mod.default : mod;
+        try {
+          const ortObj = _piperMod?.ort || mod?.ort;
+          if (ortObj?.env?.wasm) {
+            ortObj.env.wasm.numThreads = 1;
+            ortObj.env.wasm.simd = true;
+            ortObj.env.wasm.proxy = false;
+            ortObj.env.wasm.wasmPaths = ORT_WASM_PATHS;
+          }
+        } catch (_eO2) {}
         return _piperMod;
       })
       .catch((err) => {
@@ -91,33 +119,35 @@
     const voiceId = DEFAULT_PIPER_VOICES[lang] || DEFAULT_PIPER_VOICES.vi;
     const mod = await loadPiperModule();
     if (!mod || typeof mod.predict !== 'function') {
-      throw new Error('Không nạp được thư viện Piper VITS WebAssembly.');
+      throw new Error('Không nạp được thư viện đọc tiếng Việt trên máy.');
     }
 
     if (!_downloadedPiperVoices.has(voiceId)) {
-      let alreadyStored = false;
-      try {
-        if (typeof mod.stored === 'function') {
-          const list = await mod.stored();
-          if (Array.isArray(list) && list.includes(voiceId)) alreadyStored = true;
-        }
-      } catch (_eSt) {}
-
-      if (!alreadyStored && typeof mod.download === 'function') {
-        await mod.download(voiceId, (prog) => {
-          const loaded = Number(prog?.loaded || 0);
-          const total = Number(prog?.total || 0);
-          const pct = total > 0 ? Math.min(99, Math.round((loaded / total) * 100)) : 50;
-          _lastStatus = { ready: false, engine: 'piper_wasm', voiceId, downloadedPct: pct };
-          if (typeof onProgress === 'function') {
-            onProgress({
-              pct,
-              label: `📥 Đang tải gói đọc tiếng Việt ngoại tuyến — ${pct}% (chỉ tải 1 lần, dùng mãi mãi không cần mạng)...`,
-            });
+      await withOpfsLock(async () => {
+        let alreadyStored = false;
+        try {
+          if (typeof mod.stored === 'function') {
+            const list = await mod.stored();
+            if (Array.isArray(list) && list.includes(voiceId)) alreadyStored = true;
           }
-        });
-      }
-      _downloadedPiperVoices.add(voiceId);
+        } catch (_eSt) {}
+
+        if (!alreadyStored && typeof mod.download === 'function') {
+          await mod.download(voiceId, (prog) => {
+            const loaded = Number(prog?.loaded || 0);
+            const total = Number(prog?.total || 0);
+            const pct = total > 0 ? Math.min(99, Math.round((loaded / total) * 100)) : 50;
+            _lastStatus = { ready: false, engine: 'piper_wasm', voiceId, downloadedPct: pct };
+            if (typeof onProgress === 'function') {
+              onProgress({
+                pct,
+                label: `📥 Đang tải gói đọc tiếng Việt ngoại tuyến — ${pct}% (chỉ tải 1 lần, dùng mãi mãi không cần mạng)...`,
+              });
+            }
+          });
+        }
+        _downloadedPiperVoices.add(voiceId);
+      });
     }
     _lastStatus = { ready: true, engine: 'piper_wasm', voiceId, downloadedPct: 100 };
     return { mod, voiceId };
@@ -170,45 +200,51 @@
 
   /**
    * Tổng hợp 1 câu/đoạn văn bằng OSS Neural TTS 100% Offline trên trình duyệt (0 API Key!)
-   * -> Trả về `{ ok, samples: Float32Array, sampleRate, engine }` để áp ngay TD-PSOLA + Formant giọng người dùng!
+   * v203: Mọi lượt gọi được xếp hàng qua `_predictFifoMutex` để tuyệt đối không bao giờ cướp callback / treo câu số 2!
    */
-  async function synthesizeSentenceOffline({ text, lang = 'vi', onProgress = null } = {}) {
-    const cleanText = normalizeTextForOfflineTts(text);
-    if (!cleanText) return { ok: false, errorCode: 'EMPTY_TEXT', reason: 'Đoạn văn trống.' };
+  function synthesizeSentenceOffline({ text, lang = 'vi', onProgress = null } = {}) {
+    const runTask = async () => {
+      const cleanText = normalizeTextForOfflineTts(text);
+      if (!cleanText) return { ok: false, errorCode: 'EMPTY_TEXT', reason: 'Đoạn văn trống.' };
 
-    // Tầng A: Piper VITS WASM (vi_VN-vais1000-medium — phát âm Tiếng Việt cực rõ & nhẹ)
-    try {
-      const { mod, voiceId } = await ensurePiperVoiceDownloaded(lang, onProgress);
-      const wavBlob = await mod.predict({ text: cleanText, voiceId });
-      if (wavBlob && wavBlob.size > 200) {
-        const dec = await decodeWavBlobToFloat32(wavBlob);
-        if (dec.samples && dec.samples.length > 100) {
-          return { ok: true, samples: dec.samples, sampleRate: dec.sampleRate, engine: 'piper_wasm', voiceId };
+      // Tầng A: Piper VITS WASM (vi_VN-vais1000-medium — phát âm Tiếng Việt cực rõ & nhẹ)
+      try {
+        const { mod, voiceId } = await ensurePiperVoiceDownloaded(lang, onProgress);
+        const wavBlob = await mod.predict({ text: cleanText, voiceId });
+        if (wavBlob && wavBlob.size > 200) {
+          const dec = await decodeWavBlobToFloat32(wavBlob);
+          if (dec.samples && dec.samples.length > 100) {
+            return { ok: true, samples: dec.samples, sampleRate: dec.sampleRate, engine: 'piper_wasm', voiceId };
+          }
         }
+      } catch (_ePiper) {
+        // Fallback mượt sang Tầng B (Transformers.js Xenova/mms-tts-vie)
       }
-    } catch (_ePiper) {
-      // Fallback mượt sang Tầng B (Transformers.js Xenova/mms-tts-vie)
-    }
 
-    // Tầng B: Transformers.js MMS-TTS-VIE (ONNX q8 thuần WASM)
-    try {
-      const { pipe, modelId } = await ensureMmsPipeline(lang, onProgress);
-      const out = await pipe(cleanText);
-      const audioArr = out?.audio;
-      const sr = Number(out?.sampling_rate || 16000);
-      if (audioArr && audioArr.length > 100) {
-        const f32 = audioArr instanceof Float32Array ? audioArr : new Float32Array(audioArr);
-        return { ok: true, samples: f32, sampleRate: sr, engine: 'mms_tts_wasm', voiceId: modelId };
+      // Tầng B: Transformers.js MMS-TTS-VIE (ONNX q8 thuần WASM)
+      try {
+        const { pipe, modelId } = await ensureMmsPipeline(lang, onProgress);
+        const out = await pipe(cleanText);
+        const audioArr = out?.audio;
+        const sr = Number(out?.sampling_rate || 16000);
+        if (audioArr && audioArr.length > 100) {
+          const f32 = audioArr instanceof Float32Array ? audioArr : new Float32Array(audioArr);
+          return { ok: true, samples: f32, sampleRate: sr, engine: 'mms_tts_wasm', voiceId: modelId };
+        }
+      } catch (errMms) {
+        return {
+          ok: false,
+          errorCode: 'OFFLINE_WASM_ERROR',
+          reason: `Trình duyệt này chưa hỗ trợ đọc ngoại tuyến: ${errMms?.message || errMms}`,
+        };
       }
-    } catch (errMms) {
-      return {
-        ok: false,
-        errorCode: 'OFFLINE_WASM_ERROR',
-        reason: `Trình duyệt này chưa hỗ trợ đọc ngoại tuyến: ${errMms?.message || errMms}`,
-      };
-    }
 
-    return { ok: false, errorCode: 'EMPTY_AUDIO', reason: 'Gói đọc ngoại tuyến không tạo ra âm thanh.' };
+      return { ok: false, errorCode: 'EMPTY_AUDIO', reason: 'Gói đọc ngoại tuyến không tạo ra âm thanh.' };
+    };
+
+    const queued = _predictFifoMutex.then(runTask, runTask);
+    _predictFifoMutex = queued.catch(() => {});
+    return queued;
   }
 
   async function isVoiceCached(lang = 'vi') {

@@ -759,10 +759,12 @@ class VoiceEngineOrchestrator:
                         except Exception:
                             stream_succeeded = False
 
-                    if not stream_succeeded and not emitted_any:
-                        # Dự phòng trọn vẹn từng khối nhỏ với đúng voice_dict đã khóa để tuyệt đối không mất câu
+                    if not stream_succeeded:
+                        # v203: Vá triệt để lỗi `emitted_any`: dù stream đứt sau câu 1 vẫn tổng hợp trọn vẹn
+                        # mọi câu/khối nhỏ với đúng voice_dict đã khóa để tuyệt đối không mất câu!
                         sub_blocks = self._merge_plan_into_natural_blocks(plan, first_block_chars=240, next_block_chars=240)
-                        for sb in sub_blocks:
+                        start_block_idx = 1 if (emitted_any and len(sub_blocks) > 1) else 0
+                        for sb in sub_blocks[start_block_idx:]:
                             sb_text = str(sb.get("text") or "").strip()
                             if not sb_text:
                                 continue
@@ -809,6 +811,119 @@ class VoiceEngineOrchestrator:
                     break
         finally:
             await prod_task
+
+    async def synthesize_single_chunk(
+        self,
+        text: str,
+        lang: str,
+        speed: float,
+        ref_bank: List[Dict],
+        profile_id: str,
+        voice_seed: int = 0,
+        require_real_clone: bool = False,
+        preferred_anchor: str = "",
+        acoustic_passport: Optional[Dict] = None,
+    ):
+        """
+        v203: Tổng hợp đúng 1 chunk (1–2 câu <= 260 ký tự) với khóa asyncio.Lock chống CUDA OOM,
+        cố định voice_dict + locked_seed, kèm 3-Tier Server Recovery (tách đôi -> làm sạch -> fallback)
+        để tuyệt đối không sót 1 câu nào trên chương 20.000+ từ!
+        """
+        if not hasattr(self, "_chunk_synth_lock") or self._chunk_synth_lock is None:
+            self._chunk_synth_lock = asyncio.Lock()
+
+        clean_text = str(text or "").strip()
+        if not clean_text:
+            return np.zeros(0, dtype=np.float32), 24000, "empty", False
+
+        async with self._chunk_synth_lock:
+            single_plan = [{"index": 0, "text": clean_text, "pauseAfterMs": 0, "speedRatio": 1.0}]
+            try:
+                audio, sr, eng, is_cl = await self.synthesize_plan(
+                    plan=single_plan,
+                    lang=lang,
+                    speed=speed,
+                    ref_bank=ref_bank,
+                    profile_id=profile_id,
+                    engine_preference="auto",
+                    require_real_clone=require_real_clone,
+                    voice_seed=voice_seed,
+                    breath_level=0.0,
+                    preferred_anchor=preferred_anchor,
+                    acoustic_passport=acoustic_passport,
+                )
+                if audio is not None and len(audio) > 64:
+                    return audio, int(sr), str(eng), bool(is_cl)
+            except Exception:
+                pass
+
+            # Tầng 2 Server Recovery: tách đôi tại dấu phẩy/khoảng trắng rồi nối lại sạch sẽ
+            if len(clean_text) >= 50:
+                mid = len(clean_text) // 2
+                cut = clean_text.rfind(",", 0, mid + 25)
+                if cut < 20:
+                    cut = clean_text.rfind(" ", 0, mid + 20)
+                if 15 <= cut < len(clean_text) - 10:
+                    left = clean_text[: cut + 1].strip()
+                    right = clean_text[cut + 1 :].strip()
+                    try:
+                        a1, sr1, e1, cl1 = await self.synthesize_plan(
+                            plan=[{"index": 0, "text": left, "pauseAfterMs": 0, "speedRatio": 1.0}],
+                            lang=lang,
+                            speed=speed,
+                            ref_bank=ref_bank,
+                            profile_id=profile_id,
+                            engine_preference="auto",
+                            require_real_clone=require_real_clone,
+                            voice_seed=voice_seed,
+                            breath_level=0.0,
+                            preferred_anchor=preferred_anchor,
+                            acoustic_passport=acoustic_passport,
+                        )
+                        a2, sr2, _e2, _cl2 = await self.synthesize_plan(
+                            plan=[{"index": 0, "text": right, "pauseAfterMs": 0, "speedRatio": 1.0}],
+                            lang=lang,
+                            speed=speed,
+                            ref_bank=ref_bank,
+                            profile_id=profile_id,
+                            engine_preference="auto",
+                            require_real_clone=require_real_clone,
+                            voice_seed=voice_seed,
+                            breath_level=0.0,
+                            preferred_anchor=preferred_anchor,
+                            acoustic_passport=acoustic_passport,
+                        )
+                        if sr2 != sr1:
+                            a2 = resample_linear(a2, sr2, sr1)
+                        gap = np.zeros(int(sr1 * 0.06), dtype=np.float32)
+                        merged = np.concatenate([a1, gap, a2])
+                        return merged, int(sr1), f"{e1}_bisect", bool(cl1)
+                    except Exception:
+                        pass
+
+            # Tầng 3 Server Recovery: làm sạch ký tự lạ và thử lại 1 lần cuối
+            import re
+            sanitized = re.sub(r"https?://\S+", "liên kết web", clean_text)
+            sanitized = re.sub(r"[^\w\sÀ-ỹ.,!?;:()\-–—\"'%]", " ", sanitized)
+            sanitized = re.sub(r"\s+", " ", sanitized).strip()
+            if sanitized and sanitized != clean_text:
+                audio, sr, eng, is_cl = await self.synthesize_plan(
+                    plan=[{"index": 0, "text": sanitized, "pauseAfterMs": 0, "speedRatio": 1.0}],
+                    lang=lang,
+                    speed=speed,
+                    ref_bank=ref_bank,
+                    profile_id=profile_id,
+                    engine_preference="auto",
+                    require_real_clone=require_real_clone,
+                    voice_seed=voice_seed,
+                    breath_level=0.0,
+                    preferred_anchor=preferred_anchor,
+                    acoustic_passport=acoustic_passport,
+                )
+                if audio is not None and len(audio) > 64:
+                    return audio, int(sr), f"{eng}_sanitized", bool(is_cl)
+
+            raise RuntimeError("CHUNK_SYNTH_FAILED")
 
     async def _run_vieneu_tts(
         self,

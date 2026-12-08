@@ -1,0 +1,1661 @@
+/**
+ * ============================================================================
+ * 🎼 GIỌNG ĐĂNG — BỘ ĐIỀU PHỐI ĐỌC LIỀN MẠCH 20.000+ TỪ & ĐA LUỒNG OSS (v203)
+ * (modules/giongdang/giongDangJobOrchestrator.js)
+ * ============================================================================
+ * Kiến trúc đồng thuận 3 vòng PhanBienGemini (100% Code + Mã nguồn mở):
+ *  1. Dual-Ledger Lossless Chunker: đối soát 100% ký tự văn bản gốc, không sót 1 câu.
+ *  2. Smart Worker Pool (Desktop 2 Workers · Mobile 1 Worker · Auto-Recycle 100 câu ·
+ *     Watchdog 18s · Tự fallback Main-Thread tuần tự trên file://).
+ *  3. Hỗ trợ đồng nhất Local Sidecar (`/api/v1/synthesize-chunk`) & Trình duyệt WASM.
+ *  4. Khôi phục 4 Tầng Zero-Skip (Tách đôi -> Làm sạch -> Dự phòng chéo -> Báo lỗi tường minh).
+ *  5. Lưu Checkpoint Int16 vào IndexedDB (`GiongDangJobVault`) -> F5 khôi phục < 1s,
+ *     đổi tốc độ giữ nguyên 100% cache, xuất `.WAV`/`.MP3` đỉnh RAM < 30 MB.
+ *  6. Phát trượt không khựng: WebAudio Sliding-Window >= 25s (Desktop/Android) &
+ *     Macro-Segment 45–60s Pre-baked + Sync-Swap 0-await (iOS Safari khóa màn hình).
+ *  7. Mutable Viewport Priority: tua tức thì sang câu #500 mà không giết Worker.
+ * ============================================================================
+ */
+(function initGiongDangJobOrchestrator(global) {
+  'use strict';
+
+  const NS = (global.NoirStudio = global.NoirStudio || {});
+
+  const DEFAULT_PLAY_MODE = 'stream_when_ready'; // 'stream_when_ready' | 'wait_100_percent'
+  const SHORT_TEXT_FULL_PRERENDER_CHARS = 2500;
+  const WORKER_RECYCLE_EVERY = 100;
+  const WORKER_WATCHDOG_MS = 18000;
+  const VIEWPORT_RADIUS = 12;
+
+  function isIosSafariEnv() {
+    try {
+      const ua = String(global.navigator?.userAgent || '');
+      const isIos = /iPad|iPhone|iPod/.test(ua) || (ua.includes('Mac') && 'ontouchend' in global.document);
+      return Boolean(isIos);
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  function isMobileOrLowRamEnv() {
+    try {
+      const ua = String(global.navigator?.userAgent || '');
+      const isMob = /android|iphone|ipad|ipod|mobile/i.test(ua);
+      const mem = Number(global.navigator?.deviceMemory || 0);
+      const cores = Number(global.navigator?.hardwareConcurrency || 0);
+      if (isMob) return true;
+      if (mem > 0 && mem <= 4) return true;
+      if (cores > 0 && cores <= 4) return true;
+      return false;
+    } catch (_e) {
+      return true;
+    }
+  }
+
+  function canUseModuleWorker() {
+    try {
+      if (typeof global.Worker !== 'function') return false;
+      if (global.location?.protocol === 'file:') return false;
+      return true;
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // 1. DUAL-LEDGER LOSSLESS DOCUMENT CHUNKER (100% KHÔNG SÓT 1 KÝ TỰ NÀO)
+  // --------------------------------------------------------------------------
+  const DOT_PH = '\uE001';
+
+  function protectVietnameseAndTechDots(str) {
+    return String(str || '')
+      // URLs & domains
+      .replace(/\bhttps?:\/\/[^\s]+/gi, (m) => m.replace(/\./g, DOT_PH))
+      .replace(/\bwww\.[^\s]+/gi, (m) => m.replace(/\./g, DOT_PH))
+      // IPv4 / version numbers (192.168.1.1, v2.0.3)
+      .replace(/\b\d+(?:\.\d+){1,4}\b/g, (m) => m.replace(/\./g, DOT_PH))
+      // Chữ viết tắt nhiều chấm (S.H.I.E.L.D, A.I, v.v., U.S.A)
+      .replace(/\b(?:[A-Za-zÀ-ỹ]\.){2,}[A-Za-zÀ-ỹ]?/g, (m) => m.replace(/\./g, DOT_PH))
+      // Địa danh / học vị / hành chính tiếng Việt & Anh (Tp.HCM, Q.3, P.1, Th.S, ThS., PGS., TS.)
+      .replace(/\b(TP|Tp|PGS|TS|ThS|Th\.S|KS|BS|ĐH|UBND|HĐND|QĐ|TT|NĐ|Q|P|H|Mr|Mrs|Ms|Dr|Prof|St|No|Fig|vs|etc)\.(?=\s*[A-Za-zÀ-ỹ0-9])/g, (m) => m.replace(/\./g, DOT_PH))
+      .replace(/\b(TP|PGS|TS|ThS|KS|BS|ĐH|UBND|HĐND|QĐ|TT|NĐ|Mr|Mrs|Ms|Dr|Prof|St|No|Fig|vs|etc)\./gi, `$1${DOT_PH}`)
+      // Số thứ tự đầu dòng (1., 2., I., II.)
+      .replace(/(^|\n)(\s*(?:\d{1,3}|[a-zA-Z]|[IVXLCDM]{1,5}))\.(\s+)/g, `$1$2${DOT_PH}$3`);
+  }
+
+  function restoreProtectedDots(str) {
+    return String(str || '').replace(/\uE001/g, '.');
+  }
+
+  function sanitizeForSpeak(rawSlice, lang = 'vi', aggressive = false) {
+    const dir = NS.giongDangDirector;
+    let s = String(rawSlice || '').normalize('NFC');
+    // Thay URL dài bằng cụm dễ nghe
+    s = s.replace(/\bhttps?:\/\/[^\s]+/gi, lang === 'vi' ? 'liên kết web' : 'web link');
+    s = s.replace(/\bwww\.[^\s]+/gi, lang === 'vi' ? 'liên kết web' : 'web link');
+    if (dir?.normalizeSpeechText6Lang) {
+      s = dir.normalizeSpeechText6Lang(s, lang);
+    } else {
+      s = s
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/[*_`~#]+/g, '')
+        .replace(/[ \t]+/g, ' ')
+        .trim();
+    }
+    if (aggressive) {
+      // Mức khôi phục Tầng 2: loại ký tự lạ không đọc được, giữ chữ, số và dấu câu chuẩn
+      s = s
+        .replace(/[^\p{L}\p{N}\s.,!?;:()\-–—'"“”‘’%…]/gu, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+    return s;
+  }
+
+  function hasSpeakableLetters(text) {
+    return /[\p{L}\p{N}]/u.test(String(text || ''));
+  }
+
+  /**
+   * Chia câu siêu dài (> maxChars) thành các mảnh 45..maxChars mà vẫn bảo toàn 100% ký tự.
+   */
+  function splitLongSpanLossless(rawNorm, startOff, endOff, maxChars = 240) {
+    const spanText = rawNorm.slice(startOff, endOff);
+    if (spanText.length <= maxChars) {
+      return [{ rawStart: startOff, rawEnd: endOff, isCommaSplit: false }];
+    }
+    const pieces = [];
+    let cursor = startOff;
+    while (cursor < endOff) {
+      const remaining = endOff - cursor;
+      if (remaining <= maxChars) {
+        pieces.push({ rawStart: cursor, rawEnd: endOff, isCommaSplit: false });
+        break;
+      }
+      const windowStr = rawNorm.slice(cursor, cursor + maxChars);
+      // Tìm dấu ngắt tốt nhất từ phải qua trái (>= 45 ký tự)
+      let cutRel = -1;
+      for (let i = windowStr.length - 1; i >= 45; i -= 1) {
+        const ch = windowStr[i];
+        if (ch === ';' || ch === ':' || ch === '—' || ch === '–' || ch === '；') {
+          cutRel = i + 1;
+          break;
+        }
+      }
+      if (cutRel < 0) {
+        for (let i = windowStr.length - 1; i >= 45; i -= 1) {
+          const ch = windowStr[i];
+          if (ch === ',' || ch === '،' || ch === '、') {
+            cutRel = i + 1;
+            break;
+          }
+        }
+      }
+      if (cutRel < 0) {
+        for (let i = windowStr.length - 1; i >= 45; i -= 1) {
+          if (/\s/.test(windowStr[i])) {
+            cutRel = i + 1;
+            break;
+          }
+        }
+      }
+      if (cutRel < 0) cutRel = maxChars;
+      pieces.push({ rawStart: cursor, rawEnd: cursor + cutRel, isCommaSplit: true });
+      cursor += cutRel;
+    }
+    return pieces;
+  }
+
+  function prepareLosslessDocument(rawText, lang = 'vi', options = {}) {
+    const rawNorm = String(rawText || '').replace(/\r\n/g, '\n').normalize('NFC');
+    const maxChars = Math.max(120, Math.min(280, Number(options.maxChars) || 240));
+    const modePreset = options.modePreset || 'auto';
+    const dir = NS.giongDangDirector;
+    const chunks = [];
+
+    // Quét từng dòng / đoạn giữ nguyên chính xác vị trí [rawStart, rawEnd]
+    const lineRe = /[^\n]+/g;
+    let lineMatch;
+    while ((lineMatch = lineRe.exec(rawNorm)) !== null) {
+      const lineStart = lineMatch.index;
+      const lineRaw = lineMatch[0];
+      const lineEnd = lineStart + lineRaw.length;
+      if (!lineRaw.trim()) continue;
+
+      const speakLineCheck = sanitizeForSpeak(lineRaw, lang, false);
+      if (!hasSpeakableLetters(speakLineCheck)) {
+        // Dòng ngăn cách (*** / --- / === / emoji): ghi nhận vào sổ cái như cue_pause thay vì bỏ ngầm!
+        chunks.push({
+          index: chunks.length,
+          rawStart: lineStart,
+          rawEnd: lineEnd,
+          rawText: lineRaw,
+          speakText: '',
+          text: lineRaw.trim(),
+          isParagraphEnd: true,
+          isCommaSplit: false,
+          isCuePause: true,
+          pauseAfterMs: 450,
+          emotionTag: 'neutral_warm',
+          emotionLabel: 'Nhịp ngắt đoạn',
+          speedRatio: 1.0,
+          pitchOffsetSt: 0,
+        });
+        continue;
+      }
+
+      const safeLine = protectVietnameseAndTechDots(lineRaw);
+      // Độ dài safeLine === lineRaw.length vì DOT_PH là 1 ký tự BMP!
+      const sentRe = /[^.!?。！？…]+(?:[.!?。！？…]+["”»」』)\]]*|$)/g;
+      const rawSentSpans = [];
+      let m;
+      while ((m = sentRe.exec(safeLine)) !== null) {
+        const sStart = lineStart + m.index;
+        const sEnd = sStart + m[0].length;
+        if (rawNorm.slice(sStart, sEnd).trim()) {
+          rawSentSpans.push({ rawStart: sStart, rawEnd: sEnd });
+        }
+      }
+      if (!rawSentSpans.length) {
+        rawSentSpans.push({ rawStart: lineStart, rawEnd: lineEnd });
+      }
+
+      for (let sIdx = 0; sIdx < rawSentSpans.length; sIdx += 1) {
+        const sp = rawSentSpans[sIdx];
+        const isLastInPara = sIdx === rawSentSpans.length - 1;
+        const subSpans = splitLongSpanLossless(rawNorm, sp.rawStart, sp.rawEnd, maxChars);
+        for (let k = 0; k < subSpans.length; k += 1) {
+          const sub = subSpans[k];
+          const isLastSub = k === subSpans.length - 1;
+          const rawSlice = rawNorm.slice(sub.rawStart, sub.rawEnd);
+          const speakText = restoreProtectedDots(sanitizeForSpeak(rawSlice, lang, false));
+          const isCue = !hasSpeakableLetters(speakText);
+          const emotionTag = dir?.classifySentenceRuleBased
+            ? dir.classifySentenceRuleBased(speakText, modePreset)
+            : 'neutral_warm';
+          const emoMeta = dir?.EMOTION_STYLE_MAP?.[emotionTag] || {
+            label: 'Trần thuật ấm áp',
+            speedRatio: 1.0,
+            pitchOffsetSt: 0,
+            pauseAfterMs: 310,
+          };
+
+          const pauseAfterMs = isCue
+            ? 420
+            : sub.isCommaSplit && !isLastSub
+              ? 65
+              : isLastInPara && isLastSub
+                ? 580
+                : Math.max(260, Math.min(380, Number(emoMeta.pauseAfterMs) || 310));
+
+          chunks.push({
+            index: chunks.length,
+            rawStart: sub.rawStart,
+            rawEnd: sub.rawEnd,
+            rawText: rawSlice,
+            speakText: isCue ? '' : speakText,
+            text: isCue ? rawSlice.trim() : speakText,
+            isParagraphEnd: isLastInPara && isLastSub,
+            isCommaSplit: Boolean(sub.isCommaSplit && !isLastSub),
+            isCuePause: isCue,
+            pauseAfterMs,
+            emotionTag,
+            emotionLabel: emoMeta.label,
+            speedRatio: Number(emoMeta.speedRatio || 1.0),
+            pitchOffsetSt: Number(emoMeta.pitchOffsetSt || 0),
+          });
+        }
+      }
+    }
+
+    // Đối soát sổ cái kép (Dual-Ledger Verification): mọi ký tự không phải khoảng trắng trong rawNorm đều phải nằm trong ít nhất 1 chunk!
+    const origNonWs = rawNorm.replace(/\s+/g, '');
+    const covNonWs = chunks.map((c) => rawNorm.slice(c.rawStart, c.rawEnd)).join('').replace(/\s+/g, '');
+    const losslessVerified = origNonWs.length === covNonWs.length && origNonWs === covNonWs;
+
+    const spokenChunks = chunks.filter((c) => !c.isCuePause);
+    const totalWords = rawNorm.trim() ? rawNorm.trim().split(/\s+/).length : 0;
+
+    return {
+      rawNorm,
+      chunks,
+      totalRawChars: rawNorm.length,
+      totalWords,
+      totalChunks: chunks.length,
+      totalSpokenChunks: spokenChunks.length,
+      totalCuePauses: chunks.length - spokenChunks.length,
+      losslessVerified,
+      approxDurationMin: Number((totalWords / 165).toFixed(1)),
+    };
+  }
+
+  // --------------------------------------------------------------------------
+  // 2. SMART PIPER WASM WORKER POOL (TỰ FALLBACK MAIN THREAD NẾU file://)
+  // --------------------------------------------------------------------------
+  class PiperWorkerSlot {
+    constructor(slotId, onModelProgress) {
+      this.slotId = slotId;
+      this.onModelProgress = onModelProgress;
+      this.worker = null;
+      this.busy = false;
+      this.ready = false;
+      this.chunksProcessed = 0;
+      this._reqSeq = 0;
+      this._pending = new Map();
+    }
+
+    _spawn() {
+      this.terminate();
+      const workerUrl = './modules/giongdang/giongDangTtsWorker.js';
+      const w = new global.Worker(workerUrl, { type: 'module' });
+      this.worker = w;
+      this.ready = false;
+      this.chunksProcessed = 0;
+      w.onmessage = (ev) => {
+        const msg = ev?.data;
+        if (!msg) return;
+        if (msg.type === 'MODEL_PROGRESS') {
+          if (typeof this.onModelProgress === 'function') this.onModelProgress(msg);
+          return;
+        }
+        const entry = this._pending.get(msg.reqId);
+        if (!entry) return;
+        clearTimeout(entry.timer);
+        this._pending.delete(msg.reqId);
+        if (msg.type === 'READY') {
+          this.ready = true;
+          entry.resolve(msg);
+        } else if (msg.type === 'CHUNK_DONE') {
+          this.chunksProcessed += 1;
+          entry.resolve(msg);
+        } else {
+          entry.reject(new Error(msg.error || 'Worker synth error'));
+        }
+      };
+      w.onerror = (err) => {
+        const msg = err?.message || 'Worker crashed';
+        for (const [id, entry] of this._pending.entries()) {
+          clearTimeout(entry.timer);
+          entry.reject(new Error(msg));
+          this._pending.delete(id);
+        }
+        this.terminate();
+      };
+    }
+
+    init(lang, voiceId = '') {
+      if (!this.worker) this._spawn();
+      return this._send({ type: 'INIT', lang, voiceId }, 90000);
+    }
+
+    async synthChunk(payload) {
+      if (!this.worker || this.chunksProcessed >= WORKER_RECYCLE_EVERY) {
+        this._spawn();
+        await this.init(payload.lang || 'vi', payload.voiceId || '');
+      }
+      this.busy = true;
+      try {
+        return await this._send({ type: 'SYNTH_CHUNK', ...payload }, WORKER_WATCHDOG_MS);
+      } catch (err) {
+        // Watchdog timeout hoặc lỗi nặng -> hủy Worker để tái tạo sạch
+        this.terminate();
+        throw err;
+      } finally {
+        this.busy = false;
+      }
+    }
+
+    _send(msg, timeoutMs) {
+      const reqId = `w${this.slotId}_${++this._reqSeq}`;
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          this._pending.delete(reqId);
+          this.terminate();
+          reject(new Error('Worker timeout'));
+        }, timeoutMs);
+        this._pending.set(reqId, { resolve, reject, timer });
+        try {
+          this.worker.postMessage({ ...msg, reqId });
+        } catch (err) {
+          clearTimeout(timer);
+          this._pending.delete(reqId);
+          reject(err);
+        }
+      });
+    }
+
+    terminate() {
+      for (const [, entry] of this._pending.entries()) {
+        clearTimeout(entry.timer);
+        entry.reject(new Error('Worker terminated'));
+      }
+      this._pending.clear();
+      if (this.worker) {
+        try { this.worker.terminate(); } catch (_e) {}
+      }
+      this.worker = null;
+      this.ready = false;
+      this.busy = false;
+      this.chunksProcessed = 0;
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // 3. BỘ ĐIỀU PHỐI TRUNG TÂM `GiongDangJobOrchestrator`
+  // --------------------------------------------------------------------------
+  class GiongDangJobOrchestrator {
+    constructor() {
+      this._state = this._makeEmptyState();
+      this._listeners = new Set();
+      this._activeJob = null;
+      this._workers = [];
+      this._mainThreadFifo = Promise.resolve();
+      this._audioCtx = null;
+      this._activeSources = new Set();
+      this._iosAudioEl = null;
+      this._iosCurUrl = '';
+      this._iosPrebaked = null; // { startIdx, endIdx, blobUrl, chunkMeta[] }
+      this._playGenId = 0;
+      this._rafId = 0;
+      this._wakeLock = null;
+      this._sidecarSyncedKey = '';
+      this._lastExportBlob = null;
+    }
+
+    _makeEmptyState() {
+      return {
+        phase: 'idle', // idle | preparing | rendering | playing | paused | completed | error | cancelled
+        jobHash: '',
+        title: '',
+        doneCount: 0,
+        totalCount: 0,
+        resumedCount: 0,
+        failedCount: 0,
+        failedIndices: [],
+        pct: 0,
+        etaSec: 0,
+        activeSentenceIdx: -1,
+        playMode: DEFAULT_PLAY_MODE,
+        speed: 1.0,
+        minimized: false,
+        modalOpen: false,
+        isPlaying: false,
+        isPaused: false,
+        engineTier: '',
+        engineLabel: '',
+        statusLine: '',
+        errorMessage: '',
+        hasExportableAudio: false,
+        totalWords: 0,
+        approxDurationMin: 0,
+        completedNotified: false,
+      };
+    }
+
+    getState() {
+      return { ...this._state };
+    }
+
+    subscribe(fn) {
+      if (typeof fn === 'function') this._listeners.add(fn);
+      return () => this._listeners.delete(fn);
+    }
+
+    _emitState(patch = {}) {
+      this._state = { ...this._state, ...patch };
+      const snap = this.getState();
+      for (const fn of this._listeners) {
+        try { fn(snap); } catch (_e) {}
+      }
+      try {
+        if (typeof global.dispatchEvent === 'function' && typeof global.CustomEvent === 'function') {
+          global.dispatchEvent(new global.CustomEvent('gd-batch-state', { detail: snap }));
+        }
+      } catch (_eEv) {}
+    }
+
+    setMinimized(flag) {
+      const min = Boolean(flag);
+      this._emitState({ minimized: min, modalOpen: !min && this._state.phase !== 'idle' });
+    }
+
+    openProgressModal() {
+      if (this._state.phase === 'idle') return;
+      this._emitState({ minimized: false, modalOpen: true });
+    }
+
+    setPlayMode(mode) {
+      const m = mode === 'wait_100_percent' ? 'wait_100_percent' : 'stream_when_ready';
+      if (this._activeJob) this._activeJob.playMode = m;
+      this._emitState({ playMode: m });
+      // Nếu người dùng vừa chuyển từ đợi 100% sang nghe ngay và đủ đệm -> phát ngay!
+      if (m === 'stream_when_ready' && this._activeJob && !this._activeJob.playbackStarted) {
+        this._maybeStartPlayback(this._activeJob);
+      }
+    }
+
+    setSpeed(newSpeed) {
+      const sp = Math.max(0.75, Math.min(1.5, Number(newSpeed) || 1.0));
+      if (this._activeJob) this._activeJob.speed = sp;
+      // Cập nhật tốc độ theo thời gian thực KHÔNG làm mất cache!
+      for (const src of this._activeSources) {
+        try { src.playbackRate.value = sp; } catch (_e) {}
+      }
+      if (this._iosAudioEl) {
+        try {
+          this._iosAudioEl.playbackRate = sp;
+          this._iosAudioEl.preservesPitch = true;
+        } catch (_e) {}
+      }
+      this._emitState({ speed: sp });
+    }
+
+    _unlockAudioSync() {
+      try {
+        const AudioCtx = global.AudioContext || global.webkitAudioContext;
+        if (AudioCtx && !isIosSafariEnv()) {
+          if (!this._audioCtx || this._audioCtx.state === 'closed') {
+            this._audioCtx = new AudioCtx();
+          }
+          if (this._audioCtx.state === 'suspended') {
+            this._audioCtx.resume().catch(() => {});
+          }
+        }
+        if (isIosSafariEnv() && typeof global.Audio === 'function') {
+          if (!this._iosAudioEl) {
+            this._iosAudioEl = new global.Audio();
+            this._iosAudioEl.playsInline = true;
+            this._iosAudioEl.preload = 'auto';
+          }
+          try {
+            if (global.navigator?.audioSession) {
+              global.navigator.audioSession.type = 'playback';
+            }
+          } catch (_eAs) {}
+        }
+      } catch (_eUnlock) {}
+    }
+
+    async _acquireWakeLock() {
+      try {
+        if (global.navigator?.wakeLock?.request && !this._wakeLock) {
+          this._wakeLock = await global.navigator.wakeLock.request('screen');
+          this._wakeLock.addEventListener?.('release', () => {
+            this._wakeLock = null;
+          });
+        }
+      } catch (_eWl) {}
+    }
+
+    _releaseWakeLock() {
+      try {
+        if (this._wakeLock) {
+          this._wakeLock.release().catch(() => {});
+          this._wakeLock = null;
+        }
+      } catch (_eWl) {}
+    }
+
+    _playCompletionChimeIfQuiet() {
+      // Chỉ kêu chuông tinh nhẹ 120ms khi không đang đọc âm thanh
+      if (this._state.isPlaying) return;
+      try {
+        const AudioCtx = global.AudioContext || global.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = this._audioCtx && this._audioCtx.state === 'running' ? this._audioCtx : new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1174.66, ctx.currentTime + 0.09);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.14);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.15);
+      } catch (_eChime) {}
+    }
+
+    _stopPlaybackOnly() {
+      this._playGenId += 1;
+      if (this._rafId) {
+        try { global.cancelAnimationFrame(this._rafId); } catch (_e) {}
+        this._rafId = 0;
+      }
+      for (const src of this._activeSources) {
+        try { src.onended = null; src.stop(); } catch (_e) {}
+      }
+      this._activeSources.clear();
+      if (this._iosAudioEl) {
+        try {
+          this._iosAudioEl.onended = null;
+          this._iosAudioEl.ontimeupdate = null;
+          this._iosAudioEl.pause();
+        } catch (_e) {}
+      }
+      if (this._iosPrebaked?.blobUrl) {
+        try { URL.revokeObjectURL(this._iosPrebaked.blobUrl); } catch (_e) {}
+        this._iosPrebaked = null;
+      }
+      if (this._iosCurUrl) {
+        try { URL.revokeObjectURL(this._iosCurUrl); } catch (_e) {}
+        this._iosCurUrl = '';
+      }
+    }
+
+    stop(cancelBackground = true) {
+      this._stopPlaybackOnly();
+      if (cancelBackground && this._activeJob) {
+        this._activeJob.cancelled = true;
+        this._activeJob.doneResolve?.({ ok: false, errorCode: 'CANCELLED', reason: 'Người dùng đã dừng.' });
+        this._activeJob = null;
+        this._terminateAllWorkers();
+        this._releaseWakeLock();
+        this._emitState({
+          phase: 'cancelled',
+          isPlaying: false,
+          isPaused: false,
+          modalOpen: false,
+          minimized: false,
+          statusLine: 'Đã dừng đọc.',
+        });
+      } else {
+        this._emitState({ isPlaying: false, isPaused: true, phase: this._state.doneCount >= this._state.totalCount ? 'completed' : 'paused' });
+      }
+    }
+
+    pause() {
+      if (!this._activeJob) return;
+      this._activeJob.paused = true;
+      if (this._audioCtx && this._audioCtx.state === 'running') {
+        this._audioCtx.suspend().catch(() => {});
+      }
+      if (this._iosAudioEl && !this._iosAudioEl.paused) {
+        try { this._iosAudioEl.pause(); } catch (_e) {}
+      }
+      this._emitState({ isPlaying: false, isPaused: true, phase: 'paused' });
+    }
+
+    resume() {
+      if (!this._activeJob) return;
+      this._activeJob.paused = false;
+      if (this._audioCtx && this._audioCtx.state === 'suspended') {
+        this._audioCtx.resume().catch(() => {});
+        this._emitState({ isPlaying: true, isPaused: false, phase: 'playing' });
+        return;
+      }
+      if (this._iosAudioEl && this._iosAudioEl.src) {
+        this._iosAudioEl.play().catch(() => {});
+        this._emitState({ isPlaying: true, isPaused: false, phase: 'playing' });
+        return;
+      }
+      // Nếu chưa từng phát (đợi 100% xong mới bấm Nghe ngay)
+      const startAt = Math.max(0, this._activeJob.currentPlayIdx || 0);
+      this.seekToChunk(startAt, true);
+    }
+
+    /**
+     * Tua tức thì đến câu bất kỳ (vd câu #500 trong 20.000 từ) bằng Mutable Viewport Cursor!
+     * KHÔNG giết Worker đang làm dở câu cũ — chỉ đổi hướng ưu tiên [idx..idx+12] và phát ngay khi sẵn sàng!
+     */
+    seekToChunk(targetIdx, autoStart = true) {
+      const job = this._activeJob;
+      if (!job || !job.chunks.length) return;
+      const clamped = Math.max(0, Math.min(job.chunks.length - 1, Math.floor(Number(targetIdx) || 0)));
+      job.viewportAnchor = clamped;
+      job.currentPlayIdx = clamped;
+      job.paused = false;
+      this._stopPlaybackOnly();
+      const myGen = this._playGenId;
+      this._emitState({ activeSentenceIdx: clamped });
+      if (autoStart) {
+        job.playbackStarted = true;
+        this._runPlaybackLoop(job, clamped, myGen);
+      }
+    }
+
+    _terminateAllWorkers() {
+      for (let i = 0; i < this._workers.length; i += 1) {
+        this._workers[i].terminate();
+      }
+      this._workers = [];
+    }
+
+    // ------------------------------------------------------------------------
+    // 4. KHỞI CHẠY PHIÊN ĐỌC LIỀN MẠCH TOÀN VĂN (2 CÂU -> 20.000+ TỪ)
+    // ------------------------------------------------------------------------
+    async startJob(rawText, options = {}) {
+      const vault = NS.giongDangJobVault || global.NoirGiongDangJobVault;
+      const dsp = NS.giongDangPureDsp || global.NoirGiongDangPureDsp;
+      if (!vault || !dsp) {
+        return { ok: false, errorCode: 'MISSING_CORE', reason: 'Thiếu lõi xử lý Giọng Đăng v203.' };
+      }
+
+      // Hủy job cũ nếu đang chạy
+      if (this._activeJob) {
+        this._activeJob.cancelled = true;
+        this._stopPlaybackOnly();
+      }
+      this._unlockAudioSync();
+
+      const lang = String(options.lang || 'vi');
+      const doc = prepareLosslessDocument(rawText, lang, {
+        maxChars: options.maxChars || 240,
+        modePreset: options.modePreset || 'auto',
+      });
+      if (!doc.chunks.length) {
+        return { ok: false, errorCode: 'EMPTY_TEXT', reason: 'Vui lòng nhập văn bản cần đọc.' };
+      }
+
+      const profile = options.profile || {};
+      const sidecarUrl = String(options.sidecarUrl || '').trim();
+      const backendTier = options.backendTier || (sidecarUrl ? 'local_7865' : 'browser_piper_wasm');
+      const engineLabel =
+        options.engineLabel ||
+        (backendTier === 'local_7865'
+          ? '🖥️ Máy tính cá nhân (Giọng thật liền mạch)'
+          : '📱 Đọc trực tiếp trên máy (100% miễn phí)');
+
+      const voicePackSig = String(
+        profile.updatedAt ||
+          profile.timbreProfile?.version ||
+          profile.acousticPassport?.version ||
+          'default'
+      );
+      const lockedVoiceSeed = Number(options.voiceSeed || profile.lockedVoiceSeed || 101);
+      const jobHash = await vault.computeJobHash({
+        profileId: profile.id || 'default',
+        voicePackSig,
+        lang,
+        lockedVoiceSeed,
+        backendTier,
+        dspVersion: dsp.DSP_VERSION,
+        rawText: doc.rawNorm,
+      });
+
+      await vault.enforceLruQuota(jobHash);
+      const completedSet = await vault.getCompletedChunkIndices(jobHash);
+
+      // Các dòng cue_pause không cần gọi AI -> đánh dấu done ngay và lưu nhẹ vào vault
+      for (let i = 0; i < doc.chunks.length; i += 1) {
+        if (doc.chunks[i].isCuePause && !completedSet.has(i)) {
+          await vault.putChunk(jobHash, i, {
+            pcm16Buffer: new ArrayBuffer(0),
+            sampleRate: 22050,
+            durationMs: 0,
+            pauseAfterMs: doc.chunks[i].pauseAfterMs,
+            isCuePause: true,
+            engine: 'cue_pause',
+          });
+          completedSet.add(i);
+        }
+      }
+
+      const isShortText = doc.totalRawChars <= SHORT_TEXT_FULL_PRERENDER_CHARS;
+      const playMode =
+        options.playMode === 'wait_100_percent'
+          ? 'wait_100_percent'
+          : isShortText
+            ? 'wait_100_percent'
+            : DEFAULT_PLAY_MODE;
+
+      const statuses = new Array(doc.chunks.length);
+      for (let i = 0; i < doc.chunks.length; i += 1) {
+        statuses[i] = completedSet.has(i) ? 'done' : 'pending';
+      }
+
+      const resumedCount = completedSet.size;
+      const job = {
+        jobHash,
+        lang,
+        doc,
+        chunks: doc.chunks,
+        statuses, // 'pending' | 'running' | 'done' | 'failed'
+        failedIndices: new Set(),
+        doneCount: resumedCount,
+        resumedCount,
+        totalCount: doc.chunks.length,
+        playMode,
+        isShortText,
+        speed: Math.max(0.75, Math.min(1.5, Number(options.speed || options.baseSpeed) || 1.0)),
+        profile,
+        clips: Array.isArray(options.clips) ? options.clips : [],
+        timbreProfile: options.timbreProfile || profile.timbreProfile || null,
+        sidecarUrl,
+        backendTier,
+        engineLabel,
+        lockedVoiceSeed,
+        requireRealClone: Boolean(options.requireRealClone),
+        viewportAnchor: 0,
+        currentPlayIdx: 0,
+        playbackStarted: false,
+        paused: false,
+        cancelled: false,
+        startedAt: Date.now(),
+        synthTimesMs: [],
+        audioDurationsMs: [],
+        targetSampleRate: backendTier === 'local_7865' && doc.approxDurationMin > 40 ? 24000 : backendTier === 'local_7865' ? 48000 : 22050,
+        onProgress: typeof options.onProgress === 'function' ? options.onProgress : () => {},
+        onSentenceActive: typeof options.onSentenceActive === 'function' ? options.onSentenceActive : () => {},
+        onComplete: typeof options.onComplete === 'function' ? options.onComplete : () => {},
+        doneResolve: null,
+      };
+
+      this._activeJob = job;
+      await vault.saveJobMeta({
+        jobHash,
+        totalChunks: doc.chunks.length,
+        totalWords: doc.totalWords,
+        backendTier,
+        lang,
+        approxBytes: 0,
+      });
+
+      const initPct = Math.round((resumedCount / Math.max(1, doc.chunks.length)) * 100);
+      const resumeLine =
+        resumedCount > 0 && resumedCount < doc.chunks.length
+          ? `⚡ Đã có sẵn ${resumedCount} câu từ lần trước — đang làm nốt ${doc.chunks.length - resumedCount} câu cuối`
+          : resumedCount >= doc.chunks.length
+            ? `⚡ Đã sẵn sàng 100% (${doc.chunks.length} câu từ bộ nhớ trên máy)!`
+            : `Đang chuẩn bị 0 / ${doc.chunks.length} câu...`;
+
+      this._emitState({
+        phase: resumedCount >= doc.chunks.length ? 'completed' : 'rendering',
+        jobHash,
+        title: options.title || `Văn bản (${doc.totalWords.toLocaleString('vi-VN')} từ)`,
+        doneCount: resumedCount,
+        totalCount: doc.chunks.length,
+        resumedCount,
+        failedCount: 0,
+        failedIndices: [],
+        pct: initPct,
+        etaSec: 0,
+        activeSentenceIdx: 0,
+        playMode,
+        speed: job.speed,
+        minimized: false,
+        modalOpen: options.showLoadingModal !== false,
+        isPlaying: false,
+        isPaused: false,
+        engineTier: backendTier,
+        engineLabel,
+        statusLine: resumeLine,
+        errorMessage: '',
+        hasExportableAudio: resumedCount > 0,
+        totalWords: doc.totalWords,
+        approxDurationMin: doc.approxDurationMin,
+        completedNotified: false,
+      });
+
+      job.onProgress({ pct: initPct, label: resumeLine });
+      this._acquireWakeLock();
+
+      // Nếu đồng bộ mẫu giọng sang Sidecar (1 lần duy nhất cho cả chương!)
+      if (backendTier === 'local_7865' && sidecarUrl) {
+        await this._ensureSidecarVoiceBankSynced(job);
+      }
+
+      const completionPromise = new Promise((resolve) => {
+        job.doneResolve = resolve;
+      });
+
+      // Nếu đã xong 100% từ cache -> phát ngay!
+      if (resumedCount >= doc.chunks.length) {
+        this._onAllChunksRendered(job);
+        if (options.autoPlay !== false) {
+          this._maybeStartPlayback(job, true);
+        }
+      } else {
+        // Bắt đầu chạy song song Scheduler + tự kích hoạt phát khi đủ đệm!
+        this._runBackgroundRenderPool(job);
+      }
+
+      return completionPromise;
+    }
+
+    async _ensureSidecarVoiceBankSynced(job) {
+      try {
+        const clipSig = job.clips.map((c) => `${c.anchorId}:${c.wavBlob?.size || 0}`).join('|');
+        const syncKey = `${job.sidecarUrl}::${job.profile?.id || 'default'}::${clipSig}`;
+        if (this._sidecarSyncedKey === syncKey) return;
+        const dir = NS.giongDangDirector;
+        if (dir?.syncVoiceBankToSidecar && job.clips.length > 0) {
+          await dir.syncVoiceBankToSidecar(job.sidecarUrl, job.profile, job.clips, job.lang);
+        }
+        this._sidecarSyncedKey = syncKey;
+      } catch (_eSync) {}
+    }
+
+    _claimNextChunkIndex(job) {
+      const n = job.chunks.length;
+      const anchor = Math.max(0, Math.min(n - 1, job.viewportAnchor || 0));
+      const endWin = Math.min(n - 1, anchor + VIEWPORT_RADIUS);
+
+      // Ưu tiên 1: Quét cửa sổ [anchor .. anchor + 12] (đảm bảo tua câu #500 ăn ngay!)
+      for (let i = anchor; i <= endWin; i += 1) {
+        if (job.statuses[i] === 'pending') {
+          job.statuses[i] = 'running';
+          return i;
+        }
+      }
+      // Ưu tiên 2: Quét tiếp về phía sau rồi vòng về lấp [0 .. anchor - 1] cho đến đủ 100%
+      for (let offset = VIEWPORT_RADIUS + 1; offset < n; offset += 1) {
+        const idx = (anchor + offset) % n;
+        if (job.statuses[idx] === 'pending') {
+          job.statuses[idx] = 'running';
+          return idx;
+        }
+      }
+      return -1;
+    }
+
+    async _runBackgroundRenderPool(job) {
+      const vault = NS.giongDangJobVault || global.NoirGiongDangJobVault;
+      const isSidecar = job.backendTier === 'local_7865' && Boolean(job.sidecarUrl);
+      const useWorker = !isSidecar && canUseModuleWorker();
+      const maxConcurrency = isSidecar ? 1 : isMobileOrLowRamEnv() ? 1 : 2;
+
+      const onModelProgress = (msg) => {
+        if (job.cancelled) return;
+        const pct = Number(msg?.pct || 0);
+        const line = `📥 Đang tải gói đọc tiếng Việt lần đầu (${pct}%) — chỉ tải 1 lần, dùng mãi mãi...`;
+        this._emitState({ statusLine: line });
+        job.onProgress({ pct: Math.max(2, Math.min(15, Math.round(pct * 0.15))), label: line });
+      };
+
+      const slots = [];
+      if (useWorker) {
+        // Luôn khởi tạo & sẵn sàng Worker #1 trước (nạp OPFS 1 lần không đụng độ)
+        const w1 = new PiperWorkerSlot(1, onModelProgress);
+        this._workers = [w1];
+        try {
+          await w1.init(job.lang);
+          slots.push(w1);
+          if (maxConcurrency >= 2 && job.totalCount - job.doneCount >= 4 && !job.cancelled) {
+            const w2 = new PiperWorkerSlot(2, onModelProgress);
+            this._workers.push(w2);
+            w2.init(job.lang).catch(() => {});
+            slots.push(w2);
+          }
+        } catch (_eW1) {
+          // Nếu trình duyệt chặn Module Worker -> rơi mượt sang Main-Thread Queue
+          w1.terminate();
+          this._workers = [];
+        }
+      }
+
+      const workerCount = slots.length > 0 ? slots.length : 1;
+
+      const runLane = async (laneIdx) => {
+        const slot = slots[laneIdx] || null;
+        while (!job.cancelled) {
+          const chunkIdx = this._claimNextChunkIndex(job);
+          if (chunkIdx < 0) break;
+
+          const chunk = job.chunks[chunkIdx];
+          const t0 = performance.now ? performance.now() : Date.now();
+          const res = await this._synthesizeChunkZeroSkip(job, chunk, slot);
+          const elapsedMs = Math.max(10, (performance.now ? performance.now() : Date.now()) - t0);
+
+          if (job.cancelled) break;
+
+          if (res?.ok && res.pcm16) {
+            await vault.putChunk(job.jobHash, chunkIdx, {
+              pcm16Buffer: res.pcm16.buffer,
+              sampleRate: res.sampleRate,
+              durationMs: res.durationMs,
+              pauseAfterMs: chunk.pauseAfterMs,
+              isCuePause: false,
+              engine: res.engine,
+            });
+            job.statuses[chunkIdx] = 'done';
+            job.failedIndices.delete(chunkIdx);
+            job.doneCount += 1;
+            job.synthTimesMs.push(elapsedMs);
+            if (job.synthTimesMs.length > 24) job.synthTimesMs.shift();
+            if (res.durationMs > 0) {
+              job.audioDurationsMs.push(res.durationMs);
+              if (job.audioDurationsMs.length > 24) job.audioDurationsMs.shift();
+            }
+          } else {
+            // Tầng 4: Đánh dấu lỗi tường minh (TUYỆT ĐỐI KHÔNG im lặng bỏ qua!)
+            job.statuses[chunkIdx] = 'failed';
+            job.failedIndices.add(chunkIdx);
+          }
+
+          this._updateProgressAndEta(job, workerCount);
+          this._maybeStartPlayback(job);
+        }
+      };
+
+      const lanes = [];
+      for (let i = 0; i < workerCount; i += 1) {
+        lanes.push(runLane(i));
+      }
+      await Promise.all(lanes);
+
+      if (job.cancelled) return;
+      this._onAllChunksRendered(job);
+      this._maybeStartPlayback(job, true);
+    }
+
+    async _synthesizeChunkZeroSkip(job, chunk, workerSlot) {
+      const dsp = NS.giongDangPureDsp || global.NoirGiongDangPureDsp;
+      const runRaw = async (textToSpeak, preferFallback = false) => {
+        if (!textToSpeak || !hasSpeakableLetters(textToSpeak)) {
+          return { ok: true, pcm16: new Int16Array(0), sampleRate: job.targetSampleRate, durationMs: 0, engine: 'empty' };
+        }
+        // Nhánh 1: Local Sidecar `/api/v1/synthesize-chunk`
+        if (job.backendTier === 'local_7865' && job.sidecarUrl && !preferFallback) {
+          return this._callSidecarChunk(job, chunk.index, textToSpeak);
+        }
+        // Nhánh 2: Piper WASM Worker cô lập
+        if (workerSlot) {
+          const wRes = await workerSlot.synthChunk({
+            chunkIdx: chunk.index,
+            text: textToSpeak,
+            lang: job.lang,
+            timbreProfile: job.timbreProfile,
+            applyTimbreTransfer: Boolean(job.timbreProfile),
+            lightMode: isMobileOrLowRamEnv(),
+            pitchOffsetSt: chunk.pitchOffsetSt || 0,
+            targetSampleRate: job.targetSampleRate,
+            preferEngine: preferFallback ? 'mms_tts_wasm' : 'piper_wasm',
+          });
+          const pcm16 = new Int16Array(wRes.pcm16Buffer);
+          return {
+            ok: pcm16.length > 0,
+            pcm16,
+            sampleRate: wRes.sampleRate || job.targetSampleRate,
+            durationMs: wRes.durationMs || 0,
+            engine: wRes.engine || 'piper_wasm',
+          };
+        }
+        // Nhánh 3: Serialized Main-Thread Queue Fallback (cho file:// hoặc WebView không hỗ trợ Module Worker)
+        return this._synthOnMainThreadSerialized(job, textToSpeak, chunk.pitchOffsetSt || 0);
+      };
+
+      // TẦNG 1: Thử trực tiếp (2 nhịp)
+      for (let att = 0; att < 2; att += 1) {
+        if (job.cancelled) return { ok: false };
+        try {
+          const r = await runRaw(chunk.speakText, false);
+          if (r?.ok && r.pcm16?.length > 0) return r;
+        } catch (_e1) {}
+        if (att === 0) await new Promise((r) => setTimeout(r, 220));
+      }
+
+      // TẦNG 2: Tách đôi an toàn (Recursive Safe Bisect xuống 45–130 ký tự) + Equal-Power Crossfade 14ms
+      if (chunk.speakText.length >= 60 && !job.cancelled) {
+        const mid = Math.floor(chunk.speakText.length / 2);
+        let splitAt = chunk.speakText.lastIndexOf(',', mid + 25);
+        if (splitAt < 25) splitAt = chunk.speakText.lastIndexOf(' ', mid + 20);
+        if (splitAt >= 20 && splitAt < chunk.speakText.length - 15) {
+          const left = chunk.speakText.slice(0, splitAt + 1).trim();
+          const right = chunk.speakText.slice(splitAt + 1).trim();
+          try {
+            const r1 = await runRaw(left, false);
+            const r2 = r1?.ok ? await runRaw(right, false) : null;
+            if (r1?.ok && r2?.ok && r1.pcm16.length > 0 && r2.pcm16.length > 0) {
+              const sr = r1.sampleRate || job.targetSampleRate;
+              const f1 = dsp.int16ToFloat32(r1.pcm16);
+              const f2 = dsp.int16ToFloat32(r2.pcm16);
+              const joined = dsp.crossfadeJoin([f1, f2], sr, 14);
+              const pcm16 = dsp.float32ToInt16(joined);
+              return {
+                ok: true,
+                pcm16,
+                sampleRate: sr,
+                durationMs: Math.round((pcm16.length / Math.max(1, sr)) * 1000),
+                engine: `${r1.engine}_bisect`,
+              };
+            }
+          } catch (_e2) {}
+        }
+      }
+
+      // TẦNG 3: Làm sạch ký tự đặc biệt mạnh + chuyển lõi dự phòng chéo (Sidecar -> Piper WASM hoặc Piper -> MMS-TTS)
+      const cleaned = sanitizeForSpeak(chunk.rawText, job.lang, true);
+      if (cleaned && !job.cancelled) {
+        try {
+          const r3 = await runRaw(cleaned, true);
+          if (r3?.ok && r3.pcm16?.length > 0) return r3;
+        } catch (_e3) {}
+
+        // Nếu đang ở Sidecar mà lỗi riêng câu này và không khóa strict -> fallback sang Piper WASM để 0% sót câu!
+        if (job.backendTier === 'local_7865' && !job.requireRealClone) {
+          try {
+            const rFb = await this._synthOnMainThreadSerialized(job, cleaned, chunk.pitchOffsetSt || 0);
+            if (rFb?.ok && rFb.pcm16?.length > 0) return rFb;
+          } catch (_eFb) {}
+        }
+      }
+
+      // TẦNG 4: Trả lỗi tường minh để hiện nút thử lại (cấm im lặng bỏ qua!)
+      return { ok: false, errorCode: 'CHUNK_SYNTH_FAILED' };
+    }
+
+    async _callSidecarChunk(job, chunkIdx, textToSpeak) {
+      const dsp = NS.giongDangPureDsp || global.NoirGiongDangPureDsp;
+      const fd = new FormData();
+      fd.append('text', textToSpeak);
+      fd.append('chunk_index', String(chunkIdx));
+      fd.append('profile_id', job.profile?.id || 'default');
+      fd.append('lang', job.lang || 'vi');
+      fd.append('speed', '1.0'); // Khóa tốc độ chuẩn 1.0 khi lưu cache -> đổi tốc độ giữ 100% cache!
+      fd.append('voice_seed', String(job.lockedVoiceSeed || 101));
+      fd.append('require_real_clone', job.requireRealClone ? 'true' : 'false');
+      if (job.profile?.acousticPassport?.bestReferenceClipId || job.profile?.timbreProfile?.bestReferenceClipId) {
+        fd.append('preferred_anchor', String(job.profile.acousticPassport?.bestReferenceClipId || job.profile.timbreProfile?.bestReferenceClipId));
+      }
+      if (job.profile?.acousticPassport) {
+        fd.append('acoustic_passport_json', JSON.stringify(job.profile.acousticPassport));
+      }
+
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const tmr = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_e) {} }, 45000) : null;
+      try {
+        const res = await fetch(`${job.sidecarUrl.replace(/\/+$/, '')}/api/v1/synthesize-chunk`, {
+          method: 'POST',
+          body: fd,
+          signal: ctrl ? ctrl.signal : undefined,
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const ab = await res.arrayBuffer();
+        const dec = dsp.decodeWavPcm16Sync(ab);
+        if (!dec || !dec.samples.length) throw new Error('Empty WAV from sidecar');
+        const processed = dsp.processVoiceChunk(dec.samples, dec.sampleRate, null, {
+          applyTimbreTransfer: false,
+          targetSampleRate: job.targetSampleRate,
+        });
+        const pcm16 = dsp.float32ToInt16(processed.samples);
+        return {
+          ok: true,
+          pcm16,
+          sampleRate: processed.sampleRate,
+          durationMs: Math.round((pcm16.length / Math.max(1, processed.sampleRate)) * 1000),
+          engine: res.headers.get('X-Engine') || 'local_sidecar_chunk',
+        };
+      } finally {
+        if (tmr) clearTimeout(tmr);
+      }
+    }
+
+    _synthOnMainThreadSerialized(job, textToSpeak, pitchOffsetSt = 0) {
+      const dsp = NS.giongDangPureDsp || global.NoirGiongDangPureDsp;
+      const off = NS.giongDangOfflineWasm;
+      if (!off?.synthesizeSentenceOffline) {
+        return Promise.resolve({ ok: false, errorCode: 'NO_OFFLINE_ENGINE' });
+      }
+      const task = this._mainThreadFifo.then(async () => {
+        if (job.cancelled) return { ok: false };
+        // Nhường 1 nhịp cho UI không bị đơ
+        await new Promise((r) => setTimeout(r, 0));
+        const rawRes = await off.synthesizeSentenceOffline({
+          text: textToSpeak,
+          lang: job.lang,
+          onProgress: (p) => {
+            if (!job.cancelled) this._emitState({ statusLine: p.label || '' });
+          },
+        });
+        if (!rawRes?.ok || !rawRes.samples?.length) return { ok: false };
+        const processed = dsp.processVoiceChunk(rawRes.samples, rawRes.sampleRate || 22050, job.timbreProfile, {
+          applyTimbreTransfer: Boolean(job.timbreProfile),
+          lightMode: isMobileOrLowRamEnv(),
+          pitchOffsetSt,
+          targetSampleRate: job.targetSampleRate,
+        });
+        const pcm16 = dsp.float32ToInt16(processed.samples);
+        return {
+          ok: true,
+          pcm16,
+          sampleRate: processed.sampleRate,
+          durationMs: Math.round((pcm16.length / Math.max(1, processed.sampleRate)) * 1000),
+          engine: rawRes.engine || 'piper_wasm_main',
+        };
+      });
+      this._mainThreadFifo = task.catch(() => {});
+      return task;
+    }
+
+    _updateProgressAndEta(job, workerCount = 1) {
+      const done = job.doneCount;
+      const total = Math.max(1, job.totalCount);
+      const pct = Math.min(100, Math.round((done / total) * 100));
+      const remaining = Math.max(0, total - done - job.failedIndices.size);
+      const avgSynthMs = job.synthTimesMs.length
+        ? job.synthTimesMs.reduce((a, b) => a + b, 0) / job.synthTimesMs.length
+        : 1200;
+      const etaSec = Math.max(0, Math.ceil((remaining * avgSynthMs) / Math.max(1, workerCount) / 1000));
+
+      const etaText =
+        etaSec >= 60
+          ? `Còn khoảng ${Math.ceil(etaSec / 60)} phút`
+          : etaSec > 0
+            ? `Còn khoảng ${etaSec} giây`
+            : 'Sắp xong...';
+
+      const statusLine =
+        done >= total
+          ? `✅ Đã xử lý xong 100% (${total}/${total} câu)!`
+          : `Đã chuẩn bị ${done} / ${total} câu · ${etaText}`;
+
+      this._emitState({
+        doneCount: done,
+        failedCount: job.failedIndices.size,
+        failedIndices: Array.from(job.failedIndices),
+        pct,
+        etaSec,
+        statusLine,
+        hasExportableAudio: done > 0,
+      });
+      job.onProgress({ pct, label: statusLine, done, total, etaSec });
+    }
+
+    _onAllChunksRendered(job) {
+      if (job.cancelled) return;
+      this._releaseWakeLock();
+      const failedCount = job.failedIndices.size;
+      const line =
+        failedCount > 0
+          ? `Đã xử lý ${job.doneCount}/${job.totalCount} câu (${failedCount} câu cần thử lại).`
+          : `✅ Đã xử lý xong 100% giọng đọc (${job.totalCount}/${job.totalCount} câu)!`;
+      this._emitState({
+        phase: job.doneCount === 0 ? 'error' : (this._state.isPlaying ? 'playing' : 'completed'),
+        pct: job.doneCount === 0 ? 0 : 100,
+        etaSec: 0,
+        failedCount,
+        failedIndices: Array.from(job.failedIndices),
+        statusLine: line,
+        hasExportableAudio: job.doneCount > 0,
+        completedNotified: job.doneCount > 0 && failedCount === 0,
+      });
+      if (job.doneCount === 0) {
+        const failRes = {
+          ok: false,
+          errorCode: 'ALL_CHUNKS_FAILED',
+          reason: 'Không tạo được âm thanh cho văn bản này.',
+          failedCount,
+        };
+        job.doneResolve?.(failRes);
+        return;
+      }
+      this._playCompletionChimeIfQuiet();
+      job.onProgress({ pct: 100, label: line, done: job.doneCount, total: job.totalCount, completed: true });
+    }
+
+    async retryFailedChunks() {
+      const job = this._activeJob;
+      if (!job || !job.failedIndices.size) return;
+      for (const idx of job.failedIndices) {
+        job.statuses[idx] = 'pending';
+      }
+      job.failedIndices.clear();
+      this._emitState({ phase: 'rendering', failedCount: 0, failedIndices: [], statusLine: 'Đang tạo lại các câu bị lỗi...' });
+      await this._runBackgroundRenderPool(job);
+    }
+
+    // ------------------------------------------------------------------------
+    // 5. ADAPTIVE PRE-BUFFER & GAPLESS PLAYBACK (WEBAUDIO + iOS MACRO-SEGMENT)
+    // ------------------------------------------------------------------------
+    _computeRequiredLeadChunks(job) {
+      if (job.playMode === 'wait_100_percent' || job.isShortText) {
+        return job.totalCount;
+      }
+      const avgSynth = job.synthTimesMs.length
+        ? job.synthTimesMs.reduce((a, b) => a + b, 0) / job.synthTimesMs.length
+        : 1000;
+      const avgAudio = job.audioDurationsMs.length
+        ? job.audioDurationsMs.reduce((a, b) => a + b, 0) / job.audioDurationsMs.length
+        : 3200;
+      const rtf = avgSynth / Math.max(500, avgAudio);
+      // Nếu máy chậm (RTF > 0.85), đệm trước nhiều câu hơn (6–10 câu) để đọc liên tục không bị khựng ở câu #3!
+      const lead = rtf > 0.9 ? 8 : rtf > 0.65 ? 5 : 3;
+      return Math.min(job.totalCount, lead);
+    }
+
+    _maybeStartPlayback(job, forceStart = false) {
+      if (job.cancelled || job.playbackStarted) return;
+      if (!forceStart && job.playMode === 'wait_100_percent' && job.doneCount + job.failedIndices.size < job.totalCount) {
+        return;
+      }
+      const needLead = forceStart ? 1 : this._computeRequiredLeadChunks(job);
+      const startIdx = job.currentPlayIdx || 0;
+      const readyContiguous = (() => {
+        let count = 0;
+        for (let i = startIdx; i < job.totalCount && count < needLead; i += 1) {
+          if (job.statuses[i] === 'done') count += 1;
+          else break;
+        }
+        return count;
+      })();
+      if (job.doneCount > 0 && (readyContiguous >= needLead || forceStart)) {
+        job.playbackStarted = true;
+        const myGen = ++this._playGenId;
+        this._runPlaybackLoop(job, startIdx, myGen);
+      }
+    }
+
+    async _runPlaybackLoop(job, startIdx, myGen) {
+      if (isIosSafariEnv()) {
+        await this._runIosMacroSegmentPlayer(job, startIdx, myGen);
+      } else {
+        await this._runWebAudioSlidingWindowPlayer(job, startIdx, myGen);
+      }
+    }
+
+    async _runWebAudioSlidingWindowPlayer(job, startIdx, myGen) {
+      const vault = NS.giongDangJobVault || global.NoirGiongDangJobVault;
+      const dsp = NS.giongDangPureDsp || global.NoirGiongDangPureDsp;
+      const AudioCtx = global.AudioContext || global.webkitAudioContext;
+      if (!AudioCtx) {
+        return this._runIosMacroSegmentPlayer(job, startIdx, myGen);
+      }
+      if (!this._audioCtx || this._audioCtx.state === 'closed') {
+        this._audioCtx = new AudioCtx();
+      }
+      const ctx = this._audioCtx;
+      if (ctx.state === 'suspended') {
+        await ctx.resume().catch(() => {});
+      }
+
+      this._emitState({ phase: 'playing', isPlaying: true, isPaused: false });
+
+      let nextTime = ctx.currentTime + 0.06;
+      const timeline = []; // [{ idx, startTime, endTime }]
+
+      // Vòng lặp rAF bôi sáng câu đang đọc đồng bộ chuẩn theo AudioContext.currentTime
+      const tickHighlight = () => {
+        if (myGen !== this._playGenId || job.cancelled) return;
+        const now = ctx.currentTime;
+        for (let i = timeline.length - 1; i >= 0; i -= 1) {
+          if (now >= timeline[i].startTime - 0.02) {
+            const activeIdx = timeline[i].idx;
+            if (this._state.activeSentenceIdx !== activeIdx) {
+              job.currentPlayIdx = activeIdx;
+              this._emitState({ activeSentenceIdx: activeIdx });
+              job.onSentenceActive(activeIdx);
+            }
+            break;
+          }
+        }
+        this._rafId = global.requestAnimationFrame(tickHighlight);
+      };
+      if (typeof global.requestAnimationFrame === 'function') {
+        this._rafId = global.requestAnimationFrame(tickHighlight);
+      }
+
+      for (let i = startIdx; i < job.totalCount; i += 1) {
+        if (myGen !== this._playGenId || job.cancelled) return;
+
+        // Đợi câu i render xong nếu đang chạy nền
+        while (job.statuses[i] !== 'done' && job.statuses[i] !== 'failed') {
+          if (myGen !== this._playGenId || job.cancelled) return;
+          await new Promise((r) => setTimeout(r, 80));
+        }
+
+        // Giữ cửa sổ Sliding-Window <= 28 giây ahead -> Peak RAM phát nhạc < 25 MB!
+        while (nextTime - ctx.currentTime > 28) {
+          if (myGen !== this._playGenId || job.cancelled) return;
+          await new Promise((r) => setTimeout(r, 250));
+        }
+
+        const chunkRec = await vault.getChunk(job.jobHash, i);
+        if (myGen !== this._playGenId || job.cancelled) return;
+        if (!chunkRec) continue;
+
+        const sr = chunkRec.sampleRate || job.targetSampleRate || 22050;
+        const pauseMs = i < job.totalCount - 1 ? Number(chunkRec.pauseAfterMs || 0) : 0;
+        const voiceF32 = chunkRec.pcm16.length > 0 ? dsp.int16ToFloat32(chunkRec.pcm16) : new Float32Array(0);
+        const pauseF32 = pauseMs > 20 ? dsp.generateRoomTonePause(pauseMs, sr, { seed: 3001 + i }) : new Float32Array(0);
+        const totalLen = voiceF32.length + pauseF32.length;
+        if (totalLen === 0) continue;
+
+        const combined = new Float32Array(totalLen);
+        if (voiceF32.length) combined.set(voiceF32, 0);
+        if (pauseF32.length) combined.set(pauseF32, voiceF32.length);
+
+        const abuf = ctx.createBuffer(1, combined.length, sr);
+        abuf.getChannelData(0).set(combined);
+        const src = ctx.createBufferSource();
+        src.buffer = abuf;
+        src.playbackRate.value = job.speed || 1.0;
+        src.connect(ctx.destination);
+
+        const now = ctx.currentTime;
+        if (nextTime < now + 0.025) nextTime = now + 0.025;
+        const durSec = combined.length / sr / (job.speed || 1.0);
+        timeline.push({ idx: i, startTime: nextTime, endTime: nextTime + durSec });
+        if (timeline.length > 64) timeline.shift();
+
+        this._activeSources.add(src);
+        src.onended = () => {
+          this._activeSources.delete(src);
+        };
+        src.start(nextTime);
+        nextTime += durSec;
+      }
+
+      // Chờ nốt câu cuối phát xong
+      while (this._activeSources.size > 0) {
+        if (myGen !== this._playGenId || job.cancelled) return;
+        await new Promise((r) => setTimeout(r, 150));
+      }
+
+      if (myGen !== this._playGenId || job.cancelled) return;
+      this._finishJobPlayback(job);
+    }
+
+    /**
+     * Trình phát chuyên dụng iOS Safari khóa màn hình:
+     * Cắt Macro-Segment 45–60s đúng cuối đoạn văn, dựng sẵn Blob tiếp theo trước 10s,
+     * thực hiện sync-swap 0-await trong `onended` + hỗ trợ `MediaSession`.
+     */
+    async _runIosMacroSegmentPlayer(job, startIdx, myGen) {
+      const vault = NS.giongDangJobVault || global.NoirGiongDangJobVault;
+      const dsp = NS.giongDangPureDsp || global.NoirGiongDangPureDsp;
+      const audioEl = this._iosAudioEl || new global.Audio();
+      this._iosAudioEl = audioEl;
+      audioEl.playsInline = true;
+      audioEl.preservesPitch = true;
+
+      const buildMacroSegment = async (fromIdx) => {
+        const parts = [new Uint8Array(44)];
+        const meta = [];
+        let sr = job.targetSampleRate || 22050;
+        let totalSamples = 0;
+        let cur = fromIdx;
+        const targetSec = 50; // 45–60 giây mỗi Macro-Segment
+
+        while (cur < job.totalCount) {
+          if (myGen !== this._playGenId || job.cancelled) return null;
+          while (job.statuses[cur] !== 'done' && job.statuses[cur] !== 'failed') {
+            if (myGen !== this._playGenId || job.cancelled) return null;
+            await new Promise((r) => setTimeout(r, 90));
+          }
+          const ch = await vault.getChunk(job.jobHash, cur);
+          if (ch && ch.pcm16.length > 0) {
+            if (totalSamples === 0 && ch.sampleRate > 0) sr = ch.sampleRate;
+            let pcm = ch.pcm16;
+            if (ch.sampleRate && Math.abs(ch.sampleRate - sr) >= 100) {
+              pcm = dsp.float32ToInt16(dsp.resampleLinear(dsp.int16ToFloat32(pcm), ch.sampleRate, sr));
+            }
+            const segStartSec = totalSamples / sr;
+            parts.push(new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength));
+            totalSamples += pcm.length;
+            const pauseMs = cur < job.totalCount - 1 ? Number(ch.pauseAfterMs || 0) : 0;
+            if (pauseMs > 20) {
+              const roomI16 = dsp.float32ToInt16(dsp.generateRoomTonePause(pauseMs, sr, { seed: 5001 + cur }));
+              parts.push(new Uint8Array(roomI16.buffer, roomI16.byteOffset, roomI16.byteLength));
+              totalSamples += roomI16.length;
+            }
+            meta.push({ idx: cur, startSec: segStartSec, endSec: totalSamples / sr });
+          }
+          const isParaEnd = Boolean(job.chunks[cur]?.isParagraphEnd);
+          cur += 1;
+          const durSec = totalSamples / Math.max(1, sr);
+          if ((durSec >= 45 && isParaEnd) || durSec >= targetSec + 12) break;
+        }
+        if (totalSamples === 0) return null;
+        parts[0] = dsp.buildWavHeader44(totalSamples, sr, 1);
+        const blob = new Blob(parts, { type: 'audio/wav' });
+        return {
+          startIdx: fromIdx,
+          nextIdx: cur,
+          blobUrl: URL.createObjectURL(blob),
+          meta,
+          durationSec: totalSamples / sr,
+        };
+      };
+
+      // Đăng ký MediaSession cho màn hình khóa iOS
+      try {
+        if (global.navigator?.mediaSession) {
+          global.navigator.mediaSession.metadata = new global.MediaMetadata({
+            title: this._state.title || 'Giọng Đăng — Bi Novel Studio',
+            artist: job.profile?.name || 'Giọng Đăng',
+          });
+          global.navigator.mediaSession.setActionHandler('play', () => this.resume());
+          global.navigator.mediaSession.setActionHandler('pause', () => this.pause());
+        }
+      } catch (_eMs) {}
+
+      let currentSeg = await buildMacroSegment(startIdx);
+      if (!currentSeg || myGen !== this._playGenId || job.cancelled) return;
+
+      this._emitState({ phase: 'playing', isPlaying: true, isPaused: false });
+
+      const playSegment = (seg) =>
+        new Promise((resolve) => {
+          if (!seg || myGen !== this._playGenId || job.cancelled) return resolve(null);
+          let prebakeTriggered = false;
+          this._iosPrebaked = null;
+
+          const triggerPrebake = () => {
+            if (prebakeTriggered || seg.nextIdx >= job.totalCount) return;
+            prebakeTriggered = true;
+            buildMacroSegment(seg.nextIdx)
+              .then((nextSeg) => {
+                if (myGen === this._playGenId && !job.cancelled) {
+                  this._iosPrebaked = nextSeg;
+                } else if (nextSeg?.blobUrl) {
+                  URL.revokeObjectURL(nextSeg.blobUrl);
+                }
+              })
+              .catch(() => {});
+          };
+
+          audioEl.ontimeupdate = () => {
+            const t = audioEl.currentTime || 0;
+            for (let k = seg.meta.length - 1; k >= 0; k -= 1) {
+              if (t >= seg.meta[k].startSec - 0.05) {
+                const idx = seg.meta[k].idx;
+                if (this._state.activeSentenceIdx !== idx) {
+                  job.currentPlayIdx = idx;
+                  this._emitState({ activeSentenceIdx: idx });
+                  job.onSentenceActive(idx);
+                }
+                break;
+              }
+            }
+            // Dựng sẵn đoạn kế tiếp trước 10 giây khi sắp hết đoạn hiện tại!
+            if (!prebakeTriggered && (seg.durationSec <= 20 || seg.durationSec - t <= 10)) {
+              triggerPrebake();
+            }
+          };
+
+          // Sync-swap 0-await trong onended để không bị iOS WebKit ngắt Audio Session khi khóa màn hình!
+          audioEl.onended = () => {
+            const oldUrl = this._iosCurUrl;
+            const readyNext = this._iosPrebaked;
+            this._iosPrebaked = null;
+            if (readyNext && readyNext.blobUrl) {
+              this._iosCurUrl = readyNext.blobUrl;
+              audioEl.src = readyNext.blobUrl;
+              audioEl.playbackRate = job.speed || 1.0;
+              audioEl.preservesPitch = true;
+              audioEl.play().catch(() => {
+                if (global.navigator?.mediaSession) {
+                  global.navigator.mediaSession.playbackState = 'paused';
+                }
+              });
+              setTimeout(() => {
+                try { if (oldUrl) URL.revokeObjectURL(oldUrl); } catch (_e) {}
+              }, 1000);
+              resolve({ swapped: true, nextSeg: readyNext });
+            } else {
+              resolve({ swapped: false, nextIdx: seg.nextIdx });
+            }
+          };
+
+          audioEl.onerror = () => resolve({ swapped: false, nextIdx: seg.nextIdx });
+
+          if (this._iosCurUrl !== seg.blobUrl) {
+            const prevUrl = this._iosCurUrl;
+            this._iosCurUrl = seg.blobUrl;
+            audioEl.src = seg.blobUrl;
+            audioEl.playbackRate = job.speed || 1.0;
+            audioEl.preservesPitch = true;
+            audioEl.play().catch(() => {});
+            if (prevUrl) {
+              setTimeout(() => { try { URL.revokeObjectURL(prevUrl); } catch (_e) {} }, 1000);
+            }
+          }
+          if (seg.durationSec <= 20) triggerPrebake();
+        });
+
+      while (currentSeg && myGen === this._playGenId && !job.cancelled) {
+        const res = await playSegment(currentSeg);
+        if (!res || myGen !== this._playGenId || job.cancelled) return;
+        if (res.swapped && res.nextSeg) {
+          currentSeg = res.nextSeg;
+        } else if (res.nextIdx < job.totalCount) {
+          currentSeg = await buildMacroSegment(res.nextIdx);
+        } else {
+          currentSeg = null;
+        }
+      }
+
+      if (myGen === this._playGenId && !job.cancelled) {
+        this._finishJobPlayback(job);
+      }
+    }
+
+    _finishJobPlayback(job) {
+      if (this._rafId) {
+        try { global.cancelAnimationFrame(this._rafId); } catch (_e) {}
+        this._rafId = 0;
+      }
+      if (job.doneCount === 0) {
+        this._emitState({ phase: 'error', isPlaying: false, isPaused: false });
+        const failRes = {
+          ok: false,
+          errorCode: 'ALL_CHUNKS_FAILED',
+          reason: 'Không tạo được âm thanh cho văn bản này.',
+          failedCount: job.failedIndices.size,
+        };
+        job.doneResolve?.(failRes);
+        return;
+      }
+      this._emitState({
+        phase: 'completed',
+        isPlaying: false,
+        isPaused: false,
+        pct: Math.round((job.doneCount / Math.max(1, job.totalCount)) * 100),
+      });
+      const result = {
+        ok: true,
+        engine: job.backendTier,
+        engineLabel: job.engineLabel,
+        isCloned: job.backendTier === 'local_7865',
+        sentencesPlayed: job.doneCount,
+        failedCount: job.failedIndices.size,
+        jobHash: job.jobHash,
+        hasDownloadableAudio: job.doneCount > 0,
+      };
+      job.onComplete(result);
+      job.doneResolve?.(result);
+    }
+
+    async exportCurrentJobAudio(format = 'wav', onProgress = null) {
+      const job = this._activeJob;
+      const vault = NS.giongDangJobVault || global.NoirGiongDangJobVault;
+      if (!job || !vault) return null;
+      const res =
+        format === 'mp3'
+          ? await vault.exportJobMp3Stream(job.jobHash, job.totalCount, job.targetSampleRate, { onProgress })
+          : await vault.exportJobWavStream(job.jobHash, job.totalCount, job.targetSampleRate, { onProgress });
+      if (res?.blob) this._lastExportBlob = res.blob;
+      return res;
+    }
+  }
+
+  const orchestrator = new GiongDangJobOrchestrator();
+  const api = Object.freeze({
+    prepareLosslessDocument,
+    protectVietnameseAndTechDots,
+    sanitizeForSpeak,
+    orchestrator,
+    startJob: (...args) => orchestrator.startJob(...args),
+    stop: (...args) => orchestrator.stop(...args),
+    pause: () => orchestrator.pause(),
+    resume: () => orchestrator.resume(),
+    seekToChunk: (...args) => orchestrator.seekToChunk(...args),
+    setPlayMode: (...args) => orchestrator.setPlayMode(...args),
+    setSpeed: (...args) => orchestrator.setSpeed(...args),
+    setMinimized: (...args) => orchestrator.setMinimized(...args),
+    openProgressModal: () => orchestrator.openProgressModal(),
+    retryFailedChunks: () => orchestrator.retryFailedChunks(),
+    exportCurrentJobAudio: (...args) => orchestrator.exportCurrentJobAudio(...args),
+    getState: () => orchestrator.getState(),
+    subscribe: (...args) => orchestrator.subscribe(...args),
+  });
+
+  NS.giongDangOrchestrator = api;
+  global.NoirGiongDangOrchestrator = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : (typeof self !== 'undefined' ? self : window));

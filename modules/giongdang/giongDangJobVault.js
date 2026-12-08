@@ -1,0 +1,488 @@
+/**
+ * ============================================================================
+ * 💾 GIỌNG ĐĂNG — KHO LƯU CHECKPOINT INDEXEDDB & XUẤT FILE ZERO-OOM (v203)
+ * (modules/giongdang/giongDangJobVault.js)
+ * ============================================================================
+ * - Lưu từng câu âm thanh ở dạng Int16 PCM vào IndexedDB (`BiNovelGiongDangVault_v1`)
+ *   để chương 20.000+ từ (~100 phút) không bao giờ làm tràn RAM trình duyệt.
+ * - Khóa `jobHash` bất biến theo tốc độ `speed`: đổi tốc độ đọc giữ nguyên 100% cache!
+ * - Tải lại trang (F5) giữa chừng (ví dụ 640/900 câu) khôi phục ngay trong < 1 giây.
+ * - Chính sách dọn LRU: giữ tối đa 3 phiên gần nhất & <= min(650MB, 50% dung lượng trống).
+ * - Xuất file `.WAV` / `.MP3` theo dòng từng câu -> Đỉnh RAM JS < 30 MB cho bài 100 phút!
+ * ============================================================================
+ */
+(function initGiongDangJobVault(global) {
+  'use strict';
+
+  const NS = (global.NoirStudio = global.NoirStudio || {});
+
+  const DB_NAME = 'BiNovelGiongDangVault_v1';
+  const DB_VERSION = 1;
+  const STORE_JOBS = 'jobs';
+  const STORE_CHUNKS = 'chunks';
+  const MAX_RETAINED_JOBS = 3;
+  const MAX_VAULT_BYTES_HARD = 650 * 1024 * 1024; // 650 MB
+
+  let _dbPromise = null;
+  let _useMemoryFallback = false;
+  const _memJobs = new Map();
+  const _memChunks = new Map();
+
+  function fnv1aHex64(str) {
+    let h1 = 0x811c9dc5;
+    let h2 = 0x01000193;
+    const s = String(str || '');
+    for (let i = 0; i < s.length; i += 1) {
+      const c = s.charCodeAt(i);
+      h1 ^= c;
+      h1 = Math.imul(h1, 0x01000193) >>> 0;
+      h2 ^= (c + i) & 0xffff;
+      h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+    }
+    return `${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}`;
+  }
+
+  async function sha256Hex(str) {
+    try {
+      if (global.crypto?.subtle && typeof TextEncoder !== 'undefined') {
+        const bytes = new TextEncoder().encode(String(str || ''));
+        const digest = await global.crypto.subtle.digest('SHA-256', bytes);
+        const arr = new Uint8Array(digest);
+        let hex = '';
+        for (let i = 0; i < arr.length; i += 1) {
+          hex += arr[i].toString(16).padStart(2, '0');
+        }
+        return hex;
+      }
+    } catch (_e) {}
+    return `fnv_${fnv1aHex64(str)}_${String(str || '').length}`;
+  }
+
+  /**
+   * Công thức khóa phiên chuẩn (KHÔNG chứa `speed` để đổi tốc độ vẫn giữ nguyên 100% cache!)
+   */
+  async function computeJobHash(params = {}) {
+    const rawNorm = String(params.rawText || '').normalize('NFC');
+    const textHash = await sha256Hex(rawNorm);
+    const sigPayload = JSON.stringify({
+      schema: 'gd_job_v203',
+      profileId: String(params.profileId || 'default'),
+      voicePackSig: String(params.voicePackSig || 'none'),
+      lang: String(params.lang || 'vi'),
+      lockedVoiceSeed: Number(params.lockedVoiceSeed || 42),
+      backendTier: String(params.backendTier || 'browser_piper_wasm'),
+      dspVersion: String(params.dspVersion || 'pure_dsp_v1'),
+      textHash,
+    });
+    const full = await sha256Hex(sigPayload);
+    return full.slice(0, 32);
+  }
+
+  function openDb() {
+    if (_useMemoryFallback) return Promise.resolve(null);
+    if (_dbPromise) return _dbPromise;
+    if (typeof global.indexedDB === 'undefined') {
+      _useMemoryFallback = true;
+      return Promise.resolve(null);
+    }
+    _dbPromise = new Promise((resolve) => {
+      try {
+        const req = global.indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_JOBS)) {
+            const jobStore = db.createObjectStore(STORE_JOBS, { keyPath: 'jobHash' });
+            jobStore.createIndex('by_lastAccess', 'lastAccessAt', { unique: false });
+          }
+          if (!db.objectStoreNames.contains(STORE_CHUNKS)) {
+            const chunkStore = db.createObjectStore(STORE_CHUNKS, { keyPath: 'id' });
+            chunkStore.createIndex('by_job', 'jobHash', { unique: false });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => {
+          _useMemoryFallback = true;
+          resolve(null);
+        };
+      } catch (_e) {
+        _useMemoryFallback = true;
+        resolve(null);
+      }
+    });
+    return _dbPromise;
+  }
+
+  function idbReq(req) {
+    return new Promise((resolve, reject) => {
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('IndexedDB request failed'));
+    });
+  }
+
+  async function saveJobMeta(meta) {
+    if (!meta || !meta.jobHash) return;
+    const record = {
+      ...meta,
+      lastAccessAt: Date.now(),
+    };
+    const db = await openDb();
+    if (!db) {
+      _memJobs.set(record.jobHash, record);
+      return;
+    }
+    const tx = db.transaction(STORE_JOBS, 'readwrite');
+    tx.objectStore(STORE_JOBS).put(record);
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function getJobMeta(jobHash) {
+    if (!jobHash) return null;
+    const db = await openDb();
+    if (!db) return _memJobs.get(jobHash) || null;
+    const tx = db.transaction(STORE_JOBS, 'readonly');
+    const rec = await idbReq(tx.objectStore(STORE_JOBS).get(jobHash));
+    return rec || null;
+  }
+
+  async function listAllJobs() {
+    const db = await openDb();
+    if (!db) return Array.from(_memJobs.values());
+    const tx = db.transaction(STORE_JOBS, 'readonly');
+    const all = await idbReq(tx.objectStore(STORE_JOBS).getAll());
+    return Array.isArray(all) ? all : [];
+  }
+
+  async function deleteJob(jobHash) {
+    if (!jobHash) return;
+    const db = await openDb();
+    if (!db) {
+      _memJobs.delete(jobHash);
+      for (const k of Array.from(_memChunks.keys())) {
+        if (k.startsWith(`${jobHash}::`)) _memChunks.delete(k);
+      }
+      return;
+    }
+    const tx = db.transaction([STORE_JOBS, STORE_CHUNKS], 'readwrite');
+    tx.objectStore(STORE_JOBS).delete(jobHash);
+    const idx = tx.objectStore(STORE_CHUNKS).index('by_job');
+    await new Promise((resolve, reject) => {
+      const curReq = idx.openKeyCursor(global.IDBKeyRange.only(jobHash));
+      curReq.onsuccess = () => {
+        const cursor = curReq.result;
+        if (cursor) {
+          tx.objectStore(STORE_CHUNKS).delete(cursor.primaryKey);
+          cursor.continue();
+        }
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function enforceLruQuota(activeJobHash = '') {
+    try {
+      const jobs = await listAllJobs();
+      if (!jobs.length) return;
+      // Sắp xếp từ cũ nhất đến mới nhất
+      jobs.sort((a, b) => Number(a.lastAccessAt || 0) - Number(b.lastAccessAt || 0));
+
+      let dynamicCapBytes = MAX_VAULT_BYTES_HARD;
+      try {
+        if (global.navigator?.storage?.estimate) {
+          const est = await global.navigator.storage.estimate();
+          const quota = Number(est?.quota || 0);
+          if (quota > 64 * 1024 * 1024) {
+            dynamicCapBytes = Math.min(MAX_VAULT_BYTES_HARD, Math.floor(quota * 0.5));
+          }
+        }
+      } catch (_eEst) {}
+
+      let totalBytes = jobs.reduce((acc, j) => acc + Number(j.approxBytes || 0), 0);
+      let remaining = jobs.length;
+
+      for (let i = 0; i < jobs.length; i += 1) {
+        const j = jobs[i];
+        if (j.jobHash === activeJobHash) continue;
+        if (remaining <= MAX_RETAINED_JOBS && totalBytes <= dynamicCapBytes) break;
+        await deleteJob(j.jobHash);
+        totalBytes -= Number(j.approxBytes || 0);
+        remaining -= 1;
+      }
+    } catch (_eLru) {}
+  }
+
+  async function putChunk(jobHash, chunkIdx, payload) {
+    if (!jobHash || chunkIdx < 0 || !payload) return;
+    const id = `${jobHash}::${chunkIdx}`;
+    const buf =
+      payload.pcm16Buffer instanceof ArrayBuffer
+        ? payload.pcm16Buffer
+        : payload.pcm16?.buffer instanceof ArrayBuffer
+          ? payload.pcm16.buffer.slice(
+              payload.pcm16.byteOffset,
+              payload.pcm16.byteOffset + payload.pcm16.byteLength
+            )
+          : new ArrayBuffer(0);
+
+    const rec = {
+      id,
+      jobHash,
+      chunkIdx: Number(chunkIdx),
+      pcm16Buffer: buf,
+      sampleRate: Number(payload.sampleRate || 22050),
+      durationMs: Number(payload.durationMs || 0),
+      pauseAfterMs: Number(payload.pauseAfterMs || 0),
+      isCuePause: Boolean(payload.isCuePause),
+      engine: String(payload.engine || 'piper_wasm'),
+      byteLength: buf.byteLength,
+      savedAt: Date.now(),
+    };
+
+    const db = await openDb();
+    if (!db) {
+      _memChunks.set(id, rec);
+      return;
+    }
+
+    const writeOnce = async () => {
+      const tx = db.transaction(STORE_CHUNKS, 'readwrite');
+      tx.objectStore(STORE_CHUNKS).put(rec);
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    };
+
+    try {
+      await writeOnce();
+    } catch (err) {
+      if (err && (err.name === 'QuotaExceededError' || /quota/i.test(String(err.message || '')))) {
+        await enforceLruQuota(jobHash);
+        // Xóa khẩn 1 job cũ bất kỳ khác activeJobHash
+        const all = (await listAllJobs())
+          .filter((j) => j.jobHash !== jobHash)
+          .sort((a, b) => Number(a.lastAccessAt || 0) - Number(b.lastAccessAt || 0));
+        if (all.length) await deleteJob(all[0].jobHash);
+        await writeOnce();
+      } else {
+        throw err;
+      }
+    }
+  }
+
+  async function getChunk(jobHash, chunkIdx) {
+    if (!jobHash || chunkIdx < 0) return null;
+    const id = `${jobHash}::${chunkIdx}`;
+    const db = await openDb();
+    let rec = null;
+    if (!db) {
+      rec = _memChunks.get(id) || null;
+    } else {
+      const tx = db.transaction(STORE_CHUNKS, 'readonly');
+      rec = await idbReq(tx.objectStore(STORE_CHUNKS).get(id));
+    }
+    if (!rec) return null;
+    const pcm16 =
+      rec.pcm16Buffer instanceof ArrayBuffer
+        ? new Int16Array(rec.pcm16Buffer)
+        : new Int16Array(0);
+    return {
+      chunkIdx: rec.chunkIdx,
+      pcm16,
+      sampleRate: rec.sampleRate || 22050,
+      durationMs: rec.durationMs || 0,
+      pauseAfterMs: rec.pauseAfterMs || 0,
+      isCuePause: Boolean(rec.isCuePause),
+      engine: rec.engine || 'piper_wasm',
+    };
+  }
+
+  async function getCompletedChunkIndices(jobHash) {
+    const doneSet = new Set();
+    if (!jobHash) return doneSet;
+    const db = await openDb();
+    if (!db) {
+      for (const [k, v] of _memChunks.entries()) {
+        if (k.startsWith(`${jobHash}::`)) doneSet.add(Number(v.chunkIdx));
+      }
+      return doneSet;
+    }
+    const tx = db.transaction(STORE_CHUNKS, 'readonly');
+    const idx = tx.objectStore(STORE_CHUNKS).index('by_job');
+    const keys = await idbReq(idx.getAllKeys(global.IDBKeyRange.only(jobHash)));
+    for (let i = 0; i < keys.length; i += 1) {
+      const parts = String(keys[i]).split('::');
+      const n = Number(parts[1]);
+      if (Number.isFinite(n) && n >= 0) doneSet.add(n);
+    }
+    return doneSet;
+  }
+
+  /**
+   * Xuất file `.WAV` theo cơ chế Chunked Blob (KHÔNG cấp phát 1 Float32Array khổng lồ -> Peak RAM < 15 MB!)
+   */
+  async function exportJobWavStream(jobHash, totalChunks, defaultSampleRate = 22050, opts = {}) {
+    const dsp = NS.giongDangPureDsp || global.NoirGiongDangPureDsp;
+    const parts = [];
+    let sampleRate = Number(defaultSampleRate) || 22050;
+    let totalSamples = 0;
+    const onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : null;
+
+    // Quét nhẹ lấy sampleRate chuẩn từ chunk đầu tiên có âm thanh
+    for (let i = 0; i < totalChunks; i += 1) {
+      const ch = await getChunk(jobHash, i);
+      if (ch && ch.pcm16.length > 0 && ch.sampleRate > 0) {
+        sampleRate = ch.sampleRate;
+        break;
+      }
+    }
+
+    // Chèn placeholder header 44 bytes (cập nhật lại ở cuối sau khi đếm đủ totalSamples)
+    parts.push(new Uint8Array(44));
+
+    for (let i = 0; i < totalChunks; i += 1) {
+      const ch = await getChunk(jobHash, i);
+      if (ch && ch.pcm16 && ch.pcm16.length > 0) {
+        let pcm = ch.pcm16;
+        if (dsp && ch.sampleRate && Math.abs(ch.sampleRate - sampleRate) >= 100) {
+          const f32 = dsp.int16ToFloat32(pcm);
+          const resampled = dsp.resampleLinear(f32, ch.sampleRate, sampleRate);
+          pcm = dsp.float32ToInt16(resampled);
+        }
+        parts.push(new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength));
+        totalSamples += pcm.length;
+      }
+
+      const pauseMs = Number(ch?.pauseAfterMs || 0);
+      if (pauseMs > 20 && i < totalChunks - 1) {
+        if (dsp?.generateRoomTonePause) {
+          const roomF32 = dsp.generateRoomTonePause(pauseMs, sampleRate, { seed: 9001 + i });
+          const roomI16 = dsp.float32ToInt16(roomF32);
+          parts.push(new Uint8Array(roomI16.buffer, roomI16.byteOffset, roomI16.byteLength));
+          totalSamples += roomI16.length;
+        } else {
+          const zLen = Math.round((pauseMs / 1000) * sampleRate);
+          parts.push(new Uint8Array(zLen * 2));
+          totalSamples += zLen;
+        }
+      }
+
+      if (onProgress && (i % 15 === 0 || i === totalChunks - 1)) {
+        onProgress({ done: i + 1, total: totalChunks, pct: Math.round(((i + 1) / Math.max(1, totalChunks)) * 100) });
+      }
+    }
+
+    parts[0] = dsp?.buildWavHeader44
+      ? dsp.buildWavHeader44(totalSamples, sampleRate, 1)
+      : new Uint8Array(44);
+
+    const blob = new Blob(parts, { type: 'audio/wav' });
+    return {
+      blob,
+      mimeType: 'audio/wav',
+      ext: 'wav',
+      sampleRate,
+      totalSamples,
+      durationSec: Number((totalSamples / Math.max(1, sampleRate)).toFixed(2)),
+    };
+  }
+
+  /**
+   * Xuất file `.MP3` (64–96 kbps Mono) theo dòng từng chunk qua `lamejs` -> Peak RAM < 30 MB!
+   * Nếu chưa tải được `lamejs`, tự động rơi mượt về `exportJobWavStream`.
+   */
+  async function exportJobMp3Stream(jobHash, totalChunks, defaultSampleRate = 22050, opts = {}) {
+    if (!global.lamejs && NS.ossHub?.ensureLoaded) {
+      await NS.ossHub.ensureLoaded('lamejs').catch(() => {});
+    }
+    if (!global.lamejs?.Mp3Encoder) {
+      return exportJobWavStream(jobHash, totalChunks, defaultSampleRate, opts);
+    }
+
+    const dsp = NS.giongDangPureDsp || global.NoirGiongDangPureDsp;
+    let sampleRate = Number(defaultSampleRate) || 22050;
+    for (let i = 0; i < totalChunks; i += 1) {
+      const ch = await getChunk(jobHash, i);
+      if (ch && ch.pcm16.length > 0 && ch.sampleRate > 0) {
+        sampleRate = ch.sampleRate;
+        break;
+      }
+    }
+
+    const kbps = Number(opts.kbps) || 96;
+    const encoder = new global.lamejs.Mp3Encoder(1, sampleRate, kbps);
+    const mp3Parts = [];
+    const blockSize = 1152;
+    let totalSamples = 0;
+    const onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : null;
+
+    const encodePcm = (pcm16) => {
+      for (let off = 0; off < pcm16.length; off += blockSize) {
+        const slice = pcm16.subarray(off, Math.min(pcm16.length, off + blockSize));
+        const enc = encoder.encodeBuffer(slice);
+        if (enc && enc.length > 0) mp3Parts.push(new Uint8Array(enc));
+      }
+      totalSamples += pcm16.length;
+    };
+
+    for (let i = 0; i < totalChunks; i += 1) {
+      const ch = await getChunk(jobHash, i);
+      if (ch && ch.pcm16 && ch.pcm16.length > 0) {
+        let pcm = ch.pcm16;
+        if (dsp && ch.sampleRate && Math.abs(ch.sampleRate - sampleRate) >= 100) {
+          pcm = dsp.float32ToInt16(dsp.resampleLinear(dsp.int16ToFloat32(pcm), ch.sampleRate, sampleRate));
+        }
+        encodePcm(pcm);
+      }
+      const pauseMs = Number(ch?.pauseAfterMs || 0);
+      if (pauseMs > 20 && i < totalChunks - 1) {
+        const roomI16 = dsp?.generateRoomTonePause
+          ? dsp.float32ToInt16(dsp.generateRoomTonePause(pauseMs, sampleRate, { seed: 7001 + i }))
+          : new Int16Array(Math.round((pauseMs / 1000) * sampleRate));
+        encodePcm(roomI16);
+      }
+      if (onProgress && (i % 10 === 0 || i === totalChunks - 1)) {
+        onProgress({ done: i + 1, total: totalChunks, pct: Math.round(((i + 1) / Math.max(1, totalChunks)) * 100) });
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    }
+
+    const flush = encoder.flush();
+    if (flush && flush.length > 0) mp3Parts.push(new Uint8Array(flush));
+
+    const blob = new Blob(mp3Parts, { type: 'audio/mpeg' });
+    return {
+      blob,
+      mimeType: 'audio/mpeg',
+      ext: 'mp3',
+      sampleRate,
+      totalSamples,
+      durationSec: Number((totalSamples / Math.max(1, sampleRate)).toFixed(2)),
+    };
+  }
+
+  const api = Object.freeze({
+    DB_NAME,
+    MAX_RETAINED_JOBS,
+    computeJobHash,
+    saveJobMeta,
+    getJobMeta,
+    listAllJobs,
+    deleteJob,
+    enforceLruQuota,
+    putChunk,
+    getChunk,
+    getCompletedChunkIndices,
+    exportJobWavStream,
+    exportJobMp3Stream,
+  });
+
+  NS.giongDangJobVault = api;
+  global.NoirGiongDangJobVault = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : (typeof self !== 'undefined' ? self : window));

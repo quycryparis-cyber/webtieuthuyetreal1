@@ -10,6 +10,35 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "🎙️ Đang chuẩn bị giọng đọc liền mạch": "🎙️ 途切れない音声読み上げを準備中",
+    "✅ Giọng đọc đã sẵn sàng 100%": "✅ 音声読み上げが 100% 完了しました",
+    "Hệ thống đang xử lý trọn vẹn toàn bộ văn bản, không bỏ sót câu nào": "一文も飛ばさず全文をスムーズに処理しています",
+    "Đang xử lý trọn vẹn văn bản, không bỏ sót câu nào": "一文も漏らさず全文を処理中です",
+    "Thu gọn ẩn xuống góc (vẫn chạy tiếp)": "隅に最小化（バックグラウンド継続）",
+    "Thu gọn ẩn xuống góc": "隅に最小化",
+    "Đang bắt đầu...": "開始しています...",
+    "Tự lưu trên máy · Tải lại trang không mất công": "端末に自動保存 · 再読み込みしても進捗を維持",
+    "Tự lưu trên máy · Đổi tốc độ không mất công": "端末に自動保存 · 速度変更でも再処理不要",
+    "Chọn cách nghe phù hợp với bạn:": "再生方法を選択してください：",
+    "▶️ Nghe ngay khi vừa đủ đọc": "▶️ 準備でき次第すぐ再生",
+    "Vừa nghe mượt vừa tự làm tiếp các câu sau": "再生しながら後続の文をバックグラウンドで自動準備します",
+    "⏳ Đợi làm xong hết 100% rồi báo tôi": "⏳ 100% 完了したら通知する",
+    "Ẩn xuống góc làm việc khác, xong sẽ báo ngay": "最小化して別作業が可能・完了時にすぐお知らせします",
+    "▶️ Nghe ngay": "▶️ 今すぐ聴く",
+    "▶️ Nghe tiếp": "▶️ 再生を再開",
+    "▶️ Nghe từ đầu": "▶️ 最初から再生",
+    "⏸️ Tạm dừng": "⏸️ 一時停止",
+    "💾 Tải âm thanh": "💾 音声を保存",
+    "🔄 Thử tạo lại câu lỗi": "🔄 失敗した文を再生成",
+    "➖ Ẩn xuống góc (vẫn chạy tiếp)": "➖ 隅に隠す（バックグラウンド継続）",
+    "⏹️ Dừng & Hủy": "⏹️ 停止してキャンセル",
+    "✅ Giọng đọc xong 100% · Bấm để mở": "✅ 音声 100% 完了 · クリックで開く",
+    "✅ Giọng đọc đã xử lý xong hoàn toàn 100%!": "✅ 音声読み上げの処理が 100% 完了しました！",
+    "📱 Đọc trực tiếp trên máy (100% miễn phí)": "📱 端末内シームレス朗読（完全無料）",
+    "📱 Đọc trực tiếp trên máy (liền mạch 100% miễn phí)": "📱 端末内シームレス朗読（完全無料）",
+    "🖥️ Máy tính cá nhân (Giọng thật liền mạch)": "🖥️ ローカル PC（途切れない自然な声）",
+    "⏳ Đang đóng gói tệp âm thanh .WAV trọn bài...": "⏳ 全編の .WAV 音声ファイルを作成中...",
+    "⏳ Đang đóng gói tệp âm thanh .MP3 gọn nhẹ (không tốn bộ nhớ)...": "⏳ 軽量な .MP3 音声ファイルを作成中...",
     // === v202 Pass2 Vision Fixes ===
     "🔊 Nghe giọng mẫu": "🔊 サンプル音声を再生",
     "✨ Tự động điều chỉnh cảm xúc (Khuyên dùng)": "✨ 感情を自動調整（おすすめ）",
@@ -10528,6 +10557,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v202)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v202)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v202)...": "⏳ 全リソースと55個のスタジオモジュールを読み込み中 (v202)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v202)...": "全リソースと55個のスタジオモジュールを読み込み中 (v202)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v204)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v204)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v204)...": "⏳ 全リソースと55個のスタジオモジュールを読み込み中 (v204)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v204)...": "全リソースと55個のスタジオモジュールを読み込み中 (v204)...",
   });
 
   const promptExact = Object.freeze({
@@ -10725,6 +10757,19 @@
   });
 
   const patterns = Object.freeze([
+    [/^(\d+)\s*\/\s*(\d+)\s*câu\s*\(([\d.,]+)\s*từ\)$/, "$1 / $2 文（$3 語）"],
+    [/^(\d+)\s*\/\s*(\d+)\s*câu$/, "$1 / $2 文"],
+    [/^(#\d+:\s*(?:Chương|Chapter|第)\s*1[^:：]*[:：]\s*)Tiếng Chuông Lúc Mười Ba Giờ$/iu, "$1十三時の鐘の音"],
+    [/^(#\d+:\s*(?:Chương|Chapter|第)\s*2[^:：]*[:：]\s*)Mật Mã Dưới Hầm Lưu Trữ$/iu, "$1書庫の地下に眠る暗号"],
+    [/^Đã chuẩn bị\s*(\d+)\s*\/\s*(\d+)\s*câu\s*·\s*Còn khoảng\s*(\d+)\s*phút$/, "$1 / $2 文を準備済み · 残り約 $3 分"],
+    [/^Đã chuẩn bị\s*(\d+)\s*\/\s*(\d+)\s*câu\s*·\s*Còn khoảng\s*(\d+)\s*giây$/, "$1 / $2 文を準備済み · 残り約 $3 秒"],
+    [/^Đã chuẩn bị\s*(\d+)\s*\/\s*(\d+)\s*câu\s*·\s*Sắp xong\.\.\.$/, "$1 / $2 文を準備済み · まもなく完了..."],
+    [/^⚡ Đã có sẵn\s*(\d+)\s*câu từ lần trước — đang làm nốt\s*(\d+)\s*câu cuối$/, "⚡ 前回のキャッシュ $1 文を復元 — 残り $2 文を処理中"],
+    [/^🎙️ Đang chuẩn bị giọng đọc:\s*(\d+)%\s*\((\d+)\/(\d+)\)\s*·\s*Bấm mở$/, "🎙️ 音声を準備中: $1% ($2/$3) · 開く"],
+    [/^✅ Đã xử lý xong hoàn toàn 100% giọng đọc\s*\((\d+)\/(\d+)\s*câu\)!$/, "✅ 音声読み上げが 100% 完了しました（$1/$2 文）！"],
+    [/^✅ Đã xử lý xong 100% giọng đọc\s*\((\d+)\/(\d+)\s*câu\)!$/, "✅ 音声読み上げが 100% 準備完了（$1/$2 文）！"],
+    [/^⚠️ Còn\s*(\d+)\s*câu chưa tạo xong — bấm để thử tạo lại ngay\.$/, "⚠️ $1 文の生成に失敗しました — クリックして再試行してください。"],
+    [/^📖 Đã đóng gói đủ 100%\s*\((\d+)\s*câu, không sót chữ nào\).*$/, "📖 100% パッケージ化完了（全 $1 文・漏れなし）— 快適に表示するため先頭 400 文をプレビューしています。"],
     // === v202 Pass2 Patterns ===
     [/^📦\s*Tải toàn bộ\s*\((\d+)\s*gói\)$/, "📦 すべてダウンロード（$1パック）"],
     // === /v202 Pass2 Patterns ===

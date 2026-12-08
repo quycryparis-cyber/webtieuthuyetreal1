@@ -1611,6 +1611,7 @@
       body.querySelector('#mod55-speed-slider')?.addEventListener('input', (ev) => {
         const v = Number(ev.target.value) || 1.0;
         this.savePrefs({ speed: v });
+        NS.giongDangOrchestrator?.setSpeed?.(v);
         const lbl = body.querySelector('#mod55-speed-val');
         if (lbl) lbl.textContent = `${v.toFixed(2)}x`;
       });
@@ -2139,11 +2140,18 @@
           if (global.pdfjsLib?.getDocument) {
             const buf = await file.arrayBuffer();
             const pdf = await global.pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+            const totalPages = Math.max(1, Number(pdf.numPages || 1));
             const pages = [];
-            for (let p = 1; p <= Math.min(pdf.numPages, 35); p += 1) {
+            if (totalPages > 20) {
+              this.toast(`📖 Đang đọc trọn vẹn ${totalPages} trang PDF (không cắt bớt trang nào)...`, 'info', 4500);
+            }
+            for (let p = 1; p <= totalPages; p += 1) {
               const page = await pdf.getPage(p);
               const tc = await page.getTextContent();
               pages.push(tc.items.map((it) => it.str).join(' '));
+              if (p % 10 === 0 && p < totalPages) {
+                await new Promise((r) => setTimeout(r, 0));
+              }
             }
             extracted = pages.join('\n\n');
           }
@@ -2166,13 +2174,13 @@
           const el =
             document.querySelector('#modal-mod49-market-advisor .prose, #mod49-ai-report-body, #mod49-market-summary') ||
             document.getElementById('modal-mod49-market-advisor');
-          return String(el?.innerText || '').trim().slice(0, 4500);
+          return String(el?.innerText || '').trim();
         }
         if (kind === 'news') {
           const el =
             document.querySelector('#modal-mod50-wisdom-studio article, #mod50-summary-body, #mod50-feed-list') ||
             document.getElementById('modal-mod50-wisdom-studio');
-          return String(el?.innerText || '').trim().slice(0, 4500);
+          return String(el?.innerText || '').trim();
         }
       } catch (_e) {}
       return '';
@@ -2189,18 +2197,36 @@
             '<div class="p-6 text-center rounded-xl border border-dashed border-zinc-800 text-xs text-zinc-400">Bấm "🎬 Xem cách ngắt nghỉ" hoặc "▶️ Đọc Ngay" để hệ thống chia đoạn nghỉ hơi và nhấn giọng tự nhiên từng câu!</div>';
           return;
         }
-        listEl.innerHTML = this.lastPlan
-          .map(
-            (it) => `
-            <div data-plan-idx="${it.index}" class="p-2.5 rounded-xl border ${it.index === this.activeSentenceIdx ? 'border-emerald-400 bg-emerald-950/40' : 'border-zinc-800 bg-zinc-950/75'} space-y-1">
+        const previewSlice = this.lastPlan.length > 400 ? this.lastPlan.slice(0, 400) : this.lastPlan;
+        const extraNote =
+          this.lastPlan.length > 400
+            ? `<div class="p-2.5 rounded-xl border border-cyan-500/35 bg-cyan-950/30 text-[11px] text-cyan-200 text-center">📖 Đã đóng gói đủ 100% (${this.lastPlan.length} câu, không sót chữ nào) — hiển thị trước 400 câu đầu để cuộn thật mượt.</div>`
+            : '';
+        listEl.innerHTML =
+          previewSlice
+            .map(
+              (it) => `
+            <div data-plan-idx="${it.index}" class="p-2.5 rounded-xl border cursor-pointer transition hover:border-cyan-400/70 ${it.index === this.activeSentenceIdx ? 'border-emerald-400 bg-emerald-950/40' : 'border-zinc-800 bg-zinc-950/75'} space-y-1">
               <div class="flex flex-wrap items-center justify-between gap-1 text-[10.5px]">
                 <span class="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 font-bold">#${it.index + 1} · ${escHtml(it.emotionLabel)}</span>
                 <span class="text-zinc-400">Nhịp ${it.speedRatio}x · Nghỉ ${it.pauseAfterMs}ms</span>
               </div>
               <p class="text-xs text-zinc-100 leading-relaxed">${escHtml(it.text)}</p>
             </div>`
-          )
-          .join('');
+            )
+            .join('') + extraNote;
+
+        if (!listEl.dataset.seekBound) {
+          listEl.dataset.seekBound = '1';
+          listEl.addEventListener('click', (ev) => {
+            const card = ev.target?.closest?.('[data-plan-idx]');
+            if (!card) return;
+            const idx = Number(card.getAttribute('data-plan-idx'));
+            if (Number.isFinite(idx) && idx >= 0 && NS.giongDangOrchestrator?.getState?.().totalCount > 0) {
+              NS.giongDangOrchestrator.seekToChunk(idx, true);
+            }
+          });
+        }
       } catch (_eDom) {}
     }
 
@@ -2219,11 +2245,21 @@
       const statusEl = document.getElementById('mod55-synth-status');
       if (statusEl) statusEl.textContent = this.statusMsg;
 
-      const plan = await NS.giongDangDirector.buildProsodyPlan(text, {
-        lang: this.readerLang,
-        modePreset: this.readerModePreset,
-        useAiDirector: this.prefs.useAiProsodyDirector,
-      });
+      // v203: Đóng gói 100% không sót câu bằng Dual-Ledger Lossless Chunker khi có mặt Orchestrator
+      let plan = [];
+      if (NS.giongDangOrchestrator?.prepareLosslessDocument) {
+        const doc = NS.giongDangOrchestrator.prepareLosslessDocument(text, this.readerLang, {
+          modePreset: this.readerModePreset,
+          maxChars: 240,
+        });
+        plan = doc.chunks;
+      } else {
+        plan = await NS.giongDangDirector.buildProsodyPlan(text, {
+          lang: this.readerLang,
+          modePreset: this.readerModePreset,
+          useAiDirector: this.prefs.useAiProsodyDirector,
+        });
+      }
       this.lastPlan = plan;
       this.activeSentenceIdx = 0;
       this._updatePlanDomInPlace();
@@ -2237,6 +2273,9 @@
         101;
       await NS.giongDangDirector.synth.synthesizeAndPlay(plan, {
         lang: this.readerLang,
+        rawText: text,
+        playMode: this.prefs.batchPlayMode || 'stream_when_ready',
+        showLoadingModal: true,
         profile,
         clips: this.clips.filter((c) => c.lang === this.readerLang || c.lang === 'vi'),
         speed: this.prefs.speed,
@@ -2470,6 +2509,33 @@
 
     async downloadRenderedAudio(fmt = 'wav') {
       const synth = NS.giongDangDirector?.synth;
+      const orch = NS.giongDangOrchestrator;
+      const orchState = orch?.getState?.();
+
+      // v203: Xuất trực tiếp từ Kho Checkpoint IndexedDB (Zero-OOM < 30 MB RAM kể cả bài 100 phút!)
+      if (orch?.exportCurrentJobAudio && orchState?.hasExportableAudio) {
+        this.toast(
+          fmt === 'mp3'
+            ? '⏳ Đang đóng gói tệp âm thanh .MP3 gọn nhẹ (không tốn bộ nhớ)...'
+            : '⏳ Đang đóng gói tệp âm thanh .WAV trọn bài...',
+          'info',
+          2600
+        );
+        const exported = await orch.exportCurrentJobAudio(fmt).catch(() => null);
+        if (exported?.blob) {
+          const url = URL.createObjectURL(exported.blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `GiongDang_${new Date().toISOString().slice(0, 10)}.${exported.ext || fmt}`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 3000);
+          this.toast(`✅ Đã tải xuống trọn bài .${String(exported.ext || fmt).toUpperCase()}!`, 'success');
+          return;
+        }
+      }
+
       if (!synth?.lastRenderedWavBlob) {
         this.toast('ℹ️ Hãy bấm "Đọc Ngay" trước để tạo tệp âm thanh có thể tải về.', 'info');
         return;
@@ -2477,7 +2543,7 @@
       let blob = synth.lastRenderedWavBlob;
       let ext = 'wav';
       if (fmt === 'mp3' && synth.lastRenderedSamples) {
-        this.toast('⏳ Đang nén tệp MP3 bằng lamejs...', 'info', 2000);
+        this.toast('⏳ Đang nén tệp MP3...', 'info', 2000);
         const mp3 = await NS.giongDangAudio.encodeFloat32ToMp3Blob(
           synth.lastRenderedSamples,
           synth.lastRenderedRate || 24000,
@@ -3096,6 +3162,9 @@
         104729;
       const res = await NS.giongDangDirector.synth.synthesizeAndPlay(plan, {
         lang: cleanLang,
+        rawText: String(rawText || ''),
+        playMode: this.prefs.batchPlayMode || 'stream_when_ready',
+        showLoadingModal: options.showLoadingModal !== undefined ? Boolean(options.showLoadingModal) : String(rawText || '').length > 220,
         profile,
         clips: this.clips.filter((c) => c.lang === cleanLang || c.lang === 'vi'),
         speed: Number(options.rate || this.prefs.speed) || 1.0,
@@ -3181,10 +3250,275 @@
       document.addEventListener('touchmove', () => clearTimeout(holdTimer), { passive: true });
     }
 
+    // ------------------------------------------------------------------------
+    // v203: MÀN HÌNH LOADING ẨN NỀN + VIÊN THUỐC GÓC + THÔNG BÁO XONG 100%
+    // (100% ngôn ngữ phổ thông cấp 3 · 0% jargon · Đa thiết bị 320–1920px)
+    // ------------------------------------------------------------------------
+    bindGlobalBatchProgressUi() {
+      if (this._batchUiBound || typeof document === 'undefined') return;
+      this._batchUiBound = true;
+      this._lastCompleteToastHash = '';
+      if (NS.giongDangOrchestrator?.subscribe) {
+        NS.giongDangOrchestrator.subscribe((st) => this.renderBatchProgressUi(st));
+      }
+    }
+
+    _ensureBatchProgressNodes() {
+      let modal = document.getElementById('modal-mod55-batch-loader');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'modal-mod55-batch-loader';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('aria-label', 'Đang chuẩn bị giọng đọc liền mạch');
+        modal.setAttribute('data-at-id', 'modal-mod55-batch-loader');
+        modal.setAttribute('data-at-safe', 'true');
+        modal.className = 'fixed inset-0 z-[2147483642] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4';
+        modal.innerHTML = `
+          <div class="w-full max-w-lg rounded-2xl border border-cyan-400/45 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+            <div class="px-4 py-3 bg-gradient-to-r from-cyan-950/90 via-slate-900 to-indigo-950/90 border-b border-cyan-500/30 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div id="gd-loader-title" class="text-sm sm:text-base font-bold text-white truncate">🎙️ Đang chuẩn bị giọng đọc liền mạch</div>
+                <div id="gd-loader-sub" class="text-[11px] text-cyan-200/85 truncate">Hệ thống đang xử lý trọn vẹn toàn bộ văn bản, không bỏ sót câu nào</div>
+              </div>
+              <button type="button" id="btn-gd-loader-close-min" data-at-id="btn-gd-loader-close-min" data-at-safe="true" title="Thu gọn ẩn xuống góc (vẫn chạy tiếp)" aria-label="Thu gọn ẩn xuống góc" class="shrink-0 min-h-[38px] min-w-[38px] px-2.5 rounded-xl border border-zinc-600/80 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-100 font-bold text-sm flex items-center justify-center">✕</button>
+            </div>
+            <div class="p-4 space-y-3.5 overflow-y-auto">
+              <div class="p-3.5 rounded-xl border border-zinc-800 bg-zinc-900/75 space-y-2">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <span id="gd-loader-status" class="text-zinc-100 font-semibold leading-snug">Đang bắt đầu...</span>
+                  <span id="gd-loader-pct" class="shrink-0 text-cyan-300 font-bold text-sm">0%</span>
+                </div>
+                <div class="w-full h-3 rounded-full bg-zinc-800 overflow-hidden">
+                  <div id="gd-loader-bar" class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-teal-300 transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <div id="gd-loader-meta" class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-zinc-400">
+                  <span>0 / 0 câu</span>
+                  <span>Tự lưu trên máy · Tải lại trang không mất công</span>
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="text-[11px] font-bold text-zinc-300">Chọn cách nghe phù hợp với bạn:</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button type="button" id="btn-gd-mode-stream" data-at-id="btn-gd-mode-stream" data-at-safe="true" class="text-left p-2.5 rounded-xl border transition min-h-[54px] border-cyan-400/60 bg-cyan-950/35 hover:bg-cyan-900/40">
+                    <div class="text-xs font-bold text-cyan-200">▶️ Nghe ngay khi vừa đủ đọc</div>
+                    <div class="text-[10.5px] text-zinc-300 mt-0.5 leading-snug">Vừa nghe mượt vừa tự làm tiếp các câu sau</div>
+                  </button>
+                  <button type="button" id="btn-gd-mode-wait100" data-at-id="btn-gd-mode-wait100" data-at-safe="true" class="text-left p-2.5 rounded-xl border transition min-h-[54px] border-zinc-700 bg-zinc-900/70 hover:bg-zinc-800/80">
+                    <div class="text-xs font-bold text-amber-200">⏳ Đợi làm xong hết 100% rồi báo tôi</div>
+                    <div class="text-[10.5px] text-zinc-300 mt-0.5 leading-snug">Ẩn xuống góc làm việc khác, xong sẽ báo ngay</div>
+                  </button>
+                </div>
+              </div>
+
+              <div id="gd-loader-actions-ready" class="hidden flex-wrap items-center gap-2 pt-1">
+                <button type="button" id="btn-gd-loader-play-toggle" data-at-id="btn-gd-loader-play-toggle" data-at-safe="true" class="flex-1 min-w-[120px] min-h-[40px] px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">▶️ Nghe ngay</button>
+                <button type="button" id="btn-gd-loader-dl-wav" data-at-id="btn-gd-loader-dl-wav" data-at-safe="true" class="min-h-[40px] px-3 py-2 rounded-xl border border-cyan-500/50 bg-cyan-950/50 hover:bg-cyan-900/60 text-cyan-100 font-bold text-xs">💾 Tải .WAV</button>
+                <button type="button" id="btn-gd-loader-dl-mp3" data-at-id="btn-gd-loader-dl-mp3" data-at-safe="true" class="min-h-[40px] px-3 py-2 rounded-xl border border-violet-500/50 bg-violet-950/50 hover:bg-violet-900/60 text-violet-100 font-bold text-xs">🎵 Tải .MP3</button>
+              </div>
+
+              <div id="gd-loader-failed-box" class="hidden p-2.5 rounded-xl border border-amber-500/50 bg-amber-950/35 flex flex-wrap items-center justify-between gap-2">
+                <span id="gd-loader-failed-text" class="text-[11px] text-amber-200">Có câu chưa đọc được.</span>
+                <button type="button" id="btn-gd-loader-retry-failed" data-at-id="btn-gd-loader-retry-failed" data-at-safe="true" class="min-h-[34px] px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-[11px]">🔄 Thử tạo lại câu lỗi</button>
+              </div>
+            </div>
+            <div class="px-4 py-3 border-t border-zinc-800 bg-zinc-900/60 flex flex-wrap items-center justify-between gap-2">
+              <button type="button" id="btn-gd-loader-minimize" data-at-id="btn-gd-loader-minimize" data-at-safe="true" class="flex-1 sm:flex-none min-h-[40px] px-3.5 py-2 rounded-xl border border-cyan-500/45 bg-cyan-950/55 hover:bg-cyan-900/70 text-cyan-100 font-bold text-xs">➖ Ẩn xuống góc (vẫn chạy tiếp)</button>
+              <button type="button" id="btn-gd-loader-cancel" data-at-id="btn-gd-loader-cancel" data-at-safe="true" class="flex-1 sm:flex-none min-h-[40px] px-3.5 py-2 rounded-xl border border-rose-500/45 bg-rose-950/50 hover:bg-rose-900/65 text-rose-200 font-bold text-xs">⏹️ Dừng & Hủy</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+
+        const minimizeNow = () => NS.giongDangOrchestrator?.setMinimized?.(true);
+        modal.querySelector('#btn-gd-loader-close-min')?.addEventListener('click', minimizeNow);
+        modal.querySelector('#btn-gd-loader-minimize')?.addEventListener('click', minimizeNow);
+        modal.querySelector('#btn-gd-mode-stream')?.addEventListener('click', () => {
+          this.savePrefs({ batchPlayMode: 'stream_when_ready' });
+          NS.giongDangOrchestrator?.setPlayMode?.('stream_when_ready');
+        });
+        modal.querySelector('#btn-gd-mode-wait100')?.addEventListener('click', () => {
+          this.savePrefs({ batchPlayMode: 'wait_100_percent' });
+          NS.giongDangOrchestrator?.setPlayMode?.('wait_100_percent');
+        });
+        modal.querySelector('#btn-gd-loader-play-toggle')?.addEventListener('click', () => {
+          const st = NS.giongDangOrchestrator?.getState?.();
+          if (st?.isPlaying) NS.giongDangOrchestrator?.pause?.();
+          else NS.giongDangOrchestrator?.resume?.();
+        });
+        modal.querySelector('#btn-gd-loader-dl-wav')?.addEventListener('click', () => this.downloadRenderedAudio('wav'));
+        modal.querySelector('#btn-gd-loader-dl-mp3')?.addEventListener('click', () => this.downloadRenderedAudio('mp3'));
+        modal.querySelector('#btn-gd-loader-retry-failed')?.addEventListener('click', () => NS.giongDangOrchestrator?.retryFailedChunks?.());
+        modal.querySelector('#btn-gd-loader-cancel')?.addEventListener('click', () => {
+          const st = NS.giongDangOrchestrator?.getState?.();
+          if (st && st.pct >= 20 && st.doneCount < st.totalCount) {
+            if (!global.confirm(`Đã chuẩn bị được ${st.pct}% (${st.doneCount}/${st.totalCount} câu). Bạn có chắc muốn dừng và hủy tiến trình này không?`)) {
+              return;
+            }
+          }
+          NS.giongDangOrchestrator?.stop?.(true);
+        });
+      }
+
+      let pill = document.getElementById('gd-bg-progress-pill');
+      if (!pill) {
+        pill = document.createElement('button');
+        pill.type = 'button';
+        pill.id = 'gd-bg-progress-pill';
+        pill.setAttribute('data-at-id', 'gd-bg-progress-pill');
+        pill.setAttribute('data-at-safe', 'true');
+        pill.className = 'fixed bottom-4 right-4 z-[2147483635] hidden items-center gap-2 max-w-[calc(100vw-24px)] px-3.5 py-2.5 rounded-full border border-cyan-400/60 bg-zinc-950/95 text-cyan-100 shadow-2xl text-xs font-bold hover:bg-zinc-900 transition';
+        pill.addEventListener('click', () => NS.giongDangOrchestrator?.openProgressModal?.());
+        document.body.appendChild(pill);
+      }
+
+      let completeToast = document.getElementById('gd-bg-complete-toast');
+      if (!completeToast) {
+        completeToast = document.createElement('div');
+        completeToast.id = 'gd-bg-complete-toast';
+        completeToast.setAttribute('data-at-id', 'gd-bg-complete-toast');
+        completeToast.className = 'fixed top-4 right-4 z-[2147483645] hidden w-[min(92vw,370px)] rounded-2xl border-2 border-emerald-400/80 bg-zinc-950/95 text-zinc-100 shadow-2xl p-3.5 space-y-2.5';
+        completeToast.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="text-xs font-bold text-emerald-300 leading-snug" id="gd-complete-toast-msg">✅ Giọng đọc đã xử lý xong hoàn toàn 100%!</div>
+            <button type="button" id="btn-gd-complete-toast-close" aria-label="Đóng thông báo" class="shrink-0 min-h-[30px] min-w-[30px] rounded-lg border border-zinc-700 bg-zinc-900 text-zinc-200 text-xs font-bold">✕</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-gd-complete-toast-play" class="flex-1 min-h-[36px] px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">▶️ Nghe ngay</button>
+            <button type="button" id="btn-gd-complete-toast-wav" class="min-h-[36px] px-3 py-1.5 rounded-xl border border-cyan-500/50 bg-cyan-950/50 hover:bg-cyan-900/60 text-cyan-100 font-bold text-xs">💾 Tải âm thanh</button>
+          </div>
+        `;
+        document.body.appendChild(completeToast);
+        completeToast.querySelector('#btn-gd-complete-toast-close')?.addEventListener('click', () => {
+          completeToast.classList.add('hidden');
+        });
+        completeToast.querySelector('#btn-gd-complete-toast-play')?.addEventListener('click', () => {
+          completeToast.classList.add('hidden');
+          const st = NS.giongDangOrchestrator?.getState?.();
+          if (st?.isPlaying) {
+            NS.giongDangOrchestrator?.seekToChunk?.(0, true);
+          } else {
+            NS.giongDangOrchestrator?.resume?.();
+          }
+        });
+        completeToast.querySelector('#btn-gd-complete-toast-wav')?.addEventListener('click', () => {
+          this.downloadRenderedAudio('wav');
+        });
+      }
+
+      return { modal, pill, completeToast };
+    }
+
+    renderBatchProgressUi(st) {
+      if (typeof document === 'undefined' || !st) return;
+      const { modal, pill, completeToast } = this._ensureBatchProgressNodes();
+
+      if (st.phase === 'idle' || st.phase === 'cancelled') {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        pill.classList.add('hidden');
+        pill.classList.remove('flex');
+        return;
+      }
+
+      const isDoneAll = st.totalCount > 0 && st.doneCount >= st.totalCount && st.failedCount === 0;
+      const showModal = Boolean(st.modalOpen && !st.minimized);
+      modal.classList.toggle('hidden', !showModal);
+      modal.classList.toggle('flex', showModal);
+
+      const showPill = Boolean(st.minimized);
+      pill.classList.toggle('hidden', !showPill);
+      pill.classList.toggle('flex', showPill);
+
+      const titleEl = modal.querySelector('#gd-loader-title');
+      const subEl = modal.querySelector('#gd-loader-sub');
+      const statusEl = modal.querySelector('#gd-loader-status');
+      const pctEl = modal.querySelector('#gd-loader-pct');
+      const barEl = modal.querySelector('#gd-loader-bar');
+      const metaEl = modal.querySelector('#gd-loader-meta');
+      const btnStream = modal.querySelector('#btn-gd-mode-stream');
+      const btnWait = modal.querySelector('#btn-gd-mode-wait100');
+      const readyBox = modal.querySelector('#gd-loader-actions-ready');
+      const playToggle = modal.querySelector('#btn-gd-loader-play-toggle');
+      const failedBox = modal.querySelector('#gd-loader-failed-box');
+      const failedText = modal.querySelector('#gd-loader-failed-text');
+
+      if (titleEl) {
+        titleEl.textContent = isDoneAll
+          ? '✅ Giọng đọc đã sẵn sàng 100%'
+          : '🎙️ Đang chuẩn bị giọng đọc liền mạch';
+      }
+      if (subEl) {
+        subEl.textContent = st.engineLabel || 'Đang xử lý trọn vẹn văn bản, không bỏ sót câu nào';
+      }
+      if (statusEl) statusEl.textContent = st.statusLine || `Đã chuẩn bị ${st.doneCount} / ${st.totalCount} câu`;
+      if (pctEl) pctEl.textContent = `${st.pct}%`;
+      if (barEl) barEl.style.width = `${Math.max(0, Math.min(100, st.pct))}%`;
+      if (metaEl) {
+        metaEl.innerHTML = `<span>${st.doneCount} / ${st.totalCount} câu (${(st.totalWords || 0).toLocaleString('vi-VN')} từ)</span><span>Tự lưu trên máy · Đổi tốc độ không mất công</span>`;
+      }
+
+      const isStream = st.playMode !== 'wait_100_percent';
+      if (btnStream) {
+        btnStream.className = `text-left p-2.5 rounded-xl border transition min-h-[54px] ${
+          isStream ? 'border-cyan-400 bg-cyan-950/50 ring-1 ring-cyan-400/50' : 'border-zinc-700 bg-zinc-900/70 hover:bg-zinc-800/80'
+        }`;
+      }
+      if (btnWait) {
+        btnWait.className = `text-left p-2.5 rounded-xl border transition min-h-[54px] ${
+          !isStream ? 'border-amber-400 bg-amber-950/45 ring-1 ring-amber-400/50' : 'border-zinc-700 bg-zinc-900/70 hover:bg-zinc-800/80'
+        }`;
+      }
+
+      if (readyBox) {
+        const canControl = st.isPlaying || st.isPaused || isDoneAll || st.doneCount > 0;
+        readyBox.classList.toggle('hidden', !canControl);
+        readyBox.classList.toggle('flex', canControl);
+      }
+      if (playToggle) {
+        playToggle.textContent = st.isPlaying ? '⏸️ Tạm dừng' : st.isPaused ? '▶️ Nghe tiếp' : '▶️ Nghe ngay';
+      }
+      if (failedBox && failedText) {
+        const hasFail = st.failedCount > 0;
+        failedBox.classList.toggle('hidden', !hasFail);
+        failedBox.classList.toggle('flex', hasFail);
+        if (hasFail) failedText.textContent = `⚠️ Còn ${st.failedCount} câu chưa tạo xong — bấm để thử tạo lại ngay.`;
+      }
+
+      if (showPill) {
+        if (isDoneAll) {
+          pill.className = 'fixed bottom-4 right-4 z-[2147483635] flex items-center gap-2 max-w-[calc(100vw-24px)] px-3.5 py-2.5 rounded-full border-2 border-emerald-400 bg-emerald-950/95 text-emerald-100 shadow-2xl text-xs font-bold hover:bg-emerald-900 transition';
+          pill.textContent = '✅ Giọng đọc xong 100% · Bấm để mở';
+        } else if (st.failedCount > 0) {
+          pill.className = 'fixed bottom-4 right-4 z-[2147483635] flex items-center gap-2 max-w-[calc(100vw-24px)] px-3.5 py-2.5 rounded-full border-2 border-amber-400 bg-amber-950/95 text-amber-100 shadow-2xl text-xs font-bold hover:bg-amber-900 transition';
+          pill.textContent = `⚠️ Giọng đọc ${st.pct}% (${st.failedCount} câu lỗi) · Bấm để mở`;
+        } else {
+          pill.className = 'fixed bottom-4 right-4 z-[2147483635] flex items-center gap-2 max-w-[calc(100vw-24px)] px-3.5 py-2.5 rounded-full border border-cyan-400/60 bg-zinc-950/95 text-cyan-100 shadow-2xl text-xs font-bold hover:bg-zinc-900 transition';
+          pill.textContent = `🎙️ Đang chuẩn bị giọng đọc: ${st.pct}% (${st.doneCount}/${st.totalCount}) · Bấm mở`;
+        }
+      }
+
+      // Thông báo nổi khi hoàn tất 100% (chỉ hiện 1 lần cho mỗi jobHash; không cắt ngang câu đang nghe!)
+      if (isDoneAll && st.completedNotified && st.jobHash && this._lastCompleteToastHash !== st.jobHash) {
+        this._lastCompleteToastHash = st.jobHash;
+        const msgEl = completeToast.querySelector('#gd-complete-toast-msg');
+        const playBtn = completeToast.querySelector('#btn-gd-complete-toast-play');
+        if (msgEl) {
+          msgEl.textContent = `✅ Đã xử lý xong hoàn toàn 100% giọng đọc (${st.totalCount}/${st.totalCount} câu)!`;
+        }
+        if (playBtn) {
+          playBtn.textContent = st.isPlaying ? '▶️ Nghe từ đầu' : '▶️ Nghe ngay';
+        }
+        completeToast.classList.remove('hidden');
+      }
+    }
+
     init() {
       if (this._initialized) return this;
       this._initialized = true;
       this.bindGlobalFeatureReadAloud();
+      this.bindGlobalBatchProgressUi();
       return this;
     }
   }

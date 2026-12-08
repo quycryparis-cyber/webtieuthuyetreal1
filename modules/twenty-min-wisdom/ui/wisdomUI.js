@@ -916,7 +916,7 @@
     };
     root.querySelector('#wis20-btn-export-pdf')?.addEventListener('click', (ev) => triggerExportPdf(ev.currentTarget));
     root.querySelector('#wis20-btn-podcast-giongdang')?.addEventListener('click', () => {
-      const summaryTxt = String(root.innerText || '').trim().slice(0, 5000);
+      const summaryTxt = String(root.innerText || '').trim();
       if (NS.giongDang?.openPodcastFromExternal) {
         NS.giongDang.openPodcastFromExternal(summaryTxt, 'morning_brief', true);
       } else {

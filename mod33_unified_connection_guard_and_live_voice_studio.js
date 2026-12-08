@@ -1137,7 +1137,7 @@
         chat: opts.chat !== undefined ? Boolean(opts.chat) : cur.chat !== false,
         source: String(opts.source || cur.source || 'VIDEO'),
         lang: normalizeVoiceLangCode(opts.lang || cur.lang || 'vi-VN'),
-        pendingText: String(opts.pendingText || cur.pendingText || '').slice(0, 600),
+        pendingText: String(opts.pendingText || cur.pendingText || ''),
         requestedAt: Date.now(),
       };
       writeJsonStorageSafe(MOD33_CONFIG.STORAGE_KEYS.VOICE_PENDING_INSTALL, payload);

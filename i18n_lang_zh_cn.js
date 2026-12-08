@@ -10,6 +10,35 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "🎙️ Đang chuẩn bị giọng đọc liền mạch": "🎙️ 正在准备流畅语音朗读",
+    "✅ Giọng đọc đã sẵn sàng 100%": "✅ 语音朗读已 100% 就绪",
+    "Hệ thống đang xử lý trọn vẹn toàn bộ văn bản, không bỏ sót câu nào": "系统正在完整处理全文，绝不遗漏任何一句",
+    "Đang xử lý trọn vẹn văn bản, không bỏ sót câu nào": "正在完整处理全文，不漏掉任何一句",
+    "Thu gọn ẩn xuống góc (vẫn chạy tiếp)": "最小化到角落（后台继续运行）",
+    "Thu gọn ẩn xuống góc": "收起到角落",
+    "Đang bắt đầu...": "正在开始...",
+    "Tự lưu trên máy · Tải lại trang không mất công": "自动本地保存 · 刷新页面不丢失进度",
+    "Tự lưu trên máy · Đổi tốc độ không mất công": "自动本地保存 · 调整语速无需重来",
+    "Chọn cách nghe phù hợp với bạn:": "选择适合您的收听方式：",
+    "▶️ Nghe ngay khi vừa đủ đọc": "▶️ 缓冲就绪立即播放",
+    "Vừa nghe mượt vừa tự làm tiếp các câu sau": "边流畅收听，后台边自动处理后续句子",
+    "⏳ Đợi làm xong hết 100% rồi báo tôi": "⏳ 全部处理完 100% 后通知我",
+    "Ẩn xuống góc làm việc khác, xong sẽ báo ngay": "可收起到角落去忙别的，完成后立刻提醒",
+    "▶️ Nghe ngay": "▶️ 立即收听",
+    "▶️ Nghe tiếp": "▶️ 继续播放",
+    "▶️ Nghe từ đầu": "▶️ 从头播放",
+    "⏸️ Tạm dừng": "⏸️ 暂停",
+    "💾 Tải âm thanh": "💾 下载音频",
+    "🔄 Thử tạo lại câu lỗi": "🔄 重试失败句子",
+    "➖ Ẩn xuống góc (vẫn chạy tiếp)": "➖ 收起到角落（继续运行）",
+    "⏹️ Dừng & Hủy": "⏹️ 停止并取消",
+    "✅ Giọng đọc xong 100% · Bấm để mở": "✅ 语音已 100% 完成 · 点击打开",
+    "✅ Giọng đọc đã xử lý xong hoàn toàn 100%!": "✅ 语音朗读已 100% 全部处理完成！",
+    "📱 Đọc trực tiếp trên máy (100% miễn phí)": "📱 本地设备流畅朗读（100% 免费）",
+    "📱 Đọc trực tiếp trên máy (liền mạch 100% miễn phí)": "📱 本地设备流畅朗读（100% 免费）",
+    "🖥️ Máy tính cá nhân (Giọng thật liền mạch)": "🖥️ 本地电脑（高保真连贯人声）",
+    "⏳ Đang đóng gói tệp âm thanh .WAV trọn bài...": "⏳ 正在打包完整 .WAV 音频文件...",
+    "⏳ Đang đóng gói tệp âm thanh .MP3 gọn nhẹ (không tốn bộ nhớ)...": "⏳ 正在打包轻量 .MP3 音频文件...",
     // === v202 Pass2 Vision Fixes ===
     "🔊 Nghe giọng mẫu": "🔊 试听示例声音",
     "✨ Tự động điều chỉnh cảm xúc (Khuyên dùng)": "✨ 自动调节情感（推荐）",
@@ -10528,6 +10557,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v202)": "✍️ Bi小说创作工作室 — 跨平台全能写作套件 (v202)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v202)...": "⏳ 正在加载全部资源与 55 个工作室模块 (v202)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v202)...": "正在加载全部资源与 55 个工作室模块 (v202)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v204)": "✍️ Bi小说创作工作室 — 跨平台全能写作套件 (v204)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v204)...": "⏳ 正在加载全部资源与 55 个工作室模块 (v204)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v204)...": "正在加载全部资源与 55 个工作室模块 (v204)...",
   });
 
   const promptExact = Object.freeze({
@@ -10725,6 +10757,19 @@
   });
 
   const patterns = Object.freeze([
+    [/^(\d+)\s*\/\s*(\d+)\s*câu\s*\(([\d.,]+)\s*từ\)$/, "$1 / $2 句（$3 字）"],
+    [/^(\d+)\s*\/\s*(\d+)\s*câu$/, "$1 / $2 句"],
+    [/^(#\d+:\s*(?:Chương|Chapter|第)\s*1[^:：]*[:：]\s*)Tiếng Chuông Lúc Mười Ba Giờ$/iu, "$1十三点的钟声"],
+    [/^(#\d+:\s*(?:Chương|Chapter|第)\s*2[^:：]*[:：]\s*)Mật Mã Dưới Hầm Lưu Trữ$/iu, "$1档案室地下的密码"],
+    [/^Đã chuẩn bị\s*(\d+)\s*\/\s*(\d+)\s*câu\s*·\s*Còn khoảng\s*(\d+)\s*phút$/, "已准备 $1 / $2 句 · 预计还需约 $3 分钟"],
+    [/^Đã chuẩn bị\s*(\d+)\s*\/\s*(\d+)\s*câu\s*·\s*Còn khoảng\s*(\d+)\s*giây$/, "已准备 $1 / $2 句 · 预计还需约 $3 秒"],
+    [/^Đã chuẩn bị\s*(\d+)\s*\/\s*(\d+)\s*câu\s*·\s*Sắp xong\.\.\.$/, "已准备 $1 / $2 句 · 即将完成..."],
+    [/^⚡ Đã có sẵn\s*(\d+)\s*câu từ lần trước — đang làm nốt\s*(\d+)\s*câu cuối$/, "⚡ 已从本地缓存恢复 $1 句 — 正在完成最后 $2 句"],
+    [/^🎙️ Đang chuẩn bị giọng đọc:\s*(\d+)%\s*\((\d+)\/(\d+)\)\s*·\s*Bấm mở$/, "🎙️ 语音准备中：$1% ($2/$3) · 点击打开"],
+    [/^✅ Đã xử lý xong hoàn toàn 100% giọng đọc\s*\((\d+)\/(\d+)\s*câu\)!$/, "✅ 语音朗读已 100% 全部完成（$1/$2 句）！"],
+    [/^✅ Đã xử lý xong 100% giọng đọc\s*\((\d+)\/(\d+)\s*câu\)!$/, "✅ 语音朗读已 100% 就绪（$1/$2 句）！"],
+    [/^⚠️ Còn\s*(\d+)\s*câu chưa tạo xong — bấm để thử tạo lại ngay\.$/, "⚠️ 还有 $1 句生成失败 — 点击立即重试。"],
+    [/^📖 Đã đóng gói đủ 100%\s*\((\d+)\s*câu, không sót chữ nào\).*$/, "📖 已 100% 完整打包（共 $1 句，零漏字）— 先预览前 400 句以保持滚动流畅。"],
     // === v202 Pass2 Patterns ===
     [/^📦\s*Tải toàn bộ\s*\((\d+)\s*gói\)$/, "📦 全部下载（$1 个包）"],
     // === /v202 Pass2 Patterns ===

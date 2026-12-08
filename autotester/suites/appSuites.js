@@ -1217,7 +1217,7 @@
             const activeVerText = [splashVerEl?.textContent, gateVerText, headerVerText]
               .filter(Boolean)
               .join(' ');
-            const isFreshVer = (s) => /\bv1(?:79|[89]\d)\b/i.test(String(s || ''));
+            const isFreshVer = (s) => /\bv(?:1(?:79|[89]\d)|[2-9]\d{2,})\b/i.test(String(s || ''));
             if (!gateVerEl || !isFreshVer(gateVerText)) {
               issues.push(`Màn hình đầu vào thiếu hoặc sai nhãn phiên bản mới nhất (#gate-app-version-badge="${gateVerText}")`);
             }

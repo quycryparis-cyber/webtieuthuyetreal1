@@ -10,6 +10,35 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "🎙️ Đang chuẩn bị giọng đọc liền mạch": "🎙️ Preparing Seamless Voice Reading",
+    "✅ Giọng đọc đã sẵn sàng 100%": "✅ Voice Reading 100% Ready",
+    "Hệ thống đang xử lý trọn vẹn toàn bộ văn bản, không bỏ sót câu nào": "Processing your entire text smoothly without skipping a single sentence",
+    "Đang xử lý trọn vẹn văn bản, không bỏ sót câu nào": "Processing your full text without skipping any sentence",
+    "Thu gọn ẩn xuống góc (vẫn chạy tiếp)": "Minimize to corner (keeps running)",
+    "Thu gọn ẩn xuống góc": "Minimize to corner",
+    "Đang bắt đầu...": "Starting...",
+    "Tự lưu trên máy · Tải lại trang không mất công": "Auto-saved locally · Reloading will not lose progress",
+    "Tự lưu trên máy · Đổi tốc độ không mất công": "Auto-saved locally · Speed changes keep progress",
+    "Chọn cách nghe phù hợp với bạn:": "Choose how you want to listen:",
+    "▶️ Nghe ngay khi vừa đủ đọc": "▶️ Play as soon as ready",
+    "Vừa nghe mượt vừa tự làm tiếp các câu sau": "Listen smoothly while upcoming sentences prepare in the background",
+    "⏳ Đợi làm xong hết 100% rồi báo tôi": "⏳ Wait until 100% done, then notify me",
+    "Ẩn xuống góc làm việc khác, xong sẽ báo ngay": "Minimize and do other work — we will notify you once finished",
+    "▶️ Nghe ngay": "▶️ Listen Now",
+    "▶️ Nghe tiếp": "▶️ Resume",
+    "▶️ Nghe từ đầu": "▶️ Play from Start",
+    "⏸️ Tạm dừng": "⏸️ Pause",
+    "💾 Tải âm thanh": "💾 Download Audio",
+    "🔄 Thử tạo lại câu lỗi": "🔄 Retry Failed Sentences",
+    "➖ Ẩn xuống góc (vẫn chạy tiếp)": "➖ Minimize to Corner (Keeps Running)",
+    "⏹️ Dừng & Hủy": "⏹️ Stop & Cancel",
+    "✅ Giọng đọc xong 100% · Bấm để mở": "✅ Voice 100% Ready · Click to open",
+    "✅ Giọng đọc đã xử lý xong hoàn toàn 100%!": "✅ Voice reading is 100% complete!",
+    "📱 Đọc trực tiếp trên máy (100% miễn phí)": "📱 On-Device Seamless Voice (100% Free)",
+    "📱 Đọc trực tiếp trên máy (liền mạch 100% miễn phí)": "📱 On-Device Seamless Voice (100% Free)",
+    "🖥️ Máy tính cá nhân (Giọng thật liền mạch)": "🖥️ Personal PC (Seamless Personal Voice)",
+    "⏳ Đang đóng gói tệp âm thanh .WAV trọn bài...": "⏳ Packaging full .WAV audio file...",
+    "⏳ Đang đóng gói tệp âm thanh .MP3 gọn nhẹ (không tốn bộ nhớ)...": "⏳ Packaging lightweight .MP3 audio file...",
     // === v202 Pass2 Vision Fixes ===
     "🔊 Nghe giọng mẫu": "🔊 Play sample voice",
     "✨ Tự động điều chỉnh cảm xúc (Khuyên dùng)": "✨ Auto-adjust emotion (Recommended)",
@@ -10528,6 +10557,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v202)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v202)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v202)...": "⏳ Loading all assets & 55 Studio modules (v202)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v202)...": "Loading all resources & 55 Studio modules (v202)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v204)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v204)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v204)...": "⏳ Loading all assets & 55 Studio modules (v204)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v204)...": "Loading all resources & 55 Studio modules (v204)...",
   });
 
   const promptExact = Object.freeze({
@@ -10725,6 +10757,21 @@
   });
 
   const patterns = Object.freeze([
+    [/^(\d+)\s*\/\s*(\d+)\s*câu\s*\(([\d.,]+)\s*từ\)$/, "$1 / $2 sentences ($3 words)"],
+    [/^(\d+)\s*\/\s*(\d+)\s*câu$/, "$1 / $2 sentences"],
+    [/^Tiếng Chuông Lúc Mười Ba Giờ$/iu, "The Bell at Thirteen O'Clock"],
+    [/^Mật Mã Dưới Hầm Lưu Trữ$/iu, "The Cipher Beneath the Archive"],
+    [/^(#\d+:\s*(?:Chương|Chapter)\s*1:\s*)Tiếng Chuông Lúc Mười Ba Giờ$/iu, "$1The Bell at Thirteen O'Clock"],
+    [/^(#\d+:\s*(?:Chương|Chapter)\s*2:\s*)Mật Mã Dưới Hầm Lưu Trữ$/iu, "$1The Cipher Beneath the Archive"],
+    [/^Đã chuẩn bị\s*(\d+)\s*\/\s*(\d+)\s*câu\s*·\s*Còn khoảng\s*(\d+)\s*phút$/, "Prepared $1 / $2 sentences · About $3 min left"],
+    [/^Đã chuẩn bị\s*(\d+)\s*\/\s*(\d+)\s*câu\s*·\s*Còn khoảng\s*(\d+)\s*giây$/, "Prepared $1 / $2 sentences · About $3s left"],
+    [/^Đã chuẩn bị\s*(\d+)\s*\/\s*(\d+)\s*câu\s*·\s*Sắp xong\.\.\.$/, "Prepared $1 / $2 sentences · Almost done..."],
+    [/^⚡ Đã có sẵn\s*(\d+)\s*câu từ lần trước — đang làm nốt\s*(\d+)\s*câu cuối$/, "⚡ $1 sentences ready from cache — finishing last $2"],
+    [/^🎙️ Đang chuẩn bị giọng đọc:\s*(\d+)%\s*\((\d+)\/(\d+)\)\s*·\s*Bấm mở$/, "🎙️ Preparing voice: $1% ($2/$3) · Open"],
+    [/^✅ Đã xử lý xong hoàn toàn 100% giọng đọc\s*\((\d+)\/(\d+)\s*câu\)!$/, "✅ 100% voice reading complete ($1/$2 sentences)!"],
+    [/^✅ Đã xử lý xong 100% giọng đọc\s*\((\d+)\/(\d+)\s*câu\)!$/, "✅ 100% voice reading ready ($1/$2 sentences)!"],
+    [/^⚠️ Còn\s*(\d+)\s*câu chưa tạo xong — bấm để thử tạo lại ngay\.$/, "⚠️ $1 sentences failed — click to retry now."],
+    [/^📖 Đã đóng gói đủ 100%\s*\((\d+)\s*câu, không sót chữ nào\).*$/, "📖 100% packaged ($1 sentences, zero missing text) — previewing first 400 for smooth scrolling."],
     // === v202 Pass2 Patterns ===
     [/^📦\s*Tải toàn bộ\s*\((\d+)\s*gói\)$/, "📦 Download all ($1 packs)"],
     // === /v202 Pass2 Patterns ===

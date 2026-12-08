@@ -6,7 +6,7 @@
  * (Windows / macOS / Linux) ngay cả khi mất kết nối mạng.
  * ============================================================================
  */
-const CACHE_NAME = 'bi-novel-studio-pwa-v202';
+const CACHE_NAME = 'bi-novel-studio-pwa-v204';
 const OSS_LIB_CACHE_NAME = 'noir-oss-libs-v1';
 const OFFLINE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -156,6 +156,10 @@ const CORE_ASSETS = [
   './modules/giongdang/giongDangBrowserVoiceTransfer.js',
   './modules/giongdang/giongDangVoicePackCodec.js',
   './modules/giongdang/giongDangCloudCloneBridge.js',
+  './modules/giongdang/giongDangPureDsp.js',
+  './modules/giongdang/giongDangJobVault.js',
+  './modules/giongdang/giongDangTtsWorker.js',
+  './modules/giongdang/giongDangJobOrchestrator.js',
   './modules/giongdang/giongDangOfflineWasmTts.js',
   './modules/giongdang/giongDangProsodyDirector.js',
   './modules/giongdang/giongDangPodcastStudio.js',
@@ -225,12 +229,17 @@ self.addEventListener('fetch', (event) => {
   if (url.hostname.includes('generativelanguage.googleapis.com')) {
     return;
   }
+  // v203: TUYỆT ĐỐI KHÔNG cache tệp model .onnx (~63MB) từ huggingface trong SW CacheStorage
+  // vì @diffusionstudio/vits-web đã tự lưu vào OPFS (tránh nhân đôi dung lượng thành ~126MB!).
+  if (url.hostname.includes('huggingface.co') || /\.onnx(?:\.gz)?$/i.test(url.pathname)) {
+    return;
+  }
   const isSameOrigin = url.origin === self.location.origin;
   const isNavigate = req.mode === 'navigate' || req.destination === 'document';
   const isCodeOrDoc =
     isNavigate || /\.(?:html|js|mjs|json|css)$/i.test(url.pathname) || url.pathname.endsWith('/');
 
-  // Nếu là thư viện CDN mã nguồn mở đã được người dùng chủ động tải về Kho Offline -> phục vụ tức thì!
+  // Nếu là thư viện CDN mã nguồn mở (bao gồm @diffusionstudio/vits-web & onnxruntime-web WASM) -> lưu Cache-First vào OSS_LIB_CACHE_NAME!
   if (!isSameOrigin && OFFLINE_CDN_HOSTS.includes(url.hostname)) {
     event.respondWith(
       caches.open(OSS_LIB_CACHE_NAME).then(async (ossCache) => {
@@ -239,7 +248,7 @@ self.addEventListener('fetch', (event) => {
         try {
           const netRes = await fetch(req);
           if (netRes && (netRes.status === 200 || netRes.type === 'opaque')) {
-            caches.open(CACHE_NAME).then((c) => c.put(req, netRes.clone())).catch(() => {});
+            ossCache.put(req, netRes.clone()).catch(() => {});
           }
           return netRes;
         } catch (_eNet) {

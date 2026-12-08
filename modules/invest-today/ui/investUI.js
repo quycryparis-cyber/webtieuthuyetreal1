@@ -1947,7 +1947,7 @@
       openInvestPdfExportModal();
     });
     host.querySelector('#inv-btn-podcast-giongdang')?.addEventListener('click', () => {
-      const txt = String(host.innerText || '').trim().slice(0, 5000);
+      const txt = String(host.innerText || '').trim();
       const gd = global.NoirStudio?.giongDang || global.NoirGiongDang;
       if (gd?.openPodcastFromExternal) {
         gd.openPodcastFromExternal(txt, 'morning_brief', true);

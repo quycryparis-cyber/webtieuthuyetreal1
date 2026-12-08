@@ -713,7 +713,7 @@
       for (let i = 0; i < (plan || []).length; i += 1) {
         const item = plan[i];
         const prev = batches[batches.length - 1];
-        const limit = batches.length === 0 ? firstMaxChars : nextMaxChars;
+        const limit = batches.length <= 1 ? firstMaxChars : nextMaxChars;
         const itemSpeaker = String(item.speaker || 'A').toUpperCase();
         const pauseMs = item.isCommaSplit
           ? 45
@@ -923,6 +923,7 @@
     stop() {
       this.activeToken += 1;
       this.isPlaying = false;
+      try { NS.giongDangOrchestrator?.stop?.(true); } catch (_eOrch) {}
       try {
         if (this.currentAudio) {
           this.currentAudio.pause();
@@ -1140,6 +1141,9 @@
       const onProgress = typeof options.onProgress === 'function' ? options.onProgress : () => {};
       const onSentenceActive = typeof options.onSentenceActive === 'function' ? options.onSentenceActive : () => {};
       const onComplete = typeof options.onComplete === 'function' ? options.onComplete : () => {};
+      const rawFullText = String(options.rawText || plan.map((p) => p?.text || '').join('\n')).trim();
+      const playMode = options.playMode || 'stream_when_ready';
+      const showLoadingModal = options.showLoadingModal !== false;
 
       // === TẦNG 1 (v193): CLOUD TRUE VOICE CLONING (ELEVENLABS / FISH AUDIO / CARTESIA / GEMINI VOICES) ===
       let cloudFailureReason = '';
@@ -1204,7 +1208,8 @@
 
       // === TẦNG 2: MÁY CHỦ TẠO GIỌNG THẬT 0 ĐỒNG LOCAL (VIENEU-TTS 48KHZ / OPENVOICE v2 + HẬU KỲ 12 CHỈ SỐ) ===
       let sidecarFailureReason = '';
-      if ((sidecarUrl || !/android|iphone|ipad|ipod|mobile/i.test(String(global.navigator?.userAgent || ''))) && options.preferSidecar !== false && (engineMode === 'auto' || engineMode === 'local_48khz')) {
+      const hasExplicitEmptySidecar = Object.prototype.hasOwnProperty.call(options, 'sidecarUrl') && String(options.sidecarUrl || '').trim() === '';
+      if (!hasExplicitEmptySidecar && (sidecarUrl || !/android|iphone|ipad|ipod|mobile/i.test(String(global.navigator?.userAgent || ''))) && options.preferSidecar !== false && (engineMode === 'auto' || engineMode === 'local_48khz')) {
         const probe = await this.probeLocalGpuSidecar(sidecarUrl || 'http://127.0.0.1:7865');
         if (probe.ok && myToken === this.activeToken) {
           const activeSidecarUrl = probe.resolvedUrl || sidecarUrl || 'http://127.0.0.1:7865';
@@ -1217,6 +1222,9 @@
             voiceSeed: options.voiceSeed || profile?.lockedVoiceSeed || 0,
             breathLevel: Number.isFinite(Number(options.breathLevel)) ? Number(options.breathLevel) : 0.55,
             myToken,
+            rawText: rawFullText,
+            playMode,
+            showLoadingModal,
             requireRealClone: strictRealVoiceOnly,
             onProgress,
             onSentenceActive,
@@ -1225,11 +1233,12 @@
             this.isPlaying = false;
             onComplete({
               engine: scRes.engine || 'vieneu_tts_vi',
-              engineLabel: `🖥️ Máy tính cá nhân (Giọng thật chất lượng cao)`,
+              engineLabel: scRes.engineLabel || `🖥️ Máy tính cá nhân (Giọng thật liền mạch)`,
               isCloned: Boolean(scRes.isCloned),
-              hasDownloadableAudio: Boolean(this.lastRenderedWavBlob),
+              hasDownloadableAudio: Boolean(scRes.hasDownloadableAudio || this.lastRenderedWavBlob),
+              jobHash: scRes.jobHash || '',
             });
-            return { ok: true, engine: scRes.engine || 'vieneu_tts_vi', isCloned: Boolean(scRes.isCloned) };
+            return { ok: true, engine: scRes.engine || 'vieneu_tts_vi', isCloned: Boolean(scRes.isCloned), jobHash: scRes.jobHash || '' };
           }
           sidecarFailureReason = scRes?.reason || 'Không tổng hợp được giọng thật trên máy chủ Local.';
         } else {
@@ -1271,6 +1280,9 @@
             timbreProfile: tpM,
             acousticPassport: profile?.acousticPassport || null,
             baseSpeed,
+            rawText: rawFullText,
+            playMode,
+            showLoadingModal,
             lockedAccent: options.lockedAccent || profile?.lockedAccent || 'north_hanoi',
             voiceSeed: options.voiceSeed || profile?.lockedVoiceSeed || 0,
             breathLevel: Number.isFinite(Number(options.breathLevel)) ? Number(options.breathLevel) : 0.55,
@@ -1285,18 +1297,22 @@
               engineLabel: '📱 Chế độ đọc trực tiếp trên điện thoại / trình duyệt (Giọng của bạn)',
               isCloned: true,
               isSimulatedTimbre: true,
-              hasDownloadableAudio: Boolean(this.lastRenderedWavBlob),
+              hasDownloadableAudio: Boolean(bRes.hasDownloadableAudio || this.lastRenderedWavBlob),
+              jobHash: bRes.jobHash || '',
             });
-            return { ok: true, engine: 'mobile_locked_acoustic_wsola', isCloned: true };
+            return { ok: true, engine: 'mobile_locked_acoustic_wsola', isCloned: true, jobHash: bRes.jobHash || '' };
           }
           // Nếu chưa có Gemini Key hoặc 429 -> thử OSS Offline WASM + Khóa 12 chỉ số (vẫn CẤM tuyệt đối giọng Google!)
-          if (NS.giongDangOfflineWasm?.synthesizeSentenceOffline && myToken === this.activeToken) {
+          if ((NS.giongDangOrchestrator || NS.giongDangOfflineWasm?.synthesizeSentenceOffline) && myToken === this.activeToken) {
             const oRes = await this._runViaOfflineWasmVoiceTransfer(plan, {
               lang,
               profile,
               timbreProfile: tpM,
               acousticPassport: profile?.acousticPassport || null,
               baseSpeed,
+              rawText: rawFullText,
+              playMode,
+              showLoadingModal,
               voiceSeed: options.voiceSeed || profile?.lockedVoiceSeed || 101,
               breathLevel: Number.isFinite(Number(options.breathLevel)) ? Number(options.breathLevel) : 0.55,
               myToken,
@@ -1307,12 +1323,13 @@
               this.isPlaying = false;
               onComplete({
                 engine: 'mobile_offline_wasm_locked',
-                engineLabel: '📱 Đọc ngoại tuyến trên máy (Giọng của bạn)',
+                engineLabel: '📱 Đọc ngoại tuyến liền mạch trên máy (Giọng của bạn)',
                 isCloned: true,
                 isSimulatedTimbre: true,
-                hasDownloadableAudio: Boolean(this.lastRenderedWavBlob),
+                hasDownloadableAudio: Boolean(oRes.hasDownloadableAudio || this.lastRenderedWavBlob),
+                jobHash: oRes.jobHash || '',
               });
-              return { ok: true, engine: 'mobile_offline_wasm_locked', isCloned: true };
+              return { ok: true, engine: 'mobile_offline_wasm_locked', isCloned: true, jobHash: oRes.jobHash || '' };
             }
           }
         }
@@ -1352,6 +1369,9 @@
           profile,
           timbreProfile: profile?.timbreProfile || null,
           baseSpeed,
+          rawText: rawFullText,
+          playMode,
+          showLoadingModal,
           voiceSeed: options.voiceSeed || profile?.lockedVoiceSeed || 101,
           breathLevel: Number.isFinite(Number(options.breathLevel)) ? Number(options.breathLevel) : 0.55,
           myToken,
@@ -1362,13 +1382,14 @@
           this.isPlaying = false;
           onComplete({
             engine: offRes.engine || 'offline_wasm_simulated',
-            engineLabel: offRes.engineLabel || '📶 Chế độ đọc ngoại tuyến (giọng mô phỏng)',
+            engineLabel: offRes.engineLabel || '📶 Chế độ đọc ngoại tuyến liền mạch trên máy',
             isCloned: false,
             isSimulatedTimbre: true,
-            fallbackNote: 'Đang đọc bằng chế độ ngoại tuyến trên trình duyệt (chất lượng cơ bản).',
-            hasDownloadableAudio: Boolean(this.lastRenderedWavBlob),
+            fallbackNote: 'Đang đọc liền mạch 100% trực tiếp trên máy (không cần mạng).',
+            hasDownloadableAudio: Boolean(offRes.hasDownloadableAudio || this.lastRenderedWavBlob),
+            jobHash: offRes.jobHash || '',
           });
-          return { ok: true, engine: offRes.engine || 'offline_wasm_simulated', isCloned: false, isSimulatedTimbre: true };
+          return { ok: true, engine: offRes.engine || 'offline_wasm_simulated', isCloned: false, isSimulatedTimbre: true, jobHash: offRes.jobHash || '' };
         }
         this.isPlaying = false;
         const msg = offRes?.reason || 'Chưa tải được gói đọc ngoại tuyến trên trình duyệt.';
@@ -1426,12 +1447,15 @@
       }
 
       // === TẦNG 3B: CHỈ fallback OSS Offline khi strictRealVoiceOnly === false ===
-      if (!strictRealVoiceOnly && myToken === this.activeToken && NS.giongDangOfflineWasm?.synthesizeSentenceOffline) {
+      if (!strictRealVoiceOnly && myToken === this.activeToken && (NS.giongDangOrchestrator || NS.giongDangOfflineWasm?.synthesizeSentenceOffline)) {
         const offAutoRes = await this._runViaOfflineWasmVoiceTransfer(plan, {
           lang,
           profile,
           timbreProfile,
           baseSpeed,
+          rawText: rawFullText,
+          playMode,
+          showLoadingModal,
           voiceSeed: options.voiceSeed || profile?.lockedVoiceSeed || 101,
           breathLevel: Number.isFinite(Number(options.breathLevel)) ? Number(options.breathLevel) : 0.55,
           myToken,
@@ -1442,13 +1466,14 @@
           this.isPlaying = false;
           onComplete({
             engine: offAutoRes.engine || 'offline_wasm_simulated',
-            engineLabel: '📶 Giọng đọc ngoại tuyến (cơ bản)',
+            engineLabel: '📶 Giọng đọc ngoại tuyến liền mạch trên máy',
             isCloned: false,
             isSimulatedTimbre: true,
-            fallbackNote: 'Đang đọc bằng giọng ngoại tuyến cơ bản trên trình duyệt.',
-            hasDownloadableAudio: Boolean(this.lastRenderedWavBlob),
+            fallbackNote: 'Đang đọc liền mạch trực tiếp trên máy (không cần mạng).',
+            hasDownloadableAudio: Boolean(offAutoRes.hasDownloadableAudio || this.lastRenderedWavBlob),
+            jobHash: offAutoRes.jobHash || '',
           });
-          return { ok: true, engine: offAutoRes.engine || 'offline_wasm_simulated', isCloned: false, isSimulatedTimbre: true };
+          return { ok: true, engine: offAutoRes.engine || 'offline_wasm_simulated', isCloned: false, isSimulatedTimbre: true, jobHash: offAutoRes.jobHash || '' };
         }
       }
 
@@ -1623,6 +1648,19 @@
         if (b + 1 < batches.length) ensureBatchPromise(b + 1);
 
         if (!res?.ok) {
+          // v203 Zero-Skip: không bao giờ bỏ qua câu lỗi lặng lẽ -> thử dự phòng OSS cục bộ cho riêng đoạn này!
+          if (NS.giongDangOfflineWasm?.synthesizeSentenceOffline && ctx.myToken === this.activeToken) {
+            const fbCloud = await NS.giongDangOfflineWasm.synthesizeSentenceOffline({ text: batch.text, lang: ctx.lang || 'vi' }).catch(() => null);
+            if (fbCloud?.ok && fbCloud.samples?.length) {
+              sampleRate = fbCloud.sampleRate || 22050;
+              chunks.push({ samples: fbCloud.samples, pauseAfterMs: batch.pauseAfterMs });
+              if (!stitchWholeBeforePlay) {
+                startedPlaying = true;
+                scheduler.enqueueSamples(fbCloud.samples, sampleRate, 1.0, () => ctx.onSentenceActive(batch.indices[0] ?? b));
+              }
+              continue;
+            }
+          }
           if (chunks.length === 0 && !startedPlaying) return res || { ok: false, reason: 'Không tạo được âm thanh.' };
           continue;
         }
@@ -1688,6 +1726,30 @@
     }
 
     async _runViaOfflineWasmVoiceTransfer(plan, ctx) {
+      // v203: Chuyển toàn bộ luồng đọc trên máy sang GiongDangJobOrchestrator:
+      // Đa luồng Worker Piper WASM + Pure-JS DSP + IndexedDB Checkpoint + 0% bỏ sót câu + Màn hình Loading ẩn nền!
+      if (NS.giongDangOrchestrator?.startJob) {
+        const rawText = String(ctx.rawText || plan.map((p) => p?.text || '').join('\n')).trim();
+        const orchRes = await NS.giongDangOrchestrator.startJob(rawText, {
+          lang: ctx.lang || 'vi',
+          profile: ctx.profile || {},
+          timbreProfile: ctx.timbreProfile || ctx.profile?.timbreProfile || null,
+          baseSpeed: ctx.baseSpeed || 1.0,
+          voiceSeed: ctx.voiceSeed || ctx.profile?.lockedVoiceSeed || 101,
+          backendTier: 'browser_piper_wasm',
+          engineLabel: '📱 Đọc trực tiếp trên máy (liền mạch 100% miễn phí)',
+          playMode: ctx.playMode || 'stream_when_ready',
+          showLoadingModal: ctx.showLoadingModal !== false,
+          onProgress: ctx.onProgress,
+          onSentenceActive: ctx.onSentenceActive,
+        });
+        if (orchRes?.ok) {
+          this.lastRenderedJobHash = orchRes.jobHash || '';
+          return orchRes;
+        }
+        return orchRes || { ok: false, errorCode: 'OFFLINE_ORCH_ERROR', reason: 'Chưa tạo được giọng đọc trên máy.' };
+      }
+
       const off = NS.giongDangOfflineWasm;
       const bt = NS.giongDangBrowserTransfer;
       if (!off?.synthesizeSentenceOffline) {
@@ -1821,6 +1883,33 @@
     }
 
     async _runViaLocalGpuSidecar(plan, ctx) {
+      // v203: Dùng GiongDangJobOrchestrator + `/api/v1/synthesize-chunk` + IndexedDB Checkpoint
+      // để chương 20.000+ từ đọc liền mạch 100% không rớt câu, không nổ RAM và hỗ trợ F5 khôi phục tức thì!
+      if (NS.giongDangOrchestrator?.startJob && ctx.sidecarUrl) {
+        const rawText = String(ctx.rawText || plan.map((p) => p?.text || '').join('\n')).trim();
+        const orchRes = await NS.giongDangOrchestrator.startJob(rawText, {
+          lang: ctx.lang || 'vi',
+          profile: ctx.profile || {},
+          clips: ctx.clips || [],
+          timbreProfile: ctx.profile?.timbreProfile || null,
+          baseSpeed: ctx.baseSpeed || 1.0,
+          voiceSeed: ctx.voiceSeed || ctx.profile?.lockedVoiceSeed || 101,
+          sidecarUrl: ctx.sidecarUrl,
+          backendTier: 'local_7865',
+          engineLabel: '🖥️ Máy tính cá nhân (Giọng thật liền mạch)',
+          requireRealClone: Boolean(ctx.requireRealClone),
+          playMode: ctx.playMode || 'stream_when_ready',
+          showLoadingModal: ctx.showLoadingModal !== false,
+          onProgress: ctx.onProgress,
+          onSentenceActive: ctx.onSentenceActive,
+        });
+        if (orchRes?.ok) {
+          this.lastRenderedJobHash = orchRes.jobHash || '';
+          return orchRes;
+        }
+        // Nếu server local bản cũ chưa có endpoint `/api/v1/synthesize-chunk`, rơi êm xuống luồng stream bên dưới
+      }
+
       // v195: Ưu tiên Streaming nhị phân GDA1 thời gian thực (/api/v1/synthesize-stream) + WebAudio Lookahead Scheduler
       // Phát tiếng đầu tiên sau ~0.9s và nối liên tục toàn bài không khựng giữa các câu!
       const clipSig = (ctx.clips || [])
@@ -2276,6 +2365,24 @@
         pendingNext = b + 1 < batches.length ? fetchAndTransferText(batches[b + 1].text, b + 1, true) : null;
 
         if (!res?.ok) {
+          // v203 Zero-Skip: nếu một batch bị lỗi mạng/429 trên trình duyệt, dùng ngay lõi đọc trên máy (khớp âm sắc) cho riêng batch đó!
+          if (NS.giongDangOfflineWasm?.synthesizeSentenceOffline && ctx.myToken === this.activeToken) {
+            const fbOff = await NS.giongDangOfflineWasm.synthesizeSentenceOffline({ text: batch.text, lang: ctx.lang || 'vi' }).catch(() => null);
+            if (fbOff?.ok && fbOff.samples?.length) {
+              let fbSamples = fbOff.samples;
+              const fbSr = fbOff.sampleRate || 22050;
+              if (NS.giongDangPureDsp?.processVoiceChunk) {
+                const p = NS.giongDangPureDsp.processVoiceChunk(fbSamples, fbSr, ctx.timbreProfile || null, { targetSampleRate: sampleRate });
+                fbSamples = p.samples;
+              }
+              chunks.push({ samples: fbSamples, pauseAfterMs: batch.pauseAfterMs });
+              if (!stitchWholeBeforePlay) {
+                startedPlaying = true;
+                scheduler.enqueueSamples(fbSamples, sampleRate, effectivePlaybackSpeed, () => ctx.onSentenceActive(batch.indices[0] || 0));
+              }
+              continue;
+            }
+          }
           if (chunks.length === 0) {
             return { ok: false, errorCode: res?.errorCode, reason: res?.reason || 'Lỗi tạo giọng đọc.' };
           }

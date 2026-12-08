@@ -57,6 +57,9 @@ app.add_middleware(
         "X-GiongDang-Device",
         "X-GiongDang-Latency-Ms",
         "X-GiongDang-Is-Cloned",
+        "X-Sample-Rate",
+        "X-Chunk-Index",
+        "X-Engine",
     ],
 )
 
@@ -488,6 +491,70 @@ async def synthesize_voice_stream(
             "X-GiongDang-Backend": backend_tag,
             "X-GiongDang-Is-Cloned": "true",
             "X-GiongDang-Sample-Rate": "48000" if use_vieneu_stream else "24000",
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@app.post("/api/v1/synthesize-chunk")
+async def synthesize_single_chunk_endpoint(
+    text: str = Form(...),
+    chunk_index: int = Form(default=0),
+    profile_id: str = Form(default="default"),
+    lang: str = Form(default="vi"),
+    speed: float = Form(default=1.0),
+    voice_seed: int = Form(default=0),
+    require_real_clone: str = Form(default="false"),
+    preferred_anchor: str = Form(default=""),
+    acoustic_passport_json: str = Form(default=""),
+):
+    """
+    v203: Endpoint tổng hợp từng câu/chunk (180–260 ký tự) đồng bộ với GiongDangJobOrchestrator & IndexedDB Checkpoint.
+    Khóa asyncio.Lock (concurrency=1 chống CUDA OOM), giữ cố định voice_dict + locked_seed, 0% mất câu!
+    """
+    t0 = time.perf_counter()
+    clean_text = str(text or "").strip()
+    if not clean_text:
+        raise HTTPException(status_code=400, detail="Văn bản câu trống.")
+
+    acoustic_passport: Optional[Dict] = None
+    if acoustic_passport_json:
+        try:
+            parsed_ap = json.loads(acoustic_passport_json)
+            if isinstance(parsed_ap, dict):
+                acoustic_passport = parsed_ap
+        except Exception:
+            acoustic_passport = None
+
+    ref_bank = load_profile_reference_bank(profile_id, lang)
+    strict_clone = str(require_real_clone).lower() in ("1", "true", "yes")
+    try:
+        audio_f32, sr_val, eng_name, is_cl = await orchestrator.synthesize_single_chunk(
+            text=clean_text,
+            lang=lang,
+            speed=max(0.75, min(1.45, float(speed))),
+            ref_bank=ref_bank,
+            profile_id=profile_id,
+            voice_seed=int(voice_seed or 0),
+            require_real_clone=strict_clone,
+            preferred_anchor=str(preferred_anchor or "").strip(),
+            acoustic_passport=acoustic_passport,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"CHUNK_SYNTH_FAILED: {exc}")
+
+    wav_bytes = encode_mono_f32_to_wav_bytes(audio_f32, sr_val)
+    latency_ms = int((time.perf_counter() - t0) * 1000)
+    return Response(
+        content=wav_bytes,
+        media_type="audio/wav",
+        headers={
+            "X-Sample-Rate": str(int(sr_val)),
+            "X-Chunk-Index": str(int(chunk_index)),
+            "X-Engine": str(eng_name),
+            "X-GiongDang-Engine": str(eng_name),
+            "X-GiongDang-Is-Cloned": "true" if is_cl else "false",
+            "X-GiongDang-Latency-Ms": str(latency_ms),
             "Cache-Control": "no-store",
         },
     )

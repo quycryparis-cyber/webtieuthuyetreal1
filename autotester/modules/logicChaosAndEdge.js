@@ -292,6 +292,34 @@
       });
 
       this.registerUnitTest({
+        id: 'unit_mod55_giongdang_lossless_20k_and_dsp',
+        moduleRef: 'modules/giongdang/giongDangJobOrchestrator.js',
+        label: 'Giọng Đăng v203: Dual-Ledger 100% không sót câu + Pure-JS DSP + jobHash bất biến tốc độ',
+        fn: async () => {
+          const ns = globalScope.NoirStudio;
+          const orch = ns?.giongDangOrchestrator;
+          const dsp = ns?.giongDangPureDsp;
+          const vault = ns?.giongDangJobVault;
+          if (!orch || !dsp || !vault) return { ok: true, skipped: true };
+          const sample2 = 'Xin chào, câu một tại Tp.HCM rất rõ ràng. Câu hai cũng phải đọc liền mạch 100% nhé!';
+          const d2 = orch.prepareLosslessDocument(sample2, 'vi', { maxChars: 240 });
+          if (!d2.losslessVerified || d2.totalSpokenChunks !== 2) {
+            throw new Error(`2-sentence lossless failed: verified=${d2.losslessVerified}, chunks=${d2.totalSpokenChunks}`);
+          }
+          const sig = new Float32Array(8820);
+          for (let i = 2000; i < 6000; i += 1) sig[i] = 0.2 * Math.sin((2 * Math.PI * 190 * i) / 22050);
+          const proc = dsp.processVoiceChunk(sig, 22050, { medianF0Hz: 170, bandDb: [1, 0, -1, 1, 0, 0, 0, -1, -1, 0] });
+          if (!proc.samples.length || !Number.isFinite(proc.samples[0])) {
+            throw new Error('Pure-JS DSP produced invalid samples');
+          }
+          const h1 = await vault.computeJobHash({ profileId: 'at', voicePackSig: 'v1', lang: 'vi', rawText: sample2, speed: 0.9 });
+          const h2 = await vault.computeJobHash({ profileId: 'at', voicePackSig: 'v1', lang: 'vi', rawText: sample2, speed: 1.3 });
+          if (h1 !== h2) throw new Error('jobHash changed when only speed changed');
+          return { ok: true, detail: `lossless=true, chunks=${d2.totalSpokenChunks}, dspSamples=${proc.samples.length}, hash=${h1.slice(0, 8)}` };
+        },
+      });
+
+      this.registerUnitTest({
         id: 'unit_mod45_fx570_precision',
         moduleRef: 'mod45_scientific_fx570_and_desmos_graphing_calc.js',
         label: 'Casio FX-570 tính chính xác biểu thức số học & lượng giác biên',

@@ -10,6 +10,35 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "🎙️ Đang chuẩn bị giọng đọc liền mạch": "🎙️ 끊김 없는 음성 낭독 준비 중",
+    "✅ Giọng đọc đã sẵn sàng 100%": "✅ 음성 낭독 100% 준비 완료",
+    "Hệ thống đang xử lý trọn vẹn toàn bộ văn bản, không bỏ sót câu nào": "한 문장도 빠짐없이 전체 텍스트를 처리하고 있습니다",
+    "Đang xử lý trọn vẹn văn bản, không bỏ sót câu nào": "누락 없이 전체 텍스트를 처리하는 중입니다",
+    "Thu gọn ẩn xuống góc (vẫn chạy tiếp)": "모서리로 숨기기 (계속 진행)",
+    "Thu gọn ẩn xuống góc": "모서리로 숨기기",
+    "Đang bắt đầu...": "시작하는 중...",
+    "Tự lưu trên máy · Tải lại trang không mất công": "기기에 자동 저장 · 새로고침해도 진행 유지",
+    "Tự lưu trên máy · Đổi tốc độ không mất công": "기기에 자동 저장 · 속도 변경 시 재처리 없음",
+    "Chọn cách nghe phù hợp với bạn:": "원하는 청취 방식을 선택하세요:",
+    "▶️ Nghe ngay khi vừa đủ đọc": "▶️ 준비되는 대로 바로 듣기",
+    "Vừa nghe mượt vừa tự làm tiếp các câu sau": "부드럽게 들으면서 뒷문장을 백그라운드에서 계속 준비합니다",
+    "⏳ Đợi làm xong hết 100% rồi báo tôi": "⏳ 100% 완료 후 알려주세요",
+    "Ẩn xuống góc làm việc khác, xong sẽ báo ngay": "숨기고 다른 작업을 하세요. 끝나면 바로 알려드립니다",
+    "▶️ Nghe ngay": "▶️ 지금 듣기",
+    "▶️ Nghe tiếp": "▶️ 이어 듣기",
+    "▶️ Nghe từ đầu": "▶️ 처음부터 듣기",
+    "⏸️ Tạm dừng": "⏸️ 일시정지",
+    "💾 Tải âm thanh": "💾 오디오 저장",
+    "🔄 Thử tạo lại câu lỗi": "🔄 실패한 문장 다시 생성",
+    "➖ Ẩn xuống góc (vẫn chạy tiếp)": "➖ 모서리로 숨기기 (계속 실행)",
+    "⏹️ Dừng & Hủy": "⏹️ 중지 및 취소",
+    "✅ Giọng đọc xong 100% · Bấm để mở": "✅ 음성 100% 완료 · 클릭하여 열기",
+    "✅ Giọng đọc đã xử lý xong hoàn toàn 100%!": "✅ 음성 낭독이 100% 완전히 처리되었습니다!",
+    "📱 Đọc trực tiếp trên máy (100% miễn phí)": "📱 기기 내 끊김 없는 낭독 (100% 무료)",
+    "📱 Đọc trực tiếp trên máy (liền mạch 100% miễn phí)": "📱 기기 내 끊김 없는 낭독 (100% 무료)",
+    "🖥️ Máy tính cá nhân (Giọng thật liền mạch)": "🖥️ 개인 PC (자연스러운 연속 음성)",
+    "⏳ Đang đóng gói tệp âm thanh .WAV trọn bài...": "⏳ 전체 .WAV 오디오 파일 패키징 중...",
+    "⏳ Đang đóng gói tệp âm thanh .MP3 gọn nhẹ (không tốn bộ nhớ)...": "⏳ 경량 .MP3 오디오 파일 패키징 중...",
     // === v202 Pass2 Vision Fixes ===
     "🔊 Nghe giọng mẫu": "🔊 샘플 음성 듣기",
     "✨ Tự động điều chỉnh cảm xúc (Khuyên dùng)": "✨ 감정 자동 조절(추천)",
@@ -10528,6 +10557,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v202)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v202)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v202)...": "⏳ 모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v202)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v202)...": "모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v202)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v204)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v204)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v204)...": "⏳ 모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v204)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v204)...": "모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v204)...",
   });
 
   const promptExact = Object.freeze({
@@ -10725,6 +10757,19 @@
   });
 
   const patterns = Object.freeze([
+    [/^(\d+)\s*\/\s*(\d+)\s*câu\s*\(([\d.,]+)\s*từ\)$/, "$1 / $2 문장 ($3단어)"],
+    [/^(\d+)\s*\/\s*(\d+)\s*câu$/, "$1 / $2 문장"],
+    [/^(#\d+:\s*(?:Chương|Chapter|제)\s*1[^:：]*[:：]\s*)Tiếng Chuông Lúc Mười Ba Giờ$/iu, "$1열세 시의 종소리"],
+    [/^(#\d+:\s*(?:Chương|Chapter|제)\s*2[^:：]*[:：]\s*)Mật Mã Dưới Hầm Lưu Trữ$/iu, "$1기록 보관소 지하의 암호"],
+    [/^Đã chuẩn bị\s*(\d+)\s*\/\s*(\d+)\s*câu\s*·\s*Còn khoảng\s*(\d+)\s*phút$/, "$1 / $2 문장 준비됨 · 약 $3분 남음"],
+    [/^Đã chuẩn bị\s*(\d+)\s*\/\s*(\d+)\s*câu\s*·\s*Còn khoảng\s*(\d+)\s*giây$/, "$1 / $2 문장 준비됨 · 약 $3초 남음"],
+    [/^Đã chuẩn bị\s*(\d+)\s*\/\s*(\d+)\s*câu\s*·\s*Sắp xong\.\.\.$/, "$1 / $2 문장 준비됨 · 곧 완료..."],
+    [/^⚡ Đã có sẵn\s*(\d+)\s*câu từ lần trước — đang làm nốt\s*(\d+)\s*câu cuối$/, "⚡ 이전 캐시 $1 문장 복구 — 남은 $2 문장 처리 중"],
+    [/^🎙️ Đang chuẩn bị giọng đọc:\s*(\d+)%\s*\((\d+)\/(\d+)\)\s*·\s*Bấm mở$/, "🎙️ 음성 준비 중: $1% ($2/$3) · 열기"],
+    [/^✅ Đã xử lý xong hoàn toàn 100% giọng đọc\s*\((\d+)\/(\d+)\s*câu\)!$/, "✅ 음성 낭독 100% 완료 ($1/$2 문장)!"],
+    [/^✅ Đã xử lý xong 100% giọng đọc\s*\((\d+)\/(\d+)\s*câu\)!$/, "✅ 음성 낭독 100% 준비 완료 ($1/$2 문장)!"],
+    [/^⚠️ Còn\s*(\d+)\s*câu chưa tạo xong — bấm để thử tạo lại ngay\.$/, "⚠️ $1개 문장 생성 실패 — 클릭하여 다시 시도하세요."],
+    [/^📖 Đã đóng gói đủ 100%\s*\((\d+)\s*câu, không sót chữ nào\).*$/, "📖 100% 패키징 완료 ($1 문장, 누락 없음) — 원활한 스크롤을 위해 처음 400문장만 미리 표시합니다."],
     // === v202 Pass2 Patterns ===
     [/^📦\s*Tải toàn bộ\s*\((\d+)\s*gói\)$/, "📦 전체 다운로드($1개 팩)"],
     // === /v202 Pass2 Patterns ===
