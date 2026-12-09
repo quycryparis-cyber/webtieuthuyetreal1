@@ -67,6 +67,7 @@ const EXCLUDE_SEGMENTS = new Set([
   'release',
   'android',
   'ios',
+  'app-release-audit-sync',
 ]);
 
 const EXCLUDE_FILENAMES = new Set([

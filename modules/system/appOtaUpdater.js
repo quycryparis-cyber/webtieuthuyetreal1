@@ -451,6 +451,8 @@
         resetCircuitGuard();
         setTimeout(() => {
           NS.utils?.showToast?.(`🎉 ${tr('Đã cập nhật hoàn tất lên phiên bản mới')} ${justUpdated}!`, 'success', 4200);
+          // v213: Ngay sau khi cập nhật bản mới -> tự động quét xem máy còn thiếu thư viện OSS mới nào không để hỏi tải về!
+          NS.ossHub?.maybeShowNewLibrariesUpdatePrompt?.({ afterOtaUpdate: true });
         }, 1200);
       }
     } catch (_eT) {}

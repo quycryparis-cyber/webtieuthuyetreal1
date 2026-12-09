@@ -25,6 +25,7 @@
   const LEGACY_META_LS_KEY = 'noir_v168_oss_libs_meta_v1';
   const SUPPRESS_PROMPTS_KEY = 'noir_v169_oss_suppress_all_prompts_v1';
   const FIRST_RUN_SEEN_KEY = 'noir_v169_oss_first_run_seen_v1';
+  const SEEN_OSS_CATALOG_SIGS_KEY = 'noir_v213_oss_seen_catalog_sigs_v1';
 
   const OSS_CLUSTERS = Object.freeze([
     {
@@ -1680,6 +1681,27 @@
       builtinLocalBridge: true,
       assets: [],
     },
+    {
+      id: 'onnxruntime_web',
+      clusterId: 'cluster_system',
+      name: 'ONNX Runtime Web (Lõi Giọng Đọc Thật Mobile)',
+      version: '1.20.1',
+      addedInVersion: 'v213',
+      license: 'MIT',
+      core: true,
+      estKB: 420,
+      mods: 'Mod 55 (Giọng Đăng trên Điện thoại)',
+      desc: 'Thư viện mã nguồn mở giúp chuyển đổi màu giọng thật trực tiếp trên điện thoại mà không cần máy tính hay máy chủ ngoài.',
+      upgradeSummary: 'Tăng tốc nhân bản giọng nói thật trực tiếp trên trình duyệt điện thoại và lưu ngoại tuyến.',
+      targetRoute: { action: 'giongdang', screen: 'SCREEN_1_WRITE', modName: 'Phòng thu Giọng Đăng (Mod 55)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js',
+          mirrors: ['https://unpkg.com/onnxruntime-web@1.20.1/dist/ort.min.js'],
+        },
+      ],
+    },
   ]);
 
   const LIB_ID_ALIASES = Object.freeze({
@@ -2235,6 +2257,74 @@
       try {
         localStorage.setItem(FIRST_RUN_SEEN_KEY, '1');
       } catch (_e) {}
+    }
+
+    getLibCatalogSig(lib) {
+      if (!lib) return '';
+      return `${lib.id}@${lib.version || '1.0'}`;
+    }
+
+    getSeenCatalogSigs() {
+      try {
+        const raw = localStorage.getItem(SEEN_OSS_CATALOG_SIGS_KEY);
+        if (!raw) return new Set();
+        const arr = JSON.parse(raw);
+        return new Set(Array.isArray(arr) ? arr.map(String) : []);
+      } catch (_e) {
+        return new Set();
+      }
+    }
+
+    markCatalogSigsSeen(libIds = null) {
+      try {
+        const set = this.getSeenCatalogSigs();
+        const list = Array.isArray(libIds) && libIds.length
+          ? libIds.map((id) => this.getLibrary(id)).filter(Boolean)
+          : this.CATALOG;
+        for (const lib of list) {
+          set.add(this.getLibCatalogSig(lib));
+        }
+        localStorage.setItem(SEEN_OSS_CATALOG_SIGS_KEY, JSON.stringify([...set]));
+      } catch (_e) {}
+    }
+
+    resetSeenCatalogSigs() {
+      try {
+        localStorage.removeItem(SEEN_OSS_CATALOG_SIGS_KEY);
+      } catch (_e) {}
+    }
+
+    /**
+     * v213: Quét thực tế máy người dùng (CacheStorage + IndexedDB + Disk) để phát hiện mọi thư viện
+     * mã nguồn mở mới tích hợp / nâng cấp trong bản cập nhật mà thiết bị chưa tải về!
+     */
+    async scanNewlyAddedMissingLibraries({ refresh = true, includeAllMissing = false } = {}) {
+      if (refresh) {
+        await Promise.race([
+          this.refreshStatus().catch(() => {}),
+          new Promise((r) => setTimeout(r, 1500)),
+        ]);
+      }
+      const seenSigs = this.getSeenCatalogSigs();
+      const downloadable = this.CATALOG.filter(
+        (lib) => !lib.builtinLocalBridge && Array.isArray(lib.assets) && lib.assets.length > 0
+      );
+      const allMissingLibs = downloadable.filter((lib) => !this.isInstalled(lib.id));
+      const newMissingLibs = allMissingLibs.filter((lib) => {
+        if (includeAllMissing) return true;
+        return !seenSigs.has(this.getLibCatalogSig(lib));
+      });
+      // Ưu tiên đưa các thư viện có gắn `addedInVersion` hoặc `core: true` lên đầu danh sách
+      newMissingLibs.sort((a, b) => {
+        const score = (x) => (x.addedInVersion ? 4 : 0) + (x.core ? 2 : 0);
+        return score(b) - score(a);
+      });
+      return {
+        newMissingLibs,
+        allMissingLibs,
+        totalDownloadable: downloadable.length,
+        appVersion: globalScope.__BI_APP_VERSION_TAG__ || `v${globalScope.__BI_APP_VERSION__ || 213}`,
+      };
     }
 
     toast(msg, type = 'info', ms = 3200) {
@@ -2993,6 +3083,7 @@
         headline = '',
         benefit = '',
         isFirstRun = false,
+        isUpdateNewLibs = false,
         needsReload = false,
         force = false,
         onInstalled = null,
@@ -3022,7 +3113,7 @@
         modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');
         modal.dataset.featureId = featureId;
-        modal.dataset.promptMode = isFirstRun ? 'first_run' : 'on_demand';
+        modal.dataset.promptMode = isUpdateNewLibs ? 'update_new_libs' : isFirstRun ? 'first_run' : 'on_demand';
         modal.className =
           'fixed inset-0 z-[2147483630] bg-black/80 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4 text-zinc-100';
         modal.style.cssText =
@@ -3042,6 +3133,9 @@
             unsub = null;
           }
           if (isFirstRun) this.markFirstRunSeen();
+          if (isFirstRun || isUpdateNewLibs) {
+            this.markCatalogSigsSeen(targets.map((l) => l.id));
+          }
           modal.remove();
           resolve(res);
         };
@@ -3050,15 +3144,45 @@
         const localizedFeatureName = NS.i18n?.translateText ? NS.i18n.translateText(featureName) : featureName;
         const titleText =
           headline ||
-          (isFirstRun
-            ? '✨ Tải sẵn gói hỗ trợ giúp ứng dụng chạy mượt & dùng được khi mất mạng?'
-            : `✨ Tải gói hỗ trợ cho "${localizedFeatureName}"?`);
+          (isUpdateNewLibs
+            ? '🧩 Bản cập nhật có thư viện mã nguồn mở mới — Tải về máy ngay?'
+            : isFirstRun
+              ? '✨ Tải sẵn gói hỗ trợ giúp ứng dụng chạy mượt & dùng được khi mất mạng?'
+              : `✨ Tải gói hỗ trợ cho "${localizedFeatureName}"?`);
 
         const descText =
           benefit ||
-          (isFirstRun
-            ? 'Tải sẵn các gói hỗ trợ miễn phí một lần về máy để tự động lưu nhanh, đọc/xuất tài liệu, giải toán và xem biểu đồ mượt mà ngay cả khi không có mạng.'
-            : `Tải gói hỗ trợ miễn phí về máy để dùng "${localizedFeatureName}" đẹp và đầy đủ hơn. Bạn có thể quản lý hoặc xóa bất cứ lúc nào trong mục Quản lý Hiệu năng.`);
+          (isUpdateNewLibs
+            ? 'Hệ thống vừa tự động quét máy bạn và phát hiện các thư viện mã nguồn mở mới tích hợp sau đây chưa được tải về. Tải miễn phí 1 lần để các tính năng mới chạy mượt ngay cả khi không có mạng!'
+            : isFirstRun
+              ? 'Tải sẵn các gói hỗ trợ miễn phí một lần về máy để tự động lưu nhanh, đọc/xuất tài liệu, giải toán và xem biểu đồ mượt mà ngay cả khi không có mạng.'
+              : `Tải gói hỗ trợ miễn phí về máy để dùng "${localizedFeatureName}" đẹp và đầy đủ hơn. Bạn có thể quản lý hoặc xóa bất cứ lúc nào trong mục Quản lý Hiệu năng.`);
+
+        const missingListHtml = isUpdateNewLibs
+          ? `
+            <div id="noir-oss-new-libs-list" class="p-3 rounded-xl bg-zinc-900/90 border border-emerald-500/40 space-y-2 max-h-[210px] overflow-y-auto">
+              <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-bold text-emerald-300">
+                <span><span>📦 Thư viện mới chưa có trên máy bạn</span> <span>(${targets.length})</span></span>
+                <span class="text-amber-300">~${formatSize(estBytes)}</span>
+              </div>
+              <div class="space-y-1.5">
+                ${targets
+                  .slice(0, 12)
+                  .map(
+                    (lib) => `
+                  <div class="p-2 rounded-lg bg-zinc-950/85 border border-zinc-800 space-y-0.5">
+                    <div class="flex flex-wrap items-center justify-between gap-1">
+                      <span class="text-[11.5px] font-bold text-zinc-100 break-words">${escHtml(lib.name)}${lib.addedInVersion ? ` <span class="px-1.5 py-0.5 rounded-full text-[9.5px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">${escHtml(lib.addedInVersion)}</span>` : ''}</span>
+                      <span class="text-[10.5px] text-amber-300 font-bold shrink-0">~${formatSize((lib.estKB || 50) * 1024)}</span>
+                    </div>
+                    <div class="text-[10.5px] text-zinc-400 leading-snug break-words">${escHtml(lib.desc || '')}</div>
+                  </div>`
+                  )
+                  .join('')}
+                ${targets.length > 12 ? `<div class="text-[10.5px] text-zinc-400 text-center pt-0.5">+ ${targets.length - 12} thư viện hỗ trợ khác</div>` : ''}
+              </div>
+            </div>`
+          : '';
 
         const renderAskState = () => {
           modal.innerHTML = `
@@ -3069,6 +3193,7 @@
               </div>
               <div class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 text-xs">
                 <p class="text-zinc-200 leading-relaxed">${escHtml(descText)}</p>
+                ${missingListHtml}
                 <div class="p-3 rounded-xl bg-zinc-900/85 border border-zinc-800 space-y-1.5">
                   <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-cyan-300">
                     <span>✨ Lợi ích khi tải gói hỗ trợ này</span>
@@ -3235,16 +3360,77 @@
       return false;
     }
 
+    /**
+     * v213: Tự động quét máy người dùng sau mỗi bản cập nhật để phát hiện & hỏi tải
+     * các thư viện mã nguồn mở mới tích hợp mà máy chưa có!
+     */
+    async maybeShowNewLibrariesUpdatePrompt({ afterOtaUpdate = false, force = false, refresh = true } = {}) {
+      try {
+        const qs = String(globalScope.location?.search || '');
+        if (!force && (/autotest=/i.test(qs) || globalScope.__AUTOTESTER_RUNNING__ || globalScope.__NOIR_AUTOTESTER_RUNNING__)) {
+          return { shown: false, reason: 'autotest' };
+        }
+      } catch (_e) {}
+      if (!force && this.isPromptsSuppressed()) {
+        return { shown: false, reason: 'suppressed' };
+      }
+
+      const scan = await this.scanNewlyAddedMissingLibraries({ refresh, includeAllMissing: false });
+      const newlyAdded = scan.newMissingLibs || [];
+      if (!newlyAdded.length) {
+        return { shown: false, reason: 'all_up_to_date', scan };
+      }
+      // Ưu tiên hỏi các gói lõi hoặc gói mới gắn `addedInVersion` (nếu có > 0), tránh làm choáng người dùng lần nâng cấp đầu
+      const prioritized = newlyAdded.filter((l) => l.addedInVersion || l.core);
+      const targets = prioritized.length ? prioritized : newlyAdded;
+
+      const openPromptNow = () => {
+        if (!force && (globalScope.__AUTOTESTER_RUNNING__ || globalScope.__NOIR_AUTOTESTER_RUNNING__ || this.isPromptsSuppressed())) return;
+        if (!force && document.querySelector('[role="dialog"]:not(.hidden)')) return;
+        this.promptFeatureUpgrade({
+          featureId: afterOtaUpdate ? 'ota_update_new_oss_libs' : 'auto_scan_new_oss_libs',
+          featureName: 'Thư viện Mã Nguồn Mở Mới',
+          libIds: targets.map((l) => l.id),
+          isUpdateNewLibs: true,
+          needsReload: false,
+          force,
+        });
+      };
+
+      if (force) {
+        openPromptNow();
+        return { shown: true, count: targets.length, ids: targets.map((l) => l.id) };
+      }
+
+      const tryOpen = (attempt = 0) => {
+        const gate = document.getElementById('app-entry-connection-gate');
+        const gateVisible = gate && !gate.classList.contains('hidden') && gate.style.display !== 'none';
+        if (gateVisible && attempt < 40) {
+          setTimeout(() => tryOpen(attempt + 1), 1500);
+          return;
+        }
+        openPromptNow();
+      };
+      setTimeout(() => tryOpen(0), afterOtaUpdate ? 900 : 1800);
+      return { shown: true, scheduled: true, count: targets.length, ids: targets.map((l) => l.id) };
+    }
+
     maybeShowFirstRunPrompt() {
       // Không bật popup chặn khi đang chạy AutoTester tự động
       try {
         const qs = String(globalScope.location?.search || '');
         if (/autotest=/i.test(qs) || globalScope.__AUTOTESTER_RUNNING__ || globalScope.__NOIR_AUTOTESTER_RUNNING__) return false;
       } catch (_e) {}
-      if (this.hasSeenFirstRunPrompt() || this.isPromptsSuppressed()) return false;
+      if (this.isPromptsSuppressed()) return false;
+      // v213 FIX: Nếu người dùng ĐÃ từng mở web trước đó -> chuyển sang quét thư viện OSS mới tích hợp trong bản cập nhật!
+      if (this.hasSeenFirstRunPrompt()) {
+        this.maybeShowNewLibrariesUpdatePrompt({ afterOtaUpdate: false });
+        return true;
+      }
       const coreIds = this.getCoreLibraries().map((l) => l.id);
       if (this.areInstalled(coreIds)) {
         this.markFirstRunSeen();
+        this.maybeShowNewLibrariesUpdatePrompt({ afterOtaUpdate: false });
         return false;
       }
       // Chờ cổng vào (entry gate) đóng xong mới hiện hộp thoại nhẹ nhàng

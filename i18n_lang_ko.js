@@ -10842,6 +10842,15 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v212)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v212)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v212)...": "⏳ 모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v212)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v212)...": "모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v212)...",
+    "🧩 Bản cập nhật có thư viện mã nguồn mở mới — Tải về máy ngay?": "🧩 이번 업데이트에 새 오픈소스 라이브러리가 추가되었습니다 — 지금 다운로드할까요?",
+    "Hệ thống vừa tự động quét máy bạn và phát hiện các thư viện mã nguồn mở mới tích hợp sau đây chưa được tải về. Tải miễn phí 1 lần để các tính năng mới chạy mượt ngay cả khi không có mạng!": "기기를 자동 스캔한 결과 새로 통합된 오픈소스 라이브러리가 아직 다운로드되지 않았습니다. 한 번만 무료로 받으면 오프라인에서도 새 기능을 매끄럽게 사용할 수 있습니다!",
+    "ONNX Runtime Web (Lõi Giọng Đọc Thật Mobile)": "ONNX Runtime Web (모바일 실제 음성 코어)",
+    "Thư viện mã nguồn mở giúp chuyển đổi màu giọng thật trực tiếp trên điện thoại mà không cần máy tính hay máy chủ ngoài.": "PC나 외부 서버 없이 스마트폰에서 직접 실제 목소리 음색을 변환해 주는 오픈소스 라이브러리입니다.",
+    "Thư viện Mã Nguồn Mở Mới": "신규 오픈소스 라이브러리",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v213)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v213)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v213)...": "⏳ 모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v213)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v213)...": "모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v213)...",
+    "📦 Thư viện mới chưa có trên máy bạn": "📦 기기에 아직 없는 신규 라이브러리",
   });
 
   const promptExact = Object.freeze({

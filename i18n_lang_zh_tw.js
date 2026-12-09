@@ -10842,6 +10842,15 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v212)": "✍️ Bi小說創作工作室 — 跨平台全能寫作套件 (v212)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v212)...": "⏳ 正在載入全部資源與 55 個工作室模組 (v212)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v212)...": "正在載入全部資源與 55 個工作室模組 (v212)...",
+    "🧩 Bản cập nhật có thư viện mã nguồn mở mới — Tải về máy ngay?": "🧩 本次更新新增開源工具庫 — 立即下載到本機？",
+    "Hệ thống vừa tự động quét máy bạn và phát hiện các thư viện mã nguồn mở mới tích hợp sau đây chưa được tải về. Tải miễn phí 1 lần để các tính năng mới chạy mượt ngay cả khi không có mạng!": "系統剛剛自動掃描了您的裝置，發現以下新整合的開源庫尚未下載。免費下載一次，即可在離線時流暢執行全部新功能！",
+    "ONNX Runtime Web (Lõi Giọng Đọc Thật Mobile)": "ONNX Runtime Web（手機端真人語音核心）",
+    "Thư viện mã nguồn mở giúp chuyển đổi màu giọng thật trực tiếp trên điện thoại mà không cần máy tính hay máy chủ ngoài.": "開源庫，可直接於手機本機轉換您的真實音色，無需電腦或外部伺服器。",
+    "Thư viện Mã Nguồn Mở Mới": "新增開源工具庫",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v213)": "✍️ Bi小說創作工作室 — 跨平台全能寫作套件 (v213)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v213)...": "⏳ 正在載入全部資源與 55 個工作室模組 (v213)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v213)...": "正在載入全部資源與 55 個工作室模組 (v213)...",
+    "📦 Thư viện mới chưa có trên máy bạn": "📦 裝置尚未下載的新增開源庫",
   });
 
   const promptExact = Object.freeze({

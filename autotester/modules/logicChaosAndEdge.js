@@ -574,6 +574,48 @@
       });
 
       this.registerUnitTest({
+        id: 'unit_oss_v213_auto_scan_new_missing_libs_prompt',
+        moduleRef: 'modules/oss-hub/ossRuntimeHub.js',
+        label: 'OSS Hub v213: Tự động quét thư viện mã nguồn mở mới tích hợp trên máy người dùng cũ & mở hộp thoại hỏi tải về',
+        fn: async () => {
+          const hub = globalScope.NoirStudio?.ossHub;
+          if (!hub) return { ok: true, skipped: true };
+          if (typeof hub.scanNewlyAddedMissingLibraries !== 'function' || typeof hub.maybeShowNewLibrariesUpdatePrompt !== 'function') {
+            throw new Error('Thiếu scanNewlyAddedMissingLibraries hoặc maybeShowNewLibrariesUpdatePrompt trên NS.ossHub');
+          }
+          const ortLib = hub.getLibrary('onnxruntime_web');
+          if (!ortLib || ortLib.addedInVersion !== 'v213') {
+            throw new Error(`Thiếu đăng ký onnxruntime_web (v213) trong OSS_LIBRARY_CATALOG: ${JSON.stringify(ortLib)}`);
+          }
+          // Giả lập người dùng cũ ĐÃ thấy hộp thoại lần đầu (FIRST_RUN_SEEN_KEY='1') nhưng chưa thấy sig v213
+          hub.markFirstRunSeen();
+          hub.resetSeenCatalogSigs();
+          const scan = await hub.scanNewlyAddedMissingLibraries({ refresh: false });
+          const hasOrtMissing = scan.newMissingLibs.some((l) => l.id === 'onnxruntime_web');
+          if (!hasOrtMissing) {
+            throw new Error('Bộ quét không phát hiện onnxruntime_web mới chưa cài trên máy!');
+          }
+          // Mở hộp thoại xác nhận hiển thị đúng danh sách thư viện mới
+          await hub.maybeShowNewLibrariesUpdatePrompt({ afterOtaUpdate: true, force: true, refresh: false });
+          const modal = document.getElementById('modal-noir-oss-prompt');
+          const mode = modal?.dataset?.promptMode || '';
+          const hasList = Boolean(modal?.querySelector('#noir-oss-new-libs-list'));
+          modal?.remove();
+          if (mode !== 'update_new_libs' || !hasList) {
+            throw new Error(`Hộp thoại OSS mới sai mode/list: mode=${mode}, hasList=${hasList}`);
+          }
+          // Sau khi đánh dấu đã xem sigs -> quét lại PHẢI không làm phiền lại nữa
+          hub.markCatalogSigsSeen();
+          const scan2 = await hub.scanNewlyAddedMissingLibraries({ refresh: false });
+          if (scan2.newMissingLibs.length !== 0) {
+            throw new Error(`Sau markCatalogSigsSeen vẫn còn ${scan2.newMissingLibs.length} thư viện lặp lại!`);
+          }
+          hub.resetSeenCatalogSigs();
+          return { ok: true, detail: `detectedNew=${scan.newMissingLibs.length}, ortFound=true, modalMode=${mode}, dedupAfterSeen=true` };
+        },
+      });
+
+      this.registerUnitTest({
         id: 'unit_mod55_v212_voice_hub_dual_mode_and_range_seek',
         moduleRef: 'modules/giongdang/giongDangVoiceControlHub.js',
         label: 'Giọng Đăng v212: Bộ điều khiển hợp nhất (Giọng Đăng ↔ AI Hệ Thống + Nghe từ đầu + Chọn câu/đoạn nội tuyến 1-to-1 + _startSeq chống đua luồng)',

@@ -10842,6 +10842,15 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v212)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v212)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v212)...": "⏳ Loading all assets & 55 Studio modules (v212)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v212)...": "Loading all resources & 55 Studio modules (v212)...",
+    "🧩 Bản cập nhật có thư viện mã nguồn mở mới — Tải về máy ngay?": "🧩 New Open-Source Libraries Available in This Update — Download Now?",
+    "Hệ thống vừa tự động quét máy bạn và phát hiện các thư viện mã nguồn mở mới tích hợp sau đây chưa được tải về. Tải miễn phí 1 lần để các tính năng mới chạy mượt ngay cả khi không có mạng!": "The app just scanned your device and found newly integrated open-source libraries that are not yet downloaded. Download them once for free so new features run smoothly even offline!",
+    "ONNX Runtime Web (Lõi Giọng Đọc Thật Mobile)": "ONNX Runtime Web (Mobile Real-Voice Core)",
+    "Thư viện mã nguồn mở giúp chuyển đổi màu giọng thật trực tiếp trên điện thoại mà không cần máy tính hay máy chủ ngoài.": "Open-source library that transforms your real voice timbre directly on your phone without a PC or external server.",
+    "Thư viện Mã Nguồn Mở Mới": "New Open-Source Libraries",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v213)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v213)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v213)...": "⏳ Loading all assets & 55 Studio modules (v213)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v213)...": "Loading all resources & 55 Studio modules (v213)...",
+    "📦 Thư viện mới chưa có trên máy bạn": "📦 New libraries not yet on your device",
   });
 
   const promptExact = Object.freeze({

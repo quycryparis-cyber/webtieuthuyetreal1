@@ -1,8 +1,8 @@
 {
-  "version": "v212",
-  "versionNum": 212,
-  "cacheName": "bi-novel-studio-pwa-v212",
-  "builtAt": "2026-12-09T05:38:02.428Z",
+  "version": "v213",
+  "versionNum": 213,
+  "cacheName": "bi-novel-studio-pwa-v213",
+  "builtAt": "2026-12-09T07:20:32.771Z",
   "assetCount": 157,
   "assets": [
     "./assets/pdf.worker.shim.js",
