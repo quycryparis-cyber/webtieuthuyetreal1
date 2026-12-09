@@ -17,6 +17,7 @@
   const STYLE_ID = 'mod51-lang-learn-style';
   const STYLE_HREF = 'modules/lang-learning/styles/lang-learning.css';
   const SCRIPTS = [
+    'modules/lang-learning/data/syncedUiVocabManifest.js',
     'modules/lang-learning/engines/langLearningEngine.js',
     'modules/lang-learning/ui/langLearningUI.js',
   ];

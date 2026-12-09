@@ -2123,7 +2123,7 @@
               <button type="button" id="btn-m54-pull-tab1" class="whitespace-nowrap px-2.5 py-1.5 min-h-[34px] rounded-xl bg-sky-950/70 hover:bg-sky-700 border border-sky-400/45 text-sky-200 font-bold text-[11px] cursor-pointer">📖 Lấy chương Tab 1</button>
               <label data-at-id="mod54-import-doc-btn" class="whitespace-nowrap inline-flex items-center px-2.5 py-1.5 min-h-[34px] rounded-xl bg-indigo-950/70 hover:bg-indigo-700 border border-indigo-400/45 text-indigo-200 font-bold text-[11px] cursor-pointer">
                 📂 Nhập Word / PDF / TXT
-                <input id="inp-m54-import-doc" type="file" accept=".txt,.md,.docx,.pdf,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" />
+                <input id="inp-m54-import-doc" type="file" accept=".txt,.md,.doc,.docx,.pdf,text/plain,application/msword,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" />
               </label>
             </div>
             <input id="inp-m54-doc-title" type="text" value="${escHtml(this.docTitle)}" placeholder="Tên tệp PDF xuất ra..." class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-amber-200" />

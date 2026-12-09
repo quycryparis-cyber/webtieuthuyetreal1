@@ -44,6 +44,7 @@
     searchQuery: '',
     topicFilter: 'all',
     showOnlyStarred: false,
+    showOnlyNewSynced: false,
     showPhonetics: true,
     decks: [],
     activeDeckId: '',
@@ -146,6 +147,7 @@
     const q = state.searchQuery.trim().toLowerCase();
     return state.vocabList.filter((item) => {
       if (state.showOnlyStarred && !state.starredIds.has(item.id)) return false;
+      if (state.showOnlyNewSynced && !item.isNewRelease) return false;
       if (state.topicFilter !== 'all' && item.topic !== state.topicFilter) return false;
       if (!q) return true;
       return state.visibleLangs.some((code) => String(item[code] || '').toLowerCase().includes(q));
@@ -158,6 +160,8 @@
       pool = state.vocabList.filter((v) => state.selectedIds.has(v.id));
     } else if (sourceMode === 'starred') {
       pool = state.vocabList.filter((v) => state.starredIds.has(v.id));
+    } else if (sourceMode === 'synced_new') {
+      pool = state.vocabList.filter((v) => v.isNewRelease);
     }
     return pool.length ? pool : state.vocabList;
   }
@@ -355,6 +359,7 @@
             <select id="ll51-topic-sel" class="ll51-select">
               ${topics.map((t) => `<option value="${esc(t)}" ${t === state.topicFilter ? 'selected' : ''}>${t === 'all' ? '📂 Tất cả chủ đề' : esc(t)}</option>`).join('')}
             </select>
+            <button type="button" id="ll51-btn-filter-new" class="ll51-btn text-xs ${state.showOnlyNewSynced ? 'll51-btn-primary' : ''}">✨ Từ mới cập nhật (${state.vocabList.filter((v) => v.isNewRelease).length})</button>
             <button type="button" id="ll51-btn-filter-star" class="ll51-btn text-xs ${state.showOnlyStarred ? 'll51-btn-amber' : ''}">⭐ Chỉ hiện từ yêu thích (${state.starredIds.size})</button>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
@@ -388,13 +393,13 @@
                     <td>
                       <button type="button" data-ll51-star-id="${item.id}" class="text-lg leading-none cursor-pointer bg-transparent border-0" title="Đánh dấu sao từ thích học">${starred ? '⭐' : '☆'}</button>
                     </td>
-                    ${state.visibleLangs.map((code) => {
+                    ${state.visibleLangs.map((code, colIdx) => {
                       const txt = item[code] || '—';
                       const phon = state.showPhonetics ? LL.getPhonetic(code, txt) : '';
                       return `
                         <td>
                           <div class="flex items-start justify-between gap-1.5">
-                            <span lang="${esc(code)}" class="font-semibold text-slate-100 leading-relaxed">${esc(txt)}</span>
+                            <span lang="${esc(code)}" class="font-semibold text-slate-100 leading-relaxed">${esc(txt)}${colIdx === 0 && item.isNewRelease ? ' <span class="inline-block ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">Mới</span>' : ''}</span>
                             <button type="button" data-ll51-speak-lang="${code}" data-ll51-speak-text="${esc(txt)}" class="shrink-0 text-xs px-1.5 py-0.5 rounded bg-slate-800 hover:bg-sky-600 text-sky-300 hover:text-white cursor-pointer border-0 inline-flex items-center justify-center" title="Nghe phát âm bản xứ" aria-label="Nghe phát âm"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button>
                           </div>
                           ${phon ? `<span class="ll51-phonetic">${esc(phon)}</span>` : ''}
@@ -572,8 +577,41 @@
       `;
     }
 
+    const syncedManifest = LL.getSyncedManifest?.() || null;
+    const syncedPresets = LL.getSyncedPresetDecks?.() || [];
+    const newCount = state.vocabList.filter((v) => v.isNewRelease).length;
+
     return `
       <div class="space-y-4">
+        ${syncedPresets.length ? `
+          <!-- Bộ Flashcard Tự Động Đồng Bộ Từ Giao Diện Mới Nhất (LanguageGraphicBi Sync) -->
+          <div class="ll51-card space-y-3 border-emerald-500/45 bg-emerald-950/15" id="ll51-synced-presets-panel">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="text-sm font-black text-emerald-300"><span>🔄 Bộ Flashcard Tự Động Đồng Bộ Từ Giao Diện</span> <span class="opacity-80 text-xs font-mono">(${esc(syncedManifest?.version || 'v211')})</span></div>
+                <div class="text-xs text-slate-300">Mọi từ vựng mới dịch ở 5 ngôn ngữ đều tự động cập nhật thành bộ thẻ học 1 chạm tại đây.</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 whitespace-nowrap shrink-0">✅ ${syncedManifest?.totalVocabCount || state.vocabList.length}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${syncedPresets.map((p) => `
+                <div class="p-3 rounded-xl border border-emerald-500/35 bg-slate-900/80 flex flex-col justify-between gap-2">
+                  <div class="space-y-1">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                      <span class="text-sm font-bold text-white">${esc(p.icon || '✨')} <span>${esc(p.title)}</span></span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-200 border border-sky-400/40 whitespace-nowrap shrink-0">${esc(p.badge || 'SYNC')} · ${(p.items || []).length}</span>
+                    </div>
+                    <div class="text-xs text-slate-400 leading-relaxed">${esc(p.desc || '')}</div>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5 pt-1">
+                    <button type="button" data-ll51-study-preset="${esc(p.id)}" class="ll51-btn ll51-btn-primary text-xs py-1.5 flex-1">▶️ Học bộ thẻ này ngay</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
         <!-- Khung Tạo Bộ Flashcard Mới (CHỈ TẠO KHI BẤM) -->
         <div class="ll51-card space-y-3 border-violet-500/45">
           <div class="text-sm font-black text-violet-300">✨ Tạo Bộ Flashcard Mới (Chỉ tạo khi bạn bấm · Lưu nội bộ trên máy)</div>
@@ -581,6 +619,7 @@
             <input type="text" id="ll51-new-deck-title" class="ll51-input" placeholder="Tên bộ thẻ (VD: Từ vựng Nhật hôm nay)" />
             <select id="ll51-new-deck-source" class="ll51-select">
               <option value="selected">✅ Từ đã tích chọn trong bảng (${state.selectedIds.size} từ)</option>
+              <option value="synced_new">✨ Chỉ từ vựng mới cập nhật từ giao diện (${newCount} từ)</option>
               <option value="starred">⭐ Chỉ những từ có dấu Sao yêu thích (${state.starredIds.size} từ)</option>
               <option value="all">📚 Toàn bộ từ vựng bảng (${state.vocabList.length} từ)</option>
               <option value="grammar">📐 10 Cấu trúc Ngữ pháp cốt lõi</option>
@@ -654,6 +693,7 @@
           </p>
           <select id="ll51-export-deck-sel" class="ll51-select w-full">
             <option value="__starred_vocab__" ${state.starredIds.size > 0 && !useActiveDeckByDefault && !useQuickSelectedDefault ? '' : ''}>⭐ CHỈ XUẤT CÁC THẺ CÓ DẤU SAO YÊU THÍCH (${state.starredIds.size} từ — ${esc(primaryMeta.name)})</option>
+            <option value="__synced_new_vocab__">✨ CHỈ XUẤT TỪ VỰNG MỚI CẬP NHẬT GIAO DIỆN (${state.vocabList.filter((v) => v.isNewRelease).length} từ — ${esc(primaryMeta.name)})</option>
             <option value="__all_vocab__" ${useAllVocabDefault ? 'selected' : ''}>🌍 QUÉT FULL TOÀN BỘ TỪ VỰNG WEB (${state.vocabList.length} từ — ${esc(primaryMeta.name)})</option>
             <option value="__quick_selected__" ${useQuickSelectedDefault ? 'selected' : ''}>⚡ Xuất toàn bộ từ đang tích chọn (${state.selectedIds.size}/${state.vocabList.length} từ — ${esc(primaryMeta.name)})</option>
             ${state.decks.map((d) => {
@@ -689,6 +729,12 @@
         cards: await buildDeckCardsAsync({ sourceMode: 'starred', targetLang: tgt, modeId: 'meaning', onProgress }),
       };
     }
+    if (selVal === '__synced_new_vocab__') {
+      return {
+        title: `Flashcard Từ Mới Cập Nhật (${getLangMeta(tgt).name})`,
+        cards: await buildDeckCardsAsync({ sourceMode: 'synced_new', targetLang: tgt, modeId: 'meaning', onProgress }),
+      };
+    }
     if (selVal === '__all_vocab__') {
       return {
         title: `Flashcard Full ${state.vocabList.length} Từ (${getLangMeta(tgt).name})`,
@@ -720,6 +766,12 @@
       return {
         title: `Flashcard Có Sao (${state.starredIds.size} từ · ${getLangMeta(tgt).name})`,
         cards: buildDeckCards({ sourceMode: 'starred', targetLang: tgt, modeId: 'meaning' }),
+      };
+    }
+    if (selVal === '__synced_new_vocab__') {
+      return {
+        title: `Flashcard Từ Mới Cập Nhật (${getLangMeta(tgt).name})`,
+        cards: buildDeckCards({ sourceMode: 'synced_new', targetLang: tgt, modeId: 'meaning' }),
       };
     }
     if (selVal === '__all_vocab__') {
@@ -872,6 +924,10 @@
       state.topicFilter = ev.target.value || 'all';
       render();
     });
+    root.querySelector('#ll51-btn-filter-new')?.addEventListener('click', () => {
+      state.showOnlyNewSynced = !state.showOnlyNewSynced;
+      render();
+    });
     root.querySelector('#ll51-btn-filter-star')?.addEventListener('click', () => {
       state.showOnlyStarred = !state.showOnlyStarred;
       render();
@@ -925,6 +981,41 @@
       toast('⏳ Đang dựng Sổ tay PDF Từ vựng & Ngữ pháp...', 'info', 2200);
       await LL.exportVocabAndGrammarPdf({ vocabItems: items.length ? items : state.vocabList.slice(0, 60), visibleLangs: state.visibleLangs, nativeLang: state.nativeLang, includeGrammar: true });
       toast('✅ Đã tải xuống Sổ tay PDF Từ vựng & Ngữ pháp!', 'success', 3200);
+    });
+
+    // Tab 3 Auto-Synced Preset Decks (LanguageGraphicBi Sync — 1 chạm học ngay!)
+    root.querySelectorAll('[data-ll51-study-preset]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const presetId = btn.getAttribute('data-ll51-study-preset');
+        const preset = (LL.getSyncedPresetDecks?.() || []).find((p) => p.id === presetId);
+        if (!preset || !Array.isArray(preset.items) || !preset.items.length) return;
+        const targetLang = root.querySelector('#ll51-new-deck-lang')?.value || state.targetLangs[0] || 'en';
+        const modeId = root.querySelector('#ll51-new-deck-mode')?.value || 'meaning';
+        await LL.ensurePinyinPro?.();
+        const cards = buildDeckCardsFromPool(preset.items, targetLang, modeId);
+        const deckId = `synced_${preset.id}_${targetLang}`;
+        const existingIdx = state.decks.findIndex((d) => d.id === deckId);
+        const deckObj = {
+          id: deckId,
+          title: `${preset.icon || '✨'} ${preset.title} (${getLangMeta(targetLang).name})`,
+          targetLang,
+          defaultMode: modeId,
+          sourceMode: 'synced_preset',
+          createdLabel: new Date().toLocaleDateString('vi-VN'),
+          cards,
+        };
+        if (existingIdx >= 0) state.decks[existingIdx] = deckObj;
+        else state.decks.unshift(deckObj);
+        state.activeDeckId = deckObj.id;
+        state.studyMode = modeId;
+        state.cardIdx = 0;
+        state.cardFlipped = false;
+        state.quizPicked = '';
+        state.typingFeedback = '';
+        persistState();
+        toast(`✅ Đã mở bộ Flashcard đồng bộ "${deckObj.title}" (${cards.length} thẻ)!`, 'success', 3000);
+        render();
+      });
     });
 
     // Tab 3 Flashcard creation & player (Sinh bất đồng bộ theo mẫu — 0 đơ màn hình)

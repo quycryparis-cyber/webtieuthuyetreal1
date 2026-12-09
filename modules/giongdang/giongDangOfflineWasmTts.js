@@ -497,14 +497,30 @@
         return { ok: false, errorCode: 'EMPTY_AUDIO', reason: 'Gói đọc ngoại tuyến không tạo ra âm thanh.' };
       }
 
-      // v208: Nếu có vector màu giọng thật 256 chiều (OpenVoice v2 ONNX) -> phủ màu giọng người dùng cho cả 6 ngôn ngữ!
+      // v211: Tiền đồng bộ cao độ F0 (WSOLA) về đúng giọng thật của người dùng TRƯỚC khi đưa vào OpenVoice v2 `dest_tone`!
       if (targetSpeakerEmbedding && targetSpeakerEmbedding.length >= 256 && NS.giongDangOpenVoiceOnnx?.convertToneColor) {
         try {
+          let vcInput = synthOut.samples;
+          let pitchKey = 'p0';
+          const dsp = NS.giongDangPureDsp;
+          const targetF0 = Number(timbreProfile?.medianF0Hz || 0);
+          const baseF0 = Number(synthOut.baseVoiceF0Hz || 195);
+          if (targetF0 >= 75 && targetF0 <= 330 && baseF0 >= 75 && typeof dsp?.pitchShiftWsola === 'function') {
+            const preShiftSt = Math.max(-5.5, Math.min(5.5, (12 * Math.log2(targetF0 / baseF0)) * 0.88));
+            if (Math.abs(preShiftSt) >= 0.45) {
+              vcInput = dsp.pitchShiftWsola(synthOut.samples, synthOut.sampleRate, preShiftSt, { maxSemitones: 5.5 });
+              pitchKey = `p${Math.round(preShiftSt * 10)}`;
+            }
+          }
           const vc = await NS.giongDangOpenVoiceOnnx.convertToneColor(
-            synthOut.samples,
+            vcInput,
             synthOut.sampleRate,
             targetSpeakerEmbedding,
-            { onProgress }
+            {
+              sourceVoiceId: synthOut.voiceId ? `${synthOut.voiceId}_${pitchKey}` : '',
+              tau: 0.30,
+              onProgress,
+            }
           );
           if (vc?.ok && vc.samples?.length > 100) {
             return {
@@ -516,8 +532,8 @@
               neuralToneConverted: true,
             };
           }
-        } catch (_eVc) {
-          // Rơi êm về âm thanh nguồn (sẽ đi qua Delta-EQ + Cepstral đã sửa)
+        } catch (eVc) {
+          try { console.warn('[GiongDang MainThread] OpenVoice v2 fallback:', eVc?.message || eVc); } catch (_eL) {}
         }
       }
 

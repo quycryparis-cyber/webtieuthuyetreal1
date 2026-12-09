@@ -888,6 +888,55 @@
     return { text: fullText, pageCount: totalPages, engineUsed: 'PDF.js' };
   }
 
+  /**
+   * v211: Bộ trích văn bản từ tệp Word cũ `.doc` (hỗ trợ cả RTF-in-DOC, Word 97–2003 nhị phân UTF-16LE & văn bản thuần)
+   * chạy 100% cục bộ không cần tải lên máy chủ!
+   */
+  function extractLegacyDocTextSafe(arrayBuffer) {
+    const bytes = new Uint8Array(arrayBuffer || 0);
+    if (!bytes.length) throw new Error('Tệp .DOC trống.');
+    // 1. Nếu là RTF lưu dưới đuôi .doc (`{\rtf1...}`)
+    const headAscii = String.fromCharCode(...bytes.subarray(0, Math.min(16, bytes.length)));
+    if (/^\{\\rtf/i.test(headAscii)) {
+      const rawRtf = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+      const plain = rawRtf
+        .replace(/\\par[d]?/g, '\n')
+        .replace(/\\tab/g, '\t')
+        .replace(/\\u(-?\d+)\??/g, (_m, code) => {
+          const n = Number(code);
+          return String.fromCharCode(n < 0 ? n + 65536 : n);
+        })
+        .replace(/\\'[0-9a-f]{2}/gi, ' ')
+        .replace(/\\[a-z]+-?\d* ?/gi, '')
+        .replace(/[{}]/g, '')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+      if (plain.length >= 4) return { text: plain, engineUsed: 'RTF-in-DOC Native' };
+    }
+    // 2. Nếu thực chất là tệp ZIP (.docx đổi đuôi thành .doc)
+    if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
+      return null; // caller sẽ dùng extractDocxTextSafe!
+    }
+    // 3. Word 97–2003 OLE2 Binary: gom các chuỗi văn bản UTF-16LE hợp lệ (hỗ trợ tiếng Việt Unicode đầy đủ)
+    const u16 = new TextDecoder('utf-16le', { fatal: false }).decode(bytes);
+    const matches = u16.match(/[\p{L}\p{N}][\p{L}\p{N}\s.,;:!?()\-–—"“”'\/%+&@#*=]{5,}/gu) || [];
+    const cleaned = matches
+      .map((s) => s.replace(/\r/g, '\n').replace(/[ \t]{2,}/g, ' ').trim())
+      .filter((s) => s.length >= 6 && !/^(Root Entry|WordDocument|CompObj|SummaryInformation|Microsoft Word|Normal|Heading \d|Times New Roman|Calibri|Cambria|Arial|Table|ObjectPool)/i.test(s))
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    if (cleaned.length >= 4) return { text: cleaned, engineUsed: 'Word .DOC Binary UTF-16LE' };
+    // 4. Dự phòng ASCII / UTF-8
+    const fallbackTxt = new TextDecoder('utf-8', { fatal: false })
+      .decode(bytes)
+      .replace(/[^\p{L}\p{N}\s.,;:!?()\-–—"“”'\/%+&@#\n]/gu, ' ')
+      .replace(/[ \t]{2,}/g, ' ')
+      .trim();
+    if (fallbackTxt.length >= 4) return { text: fallbackTxt, engineUsed: 'Word .DOC Text Fallback' };
+    throw new Error('Không đọc được văn bản từ tệp .DOC cũ này — bạn có thể lưu lại dạng .DOCX hoặc .PDF để đạt độ chính xác 100%.');
+  }
+
   async function extractDocumentTextFromFile(file, opts = {}) {
     const signal = opts.signal || null;
     const onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : () => {};
@@ -913,6 +962,11 @@
       if (lower.endsWith('.docx') || file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
         const buf = await file.arrayBuffer();
         res = await extractDocxTextSafe(buf, { signal, onProgress });
+      } else if (lower.endsWith('.doc') || file.type === 'application/msword') {
+        onProgress(35, `Đang giải mã tệp Word "${name}"...`);
+        const buf = await file.arrayBuffer();
+        const docRes = extractLegacyDocTextSafe(buf);
+        res = docRes || (await extractDocxTextSafe(buf, { signal, onProgress }));
       } else if (lower.endsWith('.pdf') || file.type === 'application/pdf') {
         const buf = await file.arrayBuffer();
         res = await extractPdfTextSafe(buf, { signal, onProgress });
@@ -923,7 +977,7 @@
         if (!cleaned) throw new Error(`Tệp "${name}" không có nội dung chữ nào.`);
         res = { text: cleaned, engineUsed: 'Text/Markdown UTF-8' };
       } else {
-        throw new Error(`Định dạng "${name}" chưa hỗ trợ cho ô văn bản. Chỉ nhận .TXT, .MD, .DOCX và .PDF.`);
+        throw new Error(`Định dạng "${name}" chưa hỗ trợ cho ô văn bản. Chỉ nhận .TXT, .MD, .DOC, .DOCX và .PDF.`);
       }
 
       if (signal?.aborted) throw new Error('USER_CANCELLED');
@@ -2782,23 +2836,46 @@
   }
 
   /**
-   * Thuật toán 1: Đo chiều rộng tích lũy THỰC TẾ của từng từ (tính đủ bold, letterSpacing, sampleScaleX,
-   * độ rộng chữ vẽ tay thực tế & biên độ jitter) + hỗ trợ bẻ từ dài xuống dòng khi vượt maxWidth!
+   * Thuật toán 1 (v211 FIX TRÀN LỀ PHẢI):
+   * Đo chiều rộng tích lũy CHÍNH XÁC từng ký tự theo đúng công thức vẽ `boxW * advanceWidth + letterSpacing`
+   * khi bật chữ viết tay tham số/mẫu thật -> CHẤM DỨT 100% lỗi cắt mất chữ ở lề phải trang vở!
    */
   function measureEffectiveTokenWidth(ctx, str, measureOpts = null) {
     const s = String(str || '');
     if (!s) return 0;
     const baseW = ctx.measureText(s).width;
     if (!measureOpts) return baseW;
-    const charCount = Array.from(s).length;
-    const letterSp = Math.max(0, Number(measureOpts.letterSpacing) || 0) * Math.max(0, charCount);
+    const chars = Array.from(s);
+    const letterSp = Math.max(0, Number(measureOpts.letterSpacing) || 0);
     const scaleX = Number(measureOpts.sampleScaleX) || 1;
-    // v207: Khi đang dùng chế độ khung xương tham số / nét thật -> nhân chuẩn tỷ lệ bề rộng bụng chữ `bowlAspectRatio`
     const dnaAspect = Number(measureOpts.morphoDNA?.bowlAspectRatio || 1.0);
-    const dnaSpacing = Number(measureOpts.morphoDNA?.letterSpacingScale || 1.0);
-    const boldMult = measureOpts.bold ? 1.07 : 1.0;
-    const glyphBoost = measureOpts.hasCustomGlyphs && !/^\s+$/.test(s) ? (1.14 * dnaAspect * dnaSpacing) : 1.05;
-    return (baseW * boldMult * glyphBoost + letterSp) * scaleX;
+    const dnaSpacing = Number(measureOpts.morphoDNA?.letterSpacingScale || 0.94);
+    const boldMult = measureOpts.bold ? 1.06 : 1.0;
+
+    if (measureOpts.hasCustomGlyphs) {
+      const fontSz = Math.max(14, Number(measureOpts.fontSize) || 30);
+      const boxW = fontSz * 1.18;
+      const paraLib = NS.handwritingParametricGlyphs || null;
+      const baseGlyphs = paraLib?.BASE_GLYPHS || null;
+      const decompFn = paraLib?.decomposeVietnameseChar || null;
+      let sumW = 0;
+      for (let i = 0; i < chars.length; i += 1) {
+        const ch = chars[i];
+        if (/\s/.test(ch)) {
+          sumW += Math.max(fontSz * 0.44, ctx.measureText(ch).width);
+          continue;
+        }
+        const baseCh = decompFn ? decompFn(ch).base : ch;
+        const gDef = baseGlyphs?.[ch] || baseGlyphs?.[baseCh] || baseGlyphs?.[String(baseCh || '').toLowerCase()] || null;
+        const advNorm = gDef ? Math.max(0.22, Number(gDef.w || 0.54) * dnaAspect * dnaSpacing) : 0.58;
+        sumW += boxW * advNorm * boldMult + letterSp;
+      }
+      // Cộng đệm 7% cho dao động tự nhiên tay người (jitter + wordTilt) để KHÔNG BAO GIỜ vượt lề phải!
+      return Math.max(baseW * 1.08, sumW * 1.07);
+    }
+
+    const glyphBoost = 1.06;
+    return (baseW * boldMult * glyphBoost + letterSp * chars.length) * scaleX;
   }
 
   function wrapTokensIntoLines(ctx, tokens, maxWidth, fontSpec, measureOpts = null) {
@@ -2992,8 +3069,10 @@
     const jitter = Math.max(0, Math.min(1, (Number(cfg.jitterIntensity) || 0) / 100));
     const step = Math.max(28, Number(cfg.lineSpacing) || 46);
     const leftX = Math.max(55, Number(cfg.marginLeft) || 135);
-    const rightX = W - Math.max(40, Number(cfg.marginRight) || 78);
-    const contentW = Math.max(260, rightX - leftX);
+    const slantRadGuard = (Math.abs(Number(cfg.slantDeg || cfg.sampleProfile?.morphoDNA?.slantDeg || 0)) * Math.PI) / 180;
+    const slantSafePad = Math.round(Math.tan(Math.min(0.45, slantRadGuard)) * (Number(cfg.fontSize) || 30) * 1.15) + 26;
+    const rightX = W - Math.max(52, Number(cfg.marginRight) || 78) - slantSafePad;
+    const contentW = Math.max(240, rightX - leftX);
     const topY = Math.max(70, Number(cfg.marginTop) || 145);
     const botY = H - Math.max(50, Number(cfg.marginBottom) || 110);
     const baseOff = Number(cfg.baselineOffset ?? -5);
@@ -3038,7 +3117,19 @@
         ensureSpace(step * 1.6);
         const hSize = Math.round(cfg.fontSize * (blk.level === 1 ? 1.2 : 1.1));
         const hInk = cfg.useSeparateHeadingInk ? (cfg.headingInkColor || '#b91c1c') : cfg.inkColor;
-        const wrapped = wrapTokensIntoLines(ctx, tokenizeInlineRuns(blk.text), contentW, fontSpecHead);
+        const hasCustomGlyphsHead = Boolean(
+          cfg.useSampleProfile &&
+          cfg.sampleProfile &&
+          (cfg.sampleProfile.glyphPool || cfg.sampleProfile.vectorGlyphs || cfg.sampleProfile.glyphSprites || cfg.sampleProfile.skeletonMap || cfg.sampleProfile.morphoDNA)
+        );
+        const wrapped = wrapTokensIntoLines(ctx, tokenizeInlineRuns(blk.text), contentW, fontSpecHead, {
+          bold: true,
+          fontSize: hSize,
+          letterSpacing: Number(cfg.letterSpacing) || 0,
+          sampleScaleX: 1,
+          hasCustomGlyphs: hasCustomGlyphsHead,
+          morphoDNA: cfg.sampleProfile?.morphoDNA || cfg.morphoDNA || null,
+        });
         for (const lineRuns of wrapped) {
           ensureSpace(step);
           let x = leftX + signedRand(rng) * 3.5 * jitter;
@@ -3116,6 +3207,7 @@
             const cellInnerW = Math.max(40, colWidths[c] - 20);
             const wLines = wrapTokensIntoLines(ctx, tokenizeInlineRuns(cellTxt), cellInnerW, cellFontSpec, {
               bold: rIdx === 0,
+              fontSize: cellFontSize,
               letterSpacing: Number(cfg.letterSpacing) || 0,
               sampleScaleX,
               hasCustomGlyphs,
@@ -3204,6 +3296,7 @@
         ? Math.max(0.74, Math.min(1.18, Number(cfg.sampleProfile.scaleX)))
         : 1;
       const wrapped = wrapTokensIntoLines(ctx, tokenizeInlineRuns(blk.text), Math.max(160, contentW - indent - 8), fontSpecNormal, {
+        fontSize: Number(cfg.fontSize) || 30,
         letterSpacing: Number(cfg.letterSpacing) || 0,
         sampleScaleX: sampleScaleXPara,
         hasCustomGlyphs: hasCustomGlyphsPara,
@@ -3406,7 +3499,9 @@
     validateFontBinaryHeader,
     parseDocxDocumentXmlToText,
     extractDocxTextSafe,
+    extractLegacyDocTextSafe,
     extractDocumentTextFromFile,
+    measureEffectiveTokenWidth,
     getFreehandStrokePolygon,
     computePerCharOrganicTransform,
     analyzeHandwritingSampleImage,

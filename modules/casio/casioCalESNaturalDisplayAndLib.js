@@ -707,19 +707,19 @@
               <span class="text-[11px] text-zinc-400 font-bold">🧬 118 ${esc(tr('nguyên tố chuẩn GDPT mới'))}</span>
             </div>
 
-            <div class="p-3.5 rounded-2xl border-2 flex flex-wrap items-center justify-between gap-3" style="background:${sCat.bg};border-color:${sCat.border};color:${sCat.text};">
-              <div class="flex items-center gap-3 min-w-0 flex-1">
+            <div id="cales-periodic-detail-card" class="p-3.5 rounded-2xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="background:${sCat.bg};border-color:${sCat.border};color:${sCat.text};">
+              <div class="flex items-start sm:items-center gap-3 w-full sm:w-auto sm:flex-1 min-w-0">
                 <div class="w-14 h-14 rounded-xl bg-black/35 border border-white/25 flex flex-col items-center justify-center shrink-0">
                   <span class="text-[10px] font-bold opacity-85">Z = ${selectedEl[0]}</span>
                   <span class="text-2xl font-black leading-none">${esc(selectedEl[1])}</span>
                 </div>
-                <div class="min-w-0 space-y-0.5">
-                  <div class="text-sm font-extrabold break-words">${esc(selectedEl[2])} · <span class="opacity-90">${esc(tr(sCat.label))}</span></div>
-                  <div class="text-xs"><strong>M = ${selectedEl[3]}</strong> g/mol · ${esc(tr('Hóa trị'))}: <strong>${esc(selectedEl[7])}</strong> · ${esc(tr('Cấu hình e'))}: <code>${esc(selectedEl[8])}</code></div>
+                <div class="flex-1 min-w-0 space-y-1">
+                  <div class="text-sm font-extrabold leading-snug break-words">${esc(selectedEl[2])} · <span class="opacity-90">${esc(tr(sCat.label))}</span></div>
+                  <div class="text-xs leading-relaxed"><strong>M = ${selectedEl[3]}</strong> g/mol · ${esc(tr('Hóa trị'))}: <strong>${esc(selectedEl[7])}</strong> · ${esc(tr('Cấu hình e'))}: <code>${esc(selectedEl[8])}</code></div>
                   <div class="text-[11px] opacity-90">${esc(tr('Chu kỳ'))} ${selectedEl[4] > 7 ? (selectedEl[4] === 8 ? 6 : 7) : selectedEl[4]} · ${esc(tr('Nhóm cột'))} ${selectedEl[5]}</div>
                 </div>
               </div>
-              <button type="button" id="btn-cales-insert-mass" class="px-3.5 py-2 min-h-[38px] rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-extrabold text-xs cursor-pointer shadow shrink-0">
+              <button type="button" id="btn-cales-insert-mass" class="w-full sm:w-auto px-3.5 py-2.5 min-h-[40px] rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-extrabold text-xs cursor-pointer shadow shrink-0 text-center">
                 ➕ ${esc(tr('Chèn M ='))} ${selectedEl[3]} ${esc(tr('vào máy tính'))}
               </button>
             </div>

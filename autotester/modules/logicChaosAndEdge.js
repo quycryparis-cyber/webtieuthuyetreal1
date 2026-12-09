@@ -574,6 +574,131 @@
       });
 
       this.registerUnitTest({
+        id: 'unit_mod55_v211_openvoice_dest_tone_and_pad384_spec',
+        moduleRef: 'modules/giongdang/giongDangOpenVoiceOnnx.js',
+        label: 'Giọng Đăng v211: Khớp chính xác input dest_tone + STFT pad=384 của Hinotsuba/OpenVoice-ONNX-v2 (không rơi im lặng về giọng AI)',
+        fn: () => {
+          const ov2 = globalScope.NoirStudio?.giongDangOpenVoiceOnnx;
+          if (!ov2) return { ok: true, skipped: true };
+          if (ov2.STFT_PAD !== 384) {
+            throw new Error(`STFT_PAD phải bằng 384 ((1024-256)/2), đang là ${ov2.STFT_PAD}`);
+          }
+          if (typeof ov2.classifyConvertInputRole !== 'function' || typeof ov2.buildConvertFeeds !== 'function') {
+            throw new Error('Thiếu hàm classifyConvertInputRole / buildConvertFeeds trên giongDangOpenVoiceOnnx');
+          }
+          const expectedRoles = {
+            audio: 'audio',
+            audio_length: 'audio_length',
+            src_tone: 'src_tone',
+            dest_tone: 'dest_tone',
+            tau: 'tau',
+          };
+          for (const [k, exp] of Object.entries(expectedRoles)) {
+            const got = ov2.classifyConvertInputRole(k);
+            if (got !== exp) {
+              throw new Error(`classifyConvertInputRole("${k}") trả "${got}", phải là "${exp}"!`);
+            }
+          }
+          const mockOrt = {
+            Tensor: function MockTensor(type, data, dims) {
+              this.type = type;
+              this.data = data;
+              this.dims = dims;
+            },
+          };
+          const feeds = ov2.buildConvertFeeds(
+            mockOrt,
+            ['audio', 'audio_length', 'src_tone', 'dest_tone', 'tau'],
+            {
+              specCnf: new Float32Array(513 * 4),
+              frames: 4,
+              srcEmb: new Float32Array(256).fill(0.1),
+              tgtEmb: new Float32Array(256).fill(0.9),
+              tau: 0.3,
+            }
+          );
+          if (!feeds.dest_tone || feeds.dest_tone.dims.join(',') !== '1,256,1' || Math.abs(feeds.dest_tone.data[0] - 0.9) > 1e-5) {
+            throw new Error(`dest_tone tensor sai shape/value: ${JSON.stringify(feeds.dest_tone?.dims)}`);
+          }
+          if (!feeds.src_tone || feeds.src_tone.dims.join(',') !== '1,256,1' || Math.abs(feeds.src_tone.data[0] - 0.1) > 1e-5) {
+            throw new Error(`src_tone tensor sai shape/value: ${JSON.stringify(feeds.src_tone?.dims)}`);
+          }
+          if (!feeds.audio || feeds.audio.dims.join(',') !== '1,513,4') {
+            throw new Error(`audio tensor sai shape: ${JSON.stringify(feeds.audio?.dims)}`);
+          }
+          return { ok: true, detail: `STFT_PAD=${ov2.STFT_PAD}, dest_tone=[1,256,1], tau=0.3` };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_mod54_v211_no_right_overflow_and_doc_docx_pdf_support',
+        moduleRef: 'modules/dangluoicheptay/handwritingEngine.js',
+        label: 'ĐăngLườiChépTay v211: Đo bề rộng thật nét viết tay chống tràn mép phải + hỗ trợ đọc .DOC/.DOCX/.PDF',
+        fn: async () => {
+          const eng = globalScope.NoirStudio?.dangLuoiEngine;
+          if (!eng) return { ok: true, skipped: true };
+          if (typeof eng.measureEffectiveTokenWidth !== 'function' || typeof eng.extractLegacyDocTextSafe !== 'function') {
+            throw new Error('Thiếu measureEffectiveTokenWidth hoặc extractLegacyDocTextSafe trên dangLuoiEngine');
+          }
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          ctx.font = '400 28px Georgia, serif';
+          const longWord = 'ĐăngLườiChépTayChốngTrànMépPhải';
+          const wSys = eng.measureEffectiveTokenWidth(ctx, longWord, { hasCustomGlyphs: false, fontSize: 28 });
+          const wCustom = eng.measureEffectiveTokenWidth(ctx, longWord, {
+            hasCustomGlyphs: true,
+            fontSize: 28,
+            letterSpacing: 1.5,
+            boldMult: 1,
+            glyphStore: null,
+          });
+          if (!(wCustom > wSys * 1.15)) {
+            throw new Error(`measureEffectiveTokenWidth chưa tính đủ bề rộng chữ viết tay (wCustom=${wCustom.toFixed(1)}, wSys=${wSys.toFixed(1)})`);
+          }
+          // Test giải mã RTF-in-.DOC với tiếng Việt
+          const rtfBytes = new TextEncoder().encode('{\\rtf1\\ansi Xin chao tai lieu DOC viet tay.}');
+          const resDoc = await eng.extractLegacyDocTextSafe(rtfBytes.buffer);
+          const extracted = String(typeof resDoc === 'string' ? resDoc : resDoc?.text || '');
+          if (!extracted.includes('Xin chao tai lieu DOC viet tay')) {
+            throw new Error(`extractLegacyDocTextSafe giải mã RTF sai: "${extracted}"`);
+          }
+          return { ok: true, detail: `wCustom=${Math.round(wCustom)}px > wSys=${Math.round(wSys)}px, docRtfOk=true` };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_mod51_v211_languagegraphicbi_synced_flashcards',
+        moduleRef: 'modules/lang-learning/data/syncedUiVocabManifest.js',
+        label: 'Mod 51 v211: LanguageGraphicBi tự động đồng bộ từ vựng mới 6 ngôn ngữ & bộ Flashcard cài sẵn',
+        fn: async () => {
+          const loader = globalScope.NoirStudio?.mod51;
+          if (!loader) return { ok: true, skipped: true };
+          if (!globalScope.NoirLangLearningSyncedManifest) {
+            await new Promise((resolve) => {
+              const s = document.createElement('script');
+              s.src = 'modules/lang-learning/data/syncedUiVocabManifest.js';
+              s.onload = resolve;
+              s.onerror = resolve;
+              document.head.appendChild(s);
+            });
+          }
+          const mf = globalScope.NoirLangLearningSyncedManifest;
+          if (!mf || !Array.isArray(mf.newVocabItems) || mf.newVocabItems.length < 20) {
+            throw new Error(`syncedUiVocabManifest thiếu hoặc ít từ mới (${mf?.newVocabItems?.length || 0})`);
+          }
+          if (!Array.isArray(mf.presetDecks) || mf.presetDecks.length < 2) {
+            throw new Error(`Thiếu bộ Flashcard tự động đồng bộ presetDecks (${mf?.presetDecks?.length || 0})`);
+          }
+          const sample = mf.newVocabItems[0];
+          const langsOk = ['vi', 'en', 'zh_cn', 'zh_tw', 'ko', 'ja'].every((k) => Boolean(String(sample?.[k] || '').trim()));
+          if (!langsOk) {
+            throw new Error(`Từ đồng bộ thiếu 1 trong 6 ngôn ngữ: ${JSON.stringify(sample)}`);
+          }
+          return { ok: true, detail: `ver=${mf.version}, total=${mf.totalVocabCount}, new=${mf.newVocabItems.length}, presets=${mf.presetDecks.length}` };
+        },
+      });
+
+      this.registerUnitTest({
         id: 'unit_mod55_v210_mobile_embedding_wiring_and_no_google_fallback',
         moduleRef: 'modules/giongdang/giongDangOpenVoiceOnnx.js',
         label: 'Giọng Đăng v210: Mobile tách phiên tone_extract (3.3MB) / tone_color + nhận đúng c.wavBlob không bỏ sót mẫu thu',

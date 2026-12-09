@@ -493,12 +493,30 @@
   // --------------------------------------------------------------------------
   function classifyVocabTopic(viText) {
     const s = String(viText || '').toLowerCase();
+    if (/casio|phân số|lũy thừa|căn bậc|công thức|toán|vật lý|hóa học|bảng tuần hoàn|nguyên tố|đồ thị|hàm số|đạo hàm|tích phân|sin|cos|log/.test(s)) {
+      return '🧮 Toán · Lý · Hóa & Bảng Tuần Hoàn';
+    }
+    if (/giọng đăng|nhân bản giọng|giọng thật|lười chép tay|viết tay|ô ly|kẻ ngang|camscanner|giả lập scan|bản scan|nét bút|màu mực|đọc liền mạch/.test(s)) {
+      return '🎙️ Giọng Đọc & Chữ Viết Tay';
+    }
+    if (/tải ứng dụng|ứng dụng|android|ios|windows|macos|linux|ngoại tuyến|offline|trực tuyến|cài đặt ứng dụng|web app|máy tính pc/.test(s)) {
+      return '📥 Ứng Dụng & Ngoại Tuyến';
+    }
     if (/pdf|docx|word|trang|cắt|gộp|tách|ký tên|font|phông|nén|ocr/.test(s)) return '📄 Công cụ PDF & Tài liệu';
     if (/đầu tư|vàng|chứng khoán|nhà đất|kinh tế|thông thái|vị trí|biểu đồ|sơ đồ/.test(s)) return '📈 Tài chính & Tri thức';
-    if (/ai|gemini|prompt|mô hình|tư duy|api|story bible|nhân vật/.test(s)) return '🤖 AI & Sáng tác';
+    if (/ai|gemini|prompt|mô hình|tư duy|api|story bible|nhân vật|tham mưu|duyệt bản thảo/.test(s)) return '🤖 AI & Sáng tác';
     if (/nhạc|mp3|youtube|video|nền|thời tiết|báo thức|múi giờ|pomodoro/.test(s)) return '🎵 Giải trí, Thời tiết & Giờ';
-    if (/lưu|tải|xuất|đóng|mở|xóa|tìm|cài đặt|ngôn ngữ|hệ thống|chương/.test(s)) return '⚙️ Điều khiển & Giao diện';
+    if (/lưu|tải|xuất|đóng|mở|xóa|tìm|cài đặt|ngôn ngữ|hệ thống|chương|quay lại|tiếp tục/.test(s)) return '⚙️ Điều khiển & Giao diện';
     return '📚 Từ vựng & Cụm từ Chung';
+  }
+
+  function getSyncedManifest() {
+    return globalScope.NoirLangLearningSyncedManifest || null;
+  }
+
+  function getSyncedPresetDecks() {
+    const mf = getSyncedManifest();
+    return Array.isArray(mf?.presetDecks) ? mf.presetDecks : [];
   }
 
   function buildWebsiteVocabDatabase() {
@@ -513,6 +531,29 @@
     const items = [];
     const seenClean = new Set();
 
+    // Ưu tiên nạp trước các từ vựng mới đồng bộ từ LanguageGraphicBi (hiển thị đầu bảng kèm huy hiệu Mới)
+    const syncedManifest = getSyncedManifest();
+    if (Array.isArray(syncedManifest?.newVocabItems) && syncedManifest.newVocabItems.length) {
+      for (const sItem of syncedManifest.newVocabItems) {
+        const viTxt = String(sItem?.vi || '').trim();
+        if (!viTxt) continue;
+        const normKey = viTxt.toLowerCase();
+        if (seenClean.has(normKey)) continue;
+        seenClean.add(normKey);
+        items.push({
+          id: sItem.id || `sync_new_${items.length + 1}`,
+          topic: sItem.topic || classifyVocabTopic(viTxt),
+          isNewRelease: true,
+          vi: viTxt,
+          en: sItem.en || viTxt,
+          zh_cn: sItem.zh_cn || viTxt,
+          zh_tw: sItem.zh_tw || sItem.zh_cn || viTxt,
+          ko: sItem.ko || viTxt,
+          ja: sItem.ja || viTxt,
+        });
+      }
+    }
+
     for (const viKey of keys) {
       const cleanVi = String(viKey || '').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '').trim();
       // Lọc các cụm từ ngắn - trung bình giàu giá trị học ngoại ngữ (2..68 ký tự, tránh đoạn văn dài)
@@ -526,15 +567,17 @@
       // Chỉ giữ mục có đầy đủ ít nhất 4/5 ngoại ngữ đã dịch thật!
       const validCount = [enVal, zhCnVal, zhTwVal, koVal, jaVal].filter((x) => x && String(x).trim()).length;
       if (validCount < 4) continue;
-      const normKey = cleanVi.toLowerCase();
+      const stripEmoji = (t) => String(t || '').replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\s•▸▾▶➔←→✅⚠️❌🔄📋📍]+/gu, '').trim() || String(t || '').trim();
+      const viClean = stripEmoji(viKey);
+      const normKey = viClean.toLowerCase();
       if (seenClean.has(normKey)) continue;
       seenClean.add(normKey);
 
-      const stripEmoji = (t) => String(t || '').replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\s•▸▾▶➔←→✅⚠️❌🔄📋📍]+/gu, '').trim() || String(t || '').trim();
       const row = {
         id: `v_${items.length + 1}`,
-        topic: classifyVocabTopic(cleanVi),
-        vi: stripEmoji(viKey),
+        topic: classifyVocabTopic(viClean),
+        isNewRelease: false,
+        vi: viClean,
         en: stripEmoji(enVal || viKey),
         zh_cn: stripEmoji(zhCnVal || viKey),
         zh_tw: stripEmoji(zhTwVal || zhCnVal || viKey),
@@ -936,6 +979,9 @@ render();</script></body></html>`;
   LL.getPhonetic = getPhonetic;
   LL.speakText = speakText;
   LL.buildWebsiteVocabDatabase = buildWebsiteVocabDatabase;
+  LL.getSyncedManifest = getSyncedManifest;
+  LL.getSyncedPresetDecks = getSyncedPresetDecks;
+  LL.classifyVocabTopic = classifyVocabTopic;
   LL.loadJson = loadJson;
   LL.saveJson = saveJson;
   LL.exportVocabAndGrammarPdf = exportVocabAndGrammarPdf;

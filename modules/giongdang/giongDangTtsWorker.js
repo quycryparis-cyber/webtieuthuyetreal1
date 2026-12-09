@@ -337,10 +337,15 @@ async function synthSingleChunkInternal(msg) {
   }
 
   // Tầng A: Piper WASM (`vi`, `en`, `zh-CN`, `zh-TW`)
+  // v211: Khi có OpenVoice v2 embedding thật cho tiếng Việt -> ưu tiên bản `vi_VN-vais1000-medium` (22.05kHz mượt, hết rè robot `low`!)
+  const hasRealOv2Target = Boolean(msg.targetSpeakerEmbedding && msg.targetSpeakerEmbedding.length >= 256);
   if (!rawSamples && msg.preferEngine !== 'mms_tts_wasm' && resolved.engineHint === 'piper_wasm') {
-    const tryVoices = resolved.voiceId !== resolved.fallbackVoiceId
-      ? [resolved.voiceId, resolved.fallbackVoiceId]
-      : [resolved.voiceId];
+    const preferMediumForOv2 = cleanLang === 'vi' && hasRealOv2Target && !msg.voiceId;
+    const primaryVoice = preferMediumForOv2 ? 'vi_VN-vais1000-medium' : resolved.voiceId;
+    const secondaryVoice = preferMediumForOv2 ? 'vi_VN-25hours_single-low' : resolved.fallbackVoiceId;
+    const tryVoices = primaryVoice !== secondaryVoice
+      ? [primaryVoice, secondaryVoice]
+      : [primaryVoice];
     for (let vIdx = 0; vIdx < tryVoices.length; vIdx += 1) {
       try {
         const { mod, voiceId, baseVoiceF0Hz: vF0 } = await ensurePiperReady(cleanLang, tryVoices[vIdx], msg.timbreProfile || null);
@@ -381,19 +386,34 @@ async function synthSingleChunkInternal(msg) {
     throw new Error(`Không tạo được sóng âm cho đoạn văn bản (${cleanLang}).`);
   }
 
-  // v208: Nếu có vector 256 chiều màu giọng thật của người dùng -> chạy OpenVoice v2 ONNX ngay trong Worker!
+  // v211: Tiền đồng bộ cao độ F0 (WSOLA) về đúng giọng nam/nữ thật của người dùng TRƯỚC khi đưa vào OpenVoice v2 `tone_color.onnx`!
+  // Nhờ đó OpenVoice v2 giữ độ trong 22.05kHz + đúng cao độ trầm/bổng thật + phủ trọn màu giọng 256 chiều `dest_tone`!
   let neuralCloned = false;
-  if (msg.targetSpeakerEmbedding && msg.targetSpeakerEmbedding.length >= 256) {
+  let vcErrorMsg = '';
+  if (hasRealOv2Target) {
     try {
       const ov2 = await ensureOpenVoiceOnnx();
       if (ov2?.convertToneColor) {
+        let vcInputSamples = rawSamples;
+        const targetF0 = Number(msg.timbreProfile?.medianF0Hz || 0);
+        let pitchKey = 'p0';
+        if (targetF0 >= 75 && targetF0 <= 330 && baseVoiceF0Hz >= 75 && typeof dsp.pitchShiftWsola === 'function') {
+          const rawDeltaSt = 12 * Math.log2(targetF0 / baseVoiceF0Hz);
+          const preShiftSt = Math.max(-5.5, Math.min(5.5, rawDeltaSt * 0.88));
+          if (Math.abs(preShiftSt) >= 0.45) {
+            vcInputSamples = dsp.pitchShiftWsola(rawSamples, rawSr, preShiftSt, { maxSemitones: 5.5 });
+            pitchKey = `p${Math.round(preShiftSt * 10)}`;
+          }
+        }
         const tgtEmb = msg.targetSpeakerEmbedding instanceof Float32Array
           ? msg.targetSpeakerEmbedding
           : new Float32Array(msg.targetSpeakerEmbedding);
-        const cachedSrcEmb = usedVoiceId ? _sourceEmbCache.get(usedVoiceId) || null : null;
-        const vc = await ov2.convertToneColor(rawSamples, rawSr, tgtEmb, {
+        const srcVoiceTag = usedVoiceId ? `${usedVoiceId}_${pitchKey}` : '';
+        const cachedSrcEmb = srcVoiceTag ? _sourceEmbCache.get(srcVoiceTag) || null : null;
+        const vc = await ov2.convertToneColor(vcInputSamples, rawSr, tgtEmb, {
           sourceEmbedding256: cachedSrcEmb,
-          sourceVoiceId: usedVoiceId || '',
+          sourceVoiceId: srcVoiceTag,
+          tau: 0.30,
           onProgress: (p) => {
             if (p && Number.isFinite(p.pct)) {
               self.postMessage({ type: 'MODEL_PROGRESS', voiceId: 'openvoice_v2_onnx', pct: p.pct, label: p.label || '' });
@@ -401,15 +421,16 @@ async function synthSingleChunkInternal(msg) {
           },
         });
         if (vc?.ok && vc.samples?.length > 64) {
-          if (usedVoiceId && vc.sourceEmbedding256) _sourceEmbCache.set(usedVoiceId, vc.sourceEmbedding256);
+          if (srcVoiceTag && vc.sourceEmbedding256) _sourceEmbCache.set(srcVoiceTag, vc.sourceEmbedding256);
           rawSamples = vc.samples;
           rawSr = vc.sampleRate || 22050;
           usedEngine = `${usedEngine}+openvoice_v2_onnx`;
           neuralCloned = true;
         }
       }
-    } catch (_eVc) {
-      // Dự phòng êm bằng Delta-EQ + Cepstral đã sửa
+    } catch (eVc) {
+      vcErrorMsg = String(eVc?.message || eVc || 'OPENVOICE_ERR');
+      try { console.warn('[GiongDang Worker] OpenVoice v2 fallback:', vcErrorMsg); } catch (_eLog) {}
     }
   }
 

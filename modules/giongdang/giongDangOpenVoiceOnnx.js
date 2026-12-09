@@ -31,6 +31,7 @@
   const SAMPLE_RATE = 22050;
   const N_FFT = 1024;
   const HOP_LENGTH = 256;
+  const STFT_PAD = (N_FFT - HOP_LENGTH) >> 1; // 384 — chuẩn upstream OpenVoice v2 spectrogram_torch!
   const SPEC_BINS = N_FFT / 2 + 1; // 513
 
   let _ort = null;
@@ -119,17 +120,18 @@
   }
 
   /**
-   * Tính phổ biên độ STFT chuẩn OpenVoice v2 (n_fft=1024, hop=256, center=True reflect pad)
+   * Tính phổ biên độ STFT chuẩn OpenVoice v2 (n_fft=1024, hop=256, reflect pad = 384 mỗi bên, center=False)
+   * Khớp 100% đặc tả `Hinotsuba/OpenVoice-ONNX-v2` & upstream `openvoice/mel_processing.py`!
    * Trả về cả 2 chiều bố trí bộ nhớ:
-   *  - framesFirst: Float32Array [frames * 513] -> input của `tone_extract.onnx` ([1, frames, 513])
-   *  - binsFirst:   Float32Array [513 * frames] -> input của `tone_color.onnx`   ([1, 513, frames])
+   *  - framesFirst: Float32Array [frames * 513] -> input `input` của `tone_extract.onnx` ([1, frames, 513])
+   *  - binsFirst:   Float32Array [513 * frames] -> input `audio` của `tone_color.onnx`   ([1, 513, frames])
    */
   function computeStftMagnitude(samples22k) {
-    const pad = N_FFT >> 1; // 512
+    const pad = STFT_PAD; // 384 (KHÔNG phải 512!)
     const srcLen = samples22k.length;
     const padded = new Float32Array(srcLen + pad * 2);
     for (let i = 0; i < pad; i += 1) {
-      const idxL = Math.min(srcLen - 1, pad - i);
+      const idxL = Math.min(Math.max(0, srcLen - 1), pad - i);
       const idxR = Math.max(0, srcLen - 2 - i);
       padded[i] = samples22k[idxL] || 0;
       padded[pad + srcLen + i] = samples22k[idxR] || 0;
@@ -409,9 +411,46 @@
   }
 
   /**
+   * v211 FIX CHÍ MẠNG: Khớp chính xác 5 đầu vào của `tone_color.onnx` (`audio`, `audio_length`, `src_tone`, `dest_tone`, `tau`).
+   * Trước v211 bỏ sót chữ `'dest'` trong `dest_tone` khiến ONNX Runtime báo lỗi sai shape 100% trên mọi điện thoại!
+   */
+  function classifyConvertInputRole(inputName) {
+    const lower = String(inputName || '').toLowerCase();
+    if (lower.includes('len')) return 'audio_length';
+    if (lower.includes('tau')) return 'tau';
+    if (lower.includes('src') || lower.includes('source')) return 'src_tone';
+    if (lower.includes('dest') || lower.includes('dst') || lower.includes('tgt') || lower.includes('target')) {
+      return 'dest_tone';
+    }
+    return 'audio';
+  }
+
+  function buildConvertFeeds(ort, inputNames, { frames, binsFirst, srcEmb, targetEmbedding256, tauVal = 0.3 }) {
+    const feeds = {};
+    const srcArr = srcEmb instanceof Float32Array ? srcEmb : new Float32Array(srcEmb);
+    const tgtArr = targetEmbedding256 instanceof Float32Array ? targetEmbedding256 : new Float32Array(targetEmbedding256);
+    for (let i = 0; i < inputNames.length; i += 1) {
+      const name = inputNames[i];
+      const role = classifyConvertInputRole(name);
+      if (role === 'audio_length') {
+        feeds[name] = new ort.Tensor('int64', BigInt64Array.from([BigInt(frames)]), [1]);
+      } else if (role === 'tau') {
+        feeds[name] = new ort.Tensor('float32', Float32Array.from([tauVal]), [1]);
+      } else if (role === 'src_tone') {
+        feeds[name] = new ort.Tensor('float32', srcArr, [1, 256, 1]);
+      } else if (role === 'dest_tone') {
+        feeds[name] = new ort.Tensor('float32', tgtArr, [1, 256, 1]);
+      } else {
+        feeds[name] = new ort.Tensor('float32', binsFirst, [1, SPEC_BINS, frames]);
+      }
+    }
+    return feeds;
+  }
+
+  /**
    * Chuyển đổi màu giọng thật OpenVoice v2 ONNX:
    * Giữ nguyên phát âm/ngữ điệu của 6 ngôn ngữ (VI/EN/ZH-CN/ZH-TW/KO/JA) từ nguồn TTS,
-   * phủ đúng màu giọng 256 chiều của người dùng!
+   * phủ đúng màu giọng 256 chiều (`dest_tone`) của người dùng!
    */
   async function convertToneColor(sourceSamples, sourceSampleRate, targetEmbedding256, opts = {}) {
     if (!sourceSamples || sourceSamples.length < 512) {
@@ -424,7 +463,7 @@
     const { frames, binsFirst } = computeStftMagnitude(src22k);
 
     // 1. Trích màu giọng nền nguồn (tái sử dụng nếu caller đã cache theo voiceId, rồi giải phóng extract session!)
-    const srcCacheKey = opts.sourceVoiceId ? `src_${opts.sourceVoiceId}` : '';
+    const srcCacheKey = opts.sourceVoiceId ? `src_v211_${opts.sourceVoiceId}` : '';
     let srcEmb = opts.sourceEmbedding256 || (srcCacheKey ? loadStoredEmbedding(srcCacheKey) : null) || null;
     if (!srcEmb || srcEmb.length < 256) {
       srcEmb = await extractToneEmbeddingFromPcm(src22k, SAMPLE_RATE, null, { releaseAfter: true });
@@ -434,32 +473,22 @@
     // 2. Chỉ nạp `tone_color.onnx` (không giữ extract session trong RAM!)
     const { ort, convertSession } = await ensureConvertSessionReady(opts.onProgress || null, opts);
 
-    // 3. Ghép các tensor đầu vào khớp tên input thực tế của model ONNX & giải phóng tensor ngay sau khi chạy
-    const inputNames = convertSession.inputNames || [];
-    const feeds = {};
-    const tauVal = Number.isFinite(Number(opts.tau)) ? Number(opts.tau) : 0.35;
-
-    for (let i = 0; i < inputNames.length; i += 1) {
-      const name = inputNames[i];
-      const lower = name.toLowerCase();
-      if (lower.includes('len')) {
-        feeds[name] = new ort.Tensor('int64', BigInt64Array.from([BigInt(frames)]), [1]);
-      } else if (lower.includes('tau')) {
-        feeds[name] = new ort.Tensor('float32', Float32Array.from([tauVal]), [1]);
-      } else if (lower.includes('src') || lower.includes('source')) {
-        feeds[name] = new ort.Tensor('float32', srcEmb instanceof Float32Array ? srcEmb : new Float32Array(srcEmb), [1, 256, 1]);
-      } else if (lower.includes('tgt') || lower.includes('target')) {
-        feeds[name] = new ort.Tensor('float32', targetEmbedding256 instanceof Float32Array ? targetEmbedding256 : new Float32Array(targetEmbedding256), [1, 256, 1]);
-      } else {
-        // Primary spectrogram tensor: [1, 513, frames]
-        feeds[name] = new ort.Tensor('float32', binsFirst, [1, SPEC_BINS, frames]);
-      }
-    }
+    // 3. Ghép 5 tensor đầu vào khớp 100% `audio`, `audio_length`, `src_tone`, `dest_tone`, `tau`
+    const inputNames = convertSession.inputNames || ['audio', 'audio_length', 'src_tone', 'dest_tone', 'tau'];
+    const tauVal = Number.isFinite(Number(opts.tau)) ? Number(opts.tau) : 0.30;
+    const feeds = buildConvertFeeds(ort, inputNames, {
+      frames,
+      binsFirst,
+      srcEmb,
+      targetEmbedding256,
+      tauVal,
+    });
 
     let outMap = null;
     try {
       outMap = await convertSession.run(feeds);
-      const outTensor = Object.values(outMap)[0];
+      const outName = convertSession.outputNames?.[0] || 'converted_audio';
+      const outTensor = outMap[outName] || Object.values(outMap)[0];
       const wav = outTensor?.data;
       if (!wav || wav.length < 256) {
         return { ok: false, reason: 'EMPTY_CONVERTED_AUDIO' };
@@ -469,6 +498,7 @@
         const v = wav[i];
         outSamples[i] = Number.isFinite(v) ? Math.max(-0.99, Math.min(0.99, v)) : 0;
       }
+      _lastError = '';
       return {
         ok: true,
         samples: outSamples,
@@ -477,6 +507,9 @@
         engine: 'openvoice_v2_onnx',
         isCloned: true,
       };
+    } catch (errRun) {
+      _lastError = String(errRun?.message || errRun || 'OPENVOICE_RUN_FAILED');
+      throw errRun;
     } finally {
       Object.values(feeds).forEach((t) => { try { t?.dispose?.(); } catch (_eF) {} });
       if (outMap) {
@@ -500,9 +533,12 @@
     SAMPLE_RATE,
     N_FFT,
     HOP_LENGTH,
+    STFT_PAD,
     SPEC_BINS,
     canRunNeuralVcOnDevice,
     computeStftMagnitude,
+    classifyConvertInputRole,
+    buildConvertFeeds,
     ensureExtractSessionReady,
     releaseExtractSession,
     ensureConvertSessionReady,
