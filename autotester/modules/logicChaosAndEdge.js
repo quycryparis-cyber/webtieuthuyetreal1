@@ -574,6 +574,98 @@
       });
 
       this.registerUnitTest({
+        id: 'unit_mod55_v212_voice_hub_dual_mode_and_range_seek',
+        moduleRef: 'modules/giongdang/giongDangVoiceControlHub.js',
+        label: 'Giọng Đăng v212: Bộ điều khiển hợp nhất (Giọng Đăng ↔ AI Hệ Thống + Nghe từ đầu + Chọn câu/đoạn nội tuyến 1-to-1 + _startSeq chống đua luồng)',
+        fn: () => {
+          const ns = globalScope.NoirStudio;
+          const hub = ns?.voiceControlHub;
+          const orch = ns?.giongDangOrchestrator;
+          const nv = ns?.neuralVoice;
+          if (!hub || !orch || !nv) return { ok: true, skipped: true };
+          if (typeof hub.openPositionPicker !== 'function' || typeof hub.playFromStart !== 'function' || typeof hub.switchVoiceMode !== 'function') {
+            throw new Error('Thiếu API openPositionPicker / playFromStart / switchVoiceMode trên NS.voiceControlHub');
+          }
+          if (typeof nv.speakFromUnits !== 'function') {
+            throw new Error('Thiếu NS.neuralVoice.speakFromUnits để đồng bộ câu 1-to-1 cho Giọng AI Hệ Thống');
+          }
+          if (typeof orch.reconfigureRange !== 'function') {
+            throw new Error('Thiếu NS.giongDangOrchestrator.reconfigureRange');
+          }
+          const sample = 'Đoạn một câu một rất mượt mà. Đoạn một câu hai tiếp nối liền mạch.\nĐoạn hai câu ba bắt đầu ý mới. Đoạn hai câu bốn kết thúc trọn vẹn.';
+          const doc = hub.buildCanonicalDoc(sample, 'vi', 'auto');
+          if (!doc.chunks || doc.chunks.length < 4 || !doc.paragraphs || doc.paragraphs.length !== 2) {
+            throw new Error(`CanonicalUnitDoc tách sai: chunks=${doc.chunks?.length}, paras=${doc.paragraphs?.length}`);
+          }
+          // Xác nhận chọn câu / mở Picker dựng đúng .gd-s nội tuyến & data-i18n-ignore
+          hub.openPositionPicker(sample, { lang: 'vi', startIndex: 2 });
+          const picker = document.getElementById('modal-gd-position-picker');
+          const reader = picker?.querySelector('#gd-inline-reader');
+          const spans = picker?.querySelectorAll('.gd-s[data-i]') || [];
+          const ignoreOk = reader?.getAttribute('data-i18n-ignore') === 'true';
+          picker?.remove();
+          if (!ignoreOk || spans.length < 4) {
+            throw new Error(`Position Picker chưa đạt chuẩn inline/i18n-ignore: ignore=${ignoreOk}, spans=${spans.length}`);
+          }
+          return { ok: true, detail: `chunks=${doc.chunks.length}, paras=${doc.paragraphs.length}, inlineSpans=${spans.length}, speakFromUnits=true` };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_system_v212_ota_updater_staging_and_circuit_breaker',
+        moduleRef: 'modules/system/appOtaUpdater.js',
+        label: 'Hệ thống v212: OTA Auto-Updater + Màn hình tải tài nguyên (0%→100%) + Circuit Breaker chống lặp + Electron 127.0.0.1 bypass',
+        fn: () => {
+          const ota = globalScope.NoirStudio?.appOtaUpdater;
+          if (!ota) return { ok: true, skipped: true };
+          const lv = ota.getLocalVersionNum();
+          if (!(lv >= 212)) throw new Error(`Local version phải >= 212, got ${lv}`);
+          // Test Electron 127.0.0.1 detection
+          const isElec = ota.isElectronLocalApp({ hostname: '127.0.0.1' }, 'Mozilla/5.0 Electron/31.0.0');
+          const isWeb = ota.isElectronLocalApp({ hostname: 'quycryparis-cyber.github.io' }, 'Mozilla/5.0 Chrome/130.0');
+          if (!isElec || isWeb) throw new Error(`isElectronLocalApp sai: elec=${isElec}, web=${isWeb}`);
+          // Test Circuit Breaker: sau 2 lần thử liên tiếp cho cùng targetVer -> PHẢI khóa auto-reload!
+          ota.resetCircuitGuard();
+          if (!ota.canAttemptAutoReload(999)) throw new Error('Circuit breaker khóa sớm ở lần 0');
+          ota.recordReloadAttempt(999);
+          ota.recordReloadAttempt(999);
+          if (ota.canAttemptAutoReload(999) !== false) throw new Error('Circuit breaker KHÔNG khóa sau 2 lần thử cùng phiên bản!');
+          ota.resetCircuitGuard();
+          return { ok: true, detail: `localVer=${lv}, electronBypass=true, circuitBreakerLockedAt2=true` };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_ui_v212_download_unblock_guides_5os_zero_dead_buttons',
+        moduleRef: 'modules/ui/appDownloadHubModal.js',
+        label: 'Kho tải App v212: Đủ hướng dẫn mở khóa chặn cài đặt 5 OS (Samsung Tự động chặn, Android, iOS, Windows, macOS, Linux) & 0 nút giả chết',
+        fn: () => {
+          const hub = globalScope.NoirStudio?.appDownloadHub;
+          if (!hub?.PLATFORMS) return { ok: true, skipped: true };
+          const keys = ['android', 'ios', 'pc_windows', 'pc_macos', 'pc_linux'];
+          for (const k of keys) {
+            const pf = hub.PLATFORMS[k];
+            if (!pf || !Array.isArray(pf.unblockTabs) || !pf.unblockTabs.length) {
+              throw new Error(`Nền tảng ${k} thiếu hướng dẫn mở khóa unblockTabs!`);
+            }
+          }
+          // Mở modal Android xác nhận có Samsung Tự động chặn & 0 thẻ <button> giả trong mockup aria-hidden
+          hub.openPlatformGuideModal('android');
+          const modal = document.getElementById('modal-v210-platform-guide-modal');
+          const text = modal?.textContent || '';
+          const fakeBtns = modal?.querySelectorAll('[aria-hidden="true"] button')?.length || 0;
+          modal?.remove();
+          if (!text.includes('Tự động chặn') || !text.includes('Bảo mật và quyền riêng tư')) {
+            throw new Error('Hướng dẫn Android thiếu các bước Samsung Tự động chặn!');
+          }
+          if (fakeBtns > 0) {
+            throw new Error(`Phát hiện ${fakeBtns} thẻ <button> giả trong mockup aria-hidden!`);
+          }
+          return { ok: true, detail: `osGuides=5, samsungAutoBlocker=true, fakeDeadButtons=0` };
+        },
+      });
+
+      this.registerUnitTest({
         id: 'unit_mod55_v211_openvoice_dest_tone_and_pad384_spec',
         moduleRef: 'modules/giongdang/giongDangOpenVoiceOnnx.js',
         label: 'Giọng Đăng v211: Khớp chính xác input dest_tone + STFT pad=384 của Hinotsuba/OpenVoice-ONNX-v2 (không rơi im lặng về giọng AI)',

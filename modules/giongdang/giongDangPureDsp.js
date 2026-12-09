@@ -558,12 +558,16 @@
    * Chuẩn hóa âm lượng mục tiêu -18 dBFS (~ -18 LUFS cho giọng nói mono)
    * Kẹp gain chặt trong [-6 dB, +8 dB] để không kích tiếng thở ở câu siêu ngắn + soft limiter -1 dBFS.
    */
-  function normalizeLoudnessClamped(samples, _sampleRate = 22050, opts = {}) {
+  function normalizeLoudnessClamped(samples, sampleRate = 22050, opts = {}) {
     if (!samples || !samples.length) return new Float32Array(0);
     const out = new Float32Array(samples.length);
+    const sr = Math.max(8000, Number(sampleRate) || 22050);
+    const durationMs = (samples.length / sr) * 1000;
+    // v212: Kẹp chặt gain cho câu ngắn (< 1.1s) tối đa +3.5 dB để không bị "nhảy âm lượng" giữa câu ngắn & câu dài
+    const defaultMaxGainDb = durationMs < 1100 ? 3.5 : 8;
     const targetRms = Math.pow(10, (Number(opts.targetLufs ?? -18)) / 20); // ~0.1259
     const minGain = Math.pow(10, (Number(opts.minGainDb ?? -6)) / 20);
-    const maxGain = Math.pow(10, (Number(opts.maxGainDb ?? 8)) / 20);
+    const maxGain = Math.pow(10, (Number(opts.maxGainDb ?? defaultMaxGainDb)) / 20);
     const ceiling = Math.pow(10, (Number(opts.ceilingDb ?? -1.0)) / 20); // ~0.891
 
     let activeSumSq = 0;

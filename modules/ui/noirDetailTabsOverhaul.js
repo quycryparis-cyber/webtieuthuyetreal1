@@ -243,11 +243,21 @@
       const hasSel = Boolean(ta && Number(ta.selectionEnd || 0) > Number(ta.selectionStart || 0) + 2);
       const items = [
         {
-          icon: '▶️',
-          label: 'Đọc toàn bộ chương (từ đầu)',
+          icon: '⏮️',
+          label: 'Nghe từ đầu (Giọng Đăng)',
           badge: speaking ? 'Đang đọc' : '',
           highlight: !speaking,
-          onClick: () => NS.voiceProofreader?.start?.({ onlySelection: false }),
+          onClick: () => NS.voiceProofreader?.start?.({ onlySelection: false, voiceMode: 'giongdang', startIndex: 0 }),
+        },
+        {
+          icon: '🤖',
+          label: 'Nghe ngay bằng Giọng AI Hệ Thống',
+          onClick: () => NS.voiceProofreader?.start?.({ onlySelection: false, voiceMode: 'system_ai', startIndex: 0 }),
+        },
+        {
+          icon: '🎯',
+          label: 'Chọn vị trí cụ thể (câu / đoạn)',
+          onClick: () => NS.voiceProofreader?.openPositionPicker?.(),
         },
       ];
       if (hasSel) {

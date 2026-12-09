@@ -489,6 +489,7 @@
   }
 
   function stopVoiceProofreader(silent = false) {
+    try { NS.voiceControlHub?.stop?.(true); } catch (_eHub) {}
     try { global.speechSynthesis?.cancel?.(); } catch (_e) {}
     try { NS.giongDang?.stopAllAudio?.(); } catch (_eG) {}
     try { NS.giongDangProsody?.stop?.(); } catch (_eP) {}
@@ -522,6 +523,39 @@
     const onlySelection = Boolean(opts && opts.onlySelection && hasRealSelection);
     const speakText = onlySelection ? String(ta.value || '').slice(selStart, selEnd).trim() : raw;
     if (!speakText) return toast('⚠️ Không có nội dung hợp lệ để đọc.', 'warning');
+
+    // v212: Định tuyến thống nhất qua NS.voiceControlHub (có đủ Đổi nóng Giọng Đăng <-> AI Hệ Thống, Nghe từ đầu, Chọn vị trí cụ thể & đồng bộ sửa chữ Tab 1!)
+    if (NS.voiceControlHub?.openSessionAndPlay) {
+      const wantMode = opts.voiceMode === 'system_ai' || opts.voiceMode === 'giongdang'
+        ? opts.voiceMode
+        : (NS.giongDang?.isDefaultAppVoiceEnabled?.() ? 'giongdang' : 'system_ai');
+      voiceSpeaking = true;
+      syncProofreadButtonLabels();
+      NS.voiceControlHub.openSessionAndPlay(speakText, {
+        lang: NS.giongDang?.getCurrentUiLang6?.() || NS.i18n?.getCurrentLang?.() || 'vi',
+        voiceMode: wantMode,
+        startIndex: Number.isFinite(Number(opts.startIndex)) ? Number(opts.startIndex) : 0,
+        endIndex: opts.endIndex,
+        rangeOnly: Boolean(opts.rangeOnly),
+        sourceId: 'tab1_editor',
+        sourceLabel: 'Tab 1 · Bản thảo',
+        getLiveTextFn: () => String(document.getElementById('textarea-chapter-content')?.value || '').trim(),
+        rate: wantMode === 'system_ai' ? 1.04 : (NS.giongDang?.prefs?.speed || 1.0),
+        onComplete: () => {
+          voiceSpeaking = false;
+          syncProofreadButtonLabels();
+        },
+      });
+      return toast(
+        wantMode === 'system_ai'
+          ? '🤖 Đang đọc tức thì bằng Giọng AI Hệ Thống — dùng thanh dưới để tua hoặc chọn câu!'
+          : (onlySelection
+              ? '🎙️ Đang đọc liền mạch đoạn đã bôi đen bằng Giọng Đăng!'
+              : '🎙️ Đang đọc soát lỗi trọn chương liền mạch bằng Giọng Đăng!'),
+        'success',
+        2800
+      );
+    }
 
     // Ưu tiên dùng Giọng Đăng (Mod 55) nếu người dùng bật giọng mặc định toàn ứng dụng
     if (NS.giongDang?.isDefaultAppVoiceEnabled?.() && typeof NS.giongDang?.speakExternal === 'function') {
@@ -632,10 +666,27 @@
     return startVoiceProofreader();
   }
 
+  function openTab1PositionPicker() {
+    const ta = document.getElementById('textarea-chapter-content');
+    const raw = String(ta?.value || '').trim();
+    if (!raw) return toast('⚠️ Chương hiện tại đang trống.', 'warning');
+    return NS.voiceControlHub?.openPositionPicker?.(raw, {
+      lang: NS.giongDang?.getCurrentUiLang6?.() || NS.i18n?.getCurrentLang?.() || 'vi',
+      sourceId: 'tab1_editor',
+      sourceLabel: 'Tab 1 · Bản thảo',
+      getLiveTextFn: () => String(document.getElementById('textarea-chapter-content')?.value || '').trim(),
+      onComplete: () => {
+        voiceSpeaking = false;
+        syncProofreadButtonLabels();
+      },
+    });
+  }
+
   NS.voiceProofreader = {
     start: startVoiceProofreader,
     stop: stopVoiceProofreader,
     changeVoice: openVoiceChangeStudio,
+    openPositionPicker: openTab1PositionPicker,
     toggle: toggleVoiceProofreader,
     isSpeaking: () => voiceSpeaking,
   };

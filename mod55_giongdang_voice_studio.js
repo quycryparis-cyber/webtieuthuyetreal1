@@ -1361,10 +1361,13 @@
                 </div>
                 ${this.lastUsedEngineLabel ? `<div class="text-[11px] font-bold text-sky-300">🔊 Đang đọc bằng: ${escHtml(this.lastUsedEngineLabel)}</div>` : ''}
 
-                <!-- Thanh nút phát & tải xuống (tách bạch Giọng Thật vs Đọc Tạm AI) -->
+                <!-- Thanh nút phát & tải xuống (tách bạch Giọng Thật vs AI Hệ Thống · Nghe từ đầu · Chọn vị trí) -->
                 <div class="flex flex-wrap items-center gap-2" style="flex-wrap:wrap!important;overflow-x:visible!important;">
-                  <button type="button" id="btn-mod55-preview-plan" data-at-id="mod55-analyze-prosody" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer">🎬 Xem cách ngắt nghỉ từng câu</button>
                   <button type="button" id="btn-mod55-speak-now" data-at-id="mod55-speak-now" class="flex-1 sm:flex-initial px-4 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-lg">🎙️ Đọc Bằng Giọng Của Bạn</button>
+                  <button type="button" id="btn-mod55-speak-system-ai" data-at-id="mod55-speak-system-ai" class="px-3 py-2 min-h-[40px] rounded-xl bg-amber-600/25 hover:bg-amber-600/40 border border-amber-400/60 text-amber-100 text-xs font-bold cursor-pointer" title="Đọc liền lập tức bằng giọng AI hệ thống không cần chờ xử lý">🤖 Giọng AI Hệ Thống (Đọc ngay)</button>
+                  <button type="button" id="btn-mod55-restart-from-start" data-at-id="mod55-restart-from-start" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer">⏮️ Nghe từ đầu</button>
+                  <button type="button" id="btn-mod55-pick-position" data-at-id="mod55-pick-position" class="px-3 py-2 min-h-[40px] rounded-xl bg-sky-600/85 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">🎯 Chọn vị trí cụ thể</button>
+                  <button type="button" id="btn-mod55-preview-plan" data-at-id="mod55-analyze-prosody" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer">🎬 Xem cách ngắt nghỉ từng câu</button>
                   <button type="button" id="btn-mod55-speak-temp-ai" data-at-id="mod55-speak-temp-ai" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-amber-500/45 text-amber-200 text-xs font-bold cursor-pointer" title="Nghe tạm bằng giọng có sẵn khi chưa kết nối bộ đọc trên máy">🔊 Nghe giọng mẫu</button>
                   <button type="button" id="btn-mod55-stop-reader" class="px-3 py-2 min-h-[40px] rounded-xl bg-rose-600/80 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">⏹️ Dừng</button>
                   ${hasWav ? `
@@ -1975,6 +1978,51 @@
         if (now - (this._lastSpeakClickAt || 0) < 350) return;
         this._lastSpeakClickAt = now;
         this.runReaderPlayback(false);
+      });
+      body.querySelector('#btn-mod55-speak-system-ai')?.addEventListener('click', () => {
+        const txt = String(this.readerText || '').trim();
+        if (!txt) return this.toast('⚠️ Vui lòng nhập hoặc nạp văn bản trước khi đọc.', 'warning');
+        if (NS.voiceControlHub?.openSessionAndPlay) {
+          NS.voiceControlHub.openSessionAndPlay(txt, {
+            lang: this.readerLang,
+            voiceMode: 'system_ai',
+            startIndex: 0,
+            rangeOnly: false,
+            sourceId: 'mod55_reader',
+            sourceLabel: 'Giọng Đăng Studio',
+            rate: this.prefs.speed || 1.0,
+            modePreset: this.readerModePreset,
+          });
+          this.statusMsg = '🤖 Đang đọc tức thì bằng Giọng AI Hệ Thống!';
+          const el = document.getElementById('mod55-synth-status');
+          if (el) el.textContent = this.statusMsg;
+        }
+      });
+      body.querySelector('#btn-mod55-restart-from-start')?.addEventListener('click', () => {
+        const txt = String(this.readerText || '').trim();
+        if (!txt) return this.toast('⚠️ Vui lòng nhập hoặc nạp văn bản trước khi đọc.', 'warning');
+        if (NS.voiceControlHub?.playFromStart) {
+          NS.voiceControlHub.playFromStart(txt, {
+            lang: this.readerLang,
+            sourceId: 'mod55_reader',
+            sourceLabel: 'Giọng Đăng Studio',
+            rate: this.prefs.speed || 1.0,
+            modePreset: this.readerModePreset,
+          });
+        } else {
+          this.runReaderPlayback(false);
+        }
+      });
+      body.querySelector('#btn-mod55-pick-position')?.addEventListener('click', () => {
+        const txt = String(this.readerText || '').trim();
+        if (!txt) return this.toast('⚠️ Vui lòng nhập hoặc nạp văn bản trước khi chọn vị trí.', 'warning');
+        NS.voiceControlHub?.openPositionPicker?.(txt, {
+          lang: this.readerLang,
+          sourceId: 'mod55_reader',
+          sourceLabel: 'Giọng Đăng Studio',
+          rate: this.prefs.speed || 1.0,
+          modePreset: this.readerModePreset,
+        });
       });
       body.querySelector('#btn-mod55-speak-temp-ai')?.addEventListener('click', () => {
         const now = Date.now();
@@ -3407,11 +3455,14 @@
     async speakExternal(rawText, langCode = 'vi', options = {}) {
       const cleanLang = this._normalizeTo6LangCode(langCode);
       await this.ensureProfilesLoaded();
-      const plan = await NS.giongDangDirector.buildProsodyPlan(rawText, {
-        lang: cleanLang,
-        modePreset: options.modePreset || 'auto',
-        useAiDirector: Boolean(options.useAiDirector && this.prefs.useAiProsodyDirector),
-      });
+      if (typeof options.isStaleFn === 'function' && options.isStaleFn()) return false;
+      const plan = options.precomputedDoc?.chunks?.length
+        ? options.precomputedDoc.chunks
+        : await NS.giongDangDirector.buildProsodyPlan(rawText, {
+            lang: cleanLang,
+            modePreset: options.modePreset || 'auto',
+            useAiDirector: Boolean(options.useAiDirector && this.prefs.useAiProsodyDirector),
+          });
       if (!plan.length) return false;
       const profile = this.getActiveProfile();
       const strictReal = options.strictRealVoiceOnly !== undefined
@@ -3425,6 +3476,12 @@
       const res = await NS.giongDangDirector.synth.synthesizeAndPlay(plan, {
         lang: cleanLang,
         rawText: String(rawText || ''),
+        precomputedDoc: options.precomputedDoc || null,
+        startIndex: options.startIndex,
+        endIndex: options.endIndex,
+        rangeOnly: Boolean(options.rangeOnly),
+        isStaleFn: options.isStaleFn,
+        onSentenceActive: options.onSentenceActive,
         playMode: this.prefs.batchPlayMode || 'stream_when_ready',
         speedTier: this.prefs.batchSpeedTier || 'auto',
         showLoadingModal: options.showLoadingModal !== undefined ? Boolean(options.showLoadingModal) : String(rawText || '').length > 220,
@@ -3489,7 +3546,7 @@
           .trim()
           .slice(0, 180);
         if (!label) return;
-        this.speakExternal(label, this.getCurrentUiLang6(), { useAiDirector: false });
+        this.speakExternal(label, this.getCurrentUiLang6(), { useAiDirector: false, ephemeral: true, showLoadingModal: false });
       };
 
       document.addEventListener('click', (ev) => {
@@ -3599,6 +3656,12 @@
                 🐢 Máy đang tạo giọng bằng CPU nên hơi chậm — bạn nên bấm «Đợi làm xong hết 100%» rồi ẩn xuống góc để nghe 1 mạch thật êm!
               </div>
 
+              <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                <button type="button" id="btn-gd-loader-switch-sysai" data-at-id="btn-gd-loader-switch-sysai" data-at-safe="true" class="flex-1 min-w-[140px] min-h-[38px] px-2.5 py-1.5 rounded-xl border border-amber-400/60 bg-amber-950/45 hover:bg-amber-900/55 text-amber-100 font-bold text-[11.5px]">🤖 Đọc ngay bằng AI Hệ Thống</button>
+                <button type="button" id="btn-gd-loader-restart-0" data-at-id="btn-gd-loader-restart-0" data-at-safe="true" class="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-zinc-600 bg-zinc-900 hover:bg-zinc-800 text-zinc-100 font-bold text-[11.5px]">⏮️ Nghe từ đầu</button>
+                <button type="button" id="btn-gd-loader-pick-pos" data-at-id="btn-gd-loader-pick-pos" data-at-safe="true" class="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-sky-400/60 bg-sky-950/55 hover:bg-sky-900/65 text-sky-100 font-bold text-[11.5px]">🎯 Chọn vị trí</button>
+              </div>
+
               <div id="gd-loader-actions-ready" class="hidden flex-wrap items-center gap-2 pt-1">
                 <button type="button" id="btn-gd-loader-play-toggle" data-at-id="btn-gd-loader-play-toggle" data-at-safe="true" class="flex-1 min-w-[120px] min-h-[40px] px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">▶️ Nghe ngay</button>
                 <button type="button" id="btn-gd-loader-dl-wav" data-at-id="btn-gd-loader-dl-wav" data-at-safe="true" class="min-h-[40px] px-3 py-2 rounded-xl border border-cyan-500/50 bg-cyan-950/50 hover:bg-cyan-900/60 text-cyan-100 font-bold text-xs">💾 Tải .WAV</button>
@@ -3636,6 +3699,35 @@
         modal.querySelector('#btn-gd-tier-eco')?.addEventListener('click', () => applySpeedTier('eco'));
         modal.querySelector('#btn-gd-tier-auto')?.addEventListener('click', () => applySpeedTier('auto'));
         modal.querySelector('#btn-gd-tier-turbo')?.addEventListener('click', () => applySpeedTier('turbo'));
+        modal.querySelector('#btn-gd-loader-switch-sysai')?.addEventListener('click', () => {
+          const curTxt = NS.voiceControlHub?.getSession?.()?.rawText || NS.giongDangOrchestrator?.orchestrator?._activeJob?.doc?.rawNorm || this.readerText || '';
+          const curIdx = Math.max(0, NS.giongDangOrchestrator?.getState?.()?.activeSentenceIdx || 0);
+          NS.giongDangOrchestrator?.stop?.(true);
+          if (curTxt && NS.voiceControlHub?.openSessionAndPlay) {
+            NS.voiceControlHub.openSessionAndPlay(curTxt, {
+              lang: this.readerLang || this.getCurrentUiLang6(),
+              voiceMode: 'system_ai',
+              startIndex: curIdx,
+              rangeOnly: false,
+            });
+          }
+        });
+        modal.querySelector('#btn-gd-loader-restart-0')?.addEventListener('click', () => {
+          if (NS.voiceControlHub?.getSession?.()) {
+            NS.voiceControlHub.playFromStart();
+          } else {
+            NS.giongDangOrchestrator?.reconfigureRange?.(0, null, false, true);
+          }
+        });
+        modal.querySelector('#btn-gd-loader-pick-pos')?.addEventListener('click', () => {
+          const curTxt = NS.voiceControlHub?.getSession?.()?.rawText || NS.giongDangOrchestrator?.orchestrator?._activeJob?.doc?.rawNorm || this.readerText || '';
+          if (curTxt) {
+            NS.giongDangOrchestrator?.setMinimized?.(true);
+            NS.voiceControlHub?.openPositionPicker?.(curTxt, {
+              lang: this.readerLang || this.getCurrentUiLang6(),
+            });
+          }
+        });
         modal.querySelector('#btn-gd-loader-play-toggle')?.addEventListener('click', () => {
           const st = NS.giongDangOrchestrator?.getState?.();
           if (st?.isPlaying) NS.giongDangOrchestrator?.pause?.();

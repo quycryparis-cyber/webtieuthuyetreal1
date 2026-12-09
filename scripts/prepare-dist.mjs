@@ -69,6 +69,55 @@ function copyRecursive(srcDir, dstDir) {
   return count;
 }
 
+function collectWebAssetUrls(baseDir, curDir = baseDir, out = []) {
+  for (const entry of fs.readdirSync(curDir, { withFileTypes: true })) {
+    const isDir = entry.isDirectory();
+    if (!shouldInclude(entry.name, isDir)) continue;
+    const full = path.join(curDir, entry.name);
+    if (isDir) {
+      if (entry.name === 'downloads') continue;
+      collectWebAssetUrls(baseDir, full, out);
+    } else {
+      const ext = path.extname(entry.name).toLowerCase();
+      if (['.html', '.js', '.mjs', '.css', '.json'].includes(ext) && entry.name !== 'version.json') {
+        const rel = './' + path.relative(baseDir, full).replace(/\\/g, '/');
+        out.push(rel);
+      }
+    }
+  }
+  return out;
+}
+
+function writeVersionManifest() {
+  let version = 'v212';
+  let versionNum = 212;
+  try {
+    const idxHtml = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
+    const m = idxHtml.match(/__BI_APP_VERSION__\s*=\s*(\d+)/) || idxHtml.match(/\bv(\d{3,})\b/);
+    if (m) {
+      versionNum = parseInt(m[1], 10);
+      version = `v${versionNum}`;
+    }
+  } catch (_e) {}
+  const assets = collectWebAssetUrls(ROOT_DIR).sort();
+  const payload = {
+    version,
+    versionNum,
+    cacheName: `bi-novel-studio-pwa-${version}`,
+    builtAt: new Date().toISOString(),
+    assetCount: assets.length,
+    assets,
+    changelogVi: [
+      'Nâng cấp toàn diện Giọng Đăng: thêm nút Giọng AI Hệ Thống (đọc ngay), Nghe từ đầu và Chọn vị trí cụ thể từng câu/đoạn liền mạch.',
+      'Thêm hệ thống tự động phát hiện bản mới & màn hình tải tài nguyên (0% → 100%) an toàn không mất bản thảo.',
+      'Bổ sung hướng dẫn mở khóa «Ứng dụng không xác định / Bảo mật» từng nút cho Samsung, Android, iPhone, Windows, macOS và Linux.',
+    ],
+  };
+  fs.writeFileSync(path.join(ROOT_DIR, 'version.json'), JSON.stringify(payload, null, 2) + '\n', 'utf8');
+  return payload;
+}
+
+const verPayload = writeVersionManifest();
 fs.rmSync(DIST_DIR, { recursive: true, force: true });
 const copiedFiles = copyRecursive(ROOT_DIR, DIST_DIR);
-console.log(`✅ [prepare-dist] Đã đóng gói sạch ${copiedFiles} tệp runtime vào: ${DIST_DIR}`);
+console.log(`✅ [prepare-dist] Đã sinh version.json (${verPayload.version}, ${verPayload.assetCount} assets) & đóng gói sạch ${copiedFiles} tệp runtime vào: ${DIST_DIR}`);

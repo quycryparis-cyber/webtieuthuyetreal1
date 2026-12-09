@@ -81,6 +81,7 @@
       backendTier: String(params.backendTier || 'browser_piper_wasm'),
       requireRealClone: Boolean(params.requireRealClone),
       dspVersion: String(params.dspVersion || 'pure_dsp_v1'),
+      chunkerVersion: String(params.chunkerVersion || 'u212'),
       textHash,
     });
     const full = await sha256Hex(sigPayload);

@@ -363,9 +363,20 @@
     speakText(text, langCode) {
       const clean = String(text || '').trim();
       if (!clean) return this.toast('⚠️ Chưa có văn bản để đọc phát âm.', 'warning', 2200);
-      const bcp = getLangMeta(langCode === 'auto' ? (this.detectedLang || 'en') : langCode).bcp47 || 'en-US';
+      const resolved6 = langCode === 'auto' ? (this.detectedLang || 'en') : langCode;
+      const bcp = getLangMeta(resolved6).bcp47 || 'en-US';
+      // v212: Fix bug truyền nhầm object vào langCode & nối thẳng vào NS.voiceControlHub để có đủ Giọng AI / Nghe từ đầu / Chọn vị trí!
+      if (NS.voiceControlHub?.openSessionAndPlay && clean.length >= 20) {
+        NS.voiceControlHub.openSessionAndPlay(clean, {
+          lang: resolved6,
+          voiceMode: NS.giongDang?.isDefaultAppVoiceEnabled?.() ? 'giongdang' : 'system_ai',
+          sourceId: 'mod53_translator',
+          sourceLabel: 'Dịch Thuật Thông Minh',
+        });
+        return;
+      }
       if (NS.neuralVoice?.speakText) {
-        NS.neuralVoice.speakText(clean, { lang: bcp, forceAi: true });
+        NS.neuralVoice.speakText(clean, bcp, { forceAi: true });
       } else if (global.speechSynthesis) {
         try {
           global.speechSynthesis.cancel();

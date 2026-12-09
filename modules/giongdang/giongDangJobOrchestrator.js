@@ -272,20 +272,23 @@
     const dir = NS.giongDangDirector;
     const chunks = [];
 
-    // Quét từng dòng / đoạn giữ nguyên chính xác vị trí [rawStart, rawEnd]
+    // Quét từng dòng / đoạn giữ nguyên chính xác vị trí [rawStart, rawEnd] và đánh số đoạn `paraIdx`
     const lineRe = /[^\n]+/g;
     let lineMatch;
+    let paraIdx = -1;
     while ((lineMatch = lineRe.exec(rawNorm)) !== null) {
       const lineStart = lineMatch.index;
       const lineRaw = lineMatch[0];
       const lineEnd = lineStart + lineRaw.length;
       if (!lineRaw.trim()) continue;
+      paraIdx += 1;
 
       const speakLineCheck = sanitizeForSpeak(lineRaw, lang, false);
       if (!hasSpeakableLetters(speakLineCheck)) {
         // Dòng ngăn cách (*** / --- / === / emoji): ghi nhận vào sổ cái như cue_pause thay vì bỏ ngầm!
         chunks.push({
           index: chunks.length,
+          paraIdx,
           rawStart: lineStart,
           rawEnd: lineEnd,
           rawText: lineRaw,
@@ -369,16 +372,18 @@
             pauseAfterMs: 310,
           };
 
+          // v212: Tinh chỉnh nhịp nghỉ tự nhiên cho chế độ 1 câu/chunk (155–210ms cùng đoạn, 520ms cuối đoạn)
           const pauseAfterMs = isCue
             ? 420
             : sub.isCommaSplit && !isLastSub
               ? 65
               : isLastInPara && isLastSub
-                ? 580
-                : Math.max(260, Math.min(380, Number(emoMeta.pauseAfterMs) || 310));
+                ? 520
+                : Math.max(155, Math.min(210, Math.round((Number(emoMeta.pauseAfterMs) || 260) * 0.68)));
 
           chunks.push({
             index: chunks.length,
+            paraIdx,
             rawStart: sub.rawStart,
             rawEnd: sub.rawEnd,
             rawText: rawSlice,
@@ -587,6 +592,7 @@
       this._iosCurUrl = '';
       this._iosPrebaked = null; // { startIdx, endIdx, blobUrl, chunkMeta[] }
       this._playGenId = 0;
+      this._startSeq = 0;
       this._rafId = 0;
       this._wakeLock = null;
       this._sidecarSyncedKey = '';
@@ -609,6 +615,9 @@
         pct: 0,
         etaSec: 0,
         activeSentenceIdx: -1,
+        rangeStart: 0,
+        rangeEnd: 0,
+        rangeOnly: false,
         playMode: DEFAULT_PLAY_MODE,
         speed: 1.0,
         speedTier: 'auto',
@@ -817,6 +826,9 @@
 
     stop(cancelBackground = true) {
       this._stopPlaybackOnly();
+      if (cancelBackground) {
+        this._startSeq += 1;
+      }
       if (cancelBackground && this._activeJob) {
         const oldJob = this._activeJob;
         oldJob.cancelled = true;
@@ -877,16 +889,56 @@
       const job = this._activeJob;
       if (!job || !job.chunks.length) return;
       const clamped = Math.max(0, Math.min(job.chunks.length - 1, Math.floor(Number(targetIdx) || 0)));
+      if (clamped < job.rangeStart) job.rangeStart = clamped;
+      if (clamped > job.rangeEnd) job.rangeEnd = clamped;
       job.viewportAnchor = clamped;
       job.currentPlayIdx = clamped;
       job.paused = false;
       this._stopPlaybackOnly();
       const myGen = this._playGenId;
-      this._emitState({ activeSentenceIdx: clamped });
+      this._emitState({ activeSentenceIdx: clamped, rangeStart: job.rangeStart, rangeEnd: job.rangeEnd });
       if (autoStart) {
         job.playbackStarted = true;
         this._runPlaybackLoop(job, clamped, myGen);
       }
+    }
+
+    /**
+     * v212: Cập nhật phạm vi đọc `[startIdx..endIdx]` / `rangeOnly` ngay trên job đang sống (giữ 100% cache!)
+     */
+    reconfigureRange(startIdx, endIdx, rangeOnly = false, autoStart = true) {
+      const job = this._activeJob;
+      if (!job || !job.chunks.length) return false;
+      const n = job.chunks.length;
+      const s = Math.max(0, Math.min(n - 1, Math.floor(Number(startIdx) || 0)));
+      const e = Math.max(s, Math.min(n - 1, endIdx !== undefined && endIdx !== null ? Math.floor(Number(endIdx)) : n - 1));
+      job.rangeStart = s;
+      job.rangeEnd = e;
+      job.rangeOnly = Boolean(rangeOnly);
+      job.viewportAnchor = s;
+      job.currentPlayIdx = s;
+      job.paused = false;
+      this._stopPlaybackOnly();
+      this._emitState({
+        rangeStart: s,
+        rangeEnd: e,
+        rangeOnly: job.rangeOnly,
+        activeSentenceIdx: s,
+      });
+      // Đánh thức background pool nếu phạm vi mới có câu chưa render
+      let hasPending = false;
+      for (let i = s; i <= e; i += 1) {
+        if (job.statuses[i] === 'pending') { hasPending = true; break; }
+      }
+      if (hasPending && !job._poolRunning) {
+        this._runBackgroundRenderPool(job);
+      }
+      if (autoStart) {
+        job.playbackStarted = true;
+        const myGen = this._playGenId;
+        this._runPlaybackLoop(job, s, myGen);
+      }
+      return true;
     }
 
     _terminateAllWorkers() {
@@ -906,6 +958,10 @@
         return { ok: false, errorCode: 'MISSING_CORE', reason: 'Thiếu lõi xử lý Giọng Đăng v203.' };
       }
 
+      // v212: Tăng `_startSeq` đồng bộ trước mọi `await` -> chặn tuyệt đối async race condition khi đổi nóng Giọng Đăng <-> AI Hệ Thống!
+      const mySeq = ++this._startSeq;
+      const isSuperseded = () => mySeq !== this._startSeq || (typeof options.isStaleFn === 'function' && options.isStaleFn());
+
       // v205: Hủy sạch job cũ + giải phóng doneResolve & hủy fetch đang treo -> 0% Promise treo hay Toast đè!
       if (this._activeJob) {
         const prevJob = this._activeJob;
@@ -923,17 +979,27 @@
       const sidecarHealth = options.sidecarHealth || (options.sidecarDevice ? { device: options.sidecarDevice } : null);
       const accel = detectHardwareAccelerationProfile(speedTier, sidecarHealth);
 
+      const use1To1 = options.enableSmartPacking === false;
       const doc =
         options.precomputedDoc && Array.isArray(options.precomputedDoc.chunks) && options.precomputedDoc.chunks.length
           ? options.precomputedDoc
           : prepareLosslessDocument(rawText, lang, {
               maxChars: options.maxChars || accel.packMaxChars || 235,
               packMaxChars: accel.packMaxChars || 235,
+              enableSmartPacking: !use1To1,
               modePreset: options.modePreset || 'auto',
             });
       if (!doc.chunks.length) {
         return { ok: false, errorCode: 'EMPTY_TEXT', reason: 'Vui lòng nhập văn bản cần đọc.' };
       }
+
+      const rangeStart = Math.max(0, Math.min(doc.chunks.length - 1, Math.floor(Number(options.startIndex) || 0)));
+      const rangeEnd = Math.max(
+        rangeStart,
+        Math.min(doc.chunks.length - 1, options.endIndex !== undefined && options.endIndex !== null ? Math.floor(Number(options.endIndex)) : doc.chunks.length - 1)
+      );
+      const rangeOnly = Boolean(options.rangeOnly);
+      const targetRangeCount = Math.max(1, rangeEnd - rangeStart + 1);
 
       const profile = options.profile || {};
       const clips = Array.isArray(options.clips) ? options.clips : [];
@@ -962,6 +1028,7 @@
         .join('::');
 
       const lockedVoiceSeed = Number(options.voiceSeed || profile.lockedVoiceSeed || 101);
+      const chunkerVersion = doc.chunks.some((c) => (c.packedCount || 1) > 1) ? 'u212_pack' : 'u212_1to1';
       const jobHash = await vault.computeJobHash({
         profileId: profile.id || 'default',
         voicePackSig,
@@ -970,11 +1037,15 @@
         backendTier,
         requireRealClone,
         dspVersion: dsp.DSP_VERSION,
+        chunkerVersion,
         rawText: doc.rawNorm,
       });
+      if (isSuperseded()) return { ok: false, cancelled: true, errorCode: 'SUPERSEDED', reason: 'Đã hủy do chuyển phiên.' };
 
       await vault.enforceLruQuota(jobHash);
+      if (isSuperseded()) return { ok: false, cancelled: true, errorCode: 'SUPERSEDED', reason: 'Đã hủy do chuyển phiên.' };
       const completedSet = await vault.getCompletedChunkIndices(jobHash, { requireRealClone });
+      if (isSuperseded()) return { ok: false, cancelled: true, errorCode: 'SUPERSEDED', reason: 'Đã hủy do chuyển phiên.' };
 
       // Các dòng cue_pause không cần gọi AI -> đánh dấu done ngay và lưu nhẹ vào vault
       for (let i = 0; i < doc.chunks.length; i += 1) {
@@ -992,11 +1063,12 @@
           completedSet.add(i);
         }
       }
+      if (isSuperseded()) return { ok: false, cancelled: true, errorCode: 'SUPERSEDED', reason: 'Đã hủy do chuyển phiên.' };
 
-      // v207 Mobile Fast-Start: trên điện thoại chỉ đợi 100% khi <= 3 câu; >= 4 câu phát ngay sau 2 câu đầu (khỏi chờ 20-30s)!
+      // v207 Mobile Fast-Start: trên điện thoại chỉ đợi 100% khi <= 3 câu; >= 4 câu phát ngay sau 1-2 câu đầu!
       const isShortText = accel.deviceKind === 'mobile'
-        ? doc.chunks.length <= 3
-        : doc.totalRawChars <= SHORT_TEXT_FULL_PRERENDER_CHARS;
+        ? targetRangeCount <= 3
+        : (rangeOnly ? targetRangeCount <= 4 : doc.totalRawChars <= SHORT_TEXT_FULL_PRERENDER_CHARS);
       const playMode =
         options.playMode === 'wait_100_percent'
           ? 'wait_100_percent'
@@ -1005,8 +1077,11 @@
             : DEFAULT_PLAY_MODE;
 
       const statuses = new Array(doc.chunks.length);
+      let doneInRange = 0;
       for (let i = 0; i < doc.chunks.length; i += 1) {
-        statuses[i] = completedSet.has(i) ? 'done' : 'pending';
+        const isDone = completedSet.has(i);
+        statuses[i] = isDone ? 'done' : 'pending';
+        if (isDone && i >= rangeStart && i <= rangeEnd) doneInRange += 1;
       }
 
       const resumedCount = completedSet.size;
@@ -1020,6 +1095,10 @@
         doneCount: resumedCount,
         resumedCount,
         totalCount: doc.chunks.length,
+        rangeStart,
+        rangeEnd,
+        rangeOnly,
+        targetRangeCount,
         playMode,
         isShortText,
         speed: Math.max(0.75, Math.min(1.5, Number(options.speed || options.baseSpeed) || 1.0)),
@@ -1042,11 +1121,12 @@
         lastErrorCode: '',
         lastErrorReason: '',
         abortControllers: new Set(),
-        viewportAnchor: 0,
-        currentPlayIdx: 0,
+        viewportAnchor: rangeStart,
+        currentPlayIdx: rangeStart,
         playbackStarted: false,
         paused: false,
         cancelled: false,
+        _poolRunning: false,
         startedAt: Date.now(),
         synthTimesMs: [],
         audioDurationsMs: [],
@@ -1067,27 +1147,39 @@
         lang,
         approxBytes: 0,
       });
+      if (isSuperseded() || job.cancelled) return { ok: false, cancelled: true, errorCode: 'SUPERSEDED', reason: 'Đã hủy do chuyển phiên.' };
 
-      const initPct = Math.max(resumedCount > 0 ? Math.round((resumedCount / Math.max(1, doc.chunks.length)) * 100) : 3, 0);
+      const rangeAlreadyDone = doneInRange >= targetRangeCount;
+      const effectiveDone = rangeOnly ? doneInRange : resumedCount;
+      const effectiveTotal = rangeOnly ? targetRangeCount : doc.chunks.length;
+      const initPct = Math.max(effectiveDone > 0 ? Math.round((effectiveDone / Math.max(1, effectiveTotal)) * 100) : 3, 0);
+      const rangeTag = rangeOnly
+        ? ` (Đoạn câu #${rangeStart + 1}→#${rangeEnd + 1})`
+        : rangeStart > 0
+          ? ` (Bắt đầu từ câu #${rangeStart + 1})`
+          : '';
       const resumeLine =
-        resumedCount > 0 && resumedCount < doc.chunks.length
-          ? `⚡ Đã có sẵn ${resumedCount} câu từ lần trước — đang xử lý nốt ${doc.chunks.length - resumedCount} câu cuối`
-          : resumedCount >= doc.chunks.length
-            ? `⚡ Đã sẵn sàng 100% (${doc.chunks.length} câu từ bộ nhớ trên máy)!`
-            : `📦 Đã đóng gói ${doc.chunks.length} đoạn (${doc.totalWords.toLocaleString('vi-VN')} từ) — đang nạp ${activeParallelLanes} luồng RAM song song...`;
+        effectiveDone > 0 && effectiveDone < effectiveTotal
+          ? `⚡ Đã có sẵn ${effectiveDone} câu — đang xử lý nốt ${effectiveTotal - effectiveDone} câu${rangeTag}`
+          : rangeAlreadyDone
+            ? `⚡ Đã sẵn sàng 100%${rangeTag} từ bộ nhớ trên máy!`
+            : `📦 Đã đóng gói ${effectiveTotal} câu${rangeTag} — đang nạp ${activeParallelLanes} luồng song song...`;
 
       this._emitState({
-        phase: resumedCount >= doc.chunks.length ? 'completed' : 'rendering',
+        phase: rangeAlreadyDone ? 'completed' : 'rendering',
         jobHash,
         title: options.title || `Văn bản (${doc.totalWords.toLocaleString('vi-VN')} từ)`,
-        doneCount: resumedCount,
-        totalCount: doc.chunks.length,
+        doneCount: effectiveDone,
+        totalCount: effectiveTotal,
         resumedCount,
         failedCount: 0,
         failedIndices: [],
         pct: initPct,
         etaSec: 0,
-        activeSentenceIdx: 0,
+        activeSentenceIdx: rangeStart,
+        rangeStart,
+        rangeEnd,
+        rangeOnly,
         playMode,
         speed: job.speed,
         speedTier,
@@ -1118,15 +1210,17 @@
       // Đồng bộ mẫu giọng sang Sidecar (đúng profileId chuỗi!) & dò khả năng endpoint 1 lần
       if (backendTier === 'local_7865' && sidecarUrl) {
         await this._ensureSidecarVoiceBankSynced(job);
+        if (isSuperseded() || job.cancelled) return { ok: false, cancelled: true, errorCode: 'SUPERSEDED' };
         await this._detectSidecarChunkEndpoint(sidecarUrl);
+        if (isSuperseded() || job.cancelled) return { ok: false, cancelled: true, errorCode: 'SUPERSEDED' };
       }
 
       const completionPromise = new Promise((resolve) => {
         job.doneResolve = resolve;
       });
 
-      // Nếu đã xong 100% từ cache -> phát ngay!
-      if (resumedCount >= doc.chunks.length) {
+      // Nếu phạm vi chọn đã xong 100% từ cache -> phát ngay từ rangeStart!
+      if (rangeAlreadyDone && (rangeOnly || resumedCount >= doc.chunks.length)) {
         this._onAllChunksRendered(job);
         if (options.autoPlay !== false) {
           this._maybeStartPlayback(job, true);
@@ -1219,28 +1313,47 @@
 
     _claimNextChunkIndex(job) {
       const n = job.chunks.length;
-      const anchor = Math.max(0, Math.min(n - 1, job.viewportAnchor || 0));
-      const endWin = Math.min(n - 1, anchor + VIEWPORT_RADIUS);
+      const rStart = Math.max(0, Math.min(n - 1, Number(job.rangeStart) || 0));
+      const rEnd = Math.max(rStart, Math.min(n - 1, Number.isFinite(Number(job.rangeEnd)) ? Number(job.rangeEnd) : n - 1));
+      const anchor = Math.max(rStart, Math.min(rEnd, job.viewportAnchor || rStart));
+      const endWin = Math.min(rEnd, anchor + VIEWPORT_RADIUS);
 
-      // Ưu tiên 1: Quét cửa sổ [anchor .. anchor + 12] (đảm bảo tua câu #500 ăn ngay!)
+      // Ưu tiên 1: Quét cửa sổ ngay trước mắt [anchor .. min(rEnd, anchor + 12)] -> tua câu #340 ăn ngay!
       for (let i = anchor; i <= endWin; i += 1) {
         if (job.statuses[i] === 'pending') {
           job.statuses[i] = 'running';
           return i;
         }
       }
-      // Ưu tiên 2: Quét tiếp về phía sau rồi vòng về lấp [0 .. anchor - 1] cho đến đủ 100%
-      for (let offset = VIEWPORT_RADIUS + 1; offset < n; offset += 1) {
-        const idx = (anchor + offset) % n;
-        if (job.statuses[idx] === 'pending') {
-          job.statuses[idx] = 'running';
-          return idx;
+      // Ưu tiên 2: Quét thẳng tiếp phần còn lại trong phạm vi [endWin + 1 .. rEnd]
+      for (let i = endWin + 1; i <= rEnd; i += 1) {
+        if (job.statuses[i] === 'pending') {
+          job.statuses[i] = 'running';
+          return i;
+        }
+      }
+      // Nếu chỉ nghe 1 đoạn [A..B] (`rangeOnly === true`) -> TUYỆT ĐỐI KHÔNG cày thừa ngoài phạm vi!
+      if (job.rangeOnly) {
+        for (let i = rStart; i < anchor; i += 1) {
+          if (job.statuses[i] === 'pending') {
+            job.statuses[i] = 'running';
+            return i;
+          }
+        }
+        return -1;
+      }
+      // Ưu tiên 3 (khi đọc tiếp từ câu K tới hết): chỉ lấp nền [0 .. anchor - 1] sau khi [anchor .. rEnd] xong hết!
+      for (let i = 0; i < anchor; i += 1) {
+        if (job.statuses[i] === 'pending') {
+          job.statuses[i] = 'running';
+          return i;
         }
       }
       return -1;
     }
 
     async _runBackgroundRenderPool(job) {
+      job._poolRunning = true;
       const vault = NS.giongDangJobVault || global.NoirGiongDangJobVault;
       const isSidecar = job.backendTier === 'local_7865' && Boolean(job.sidecarUrl);
       const useWorker = !isSidecar && canUseModuleWorker();
@@ -1812,6 +1925,7 @@
     }
 
     _onAllChunksRendered(job) {
+      job._poolRunning = false;
       if (job.cancelled) return;
       this._releaseWakeLock();
       if (this._heartbeatTimer) {
@@ -1866,8 +1980,16 @@
     // 5. ADAPTIVE PRE-BUFFER & GAPLESS PLAYBACK (WEBAUDIO + iOS MACRO-SEGMENT)
     // ------------------------------------------------------------------------
     _computeRequiredLeadChunks(job) {
+      const rStart = Math.max(0, Number(job.rangeStart) || 0);
+      const rEnd = Number.isFinite(Number(job.rangeEnd)) ? Math.min(job.totalCount - 1, Number(job.rangeEnd)) : job.totalCount - 1;
+      const targetRangeLen = Math.max(1, rEnd - rStart + 1);
       if (job.playMode === 'wait_100_percent' || job.isShortText) {
-        return job.totalCount;
+        return targetRangeLen;
+      }
+      // v212 Mobile Fast-Start: chỉ cần đệm 1 câu dài (>=90 ký tự) hoặc 2 câu ngắn từ vị trí bắt đầu là phát liền!
+      if (job.accel?.deviceKind === 'mobile') {
+        const firstLen = String(job.chunks[job.currentPlayIdx || rStart]?.text || '').length;
+        return Math.min(targetRangeLen, firstLen >= 90 ? 1 : 2);
       }
       const avgSynth = job.synthTimesMs.length
         ? job.synthTimesMs.reduce((a, b) => a + b, 0) / job.synthTimesMs.length
@@ -1879,27 +2001,32 @@
       if (rtf > 1.05 && !this._state.isCpuSlowMode) {
         this._emitState({ isCpuSlowMode: true });
       }
-      // v205: Với bài dài trên CPU chậm (RTF > 0.9), đệm 5 câu đầu (~20-25s audio) để nghe sớm kèm chỉ báo isBuffering minh bạch
-      const lead = rtf > 0.85 ? 5 : 3;
-      return Math.min(job.totalCount, lead);
+      const lead = rtf > 0.85 ? 3 : 2;
+      return Math.min(targetRangeLen, lead);
     }
 
     _maybeStartPlayback(job, forceStart = false) {
       if (job.cancelled || job.playbackStarted) return;
-      if (!forceStart && job.playMode === 'wait_100_percent' && job.doneCount + job.failedIndices.size < job.totalCount) {
+      const startIdx = Math.max(0, Number(job.currentPlayIdx ?? job.rangeStart ?? 0));
+      const rEnd = Number.isFinite(Number(job.rangeEnd)) ? Math.min(job.totalCount - 1, Number(job.rangeEnd)) : job.totalCount - 1;
+      const targetRangeLen = Math.max(1, rEnd - startIdx + 1);
+      let doneInTarget = 0;
+      for (let i = startIdx; i <= rEnd; i += 1) {
+        if (job.statuses[i] === 'done' || job.statuses[i] === 'failed') doneInTarget += 1;
+      }
+      if (!forceStart && job.playMode === 'wait_100_percent' && doneInTarget < targetRangeLen) {
         return;
       }
       const needLead = forceStart ? 1 : this._computeRequiredLeadChunks(job);
-      const startIdx = job.currentPlayIdx || 0;
       const readyContiguous = (() => {
         let count = 0;
-        for (let i = startIdx; i < job.totalCount && count < needLead; i += 1) {
+        for (let i = startIdx; i <= rEnd && count < needLead; i += 1) {
           if (job.statuses[i] === 'done') count += 1;
           else break;
         }
         return count;
       })();
-      if (job.doneCount > 0 && (readyContiguous >= needLead || forceStart)) {
+      if (doneInTarget > 0 && (readyContiguous >= needLead || forceStart)) {
         job.playbackStarted = true;
         const myGen = ++this._playGenId;
         this._runPlaybackLoop(job, startIdx, myGen);
@@ -1955,7 +2082,8 @@
         this._rafId = global.requestAnimationFrame(tickHighlight);
       }
 
-      for (let i = startIdx; i < job.totalCount; i += 1) {
+      const playEndLimit = Number.isFinite(Number(job.rangeEnd)) ? Math.min(job.totalCount - 1, Number(job.rangeEnd)) : job.totalCount - 1;
+      for (let i = startIdx; i <= playEndLimit; i += 1) {
         if (myGen !== this._playGenId || job.cancelled) return;
 
         // Đợi câu i render xong nếu đang chạy nền -> bật `isBuffering` minh bạch khi loa rỗng!
@@ -2046,7 +2174,8 @@
         let cur = fromIdx;
         const targetSec = 50; // 45–60 giây mỗi Macro-Segment
 
-        while (cur < job.totalCount) {
+        const playEndLimit = Number.isFinite(Number(job.rangeEnd)) ? Math.min(job.totalCount - 1, Number(job.rangeEnd)) : job.totalCount - 1;
+        while (cur <= playEndLimit) {
           if (myGen !== this._playGenId || job.cancelled) return null;
           while (job.statuses[cur] !== 'done' && job.statuses[cur] !== 'failed') {
             if (myGen !== this._playGenId || job.cancelled) return null;
@@ -2263,6 +2392,7 @@
     pause: () => orchestrator.pause(),
     resume: () => orchestrator.resume(),
     seekToChunk: (...args) => orchestrator.seekToChunk(...args),
+    reconfigureRange: (...args) => orchestrator.reconfigureRange(...args),
     setPlayMode: (...args) => orchestrator.setPlayMode(...args),
     setSpeed: (...args) => orchestrator.setSpeed(...args),
     setSpeedTier: (...args) => orchestrator.setSpeedTier(...args),

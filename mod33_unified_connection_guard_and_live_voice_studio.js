@@ -1775,8 +1775,21 @@
     speakText(rawText, langCode = 'vi-VN', options = {}) {
       this.lastFailureReason = '';
       const targetLang = normalizeVoiceLangCode(langCode || this.getActiveUiVoiceLang());
-      // v182 Priority #0: Nếu người dùng bật "Giọng Đăng làm giọng mặc định toàn App" → định tuyến qua Mod 55
+      // v182/v212 Priority #0: Nếu người dùng bật "Giọng Đăng làm giọng mặc định toàn App" → định tuyến qua NS.voiceControlHub (cho văn bản dài >= 45 ký tự không phải ephemeral) để có đủ Giọng AI / Nghe từ đầu / Chọn vị trí!
       if (!options.skipGiongDangRouter && NS.giongDang?.isDefaultAppVoiceEnabled?.() && typeof NS.giongDang?.speakExternal === 'function') {
+        if (!options.ephemeral && !options._fromVoiceHub && String(rawText || '').trim().length >= 45 && NS.voiceControlHub?.openSessionAndPlay) {
+          this.stop();
+          this.isSpeaking = true;
+          return NS.voiceControlHub.openSessionAndPlay(rawText, {
+            lang: targetLang,
+            voiceMode: 'giongdang',
+            rate: options.rate,
+            onComplete: () => {
+              this.isSpeaking = false;
+              if (typeof options.onComplete === 'function') options.onComplete();
+            },
+          });
+        }
         this.stop();
         this.isSpeaking = true;
         NS.giongDang.speakExternal(rawText, targetLang, {
@@ -1911,6 +1924,171 @@
       };
 
       speakNextClause();
+      return true;
+    }
+
+    /**
+     * v212: Đọc tức thì bằng Giọng AI Hệ Thống (WebSpeech / Cloud TTS) theo đúng mảng câu chuẩn `doc.chunks[]`
+     * từ `startIndex` đến `endIndex` — đảm bảo chỉ số `#K` & highlight khớp 1-to-1 với Bộ chọn vị trí cụ thể!
+     */
+    speakFromUnits(docOrUnits, langCode = 'vi-VN', options = {}) {
+      const chunks = Array.isArray(docOrUnits) ? docOrUnits : (docOrUnits?.chunks || []);
+      if (!chunks.length) return false;
+      const targetLang = normalizeVoiceLangCode(langCode || this.getActiveUiVoiceLang());
+      const startIndex = Math.max(0, Math.min(chunks.length - 1, Math.floor(Number(options.startIndex) || 0)));
+      const endIndex = Math.max(
+        startIndex,
+        Math.min(chunks.length - 1, options.endIndex !== undefined && options.endIndex !== null ? Math.floor(Number(options.endIndex)) : chunks.length - 1)
+      );
+      const onSentenceActive = typeof options.onSentenceActive === 'function' ? options.onSentenceActive : () => {};
+      const onComplete = typeof options.onComplete === 'function' ? options.onComplete : () => {};
+
+      this.stop();
+      if (this.isSupported()) {
+        this.refreshAvailableVoices();
+      }
+      const chosenVoice = this.pickBestNaturalVoice(targetLang);
+      const myToken = this.activePlaybackToken;
+      const baseRate = Math.max(0.75, Math.min(1.5, Number(options.rate || this.prefs.rate || 1.0)));
+      const basePitch = Math.max(0.92, Math.min(1.08, Number(options.pitch || this.prefs.pitch || 1.0)));
+
+      // Dựng danh sách tiểu đoạn có gắn chặt `unitIdx` gốc để highlight đúng 1 lần/câu không nhảy lệch!
+      const isCjk = /^(zh|ja|ko)/i.test(targetLang);
+      const subMax = isCjk ? 62 : 145;
+      const queue = [];
+      for (let i = startIndex; i <= endIndex; i += 1) {
+        const ch = chunks[i];
+        if (!ch || ch.isCuePause) continue;
+        const clean = this.normalizeTextForSpeech(ch.speakText || ch.text || '', targetLang);
+        if (!clean) continue;
+        const subParts = clean.length > subMax ? this.splitIntoNaturalProsodyClauses(clean, subMax) : [{ text: clean, pauseAfterMs: Number(ch.pauseAfterMs || 180) }];
+        subParts.forEach((sp, sIdx) => {
+          queue.push({
+            unitIdx: Number.isFinite(Number(ch.index)) ? Number(ch.index) : i,
+            isFirstSub: sIdx === 0,
+            text: sp.text,
+            pauseAfterMs: sIdx === subParts.length - 1 ? Math.min(480, Math.max(90, Number(ch.pauseAfterMs || 180))) : 55,
+          });
+        });
+      }
+      if (!queue.length) {
+        onComplete({ ok: true, empty: true });
+        return false;
+      }
+
+      const preferCloud = Boolean(
+        chosenVoice?.isGoogleTranslateTts ||
+        options.preferGoogleTts ||
+        !this.isSupported() ||
+        !chosenVoice
+      );
+      const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+      this.isSpeaking = true;
+
+      // Nhánh 1: Cloud AI TTS (Google Translate / Youdao) — phát theo từng item gắn unitIdx
+      if (preferCloud && isOnline && typeof Audio === 'function') {
+        const tlMap = { 'vi-VN': 'vi', 'en-US': 'en', 'zh-CN': 'zh-CN', 'zh-TW': 'zh-TW', 'ko-KR': 'ko', 'ja-JP': 'ja' };
+        const tl = tlMap[targetLang] || 'vi';
+        let qIdx = 0;
+        let lastNotifiedUnit = -1;
+        const playNextCloud = () => {
+          if (myToken !== this.activePlaybackToken) { this.isSpeaking = false; return; }
+          if (qIdx >= queue.length) {
+            this.isSpeaking = false;
+            this.activeAudioEl = null;
+            onComplete({ ok: true, engine: 'system_ai_cloud' });
+            return;
+          }
+          const item = queue[qIdx++];
+          if (item.isFirstSub && item.unitIdx !== lastNotifiedUnit) {
+            lastNotifiedUnit = item.unitIdx;
+            try { onSentenceActive(item.unitIdx); } catch (_e) {}
+          }
+          const candidates = [
+            `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(tl)}&q=${encodeURIComponent(item.text)}`,
+            `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(tl)}&q=${encodeURIComponent(item.text)}`,
+          ];
+          const tryUrl = (cIdx) => {
+            if (myToken !== this.activePlaybackToken) return;
+            if (cIdx >= candidates.length) {
+              // Rơi mềm về WebSpeech nếu cả 2 cổng lỗi
+              if (this.isSupported()) {
+                const u = new globalScope.SpeechSynthesisUtterance(item.text);
+                u.lang = targetLang;
+                u.rate = baseRate;
+                u.onend = () => { this.pendingPauseTimer = setTimeout(playNextCloud, item.pauseAfterMs); };
+                u.onerror = () => { this.pendingPauseTimer = setTimeout(playNextCloud, 80); };
+                globalScope.speechSynthesis.speak(u);
+              } else {
+                this.pendingPauseTimer = setTimeout(playNextCloud, 80);
+              }
+              return;
+            }
+            const audio = new Audio(candidates[cIdx]);
+            audio.referrerPolicy = 'no-referrer';
+            audio.playbackRate = baseRate;
+            this.activeAudioEl = audio;
+            let settled = false;
+            const doneOne = (ok) => {
+              if (settled) return;
+              settled = true;
+              if (myToken !== this.activePlaybackToken) return;
+              if (!ok) { tryUrl(cIdx + 1); return; }
+              this.pendingPauseTimer = setTimeout(playNextCloud, item.pauseAfterMs);
+            };
+            audio.onended = () => doneOne(true);
+            audio.onerror = () => doneOne(false);
+            audio.play().catch(() => doneOne(false));
+          };
+          tryUrl(0);
+        };
+        playNextCloud();
+        return true;
+      }
+
+      // Nhánh 2: Web SpeechSynthesis trực tiếp trên thiết bị (0ms độ trễ, hoạt động cả khi Offline)
+      if (!this.isSupported()) {
+        this.isSpeaking = false;
+        this.lastFailureReason = 'UNSUPPORTED';
+        return false;
+      }
+      let qIdx = 0;
+      let lastNotifiedUnit = -1;
+      const playNextNative = () => {
+        if (myToken !== this.activePlaybackToken) { this.isSpeaking = false; return; }
+        if (qIdx >= queue.length) {
+          this.isSpeaking = false;
+          this.currentUtterance = null;
+          onComplete({ ok: true, engine: 'system_ai_native' });
+          return;
+        }
+        const item = queue[qIdx++];
+        if (item.isFirstSub && item.unitIdx !== lastNotifiedUnit) {
+          lastNotifiedUnit = item.unitIdx;
+          try { onSentenceActive(item.unitIdx); } catch (_e) {}
+        }
+        try {
+          const utter = new globalScope.SpeechSynthesisUtterance(item.text);
+          utter.lang = chosenVoice?.lang || targetLang;
+          if (chosenVoice && !chosenVoice.isGoogleTranslateTts) utter.voice = chosenVoice;
+          utter.rate = baseRate;
+          utter.pitch = basePitch;
+          utter.volume = 0.96;
+          this.currentUtterance = utter;
+          const nextStep = () => {
+            if (this.currentUtterance === utter) this.currentUtterance = null;
+            if (myToken !== this.activePlaybackToken) { this.isSpeaking = false; return; }
+            this.pendingPauseTimer = setTimeout(playNextNative, item.pauseAfterMs);
+          };
+          utter.onend = nextStep;
+          utter.onerror = nextStep;
+          if (globalScope.speechSynthesis.paused) globalScope.speechSynthesis.resume?.();
+          globalScope.speechSynthesis.speak(utter);
+        } catch (_eSp) {
+          this.pendingPauseTimer = setTimeout(playNextNative, 60);
+        }
+      };
+      playNextNative();
       return true;
     }
 

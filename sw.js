@@ -6,7 +6,7 @@
  * (Windows / macOS / Linux) ngay cả khi mất kết nối mạng.
  * ============================================================================
  */
-const CACHE_NAME = 'bi-novel-studio-pwa-v211';
+const CACHE_NAME = 'bi-novel-studio-pwa-v212';
 const OSS_LIB_CACHE_NAME = 'noir-oss-libs-v1';
 const OFFLINE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -168,7 +168,9 @@ const CORE_ASSETS = [
   './modules/giongdang/giongDangJobOrchestrator.js',
   './modules/giongdang/giongDangOfflineWasmTts.js',
   './modules/giongdang/giongDangProsodyDirector.js',
+  './modules/giongdang/giongDangVoiceControlHub.js',
   './modules/giongdang/giongDangPodcastStudio.js',
+  './modules/system/appOtaUpdater.js',
   './mod55_giongdang_voice_studio.js',
   './modules/novelist/veteranNovelistToolkit.js',
   './modules/ui/noirCardHubShell.js',
@@ -182,44 +184,130 @@ const CORE_ASSETS = [
   './i18n_lang_ja.js'
 ];
 
+const OTA_META_CACHE = 'bi-ota-meta-v1';
+
+async function precacheAssetsInPool(cacheName, assetsList, opts = {}) {
+  const cache = await caches.open(cacheName);
+  const total = assetsList.length;
+  let done = 0;
+  let cursor = 0;
+  let indexHtmlText = '';
+  const concurrency = Math.min(6, Math.max(1, Number(opts.concurrency) || 6));
+  const otaTag = opts.version ? `?_ota=${encodeURIComponent(opts.version)}` : '';
+
+  const worker = async () => {
+    while (cursor < total) {
+      const idx = cursor++;
+      const assetUrl = assetsList[idx];
+      const fetchUrl = otaTag ? `${assetUrl}${assetUrl.includes('?') ? '&' : '?'}_ota=${encodeURIComponent(opts.version)}` : assetUrl;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
+        try {
+          const res = await fetch(fetchUrl, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+          if (timer) clearTimeout(timer);
+          const ct = (res && res.headers && res.headers.get('content-type')) || '';
+          const isCodeOrImg = /\.(?:m?js|css|json|png|jpe?g|webp|ico|svg)$/i.test(assetUrl);
+          if (res && res.ok && !(isCodeOrImg && ct.toLowerCase().includes('text/html'))) {
+            if (assetUrl === './index.html' || assetUrl === 'index.html') {
+              try { indexHtmlText = await res.clone().text(); } catch (_eT) {}
+            }
+            await cache.put(assetUrl, res);
+            break;
+          }
+        } catch (_eF) {
+          if (timer) clearTimeout(timer);
+        }
+      }
+      done += 1;
+      if (typeof opts.onProgress === 'function') {
+        opts.onProgress({ done, total, pct: Math.min(100, Math.round((done / Math.max(1, total)) * 100)), currentFile: assetUrl });
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: concurrency }, worker));
+  return { done, total, indexHtmlText };
+}
+
 self.addEventListener('install', (event) => {
-  self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return Promise.allSettled(
-        CORE_ASSETS.map((assetUrl) => {
-          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-          const timer = ctrl ? setTimeout(() => ctrl.abort(), 4500) : null;
-          return fetch(assetUrl, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
-            .then((res) => {
-              if (timer) clearTimeout(timer);
-              return res && res.ok ? cache.put(assetUrl, res) : null;
-            })
-            .catch(() => {
-              if (timer) clearTimeout(timer);
-              return null;
-            });
-        })
-      );
-    })
+    (async () => {
+      // Chỉ tự động skipWaiting khi chưa có tab nào đang chạy; nếu đang mở app thì đợi người dùng bấm Cập nhật an toàn!
+      const clientsList = await self.clients.matchAll({ includeUncontrolled: true });
+      if (!clientsList || clientsList.length === 0) {
+        self.skipWaiting();
+      }
+      await precacheAssetsInPool(CACHE_NAME, CORE_ASSETS, { concurrency: 6 });
+    })()
   );
+});
+
+self.addEventListener('message', (event) => {
+  const msg = event?.data;
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+    return;
+  }
+  if (msg.type === 'ACTIVATE_STAGED_OTA' && msg.cacheName) {
+    event.waitUntil(
+      caches.open(OTA_META_CACHE).then((c) =>
+        c.put('./__active_cache__', new Response(JSON.stringify({ cacheName: msg.cacheName, version: msg.version || '' })))
+      )
+    );
+    return;
+  }
+  if (msg.type === 'OTA_SYNC_ASSETS' && msg.version) {
+    const targetCache = msg.cacheName || `bi-novel-studio-pwa-${msg.version}`;
+    const list = Array.isArray(msg.assets) && msg.assets.length ? msg.assets : CORE_ASSETS;
+    const replyAll = async (payload) => {
+      const clientsList = await self.clients.matchAll({ includeUncontrolled: true });
+      for (const cl of clientsList) {
+        try { cl.postMessage(payload); } catch (_eP) {}
+      }
+    };
+    event.waitUntil(
+      (async () => {
+        await replyAll({ type: 'OTA_ACK', version: msg.version });
+        const { done, total, indexHtmlText } = await precacheAssetsInPool(targetCache, list, {
+          concurrency: 6,
+          version: msg.version,
+          onProgress: (p) => replyAll({ type: 'OTA_PROGRESS', version: msg.version, ...p }),
+        });
+        const cdnSkew = Boolean(
+          indexHtmlText &&
+          !indexHtmlText.includes(msg.version) &&
+          !(msg.versionNum && indexHtmlText.includes(`__BI_APP_VERSION__ = ${msg.versionNum}`))
+        );
+        await replyAll({ type: 'OTA_DONE', ok: true, version: msg.version, cacheName: targetCache, cdnSkew, done, total });
+      })()
+    );
+  }
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys.map((key) => {
-            if (key !== CACHE_NAME && key !== OSS_LIB_CACHE_NAME) {
-              return caches.delete(key);
-            }
-            return null;
-          })
-        )
-      )
-      .then(() => self.clients.claim())
+    (async () => {
+      let stagedKeep = '';
+      try {
+        const metaCache = await caches.open(OTA_META_CACHE);
+        const metaRes = await metaCache.match('./__active_cache__');
+        if (metaRes) {
+          const m = await metaRes.json();
+          if (m?.cacheName) stagedKeep = String(m.cacheName);
+        }
+      } catch (_eM) {}
+      const keys = await caches.keys();
+      await Promise.all(
+        keys.map((key) => {
+          if (key !== CACHE_NAME && key !== OSS_LIB_CACHE_NAME && key !== OTA_META_CACHE && key !== stagedKeep) {
+            return caches.delete(key);
+          }
+          return null;
+        })
+      );
+      await self.clients.claim();
+    })()
   );
 });
 
@@ -233,6 +321,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (url.hostname.includes('generativelanguage.googleapis.com')) {
+    return;
+  }
+  // v212: version.json luôn Network-Only (no-store) để kiểm tra bản cập nhật OTA tức thì 100%!
+  if (/\/version\.json$/i.test(url.pathname)) {
+    event.respondWith(fetch(req, { cache: 'no-store' }));
     return;
   }
   // v203: TUYỆT ĐỐI KHÔNG cache tệp model .onnx (~63MB) từ huggingface trong SW CacheStorage
