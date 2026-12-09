@@ -10,6 +10,17 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "💻 Tốt nhất khi dùng laptop, PC": "💻 Best on laptop / PC",
+    "Tốt nhất khi dùng laptop, PC": "Best on laptop / PC",
+    "Nhập tệp .zip đã lưu hoặc thu âm tạo giọng của riêng bạn để đọc truyện & Podcast. Tốt nhất khi dùng laptop, PC.": "Import a saved .zip pack or record your own voice for stories & podcasts. Best on laptop / PC.",
+    "Bộ Tách Cụm Từ Ghép & Nhấn Nhá 6 Ngôn Ngữ (Giọng Đăng v214)": "6-Language Compound Phrasing & Emphasis Engine (Dang Voice v214)",
+    "Tự động giữ liền cụm giờ, số, từ ghép và nhận diện từ láy, câu thoại, câu cảm thán cho đủ 6 ngôn ngữ để giọng đọc liền mạch, có nhấn nhá như người thật.": "Automatically keeps times, numbers, and compound words intact while detecting vivid phrases, dialogue, and exclamations across all 6 languages for natural human cadence.",
+    "Chấm dứt ngắt vụn giữa từ ghép và tăng độ biểu cảm, nhấn nhá cho Giọng Đăng trên cả 6 ngôn ngữ.": "Eliminates choppy mid-compound pauses and boosts natural emphasis across all 6 languages for Dang Voice.",
+    "BudouX (Chia Nhịp Ngắt Cụm Tiếng Trung & Tiếng Nhật)": "BudouX (Chinese & Japanese Semantic Phrase Splitter)",
+    "Thư viện mã nguồn mở của Google giúp chia nhịp hơi thở chính xác theo cụm ngữ nghĩa tiếng Trung và tiếng Nhật, không cắt đứt thành ngữ.": "Google open-source semantic phrase splitter for natural Chinese and Japanese breath groups without breaking idioms.",
+    "Bổ sung bộ chia cụm ngữ nghĩa siêu nhẹ của Google cho giọng đọc tiếng Trung và tiếng Nhật tự nhiên hơn.": "Adds Google lightweight semantic phrase splitting for smoother Chinese and Japanese narration.",
+    "Mod 55 (Giọng Đăng — 6 Ngôn Ngữ)": "Mod 55 (Dang Voice — 6 Languages)",
+    "Mod 55 (Giọng Đăng — Trung · Nhật · Đài Loan)": "Mod 55 (Dang Voice — Chinese · Japanese · Taiwanese)",
     "Phát YouTube không quảng cáo": "Ad-Free YouTube Player",
     "Hình nền Video YouTube 16:9": "16:9 YouTube Video Background",
     "Đầu Tư Hôm Nay (Giá vàng · Chứng khoán)": "Invest Today (Gold · Stocks)",
@@ -10851,6 +10862,9 @@
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v213)...": "⏳ Loading all assets & 55 Studio modules (v213)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v213)...": "Loading all resources & 55 Studio modules (v213)...",
     "📦 Thư viện mới chưa có trên máy bạn": "📦 New libraries not yet on your device",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v215)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v215)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v215)...": "⏳ Loading all assets & 55 Studio modules (v215)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v215)...": "Loading all resources & 55 Studio modules (v215)...",
   });
 
   const promptExact = Object.freeze({
@@ -11048,6 +11062,11 @@
   });
 
   const patterns = Object.freeze([
+    [new RegExp("^(\\\\d+(?:\\\\.\\\\d+)?)\\\\s*·\\\\s*Dịu nhẹ$"), " · Low"],
+    [new RegExp("^(\\\\d+(?:\\\\.\\\\d+)?)\\\\s*·\\\\s*Trung bình$"), " · Moderate"],
+    [new RegExp("^(\\\\d+(?:\\\\.\\\\d+)?)\\\\s*·\\\\s*Cao$"), " · High"],
+    [new RegExp("^(\\\\d+(?:\\\\.\\\\d+)?)\\\\s*·\\\\s*Rất cao$"), " · Very High"],
+    [new RegExp("^(\\\\d+(?:\\\\.\\\\d+)?)\\\\s*·\\\\s*Cực kỳ nguy hại$"), " · Extreme"],
     [/^🧬 Đang tải lõi màu giọng thật lần đầu \((\d+)%\) — chỉ tải 1 lần, lưu vĩnh viễn trên máy\.\.\.$/, "🧬 Downloading real voice tone engine ($1%) — one-time download, cached permanently..."],
     [/^📥 Đang tải gói đọc đa ngôn ngữ lần đầu \((\d+)%\) — chỉ tải 1 lần, dùng mãi mãi\.\.\.$/, "📥 Downloading multilingual voice pack ($1%) — one-time download, cached permanently..."],
     [/^📥 Đang tải bộ trích màu giọng thật \((\d+)%\)\.\.\.$/, "📥 Downloading voice tone extractor ($1%)..."],

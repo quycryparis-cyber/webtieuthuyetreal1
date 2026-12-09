@@ -134,10 +134,18 @@ function syncIndexHtml(indexHtml, vTag, moduleCount) {
     `$1${vTag.slice(1)}$2`
   );
 
-  // TARGET_SW_CACHE
+  // TARGET_SW_CACHE & __BI_APP_VERSION__
   out = out.replace(
     /(var\s+TARGET_SW_CACHE\s*=\s*['"]bi-novel-studio-pwa-v)\d+(['"];)/,
     `$1${vTag.slice(1)}$2`
+  );
+  out = out.replace(
+    /(window\.__BI_APP_VERSION__\s*=\s*)\d+(;)/,
+    `$1${vTag.slice(1)}$2`
+  );
+  out = out.replace(
+    /(window\.__BI_APP_VERSION_TAG__\s*=\s*['"])v\d+(['"];)/,
+    `$1${vTag}$2`
   );
 
   // Splash loading screen version badge

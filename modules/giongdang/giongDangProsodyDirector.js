@@ -362,10 +362,11 @@
     }
     const validTags = Object.keys(EMOTION_STYLE_MAP).join(', ');
     const prompt = [
-      `You are an expressive audiobook & NotebookLM podcast Prosody Director for language "${lang}".`,
+      `You are an expressive audiobook & podcast Prosody Director for language "${lang}" (supports vi, en, zh-CN, zh-TW, ko, ja).`,
+      `RULES: NEVER split compound words, clock times (7:15, 7 giờ 15 phút sáng, 7時15分, 7시 15분), or proper names; pick at most 2–3 vivid descriptive phrases per sentence for emphasisSpans.`,
       `For each numbered sentence below, return a JSON array of the exact same length with objects:`,
-      `{"emotionTag": one of [${validTags}], "styleInstruction": short English delivery cue <= 12 words keeping unhurried warm natural tone, "speedRatio": 0.94..1.05, "cadenceEnd": one of ["falling_soft","falling_decisive","rising_natural","suspended_warm","emphatic_cut","fading_soft"]}.`,
-      `CRITICAL: Keep the EXACT same warm single speaker personality across all sentences; never request brisk/rushed speed.`,
+      `{"emotionTag": one of [${validTags}], "styleInstruction": short English delivery cue <= 12 words, "speedRatio": 0.92..1.12, "pauseCommaMs": 95..170, "pausePeriodMs": 220..380, "dialogueSpeedMult": 0.96..1.08, "emphasisSpans": [{"phrase": "exact substring", "gainDb": 1.5..2.4}], "cadenceEnd": one of ["falling_soft","falling_decisive","rising_natural","suspended_warm","emphatic_cut","fading_soft"]}.`,
+      `CRITICAL: Keep the EXACT same speaker personality across all sentences while bringing out crisp natural pace, vivid emphasis on adjectives/verbs/similes, and realistic breath pauses.`,
       `Return ONLY valid JSON array, no markdown.`,
       '',
       ...sentences.map((s, i) => `${i + 1}. ${s.text}`),

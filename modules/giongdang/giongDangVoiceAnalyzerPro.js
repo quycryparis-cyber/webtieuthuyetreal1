@@ -379,6 +379,10 @@
     let voicedFrames = 0;
     let activeSpeechFrames = 0;
     let totalFrames = 0;
+    const activeRmsList = [];
+    const silenceRunsFrames = [];
+    let currentSilenceRun = 0;
+    let seenAnySpeech = false;
     let formantSampleCounter = 0;
     let cycJitterDiff = 0;
     let cycJitterMean = 0;
@@ -401,8 +405,17 @@
       }
       const rms = Math.sqrt(sq / frameSize);
       const speechGate = Math.max(0.012, Math.min(levelStats.noiseFloorRms * 2.0, levelStats.rms * 0.32));
-      if (rms < speechGate) continue;
+      if (rms < speechGate) {
+        if (seenAnySpeech) currentSilenceRun += 1;
+        continue;
+      }
+      if (seenAnySpeech && currentSilenceRun >= 3) {
+        silenceRunsFrames.push(currentSilenceRun);
+      }
+      seenAnySpeech = true;
+      currentSilenceRun = 0;
       activeSpeechFrames += 1;
+      activeRmsList.push(rms);
 
       zcrSum += zc / frameSize;
       const yin = estimateYinFrame(frame, sr, 65, 380, 0.15);
@@ -460,9 +473,26 @@
     const medianF0Hz = Math.round(medianOf(cleanF0, rawMed));
     const f0MinHz = Math.round(percentileOf(cleanF0, 0.1, medianF0Hz * 0.88));
     const f0MaxHz = Math.round(percentileOf(cleanF0, 0.9, medianF0Hz * 1.15));
+    const f0P25Hz = percentileOf(cleanF0, 0.25, medianF0Hz * 0.93);
+    const f0P75Hz = percentileOf(cleanF0, 0.75, medianF0Hz * 1.08);
+    const f0MedianSt = Number((12 * Math.log2(Math.max(50, medianF0Hz) / 50)).toFixed(2));
+    const f0IqrSt = Number(Math.max(0.8, Math.min(9.0, 12 * Math.log2(Math.max(1, f0P75Hz) / Math.max(1, f0P25Hz)))).toFixed(2));
     const pitchRangeSemitones = Number(
       Math.max(0, 12 * Math.log2(Math.max(1, f0MaxHz) / Math.max(1, f0MinHz))).toFixed(1)
     );
+
+    // v214: Đo độ tương phản năng lượng nhấn nhá (P90 - P50 dB của khung hữu thanh) & nhịp nghỉ thực của tác giả
+    const rmsP50 = percentileOf(activeRmsList, 0.5, levelStats.rms || 0.05);
+    const rmsP90 = percentileOf(activeRmsList, 0.9, rmsP50 * 1.6);
+    const energyContrastDb = Number(
+      Math.max(1.5, Math.min(12.0, 20 * Math.log10(Math.max(1e-5, rmsP90) / Math.max(1e-5, rmsP50)))).toFixed(2)
+    );
+    const frameMs = (hop / sr) * 1000;
+    const pauseRunsMs = silenceRunsFrames.map((f) => f * frameMs).filter((ms) => ms >= 65 && ms <= 900);
+    const commaRuns = pauseRunsMs.filter((ms) => ms >= 65 && ms <= 255);
+    const periodRuns = pauseRunsMs.filter((ms) => ms > 255 && ms <= 850);
+    const pauseCommaMs = Math.round(Math.max(85, Math.min(210, medianOf(commaRuns, 130))));
+    const pausePeriodMs = Math.round(Math.max(220, Math.min(460, medianOf(periodRuns, 310))));
 
     const jitterLocalPct = cycPairs > 3 && cycJitterMean > 0
       ? Number(Math.min(5, (cycJitterDiff / cycJitterMean) * 100).toFixed(2))
@@ -483,14 +513,17 @@
       Math.max(600, Math.min(4200, (voicedFrames > 0 ? zcrSum / voicedFrames : 0.08) * sr * 0.5))
     );
 
-    // Ước lượng tốc độ nói (âm tiết / giây hoạt động kể cả phụ âm vô thanh)
+    // Ước lượng tốc độ nói thực (articulationRate: âm tiết / giây phát âm thực đã trừ khoảng lặng)
     const activeSec = Math.max(0.4, (activeSpeechFrames * hop) / sr);
-    const syllables = NS.giongDangBrowserTransfer?.countSyllablesApprox
-      ? NS.giongDangBrowserTransfer.countSyllablesApprox(promptText)
-      : String(promptText || '').trim().split(/\s+/).filter(Boolean).length;
+    const syllables = NS.giongDangProsody6Lang?.countSyllables6Lang
+      ? NS.giongDangProsody6Lang.countSyllables6Lang(promptText, 'vi')
+      : NS.giongDangBrowserTransfer?.countSyllablesApprox
+        ? NS.giongDangBrowserTransfer.countSyllablesApprox(promptText)
+        : String(promptText || '').trim().split(/\s+/).filter(Boolean).length;
     const speakingRateSps = syllables >= 4 && activeSec >= 0.8
-      ? Number(Math.max(2.6, Math.min(7.5, syllables / activeSec)).toFixed(2))
-      : 4.7;
+      ? Number(Math.max(2.4, Math.min(6.5, syllables / activeSec)).toFixed(2))
+      : 3.9;
+    const articulationRate = speakingRateSps;
 
     // 10-band spectral envelope
     const spectralBandsDb = NS.giongDangBrowserTransfer?.measureTenBandSpectralDb
@@ -563,7 +596,13 @@
       medianF0Hz,
       f0MinHz,
       f0MaxHz,
+      f0MedianSt,
+      f0IqrSt,
       pitchRangeSemitones,
+      energyContrastDb,
+      pauseCommaMs,
+      pausePeriodMs,
+      articulationRate,
       formantsHz,
       jitterLocalPct,
       shimmerLocalPct,
@@ -636,7 +675,14 @@
     const avgLufs = Number((clipReports.reduce((s, r) => s + r.loudnessLufs, 0) / clipReports.length).toFixed(1));
     const maxClippingPct = Number(Math.max(...clipReports.map((r) => r.clippingPct)).toFixed(3));
     const spectralCentroidHz = Math.round(medianOf(clipReports.map((r) => r.spectralCentroidHz), 1200));
-    const speakingRateSps = Number(medianOf(clipReports.map((r) => r.speakingRateSps), 4.8).toFixed(2));
+    const speakingRateSps = Number(medianOf(clipReports.map((r) => r.speakingRateSps), 3.9).toFixed(2));
+    const articulationRate = Number(medianOf(clipReports.map((r) => r.articulationRate || r.speakingRateSps), speakingRateSps).toFixed(2));
+    const f0MedianSt = Number(medianOf(clipReports.map((r) => r.f0MedianSt), 12 * Math.log2(Math.max(50, medianF0Hz) / 50)).toFixed(2));
+    const f0IqrSt = Number(medianOf(clipReports.map((r) => r.f0IqrSt), 3.4).toFixed(2));
+    const energyContrastDb = Number(medianOf(clipReports.map((r) => r.energyContrastDb), 4.8).toFixed(2));
+    const pauseCommaMs = Math.round(medianOf(clipReports.map((r) => r.pauseCommaMs), 130));
+    const pausePeriodMs = Math.round(medianOf(clipReports.map((r) => r.pausePeriodMs), 310));
+    const avgClausePauseMs = pauseCommaMs;
     const totalDurationSec = Number(clipReports.reduce((s, r) => s + r.durationSec, 0).toFixed(1));
     const overallScore = Math.round(clipReports.reduce((s, r) => s + r.qualityScore, 0) / clipReports.length);
 
@@ -726,7 +772,14 @@
       medianF0Hz,
       f0MinHz,
       f0MaxHz,
+      f0MedianSt,
+      f0IqrSt,
       avgPitchRangeSt,
+      energyContrastDb,
+      pauseCommaMs,
+      pausePeriodMs,
+      avgClausePauseMs,
+      articulationRate,
       formantsHz: { f1, f2, f3, f4 },
       jitterLocalPct,
       shimmerLocalPct,
@@ -744,7 +797,12 @@
         medianF0Hz,
         f0MinHz,
         f0MaxHz,
+        f0IqrSt,
         avgPitchRangeSt,
+        energyContrastDb,
+        pauseCommaMs,
+        pausePeriodMs,
+        articulationRate,
         formantsHz: { f1, f2, f3, f4 },
         hnrDb,
         avgSnrDb,
@@ -872,22 +930,34 @@
 
   function buildGeminiVoiceCoachPrompt(p = {}, profileName = 'Giọng Đăng') {
     const f = p.formantsHz || {};
+    const artRate = p.articulationRate || p.speakingRateSps || 3.9;
     return [
-      `Bạn là Chuyên gia Âm học & Đạo diễn Sách nói Tiếng Việt (20 năm kinh nghiệm thu âm & tối ưu giọng đọc dài).`,
-      `Tôi vừa đo hồ sơ âm học thật cho giọng đọc "${profileName}" trên ứng dụng Bi Novel Studio (v207 — hỗ trợ đọc chương truyện dài 20.000+ từ liền mạch đa luồng trên PC và chế độ đọc độc lập trên Điện thoại):`,
+      `Bạn là Chuyên gia Âm học & Đạo diễn Ngữ điệu Sách nói Đa Ngôn Ngữ (20 năm kinh nghiệm thu âm & tối ưu giọng đọc dài cho 6 ngôn ngữ vi/en/zh-CN/zh-TW/ko/ja).`,
+      `Tôi vừa đo hồ sơ âm học & ngữ điệu thật cho giọng đọc "${profileName}" trên Bi Novel Studio (v214 — hỗ trợ tách cụm từ ghép 6 ngôn ngữ, chuyển giao tốc độ thật & nhấn nhá tự nhiên trên PC lẫn Điện thoại):`,
       ``,
-      `📊 THÔNG SỐ ÂM HỌC THẬT ĐÃ ĐO:`,
+      `📊 THÔNG SỐ ÂM HỌC & NGỮ ĐIỆU THẬT ĐÃ ĐO:`,
       `- Chất giọng & Vùng miền: ${p.registerLabelVi || 'Chưa rõ'} · ${p.accentLabelVi || 'Tiếng Việt'}`,
-      `- Cao độ trung bình: ${p.medianF0Hz || 0} Hz (biên độ ${p.f0MinHz || 0}–${p.f0MaxHz || 0} Hz, độ biểu cảm ${p.avgPitchRangeSt || 0} nửa cung)`,
-      `- Tần số cộng hưởng thanh quản: F1=${f.f1 || 0}Hz / F2=${f.f2 || 0}Hz / F3=${f.f3 || 0}Hz / F4=${f.f4 || 0}Hz`,
-      `- Độ trong trẻo (HNR): ${p.hnrDb || 0} dB · Độ sạch nền (SNR): ${p.avgSnrDb || 0} dB · Âm lượng: ${p.avgLufs || 0} LUFS`,
-      `- Nhịp nói tự nhiên: ${p.speakingRateSps || 0} âm tiết/giây · Tổng thời lượng mẫu: ${p.totalDurationSec || 0}s (${p.overallScore || 0}/100 điểm)`,
-      `- Mô tả chuẩn quốc tế: "${p.voiceDesignPrompt || ''}"`,
+      `- Cao độ trung bình: ${p.medianF0Hz || 0} Hz (biên độ ${p.f0MinHz || 0}–${p.f0MaxHz || 0} Hz · độ biến thiên ngữ điệu ${p.f0IqrSt || 3.4} nửa cung · dải biểu cảm ${p.avgPitchRangeSt || 0} nửa cung)`,
+      `- Tốc độ phát âm thực: ${artRate} âm tiết/giây · Độ tương phản nhấn trọng âm: ${p.energyContrastDb || 4.8} dB`,
+      `- Nhịp nghỉ tự nhiên: dấu phẩy ~${p.pauseCommaMs || 130} ms · cuối câu ~${p.pausePeriodMs || 310} ms`,
+      `- Tần số cộng hưởng: F1=${f.f1 || 0}Hz / F2=${f.f2 || 0}Hz / F3=${f.f3 || 0}Hz / F4=${f.f4 || 0}Hz · HNR=${p.hnrDb || 0} dB · SNR=${p.avgSnrDb || 0} dB · ${p.avgLufs || 0} LUFS`,
+      `- Tổng thời lượng mẫu: ${p.totalDurationSec || 0}s (${p.overallScore || 0}/100 điểm) · Mô tả chuẩn: "${p.voiceDesignPrompt || ''}"`,
       ``,
-      `🎯 YÊU CẦU PHÂN TÍCH NGẮN GỌN, THỰC CHIẾN (KHÔNG DÙNG THUẬT NGỮ RỐI RẮM):`,
-      `1. Đánh giá điểm mạnh & điểm cần cải thiện nhất của mẫu thu này (khoảng cách micro, tiếng vang phòng, tốc độ đọc, độ trầm ấm).`,
-      `2. Gợi ý thông số đọc sách nói tối ưu trên Bi Novel Studio (tốc độ đọc khuyến nghị 0.90x–1.15x, nhịp nghỉ giữa đoạn, thể loại truyện/podcast hợp nhất với chất giọng này).`,
-      `3. Viết sẵn 3 câu mẫu tiếng Việt mới (mỗi câu ~25–35 từ, đa thanh điệu) để tôi thu bổ sung giúp giọng nhân bản giống thật hơn nữa.`,
+      `🎯 YÊU CẦU TRẢ LỜI (2 PHẦN RÕ RÀNG, DỄ HIỂU):`,
+      `PHẦN 1 — Nhận xét ngắn gọn (3 gạch đầu dòng): điểm mạnh của chất giọng, cách nhấn nhá ở tính từ/động từ miêu tả, và 3 câu mẫu tiếng Việt mới (~28–38 âm tiết có giờ/số, từ láy, lời thoại) để tôi thu bổ sung.`,
+      `PHẦN 2 — Xuất đúng 1 khối JSON tinh chỉnh ngữ điệu để tôi dán lại vào Bi Novel Studio (TUYỆT ĐỐI giữ nguyên cụm giờ/số & từ ghép, chỉ chọn tối đa 2–3 cụm miêu tả cần nhấn mỗi câu):`,
+      '```json',
+      '{',
+      `  "articulationRate": ${artRate},`,
+      `  "pauseCommaMs": ${p.pauseCommaMs || 130},`,
+      `  "pausePeriodMs": ${p.pausePeriodMs || 310},`,
+      '  "dialogueSpeedMult": 1.04,',
+      '  "emphasisSpans": [',
+      '    { "phrase": "nhợt nhạt", "gainDb": 2.0 },',
+      '    { "phrase": "chiếu thẳng", "gainDb": 2.1 }',
+      '  ]',
+      '}',
+      '```',
     ].join('\n');
   }
 

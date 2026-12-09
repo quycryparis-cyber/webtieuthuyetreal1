@@ -93,7 +93,7 @@ function writeVersionManifest() {
   let versionNum = 212;
   try {
     const idxHtml = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
-    const m = idxHtml.match(/__BI_APP_VERSION__\s*=\s*(\d+)/) || idxHtml.match(/\bv(\d{3,})\b/);
+    const m = idxHtml.match(/__BI_APP_VERSION__\s*=\s*['"]?v?(\d+)/) || idxHtml.match(/\bv(\d{3,})\b/);
     if (m) {
       versionNum = parseInt(m[1], 10);
       version = `v${versionNum}`;
@@ -108,9 +108,9 @@ function writeVersionManifest() {
     assetCount: assets.length,
     assets,
     changelogVi: [
-      'Nâng cấp toàn diện Giọng Đăng: thêm nút Giọng AI Hệ Thống (đọc ngay), Nghe từ đầu và Chọn vị trí cụ thể từng câu/đoạn liền mạch.',
-      'Thêm hệ thống tự động phát hiện bản mới & màn hình tải tài nguyên (0% → 100%) an toàn không mất bản thảo.',
-      'Bổ sung hướng dẫn mở khóa «Ứng dụng không xác định / Bảo mật» từng nút cho Samsung, Android, iPhone, Windows, macOS và Linux.',
+      'Nâng cấp toàn diện Giọng Đăng (Đợt 1): thêm động cơ tách cụm từ ghép, từ láy & nhấn nhá cảm xúc cho 6 ngôn ngữ (vi/en/zh-CN/zh-TW/ko/ja), chấm dứt ngắt vụn giữa câu.',
+      'Tự động khớp tốc độ đọc thật của tác giả, nhấn trọng âm vùng hữu thanh và lọc sắc nét trước OpenVoice v2 (cả trình duyệt lẫn Sidecar Python Pure-NumPy).',
+      'Thêm nhãn «Tốt nhất khi dùng laptop, PC» trên thẻ Giọng Đăng, nâng cấp Prompt AI & đăng ký gói OSS ngữ điệu 6 ngôn ngữ mới.',
     ],
   };
   fs.writeFileSync(path.join(ROOT_DIR, 'version.json'), JSON.stringify(payload, null, 2) + '\n', 'utf8');

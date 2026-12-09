@@ -270,9 +270,9 @@
               id: 'work_giongdang',
               icon: '🎙️',
               title: 'Giọng Đăng',
-              desc: 'Nhập tệp .zip đã lưu hoặc thu âm tạo giọng của riêng bạn để đọc truyện & Podcast.',
+              desc: 'Nhập tệp .zip đã lưu hoặc thu âm tạo giọng của riêng bạn để đọc truyện & Podcast. Tốt nhất khi dùng laptop, PC.',
               accent: 'violet',
-              getBadge: () => 'Nhập / Tạo giọng',
+              getBadge: () => '💻 Tốt nhất khi dùng laptop, PC',
               action: 'callback',
               run: () => {
                 if (typeof NS.giongDang?.openEntryGate === 'function') {

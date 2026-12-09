@@ -569,3 +569,210 @@ def align_output_to_acoustic_passport(
     except Exception:
         pass
     return arr
+
+
+def trim_silence_dynamic_np(
+    samples: np.ndarray,
+    sr: int,
+    rms_gate: float = 0.0079,
+    peak_gate: float = 0.018,
+    lead_ms: float = 22.0,
+    trail_ms: float = 32.0,
+    fade_in_ms: float = 8.0,
+    fade_out_ms: float = 10.0,
+) -> np.ndarray:
+    """v214: Dynamic Silence Trim -42 dBFS (đuôi 22–32ms + cosine fade 8/10ms), 100% Pure NumPy."""
+    arr = np.asarray(samples, dtype=np.float32).reshape(-1)
+    n = len(arr)
+    if n < max(64, int(sr * 0.04)):
+        return arr
+    win = max(32, int(sr * 0.01))
+    hop = max(16, int(sr * 0.005))
+    first_active = -1
+    last_active = -1
+    for pos in range(0, n, hop):
+        seg = arr[pos : min(n, pos + win)]
+        if seg.size == 0:
+            continue
+        pk = float(np.max(np.abs(seg)))
+        rms = float(np.sqrt(float(np.mean(seg * seg)) + 1e-12))
+        if rms >= rms_gate or pk >= peak_gate:
+            if first_active < 0:
+                first_active = pos
+            last_active = min(n, pos + win)
+    if first_active < 0 or last_active <= first_active:
+        return arr
+    start = max(0, first_active - int(sr * lead_ms / 1000.0))
+    end = min(n, last_active + int(sr * trail_ms / 1000.0))
+    out = arr[start:end].copy()
+    fi = min(int(sr * fade_in_ms / 1000.0), len(out) // 4)
+    fo = min(int(sr * fade_out_ms / 1000.0), len(out) // 4)
+    if fi > 1:
+        w = 0.5 - 0.5 * np.cos(np.linspace(0.0, math.pi, fi, dtype=np.float32))
+        out[:fi] *= w
+    if fo > 1:
+        w = 0.5 - 0.5 * np.cos(np.linspace(math.pi, 0.0, fo, dtype=np.float32))
+        out[-fo:] *= w
+    return out
+
+
+def time_stretch_wsola_np(samples: np.ndarray, sr: int, rate: float = 1.0) -> np.ndarray:
+    """
+    v214: WSOLA speech-tuned 100% Pure NumPy (0 C++ Build Tools):
+    - Cửa sổ 40ms, seek 15ms, overlap 8ms -> giữ nguyên cao độ/6 thanh tiếng Việt, không nhòe phụ âm!
+    """
+    arr = np.asarray(samples, dtype=np.float32).reshape(-1)
+    r = max(0.85, min(1.38, float(rate)))
+    if abs(r - 1.0) < 0.025 or len(arr) < int(sr * 0.14):
+        return arr
+
+    win = max(256, int(sr * 0.040))
+    ov = max(64, int(sr * 0.012))
+    syn_hop = max(64, win - ov)
+    ana_hop = max(32, int(round(syn_hop * r)))
+    seek = max(32, int(sr * 0.014))
+
+    est_len = int(len(arr) / r) + win * 2
+    out = np.zeros(est_len, dtype=np.float32)
+    fade_in = np.linspace(0.0, 1.0, ov, dtype=np.float32)
+    fade_out = 1.0 - fade_in
+
+    first_n = min(win, len(arr))
+    out[:first_n] = arr[:first_n]
+    out_pos = syn_hop
+    in_pos = ana_hop
+
+    while in_pos + win < len(arr) and out_pos + win < len(out):
+        ref_tail = out[out_pos : out_pos + ov]
+        lo = max(0, in_pos - seek)
+        hi = min(len(arr) - win - 1, in_pos + seek)
+        best_idx = in_pos
+        best_corr = -1e18
+        step = max(2, ov // 48)
+        ref_sub = ref_tail[::step]
+        for cand in range(lo, hi + 1, 2):
+            c_sub = arr[cand : cand + ov : step]
+            if c_sub.size != ref_sub.size:
+                continue
+            corr = float(np.dot(ref_sub, c_sub))
+            if corr > best_corr:
+                best_corr = corr
+                best_idx = cand
+        seg = arr[best_idx : best_idx + win]
+        out[out_pos : out_pos + ov] = out[out_pos : out_pos + ov] * fade_out + seg[:ov] * fade_in
+        out[out_pos + ov : out_pos + win] = seg[ov:]
+        out_pos += syn_hop
+        in_pos = best_idx + ana_hop
+
+    final_len = max(1, min(len(out), out_pos + ov))
+    return out[:final_len].astype(np.float32)
+
+
+def apply_hann_emphasis_spans_np(
+    samples: np.ndarray,
+    sr: int,
+    emphasis_spans: Optional[List[Dict]] = None,
+) -> np.ndarray:
+    """v214: Nâng nhấn trọng âm mượt bằng cửa sổ Hann 40ms CHỈ trên vùng hữu thanh (trần +3.0 dB)."""
+    arr = np.asarray(samples, dtype=np.float32).reshape(-1)
+    if not emphasis_spans or len(arr) < 256:
+        return arr
+    out = arr.copy()
+    n = len(out)
+    ramp = max(64, int(sr * 0.04))
+    win = max(64, int(sr * 0.015))
+    global_rms = float(np.sqrt(float(np.mean(out * out)) + 1e-12))
+    voiced_floor = max(0.012, global_rms * 0.35)
+
+    for sp in emphasis_spans:
+        if not isinstance(sp, dict):
+            continue
+        r0 = max(0.0, min(0.96, float(sp.get("startRatio", 0.0))))
+        r1 = max(r0 + 0.02, min(1.0, float(sp.get("endRatio", 0.0))))
+        gdb = max(0.3, min(3.0, float(sp.get("gainDb", 1.8))))
+        max_g = 10.0 ** (gdb / 20.0)
+        i0 = int(r0 * n)
+        i1 = min(n, int(math.ceil(r1 * n)))
+        span_len = i1 - i0
+        if span_len < 128:
+            continue
+        lr = min(ramp, span_len // 3)
+        for pos in range(i0, i1, win):
+            b_end = min(i1, pos + win)
+            blk = out[pos:b_end]
+            if blk.size == 0:
+                continue
+            b_rms = float(np.sqrt(float(np.mean(blk * blk)) + 1e-12))
+            if b_rms < voiced_floor:
+                continue
+            idx = np.arange(pos, b_end, dtype=np.float32)
+            env = np.ones_like(idx)
+            left_m = (idx - i0) < lr
+            right_m = (i1 - 1 - idx) < lr
+            if np.any(left_m):
+                env[left_m] = 0.5 - 0.5 * np.cos(math.pi * (idx[left_m] - i0) / max(1.0, float(lr)))
+            if np.any(right_m):
+                env[right_m] = np.minimum(
+                    env[right_m],
+                    0.5 - 0.5 * np.cos(math.pi * (i1 - 1 - idx[right_m]) / max(1.0, float(lr))),
+                )
+            out[pos:b_end] *= (1.0 + (max_g - 1.0) * env)
+    return out
+
+
+def apply_presence_and_soft_limiter_np(
+    samples: np.ndarray,
+    sr: int,
+    presence_gain_db: float = 1.5,
+    freq_hz: float = 3000.0,
+    q: float = 1.1,
+    ceiling: float = 0.891,
+) -> np.ndarray:
+    """v214: Peaking Biquad Presence (+1.5 dB @ 3kHz) + Soft-Clipper tanh (-1 dBFS), Pure NumPy/SciPy."""
+    arr = np.asarray(samples, dtype=np.float32).reshape(-1)
+    if len(arr) < 64:
+        return arr
+    out = arr.copy()
+    if abs(presence_gain_db) >= 0.15 and freq_hz < sr * 0.44:
+        A = 10.0 ** (presence_gain_db / 40.0)
+        w0 = 2.0 * math.pi * freq_hz / float(sr)
+        cw = math.cos(w0)
+        alpha = math.sin(w0) / (2.0 * max(0.4, q))
+        a0 = 1.0 + alpha / A
+        b = np.array([(1.0 + alpha * A) / a0, (-2.0 * cw) / a0, (1.0 - alpha * A) / a0], dtype=np.float64)
+        a = np.array([1.0, (-2.0 * cw) / a0, (1.0 - alpha / A) / a0], dtype=np.float64)
+        try:
+            from scipy.signal import lfilter  # type: ignore
+
+            out = lfilter(b, a, out.astype(np.float64)).astype(np.float32)
+        except Exception:
+            pass
+    mask = np.abs(out) > (ceiling * 0.78)
+    if np.any(mask):
+        out[mask] = (ceiling * np.tanh(out[mask] / ceiling)).astype(np.float32)
+    return out
+
+
+def apply_prosody_postprocess_np(
+    samples: np.ndarray,
+    sr: int,
+    target_speed: float = 1.0,
+    passport: Optional[Dict] = None,
+    emphasis_spans: Optional[List[Dict]] = None,
+    is_dialogue: bool = False,
+    is_exclamation: bool = False,
+) -> np.ndarray:
+    """
+    v214: Chuỗi hậu kỳ ngữ điệu thống nhất cho Sidecar Python (0 C++ Build Tools):
+    Dynamic Silence Trim (-42 dBFS, 22/32ms) -> Pure-NumPy WSOLA tốc độ khớp tác giả
+    -> Hann Emphasis Gain (chỉ vùng hữu thanh) -> Presence EQ (+1.5dB @ 3kHz) + Soft Limiter (-1 dBFS).
+    """
+    arr = trim_silence_dynamic_np(samples, sr, rms_gate=0.0079, peak_gate=0.018, lead_ms=22.0, trail_ms=32.0)
+    eff_speed = max(0.85, min(1.36, float(target_speed or 1.0)))
+    if abs(eff_speed - 1.0) >= 0.03:
+        arr = time_stretch_wsola_np(arr, sr, rate=eff_speed)
+    if emphasis_spans:
+        arr = apply_hann_emphasis_spans_np(arr, sr, emphasis_spans)
+    gain_boost = 1.8 if (is_dialogue or is_exclamation) else 1.4
+    arr = apply_presence_and_soft_limiter_np(arr, sr, presence_gain_db=gain_boost, freq_hz=3000.0, q=1.1, ceiling=0.891)
+    return arr

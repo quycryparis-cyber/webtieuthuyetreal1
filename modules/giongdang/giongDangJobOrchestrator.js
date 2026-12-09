@@ -188,10 +188,15 @@
 
   function sanitizeForSpeak(rawSlice, lang = 'vi', aggressive = false) {
     const dir = NS.giongDangDirector;
+    const p6 = NS.giongDangProsody6Lang || global.NoirGiongDangProsody6Lang;
     let s = String(rawSlice || '').normalize('NFC');
     // Thay URL dài bằng cụm dễ nghe
     s = s.replace(/\bhttps?:\/\/[^\s]+/gi, lang === 'vi' ? 'liên kết web' : 'web link');
     s = s.replace(/\bwww\.[^\s]+/gi, lang === 'vi' ? 'liên kết web' : 'web link');
+    // v214: Chuẩn hóa cụm giờ/số 6 ngôn ngữ (`7:15` -> `7 giờ 15 phút`) trước khi tách
+    if (p6?.normalizeProsodicText) {
+      s = p6.normalizeProsodicText(s, lang);
+    }
     if (dir?.normalizeSpeechText6Lang) {
       s = dir.normalizeSpeechText6Lang(s, lang);
     } else {
@@ -216,27 +221,33 @@
   }
 
   /**
-   * Chia câu siêu dài (> maxChars) thành các mảnh 45..maxChars mà vẫn bảo toàn 100% ký tự.
+   * v214: Chia câu siêu dài bảo toàn 100% ký tự, ưu tiên động cơ tách cụm từ ghép 6 ngôn ngữ
+   * (`giongDangProsodyLexicon6Lang.js`) — KHÔNG bao giờ cắt đứt cụm giờ (`7:15`, `7 giờ 15 phút sáng`)
+   * hay từ ghép 6 ngôn ngữ (`ánh nắng`, `nhợt nhạt`, `cửa sổ`, `chớp nhôm`, `tái xám`, `tro tàn`)!
    */
-  function splitLongSpanLossless(rawNorm, startOff, endOff, maxChars = 240) {
+  function splitLongSpanLossless(rawNorm, startOff, endOff, maxChars = 260, lang = 'vi') {
+    const p6 = NS.giongDangProsody6Lang || global.NoirGiongDangProsody6Lang;
+    if (p6?.splitLongSpanProsodic) {
+      return p6.splitLongSpanProsodic(rawNorm, startOff, endOff, lang, maxChars);
+    }
     const spanText = rawNorm.slice(startOff, endOff);
     if (spanText.length <= maxChars) {
-      return [{ rawStart: startOff, rawEnd: endOff, isCommaSplit: false }];
+      return [{ rawStart: startOff, rawEnd: endOff, isCommaSplit: false, breakKind: 'none' }];
     }
     const pieces = [];
     let cursor = startOff;
     while (cursor < endOff) {
       const remaining = endOff - cursor;
       if (remaining <= maxChars) {
-        pieces.push({ rawStart: cursor, rawEnd: endOff, isCommaSplit: false });
+        pieces.push({ rawStart: cursor, rawEnd: endOff, isCommaSplit: false, breakKind: 'end' });
         break;
       }
       const windowStr = rawNorm.slice(cursor, cursor + maxChars);
-      // Tìm dấu ngắt tốt nhất từ phải qua trái (>= 45 ký tự)
       let cutRel = -1;
       for (let i = windowStr.length - 1; i >= 45; i -= 1) {
         const ch = windowStr[i];
-        if (ch === ';' || ch === ':' || ch === '—' || ch === '–' || ch === '；') {
+        const isClockColon = ch === ':' && i > 0 && /\d/.test(windowStr[i - 1]) && /\d/.test(windowStr[i + 1] || '');
+        if ((ch === ';' || ch === '—' || ch === '–' || ch === '；') || (ch === ':' && !isClockColon)) {
           cutRel = i + 1;
           break;
         }
@@ -259,7 +270,7 @@
         }
       }
       if (cutRel < 0) cutRel = maxChars;
-      pieces.push({ rawStart: cursor, rawEnd: cursor + cutRel, isCommaSplit: true });
+      pieces.push({ rawStart: cursor, rawEnd: cursor + cutRel, isCommaSplit: true, breakKind: 'comma' });
       cursor += cutRel;
     }
     return pieces;
@@ -355,7 +366,9 @@
       for (let sIdx = 0; sIdx < mergedSentSpans.length; sIdx += 1) {
         const sp = mergedSentSpans[sIdx];
         const isLastInPara = sIdx === mergedSentSpans.length - 1;
-        const subSpans = splitLongSpanLossless(rawNorm, sp.rawStart, sp.rawEnd, maxChars);
+        const p6 = NS.giongDangProsody6Lang || global.NoirGiongDangProsody6Lang;
+        const passport = options.acousticPassport || null;
+        const subSpans = splitLongSpanLossless(rawNorm, sp.rawStart, sp.rawEnd, maxChars, lang);
         for (let k = 0; k < subSpans.length; k += 1) {
           const sub = subSpans[k];
           const isLastSub = k === subSpans.length - 1;
@@ -371,15 +384,21 @@
             pitchOffsetSt: 0,
             pauseAfterMs: 310,
           };
+          const prosody6 = !isCue && p6?.analyzeSentenceProsody6Lang
+            ? p6.analyzeSentenceProsody6Lang(speakText, lang, passport)
+            : null;
 
-          // v212: Tinh chỉnh nhịp nghỉ tự nhiên cho chế độ 1 câu/chunk (155–210ms cùng đoạn, 520ms cuối đoạn)
+          // v214 (Chốt cùng Gemini Neon Cao):
+          // - Trong cùng mệnh đề (soft_clause): pauseAfterMs = 0ms (triệt tiêu cộng dồn 165–205ms!).
+          // - Dấu phẩy tách câu quá dài: lấy theo pauseCommaMs (~100–145ms).
+          // - Giữa 2 câu cùng đoạn: lấy theo pausePeriodMs thực của tác giả (~160–240ms) hoặc 440ms cuối đoạn.
           const pauseAfterMs = isCue
-            ? 420
+            ? 380
             : sub.isCommaSplit && !isLastSub
-              ? 65
+              ? (sub.breakKind === 'soft_clause' ? 0 : Math.min(115, Number(prosody6?.pauseCommaMs || 95)))
               : isLastInPara && isLastSub
-                ? 520
-                : Math.max(155, Math.min(210, Math.round((Number(emoMeta.pauseAfterMs) || 260) * 0.68)));
+                ? Math.max(360, Math.min(500, Math.round(Number(passport?.pausePeriodMs || 320) * 1.35)))
+                : Math.max(140, Math.min(240, Math.round(Number(prosody6?.pauseAfterMs || emoMeta.pauseAfterMs || 220) * 0.65)));
 
           chunks.push({
             index: chunks.length,
@@ -396,6 +415,12 @@
             emotionTag,
             emotionLabel: emoMeta.label,
             speedRatio: Number(emoMeta.speedRatio || 1.0),
+            speedMult: Number(prosody6?.speedMult || 1.0),
+            isDialogue: Boolean(prosody6?.isDialogue),
+            isExclamation: Boolean(prosody6?.isExclamation),
+            isQuestion: Boolean(prosody6?.isQuestion),
+            emphasisSpans: Array.isArray(prosody6?.emphasisSpans) ? prosody6.emphasisSpans : [],
+            syllableCount: Number(prosody6?.syllableCount || 0),
             pitchOffsetSt: Number(emoMeta.pitchOffsetSt || 0),
           });
         }
@@ -1497,14 +1522,34 @@
         if (!picked.length) break;
 
         const t0 = performance.now ? performance.now() : Date.now();
+        const p6 = NS.giongDangProsody6Lang || global.NoirGiongDangProsody6Lang;
+        const passport = job.profile?.acousticPassport || job.timbreProfile || null;
+        const batchAuthorSpeed = p6?.computeAuthorMatchedSpeed
+          ? p6.computeAuthorMatchedSpeed(passport, { engineKind: 'sidecar', userSpeed: 1.0 })
+          : 1.0;
         const fd = new FormData();
-        fd.append('items_json', JSON.stringify(picked.map((c) => ({ chunk_index: c.index, text: c.speakText }))));
+        fd.append(
+          'items_json',
+          JSON.stringify(
+            picked.map((c) => ({
+              chunk_index: c.index,
+              text: c.speakText,
+              speed_mult: Number(c.speedMult || 1.0),
+              is_dialogue: Boolean(c.isDialogue),
+              is_exclamation: Boolean(c.isExclamation),
+              emphasis_spans: Array.isArray(c.emphasisSpans) ? c.emphasisSpans : [],
+            }))
+          )
+        );
         fd.append('profile_id', profileIdStr);
         fd.append('lang', job.lang || 'vi');
-        fd.append('speed', '1.0');
+        fd.append('speed', String(batchAuthorSpeed));
         fd.append('voice_seed', String(job.lockedVoiceSeed || 101));
         fd.append('require_real_clone', job.requireRealClone ? 'true' : 'false');
         fd.append('speed_tier', job.speedTier || 'auto');
+        if (passport) {
+          fd.append('acoustic_passport_json', JSON.stringify(passport));
+        }
         if (job.profile?.acousticPassport?.bestReferenceClipId || job.profile?.timbreProfile?.bestReferenceClipId) {
           fd.append('preferred_anchor', String(job.profile.acousticPassport?.bestReferenceClipId || job.profile.timbreProfile?.bestReferenceClipId));
         }
@@ -1630,6 +1675,11 @@
             text: textToSpeak,
             lang: job.lang,
             timbreProfile: job.timbreProfile,
+            acousticPassport: job.profile?.acousticPassport || job.timbreProfile || null,
+            emphasisSpans: Array.isArray(chunk.emphasisSpans) ? chunk.emphasisSpans : [],
+            speedMult: Number(chunk.speedMult || 1.0),
+            isDialogue: Boolean(chunk.isDialogue),
+            isExclamation: Boolean(chunk.isExclamation),
             targetSpeakerEmbedding: job.targetSpeakerEmbedding || null,
             applyTimbreTransfer: Boolean(job.timbreProfile),
             lightMode: isMobileOrLowRamEnv(),
@@ -1721,17 +1771,30 @@
       const timeoutMs = Math.max(120000, textToSpeak.length * 600);
 
       const postToSidecar = async (mode) => {
+        const p6 = NS.giongDangProsody6Lang || global.NoirGiongDangProsody6Lang;
+        const passport = job.profile?.acousticPassport || job.timbreProfile || null;
+        const chunkObj = job.chunks?.[chunkIdx] || null;
+        const authorChunkSpeed = p6?.computeAuthorMatchedSpeed
+          ? p6.computeAuthorMatchedSpeed(passport, {
+              engineKind: 'sidecar',
+              userSpeed: 1.0,
+              sentenceSpeedMult: Number(chunkObj?.speedMult || 1.0),
+            })
+          : 1.0;
         const fd = new FormData();
         fd.append('profile_id', profileIdStr);
         fd.append('lang', job.lang || 'vi');
-        fd.append('speed', '1.0'); // Khóa tốc độ chuẩn 1.0 khi lưu cache -> đổi tốc độ giữ 100% cache!
+        fd.append('speed', String(authorChunkSpeed));
         fd.append('voice_seed', String(job.lockedVoiceSeed || 101));
         fd.append('require_real_clone', job.requireRealClone ? 'true' : 'false');
         if (job.profile?.acousticPassport?.bestReferenceClipId || job.profile?.timbreProfile?.bestReferenceClipId) {
           fd.append('preferred_anchor', String(job.profile.acousticPassport?.bestReferenceClipId || job.profile.timbreProfile?.bestReferenceClipId));
         }
-        if (job.profile?.acousticPassport) {
-          fd.append('acoustic_passport_json', JSON.stringify(job.profile.acousticPassport));
+        if (passport) {
+          fd.append('acoustic_passport_json', JSON.stringify(passport));
+        }
+        if (Array.isArray(chunkObj?.emphasisSpans) && chunkObj.emphasisSpans.length) {
+          fd.append('emphasis_spans_json', JSON.stringify(chunkObj.emphasisSpans));
         }
         if (job.profile?.speakerEmbeddingB64) {
           fd.append('embedding_b64', job.profile.speakerEmbeddingB64);

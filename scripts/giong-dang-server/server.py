@@ -39,8 +39,14 @@ from config import (
     DEFAULT_HOST,
     DEFAULT_PORT,
     SERVER_VERSION,
+    VOICE_BANK_DIR,
     detect_hardware_profile,
 )
+
+
+def _safe_id(raw_id: str) -> str:
+    cleaned = re.sub(r"[^a-zA-Z0-9._-]+", "_", str(raw_id or "default")).strip("_")
+    return (cleaned or "default")[:96]
 from engines import VoiceEngineOrchestrator
 from ocr_icr_engine import LocalVietnameseIcrEngine
 
@@ -651,6 +657,7 @@ async def synthesize_single_chunk_endpoint(
     require_real_clone: str = Form(default="false"),
     preferred_anchor: str = Form(default=""),
     acoustic_passport_json: str = Form(default=""),
+    emphasis_spans_json: str = Form(default=""),
     embedding_b64: str = Form(default=""),
     speed_tier: str = Form(default="auto"),
 ):
@@ -671,6 +678,15 @@ async def synthesize_single_chunk_endpoint(
                 acoustic_passport = parsed_ap
         except Exception:
             acoustic_passport = None
+
+    emphasis_spans: Optional[List[Dict]] = None
+    if emphasis_spans_json:
+        try:
+            parsed_emp = json.loads(emphasis_spans_json)
+            if isinstance(parsed_emp, list):
+                emphasis_spans = parsed_emp
+        except Exception:
+            emphasis_spans = None
 
     if embedding_b64 and str(embedding_b64).strip():
         try:
@@ -694,6 +710,7 @@ async def synthesize_single_chunk_endpoint(
             require_real_clone=strict_clone,
             preferred_anchor=str(preferred_anchor or "").strip(),
             acoustic_passport=acoustic_passport,
+            emphasis_spans=emphasis_spans,
             speed_tier=str(speed_tier or "auto"),
         )
     except Exception as exc:
@@ -726,6 +743,7 @@ async def synthesize_batch_chunks_endpoint(
     require_real_clone: str = Form(default="false"),
     preferred_anchor: str = Form(default=""),
     acoustic_passport_json: str = Form(default=""),
+    emphasis_spans_json: str = Form(default=""),
     embedding_b64: str = Form(default=""),
     speed_tier: str = Form(default="auto"),
 ):

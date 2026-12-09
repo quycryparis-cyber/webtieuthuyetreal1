@@ -10,6 +10,17 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "💻 Tốt nhất khi dùng laptop, PC": "💻 筆電與電腦體驗最佳",
+    "Tốt nhất khi dùng laptop, PC": "筆電與電腦體驗最佳",
+    "Nhập tệp .zip đã lưu hoặc thu âm tạo giọng của riêng bạn để đọc truyện & Podcast. Tốt nhất khi dùng laptop, PC.": "匯入已儲存的 .zip 語音包或錄製專屬人聲來朗讀小說與播客。筆電與電腦體驗最佳。",
+    "Bộ Tách Cụm Từ Ghép & Nhấn Nhá 6 Ngôn Ngữ (Giọng Đăng v214)": "6語種複合詞斷句與重音語調引擎（登聲 v214）",
+    "Tự động giữ liền cụm giờ, số, từ ghép và nhận diện từ láy, câu thoại, câu cảm thán cho đủ 6 ngôn ngữ để giọng đọc liền mạch, có nhấn nhá như người thật.": "自動保持時間、數字與複合詞連貫，辨識6種語言中的疊詞、對白與感嘆句，讓朗讀流暢富有真人抑揚頓挫。",
+    "Chấm dứt ngắt vụn giữa từ ghép và tăng độ biểu cảm, nhấn nhá cho Giọng Đăng trên cả 6 ngôn ngữ.": "徹底消除複合詞間生硬停頓，顯著提升登聲在6種語言下的自然重音與情感表現。",
+    "BudouX (Chia Nhịp Ngắt Cụm Tiếng Trung & Tiếng Nhật)": "BudouX（中文與日語語意意群斷句器）",
+    "Thư viện mã nguồn mở của Google giúp chia nhịp hơi thở chính xác theo cụm ngữ nghĩa tiếng Trung và tiếng Nhật, không cắt đứt thành ngữ.": "Google 開源輕量級語意斷句庫，精準劃分中文與日語自然換氣意群，絕不割裂成語。",
+    "Bổ sung bộ chia cụm ngữ nghĩa siêu nhẹ của Google cho giọng đọc tiếng Trung và tiếng Nhật tự nhiên hơn.": "新增 Google 超輕量語意斷句引擎，讓中文與日語朗讀節奏更加自然順滑。",
+    "Mod 55 (Giọng Đăng — 6 Ngôn Ngữ)": "模組 55（登聲 — 6種語言）",
+    "Mod 55 (Giọng Đăng — Trung · Nhật · Đài Loan)": "模組 55（登聲 — 中文·日語·繁體）",
     "Phát YouTube không quảng cáo": "無廣告 YouTube 播放器",
     "Hình nền Video YouTube 16:9": "16:9 YouTube 影片動態背景",
     "Đầu Tư Hôm Nay (Giá vàng · Chứng khoán)": "今日投資（黃金 · 股市）",
@@ -10851,6 +10862,9 @@
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v213)...": "⏳ 正在載入全部資源與 55 個工作室模組 (v213)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v213)...": "正在載入全部資源與 55 個工作室模組 (v213)...",
     "📦 Thư viện mới chưa có trên máy bạn": "📦 裝置尚未下載的新增開源庫",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v215)": "✍️ Bi小說創作工作室 — 跨平台全能寫作套件 (v215)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v215)...": "⏳ 正在載入全部資源與 55 個工作室模組 (v215)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v215)...": "正在載入全部資源與 55 個工作室模組 (v215)...",
   });
 
   const promptExact = Object.freeze({
@@ -11048,6 +11062,11 @@
   });
 
   const patterns = Object.freeze([
+    [new RegExp("^(\\\\d+(?:\\\\.\\\\d+)?)\\\\s*·\\\\s*Dịu nhẹ$"), " · 溫和"],
+    [new RegExp("^(\\\\d+(?:\\\\.\\\\d+)?)\\\\s*·\\\\s*Trung bình$"), " · 中等"],
+    [new RegExp("^(\\\\d+(?:\\\\.\\\\d+)?)\\\\s*·\\\\s*Cao$"), " · 較高"],
+    [new RegExp("^(\\\\d+(?:\\\\.\\\\d+)?)\\\\s*·\\\\s*Rất cao$"), " · 很高"],
+    [new RegExp("^(\\\\d+(?:\\\\.\\\\d+)?)\\\\s*·\\\\s*Cực kỳ nguy hại$"), " · 極高"],
     [/^🧬 Đang tải lõi màu giọng thật lần đầu \((\d+)%\) — chỉ tải 1 lần, lưu vĩnh viễn trên máy\.\.\.$/, "🧬 首次下載真實音色核心（$1%）— 僅需下載一次，永久儲存在裝置..."],
     [/^📥 Đang tải gói đọc đa ngôn ngữ lần đầu \((\d+)%\) — chỉ tải 1 lần, dùng mãi mãi\.\.\.$/, "📥 首次下載多語言朗讀包（$1%）— 僅需下載一次，永久離線使用..."],
     [/^📥 Đang tải bộ trích màu giọng thật \((\d+)%\)\.\.\.$/, "📥 正在下載真實音色擷取器（$1%）..."],

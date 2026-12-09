@@ -927,6 +927,9 @@ class VoiceEngineOrchestrator:
         require_real_clone: bool = False,
         preferred_anchor: str = "",
         acoustic_passport: Optional[Dict] = None,
+        emphasis_spans: Optional[List[Dict]] = None,
+        is_dialogue: bool = False,
+        is_exclamation: bool = False,
         speed_tier: str = "auto",
     ):
         """
@@ -946,13 +949,14 @@ class VoiceEngineOrchestrator:
         )
 
         if can_fast_vieneu:
-            from audio_pipeline import resample_linear
+            from audio_pipeline import apply_prosody_postprocess_np, resample_linear
 
             canonical_a = pick_canonical_reference_clip(ref_bank, preferred_anchor)
             if canonical_a and canonical_a.get("wav_path"):
                 _slot_idx, model, slot_lock = await self._acquire_vieneu_slot(speed_tier)
                 locked_seed = _derive_profile_seed(profile_id, voice_seed)
                 ref_wav_path = str(canonical_a["wav_path"])
+                eff_speed = max(0.85, min(1.36, float(speed or 1.0)))
 
                 def _infer_one_sync(txt: str) -> Tuple[np.ndarray, int]:
                     voice_dict = self._get_vieneu_voice_dict(model, ref_wav_path)
@@ -962,24 +966,39 @@ class VoiceEngineOrchestrator:
                         "text": txt,
                         "denoise": True,
                         "use_ref_codes": True,
-                        "temperature": 0.48,
-                        "max_chars": 240,
+                        "temperature": 0.56 if (is_dialogue or is_exclamation) else 0.50,
+                        "max_chars": 260,
                         "apply_watermark": False,
                     }
                     if voice_dict is not None:
                         kw["voice"] = voice_dict
                     else:
                         kw["ref_audio"] = ref_wav_path
+                    native_speed_applied = False
                     try:
-                        wav_np = model.infer(**kw)
+                        if abs(eff_speed - 1.0) >= 0.03:
+                            kw_sp = dict(kw, speed=eff_speed)
+                            wav_np = model.infer(**kw_sp)
+                            native_speed_applied = True
+                        else:
+                            wav_np = model.infer(**kw)
                     except TypeError:
-                        compat = {k: v for k, v in kw.items() if k not in ("apply_watermark", "max_chars")}
+                        compat = {k: v for k, v in kw.items() if k not in ("apply_watermark", "max_chars", "speed")}
                         wav_np = model.infer(**compat)
                     arr = np.asarray(wav_np, dtype=np.float32).reshape(-1)
                     sr_out = int(getattr(model, "sample_rate", sr_native) or sr_native)
                     if sr_out != sr_native:
                         arr = resample_linear(arr, sr_out, sr_native)
-                    if arr.size > 0:
+                    if arr.size > 64:
+                        arr = apply_prosody_postprocess_np(
+                            arr,
+                            sr_native,
+                            target_speed=1.0 if native_speed_applied else eff_speed,
+                            passport=acoustic_passport,
+                            emphasis_spans=emphasis_spans,
+                            is_dialogue=is_dialogue,
+                            is_exclamation=is_exclamation,
+                        )
                         arr = self._apply_boundary_antipop(arr, fade_samples=160)
                     return arr, sr_native
 
@@ -1105,10 +1124,21 @@ class VoiceEngineOrchestrator:
                         else:
                             kw["ref_audio"] = ref_wav_path
                         wavs = infer_batch_fn(**kw)
+                        from audio_pipeline import apply_prosody_postprocess_np
                         out_list = []
                         for it, w in zip(items, wavs):
                             arr = np.asarray(w, dtype=np.float32).reshape(-1)
-                            if arr.size > 0:
+                            if arr.size > 64:
+                                it_speed = max(0.85, min(1.36, float(speed or 1.0) * float(it.get("speed_mult") or 1.0)))
+                                arr = apply_prosody_postprocess_np(
+                                    arr,
+                                    sr_native,
+                                    target_speed=it_speed,
+                                    passport=acoustic_passport,
+                                    emphasis_spans=it.get("emphasis_spans") if isinstance(it.get("emphasis_spans"), list) else None,
+                                    is_dialogue=bool(it.get("is_dialogue")),
+                                    is_exclamation=bool(it.get("is_exclamation")),
+                                )
                                 arr = self._apply_boundary_antipop(arr, fade_samples=160)
                             out_list.append((int(it.get("chunk_index", 0)), arr, sr_native, "vieneu_tts_vi_gpu_batch", True))
                         return out_list
@@ -1126,18 +1156,23 @@ class VoiceEngineOrchestrator:
         async def _one_item(it: Dict):
             c_idx = int(it.get("chunk_index", 0))
             txt = str(it.get("text") or "").strip()
+            it_speed = max(0.85, min(1.36, float(speed or 1.0) * float(it.get("speed_mult") or 1.0)))
+            it_emp = it.get("emphasis_spans") if isinstance(it.get("emphasis_spans"), list) else None
             async with sem:
                 try:
                     arr, sr_v, eng, is_cl = await self.synthesize_single_chunk(
                         text=txt,
                         lang=lang,
-                        speed=speed,
+                        speed=it_speed,
                         ref_bank=ref_bank,
                         profile_id=profile_id,
                         voice_seed=voice_seed,
                         require_real_clone=require_real_clone,
                         preferred_anchor=preferred_anchor,
                         acoustic_passport=acoustic_passport,
+                        emphasis_spans=it_emp,
+                        is_dialogue=bool(it.get("is_dialogue")),
+                        is_exclamation=bool(it.get("is_exclamation")),
                         speed_tier=speed_tier,
                     )
                     return c_idx, arr, int(sr_v), str(eng), bool(is_cl)

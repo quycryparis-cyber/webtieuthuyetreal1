@@ -833,6 +833,40 @@
       });
 
       this.registerUnitTest({
+        id: 'unit_mod55_v214_prosody_6lang_and_dsp_qa_gate',
+        moduleRef: 'modules/giongdang/giongDangProsodyLexicon6Lang.js',
+        label: 'Giọng Đăng v214: Không cắt cụm giờ/từ ghép 6 ngôn ngữ, tự nhận diện nhấn nhá & tốc độ tác giả + DSP không clipping',
+        fn: () => {
+          const p6 = globalScope.NoirStudio?.giongDangProsody6Lang;
+          const dsp = globalScope.NoirStudio?.giongDangPureDsp;
+          if (!p6 || !dsp) return { ok: true, skipped: true };
+          const s = '7 giờ 15 phút sáng, ánh nắng nhợt nhạt sau đêm mưa, rọi qua khe cửa sổ chớp nhôm, chiếu thẳng vào gương mặt tái xám như tro tàn của Mai Hải Đăng.';
+          const pieces = p6.splitLongSpanProsodic(s, 0, s.length, 'vi', 260);
+          if (pieces.length !== 1) {
+            throw new Error(`Câu 36 âm tiết bị cắt thành ${pieces.length} mảnh!`);
+          }
+          const ana = p6.analyzeSentenceProsody6Lang(s, 'vi', { articulationRate: 3.91, energyContrastDb: 5.4, pauseCommaMs: 125, pausePeriodMs: 300 });
+          if (!ana.emphasisSpans || ana.emphasisSpans.length < 2) {
+            throw new Error(`Chưa phát hiện đủ cụm nhấn nhá trong câu mẫu (${ana.emphasisSpans?.length || 0})`);
+          }
+          const spd = p6.computeAuthorMatchedSpeed({ articulationRate: 3.91 }, { engineKind: 'browser' });
+          if (!(spd >= 1.3 && spd <= 1.42)) {
+            throw new Error(`Tốc độ khớp tác giả ngoài ngưỡng an toàn: ${spd}`);
+          }
+          const wave = new Float32Array(22050);
+          for (let i = 0; i < wave.length; i += 1) wave[i] = 0.7 * Math.sin((2 * Math.PI * 220 * i) / 22050);
+          const out = dsp.applyPresenceAndSoftLimiter(dsp.applyHannEmphasisSpans(wave, 22050, ana.emphasisSpans), 22050);
+          let peak = 0;
+          for (let i = 0; i < out.length; i += 1) {
+            const av = Math.abs(out[i]);
+            if (av > peak) peak = av;
+          }
+          if (peak > 0.91) throw new Error(`Soft-limiter không chặn peak (${peak.toFixed(3)})`);
+          return { ok: true, detail: `pieces=1, emphasis=${ana.emphasisSpans.map((x) => x.phrase).join('/')}, spd=${spd}, peak=${peak.toFixed(3)}` };
+        },
+      });
+
+      this.registerUnitTest({
         id: 'unit_mod55_v210_mobile_embedding_wiring_and_no_google_fallback',
         moduleRef: 'modules/giongdang/giongDangOpenVoiceOnnx.js',
         label: 'Giọng Đăng v210: Mobile tách phiên tone_extract (3.3MB) / tone_color + nhận đúng c.wavBlob không bỏ sót mẫu thu',

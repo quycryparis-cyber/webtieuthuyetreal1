@@ -107,10 +107,11 @@
   function trimSilenceVietnamese(samples, sampleRate = 22050, opts = {}) {
     if (!samples || samples.length < 32) return samples || new Float32Array(0);
     const sr = Math.max(8000, Number(sampleRate) || 22050);
-    const rmsGate = Number(opts.rmsGate) || 0.005;
-    const peakGate = Number(opts.peakGate) || 0.015;
-    const leadSamples = Math.round((Number(opts.leadMs ?? 35) / 1000) * sr);
-    const trailSamples = Math.round((Number(opts.trailMs ?? 65) / 1000) * sr);
+    // v214 (chốt Gemini Neon Cao): Dynamic Silence Trim -42 dBFS (rmsGate=0.0079), đuôi 24–34ms + cosine fade 8/10ms
+    const rmsGate = Number(opts.rmsGate) || 0.0079;
+    const peakGate = Number(opts.peakGate) || 0.018;
+    const leadSamples = Math.round((Number(opts.leadMs ?? 24) / 1000) * sr);
+    const trailSamples = Math.round((Number(opts.trailMs ?? 34) / 1000) * sr);
     const win = Math.max(32, Math.round(sr * 0.01));
     const hop = Math.max(16, Math.round(sr * 0.005));
 
@@ -776,8 +777,104 @@
   }
 
   /**
+   * v214: Nâng nhấn trọng âm mượt bằng cửa sổ Hann (40ms ramp) CHỈ trên vùng hữu thanh/active RMS
+   * (trần +3.0 dB, tuyệt đối không phóng đại tiếng thở hay khoảng lặng!).
+   */
+  function applyHannEmphasisSpans(samples, sampleRate = 22050, emphasisSpans = []) {
+    if (!samples || samples.length < 256 || !Array.isArray(emphasisSpans) || !emphasisSpans.length) {
+      return samples;
+    }
+    const sr = Math.max(8000, Number(sampleRate) || 22050);
+    const out = new Float32Array(samples);
+    const n = out.length;
+    const rampSamples = Math.max(64, Math.round(sr * 0.04)); // 40ms Hann ramp
+
+    // Đo ngưỡng RMS hữu thanh để chỉ áp gain trên vùng thực sự có tiếng nói
+    const win = Math.max(64, Math.round(sr * 0.015));
+    let globalSq = 0;
+    for (let i = 0; i < n; i += 1) globalSq += out[i] * out[i];
+    const globalRms = Math.sqrt(globalSq / Math.max(1, n));
+    const voicedRmsFloor = Math.max(0.012, globalRms * 0.35);
+
+    for (let s = 0; s < emphasisSpans.length; s += 1) {
+      const sp = emphasisSpans[s];
+      if (!sp) continue;
+      const rStart = clamp(Number(sp.startRatio || 0), 0, 0.96);
+      const rEnd = clamp(Number(sp.endRatio || 0), rStart + 0.02, 1.0);
+      const gainDb = clamp(Number(sp.gainDb || 1.8), 0.3, 3.0);
+      const maxGain = Math.pow(10, gainDb / 20);
+      const iStart = Math.max(0, Math.floor(rStart * n));
+      const iEnd = Math.min(n, Math.ceil(rEnd * n));
+      const spanLen = iEnd - iStart;
+      if (spanLen < 128) continue;
+
+      const localRamp = Math.min(rampSamples, Math.floor(spanLen / 3));
+      // Kiểm tra từng khung 15ms xem có hữu thanh không
+      for (let pos = iStart; pos < iEnd; pos += win) {
+        const bEnd = Math.min(iEnd, pos + win);
+        let sq = 0;
+        for (let k = pos; k < bEnd; k += 1) sq += out[k] * out[k];
+        const blockRms = Math.sqrt(sq / Math.max(1, bEnd - pos));
+        if (blockRms < voicedRmsFloor) continue;
+
+        for (let k = pos; k < bEnd; k += 1) {
+          let env = 1.0;
+          const distFromStart = k - iStart;
+          const distFromEnd = iEnd - 1 - k;
+          if (distFromStart < localRamp) {
+            env = 0.5 - 0.5 * Math.cos((Math.PI * distFromStart) / Math.max(1, localRamp));
+          } else if (distFromEnd < localRamp) {
+            env = 0.5 - 0.5 * Math.cos((Math.PI * distFromEnd) / Math.max(1, localRamp));
+          }
+          const g = 1.0 + (maxGain - 1.0) * env;
+          out[k] *= g;
+        }
+      }
+    }
+    return out;
+  }
+
+  /**
+   * v214: Peaking Biquad Presence (+1.5 dB @ 3000 Hz, Q=1.1) + Soft-Clipper `tanh` ngưỡng -1 dBFS (0.89)
+   * chạy TRƯỚC OpenVoice v2 ONNX để giữ rõ độ sắc nét nhấn nhá mà tuyệt đối 0 clipping!
+   */
+  function applyPresenceAndSoftLimiter(samples, sampleRate = 22050, opts = {}) {
+    if (!samples || samples.length < 64) return samples || new Float32Array(0);
+    const sr = Math.max(8000, Number(sampleRate) || 22050);
+    const out = new Float32Array(samples);
+    const gainDb = clamp(Number(opts.presenceGainDb ?? 1.5), -3.0, 3.5);
+    const freqHz = clamp(Number(opts.presenceFreqHz ?? 3000), 1200, Math.min(5500, sr * 0.42));
+    const q = clamp(Number(opts.presenceQ ?? 1.1), 0.5, 3.0);
+
+    if (Math.abs(gainDb) >= 0.15) {
+      const A = Math.pow(10, gainDb / 40);
+      const w0 = (2 * Math.PI * freqHz) / sr;
+      const cosW0 = Math.cos(w0);
+      const alpha = Math.sin(w0) / (2 * q);
+      const a0 = 1 + alpha / A;
+      const b0 = (1 + alpha * A) / a0;
+      const b1 = (-2 * cosW0) / a0;
+      const b2 = (1 - alpha * A) / a0;
+      const a1 = (-2 * cosW0) / a0;
+      const a2 = (1 - alpha / A) / a0;
+      applyBiquadDf2t(out, b0, b1, b2, a1, a2);
+    }
+
+    // Soft-clipper tanh ngưỡng -1 dBFS (~0.891)
+    const ceiling = clamp(Number(opts.ceiling ?? 0.891), 0.75, 0.96);
+    const invCeil = 1.0 / ceiling;
+    for (let i = 0; i < out.length; i += 1) {
+      const v = out[i];
+      if (Math.abs(v) > ceiling * 0.78) {
+        out[i] = ceiling * Math.tanh(v * invCeil);
+      }
+    }
+    return out;
+  }
+
+  /**
    * Chuỗi xử lý hoàn chỉnh cho 1 câu âm thanh (chạy được trong Worker & Main Thread):
-   * Trim 35/65ms -> WSOLA pitch shift (nếu cần) -> Delta 10-Band Formant EQ -> Normalize -18 LUFS -> Resample đích.
+   * Trim -> WSOLA tempo/pitch -> Hann Emphasis -> Presence + Soft Limiter -> Formant EQ -> Normalize -> Resample đích.
    */
   function processVoiceChunk(rawSamples, sampleRate = 22050, timbreProfile = null, opts = {}) {
     if (!rawSamples || !rawSamples.length) {
@@ -785,23 +882,37 @@
     }
     let sr = Math.max(8000, Number(sampleRate) || 22050);
 
-    // v205: Hỗ trợ `softSidecarTrim` cho WAV đã master từ Sidecar VieNeu-TTS (-54 dBFS, hangover 55/85ms, fade 4/5ms)
-    // để vừa không cắt đúp phụ âm đầu/cuối, vừa loại khoảng lặng dư giữ nhịp 280–360ms chuẩn!
+    // v214: Siết Dynamic Silence Trim (-42 dBFS, 24/34ms) và `softSidecarTrim` gọn (25/35ms) xóa khoảng lặng cộng dồn!
     let audio;
     if (opts.skipTrim === true) {
       audio = new Float32Array(rawSamples);
     } else if (opts.softSidecarTrim === true) {
       audio = trimSilenceVietnamese(rawSamples, sr, {
-        rmsGate: 0.002,
-        peakGate: 0.008,
-        leadMs: 55,
-        trailMs: 85,
-        fadeInMs: 4,
-        fadeOutMs: 5,
+        rmsGate: 0.0045,
+        peakGate: 0.012,
+        leadMs: 25,
+        trailMs: 35,
+        fadeInMs: 6,
+        fadeOutMs: 8,
         ...(opts.trimOpts || {}),
       });
     } else {
       audio = trimSilenceVietnamese(rawSamples, sr, opts.trimOpts || {});
+    }
+
+    // v214: Bù tốc độ nói khớp tác giả nếu được yêu cầu qua WSOLA (kẹp chặt 0.88..1.42x)
+    const reqTempo = Number(opts.tempoRatio || 1.0);
+    if (Math.abs(reqTempo - 1.0) >= 0.025 && typeof timeStretchWsola === 'function' && audio.length > sr * 0.18) {
+      const clampedTempo = clamp(reqTempo, 0.88, 1.42);
+      audio = timeStretchWsola(audio, sr, clampedTempo);
+    }
+
+    // v214: Nhấn nhá Hann trên vùng hữu thanh theo emphasisSpans (nếu chưa áp trước OpenVoice)
+    if (Array.isArray(opts.emphasisSpans) && opts.emphasisSpans.length && opts.skipEmphasis !== true) {
+      audio = applyHannEmphasisSpans(audio, sr, opts.emphasisSpans);
+    }
+    if (opts.applyPresenceBoost === true) {
+      audio = applyPresenceAndSoftLimiter(audio, sr, { presenceGainDb: 1.5, presenceFreqHz: 3000, ceiling: 0.891 });
     }
 
     // Áp âm sắc người dùng từ hồ sơ giọng (chỉ khi không phải giọng đã clone trực tiếp từ Sidecar GPU)
@@ -871,6 +982,8 @@
     measure10BandSpectrumDb,
     applyFormantBiquad10Band,
     applyCepstralFormantWarp,
+    applyHannEmphasisSpans,
+    applyPresenceAndSoftLimiter,
     pitchShiftWsola,
     timeStretchWsola,
     normalizeLoudnessClamped,

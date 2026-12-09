@@ -6,7 +6,7 @@
  * (Windows / macOS / Linux) ngay cả khi mất kết nối mạng.
  * ============================================================================
  */
-const CACHE_NAME = 'bi-novel-studio-pwa-v213';
+const CACHE_NAME = 'bi-novel-studio-pwa-v215';
 const OSS_LIB_CACHE_NAME = 'noir-oss-libs-v1';
 const OFFLINE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -163,6 +163,7 @@ const CORE_ASSETS = [
   './modules/giongdang/giongDangVoicePackCodec.js',
   './modules/giongdang/giongDangCloudCloneBridge.js',
   './modules/giongdang/giongDangPureDsp.js',
+  './modules/giongdang/giongDangProsodyLexicon6Lang.js',
   './modules/giongdang/giongDangJobVault.js',
   './modules/giongdang/giongDangTtsWorker.js',
   './modules/giongdang/giongDangJobOrchestrator.js',

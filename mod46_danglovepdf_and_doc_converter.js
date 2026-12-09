@@ -682,9 +682,9 @@
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Biến văn bản đánh máy &amp; bảng biểu thành PDF chữ viết tay siêu thật: nạp font viết tay riêng, ô ly/kẻ ngang, ánh sáng, bóng gáy &amp; màu mực!</p>
             </button>
             <button type="button" id="btn-mod46-choice-giongdang" data-at-id="mod46-choice-giongdang" class="group text-left p-4 rounded-2xl border-2 border-violet-400/65 hover:border-violet-300 bg-gradient-to-br from-violet-950/65 via-zinc-900 to-fuchsia-950/55 hover:from-violet-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
-              <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
                 <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-600 border-2 border-violet-300/80 shadow-md flex items-center justify-center text-2xl shrink-0">🎙️</span>
-                <span class="px-2 py-0.5 rounded-full bg-violet-500/25 border border-violet-300/60 text-violet-200 text-[10px] font-bold">9 Mẫu Giọng · 6 Ngôn Ngữ</span>
+                <span class="px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-bold shadow">💻 Tốt nhất khi dùng laptop, PC</span>
               </div>
               <div class="text-sm font-bold text-violet-200 group-hover:text-white">Giọng Đăng</div>
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Thu 9 mẫu giọng và tạo giọng đọc tự nhiên như podcast: đọc file, đọc tiểu thuyết, báo cáo đầu tư, tin tức &amp; đọc to chức năng 6 ngôn ngữ!</p>
@@ -783,9 +783,9 @@
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Biến văn bản đánh máy thành PDF chữ viết tay siêu thật: nạp font viết tay riêng, bảng vẽ tay, ô ly &amp; ánh sáng scan!</p>
             </button>
             <button type="button" id="btn-gate-3choice-giongdang" data-at-id="gate-3choice-giongdang" class="group text-left p-4 rounded-2xl border-2 border-violet-400/65 hover:border-violet-300 bg-gradient-to-br from-violet-950/65 via-zinc-900 to-fuchsia-950/55 hover:from-violet-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
-              <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
                 <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-600 border-2 border-violet-300/80 shadow-md flex items-center justify-center text-2xl shrink-0">🎙️</span>
-                <span class="px-2 py-0.5 rounded-full bg-violet-500/25 border border-violet-300/60 text-violet-200 text-[10px] font-bold">9 Mẫu Giọng · 6 Ngôn Ngữ</span>
+                <span class="px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-bold shadow">💻 Tốt nhất khi dùng laptop, PC</span>
               </div>
               <div class="text-sm font-bold text-violet-200 group-hover:text-white">Giọng Đăng</div>
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Thu 9 mẫu giọng &amp; tạo giọng đọc tự nhiên như podcast: đọc file, tiểu thuyết, báo cáo đầu tư, tin tức &amp; đọc to chức năng!</p>

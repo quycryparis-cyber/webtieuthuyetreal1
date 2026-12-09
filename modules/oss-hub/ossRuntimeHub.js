@@ -1702,6 +1702,48 @@
         },
       ],
     },
+    {
+      id: 'prosody_lexicon_6lang',
+      clusterId: 'cluster_language',
+      name: 'Bộ Tách Cụm Từ Ghép & Nhấn Nhá 6 Ngôn Ngữ (Giọng Đăng v214)',
+      version: '2.15.0',
+      addedInVersion: 'v215',
+      license: 'MIT',
+      core: true,
+      estKB: 18,
+      mods: 'Mod 55 (Giọng Đăng — 6 Ngôn Ngữ)',
+      desc: 'Tự động giữ liền cụm giờ, số, từ ghép và nhận diện từ láy, câu thoại, câu cảm thán cho đủ 6 ngôn ngữ để giọng đọc liền mạch, có nhấn nhá như người thật.',
+      upgradeSummary: 'Chấm dứt ngắt vụn giữa từ ghép và tăng độ biểu cảm, nhấn nhá cho Giọng Đăng trên cả 6 ngôn ngữ.',
+      targetRoute: { action: 'giongdang', screen: 'SCREEN_1_WRITE', modName: 'Phòng thu Giọng Đăng (Mod 55)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: './modules/giongdang/giongDangProsodyLexicon6Lang.js',
+          mirrors: [],
+        },
+      ],
+    },
+    {
+      id: 'budoux_cjk_ja',
+      clusterId: 'cluster_language',
+      name: 'BudouX (Chia Nhịp Ngắt Cụm Tiếng Trung & Tiếng Nhật)',
+      version: '0.7.0',
+      addedInVersion: 'v215',
+      license: 'Apache-2.0',
+      core: false,
+      estKB: 42,
+      mods: 'Mod 55 (Giọng Đăng — Trung · Nhật · Đài Loan)',
+      desc: 'Thư viện mã nguồn mở của Google giúp chia nhịp hơi thở chính xác theo cụm ngữ nghĩa tiếng Trung và tiếng Nhật, không cắt đứt thành ngữ.',
+      upgradeSummary: 'Bổ sung bộ chia cụm ngữ nghĩa siêu nhẹ của Google cho giọng đọc tiếng Trung và tiếng Nhật tự nhiên hơn.',
+      targetRoute: { action: 'giongdang', screen: 'SCREEN_1_WRITE', modName: 'Phòng thu Giọng Đăng (Mod 55)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: 'https://cdn.jsdelivr.net/npm/budoux@0.7.0/dist/budoux.min.js',
+          mirrors: ['https://unpkg.com/budoux@0.7.0/dist/budoux.min.js'],
+        },
+      ],
+    },
   ]);
 
   const LIB_ID_ALIASES = Object.freeze({

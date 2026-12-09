@@ -129,6 +129,8 @@ const DEFAULT_MMS_MODELS = Object.freeze({
 let _dsp = null;
 let _ov2 = null;
 let _piperMod = null;
+let _piperEngineMode = ''; // 'DIRECT_ORT' | 'PREDICT_WSOLA'
+let _directOrtSessions = new Map();
 let _kokoroTts = null;
 let _transformersMod = null;
 let _activePiperVoiceId = '';
@@ -136,6 +138,90 @@ const _downloadedVoices = new Set();
 const _mmsPipelines = new Map();
 const _sourceEmbCache = new Map();
 let _fifoQueue = Promise.resolve();
+
+/**
+ * v214 (Chốt cùng Gemini 4 Neon · Cao): Tính 3 tham số `scales` cho Piper VITS
+ * và tốc độ WSOLA bù phần dư từ `acoustic_passport` thật của tác giả + siêu dữ liệu câu.
+ */
+function computePiperScales(passport = null, sentenceMeta = {}, basePiperRate = 2.68) {
+  const authorRate = Number(
+    passport?.articulationRate ||
+    passport?.speakingRateSps ||
+    passport?.naturalSyllablesPerSec ||
+    0
+  );
+  const sentMult = Number(sentenceMeta?.speedMult || 1.0);
+  const userSpeed = Number(sentenceMeta?.userSpeed || 1.0);
+  let targetRate = authorRate >= 2.2 && authorRate <= 6.2 ? authorRate : basePiperRate * 1.15;
+  targetRate *= sentMult * userSpeed;
+  const totalRatio = Math.min(1.42, Math.max(0.85, targetRate / Math.max(1.8, basePiperRate)));
+
+  // Tầng A (DIRECT_ORT): Đẩy tối đa 1.38x vào VITS length_scale (>= 0.72 để không nuốt âm cuối p/t/c/ch!)
+  const vitsSpeed = Math.min(1.38, Math.max(0.85, totalRatio));
+  const lengthScale = Math.min(1.18, Math.max(0.72, 1.0 / vitsSpeed));
+  const residualTempo = Math.min(1.08, Math.max(0.95, totalRatio / vitsSpeed));
+
+  const f0Spread = Number(passport?.f0IqrSt || passport?.f0RangeSemitones || 3.4);
+  const f0Delta = (f0Spread - 3.0) * 0.04;
+  const dlgBoost = sentenceMeta?.isDialogue ? 0.05 : 0;
+  const exclBoost = sentenceMeta?.isExclamation ? 0.06 : 0;
+  const noiseScale = Math.min(0.88, Math.max(0.60, 0.667 + f0Delta + dlgBoost + exclBoost));
+  const noiseW = Math.min(0.98, Math.max(0.75, 0.80 + f0Delta * 0.75));
+
+  return {
+    scales: new Float32Array([noiseScale, lengthScale, noiseW]),
+    vitsSpeed,
+    totalRatio,
+    residualTempo,
+  };
+}
+
+/**
+ * v214 Tầng A (DIRECT_ORT) Feature-Detection 1 lần: thử chạy thẳng `ort.InferenceSession`
+ * với `scales = [noiseScale, lengthScale, noiseW]`, `enableMemPattern: false`, `enableCpuMemArena: false`
+ * nếu bản `vits-web` có phonemizer & session/model cục bộ; ngược lại khóa sạch về `PREDICT_WSOLA` (Tầng B).
+ */
+async function tryDirectOrtPiperSynth(mod, voiceId, cleanText, scaleInfo) {
+  if (_piperEngineMode === 'PREDICT_WSOLA') return null;
+  try {
+    const sessWrapper = mod?.TtsSession?._instance || null;
+    const phonemizeFn =
+      typeof mod?.phonemize === 'function'
+        ? mod.phonemize
+        : typeof sessWrapper?.phonemize === 'function'
+          ? sessWrapper.phonemize.bind(sessWrapper)
+          : null;
+    const ortLib = mod?.ort || globalThis.ort || null;
+    const ortSess = sessWrapper?.ortSession || _directOrtSessions.get(voiceId) || null;
+    if (!phonemizeFn || !ortLib?.Tensor || !ortSess || typeof ortSess.run !== 'function') {
+      if (!_piperEngineMode && sessWrapper) _piperEngineMode = 'PREDICT_WSOLA';
+      return null;
+    }
+    const phonemeIds = await phonemizeFn(cleanText, voiceId);
+    if (!Array.isArray(phonemeIds) || phonemeIds.length < 2) {
+      _piperEngineMode = 'PREDICT_WSOLA';
+      return null;
+    }
+    const feeds = {
+      input: new ortLib.Tensor('int64', BigInt64Array.from(phonemeIds, (x) => BigInt(x)), [1, phonemeIds.length]),
+      input_lengths: new ortLib.Tensor('int64', BigInt64Array.from([BigInt(phonemeIds.length)]), [1]),
+      scales: new ortLib.Tensor('float32', scaleInfo.scales, [3]),
+    };
+    if (Array.isArray(ortSess.inputNames) && ortSess.inputNames.includes('sid')) {
+      feeds.sid = new ortLib.Tensor('int64', BigInt64Array.from([0n]), [1]);
+    }
+    const out = await ortSess.run(feeds);
+    const outTensor = out?.output || out?.[ortSess.outputNames?.[0]];
+    if (!outTensor?.data?.length) return null;
+    const pcm = new Float32Array(outTensor.data);
+    try { outTensor.dispose?.(); } catch (_eDisp) {}
+    _piperEngineMode = 'DIRECT_ORT';
+    return { samples: pcm, sampleRate: Number(sessWrapper?.modelConfig?.audio?.sample_rate || 22050) };
+  } catch (_eDir) {
+    _piperEngineMode = 'PREDICT_WSOLA';
+    return null;
+  }
+}
 
 async function ensureOpenVoiceOnnx() {
   if (_ov2) return _ov2;
@@ -336,9 +422,19 @@ async function synthSingleChunkInternal(msg) {
     }
   }
 
-  // Tầng A: Piper WASM (`vi`, `en`, `zh-CN`, `zh-TW`)
-  // v211: Khi có OpenVoice v2 embedding thật cho tiếng Việt -> ưu tiên bản `vi_VN-vais1000-medium` (22.05kHz mượt, hết rè robot `low`!)
+  // Tầng A/B: Piper WASM (`vi`, `en`, `zh-CN`, `zh-TW`) — Fallback 2 tầng (`DIRECT_ORT` -> `PREDICT_WSOLA`)
+  // v211/v214: Khi có OpenVoice v2 embedding thật cho tiếng Việt -> ưu tiên `vi_VN-vais1000-medium` (22.05kHz mượt)
   const hasRealOv2Target = Boolean(msg.targetSpeakerEmbedding && msg.targetSpeakerEmbedding.length >= 256);
+  const passport = msg.acousticPassport || msg.timbreProfile || null;
+  const sentenceMeta = {
+    speedMult: Number(msg.speedMult || 1.0),
+    userSpeed: Number(msg.userSpeed || 1.0),
+    isDialogue: Boolean(msg.isDialogue),
+    isExclamation: Boolean(msg.isExclamation),
+  };
+  const scaleInfo = computePiperScales(passport, sentenceMeta, cleanLang === 'vi' ? 2.68 : 3.2);
+  let usedDirectOrtScales = false;
+
   if (!rawSamples && msg.preferEngine !== 'mms_tts_wasm' && resolved.engineHint === 'piper_wasm') {
     const preferMediumForOv2 = cleanLang === 'vi' && hasRealOv2Target && !msg.voiceId;
     const primaryVoice = preferMediumForOv2 ? 'vi_VN-vais1000-medium' : resolved.voiceId;
@@ -349,6 +445,18 @@ async function synthSingleChunkInternal(msg) {
     for (let vIdx = 0; vIdx < tryVoices.length; vIdx += 1) {
       try {
         const { mod, voiceId, baseVoiceF0Hz: vF0 } = await ensurePiperReady(cleanLang, tryVoices[vIdx], msg.timbreProfile || null);
+        // Thử Tầng A (`DIRECT_ORT`) trước nếu bản build hỗ trợ truyền thẳng scales `[noise, length, noise_w]`
+        const directRes = await tryDirectOrtPiperSynth(mod, voiceId, cleanText, scaleInfo);
+        if (directRes && directRes.samples.length > 64) {
+          rawSamples = directRes.samples;
+          rawSr = directRes.sampleRate || 22050;
+          usedEngine = 'piper_direct_ort';
+          usedVoiceId = voiceId;
+          baseVoiceF0Hz = vF0 || 195;
+          usedDirectOrtScales = true;
+          break;
+        }
+        // Tầng B (`PREDICT_WSOLA`): dùng `predict()` + hậu kỳ WSOLA tốc độ khớp tác giả ở bước bên dưới
         const wavBlob = await mod.predict({ text: cleanText, voiceId });
         if (wavBlob && wavBlob.size > 128) {
           const ab = await wavBlob.arrayBuffer();
@@ -363,7 +471,7 @@ async function synthSingleChunkInternal(msg) {
           }
         }
       } catch (_ePiper) {
-        // Thử giọng dự phòng hoặc rơi sang Tầng B (nếu có MMS cho ngôn ngữ này)
+        // Thử giọng dự phòng hoặc rơi sang MMS-TTS (nếu có cho ngôn ngữ này)
       }
     }
   }
@@ -386,8 +494,39 @@ async function synthSingleChunkInternal(msg) {
     throw new Error(`Không tạo được sóng âm cho đoạn văn bản (${cleanLang}).`);
   }
 
+  // v214 (Chốt cùng Gemini 4 Neon · Cao):
+  // OpenVoice v2 bảo toàn 100% tốc độ, nhịp nhấn & biểu cảm của audio đầu vào,
+  // nên PHẢI chạy: Dynamic Silence Trim (-42 dBFS) -> WSOLA Tempo Match -> Hann Emphasis -> Presence + Soft Limiter
+  // TRƯỚC khi đưa vào OpenVoice v2 (`tau: 0.35`)!
+  rawSamples = dsp.trimSilenceVietnamese(rawSamples, rawSr, {
+    rmsGate: 0.0079,
+    peakGate: 0.018,
+    leadMs: 22,
+    trailMs: 32,
+    fadeInMs: 8,
+    fadeOutMs: 10,
+  });
+
+  const desiredWsolaTempo = usedDirectOrtScales ? scaleInfo.residualTempo : scaleInfo.totalRatio;
+  if (Math.abs(desiredWsolaTempo - 1.0) >= 0.03 && typeof dsp.timeStretchWsola === 'function' && rawSamples.length > rawSr * 0.16) {
+    const safeTempo = Math.min(1.38, Math.max(0.88, desiredWsolaTempo));
+    rawSamples = dsp.timeStretchWsola(rawSamples, rawSr, safeTempo);
+  }
+
+  const emphasisSpans = Array.isArray(msg.emphasisSpans) ? msg.emphasisSpans : [];
+  if (emphasisSpans.length && typeof dsp.applyHannEmphasisSpans === 'function') {
+    rawSamples = dsp.applyHannEmphasisSpans(rawSamples, rawSr, emphasisSpans);
+  }
+  if (typeof dsp.applyPresenceAndSoftLimiter === 'function') {
+    rawSamples = dsp.applyPresenceAndSoftLimiter(rawSamples, rawSr, {
+      presenceGainDb: 1.5,
+      presenceFreqHz: 3000,
+      presenceQ: 1.1,
+      ceiling: 0.891,
+    });
+  }
+
   // v211: Tiền đồng bộ cao độ F0 (WSOLA) về đúng giọng nam/nữ thật của người dùng TRƯỚC khi đưa vào OpenVoice v2 `tone_color.onnx`!
-  // Nhờ đó OpenVoice v2 giữ độ trong 22.05kHz + đúng cao độ trầm/bổng thật + phủ trọn màu giọng 256 chiều `dest_tone`!
   let neuralCloned = false;
   let vcErrorMsg = '';
   if (hasRealOv2Target) {
@@ -413,7 +552,7 @@ async function synthSingleChunkInternal(msg) {
         const vc = await ov2.convertToneColor(vcInputSamples, rawSr, tgtEmb, {
           sourceEmbedding256: cachedSrcEmb,
           sourceVoiceId: srcVoiceTag,
-          tau: 0.30,
+          tau: 0.35,
           onProgress: (p) => {
             if (p && Number.isFinite(p.pct)) {
               self.postMessage({ type: 'MODEL_PROGRESS', voiceId: 'openvoice_v2_onnx', pct: p.pct, label: p.label || '' });
@@ -436,6 +575,8 @@ async function synthSingleChunkInternal(msg) {
 
   const processed = dsp.processVoiceChunk(rawSamples, rawSr, msg.timbreProfile || null, {
     applyTimbreTransfer: neuralCloned ? false : msg.applyTimbreTransfer !== false,
+    skipTrim: true,
+    skipEmphasis: true,
     lightMode: Boolean(msg.lightMode),
     baseVoiceF0Hz,
     pitchOffsetSt: Number(msg.pitchOffsetSt || 0),
