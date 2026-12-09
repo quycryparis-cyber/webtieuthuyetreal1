@@ -1116,11 +1116,11 @@
         if (typeof fusedDNA.slantDeg === 'number') cfg.slantDeg = fusedDNA.slantDeg;
         if (typeof fusedDNA.cursiveConnectionProb === 'number') cfg.cursiveConnectionProb = fusedDNA.cursiveConnectionProb;
 
-        // Cắt nét chữ thật trực tiếp từ ảnh sạch bằng De-Shear DP Forced Alignment nếu có dòng chữ đối chiếu
+        // Cắt nét chữ thật trực tiếp từ ảnh sạch bằng De-Shear DP Forced Alignment + lọc sạch vạch dọc `||` lỗi!
         const alignLines = typedLines.length ? typedLines : (Array.isArray(obj.lines) ? obj.lines : []);
         let realSkels = { skeletonMap: {}, altSkeletonMap: {}, extractedCount: 0 };
         if (photoStats?.cleanBin && photoStats?.linesMeta?.length && alignLines.length && phys.extractRealSkeletonsByForcedAlignment) {
-          realSkels = phys.extractRealSkeletonsByForcedAlignment(
+          const rawAligned = phys.extractRealSkeletonsByForcedAlignment(
             photoStats.cleanBin,
             photoStats.W,
             photoStats.H,
@@ -1128,6 +1128,24 @@
             alignLines,
             fusedDNA.slantDeg ?? cfg.slantDeg
           );
+          const validateFn = this.eng?.validateRealGlyphSkeleton;
+          if (typeof validateFn === 'function') {
+            const cleanMap = {};
+            const cleanAlt = {};
+            for (const [kCh, sk] of Object.entries(rawAligned.skeletonMap || {})) {
+              if (validateFn(kCh, sk)) cleanMap[kCh] = sk;
+            }
+            for (const [kCh, sk] of Object.entries(rawAligned.altSkeletonMap || {})) {
+              if (validateFn(kCh, sk)) cleanAlt[kCh] = sk;
+            }
+            realSkels = {
+              skeletonMap: cleanMap,
+              altSkeletonMap: cleanAlt,
+              extractedCount: Object.keys(cleanMap).length,
+            };
+          } else {
+            realSkels = rawAligned;
+          }
         }
 
         // v208 FIX CHÍ MẠNG: Gắn TRỰC TIẾP vào `cfg.sampleProfile` + bật `cfg.useSampleProfile = true` để engine LUÔN vẽ nét bút thật (0% rơi về Patrick Hand!)
@@ -2013,12 +2031,12 @@
                 <p class="text-[11px] text-zinc-300 leading-snug">Vẽ thẳng nét chữ lên màn hình bằng ngón tay hoặc bút cảm ứng, không cần in giấy.</p>
               </button>
 
-              <button type="button" id="btn-m54-card-1photo" data-at-id="m54-card-1photo" class="p-3.5 rounded-2xl border border-cyan-400/55 bg-gradient-to-br from-cyan-950/45 to-zinc-950 hover:border-cyan-300 text-left space-y-1.5 cursor-pointer transition shadow">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-bold text-cyan-300">📸 3 · Chụp 1 Trang Vở Mẫu</span>
-                  <span class="px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-[9.5px] font-bold">Nhanh</span>
+              <button type="button" id="btn-m54-card-1photo" data-at-id="m54-card-1photo" data-ai-prompt-cta="true" class="bi-ai-prompt-pulse p-3.5 rounded-2xl border-2 border-cyan-400/85 bg-gradient-to-br from-cyan-950/65 to-zinc-950 hover:border-cyan-200 text-left space-y-1.5 cursor-pointer transition shadow-lg">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-cyan-200">📸 3 · Chụp 1 Trang Vở Mẫu</span>
+                  <span class="px-2 py-0.5 rounded-full bg-cyan-400 text-zinc-950 text-[9.5px] font-extrabold">✨ Nhanh · Đề xuất</span>
                 </div>
-                <p class="text-[11px] text-zinc-300 leading-snug">Chụp 1 bức ảnh trang vở viết tay bất kỳ để máy tự nhận màu giấy, màu mực và độ nghiêng chữ.</p>
+                <p class="text-[11px] text-zinc-200 leading-snug">Chụp 1 bức ảnh trang vở viết tay bất kỳ để máy tự học nét chữ, màu mực, độ nghiêng và bù đủ 100% chữ cái còn thiếu.</p>
               </button>
 
               <button type="button" id="btn-m54-card-fontvault" data-at-id="m54-card-fontvault" class="p-3.5 rounded-2xl border border-indigo-400/55 bg-gradient-to-br from-indigo-950/45 to-zinc-950 hover:border-indigo-300 text-left space-y-1.5 cursor-pointer transition shadow">

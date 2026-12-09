@@ -835,8 +835,8 @@
           return clamp(tVal - sVal, -9.0, 9.0);
         });
         audio = applyFormantBiquad10Band(audio, sr, deltaBands, {
-          strength: opts.eqStrength ?? 0.52,
-          maxGainDb: 5.0,
+          strength: opts.eqStrength ?? 0.72,
+          maxGainDb: 7.0,
           deHarshDb: -0.9,
         });
       } else {

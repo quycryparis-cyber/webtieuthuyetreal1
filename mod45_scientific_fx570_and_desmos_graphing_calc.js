@@ -3512,16 +3512,26 @@
           : this.mode;
       flagsEl.innerHTML = `<span class="flex items-center gap-1">${leftFlags.join('')}</span><span>${escapeHtml(modeTag)} · Math</span>`;
 
-      const before = escapeHtml(this.inputExpr.slice(0, this.cursorPos));
-      const after = escapeHtml(this.inputExpr.slice(this.cursorPos));
-      exprEl.innerHTML = `${before}<span class="fx570-lcd-cursor"></span>${after}`;
+      const calES = NS.casioCalES;
+      if (calES?.renderExpr2D) {
+        exprEl.innerHTML = calES.renderExpr2D(this.inputExpr, this.cursorPos);
+      } else {
+        const before = escapeHtml(this.inputExpr.slice(0, this.cursorPos));
+        const after = escapeHtml(this.inputExpr.slice(this.cursorPos));
+        exprEl.innerHTML = `${before}<span class="fx570-lcd-cursor"></span>${after}`;
+      }
 
       if (this.lastError) {
         resEl.className = 'fx570-lcd-result error';
         resEl.textContent = this.lastError;
       } else {
         resEl.className = 'fx570-lcd-result';
-        resEl.textContent = this.exactMode ? this.lastExactDisplay : this.lastDecimalDisplay;
+        const valText = this.exactMode ? this.lastExactDisplay : this.lastDecimalDisplay;
+        if (calES?.renderResult2D) {
+          resEl.innerHTML = calES.renderResult2D(valText);
+        } else {
+          resEl.textContent = valText;
+        }
       }
     }
 
@@ -3679,9 +3689,16 @@
           <div class="fx570-lcd-bezel">
             <div class="fx570-lcd">
               <div class="fx570-lcd-flags" data-fx-lcd-flags></div>
-              <div class="fx570-lcd-expr" data-fx-lcd-expr></div>
+              <div class="fx570-lcd-expr" data-fx-lcd-expr title="Chạm trực tiếp vào phân số, dấu căn hoặc vị trí bất kỳ trên màn hình để sửa ngay!"></div>
               <div class="fx570-lcd-result" data-fx-lcd-result>0</div>
             </div>
+          </div>
+
+          <div class="cales-quick-toolbar" data-at-id="cales-quick-toolbar">
+            <button type="button" data-cales-act="theme" class="cales-qbtn" title="Đổi màu giao diện máy tính">🎨 ${escapeHtml(tr('Màu nền'))}</button>
+            <button type="button" data-cales-act="formulas" class="cales-qbtn" title="Thư viện công thức Toán, Vật lý, Hóa học (Tiểu học · THCS · THPT)">∑ ${escapeHtml(tr('Công thức'))}</button>
+            <button type="button" data-cales-act="periodic" class="cales-qbtn" title="Bảng Tuần Hoàn Hóa Học 118 nguyên tố chuẩn GDPT mới">🧬 ${escapeHtml(tr('Bảng Tuần Hoàn'))}</button>
+            <button type="button" data-cales-act="frac2d" class="cales-qbtn" title="Chèn nhanh phân số xếp dọc trên/dưới">■/□ ${escapeHtml(tr('Phân số'))}</button>
           </div>
 
           <div class="fx570-top-cluster">
@@ -4712,6 +4729,51 @@
         btn.addEventListener('click', (ev) => {
           ev.preventDefault();
           this.handleKeyPress(btn.getAttribute('data-fx-key'));
+        });
+      });
+
+      // v210 CalES: Chạm trực tiếp vào màn hình LCD để đặt con trỏ sửa phân số/căn/ký tự + đổi màu + Thư viện Công thức & Bảng Tuần Hoàn!
+      const chassisEl = containerEl.querySelector('[data-fx-chassis]');
+      const lcdExprEl = containerEl.querySelector('[data-fx-lcd-expr]');
+      if (NS.casioCalES?.applyThemeToChassis && chassisEl) {
+        NS.casioCalES.applyThemeToChassis(chassisEl, NS.casioCalES.getSavedThemeId());
+      }
+      if (lcdExprEl) {
+        lcdExprEl.addEventListener('click', (ev) => {
+          const hit = ev.target?.closest?.('[data-fx-pos]');
+          if (hit) {
+            const p = Number(hit.getAttribute('data-fx-pos'));
+            if (Number.isFinite(p)) {
+              this.cursorPos = Math.max(0, Math.min(this.inputExpr.length, p));
+              this.updateLcdOnly();
+            }
+          } else {
+            this.cursorPos = this.inputExpr.length;
+            this.updateLcdOnly();
+          }
+          try { chassisEl?.focus?.({ preventScroll: true }); } catch (_eF) {}
+        });
+      }
+      const insertFormulaStr = (str) => {
+        const s = String(str || '');
+        if (!s) return;
+        const emptySlotIdx = s.indexOf('()');
+        const offsetFromEnd = emptySlotIdx >= 0 ? s.length - (emptySlotIdx + 1) : 0;
+        this.insertToken(s, offsetFromEnd);
+      };
+      containerEl.querySelectorAll('[data-cales-act]').forEach((b) => {
+        b.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          const act = b.getAttribute('data-cales-act');
+          if (act === 'theme') {
+            NS.casioCalES?.openThemePickerModal?.(chassisEl);
+          } else if (act === 'formulas') {
+            NS.casioCalES?.openFormulaAndPeriodicModal?.({ initialTab: 'math', onInsert: insertFormulaStr });
+          } else if (act === 'periodic') {
+            NS.casioCalES?.openFormulaAndPeriodicModal?.({ initialTab: 'periodic', onInsert: insertFormulaStr });
+          } else if (act === 'frac2d') {
+            this.insertToken('()/()', 4);
+          }
         });
       });
 

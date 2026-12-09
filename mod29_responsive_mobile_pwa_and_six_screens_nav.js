@@ -1752,12 +1752,9 @@
 
     getButtonLabelForStatus(status) {
       if (status?.isInstalledStandalone) {
-        return 'Đang chạy App đã cài · Xem trạng thái & tối ưu';
+        return '🌐 Xem trên bản Web';
       }
-      if (status?.canPromptInstall) {
-        return 'Tải App về thiết bị ngay (1 chạm cài đặt)';
-      }
-      return 'Tải App về thiết bị ngay';
+      return '📥 Tải ứng dụng (Android · iOS · PC)';
     }
 
     bindAndSyncButton(btn, labelEl, status) {
@@ -1769,13 +1766,26 @@
       } else {
         btn.textContent = tr(
           status?.isInstalledStandalone
-            ? '✅ Đang chạy App Độc Lập · Tối ưu thiết bị'
-            : '📲 Tải App về thiết bị ngay'
+            ? '🌐 Xem trên bản Web'
+            : '📥 Tải ứng dụng (Android · iOS · PC)'
         );
       }
       if (!btn.dataset.mod29PwaBound) {
         btn.dataset.mod29PwaBound = 'true';
-        btn.addEventListener('click', () => this.pwaManager.triggerPwaInstall());
+        btn.addEventListener('click', () => {
+          const cur = this.pwaManager.getStatusSummary();
+          if (cur?.isInstalledStandalone) {
+            if (NS.appDownloadHub?.openLiveWebVersion) {
+              NS.appDownloadHub.openLiveWebVersion();
+            } else {
+              window.open('https://quycryparis-cyber.github.io/webtieuthuyetreal1/', '_blank', 'noopener');
+            }
+          } else if (NS.appDownloadHub?.openHubModal) {
+            NS.appDownloadHub.openHubModal('root');
+          } else {
+            this.pwaManager.triggerPwaInstall();
+          }
+        });
       }
     }
 

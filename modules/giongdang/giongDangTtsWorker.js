@@ -393,9 +393,10 @@ async function synthSingleChunkInternal(msg) {
         const cachedSrcEmb = usedVoiceId ? _sourceEmbCache.get(usedVoiceId) || null : null;
         const vc = await ov2.convertToneColor(rawSamples, rawSr, tgtEmb, {
           sourceEmbedding256: cachedSrcEmb,
+          sourceVoiceId: usedVoiceId || '',
           onProgress: (p) => {
             if (p && Number.isFinite(p.pct)) {
-              self.postMessage({ type: 'MODEL_PROGRESS', voiceId: 'openvoice_v2_onnx', pct: p.pct });
+              self.postMessage({ type: 'MODEL_PROGRESS', voiceId: 'openvoice_v2_onnx', pct: p.pct, label: p.label || '' });
             }
           },
         });

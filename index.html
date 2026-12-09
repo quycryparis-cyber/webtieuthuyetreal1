@@ -22,7 +22,7 @@
   <meta name="msapplication-TileColor" content="#09090b" />
   <meta name="msapplication-TileImage" content="assets/app-icon-144.png?v=4402" />
   <link rel="manifest" href="manifest.json?v=4402" />
-  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v209)</title>
+  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v210)</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -295,6 +295,40 @@
       position: relative;
       z-index: 25;
       white-space: nowrap;
+    }
+    /* v210: Lá chắn Responsive Wrap-Text & Chống Ép Chữ Dọc toàn cục (Mobile 320–640px & Desktop) */
+    @media (max-width: 640px) {
+      #modal-fullscreen-ai-command-dialog > div:first-child {
+        padding-top: 0.5rem !important;
+        padding-bottom: 0.5rem !important;
+      }
+      #modal-fullscreen-ai-command #s18-rich-prompt-editor,
+      #modal-fullscreen-ai-command #s18-fullscreen-prompt-textarea {
+        min-height: 48vh !important;
+      }
+      [role="dialog"] button,
+      .noir-hub-card-minimal button,
+      [data-v117-select-all],
+      [data-v117-copy-all] {
+        word-break: keep-all;
+        overflow-wrap: break-word;
+      }
+      #cmd-rich-editor-toolbar,
+      #cmd-rich-editor-toolbar > div {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        width: 100% !important;
+      }
+      #cmd-rich-editor-toolbar button {
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+      }
+      /* Chống menu thả xuống trên thanh trên cùng bị cắt mép trái trên điện thoại */
+      #header-tools-collapsible-group {
+        left: 0 !important;
+        right: auto !important;
+        max-width: calc(100vw - 16px) !important;
+      }
     }
     #modal-fullscreen-ai-command-dialog.max-w-none {
       max-width: 100% !important;
@@ -1559,7 +1593,7 @@
         }, true);
       } catch (_eSub) {}
       try {
-        var TARGET_SW_CACHE = 'bi-novel-studio-pwa-v209';
+        var TARGET_SW_CACHE = 'bi-novel-studio-pwa-v210';
         var KEEP_OSS_CACHE = 'noir-oss-libs-v1';
         window.__noirAppUserEntered = false;
         if (typeof window !== 'undefined' && 'caches' in window && window.caches && typeof window.caches.keys === 'function') {
@@ -1735,9 +1769,12 @@
     <div style="text-align:center;max-width:360px;">
       <div style="display:inline-flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;">
         <span style="font-size:15px;font-weight:700;color:#ecfdf5;letter-spacing:0.01em;">Sổ Tay Tiểu Thuyết Của Bi</span>
-        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v209</span>
+        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v210</span>
       </div>
-      <div id="app-boot-splash-status" style="margin-top:6px;font-size:12px;font-weight:600;color:#a7f3d0;">⏳ Đang tải toàn bộ tài nguyên &amp; 55 module Studio (v209)...</div>
+      <div id="app-boot-splash-status" style="margin-top:6px;font-size:12px;font-weight:600;color:#a7f3d0;">⏳ Đang tải toàn bộ tài nguyên &amp; 55 module Studio (v210)...</div>
+      <div id="app-boot-splash-offline-note" style="margin-top:10px;padding:8px 12px;border-radius:12px;background:rgba(16,185,129,0.12);border:1px solid rgba(52,211,153,0.35);font-size:11.5px;line-height:1.45;color:#d1fae5;max-width:340px;">
+        💡 Lưu ý: Các chức năng chạy offline ví dụ nhạc các kiểu hãy bật mạng, wifi, hay 5G và chờ load xong là bạn có thể dùng thoải mái nha!
+      </div>
     </div>
   </div>
   <script>
@@ -1841,7 +1878,7 @@
             <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-[10px] uppercase tracking-wider">
               <span>🔐 Cổng Kết Nối An Toàn Trước Khi Sáng Tác</span>
             </div>
-            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v209</span>
+            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v210</span>
           </div>
           <div class="flex items-center gap-3 min-w-0">
             <img id="gate-brand-app-logo" src="assets/app-icon-144.png" alt="Logo Studio Tiểu Thuyết Của Bi" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border-2 border-emerald-400/75 shadow-lg shadow-emerald-950/60 shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
@@ -2077,7 +2114,7 @@
           <span id="fs-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981] transition-colors shrink-0"></span>
           <img id="header-brand-app-logo" src="assets/app-icon-48.png" alt="Icon Web Viết Tiểu Thuyết Của Bi" class="w-4 h-4 sm:w-5 sm:h-5 rounded-md object-cover border border-emerald-400/75 shadow-sm shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
           <span id="brand-title-text" class="font-extrabold text-[11px] sm:text-xs leading-tight tracking-tight text-emerald-600 dark:text-emerald-400 truncate">Web viết tiểu thuyết của Bi</span>
-          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v209</span>
+          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v210</span>
           <span id="fs-status-text" class="hidden sm:inline-block text-[9.5px] leading-tight font-monoCode text-zinc-500 dark:text-zinc-400 border-l border-zinc-700 pl-1.5 truncate">Đã lưu tự động</span>
         </div>
         <div id="mod42-header-clock-dock" class="flex items-center pl-3.5 min-w-0 max-w-full leading-tight">
@@ -2141,7 +2178,7 @@
           <span class="hidden sm:inline">Công cụ</span>
           <span id="header-tools-dropdown-arrow" class="text-[9px] opacity-85">▾</span>
         </button>
-        <div id="header-tools-collapsible-group" role="menu" class="hidden noir-vertical-tools-menu absolute right-0 top-full mt-2 z-[95] w-56 p-1.5 rounded-2xl border border-emerald-500/45 bg-studioLightPanel dark:bg-zinc-950/95 backdrop-blur-xl shadow-2xl flex flex-col items-stretch gap-1">
+        <div id="header-tools-collapsible-group" role="menu" class="hidden noir-vertical-tools-menu absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-[95] w-56 max-w-[calc(100vw-16px)] p-1.5 rounded-2xl border border-emerald-500/45 bg-studioLightPanel dark:bg-zinc-950/95 backdrop-blur-xl shadow-2xl flex flex-col items-stretch gap-1">
           <button type="button" id="btn-connect-local-folder" role="menuitem" class="bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs flex items-center gap-2 shadow transition cursor-pointer" title="Kết nối thư mục ổ cứng máy tính để tự động sao lưu file thật">
             <span>📁</span>
             <span>Kết nối thư mục Ổ cứng</span>
@@ -4521,9 +4558,9 @@
             </div>
           </div>
 
-          <div id="s18-rich-prompt-editor" contenteditable="true" spellcheck="false" data-placeholder="Nhập hoặc dán câu lệnh, bảng biểu Word/Google Docs, hoặc dán ảnh trực tiếp (Ctrl+V) riêng cho Chế độ hiện tại...&#10;&#10;Mỗi Chế độ (1–6) có một ô lệnh độc lập riêng, không bị lẫn nhau! Khi vượt quá 10 ảnh, hệ thống tự động gợi ý gộp thành PDF cho Gemini quét." class="w-full min-h-[42vh] sm:min-h-[50vh] max-h-[68vh] overflow-y-auto p-3.5 sm:p-4 rounded-2xl border-2 border-emerald-500/45 bg-studioLightBg dark:bg-zinc-950 text-sm leading-relaxed select-text focus:outline-none focus:border-emerald-400 shadow-inner touch-pan-y whitespace-pre-wrap break-words"></div>
+          <div id="s18-rich-prompt-editor" contenteditable="true" spellcheck="false" data-placeholder="Nhập hoặc dán câu lệnh, bảng biểu Word/Google Docs, hoặc dán ảnh trực tiếp (Ctrl+V) riêng cho Chế độ hiện tại...&#10;&#10;Mỗi Chế độ (1–6) có một ô lệnh độc lập riêng, không bị lẫn nhau! Khi vượt quá 10 ảnh, hệ thống tự động gợi ý gộp thành PDF cho Gemini quét." class="w-full min-h-[48vh] sm:min-h-[54vh] max-h-[72vh] overflow-y-auto p-3.5 sm:p-4 rounded-2xl border-2 border-emerald-500/45 bg-studioLightBg dark:bg-zinc-950 text-sm leading-relaxed select-text focus:outline-none focus:border-emerald-400 shadow-inner touch-pan-y whitespace-pre-wrap break-words"></div>
           <div id="cmd-attached-images-bar" class="hidden p-2 rounded-xl border border-violet-500/35 bg-violet-950/20 space-y-1.5"></div>
-          <textarea id="s18-fullscreen-prompt-textarea" class="hidden w-full min-h-[42vh] sm:min-h-[52vh] p-3.5 sm:p-4 rounded-2xl border-2 border-emerald-500/40 bg-studioLightBg dark:bg-zinc-950 text-sm leading-relaxed select-text focus:outline-none focus:border-emerald-400 resize-y shadow-inner touch-pan-y" placeholder="Nhập diễn biến chương truyện, tình tiết mong muốn, nội tâm nhân vật hoặc câu lệnh cho AI tại đây...&#10;&#10;Khi bạn bấm '🚀 Chạy Prompt Tổng Hợp' bên dưới, hệ thống sẽ tự động kết hợp câu lệnh này với toàn bộ Story Bible (Hồ sơ nhân vật, Ma trận Ai Biết Gì, Phục bút, Từ cấm), các Mốc chuyển phân cảnh/POV và thông số từ để tạo ra Prompt Tổng Hợp chính thức!"></textarea>
+          <textarea id="s18-fullscreen-prompt-textarea" class="hidden w-full min-h-[48vh] sm:min-h-[54vh] p-3.5 sm:p-4 rounded-2xl border-2 border-emerald-500/40 bg-studioLightBg dark:bg-zinc-950 text-sm leading-relaxed select-text focus:outline-none focus:border-emerald-400 resize-y shadow-inner touch-pan-y" placeholder="Nhập diễn biến chương truyện, tình tiết mong muốn, nội tâm nhân vật hoặc câu lệnh cho AI tại đây...&#10;&#10;Khi bạn bấm '🚀 Chạy Prompt Tổng Hợp' bên dưới, hệ thống sẽ tự động kết hợp câu lệnh này với toàn bộ Story Bible (Hồ sơ nhân vật, Ma trận Ai Biết Gì, Phục bút, Từ cấm), các Mốc chuyển phân cảnh/POV và thông số từ để tạo ra Prompt Tổng Hợp chính thức!"></textarea>
           <p class="text-[10.5px] text-zinc-400">💡 Mẹo: Mỗi chế độ 1–6 lưu ô lệnh riêng biệt. Bạn có thể dán thẳng bảng từ Word/Docs hoặc dán ảnh (Ctrl+V). Trên điện thoại, vuốt lên/xuống mượt mà ở vùng ngoài hoặc góc ô nhập.</p>
           </div>
         </div>
@@ -5330,9 +5367,12 @@
   <script src="i18n_lang_zh_tw.js?v=v208"></script>
   <script src="i18n_lang_ko.js?v=v208"></script>
   <script src="i18n_lang_ja.js?v=v208"></script>
-  <script src="modules/ui/noirCardHubShell.js?v=v208"></script>
-  <script src="modules/ui/noirDetailTabsOverhaul.js?v=v209"></script>
-  <script src="modules/ai/v209AiWizardAndRichViewer.js?v=v209"></script>
-  <script src="mod30_master_bootloader_and_integrity_guard.js?v=v209"></script>
+  <script src="modules/ui/noirCardHubShell.js?v=v210"></script>
+  <script src="modules/ui/noirDetailTabsOverhaul.js?v=v210"></script>
+  <script src="modules/ai/v209AiWizardAndRichViewer.js?v=v210"></script>
+  <script src="modules/casio/casioCalESNaturalDisplayAndLib.js?v=v210"></script>
+  <script src="modules/system/offlineCapabilityGuard.js?v=v210"></script>
+  <script src="modules/ui/appDownloadHubModal.js?v=v210"></script>
+  <script src="mod30_master_bootloader_and_integrity_guard.js?v=v210"></script>
 </body>
 </html>

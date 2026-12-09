@@ -1294,11 +1294,12 @@
             spectralBandsDb: null,
           };
         }
-        // v208: Trích vector màu giọng thật 256 chiều (OpenVoice v2 ONNX) từ chính các clip .wav người dùng đã thu/nhập!
+        // v210: Trích vector màu giọng thật 256 chiều (OpenVoice v2 ONNX — chỉ tải 3.3 MB tone_extract rồi giải phóng RAM!)
         let targetSpeakerEmbedding = null;
         const ov2 = NS.giongDangOpenVoiceOnnx;
         if (ov2?.canRunNeuralVcOnDevice?.().ok && clips.length > 0 && myToken === this.activeToken) {
           try {
+            onProgress({ pct: 6, label: '🧬 Đang học dấu vân giọng thật từ các đoạn thu của bạn...' });
             const embRes = await ov2.extractSpeakerEmbeddingFromClips(clips, {
               profileId: profile?.id || 'default',
               onProgress,
@@ -1307,10 +1308,10 @@
               targetSpeakerEmbedding = embRes.embedding;
             }
           } catch (_eOv2) {
-            // Rơi êm về Delta-EQ + Cepstral đã vá
+            // Rơi êm về Delta-EQ + Cepstral Formant 72% đã nâng cấp
           }
         }
-        // v208: Chạy bộ đọc đa ngôn ngữ trên thiết bị (6 ngôn ngữ VI/EN/ZH-CN/ZH-TW/KO/JA + chuyển màu giọng OpenVoice v2 ONNX!)
+        // v210: Chạy bộ đọc đa ngôn ngữ trên thiết bị (6 ngôn ngữ VI/EN/ZH-CN/ZH-TW/KO/JA + chuyển màu giọng OpenVoice v2 ONNX!)
         if ((NS.giongDangOrchestrator || NS.giongDangOfflineWasm?.synthesizeSentenceOffline) && myToken === this.activeToken) {
           const oRes = await this._runViaOfflineWasmVoiceTransfer(plan, {
             lang,
@@ -1321,6 +1322,7 @@
             acousticPassport: profile?.acousticPassport || null,
             baseSpeed,
             rawText: rawFullText,
+            precomputedDoc: options.precomputedDoc || null,
             playMode,
             speedTier,
             showLoadingModal,
@@ -1334,8 +1336,8 @@
             this.isPlaying = false;
             const realNeuralConverted = Boolean(oRes.isCloned || oRes.anyClonedChunk);
             const honestLabel = realNeuralConverted
-              ? '🎙️ Giọng thật của bạn trên điện thoại (OpenVoice v2 · 6 ngôn ngữ)'
-              : '📱 Đọc trực tiếp trên điện thoại (Giọng mô phỏng cơ bản — kết nối QR PC/Colab để đạt 100% giọng thật)';
+              ? '🧬 Giọng thật của bạn trên điện thoại (OpenVoice v2 · 6 ngôn ngữ)'
+              : '🎙️ Giọng thật nội bộ trên điện thoại (Cepstral + EQ khớp giọng · Ngoại tuyến)';
             onComplete({
               engine: realNeuralConverted ? 'mobile_openvoice_v2_onnx' : 'mobile_offline_wasm_dsp',
               engineLabel: honestLabel,

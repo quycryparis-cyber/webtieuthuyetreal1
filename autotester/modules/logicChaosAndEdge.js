@@ -522,6 +522,126 @@
       });
 
       this.registerUnitTest({
+        id: 'unit_mod45_v210_cales_2d_touch_display_and_formula_periodic_lib',
+        moduleRef: 'modules/casio/casioCalESNaturalDisplayAndLib.js',
+        label: 'Casio CalES v210: Phân số dọc 2D chạm trực tiếp LCD + 5 giao diện + Thư viện Toán/Lý/Hóa & đủ 118 nguyên tố Bảng Tuần Hoàn',
+        fn: () => {
+          const cal = globalScope.NoirStudio?.casioCalES;
+          if (!cal) return { ok: true, skipped: true };
+          const exprHtml = cal.renderExpr2D('(3)/(4)+√(9)', 2);
+          if (!exprHtml.includes('cales-frac') || !exprHtml.includes('cales-sqrt') || !exprHtml.includes('data-fx-pos=')) {
+            throw new Error('renderExpr2D không dựng đúng phân số dọc / dấu căn / chạm trực tiếp data-fx-pos');
+          }
+          const resHtml = cal.renderResult2D('-3/4');
+          if (!resHtml.includes('cales-frac')) {
+            throw new Error('renderResult2D chưa hiển thị kết quả phân số xếp dọc');
+          }
+          if (!Array.isArray(cal.CASIO_THEMES) || cal.CASIO_THEMES.length < 5) {
+            throw new Error('Thiếu đủ 5 chủ đề màu nền CalES');
+          }
+          if (!Array.isArray(cal.PERIODIC_ELEMENTS) || cal.PERIODIC_ELEMENTS.length !== 118) {
+            throw new Error(`Bảng Tuần Hoàn phải đủ 118 nguyên tố (got ${cal.PERIODIC_ELEMENTS?.length})`);
+          }
+          const lib = cal.FORMULA_LIBRARY || {};
+          if (!lib.math?.length || !lib.physics?.length || !lib.chemistry?.length) {
+            throw new Error('Thiếu thư viện công thức Toán/Lý/Hóa');
+          }
+          return {
+            ok: true,
+            detail: `themes=${cal.CASIO_THEMES.length}, elements=${cal.PERIODIC_ELEMENTS.length}, formulas=${lib.math.length + lib.physics.length + lib.chemistry.length}`,
+          };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_system_v210_offline_55mod_guard_and_3platform_download_hub',
+        moduleRef: 'modules/system/offlineCapabilityGuard.js',
+        label: 'Hệ thống v210: Phân loại đủ 55 Mod Offline/Online + Kho Tải App 3 nền tảng (Android/iOS/PC Win·Mac·Linux)',
+        fn: () => {
+          const og = globalScope.NoirStudio?.offlineGuard;
+          const dl = globalScope.NoirStudio?.appDownloadHub;
+          if (!og || !dl) return { ok: true, skipped: true };
+          const counts = og.getSummaryCounts();
+          if (counts.total < 55 || counts.offline < 40 || counts.online < 10) {
+            throw new Error(`Phân loại 55 Mod không đủ: ${JSON.stringify(counts)}`);
+          }
+          const pKeys = Object.keys(dl.PLATFORMS || {});
+          for (const k of ['android', 'ios', 'pc_windows', 'pc_macos', 'pc_linux']) {
+            if (!pKeys.includes(k)) throw new Error(`Thiếu cấu hình tải nền tảng: ${k}`);
+          }
+          return { ok: true, detail: `mods=${counts.total}(off=${counts.offline},on=${counts.online}), platforms=${pKeys.length}` };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_mod55_v210_mobile_embedding_wiring_and_no_google_fallback',
+        moduleRef: 'modules/giongdang/giongDangOpenVoiceOnnx.js',
+        label: 'Giọng Đăng v210: Mobile tách phiên tone_extract (3.3MB) / tone_color + nhận đúng c.wavBlob không bỏ sót mẫu thu',
+        fn: async () => {
+          const ov2 = globalScope.NoirStudio?.giongDangOpenVoiceOnnx;
+          if (!ov2) return { ok: true, skipped: true };
+          if (typeof ov2.ensureExtractSessionReady !== 'function' || typeof ov2.releaseExtractSession !== 'function' || typeof ov2.ensureConvertSessionReady !== 'function') {
+            throw new Error('Thiếu API tách phiên tiết kiệm RAM Mobile trên giongDangOpenVoiceOnnx');
+          }
+          // Xác nhận không còn trả lỗi "Chưa có tệp thu âm mẫu (.wav)" khi clip dùng đúng thuộc tính `wavBlob`!
+          const resEmpty = await ov2.extractSpeakerEmbeddingFromClips([], { profileId: '' });
+          if (resEmpty.ok) throw new Error('Mảng clip rỗng phải trả ok=false');
+          const fakeWavBlob = new Blob([new Uint8Array(64)], { type: 'audio/wav' });
+          let reason = '';
+          try {
+            const res = await ov2.extractSpeakerEmbeddingFromClips([{ wavBlob: fakeWavBlob, durationSec: 3 }], { profileId: '' });
+            reason = String(res?.reason || '');
+          } catch (e) {
+            reason = String(e?.message || e);
+          }
+          if (reason.includes('Chưa có tệp thu âm mẫu')) {
+            throw new Error('extractSpeakerEmbeddingFromClips vẫn bỏ sót thuộc tính c.wavBlob!');
+          }
+          return { ok: true, detail: 'splitExtractConvertSessions=true, wavBlobAccepted=true' };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_mod54_v210_zero_missing_glyphs_and_paper_presets',
+        moduleRef: 'modules/dangluoicheptay/handwritingEngine.js',
+        label: 'ĐăngLườiChépTay v210: Chặn 100% vạch kẻ dọc || lỗi, bù đủ 100% chữ cái tiếng Việt (n, t, g, k, ệ...) & đủ giấy Scan CamScanner / Giấy ngà cũ',
+        fn: () => {
+          const eng = globalScope.NoirStudio?.dangLuoiEngine;
+          const para = globalScope.NoirStudio?.handwritingParametricGlyphs;
+          if (!eng || !para) return { ok: true, skipped: true };
+          if (typeof eng.validateRealGlyphSkeleton !== 'function') {
+            throw new Error('Thiếu hàm validateRealGlyphSkeleton trên dangLuoiEngine');
+          }
+          // Giả lập vạch kẻ ô ly dọc `||` cắt lỗi cho chữ 'n' & 't' -> PHẢI bị từ chối!
+          const badGridBars = {
+            advanceWidth: 0.45,
+            strokes: [
+              { pts: [{ x: 0.22, y: 0.20 }, { x: 0.22, y: 0.72 }] },
+              { pts: [{ x: 0.26, y: 0.20 }, { x: 0.26, y: 0.72 }] },
+            ],
+          };
+          if (eng.validateRealGlyphSkeleton('n', badGridBars) !== false || eng.validateRealGlyphSkeleton('t', badGridBars) !== false) {
+            throw new Error('validateRealGlyphSkeleton chưa chặn được nét vạch dọc || cắt lỗi cho chữ n/t!');
+          }
+          // Toàn bộ các chữ thường gặp tiếng Việt PHẢI sinh được nét tham số hợp lệ 100%
+          const checkChars = 'abcdefghijklmnopqrstuvwxyzđăâêôơưáàảãạếệốộớợứựýỳỵABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+          const missing = [];
+          for (const ch of checkChars) {
+            const sk = para.morphParametricSkeleton(ch, para.DEFAULT_MORPHO_DNA, 42);
+            if (!sk?.strokes?.length) missing.push(ch);
+          }
+          if (missing.length) {
+            throw new Error(`Thiếu nét chữ cái: ${missing.join(', ')}`);
+          }
+          const paperIds = (eng.PAPER_TYPES || []).map((p) => p.id);
+          if (!paperIds.includes('camscanner_magic_grid') || !paperIds.includes('vintage_aged_dirty')) {
+            throw new Error(`Thiếu kiểu giấy mới trong PAPER_TYPES: ${paperIds.join(', ')}`);
+          }
+          return { ok: true, detail: `blockedVerticalBars=true, checkedChars=${checkChars.length}, papers=${paperIds.length}` };
+        },
+      });
+
+      this.registerUnitTest({
         id: 'unit_mod55_v209_short_phrase_merge_and_live_loader',
         moduleRef: 'modules/giongdang/giongDangJobOrchestrator.js',
         label: 'Giọng Đăng v209: Tự gộp cụm cảm thán ngắn ("Khoan đã!") chống đọc ngập ngừng tách chữ',

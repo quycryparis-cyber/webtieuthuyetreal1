@@ -955,6 +955,7 @@
         clipPackSig || 'noclips',
         String(profile.updatedAt || ''),
         String(profile.speakerEmbeddingB64 || '').slice(0, 16),
+        options.targetSpeakerEmbedding?.length >= 256 ? 'ov2_v210_cloned' : 'dsp_v210',
         String(profile.timbreProfile?.version || profile.acousticPassport?.version || ''),
       ]
         .filter(Boolean)

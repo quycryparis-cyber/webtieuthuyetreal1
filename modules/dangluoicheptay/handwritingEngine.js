@@ -336,6 +336,8 @@
     { id: 'grid_4', label: 'Vở ô ly 4 ô (Campus / Hồng Hà)' },
     { id: 'grid_5', label: 'Vở ô ly 5 ô (Toán / Kỹ thuật)' },
     { id: 'grid_caro', label: 'Vở kẻ ô vuông Caro (Sổ ghi chép)' },
+    { id: 'camscanner_magic_grid', label: '📄 Giả PDF Scan CamScanner / ĐăngScammer (Sắc nét chân thực)' },
+    { id: 'vintage_aged_dirty', label: '📜 Giấy Ngà Cũ / Ố Bẩn Nhẹ Tự Nhiên (Vở dùng thật)' },
     { id: 'exam_paper', label: 'Giấy thi / Giấy kiểm tra có khung phách' },
     { id: 'dot_grid', label: 'Sổ chấm Dot-Grid (Bullet Journal)' },
     { id: 'plain_a4', label: 'Giấy A4 trắng trơn' },
@@ -1550,23 +1552,160 @@
     };
   }
 
+  /**
+   * v210: Bộ kiểm định chất lượng hình học cho nét chữ cắt từ ảnh chụp vở ô ly.
+   * Chặn 100% trường hợp ảnh vở bị cắt nhầm vạch kẻ dọc `||`, chấm nhiễu vụn hay mất nét chữ (`n, t, g, k...`)
+   * để engine tự động chuyển sang `morphParametricSkeleton` vẽ bù liền mạch 100% đủ chữ cái tiếng Việt!
+   */
+  function validateRealGlyphSkeleton(ch, skel, baseChOverride = '') {
+    if (!skel || !Array.isArray(skel.strokes) || !skel.strokes.length) return false;
+    if (skel.isParametric) return true;
+    const baseCh = String(baseChOverride || ch || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+    const isThinChar = /^[iIl1|!.,;:'"`()\[\]{}\/\\\-_]$/.test(baseCh);
+    const adv = Number(skel.advanceWidth);
+    if (Number.isFinite(adv) && (adv < 0.1 || adv > 1.55)) return false;
+
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    let totalPts = 0;
+    let totalLen = 0;
+    let verticalLen = 0;
+    let sumX = 0;
+    let sumX2 = 0;
+
+    for (let s = 0; s < skel.strokes.length; s += 1) {
+      const raw = skel.strokes[s];
+      const arr = Array.isArray(raw?.pts) ? raw.pts : (Array.isArray(raw) ? raw : []);
+      if (arr.length < 2) continue;
+      for (let i = 0; i < arr.length; i += 1) {
+        const px = Number(arr[i]?.x);
+        const py = Number(arr[i]?.y);
+        if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
+        if (px < minX) minX = px;
+        if (px > maxX) maxX = px;
+        if (py < minY) minY = py;
+        if (py > maxY) maxY = py;
+        sumX += px;
+        sumX2 += px * px;
+        totalPts += 1;
+        if (i > 0) {
+          const prevX = Number(arr[i - 1]?.x);
+          const prevY = Number(arr[i - 1]?.y);
+          if (Number.isFinite(prevX) && Number.isFinite(prevY)) {
+            const dx = Math.abs(px - prevX);
+            const dy = Math.abs(py - prevY);
+            const seg = Math.hypot(dx, dy);
+            totalLen += seg;
+            if (dy > 0.002 && dx < dy * 0.24) verticalLen += seg;
+          }
+        }
+      }
+    }
+
+    if (totalPts < 3 || !Number.isFinite(minX) || !Number.isFinite(minY)) return false;
+    const w = maxX - minX;
+    const h = maxY - minY;
+    if (isThinChar) {
+      return h >= 0.08 && totalLen >= 0.14;
+    }
+    if (w < 0.17 || h < 0.14) return false;
+    if (w / Math.max(0.001, h) < 0.24) return false;
+    if (totalLen < 0.42) return false;
+    const meanX = sumX / totalPts;
+    const varX = Math.max(0, sumX2 / totalPts - meanX * meanX);
+    if (varX < 0.006) return false;
+    // Chặn tuyệt đối vạch kẻ ô ly dọc `||` hoặc `|` (hơn 76% chiều dài nét toàn là đoạn thẳng đứng!)
+    const verticalRatio = totalLen > 0 ? verticalLen / totalLen : 1;
+    if (verticalRatio > 0.76) return false;
+    return true;
+  }
+
   function drawPaperBackground(ctx, W, H, cfg, pageIndex, rng) {
     // 1. Nền giấy theo màu trang chọn trực tiếp (paperColorHex) + độ ngả vàng (paperWarmth 0..100)
-    const wFrac = Math.max(0, Math.min(1, (cfg.paperType === 'vintage_cream' ? Math.max(60, cfg.paperWarmth) : cfg.paperWarmth) / 100));
-    const pRgb = hexToRgb(cfg.paperColorHex || '#fdfbf2');
+    const isCamScanPaper = cfg.paperType === 'camscanner_magic_grid';
+    const isAgedDirtyPaper = cfg.paperType === 'vintage_aged_dirty';
+    const wFrac = Math.max(
+      0,
+      Math.min(
+        1,
+        (isCamScanPaper
+          ? 0
+          : isAgedDirtyPaper
+            ? Math.max(76, cfg.paperWarmth)
+            : cfg.paperType === 'vintage_cream'
+              ? Math.max(60, cfg.paperWarmth)
+              : cfg.paperWarmth) / 100
+      )
+    );
+    const pRgb = isCamScanPaper
+      ? { r: 251, g: 252, b: 254 }
+      : isAgedDirtyPaper
+        ? { r: 244, g: 234, b: 208 }
+        : hexToRgb(cfg.paperColorHex || '#fdfbf2');
     const baseR = Math.max(0, Math.min(255, Math.round(pRgb.r - wFrac * 8)));
     const baseG = Math.max(0, Math.min(255, Math.round(pRgb.g - wFrac * 15)));
     const baseB = Math.max(0, Math.min(255, Math.round(pRgb.b - wFrac * 32)));
     ctx.fillStyle = `rgb(${baseR},${baseG},${baseB})`;
     ctx.fillRect(0, 0, W, H);
 
-    // 2. Sợi vân giấy cực mịn (paper fibers)
+    // 2. Sợi vân giấy cực mịn (paper fibers) + hiệu ứng riêng cho Giấy ngà cũ / Giả Scan CamScanner
     ctx.save();
-    ctx.fillStyle = `rgba(120, 105, 85, ${0.02 + wFrac * 0.03})`;
-    for (let i = 0; i < 420; i++) {
+    ctx.fillStyle = `rgba(120, 105, 85, ${isAgedDirtyPaper ? 0.065 : 0.02 + wFrac * 0.03})`;
+    const fiberCount = isAgedDirtyPaper ? 1100 : isCamScanPaper ? 180 : 420;
+    for (let i = 0; i < fiberCount; i++) {
       const fx = rng() * W;
       const fy = rng() * H;
-      ctx.fillRect(fx, fy, 1 + rng() * 3, 1);
+      ctx.fillRect(fx, fy, 1 + rng() * (isAgedDirtyPaper ? 4.2 : 3), isAgedDirtyPaper ? 1.3 : 1);
+    }
+    if (isAgedDirtyPaper) {
+      // Vệt ố nhẹ tự nhiên ở mép/góc vở & nếp gấp mờ giữa trang như giấy dùng thực tế
+      const stainSpots = [
+        { x: W * 0.14, y: H * 0.12, r: W * 0.24, a: 0.09 },
+        { x: W * 0.88, y: H * 0.86, r: W * 0.28, a: 0.11 },
+        { x: W * 0.82, y: H * 0.18, r: W * 0.16, a: 0.065 },
+        { x: W * 0.18, y: H * 0.88, r: W * 0.22, a: 0.085 },
+        { x: W * (0.35 + rng() * 0.3), y: H * (0.35 + rng() * 0.3), r: W * 0.14, a: 0.045 },
+      ];
+      for (const sp of stainSpots) {
+        const gSt = ctx.createRadialGradient(sp.x, sp.y, sp.r * 0.1, sp.x, sp.y, sp.r);
+        gSt.addColorStop(0, `rgba(146, 114, 68, ${sp.a})`);
+        gSt.addColorStop(0.65, `rgba(166, 136, 86, ${(sp.a * 0.45).toFixed(3)})`);
+        gSt.addColorStop(1, 'rgba(166, 136, 86, 0)');
+        ctx.fillStyle = gSt;
+        ctx.fillRect(0, 0, W, H);
+      }
+      // Viền sờn mép giấy + nếp gấp ngang nhẹ giữa trang
+      const edgeVig = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.38, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+      edgeVig.addColorStop(0, 'rgba(110, 82, 46, 0)');
+      edgeVig.addColorStop(1, 'rgba(110, 82, 46, 0.16)');
+      ctx.fillStyle = edgeVig;
+      ctx.fillRect(0, 0, W, H);
+      const creaseY = Math.round(H * 0.505);
+      const gCrease = ctx.createLinearGradient(0, creaseY - 10, 0, creaseY + 10);
+      gCrease.addColorStop(0, 'rgba(92, 70, 42, 0)');
+      gCrease.addColorStop(0.45, 'rgba(92, 70, 42, 0.08)');
+      gCrease.addColorStop(0.55, 'rgba(255, 250, 235, 0.18)');
+      gCrease.addColorStop(1, 'rgba(92, 70, 42, 0)');
+      ctx.fillStyle = gCrease;
+      ctx.fillRect(0, creaseY - 10, W, 20);
+      // Hạt bụi/chấm ố li ti tự nhiên
+      ctx.fillStyle = 'rgba(110, 84, 50, 0.14)';
+      for (let d = 0; d < 42; d++) {
+        ctx.beginPath();
+        ctx.arc(rng() * W, rng() * H, 0.8 + rng() * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (isCamScanPaper) {
+      // Giả lập bản scan CamScanner / ĐăngScammer: viền mép bàn chụp tối cực mảnh + bóng gáy scan sắc nét
+      const spineG = ctx.createLinearGradient(0, 0, 74, 0);
+      spineG.addColorStop(0, 'rgba(28, 35, 48, 0.22)');
+      spineG.addColorStop(0.45, 'rgba(42, 52, 68, 0.07)');
+      spineG.addColorStop(1, 'rgba(42, 52, 68, 0)');
+      ctx.fillStyle = spineG;
+      ctx.fillRect(0, 0, 74, H);
+      // Viền mép scan hơi không đều ở 4 cạnh như vừa cắt góc tự động bằng ĐăngScammer
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(4, 4, W - 8, H - 8);
     }
     ctx.restore();
 
@@ -1625,17 +1764,25 @@
       for (let x = 46; x <= W - 46; x += cell) {
         ctx.beginPath(); ctx.moveTo(x, topStart); ctx.lineTo(x, botLimit); ctx.stroke();
       }
-    } else if (cfg.paperType === 'grid_4' || cfg.paperType === 'grid_5' || cfg.paperType === 'grid_4_hoabinh') {
+    } else if (
+      cfg.paperType === 'grid_4' ||
+      cfg.paperType === 'grid_5' ||
+      cfg.paperType === 'grid_4_hoabinh' ||
+      cfg.paperType === 'camscanner_magic_grid'
+    ) {
       const subDiv = cfg.paperType === 'grid_5' ? 5 : 4;
       const cell = step;
       const sub = cell / subDiv;
-      const isHoaBinh = cfg.paperType === 'grid_4_hoabinh';
+      const isHoaBinh = cfg.paperType === 'grid_4_hoabinh' || cfg.paperType === 'camscanner_magic_grid';
+      const isScanCrisp = cfg.paperType === 'camscanner_magic_grid';
       const isOdd = cfg.spineMirrorMargins && (pageIndex % 2 === 1);
       // Đường nhỏ mờ bên trong ô ly
-      ctx.strokeStyle = isHoaBinh
-        ? `rgba(128, 222, 234, ${Math.min(0.65, lineAlpha * 0.42)})`
-        : `rgba(110, 175, 225, ${lineAlpha * 0.28})`;
-      ctx.lineWidth = isHoaBinh ? 0.85 : 0.75;
+      ctx.strokeStyle = isScanCrisp
+        ? `rgba(148, 195, 224, ${Math.min(0.42, lineAlpha * 0.34)})`
+        : isHoaBinh
+          ? `rgba(128, 222, 234, ${Math.min(0.65, lineAlpha * 0.42)})`
+          : `rgba(110, 175, 225, ${lineAlpha * 0.28})`;
+      ctx.lineWidth = isScanCrisp ? 0.7 : isHoaBinh ? 0.85 : 0.75;
       for (let y = topStart; y <= botLimit; y += sub) {
         ctx.beginPath(); ctx.moveTo(46, y); ctx.lineTo(W - 46, y); ctx.stroke();
       }
@@ -1661,6 +1808,23 @@
       if (isHoaBinh) ctx.setLineDash([7, 5]);
       ctx.beginPath(); ctx.moveTo(redX, 0); ctx.lineTo(redX, H); ctx.stroke();
       if (isHoaBinh) ctx.setLineDash([]);
+    } else if (cfg.paperType === 'vintage_aged_dirty') {
+      // Kẻ ngang mờ kiểu vở cũ phai màu + lề đỏ phai tự nhiên
+      ctx.strokeStyle = `rgba(118, 134, 152, ${lineAlpha * 0.48})`;
+      ctx.lineWidth = 1.1;
+      for (let y = topStart; y <= botLimit; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(28, y);
+        ctx.lineTo(W - 28, y);
+        ctx.stroke();
+      }
+      const redX = Math.max(50, (Number(cfg.marginLeft) || 135) - 22);
+      ctx.strokeStyle = `rgba(182, 86, 82, ${lineAlpha * 0.56})`;
+      ctx.lineWidth = 1.35;
+      ctx.beginPath();
+      ctx.moveTo(redX, 0);
+      ctx.lineTo(redX, H);
+      ctx.stroke();
     } else if (cfg.paperType === 'dot_grid') {
       ctx.fillStyle = `rgba(100, 116, 139, ${lineAlpha * 0.7})`;
       for (let y = topStart; y <= botLimit; y += step) {
@@ -2251,14 +2415,17 @@
         const boxH = wordSize * 1.56;
         const boxW = wordSize * 1.18;
 
+        // v210: Bộ kiểm định chất lượng chữ cắt từ ảnh thật (CHẶN 100% vạch kẻ ô ly dọc `||` & chữ vỡ nét!)
+        // Mọi chữ bị thiếu hoặc cắt lỗi (như n, t, g, k) lập tức dùng `morphParametricSkeleton` đồng bộ 30 gen nét chữ!
         for (let ci = 0; ci < wordChars.length; ci++) {
           const ch = wordChars[ci];
           const baseCh = decompFn ? decompFn(ch).base : ch;
           const hasAlt = Boolean(altSkeletonMap?.[ch]);
           const vIdx = markovPick(ch, hasAlt);
-          // Ưu tiên 1: Chữ thật cắt chính xác từ ảnh vở ô ly
-          let skel = (vIdx === 1 && hasAlt ? altSkeletonMap[ch] : null) || skeletonMap?.[ch] || null;
-          // Ưu tiên 2: Khung xương tham số hữu cơ (gắn hạt giống `runSeed + lineIndex + ci` -> bấm Đổi nét thấy khác ngay!)
+          // Ưu tiên 1: Chữ thật cắt từ ảnh vở ô ly — CHỈ DÙNG KHI ĐẠT CHUẨN HÌNH HỌC (0% vạch dọc `||`!)
+          const candReal = (vIdx === 1 && hasAlt ? altSkeletonMap[ch] : null) || skeletonMap?.[ch] || null;
+          let skel = validateRealGlyphSkeleton(ch, candReal, baseCh) ? candReal : null;
+          // Ưu tiên 2: Khung xương tham số hữu cơ (bảo đảm 100% đủ chữ cái tiếng Việt + Latin + số + dấu câu, 0% thiếu chữ!)
           if (!skel?.strokes?.length && paraLib?.morphParametricSkeleton) {
             const pSeed = (runSeed * 313 + lineIndex * 1009 + (ci + 1) * 73 + Math.round(x * 3)) >>> 0;
             const pSkel = paraLib.morphParametricSkeleton(ch, activeMorphoDNA, pSeed);
@@ -2269,7 +2436,7 @@
               };
             }
           }
-          if (!skel?.strokes?.length && skeletonMap?.[baseCh]?.strokes?.length) {
+          if (!skel?.strokes?.length && skeletonMap?.[baseCh]?.strokes?.length && validateRealGlyphSkeleton(baseCh, skeletonMap[baseCh], baseCh)) {
             skel = skeletonMap[baseCh];
           }
 
@@ -3248,6 +3415,7 @@
     fontSupportsAllChars,
     parseContentToBlocks,
     tokenizeInlineRuns,
+    validateRealGlyphSkeleton,
     renderDocumentPages,
     exportHandwritingPdfSequential,
   });

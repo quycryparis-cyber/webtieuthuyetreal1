@@ -741,14 +741,14 @@
           </div>
 
           ${hasReadyVoice ? `
-            <div class="p-3.5 rounded-2xl border border-violet-500/45 bg-violet-950/25 flex flex-wrap items-center justify-between gap-3">
-              <div class="min-w-0 flex-1 space-y-0.5">
-                <div class="text-xs sm:text-sm font-bold text-violet-200">✨ Đã có sẵn giọng trong máy: ${escHtml(profile.name)}</div>
-                <div class="text-[11px] text-zinc-300">
+            <div class="p-3.5 rounded-2xl border border-violet-500/45 bg-violet-950/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="text-xs sm:text-sm font-bold text-violet-200 leading-snug break-words">✨ Đã có sẵn giọng trong máy: ${escHtml(profile.name)}</div>
+                <div class="text-[11px] text-zinc-300 leading-relaxed">
                   Đã lưu ${this.clips.length} đoạn thu mẫu — Sẵn sàng đọc truyện &amp; văn bản ngay!
                 </div>
               </div>
-              <button type="button" id="btn-mod55-gate-continue-existing" data-at-id="mod55-gate-continue-existing" class="px-4 py-2 min-h-[38px] rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer shadow whitespace-nowrap">
+              <button type="button" id="btn-mod55-gate-continue-existing" data-at-id="mod55-gate-continue-existing" class="w-full sm:w-auto px-4 py-2.5 min-h-[40px] rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer shadow whitespace-nowrap shrink-0 text-center">
                 📖 Tiếp tục dùng giọng này →
               </button>
             </div>

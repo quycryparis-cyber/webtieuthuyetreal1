@@ -450,6 +450,16 @@
               action: 'callback',
               run: () => NS.cardHub?.openSystemDiag5CardsModal?.(),
             },
+            {
+              id: 'sys_download_apps',
+              icon: '📥',
+              title: 'Tải Ứng Dụng (Android · iOS · PC)',
+              desc: 'Tải App 1 chạm cho Android (.apk), iOS & Máy tính PC (Windows, macOS, Linux) kèm hướng dẫn trực quan.',
+              accent: 'emerald',
+              getBadge: () => '3 nền tảng · Tự đồng bộ',
+              action: 'callback',
+              run: () => NS.appDownloadHub?.openHubModal?.('root'),
+            },
           ],
         },
       ],
@@ -1156,7 +1166,7 @@
             .map((card) => {
               const accentClass = ACCENT_STYLES[card.accent] || ACCENT_STYLES.emerald;
               const badgeVal = typeof card.getBadge === 'function' ? String(card.getBadge() || '').trim() : '';
-              const badgeHtml = `<span data-subhub-badge-id="${escHtml(card.id)}" class="${badgeVal ? '' : 'hidden '}px-2 py-0.5 rounded-full bg-black/35 border border-white/15 text-[10px] font-bold text-zinc-100 whitespace-nowrap shrink-0">${escHtml(tr(badgeVal))}</span>`;
+              const badgeHtml = `<span data-subhub-badge-id="${escHtml(card.id)}" class="${badgeVal ? '' : 'hidden '}px-2 py-0.5 rounded-full bg-black/35 border border-white/15 text-[10px] font-bold text-zinc-100 max-w-full whitespace-normal break-words leading-snug">${escHtml(tr(badgeVal))}</span>`;
               const tTitle = tr(card.title);
               const tDesc = tr(card.desc);
               return `
@@ -1168,8 +1178,8 @@
                   data-noir-tooltip-desc="${escHtml(tDesc)}"
                   class="noir-hub-card-minimal text-left p-4 sm:p-5 rounded-2xl border-2 ${accentClass} shadow-lg cursor-pointer flex flex-col gap-2 min-w-0"
                 >
-                  <div class="flex items-start justify-between gap-2 min-w-0">
-                    <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="flex flex-wrap items-start justify-between gap-2 min-w-0 w-full">
+                    <div class="flex items-center gap-2.5 min-w-[140px] flex-1">
                       <span class="text-2xl sm:text-3xl leading-none shrink-0">${card.icon}</span>
                       <span class="text-sm sm:text-[15px] font-bold leading-snug break-words">${escHtml(tTitle)}</span>
                     </div>

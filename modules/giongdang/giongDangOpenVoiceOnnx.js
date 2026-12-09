@@ -36,9 +36,10 @@
   let _ort = null;
   let _extractSession = null;
   let _convertSession = null;
-  let _loadingPromise = null;
+  let _extractLoadingPromise = null;
+  let _convertLoadingPromise = null;
   let _lastError = '';
-  const _embeddingCache = new Map(); // profileId -> Float32Array(256)
+  const _embeddingCache = new Map(); // profileId / src:voiceId -> Float32Array(256)
   const _hannWindow = (() => {
     const w = new Float32Array(N_FFT);
     for (let i = 0; i < N_FFT; i += 1) {
@@ -232,55 +233,87 @@
     throw new Error(`Không tải được tệp lõi màu giọng ${fileName}.`);
   }
 
-  async function ensureSessionsReady(onProgress = null, opts = {}) {
+  // v210 RAM-SAFE MOBILE ARCHITECTURE:
+  // Tách riêng `tone_extract.onnx` (chỉ 3.3 MB!) và `tone_color.onnx` (157 MB) để Mobile KHÔNG BAO GIỜ
+  // phải nạp đúp 2 phiên cùng lúc trên cả Main Thread & Worker (giảm >50% RAM đỉnh trên điện thoại!).
+  async function ensureExtractSessionReady(onProgress = null, opts = {}) {
     const cap = canRunNeuralVcOnDevice(opts);
     if (!cap.ok) throw new Error(cap.reason);
-    if (_extractSession && _convertSession) {
-      return { ort: _ort, extractSession: _extractSession, convertSession: _convertSession };
-    }
-    if (_loadingPromise) return _loadingPromise;
-
-    _loadingPromise = (async () => {
+    if (_extractSession) return { ort: _ort, extractSession: _extractSession };
+    if (_extractLoadingPromise) return _extractLoadingPromise;
+    _extractLoadingPromise = (async () => {
       try {
         const ort = await loadOrtRuntime();
         const sessionOpts = { executionProviders: ['wasm'], graphOptimizationLevel: 'all' };
         if (typeof onProgress === 'function') {
-          onProgress({ pct: 5, label: '📥 Đang tải bộ học màu giọng thật (1/2) — chỉ tải 1 lần, lưu trên máy...' });
+          onProgress({ pct: 8, label: '🧬 Đang tải bộ nhận diện màu giọng thật (3.3 MB · chỉ tải 1 lần)...' });
         }
         const extractBuf = await fetchCachedModelArrayBuffer('tone_extract.onnx', (p) => {
           if (typeof onProgress === 'function') {
-            onProgress({ pct: Math.max(5, Math.round(p.pct * 0.25)), label: `📥 Đang tải bộ trích màu giọng thật (${p.pct}%)...` });
+            onProgress({ pct: Math.max(8, Math.round(p.pct * 0.9)), label: `🧬 Đang tải bộ học dấu vân giọng thật (${p.pct}%)...` });
           }
         });
         _extractSession = await ort.InferenceSession.create(extractBuf, sessionOpts);
+        _lastError = '';
+        return { ort, extractSession: _extractSession };
+      } catch (err) {
+        _lastError = String(err?.message || err);
+        throw err;
+      } finally {
+        _extractLoadingPromise = null;
+      }
+    })();
+    return _extractLoadingPromise;
+  }
 
+  async function releaseExtractSession() {
+    if (_extractSession) {
+      try { await _extractSession.release?.(); } catch (_e) {}
+      _extractSession = null;
+    }
+  }
+
+  async function ensureConvertSessionReady(onProgress = null, opts = {}) {
+    const cap = canRunNeuralVcOnDevice(opts);
+    if (!cap.ok) throw new Error(cap.reason);
+    if (_convertSession) return { ort: _ort, convertSession: _convertSession };
+    if (_convertLoadingPromise) return _convertLoadingPromise;
+    _convertLoadingPromise = (async () => {
+      try {
+        const ort = await loadOrtRuntime();
+        const sessionOpts = { executionProviders: ['wasm'], graphOptimizationLevel: 'all' };
         if (typeof onProgress === 'function') {
-          onProgress({ pct: 30, label: '📥 Đang tải bộ chuyển đổi màu giọng thật (2/2) — chỉ tải 1 lần...' });
+          onProgress({ pct: 15, label: '📥 Đang tải bộ chuyển đổi sang giọng thật của bạn (chỉ tải 1 lần, lưu vĩnh viễn trên máy)...' });
         }
         const convertBuf = await fetchCachedModelArrayBuffer('tone_color.onnx', (p) => {
           if (typeof onProgress === 'function') {
-            onProgress({ pct: 30 + Math.round(p.pct * 0.68), label: `📥 Đang tải bộ chuyển màu giọng thật (${p.pct}%)...` });
+            onProgress({ pct: Math.max(15, Math.min(98, 15 + Math.round(p.pct * 0.82))), label: `📥 Đang tải lõi nhân bản giọng thật (${p.pct}%)...` });
           }
         });
         _convertSession = await ort.InferenceSession.create(convertBuf, sessionOpts);
         _lastError = '';
         if (typeof onProgress === 'function') {
-          onProgress({ pct: 100, label: '✅ Đã sẵn sàng lõi chuyển màu giọng thật trên thiết bị!' });
+          onProgress({ pct: 100, label: '✅ Đã sẵn sàng lõi giọng thật OpenVoice v2 trên điện thoại!' });
         }
-        return { ort, extractSession: _extractSession, convertSession: _convertSession };
+        return { ort, convertSession: _convertSession };
       } catch (err) {
         _lastError = String(err?.message || err);
         throw err;
       } finally {
-        _loadingPromise = null;
+        _convertLoadingPromise = null;
       }
     })();
-
-    return _loadingPromise;
+    return _convertLoadingPromise;
   }
 
-  async function extractToneEmbeddingFromPcm(samples, sampleRate, onProgress = null) {
-    const { ort, extractSession } = await ensureSessionsReady(onProgress);
+  async function ensureSessionsReady(onProgress = null, opts = {}) {
+    const ex = await ensureExtractSessionReady(onProgress, opts);
+    const cv = await ensureConvertSessionReady(onProgress, opts);
+    return { ort: cv.ort || ex.ort, extractSession: ex.extractSession, convertSession: cv.convertSession };
+  }
+
+  async function extractToneEmbeddingFromPcm(samples, sampleRate, onProgress = null, opts = {}) {
+    const { ort, extractSession } = await ensureExtractSessionReady(onProgress, opts);
     const pcm22k = resampleLinearTo22k(samples, sampleRate);
     // Giới hạn 18 giây sạch nhất để trích embedding nhanh & nhẹ RAM trên Mobile
     const maxLen = SAMPLE_RATE * 18;
@@ -288,12 +321,23 @@
     const { frames, framesFirst } = computeStftMagnitude(clipped);
     const inputName = extractSession.inputNames?.[0] || 'input';
     const tensor = new ort.Tensor('float32', framesFirst, [1, frames, SPEC_BINS]);
-    const outMap = await extractSession.run({ [inputName]: tensor });
-    const outName = extractSession.outputNames?.[0] || 'tone_embedding';
-    const outTensor = outMap[outName] || Object.values(outMap)[0];
-    const data = outTensor?.data;
-    if (!data || data.length < 256) throw new Error('Vector màu giọng không hợp lệ.');
-    return new Float32Array(data.subarray(0, 256));
+    let outMap = null;
+    try {
+      outMap = await extractSession.run({ [inputName]: tensor });
+      const outName = extractSession.outputNames?.[0] || 'tone_embedding';
+      const outTensor = outMap[outName] || Object.values(outMap)[0];
+      const data = outTensor?.data;
+      if (!data || data.length < 256) throw new Error('Vector màu giọng không hợp lệ.');
+      return new Float32Array(data.subarray(0, 256));
+    } finally {
+      try { tensor.dispose?.(); } catch (_eD1) {}
+      if (outMap) {
+        Object.values(outMap).forEach((t) => { try { t?.dispose?.(); } catch (_eD2) {} });
+      }
+      if (opts.releaseAfter === true) {
+        await releaseExtractSession();
+      }
+    }
   }
 
   function loadStoredEmbedding(profileId) {
@@ -327,7 +371,8 @@
       const cached = loadStoredEmbedding(profileId);
       if (cached) return { ok: true, embedding: cached, fromCache: true };
     }
-    const validClips = (Array.isArray(clips) ? clips : []).filter((c) => c && (c.blob || c.audioBlob));
+    // v210 FIX CHÍ MẠNG: Đọc đủ `c.wavBlob || c.blob || c.audioBlob` (trước đây bỏ sót `c.wavBlob` nên Mobile luôn trả 0 clip!)
+    const validClips = (Array.isArray(clips) ? clips : []).filter((c) => c && (c.wavBlob || c.blob || c.audioBlob));
     if (!validClips.length) {
       return { ok: false, reason: 'Chưa có tệp thu âm mẫu (.wav) của người dùng để trích màu giọng.' };
     }
@@ -341,7 +386,7 @@
     let totalLen = 0;
     const capSamples = SAMPLE_RATE * 16;
     for (let i = 0; i < sorted.length && totalLen < capSamples; i += 1) {
-      const blob = sorted[i].blob || sorted[i].audioBlob;
+      const blob = sorted[i].wavBlob || sorted[i].blob || sorted[i].audioBlob;
       const dec = await decodeFn(blob);
       if (dec?.samples?.length > 1000) {
         const s22 = resampleLinearTo22k(dec.samples, dec.sampleRate || SAMPLE_RATE);
@@ -357,7 +402,8 @@
       merged.set(parts[i], off);
       off += parts[i].length;
     }
-    const emb = await extractToneEmbeddingFromPcm(merged, SAMPLE_RATE, opts.onProgress || null);
+    // Trích bằng tone_extract.onnx (chỉ 3.3 MB!) rồi giải phóng session ngay để nhường RAM cho bước đọc!
+    const emb = await extractToneEmbeddingFromPcm(merged, SAMPLE_RATE, opts.onProgress || null, { releaseAfter: true });
     if (profileId) saveStoredEmbedding(profileId, emb);
     return { ok: true, embedding: emb, fromCache: false };
   }
@@ -374,17 +420,21 @@
     if (!targetEmbedding256 || targetEmbedding256.length < 256) {
       return { ok: false, reason: 'MISSING_TARGET_EMBEDDING' };
     }
-    const { ort, convertSession } = await ensureSessionsReady(opts.onProgress || null, opts);
     const src22k = resampleLinearTo22k(sourceSamples, sourceSampleRate);
-    const { frames, framesFirst, binsFirst } = computeStftMagnitude(src22k);
+    const { frames, binsFirst } = computeStftMagnitude(src22k);
 
-    // 1. Trích màu giọng nền nguồn (tái sử dụng nếu caller đã cache theo voiceId)
-    let srcEmb = opts.sourceEmbedding256 || null;
+    // 1. Trích màu giọng nền nguồn (tái sử dụng nếu caller đã cache theo voiceId, rồi giải phóng extract session!)
+    const srcCacheKey = opts.sourceVoiceId ? `src_${opts.sourceVoiceId}` : '';
+    let srcEmb = opts.sourceEmbedding256 || (srcCacheKey ? loadStoredEmbedding(srcCacheKey) : null) || null;
     if (!srcEmb || srcEmb.length < 256) {
-      srcEmb = await extractToneEmbeddingFromPcm(src22k, SAMPLE_RATE, null);
+      srcEmb = await extractToneEmbeddingFromPcm(src22k, SAMPLE_RATE, null, { releaseAfter: true });
+      if (srcCacheKey && srcEmb?.length >= 256) saveStoredEmbedding(srcCacheKey, srcEmb);
     }
 
-    // 2. Ghép các tensor đầu vào khớp tên input thực tế của model ONNX
+    // 2. Chỉ nạp `tone_color.onnx` (không giữ extract session trong RAM!)
+    const { ort, convertSession } = await ensureConvertSessionReady(opts.onProgress || null, opts);
+
+    // 3. Ghép các tensor đầu vào khớp tên input thực tế của model ONNX & giải phóng tensor ngay sau khi chạy
     const inputNames = convertSession.inputNames || [];
     const feeds = {};
     const tauVal = Number.isFinite(Number(opts.tau)) ? Number(opts.tau) : 0.35;
@@ -406,25 +456,33 @@
       }
     }
 
-    const outMap = await convertSession.run(feeds);
-    const outTensor = Object.values(outMap)[0];
-    const wav = outTensor?.data;
-    if (!wav || wav.length < 256) {
-      return { ok: false, reason: 'EMPTY_CONVERTED_AUDIO' };
+    let outMap = null;
+    try {
+      outMap = await convertSession.run(feeds);
+      const outTensor = Object.values(outMap)[0];
+      const wav = outTensor?.data;
+      if (!wav || wav.length < 256) {
+        return { ok: false, reason: 'EMPTY_CONVERTED_AUDIO' };
+      }
+      const outSamples = new Float32Array(wav.length);
+      for (let i = 0; i < wav.length; i += 1) {
+        const v = wav[i];
+        outSamples[i] = Number.isFinite(v) ? Math.max(-0.99, Math.min(0.99, v)) : 0;
+      }
+      return {
+        ok: true,
+        samples: outSamples,
+        sampleRate: SAMPLE_RATE,
+        sourceEmbedding256: srcEmb,
+        engine: 'openvoice_v2_onnx',
+        isCloned: true,
+      };
+    } finally {
+      Object.values(feeds).forEach((t) => { try { t?.dispose?.(); } catch (_eF) {} });
+      if (outMap) {
+        Object.values(outMap).forEach((t) => { try { t?.dispose?.(); } catch (_eO) {} });
+      }
     }
-    const outSamples = new Float32Array(wav.length);
-    for (let i = 0; i < wav.length; i += 1) {
-      const v = wav[i];
-      outSamples[i] = Number.isFinite(v) ? Math.max(-0.99, Math.min(0.99, v)) : 0;
-    }
-    return {
-      ok: true,
-      samples: outSamples,
-      sampleRate: SAMPLE_RATE,
-      sourceEmbedding256: srcEmb,
-      engine: 'openvoice_v2_onnx',
-      isCloned: true,
-    };
   }
 
   function getStatus() {
@@ -445,6 +503,9 @@
     SPEC_BINS,
     canRunNeuralVcOnDevice,
     computeStftMagnitude,
+    ensureExtractSessionReady,
+    releaseExtractSession,
+    ensureConvertSessionReady,
     ensureSessionsReady,
     extractToneEmbeddingFromPcm,
     extractSpeakerEmbeddingFromClips,

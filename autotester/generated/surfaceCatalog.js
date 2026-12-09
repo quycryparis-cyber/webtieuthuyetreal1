@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * 🗺️ AUTOTESTER GENERATED SURFACE CATALOG (v209 · 55 Modules)
+ * 🗺️ AUTOTESTER GENERATED SURFACE CATALOG (v210 · 55 Modules)
  * ============================================================================
  * Tệp được sinh tự động bởi `scripts/sync-release-and-autotester.mjs`.
  * KHÔNG chỉnh sửa tay — hãy chạy lại script mỗi khi thêm ô, thanh trạng thái,
@@ -12,9 +12,9 @@
   const AT = (globalScope.__NoirAutoTesterNS = globalScope.__NoirAutoTesterNS || {});
   AT.SURFACE_CATALOG = Object.freeze({
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-09T02:11:50.972Z",
-  "appVersion": "v209",
-  "appVersionNumber": 209,
+  "generatedAt": "2026-12-09T03:52:47.370Z",
+  "appVersion": "v210",
+  "appVersionNumber": 210,
   "moduleCount": 55,
   "moduleNumbers": [
     1,
@@ -270,6 +270,11 @@
       "id": "sys_diag_credits",
       "title": "Bác Sĩ App, Báo Lỗi & Tác Giả",
       "action": "callback"
+    },
+    {
+      "id": "sys_download_apps",
+      "title": "Tải Ứng Dụng (Android · iOS · PC)",
+      "action": "callback"
     }
   ],
   "nestedCardModals": [
@@ -423,7 +428,12 @@
     "modal-v111-expanded-cmd-editor",
     "modal-v111-rename-ascii-slot",
     "modal-v115-word-img-crop",
-    "modal-v209-gemini-paste-return"
+    "modal-v209-gemini-paste-return",
+    "modal-v210-app-download-hub",
+    "modal-v210-casio-library",
+    "modal-v210-casio-theme",
+    "modal-v210-offline-required",
+    "modal-v210-platform-guide-modal"
   ],
   "studioModals": [
     {
