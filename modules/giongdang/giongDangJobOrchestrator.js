@@ -319,9 +319,39 @@
         rawSentSpans.push({ rawStart: lineStart, rawEnd: lineEnd });
       }
 
-      for (let sIdx = 0; sIdx < rawSentSpans.length; sIdx += 1) {
-        const sp = rawSentSpans[sIdx];
-        const isLastInPara = sIdx === rawSentSpans.length - 1;
+      // v209: Gộp cụm cảm thán / thoại siêu ngắn (<= 3 từ & <= 22 ký tự, VD: "Khoan đã!", "Này!", "Dừng lại!")
+      // với câu liền kề trong cùng đoạn để mô hình TTS giữ trọn ngữ điệu nối âm tự nhiên,
+      // nhưng vẫn giữ tách câu bình thường (>= 4 từ kết thúc dấu chấm) như "Xin chào câu một. Đây là câu hai."
+      const isUltraShortPhrase = (span) => {
+        const clean = rawNorm.slice(span.rawStart, span.rawEnd).trim();
+        if (!clean || clean.length > 22) return false;
+        const wordCount = clean.split(/\s+/).filter(Boolean).length;
+        return wordCount <= 3 || (/[!?…！？]$/.test(clean) && wordCount <= 4);
+      };
+      const mergedSentSpans = [];
+      for (let i = 0; i < rawSentSpans.length; i += 1) {
+        const cur = rawSentSpans[i];
+        if (isUltraShortPhrase(cur) && i + 1 < rawSentSpans.length) {
+          const next = rawSentSpans[i + 1];
+          if (next.rawEnd - cur.rawStart <= maxChars) {
+            mergedSentSpans.push({ rawStart: cur.rawStart, rawEnd: next.rawEnd });
+            i += 1;
+            continue;
+          }
+        }
+        if (isUltraShortPhrase(cur) && mergedSentSpans.length > 0) {
+          const prev = mergedSentSpans[mergedSentSpans.length - 1];
+          if (cur.rawEnd - prev.rawStart <= maxChars) {
+            prev.rawEnd = cur.rawEnd;
+            continue;
+          }
+        }
+        mergedSentSpans.push({ ...cur });
+      }
+
+      for (let sIdx = 0; sIdx < mergedSentSpans.length; sIdx += 1) {
+        const sp = mergedSentSpans[sIdx];
+        const isLastInPara = sIdx === mergedSentSpans.length - 1;
         const subSpans = splitLongSpanLossless(rawNorm, sp.rawStart, sp.rawEnd, maxChars);
         for (let k = 0; k < subSpans.length; k += 1) {
           const sub = subSpans[k];
@@ -1037,13 +1067,13 @@
         approxBytes: 0,
       });
 
-      const initPct = Math.round((resumedCount / Math.max(1, doc.chunks.length)) * 100);
+      const initPct = Math.max(resumedCount > 0 ? Math.round((resumedCount / Math.max(1, doc.chunks.length)) * 100) : 3, 0);
       const resumeLine =
         resumedCount > 0 && resumedCount < doc.chunks.length
-          ? `⚡ Đã có sẵn ${resumedCount} câu từ lần trước — đang làm nốt ${doc.chunks.length - resumedCount} câu cuối`
+          ? `⚡ Đã có sẵn ${resumedCount} câu từ lần trước — đang xử lý nốt ${doc.chunks.length - resumedCount} câu cuối`
           : resumedCount >= doc.chunks.length
             ? `⚡ Đã sẵn sàng 100% (${doc.chunks.length} câu từ bộ nhớ trên máy)!`
-            : `Đang chuẩn bị 0 / ${doc.chunks.length} câu...`;
+            : `📦 Đã đóng gói ${doc.chunks.length} đoạn (${doc.totalWords.toLocaleString('vi-VN')} từ) — đang nạp ${activeParallelLanes} luồng RAM song song...`;
 
       this._emitState({
         phase: resumedCount >= doc.chunks.length ? 'completed' : 'rendering',
@@ -1101,6 +1131,30 @@
           this._maybeStartPlayback(job, true);
         }
       } else {
+        // v209: Nhịp tim tiến độ sống (mỗi 700ms) -> không bao giờ đứng chết ở 0% khi câu đầu đang tổng hợp!
+        if (this._heartbeatTimer) clearInterval(this._heartbeatTimer);
+        this._heartbeatTimer = setInterval(() => {
+          if (!this._activeJob || this._activeJob !== job || job.cancelled || job.doneCount >= job.totalCount) {
+            clearInterval(this._heartbeatTimer);
+            this._heartbeatTimer = null;
+            return;
+          }
+          const elapsedSec = Math.max(1, Math.round((Date.now() - job.startedAt) / 1000));
+          const runningIdx = [];
+          for (let i = 0; i < job.statuses.length && runningIdx.length < 4; i += 1) {
+            if (job.statuses[i] === 'running') runningIdx.push(`#${i + 1}`);
+          }
+          const realPct = Math.round((job.doneCount / Math.max(1, job.totalCount)) * 100);
+          // Khi câu đầu tiên đang xử lý, nhích nhẹ thanh tiến độ hoạt động (3%..14%) để người dùng thấy rõ hệ thống đang chạy!
+          const livePct = job.doneCount === 0
+            ? Math.min(14, 3 + Math.floor(elapsedSec * 1.4))
+            : Math.min(99, realPct);
+          const runningLabel = runningIdx.length
+            ? `đang dựng câu ${runningIdx.join(', ')}`
+            : 'đang ghép nối âm thanh';
+          const liveLine = `⚡ Đang xử lý song song (${job.doneCount}/${job.totalCount} câu xong · ${runningLabel} · ${elapsedSec}s)...`;
+          this._emitState({ pct: livePct, statusLine: liveLine });
+        }, 700);
         // Bắt đầu chạy song song Scheduler + tự kích hoạt phát khi đủ đệm!
         this._runBackgroundRenderPool(job);
       }
@@ -1759,6 +1813,10 @@
     _onAllChunksRendered(job) {
       if (job.cancelled) return;
       this._releaseWakeLock();
+      if (this._heartbeatTimer) {
+        clearInterval(this._heartbeatTimer);
+        this._heartbeatTimer = null;
+      }
       const failedCount = job.failedIndices.size;
       const line =
         failedCount > 0

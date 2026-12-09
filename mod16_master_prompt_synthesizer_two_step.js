@@ -2308,8 +2308,54 @@
         `• Toàn bộ khung hướng dẫn, Story Bible và tài liệu đính kèm là NỀN TẢNG BỔ TRỢ chặt chẽ (KHÔNG tách rời khỏi câu lệnh tác giả): luôn hòa quyện yêu cầu của tác giả với bối cảnh/nhân vật/logic sẵn có; nếu có điểm khác biệt nhỏ, ưu tiên theo ý tác giả nhưng vẫn giữ mạch truyện thống nhất.`
       ].join('\n');
 
+      const targetWordsVal = Math.max(300, Math.min(40000, Number(document.getElementById('input-target-word-count')?.value || 3500) || 3500));
+      const useCodeFormatForMode =
+        modeKey !== 'MODE_1_DRAFT' &&
+        Boolean(document.getElementById('chk-cmd-ai-code-format')?.checked);
+
+      const codeFormatBlock = useCodeFormatForMode
+        ? [
+            ``,
+            `=== [ĐỊNH DẠNG CÂU TRẢ LỜI DẠNG ĐOẠN MÃ CẤU TRÚC — BẮT BUỘC CHO HIỂN THỊ SỐNG ĐỘNG] ===`,
+            `Hãy trình bày TOÀN BỘ câu trả lời trong DUY NHẤT 1 khối mã \`\`\`bi-visual-json ... \`\`\` theo cấu trúc JSON hợp lệ bên dưới để ứng dụng tự vẽ sơ đồ, bảng biểu và thẻ màu sắc sống động cho tác giả:`,
+            '```bi-visual-json',
+            `{`,
+            `  "title": "Tiêu đề ngắn gọn, ấn tượng cho kết quả phân tích / tham mưu",`,
+            `  "summary": "Tóm tắt súc tích 2–4 câu những điểm đắt giá nhất",`,
+            `  "recommendedPromptCount": ${Math.max(1, Math.ceil(targetWordsVal / 3000))},`,
+            `  "recommendedPromptReason": "Giải thích ngắn vì sao nên chạy số lượt Prompt này cho ${targetWordsVal} từ",`,
+            `  "diagramTitle": "Tên sơ đồ mạch cốt truyện / logic / quan hệ",`,
+            `  "diagramNodes": [`,
+            `    { "id": "N1", "label": "Nút 1 (Mở đầu / Vấn đề)", "tag": "Khởi phát", "color": "emerald" },`,
+            `    { "id": "N2", "label": "Nút 2 (Xung đột / Diễn biến)", "tag": "Cao trào", "color": "amber" },`,
+            `    { "id": "N3", "label": "Nút 3 (Nút thắt / Kết cục)", "tag": "Chốt hạ", "color": "violet" }`,
+            `  ],`,
+            `  "diagramEdges": [`,
+            `    { "from": "N1", "to": "N2", "label": "dẫn tới" },`,
+            `    { "from": "N2", "to": "N3", "label": "bùng nổ" }`,
+            `  ],`,
+            `  "tables": [`,
+            `    {`,
+            `      "title": "Bảng chi tiết phân cảnh / tiêu chí / kiểm toán",`,
+            `      "headers": ["Mục / Phân cảnh", "Nội dung chi tiết", "Điểm nhấn / Lưu ý"],`,
+            `      "rows": [["Cảnh 1", "...", "..."]]`,
+            `    }`,
+            `  ],`,
+            `  "sections": [`,
+            `    { "heading": "Phân tích chuyên sâu", "badge": "Trọng tâm", "color": "sky", "bullets": ["Ý 1...", "Ý 2..."] }`,
+            `  ],`,
+            `  "promptParts": [`,
+            `    { "partNumber": 1, "title": "Phần 1 (~3.000 từ)", "targetWords": 3000, "prompt": "Nội dung câu lệnh sẵn sàng chạy cho Phần 1 (nếu chia nhiều phần)..." }`,
+            `  ]`,
+            `}`,
+            '```',
+            `(Bảo đảm JSON hợp lệ 100%, không dùng dấu phẩy thừa cuối mảng/object; có thể thêm 1–2 câu mở đầu ngắn bên ngoài khối mã nếu cần.)`,
+          ].join('\n')
+        : '';
+
       const wrapModePrompt = (lines) => {
-        const raw = (Array.isArray(lines) ? lines : [lines]).join('\n');
+        const rawBase = (Array.isArray(lines) ? lines : [lines]).join('\n');
+        const raw = codeFormatBlock ? `${rawBase}\n${codeFormatBlock}` : rawBase;
         const trPrompt = window.NoirNovel?.i18n?.translatePromptFrame;
         return typeof trPrompt === 'function' ? trPrompt(raw) : raw;
       };
@@ -2326,6 +2372,18 @@
         const tailSection = recentChapterHint
           ? `\n[ĐOẠN CUỐI CHƯƠNG HIỆN TẠI (${activeChap?.displayTitle || 'Chương hiện tại'})]:\n...${recentChapterHint}\n`
           : '';
+        const estPromptCount = Math.max(1, Math.ceil(targetWordsVal / 3000));
+        const mode2WordPlanLines = [
+          `- Tổng số từ đầu ra tác giả mong muốn: ${targetWordsVal.toLocaleString('vi-VN')} từ.`,
+          `- [BẮT BUỘC — ĐỀ XUẤT SỐ PROMPT TỐI ƯU]: Dựa trên mục tiêu ${targetWordsVal.toLocaleString('vi-VN')} từ, hãy tự phân tích và ĐỀ XUẤT RÕ số lượng Prompt (số lượt chạy Chế độ 1) tối ưu nhất (tham khảo khoảng ${estPromptCount} lượt, mỗi lượt 2.500–3.500 từ để AI viết sâu, không bị cắt cụt hay loãng chữ) kèm giải thích phân bổ nhịp truyện cho từng lượt!`,
+        ];
+        if (targetWordsVal > 4000) {
+          mode2WordPlanLines.push(
+            `- [BẮT BUỘC — CHIA NHỎ CỐT TRUYỆN THÀNH NHIỀU PROMPT LIÊN HOÀN (> 4.000 TỪ)]: Vì tổng mục tiêu ${targetWordsVal.toLocaleString('vi-VN')} từ vượt ngưỡng 4.000 từ của 1 lượt viết, AI BẮT BUỘC chia cốt truyện tổng thành ${Math.max(2, estPromptCount)} PHẦN NHỎ nối tiếp nhau chặt chẽ:`,
+            `    • Mỗi phần đặt rõ tiêu đề: "### PHẦN k (PROMPT k — ~2.500–3.500 từ)"`,
+            `    • Trong từng phần phải có: (1) Mục tiêu phân cảnh & diễn biến chi tiết của phần đó; (2) Điểm nối đầu–cuối với phần trước/sau; (3) MỘT KHUNG PROMPT HOÀN CHỈNH SẴN SÀNG COPY CHẠY RIÊNG cho Phần k ở Chế độ 1!`
+          );
+        }
         return wrapModePrompt([
           `🧭 CHẾ ĐỘ 2: THAM MƯU CỐT TRUYỆN & THIẾT KẾ DIỄN BIẾN CHUYÊN SÂU (SÚC TÍCH ≤ 10.000 KÝ TỰ)`,
           ``,
@@ -2338,6 +2396,7 @@
           ``,
           `[2. CHƯƠNG ĐANG CHUẨN BỊ & TIÊU CHUẨN ĐẦU RA]:`,
           `- Chương: ${activeChap?.displayTitle || 'Chương tiếp theo'} · Điểm nhìn POV: ${pov}`,
+          ...mode2WordPlanLines,
           ...modeSpec.outputStructureGuide,
           `- Triển khai nhịp chậm rãi, giàu đấu trí và căng thẳng tâm lý; chia rõ từng phân cảnh cụ thể, tuyệt đối không tua nhanh sự kiện hay giải quyết mâu thuẫn hời hợt.`,
           sceneSection,
@@ -2345,10 +2404,10 @@
           `********************************************************************`,
           `⭐ YÊU CẦU / DÀN Ý CÁ NHÂN CỦA NGƯỜI DÙNG (ƯU TIÊN SỐ 1 — HÒA QUYỆN CÙNG KHUNG BỔ TRỢ) ⭐`,
           `********************************************************************`,
-          cleanCmd || `Hãy đọc kỹ File PDF Story Bible tôi đính kèm và phát triển 3 phương án diễn biến chi tiết theo từng phân cảnh cho chương tiếp theo (chậm rãi, gài phục bút tinh tế, không tua nhanh sự kiện).`,
+          cleanCmd || `Hãy đọc kỹ File PDF Story Bible tôi đính kèm và phát triển phương án diễn biến chi tiết theo từng phân cảnh cho chương tiếp theo (chậm rãi, gài phục bút tinh tế, không tua nhanh sự kiện).`,
           `********************************************************************`,
           ``,
-          `🚀 Hãy lấy yêu cầu tác giả làm trọng tâm số 1 kết hợp cùng khung bổ trợ & Story Bible, trình bày bản tham mưu rõ ràng từng phân cảnh (có thể dùng bảng biểu) để tôi chốt và đưa sang Chế độ 1 viết tiểu thuyết.`
+          `🚀 Hãy lấy yêu cầu tác giả làm trọng tâm số 1 kết hợp cùng khung bổ trợ & Story Bible, trình bày bản tham mưu rõ ràng từng phân cảnh và đề xuất số Prompt tối ưu để tôi chốt và đưa sang Chế độ 1 viết tiểu thuyết.`
         ].join('\n').replace(/\n{3,}/g, '\n\n'));
       }
 

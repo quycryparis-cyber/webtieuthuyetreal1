@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * 🗺️ AUTOTESTER GENERATED SURFACE CATALOG (v208 · 55 Modules)
+ * 🗺️ AUTOTESTER GENERATED SURFACE CATALOG (v209 · 55 Modules)
  * ============================================================================
  * Tệp được sinh tự động bởi `scripts/sync-release-and-autotester.mjs`.
  * KHÔNG chỉnh sửa tay — hãy chạy lại script mỗi khi thêm ô, thanh trạng thái,
@@ -12,9 +12,9 @@
   const AT = (globalScope.__NoirAutoTesterNS = globalScope.__NoirAutoTesterNS || {});
   AT.SURFACE_CATALOG = Object.freeze({
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-08T16:14:55.403Z",
-  "appVersion": "v208",
-  "appVersionNumber": 208,
+  "generatedAt": "2026-12-09T02:11:50.972Z",
+  "appVersion": "v209",
+  "appVersionNumber": 209,
   "moduleCount": 55,
   "moduleNumbers": [
     1,
@@ -422,7 +422,8 @@
     "modal-v109-rename-cover",
     "modal-v111-expanded-cmd-editor",
     "modal-v111-rename-ascii-slot",
-    "modal-v115-word-img-crop"
+    "modal-v115-word-img-crop",
+    "modal-v209-gemini-paste-return"
   ],
   "studioModals": [
     {

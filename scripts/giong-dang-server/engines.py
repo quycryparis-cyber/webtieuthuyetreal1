@@ -211,18 +211,32 @@ class VoiceEngineOrchestrator:
             return mx
         return rec
 
-    def _ensure_vieneu_pool_sync(self, desired_slots: int = 1):
-        """
-        v206: Pool đa thực thể ONNX CPU (`OnnxV3LiteEngine` nhả GIL C++ -> chạy song song thật sự!).
-        Mỗi thực thể được cấp đúng số luồng `max(2, usable_threads // desired_slots)` để
-        vừa khai thác tối đa CPU/RAM, vừa chừa >= 2 luồng cho Windows/Chrome luôn mượt không lag!
-        """
+    def _spawn_one_vieneu_instance(self, target_device: str, threads_per_slot: int):
         from vieneu import Vieneu  # type: ignore
+        if target_device == "cpu":
+            os.environ["OMP_NUM_THREADS"] = str(threads_per_slot)
+            os.environ["MKL_NUM_THREADS"] = str(threads_per_slot)
+        try:
+            inst = Vieneu(mode="v3turbo", device=target_device, threads=threads_per_slot)
+        except TypeError:
+            try:
+                inst = Vieneu(mode="v3turbo", device=target_device)
+            except TypeError:
+                inst = Vieneu(mode="v3turbo")
+        return inst
 
+    def _ensure_vieneu_pool_sync(self, desired_slots: int = 1, allow_partial: bool = True):
+        """
+        v209: Khởi tạo KHÔNG CHẶN (Non-Blocking Warmup)!
+        - Luôn đảm bảo Slot #1 sẵn sàng tức thì (tái sử dụng `_loaded_model` đã pre-warm lúc bật trạm -> < 0.01s!).
+        - Nếu `allow_partial=True` và đã có >= 1 slot -> trả về ngay lập tức để câu đầu tiên chạy liền,
+          còn Slot #2..#K sẽ được nạp nền song song (chấm dứt cảnh đứng 0% suốt 24 giây!).
+        """
         if not hasattr(self, "_vieneu_pool"):
             self._vieneu_pool = []
             self._vieneu_pool_locks = []
             self._vieneu_pool_rr = 0
+            self._vieneu_pool_growing = False
 
         target_slots = 1 if self.hw.torch_cuda_ready else max(1, min(8, int(desired_slots)))
         if self._loaded_model is not None and self._active_loaded_name == "vieneu_tts_vi" and not self._vieneu_pool:
@@ -234,19 +248,38 @@ class VoiceEngineOrchestrator:
         usable_threads = max(2, logical_cpus - 2)
         threads_per_slot = max(2, min(6, usable_threads // max(1, target_slots)))
 
-        while len(self._vieneu_pool) < target_slots:
-            try:
-                inst = Vieneu(mode="v3turbo", device=target_device, threads=threads_per_slot)
-            except TypeError:
-                try:
-                    inst = Vieneu(mode="v3turbo", device=target_device)
-                except TypeError:
-                    inst = Vieneu(mode="v3turbo")
+        # Nếu chưa có slot nào -> tạo nhanh đúng 1 slot đầu tiên để chạy câu #0 ngay!
+        if not self._vieneu_pool:
+            inst = self._spawn_one_vieneu_instance(target_device, threads_per_slot)
             self._vieneu_pool.append(inst)
             self._vieneu_pool_locks.append(asyncio.Lock())
-            if self._loaded_model is None:
-                self._loaded_model = inst
-                self._active_loaded_name = "vieneu_tts_vi"
+            self._loaded_model = inst
+            self._active_loaded_name = "vieneu_tts_vi"
+
+        # Nếu cần thêm slot #2..#K -> nạp ở luồng nền không chặn request đang chạy!
+        if len(self._vieneu_pool) < target_slots:
+            if allow_partial:
+                if not getattr(self, "_vieneu_pool_growing", False):
+                    self._vieneu_pool_growing = True
+
+                    def _bg_grow():
+                        try:
+                            while len(self._vieneu_pool) < target_slots:
+                                inst_extra = self._spawn_one_vieneu_instance(target_device, threads_per_slot)
+                                self._vieneu_pool.append(inst_extra)
+                                self._vieneu_pool_locks.append(asyncio.Lock())
+                        except Exception:
+                            pass
+                        finally:
+                            self._vieneu_pool_growing = False
+
+                    import threading
+                    threading.Thread(target=_bg_grow, daemon=True, name="vieneu-pool-grow").start()
+            else:
+                while len(self._vieneu_pool) < target_slots:
+                    inst_extra = self._spawn_one_vieneu_instance(target_device, threads_per_slot)
+                    self._vieneu_pool.append(inst_extra)
+                    self._vieneu_pool_locks.append(asyncio.Lock())
 
         return self._vieneu_pool, self._vieneu_pool_locks
 
@@ -254,8 +287,11 @@ class VoiceEngineOrchestrator:
         if not hasattr(self, "_vieneu_pool_init_lock"):
             self._vieneu_pool_init_lock = asyncio.Lock()
         desired = self._resolve_desired_pool_slots(speed_tier)
-        async with self._vieneu_pool_init_lock:
-            pool, locks = await asyncio.to_thread(self._ensure_vieneu_pool_sync, desired)
+        if not getattr(self, "_vieneu_pool", None) or len(self._vieneu_pool) < desired:
+            async with self._vieneu_pool_init_lock:
+                pool, locks = await asyncio.to_thread(self._ensure_vieneu_pool_sync, desired, True)
+        else:
+            pool, locks = self._vieneu_pool, self._vieneu_pool_locks
         # Tìm slot đang rảnh trước để cân bằng tải tức thì
         for idx, lk in enumerate(locks):
             if not lk.locked():
@@ -926,7 +962,7 @@ class VoiceEngineOrchestrator:
                         "text": txt,
                         "denoise": True,
                         "use_ref_codes": True,
-                        "temperature": 0.55,
+                        "temperature": 0.48,
                         "max_chars": 240,
                         "apply_watermark": False,
                     }

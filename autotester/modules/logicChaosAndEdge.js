@@ -445,6 +445,98 @@
       });
 
       this.registerUnitTest({
+        id: 'unit_mod08_v209_chapter_approval_and_lock',
+        moduleRef: 'mod08_chapter_tree_and_bidirectional_approval.js',
+        label: 'Quản lý chương v209: Mục Duyệt bản thảo dưới Tạo chương mới, nút chữ rõ & khóa readOnly chương Đã duyệt',
+        fn: () => {
+          const sw = document.getElementById('quick-chapter-switcher');
+          if (!sw) return { ok: true, skipped: true };
+          const opts = Array.from(sw.options || []).map((o) => o.value);
+          const idxCreate = opts.indexOf('__CREATE_NEW_CHAPTER__');
+          const idxApprove = opts.indexOf('__OPEN_CHAPTER_APPROVAL__');
+          if (idxCreate < 0 || idxApprove !== idxCreate + 1) {
+            throw new Error(`Thứ tự dropdown sai: create=${idxCreate}, approve=${idxApprove}`);
+          }
+          const cm = globalScope.NoirStudio?.chapterManager;
+          if (!cm || typeof cm.syncApprovedChapterEditorLock !== 'function' || typeof cm.openFloatingChapterListModal !== 'function') {
+            throw new Error('Thiếu API syncApprovedChapterEditorLock / openFloatingChapterListModal trên chapterManager');
+          }
+          return { ok: true, detail: `dropdownOrder=OK(create=${idxCreate},approve=${idxApprove}), lockApi=ready` };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_mod16_v209_ai_wizard_2step_and_mode2_split',
+        moduleRef: 'modules/ai/v209AiWizardAndRichViewer.js',
+        label: 'Wizard 2 bước AI v209: Mặc định ẩn Mô hình/Tư duy, khóa Tiếp tục khi thiếu trường, Chế độ 2 >4000 từ chia Prompt & dựng sơ đồ Tab 3',
+        fn: () => {
+          const wiz = globalScope.NoirStudio?.v209AiWizard;
+          if (!wiz) return { ok: true, skipped: true };
+          const apiChk = document.getElementById('chk-cmd-use-gemini-api');
+          const modelWrap = document.getElementById('cmd-field-gemini-model');
+          const thinkWrap = document.getElementById('cmd-field-thinking-level');
+          const wordInp = document.getElementById('input-target-word-count');
+          const modeSel = document.getElementById('select-ai-execution-mode');
+          const nextBtn = document.getElementById('btn-cmd-wizard-next');
+          if (!apiChk || !modelWrap || !thinkWrap || !wordInp || !modeSel || !nextBtn) {
+            throw new Error('Thiếu phần tử DOM của Wizard 2 bước v209');
+          }
+          // 1. Mặc định untick API -> ẩn 2 ô Mô hình & Tư duy
+          apiChk.checked = false;
+          wiz.syncWizardControlsAndValidation();
+          if (!modelWrap.classList.contains('hidden') || !thinkWrap.classList.contains('hidden')) {
+            throw new Error('Khi untick Gemini API phải ẩn Mô hình & Mức tư duy');
+          }
+          // 2. Thiếu số từ -> khóa Tiếp tục
+          const prevWords = wordInp.value;
+          wordInp.value = '';
+          const checkInvalid = wiz.syncWizardControlsAndValidation();
+          if (checkInvalid.isValid || !nextBtn.disabled) {
+            wordInp.value = prevWords;
+            throw new Error('Khi thiếu số từ nút Tiếp tục phải bị khóa disabled');
+          }
+          // 3. Điền số từ 8000 ở Chế độ 2 -> prompt có khối chia nhỏ > 4000 từ!
+          modeSel.value = 'MODE_2_BRAINSTORM';
+          wordInp.value = '8000';
+          wiz.syncWizardControlsAndValidation();
+          const synth = globalScope.NoirStudio?.promptSynthesizer;
+          if (synth?.buildSynthesizedPromptForMode) {
+            const p = synth.buildSynthesizedPromptForMode('MODE_2_BRAINSTORM', 'Phát triển cốt truyện hồi mới');
+            if (!p.includes('CHIA NHỎ CỐT TRUYỆN') || !p.includes('ĐỀ XUẤT SỐ PROMPT TỐI ƯU')) {
+              wordInp.value = prevWords;
+              throw new Error('Prompt Chế độ 2 (>4000 từ) thiếu khối đề xuất số Prompt / chia nhỏ cốt truyện!');
+            }
+          }
+          // 4. Parser đoạn mã bi-visual-json dựng được nodes, tables, promptParts
+          const parsed = wiz.parseGeminiResponseRich(
+            '```bi-visual-json\n{"title":"Kế hoạch Hồi 3","recommendedPromptCount":3,"diagramNodes":[{"id":"A","label":"Mở đầu"},{"id":"B","label":"Cao trào"}],"diagramEdges":[{"from":"A","to":"B","label":"bước ngoặt"}],"tables":[{"title":"Phân cảnh","headers":["Cảnh","Nội dung"],"rows":[["1","Đột kích"]]}],"promptParts":[{"partNumber":1,"title":"Phần 1","prompt":"Viết cảnh 1"}]}\n```',
+            'MODE_2_BRAINSTORM'
+          );
+          wordInp.value = prevWords;
+          wiz.syncWizardControlsAndValidation();
+          if (!parsed.isStructuredCode || parsed.diagramNodes.length !== 2 || parsed.tables.length !== 1 || parsed.promptParts.length !== 1) {
+            throw new Error('parseGeminiResponseRich không phân tích đủ sơ đồ/bảng/promptParts');
+          }
+          return { ok: true, detail: `apiHiddenByDefault=true, invalidLocksNext=true, mode2Split8000=true, richNodes=${parsed.diagramNodes.length}` };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_mod55_v209_short_phrase_merge_and_live_loader',
+        moduleRef: 'modules/giongdang/giongDangJobOrchestrator.js',
+        label: 'Giọng Đăng v209: Tự gộp cụm cảm thán ngắn ("Khoan đã!") chống đọc ngập ngừng tách chữ',
+        fn: () => {
+          const orch = globalScope.NoirStudio?.giongDangOrchestrator;
+          if (!orch?.prepareLosslessDocument) return { ok: true, skipped: true };
+          const doc = orch.prepareLosslessDocument('Khoan đã! Đừng bước thêm một bước nào nữa trong căn hầm tối này.', 'vi', { maxChars: 240 });
+          if (!doc?.chunks?.length || doc.chunks.length !== 1) {
+            throw new Error(`Cụm ngắn "Khoan đã!" vẫn bị tách riêng thành ${doc?.chunks?.length} chunk!`);
+          }
+          return { ok: true, detail: `mergedShortExclamationChunks=${doc.chunks.length}` };
+        },
+      });
+
+      this.registerUnitTest({
         id: 'unit_mod55_v206_adaptive_parallel_and_packing',
         moduleRef: 'modules/giongdang/giongDangJobOrchestrator.js',
         label: 'Giọng Đăng v206: Tự động dò RAM/CPU đa thiết bị (Mobile/Desktop 3GB–32GB+), Chống lag Heap >72% & Gom câu thông minh 0% mất chữ',

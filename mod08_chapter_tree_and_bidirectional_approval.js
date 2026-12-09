@@ -1798,6 +1798,107 @@
           'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/35 shrink-0 cursor-pointer';
       }
       badgeEl.title = tr('Nhấn để đổi nhanh trạng thái Bản nháp ⇄ Đã duyệt');
+      this.syncApprovedChapterEditorLock(chap);
+    }
+
+    openFloatingChapterListModal() {
+      if (typeof document === 'undefined') return;
+      document.getElementById('bi-approved-chapter-lock-popup')?.remove();
+      const cardHub = window.NoirStudio?.cardHub || window.NoirNovel?.cardHub;
+      if (cardHub && typeof cardHub.openPortalModal === 'function') {
+        cardHub.openPortalModal({
+          title: 'Danh Sách Chương & File Nguồn',
+          icon: '📚',
+          targetElId: 'left-sidebar-pane',
+          expandIds: ['tab2-filter-import-collapsible-body'],
+          maxWidth: 'max-w-4xl',
+        });
+        return;
+      }
+      // Dự phòng nếu chưa nạp cardHub
+      document.getElementById('btn-tab2-v186-open-list')?.click();
+    }
+
+    showApprovedChapterLockPopup() {
+      if (typeof document === 'undefined' || !document.body) return;
+      const tr = (s) => (window.NoirStudio?.i18n?.translateText ? window.NoirStudio.i18n.translateText(String(s || '')) : String(s || ''));
+      const existing = document.getElementById('bi-approved-chapter-lock-popup');
+      if (existing) {
+        if (this._approvedLockPopupTimer) clearTimeout(this._approvedLockPopupTimer);
+        this._approvedLockPopupTimer = setTimeout(() => existing.remove(), 7500);
+        return;
+      }
+      const pop = document.createElement('div');
+      pop.id = 'bi-approved-chapter-lock-popup';
+      pop.setAttribute('role', 'status');
+      pop.setAttribute('data-at-id', 'bi-approved-chapter-lock-popup');
+      pop.className =
+        'fixed bottom-4 right-3 sm:bottom-5 sm:right-5 z-[210] max-w-[92vw] sm:max-w-md rounded-2xl border-2 border-amber-400/80 bg-zinc-950/95 backdrop-blur-md text-zinc-100 shadow-2xl p-3.5 cursor-pointer transition hover:border-emerald-400 hover:scale-[1.01]';
+      pop.innerHTML = `
+        <div class="flex items-start gap-2.5">
+          <span class="text-xl leading-none shrink-0 mt-0.5">🔒</span>
+          <div class="min-w-0 flex-1 space-y-1 text-xs">
+            <div class="font-extrabold text-amber-300 leading-snug">${tr('Chương truyện đã duyệt — nội dung đang khóa chỉnh sửa!')}</div>
+            <p class="text-zinc-200 leading-relaxed">${tr('Nếu bạn muốn chỉnh sửa nội dung thì hãy hủy duyệt. Bấm thẳng vào pop-up này để qua màn hình Danh sách chương!')}</p>
+            <div class="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-300 underline underline-offset-2 pt-0.5">
+              <span>📚 ${tr('Bấm vào đây để mở Danh sách chương ngay →')}</span>
+            </div>
+          </div>
+          <button type="button" id="btn-close-approved-lock-popup" aria-label="${tr('Đóng thông báo')}" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-200 hover:text-white text-[11px] font-bold shrink-0">✕</button>
+        </div>
+      `;
+      pop.addEventListener('click', (ev) => {
+        if (ev.target?.closest?.('#btn-close-approved-lock-popup')) {
+          ev.stopPropagation();
+          pop.remove();
+          return;
+        }
+        pop.remove();
+        this.openFloatingChapterListModal();
+      });
+      document.body.appendChild(pop);
+      if (this._approvedLockPopupTimer) clearTimeout(this._approvedLockPopupTimer);
+      this._approvedLockPopupTimer = setTimeout(() => {
+        try { pop.remove(); } catch (_e) {}
+      }, 7500);
+    }
+
+    syncApprovedChapterEditorLock(chap = null) {
+      if (typeof document === 'undefined') return;
+      const active = chap || this.getActiveChapter();
+      const contentEl = document.getElementById('textarea-chapter-content');
+      if (!contentEl) return;
+      const isApproved = active?.status === 'APPROVED';
+      contentEl.readOnly = isApproved;
+      if (isApproved) {
+        contentEl.dataset.approvedLocked = 'true';
+        contentEl.classList.add('ring-1', 'ring-emerald-500/45');
+      } else {
+        delete contentEl.dataset.approvedLocked;
+        contentEl.classList.remove('ring-1', 'ring-emerald-500/45');
+        document.getElementById('bi-approved-chapter-lock-popup')?.remove();
+      }
+      if (!contentEl.dataset.v209LockBound) {
+        contentEl.dataset.v209LockBound = '1';
+        const onLockedInteract = (ev) => {
+          if (contentEl.dataset.approvedLocked !== 'true') return;
+          if (ev.type === 'keydown') {
+            // Cho phép copy (Ctrl+C), bôi đen (Ctrl+A), mũi tên/cuộn để đọc thoải mái
+            if (ev.ctrlKey || ev.metaKey || ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End', 'Escape', 'Tab'].includes(ev.key)) {
+              return;
+            }
+            ev.preventDefault();
+          } else if (ev.type === 'beforeinput' || ev.type === 'paste' || ev.type === 'cut' || ev.type === 'drop') {
+            ev.preventDefault();
+          }
+          this.showApprovedChapterLockPopup();
+        };
+        contentEl.addEventListener('click', onLockedInteract);
+        contentEl.addEventListener('keydown', onLockedInteract);
+        contentEl.addEventListener('beforeinput', onLockedInteract);
+        contentEl.addEventListener('paste', onLockedInteract);
+        contentEl.addEventListener('cut', onLockedInteract);
+      }
     }
 
     updateLiveWordStatsUI(text) {
@@ -2350,7 +2451,8 @@
             return `<option value="${esc(c.id)}" ${selected}>${badge} ${esc(locTitle)} (${esc(tr(`${fmtNum(c.wordCount || 0)} từ`))})</option>`;
           })
           .join('') +
-        `<option value="__CREATE_NEW_CHAPTER__">➕ ${esc(tr('Tạo chương mới...'))}</option>`;
+        `<option value="__CREATE_NEW_CHAPTER__">➕ ${esc(tr('Tạo chương mới...'))}</option>` +
+        `<option value="__OPEN_CHAPTER_APPROVAL__">✅ ${esc(tr('Duyệt bản thảo'))}</option>`;
     }
 
     openQuickCreateChapterModal() {
@@ -2566,11 +2668,11 @@
                     </div>
                   </div>
                 </div>
-                <div class="flex items-center gap-0.5 opacity-80 group-hover:opacity-100 shrink-0">
-                  <button type="button" data-action="toggle-status" data-chap-id="${esc(chap.id)}" title="${isApproved ? 'Chuyển về Bản nháp' : 'Duyệt thành bản chính thức'}" class="p-1 rounded-lg hover:bg-zinc-700/80 text-[11px]">${isApproved ? '↩️' : '✅'}</button>
-                  <button type="button" data-action="move-up" data-chap-id="${esc(chap.id)}" title="Đưa lên trên" class="p-1 rounded-lg hover:bg-zinc-700/80 text-[11px]">▲</button>
-                  <button type="button" data-action="move-down" data-chap-id="${esc(chap.id)}" title="Đưa xuống dưới" class="p-1 rounded-lg hover:bg-zinc-700/80 text-[11px]">▼</button>
-                  <button type="button" data-action="delete-chap" data-chap-id="${esc(chap.id)}" title="Xóa chương này" class="p-1 rounded-lg hover:bg-rose-500/20 text-rose-400 text-[11px]">🗑️</button>
+                <div class="flex items-center gap-1 flex-wrap justify-end shrink-0">
+                  <button type="button" data-action="toggle-status" data-chap-id="${esc(chap.id)}" data-at-id="btn-chap-approve-toggle" title="${isApproved ? 'Chuyển về Bản nháp để chỉnh sửa' : 'Duyệt thành bản chính thức'}" class="px-2.5 py-1 min-h-[30px] rounded-lg text-[10.5px] font-bold transition whitespace-nowrap cursor-pointer border ${isApproved ? 'border-amber-400/60 bg-amber-500/15 hover:bg-amber-500/30 text-amber-200' : 'border-emerald-400/60 bg-emerald-600/85 hover:bg-emerald-500 text-white shadow-sm'}">${isApproved ? '↩️ Hủy duyệt' : '✅ Duyệt bản thảo'}</button>
+                  <button type="button" data-action="move-up" data-chap-id="${esc(chap.id)}" title="Đưa lên trên" class="p-1.5 min-h-[30px] rounded-lg hover:bg-zinc-700/80 text-[11px] cursor-pointer">▲</button>
+                  <button type="button" data-action="move-down" data-chap-id="${esc(chap.id)}" title="Đưa xuống dưới" class="p-1.5 min-h-[30px] rounded-lg hover:bg-zinc-700/80 text-[11px] cursor-pointer">▼</button>
+                  <button type="button" data-action="delete-chap" data-chap-id="${esc(chap.id)}" title="Xóa chương này" class="p-1.5 min-h-[30px] rounded-lg hover:bg-rose-500/20 text-rose-400 text-[11px] cursor-pointer">🗑️</button>
                 </div>
               </div>
             </div>
@@ -2818,6 +2920,11 @@
           this.openQuickCreateChapterModal();
           return;
         }
+        if (e.target.value === '__OPEN_CHAPTER_APPROVAL__') {
+          this.renderQuickSwitcherOnly();
+          this.openFloatingChapterListModal();
+          return;
+        }
         this.selectChapter(e.target.value);
       });
 
@@ -2839,6 +2946,12 @@
       bind('textarea-chapter-content', 'input', (e) => {
         if (this._suppressSyncOnce) return;
         const chap = this.getActiveChapter();
+        if (chap && chap.status === 'APPROVED') {
+          // Bảo vệ tuyệt đối nội dung chương đã duyệt khỏi chỉnh sửa ngoài ý muốn
+          e.target.value = chap.content || '';
+          this.showApprovedChapterLockPopup();
+          return;
+        }
         if (chap) {
           chap.content = e.target.value;
           chap.wordCount = this.utils.countVietnameseWords(chap.content);
