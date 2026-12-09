@@ -215,6 +215,38 @@
               action: 'portal',
               targetElId: 's14-panel-pomodoro-box',
               maxWidth: 'max-w-3xl',
+              onOpen: () => {
+                try {
+                  const box = document.getElementById('s14-panel-pomodoro-box');
+                  if (!box) return;
+                  const hub = document.getElementById('pomo-card-grid-hub');
+                  const nav = document.getElementById('pomo-subpane-nav');
+                  const setupPane = document.getElementById('pomo-subpane-setup');
+                  const wellPane = document.getElementById('pomo-subpane-wellness');
+                  // Gom các khối phụ do mod20 gắn vào đúng 2 khung (Setup vs Chuỗi ngày & Thư giãn)
+                  const extra = document.getElementById('tab5-pomo-extra-enhancer');
+                  if (extra && setupPane && extra.parentElement !== setupPane) setupPane.appendChild(extra);
+                  ['tab5-pomo-wellness-collapsible-shell', 'tab5-pomo-microbreak-coach-box', 'tab5-pomo-badges-strip'].forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el && wellPane && el.parentElement !== wellPane) wellPane.appendChild(el);
+                  });
+                  const showPomoPane = (pane) => {
+                    const isHub = !pane || pane === 'hub';
+                    hub?.classList.toggle('hidden', !isHub);
+                    nav?.classList.toggle('hidden', isHub);
+                    setupPane?.classList.toggle('hidden', pane !== 'setup');
+                    wellPane?.classList.toggle('hidden', pane !== 'wellness');
+                  };
+                  showPomoPane('hub');
+                  if (!box.dataset.pomoCardBound) {
+                    box.dataset.pomoCardBound = '1';
+                    box.addEventListener('click', (ev) => {
+                      const btn = ev.target?.closest?.('[data-pomo-card]');
+                      if (btn) showPomoPane(btn.getAttribute('data-pomo-card') || 'hub');
+                    });
+                  }
+                } catch (_e) {}
+              },
             },
           ],
         },
@@ -310,6 +342,9 @@
               maxWidth: 'max-w-5xl',
               onOpen: () => {
                 try {
+                  if (NS.localComputeAndAttendance?.toolkitPresenter) {
+                    NS.localComputeAndAttendance.toolkitPresenter._activeCardPane = 'hub';
+                  }
                   NS.localComputeAndAttendance?.mountTab6Toolkit?.();
                 } catch (_e) {}
               },
@@ -361,8 +396,37 @@
               maxWidth: 'max-w-5xl',
               onOpen: () => {
                 try {
-                  NS.versionTimeMachine?.renderSnapshotList?.();
-                  NS.timeMachine?.renderSnapshotList?.();
+                  NS.versionVault?.renderVersionListUI?.();
+                  const hub = document.getElementById('tv-card-grid-hub');
+                  const nav = document.getElementById('tv-subpane-nav');
+                  const panes = {
+                    list: document.getElementById('tv-subpane-list'),
+                    preview: document.getElementById('tv-subpane-preview'),
+                    local: document.getElementById('tv-subpane-local'),
+                  };
+                  const showTvPane = (paneId) => {
+                    const isHub = !paneId || paneId === 'hub';
+                    hub?.classList.toggle('hidden', !isHub);
+                    nav?.classList.toggle('hidden', isHub);
+                    Object.entries(panes).forEach(([k, el]) => {
+                      if (!el) return;
+                      const show = k === paneId;
+                      el.classList.toggle('hidden', !show);
+                      if (k === 'list' || k === 'preview') el.classList.toggle('flex', show);
+                    });
+                    if (paneId === 'list') NS.versionVault?.renderVersionListUI?.();
+                  };
+                  showTvPane('hub');
+                  const root = document.getElementById('tab6-version-history-vault');
+                  if (root && !root.dataset.tvCardBound) {
+                    root.dataset.tvCardBound = '1';
+                    root.addEventListener('click', (ev) => {
+                      const backBtn = ev.target?.closest?.('#btn-tv-back-hub');
+                      if (backBtn) { showTvPane('hub'); return; }
+                      const pBtn = ev.target?.closest?.('[data-tv-pane]');
+                      if (pBtn) { showTvPane(pBtn.getAttribute('data-tv-pane') || 'hub'); }
+                    });
+                  }
                 } catch (_e) {}
               },
             },
@@ -422,11 +486,11 @@
               },
               action: 'callback',
               run: () => {
-                const h = NS.ossHub || globalScope.NoirOssHub;
-                if (typeof h?.openModal === 'function') {
-                  h.openModal('storage');
-                } else if (typeof NS.perfManager?.openPerfManagerPanel === 'function') {
-                  NS.perfManager.openPerfManagerPanel('storage');
+                if (typeof NS.perfManager?.openPerfManagerPanel === 'function') {
+                  NS.perfManager.openPerfManagerPanel('hub');
+                } else {
+                  const h = NS.ossHub || globalScope.NoirOssHub;
+                  h?.openModal?.('hub');
                 }
               },
             },

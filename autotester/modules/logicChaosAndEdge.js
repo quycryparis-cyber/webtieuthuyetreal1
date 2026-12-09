@@ -833,6 +833,38 @@
       });
 
       this.registerUnitTest({
+        id: 'unit_v216_ram_governor_1_12_cap_and_zero_oom',
+        moduleRef: 'modules/core/ramGovernor.js',
+        label: 'v216 RAM Governor: Trần cứng <= 1/12 RAM máy (PC 16GB/8GB & Mobile), loại trừ tương hỗ Sidecar & giới hạn Undo',
+        fn: () => {
+          const gov = globalScope.NoirStudio?.ramGovernor;
+          if (!gov) throw new Error('Thiếu NS.ramGovernor');
+          const snap = gov.getSnapshot();
+          const expectedMax = Math.ceil((snap.deviceRamGB * 1024) / 12) + 1;
+          if (snap.hardLimitMB > expectedMax) {
+            throw new Error(`hardLimitMB (${snap.hardLimitMB}) vượt trần 1/12 RAM (${expectedMax})`);
+          }
+          const sidecarTopo = gov.planTtsTopology({ isSidecar: true, speedTier: 'auto' });
+          if (sidecarTopo.browserWorkers !== 0) {
+            throw new Error(`Khi chạy Sidecar bắt buộc browserWorkers=0, nhận ${sidecarTopo.browserWorkers}`);
+          }
+          const webTopo = gov.planTtsTopology({ isSidecar: false, hasOpenVoice: true, speedTier: 'auto' });
+          if (webTopo.browserWorkers > 2 && snap.deviceRamGB <= 16) {
+            throw new Error(`Máy <=16GB không được vượt 2 browserWorkers với OpenVoice, nhận ${webTopo.browserWorkers}`);
+          }
+          // Xác nhận xóa Gói chia sẻ web độc lập & tách Xưởng tài liệu khỏi Kho Phiên Bản
+          if (document.getElementById('btn-s6-card-share-bundle')) {
+            throw new Error('Vẫn còn nút Gói chia sẻ web độc lập trong DOM!');
+          }
+          const ddTrigger = document.getElementById('btn-detail-4tabs-dropdown-trigger');
+          if (!ddTrigger) {
+            throw new Error('Thiếu Trình đơn thả xuống 4 tab Chế độ Chi Tiết!');
+          }
+          return { ok: true, detail: `ram=${snap.deviceRamGB}GB, hardCap=${snap.hardLimitMB}MB, webWorkers=${webTopo.browserWorkers}, dropdownOk=true` };
+        },
+      });
+
+      this.registerUnitTest({
         id: 'unit_mod55_v214_prosody_6lang_and_dsp_qa_gate',
         moduleRef: 'modules/giongdang/giongDangProsodyLexicon6Lang.js',
         label: 'Giọng Đăng v214: Không cắt cụm giờ/từ ghép 6 ngôn ngữ, tự nhận diện nhấn nhá & tốc độ tác giả + DSP không clipping',

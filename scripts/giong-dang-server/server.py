@@ -225,11 +225,49 @@ async def _shutdown_cloudflared_tunnel():
             pass
 
 
+def _get_process_rss_mb() -> float:
+    """v216: Đo chính xác RSS thật của tiến trình Sidecar Python (0 thư viện C++, chỉ ctypes/resource chuẩn)."""
+    try:
+        if os.name == "nt":
+            import ctypes
+
+            class PROCESS_MEMORY_COUNTERS(ctypes.Structure):
+                _fields_ = [
+                    ("cb", ctypes.c_ulong),
+                    ("PageFaultCount", ctypes.c_ulong),
+                    ("PeakWorkingSetSize", ctypes.c_size_t),
+                    ("WorkingSetSize", ctypes.c_size_t),
+                    ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                    ("PagefileUsage", ctypes.c_size_t),
+                    ("PeakPagefileUsage", ctypes.c_size_t),
+                ]
+
+            pmc = PROCESS_MEMORY_COUNTERS()
+            pmc.cb = ctypes.sizeof(PROCESS_MEMORY_COUNTERS)
+            handle = ctypes.windll.kernel32.GetCurrentProcess()
+            if ctypes.windll.psapi.GetProcessMemoryInfo(handle, ctypes.byref(pmc), pmc.cb):
+                return round(pmc.WorkingSetSize / (1024.0 * 1024.0), 1)
+        else:
+            import resource
+
+            ru = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            return round((ru / (1024.0 * 1024.0)) if sys.platform == "darwin" else (ru / 1024.0), 1)
+    except Exception:
+        pass
+    return 0.0
+
+
 @app.get("/health")
 async def health_check():
     engines = orchestrator.get_available_engines()
     ocr_st = ocr_icr_engine.get_status()
     lan_urls = [f"http://{ip}:{DEFAULT_PORT}" for ip in hw_profile.lan_ips]
+    rss_mb = _get_process_rss_mb()
+    ram_cap_1_12_mb = round((float(hw_profile.total_ram_gb or 8.0) * 1024.0) / 12.0, 1)
+    safe_slots = orchestrator._resolve_desired_pool_slots("auto")
     return JSONResponse(
         {
             "ok": True,
@@ -243,10 +281,12 @@ async def health_check():
             "device": hw_profile.device,
             "total_ram_gb": hw_profile.total_ram_gb,
             "available_ram_gb": hw_profile.available_ram_gb,
+            "sidecar_rss_mb": rss_mb,
+            "ram_cap_1_12_mb": ram_cap_1_12_mb,
             "cpu_physical_cores": hw_profile.cpu_physical_cores,
             "cpu_logical_threads": hw_profile.cpu_logical_threads,
-            "parallel_slots": hw_profile.recommended_cpu_slots if hw_profile.device == "cpu" else 1,
-            "max_turbo_slots": hw_profile.max_turbo_slots if hw_profile.device == "cpu" else 1,
+            "parallel_slots": safe_slots if hw_profile.device == "cpu" else 1,
+            "max_turbo_slots": safe_slots if hw_profile.device == "cpu" else 1,
             "gpu_batch_size": hw_profile.gpu_batch_size,
             "batch_endpoint_ready": True,
             "fp16_enabled": hw_profile.fp16_enabled,

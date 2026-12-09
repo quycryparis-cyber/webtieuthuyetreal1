@@ -30,7 +30,8 @@
   // PHẦN 1: NGĂN XẾP HOÀN TÁC ĐỘC LẬP TỪNG CHƯƠNG (CAREFUL UNDO/REDO RING STACK)
   // ==========================================================================
 
-  const MAX_UNDO_STEPS_PER_CHAPTER = 120;
+  const MAX_UNDO_STEPS_PER_CHAPTER = 45;
+  const MAX_UNDO_BYTES_TOTAL = (/Android|iPhone|iPad|iPod|Mobile/i.test(String(root.navigator?.userAgent || '')) ? 3 : 6) * 1024 * 1024;
   const TYPING_COALESCE_WINDOW_MS = 1050;
 
   class ChapterScopedUndoRedoStack {
@@ -38,6 +39,69 @@
       this.utils = utilsRef;
       this.chapterStacks = new Map();
       this.storageMirrorKey = 'noir_v38_undo_session_backup';
+      try {
+        root.addEventListener?.('bi:ram-pressure', (ev) => {
+          const lvl = ev?.detail?.level;
+          if (lvl === 'CRITICAL') this.trimForRamPressure(0.45);
+          else if (lvl === 'WARN') this.trimForRamPressure(0.7);
+        });
+      } catch (_e) {}
+    }
+
+    estimateTotalBytes() {
+      let bytes = 0;
+      for (const hist of this.chapterStacks.values()) {
+        for (let i = 0; i < hist.undoStack.length; i += 1) {
+          bytes += (hist.undoStack[i]?.text?.length || 0) * 2;
+        }
+        for (let i = 0; i < hist.redoStack.length; i += 1) {
+          bytes += (hist.redoStack[i]?.text?.length || 0) * 2;
+        }
+      }
+      return bytes;
+    }
+
+    enforceByteBudget(maxBytes = MAX_UNDO_BYTES_TOTAL) {
+      let total = this.estimateTotalBytes();
+      if (total <= maxBytes) return 0;
+      let evicted = 0;
+      // Ưu tiên xả redoStack trước, rồi xả các bước undo cũ nhất (luôn giữ ít nhất 2 bước gần nhất mỗi chương)
+      for (const hist of this.chapterStacks.values()) {
+        while (hist.redoStack.length > 0 && total > maxBytes) {
+          const pop = hist.redoStack.shift();
+          total -= (pop?.text?.length || 0) * 2;
+          evicted += 1;
+        }
+      }
+      let guard = 0;
+      while (total > maxBytes && guard < 400) {
+        guard += 1;
+        let removedAny = false;
+        for (const hist of this.chapterStacks.values()) {
+          if (hist.undoStack.length > 2 && total > maxBytes) {
+            const old = hist.undoStack.shift();
+            total -= (old?.text?.length || 0) * 2;
+            evicted += 1;
+            removedAny = true;
+          }
+        }
+        if (!removedAny) break;
+      }
+      return evicted;
+    }
+
+    trimForRamPressure(keepRatio = 0.5) {
+      let trimmed = 0;
+      for (const hist of this.chapterStacks.values()) {
+        hist.redoStack.length = 0;
+        const keep = Math.max(2, Math.floor(hist.undoStack.length * keepRatio));
+        if (hist.undoStack.length > keep) {
+          trimmed += hist.undoStack.length - keep;
+          hist.undoStack = hist.undoStack.slice(-keep);
+        }
+      }
+      trimmed += this.enforceByteBudget(Math.floor(MAX_UNDO_BYTES_TOTAL * keepRatio));
+      return trimmed;
     }
 
     getOrCreateChapterHistory(chapterId, initialText = '') {
@@ -112,6 +176,7 @@
 
       hist.lastPushAt = now;
       hist.redoStack.length = 0;
+      this.enforceByteBudget(MAX_UNDO_BYTES_TOTAL);
       return true;
     }
 

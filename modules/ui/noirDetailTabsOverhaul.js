@@ -1035,6 +1035,22 @@
       document.body.classList.toggle('noir-v186-tab2-hub', showTab2Hub);
       document.getElementById('tab2-v186-hub-screen')?.classList.toggle('hidden', !showTab2Hub);
 
+      // v216: Đồng bộ nhãn hiện tại cho Trình đơn thả xuống (Dropdown) 4 Tab Chế Độ Chi Tiết
+      const curLabelEl = document.getElementById('detail-4tabs-dropdown-current-label');
+      const ddMenu = document.getElementById('detail-4tabs-dropdown-menu');
+      if (curLabelEl && ddMenu) {
+        const activeBtn = ddMenu.querySelector(`[data-s14-tab="${activeScreen}"]`);
+        if (activeBtn) {
+          curLabelEl.textContent = (activeBtn.textContent || '').trim();
+        }
+        ddMenu.querySelectorAll('[data-s14-tab]').forEach((b) => {
+          const isCur = b.getAttribute('data-s14-tab') === activeScreen;
+          b.classList.toggle('border-emerald-400/70', isCur);
+          b.classList.toggle('bg-emerald-950/55', isCur);
+          b.classList.toggle('text-emerald-200', isCur);
+        });
+      }
+
       if (activeScreen === 'SCREEN_4_BIBLE' && !inHomeOrSub) {
         this.renderTab4SevenCards();
       }
@@ -1059,15 +1075,34 @@
         this.renderTab4SevenCards();
       });
 
-      // Bảo đảm chạm/bấm 4 sub-tab trong Chế Độ Chi Tiết trên Mobile & Desktop luôn điều hướng tức thì
+      // v216: Điều khiển Trình đơn thả xuống (Dropdown) 4 sub-tab trong Chế Độ Chi Tiết trên Mobile & Desktop
       const subNav = document.getElementById('tab1-detail-4tabs-subnav');
       if (subNav && !subNav.dataset.v187Delegated) {
         subNav.dataset.v187Delegated = '1';
+        const triggerBtn = document.getElementById('btn-detail-4tabs-dropdown-trigger');
+        const ddMenu = document.getElementById('detail-4tabs-dropdown-menu');
+        const closeDropdown = () => {
+          ddMenu?.classList.add('hidden');
+          triggerBtn?.setAttribute('aria-expanded', 'false');
+        };
+        triggerBtn?.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          if (!ddMenu) return;
+          const willOpen = ddMenu.classList.contains('hidden');
+          ddMenu.classList.toggle('hidden', !willOpen);
+          triggerBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+        document.addEventListener('click', (ev) => {
+          if (ddMenu && !ddMenu.classList.contains('hidden') && !subNav.contains(ev.target)) {
+            closeDropdown();
+          }
+        });
         subNav.addEventListener('click', (ev) => {
           const tabBtn = ev.target?.closest?.('[data-detail-subtab="true"][data-s14-tab]');
           if (!tabBtn) return;
           const targetScreen = tabBtn.getAttribute('data-s14-tab');
           if (!targetScreen) return;
+          closeDropdown();
           if (typeof NS.navigator?.navigateToScreen === 'function') {
             NS.navigator.navigateToScreen(targetScreen);
           }

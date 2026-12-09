@@ -574,9 +574,41 @@
       }
     }
 
+    _releaseCanvasBitmap(cv) {
+      if (!cv) return;
+      try {
+        const ctx = cv.getContext?.('2d');
+        if (ctx && cv.width > 0 && cv.height > 0) ctx.clearRect(0, 0, cv.width, cv.height);
+        cv.width = 1;
+        cv.height = 1;
+        cv.width = 0;
+        cv.height = 0;
+        cv.remove?.();
+      } catch (_e) {}
+    }
+
+    _releaseAllRenderedCanvases() {
+      if (Array.isArray(this.renderedCanvases)) {
+        for (let i = 0; i < this.renderedCanvases.length; i += 1) {
+          this._releaseCanvasBitmap(this.renderedCanvases[i]);
+          this.renderedCanvases[i] = null;
+        }
+        this.renderedCanvases = [];
+      }
+      this._cachedPageDataUrls = [];
+      this._cachedThumbDataUrls = [];
+      try { NS.ramGovernor?.releaseBucket?.('mod54_canvas'); } catch (_e) {}
+    }
+
     closeStudio() {
       try { this._previewPanzoom?.destroy?.(); } catch (_ePz) {}
       this._previewPanzoom = null;
+      // v216 QA Gate #7: Giải phóng 100% <canvas> A4 & GPU backing store ngay khi đóng modal!
+      this._releaseAllRenderedCanvases();
+      const stage = document.getElementById('mod54-preview-img-host');
+      if (stage) stage.innerHTML = '';
+      const strip = document.getElementById('mod54-preview-thumbs');
+      if (strip) strip.innerHTML = '';
       const modal = document.getElementById('modal-mod54-dangluoicheptay');
       if (modal) {
         modal.classList.add('hidden');
@@ -592,9 +624,33 @@
 
     refreshPreviewNow() {
       if (!this.eng) return;
-      this.renderedCanvases = this.eng.renderDocumentPages(this.text, this.cfg);
-      if (this.activePageIdx >= this.renderedCanvases.length) {
-        this.activePageIdx = Math.max(0, this.renderedCanvases.length - 1);
+      // Giải phóng toàn bộ canvas cũ trước khi vẽ đợt mới (chống cộng dồn 30MB/trang trong RAM!)
+      this._releaseAllRenderedCanvases();
+      const allCanvases = this.eng.renderDocumentPages(this.text, this.cfg) || [];
+      this._totalRenderedPages = allCanvases.length;
+      if (this.activePageIdx >= allCanvases.length) {
+        this.activePageIdx = Math.max(0, allCanvases.length - 1);
+      }
+      // Chụp sẵn JPEG nhẹ cho mọi trang & thumbnail 1 lần duy nhất rồi GIẢI PHÓNG ngay các canvas ngoài cửa sổ trượt 3 trang!
+      this._cachedPageDataUrls = new Array(allCanvases.length);
+      this._cachedThumbDataUrls = new Array(allCanvases.length);
+      this.renderedCanvases = new Array(allCanvases.length).fill(null);
+      for (let i = 0; i < allCanvases.length; i += 1) {
+        const cv = allCanvases[i];
+        try {
+          this._cachedPageDataUrls[i] = cv.toDataURL('image/jpeg', 0.88);
+          this._cachedThumbDataUrls[i] = cv.toDataURL('image/jpeg', 0.42);
+        } catch (_eUrl) {
+          this._cachedPageDataUrls[i] = '';
+          this._cachedThumbDataUrls[i] = '';
+        }
+        // Chỉ giữ sống tối đa 3 canvas quanh trang đang xem ([active-1, active, active+1])
+        if (Math.abs(i - this.activePageIdx) <= 1) {
+          this.renderedCanvases[i] = cv;
+          try { NS.ramGovernor?.forceAcquire?.(`mod54_cv_${i}`, 'mod54_canvas', (cv.width || 1) * (cv.height || 1) * 4); } catch (_e) {}
+        } else {
+          this._releaseCanvasBitmap(cv);
+        }
       }
       this.paintPreviewStage();
     }
@@ -603,14 +659,15 @@
       const stage = document.getElementById('mod54-preview-img-host');
       const info = document.getElementById('mod54-preview-page-info');
       const strip = document.getElementById('mod54-preview-thumbs');
-      if (!stage || !this.renderedCanvases.length) return;
+      const totalPages = (this._cachedPageDataUrls && this._cachedPageDataUrls.length) || this.renderedCanvases.length || 0;
+      if (!stage || !totalPages) return;
       const tr = (s) => (typeof NS.i18n?.translateText === 'function' ? NS.i18n.translateText(String(s || '')) : String(s || ''));
-      const curCv = this.renderedCanvases[this.activePageIdx] || this.renderedCanvases[0];
-      if (info) info.textContent = tr(`Trang ${this.activePageIdx + 1} / ${this.renderedCanvases.length}`);
+      const pageUrl = this._cachedPageDataUrls?.[this.activePageIdx] || this.renderedCanvases[this.activePageIdx]?.toDataURL?.('image/jpeg', 0.88) || '';
+      if (info) info.textContent = tr(`Trang ${this.activePageIdx + 1} / ${totalPages}`);
       const widthPct = Math.max(55, Math.min(160, Number(this.previewZoom) || 100));
       try { this._previewPanzoom?.destroy?.(); } catch (_ePz) {}
       this._previewPanzoom = null;
-      stage.innerHTML = `<img id="mod54-preview-page-img" src="${curCv.toDataURL('image/jpeg', 0.9)}" alt="${escHtml(tr(`Trang viết tay ${this.activePageIdx + 1}`))}" class="rounded-lg shadow-2xl border border-zinc-700 bg-white block mx-auto cursor-grab touch-none" style="width:${widthPct}%;max-width:none;height:auto;" />`;
+      stage.innerHTML = `<img id="mod54-preview-page-img" src="${pageUrl}" alt="${escHtml(tr(`Trang viết tay ${this.activePageIdx + 1}`))}" class="rounded-lg shadow-2xl border border-zinc-700 bg-white block mx-auto cursor-grab touch-none" style="width:${widthPct}%;max-width:none;height:auto;" />`;
       const imgEl = stage.querySelector('#mod54-preview-page-img');
       if (imgEl && NS.ossEnhancements?.attachPanzoom) {
         this._previewPanzoom = NS.ossEnhancements.attachPanzoom(imgEl, {
@@ -625,16 +682,14 @@
       }
 
       if (strip) {
-        strip.innerHTML = this.renderedCanvases
-          .map((cv, i) => `
+        strip.innerHTML = Array.from({ length: totalPages }, (_, i) => `
             <button type="button" data-m54-pg="${i}" class="relative shrink-0 w-14 h-20 rounded-lg overflow-hidden border-2 cursor-pointer transition ${
               i === this.activePageIdx ? 'border-amber-400 shadow-lg scale-105' : 'border-zinc-700 opacity-75 hover:opacity-100'
             }">
-              <img src="${cv.toDataURL('image/jpeg', 0.45)}" alt="" class="w-full h-full object-cover" />
+              <img src="${this._cachedThumbDataUrls?.[i] || ''}" alt="" class="w-full h-full object-cover" />
               <span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-black/80 text-[9.5px] font-bold text-white">${i + 1}</span>
             </button>
-          `)
-          .join('');
+          `).join('');
         strip.querySelectorAll('[data-m54-pg]').forEach((b) => {
           b.addEventListener('click', () => {
             this.activePageIdx = Number(b.getAttribute('data-m54-pg')) || 0;

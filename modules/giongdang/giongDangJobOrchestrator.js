@@ -77,44 +77,33 @@
       ? Boolean(overrideEnv.isTablet)
       : /ipad|tablet/i.test(ua) || (isMobile && Number(global.innerWidth || 0) >= 720);
 
+    // v216: Luôn lấy cấu hình trần cứng <= 1/12 RAM thiết bị từ `NS.ramGovernor` (chấm dứt đẻ 4–8 Worker gây Aw, Snap!)
+    const gov = NS.ramGovernor || global.BiRamGovernor;
+    if (gov && sidecarHealth && typeof gov.updateFromSidecarHealth === 'function') {
+      gov.updateFromSidecarHealth(sidecarHealth);
+    }
     const navMem = Number(overrideEnv?.deviceMemory ?? global.navigator?.deviceMemory ?? 0);
     const logicalCores = Math.max(2, Number(overrideEnv?.hardwareConcurrency ?? global.navigator?.hardwareConcurrency ?? (isMobile ? 4 : 8)));
     const heapLimitBytes = Number(overrideEnv?.jsHeapLimitBytes ?? global.performance?.memory?.jsHeapSizeLimit ?? 0);
     const heapUsedBytes = Number(overrideEnv?.jsHeapUsedBytes ?? global.performance?.memory?.usedJSHeapSize ?? 0);
     const heapPressureHigh = heapLimitBytes > 0 && heapUsedBytes / heapLimitBytes > 0.72;
 
-    // Trình duyệt Chrome giới hạn `navigator.deviceMemory` tối đa ở 8 GB vì quyền riêng tư:
-    // kết hợp thêm thông số thật từ Sidecar PC (`totalRamGb`) hoặc số luồng CPU + jsHeapLimit để ước lượng chuẩn máy 16GB/32GB+!
-    let effectiveRamGb = navMem > 0 ? navMem : (isMobile ? 4 : 8);
+    let effectiveRamGb = gov?.deviceRamGB || (navMem > 0 ? navMem : (isMobile ? 4 : 8));
     const sidecarRamGb = Number(sidecarHealth?.totalRamGb || sidecarHealth?.total_ram_gb || 0);
-    if (sidecarRamGb > effectiveRamGb) {
+    if (sidecarRamGb >= 2) {
       effectiveRamGb = sidecarRamGb;
-    } else if (!isMobile && navMem >= 8) {
-      if (logicalCores >= 16) effectiveRamGb = 32;
-      else if (logicalCores >= 10 || heapLimitBytes >= 3.5 * 1024 ** 3) effectiveRamGb = 16;
-      else if (logicalCores >= 8) effectiveRamGb = 12;
     }
 
-    // 1. Số Worker song song cho chế độ đọc trực tiếp trên Trình duyệt / Điện thoại (Piper WASM ~240MB/Worker)
-    const maxBrowserByCores = Math.max(1, Math.min(8, Math.floor(Math.max(2, logicalCores - 2) / 1.5)));
-    let browserWorkers = 1;
+    const topo = gov?.planTtsTopology
+      ? gov.planTtsTopology({ isSidecar: false, hasOpenVoice: Boolean(overrideEnv?.hasOpenVoice), speedTier: tier })
+      : null;
+
+    // 1. Số Worker song song bị khóa chặt trong trần 1/12 RAM (PC 16GB <= 2 Worker, PC 8GB <= 1 Worker, Mobile = 1 Worker!)
+    let browserWorkers = topo ? topo.browserWorkers : (effectiveRamGb >= 16 && !isMobile ? 2 : 1);
     if (tier === 'eco' || heapPressureHigh) {
       browserWorkers = 1;
-    } else if (isMobile && !isTablet) {
-      // v207 Mobile RAM Guard: iOS Safari/WebKit giới hạn ~250-400MB/tab -> ép cứng 1 Worker trên Mobile <= 6GB chống OOM!
-      if (effectiveRamGb <= 6) browserWorkers = 1;
-      else browserWorkers = tier === 'turbo' ? 2 : 1;
-    } else if (isTablet) {
-      browserWorkers = effectiveRamGb >= 8 ? (tier === 'turbo' ? 2 : 1) : 1;
-    } else {
-      // Desktop / Laptop: mở rộng theo bậc RAM (4GB -> 8GB -> 12GB -> 16GB -> 32GB+)
-      if (effectiveRamGb <= 4) browserWorkers = 1;
-      else if (effectiveRamGb <= 8) browserWorkers = tier === 'turbo' ? 4 : 2;
-      else if (effectiveRamGb <= 12) browserWorkers = tier === 'turbo' ? 5 : 3;
-      else if (effectiveRamGb <= 20) browserWorkers = tier === 'turbo' ? 6 : 4;
-      else browserWorkers = tier === 'turbo' ? 8 : 6;
     }
-    browserWorkers = Math.max(1, Math.min(browserWorkers, maxBrowserByCores));
+    browserWorkers = Math.max(1, Math.min(browserWorkers, isMobile ? 1 : effectiveRamGb >= 24 ? 4 : effectiveRamGb >= 16 ? 2 : 1));
 
     // 2. Số luồng & kích thước lô song song cho Trạm Local PC (`local_7865`)
     const scDevice = String(sidecarHealth?.device || 'cpu').toLowerCase();
@@ -140,9 +129,9 @@
       sidecarBatchSize = 1;
     }
 
-    // 3. Cỡ gói câu & ngưỡng tái chế Worker theo RAM thiết bị
+    // 3. Cỡ gói câu & ngưỡng tái chế Worker theo trần 1/12 RAM (v216: recycleEvery = 80 câu xả sạch WASM!)
     const packMaxChars = effectiveRamGb <= 4 ? 200 : effectiveRamGb <= 8 ? 220 : 235;
-    const recycleEvery = effectiveRamGb <= 4 ? 55 : effectiveRamGb <= 8 ? 85 : 110;
+    const recycleEvery = topo?.recycleEvery || (isMobile ? 55 : 80);
     const deviceKind = isMobile && !isTablet ? 'mobile' : isTablet ? 'tablet' : 'desktop';
 
     return {
@@ -550,7 +539,8 @@
     }
 
     async synthChunk(payload) {
-      if (!this.worker || this.chunksProcessed >= WORKER_RECYCLE_EVERY) {
+      const recycleLimit = Math.max(40, Number(this.recycleEvery || WORKER_RECYCLE_EVERY || 80));
+      if (!this.worker || this.chunksProcessed >= recycleLimit) {
         this._spawn();
         await this.init(payload.lang || 'vi', payload.voiceId || '', payload.timbreProfile || null);
       }
@@ -1400,29 +1390,47 @@
       };
 
       const slots = [];
+      const gov = NS.ramGovernor || global.BiRamGovernor;
+      // Loại trừ tương hỗ Web – Sidecar: Khi dùng Sidecar PC -> chấm dứt 100% WASM Workers trên Web!
+      if (isSidecar && Array.isArray(this._workers) && this._workers.length) {
+        this._workers.forEach((w) => { try { w.terminate(); } catch (_e) {} });
+        this._workers = [];
+        gov?.releaseBucket?.('tts_worker');
+      }
       if (useWorker) {
-        // v206: Luôn nạp xong Worker #1 trước (OPFS lock 1 lần), sau đó mở đồng loạt Worker #2..#K theo đúng RAM/CPU thiết bị!
+        const estWorkerBytes = (job.targetSpeakerEmbedding ? 380 : 165) * 1024 * 1024;
         const w1 = new PiperWorkerSlot(1, onModelProgress);
+        w1.recycleEvery = Number(accel.recycleEvery || 80);
         this._workers = [w1];
+        gov?.forceAcquire?.('tts_worker_1', 'tts_worker', estWorkerBytes);
         try {
           await w1.init(job.lang, '', job.timbreProfile);
           slots.push(w1);
           if (desiredConcurrency >= 2 && remainingToDo >= 2 && !job.cancelled) {
             const extraInit = [];
             for (let s = 2; s <= desiredConcurrency; s += 1) {
-              // Kiểm tra áp lực RAM trực tiếp trước khi sinh thêm Worker chống lag app!
-              const curMem = global.performance?.memory;
-              if (curMem && curMem.jsHeapSizeLimit > 0 && curMem.usedJSHeapSize / curMem.jsHeapSizeLimit > 0.76) {
+              // Hạch toán trần cứng <= 1/12 RAM qua RamGovernor trước khi mở thêm bất kỳ Worker nào!
+              if (gov && !gov.acquire(`tts_worker_${s}`, 'tts_worker', estWorkerBytes)) {
                 break;
               }
               const wk = new PiperWorkerSlot(s, onModelProgress);
+              wk.recycleEvery = Number(accel.recycleEvery || 80);
               this._workers.push(wk);
-              extraInit.push(wk.init(job.lang, '', job.timbreProfile).then(() => slots.push(wk)).catch(() => wk.terminate()));
+              extraInit.push(
+                wk
+                  .init(job.lang, '', job.timbreProfile)
+                  .then(() => slots.push(wk))
+                  .catch(() => {
+                    wk.terminate();
+                    gov?.release?.(`tts_worker_${s}`);
+                  })
+              );
             }
             await Promise.allSettled(extraInit);
           }
         } catch (_eW1) {
           w1.terminate();
+          gov?.releaseBucket?.('tts_worker');
           this._workers = [];
         }
       }

@@ -108,9 +108,9 @@ function writeVersionManifest() {
     assetCount: assets.length,
     assets,
     changelogVi: [
-      'Nâng cấp toàn diện Giọng Đăng (Đợt 1): thêm động cơ tách cụm từ ghép, từ láy & nhấn nhá cảm xúc cho 6 ngôn ngữ (vi/en/zh-CN/zh-TW/ko/ja), chấm dứt ngắt vụn giữa câu.',
-      'Tự động khớp tốc độ đọc thật của tác giả, nhấn trọng âm vùng hữu thanh và lọc sắc nét trước OpenVoice v2 (cả trình duyệt lẫn Sidecar Python Pure-NumPy).',
-      'Thêm nhãn «Tốt nhất khi dùng laptop, PC» trên thẻ Giọng Đăng, nâng cấp Prompt AI & đăng ký gói OSS ngữ điệu 6 ngôn ngữ mới.',
+      'Bổ sung Bộ điều phối trần cứng bộ nhớ (≤ 1/12 RAM máy) & vá triệt để 7 lỗ rò RAM (Vault, Time-Machine, Undo, Position Picker ảo hóa < 250 node, Canvas A4, Pomodoro, Sidecar Singleton) diệt lỗi Aw, Snap! Out of Memory.',
+      'Tái cấu trúc 7 cụm giao diện sang chuẩn Card Grid & Khung nổi 2 bước (Kết nối AI, Đồng bộ 2 bước xóa gói web độc lập, Kho phiên bản 3 thẻ, Tiện ích ngoại tuyến 5 thẻ, Xưởng tài liệu 2 thẻ, Pomodoro 2 thẻ, và Trình đơn thả xuống 4 tab Chế độ Chi Tiết).',
+      'Nâng cấp trọn bộ Giọng Đăng 6 ngôn ngữ: giữ liền cụm giờ/từ ghép, tự khớp tốc độ tác giả & nhấn trọng âm mượt mà trên cả PC lẫn Điện thoại.',
     ],
   };
   fs.writeFileSync(path.join(ROOT_DIR, 'version.json'), JSON.stringify(payload, null, 2) + '\n', 'utf8');

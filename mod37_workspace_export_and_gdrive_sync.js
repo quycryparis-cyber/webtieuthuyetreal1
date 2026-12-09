@@ -2212,56 +2212,87 @@
 
       rootEl.innerHTML = `
         <div class="space-y-4 w-full min-w-0">
-          <!-- KHỐI 1: ĐẶT TÊN THƯ MỤC & THỐNG KÊ GÓI DỮ LIỆU -->
-          <div class="rounded-xl border border-teal-500/35 bg-zinc-950/85 p-3.5 sm:p-4 space-y-3">
-            <div class="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <h4 class="text-xs sm:text-sm font-extrabold text-teal-300 uppercase tracking-wide flex items-center gap-1.5">
-                  <span>🗂️ Bước 1: Đặt Tên Thư Mục Kết Quả Làm Việc</span>
-                </h4>
-                <p class="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">
-                  Tên này sẽ được dùng để đặt tên file .ZIP khi tải về máy và tên Thư mục tạo trực tiếp trên Google Drive của bạn.
-                </p>
+          <!-- BƯỚC 1: ĐẶT TÊN THƯ MỤC & CHỌN PHƯƠNG THỨC ĐỒNG BỘ (2 CARD GRID) -->
+          <div id="mod37-wizard-step1" class="space-y-4">
+            <div class="rounded-xl border border-teal-500/35 bg-zinc-950/85 p-3.5 sm:p-4 space-y-3">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h4 class="text-xs sm:text-sm font-bold text-teal-300 uppercase tracking-wide flex items-center gap-1.5">
+                    <span>🗂️ Bước 1: Đặt Tên Thư Mục Kết Quả Làm Việc</span>
+                  </h4>
+                  <p class="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">
+                    Tên này sẽ được dùng để đặt tên file .ZIP khi tải về máy và tên Thư mục tạo trực tiếp trên Google Drive của bạn.
+                  </p>
+                </div>
+                <span id="mod37-live-stats-pill" class="px-2.5 py-1 rounded-full border border-teal-500/40 bg-teal-950/60 text-teal-200 text-[10px] font-bold">
+                  Đang tính dữ liệu...
+                </span>
               </div>
-              <span id="mod37-live-stats-pill" class="px-2.5 py-1 rounded-full border border-teal-500/40 bg-teal-950/60 text-teal-200 text-[10px] font-bold">
-                Đang tính dữ liệu...
-              </span>
+
+              <div class="flex flex-col sm:flex-row gap-2">
+                <div class="flex-1 min-w-0">
+                  <label for="mod37-input-folder-name" class="sr-only">Tên thư mục làm việc</label>
+                  <input
+                    id="mod37-input-folder-name"
+                    type="text"
+                    maxlength="96"
+                    value="${escapeHtmlSafe(savedFolderName)}"
+                    placeholder="Ví dụ: Tieu_Thuyet_Vuot_Kho_Tap_1"
+                    class="w-full min-w-0 px-3 py-2 rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-100 text-xs sm:text-sm font-semibold focus:border-teal-400 focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="button"
+                  id="btn-mod37-suggest-folder-name"
+                  class="px-3 py-2 rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-[11px] font-bold shrink-0 transition cursor-pointer"
+                >
+                  ✨ Gợi ý theo ngày
+                </button>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-emerald-300/90 bg-emerald-950/30 border border-emerald-500/25 rounded-lg px-2.5 py-1.5">
+                <span>🔒 An toàn tuyệt đối: Mọi mã kết nối và đăng nhập cá nhân sẽ tự động được gỡ bỏ khi đóng gói tệp chia sẻ .ZIP.</span>
+                <span id="mod37-preview-zip-name" class="font-mono text-teal-300 truncate max-w-full"></span>
+              </div>
             </div>
 
-            <div class="flex flex-col sm:flex-row gap-2">
-              <div class="flex-1 min-w-0">
-                <label for="mod37-input-folder-name" class="sr-only">Tên thư mục làm việc</label>
-                <input
-                  id="mod37-input-folder-name"
-                  type="text"
-                  maxlength="96"
-                  value="${escapeHtmlSafe(savedFolderName)}"
-                  placeholder="Ví dụ: Tieu_Thuyet_Vuot_Kho_Tap_1"
-                  class="w-full min-w-0 px-3 py-2 rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-100 text-xs sm:text-sm font-semibold focus:border-teal-400 focus:outline-none"
-                />
-              </div>
-              <button
-                type="button"
-                id="btn-mod37-suggest-folder-name"
-                class="px-3 py-2 rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-[11px] font-bold shrink-0 transition"
-              >
-                ✨ Gợi ý theo ngày
-              </button>
-            </div>
+            <!-- Chọn cách đồng bộ (Bước 2A hoặc Bước 2B) -->
+            <div class="space-y-2">
+              <div class="text-xs font-bold text-zinc-200">👇 Chọn cách đồng bộ dữ liệu sang máy khác:</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button type="button" id="btn-mod37-choose-step2a" class="group text-left p-4 rounded-2xl border-2 border-emerald-500/50 bg-emerald-950/35 hover:bg-emerald-900/45 hover:border-emerald-300 transition space-y-2 cursor-pointer shadow-lg">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="w-10 h-10 rounded-xl bg-emerald-500/25 border border-emerald-400/50 flex items-center justify-center text-xl shrink-0">📁</span>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 text-[10px] font-bold">Bước 2A · Tải tệp</span>
+                  </div>
+                  <div class="text-sm font-bold text-emerald-200 group-hover:text-white">Tải Thư Mục / Tệp Về Máy (.ZIP)</div>
+                  <p class="text-[11px] text-zinc-300 leading-relaxed">Nhanh, nhưng đồng bộ qua máy khác hơi rườm rà 1 xíu (tải file rồi mở lại ở máy kia).</p>
+                  <div class="text-[11px] font-bold text-emerald-300 pt-1">Mở Bước 2A →</div>
+                </button>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-emerald-300/90 bg-emerald-950/30 border border-emerald-500/25 rounded-lg px-2.5 py-1.5">
-              <span>🔒 An toàn tuyệt đối: Mọi mã kết nối và đăng nhập cá nhân sẽ tự động được gỡ bỏ khi đóng gói tệp chia sẻ .ZIP.</span>
-              <span id="mod37-preview-zip-name" class="font-mono text-teal-300 truncate max-w-full"></span>
+                <button type="button" id="btn-mod37-choose-step2b" class="group text-left p-4 rounded-2xl border-2 border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/45 hover:border-sky-300 transition space-y-2 cursor-pointer shadow-lg">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="w-10 h-10 rounded-xl bg-sky-500/25 border border-sky-400/50 flex items-center justify-center text-xl shrink-0">☁️</span>
+                    <span class="px-2 py-0.5 rounded-full bg-sky-500/25 text-sky-200 text-[10px] font-bold">Bước 2B · Tự động</span>
+                  </div>
+                  <div class="text-sm font-bold text-sky-200 group-hover:text-white">Đồng Bộ Dữ Liệu Lên Google Drive</div>
+                  <p class="text-[11px] text-zinc-300 leading-relaxed">Thiết lập lâu và phức tạp hơn nhưng sẽ tự động khi chuyển qua máy khác.</p>
+                  <div class="text-[11px] font-bold text-sky-300 pt-1">Mở Bước 2B →</div>
+                </button>
+              </div>
             </div>
           </div>
 
-          <!-- KHỐI 2: TẢI VỀ MÁY (.ZIP / .JSON) & KHÔI PHỤC ĐA THIẾT BỊ -->
-          <div class="rounded-xl border border-emerald-500/35 bg-zinc-950/85 p-3.5 sm:p-4 space-y-3">
+          <!-- KHỐI 2A (KHUNG NỔI BƯỚC 2A): TẢI VỀ MÁY (.ZIP / .JSON) & KHÔI PHỤC ĐA THIẾT BỊ -->
+          <div id="mod37-wizard-step2a" class="hidden rounded-xl border border-emerald-500/45 bg-zinc-950/90 p-3.5 sm:p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-800">
+              <button type="button" id="btn-mod37-back-from-2a" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 font-bold text-xs cursor-pointer">← Quay lại Bước 1</button>
+              <span class="text-[10px] font-bold text-emerald-300">Bước 2A · Dùng không cần mạng</span>
+            </div>
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h4 class="text-xs sm:text-sm font-extrabold text-emerald-300 uppercase tracking-wide">
+              <h4 class="text-xs sm:text-sm font-bold text-emerald-300 uppercase tracking-wide">
                 💾 Bước 2A: Tải Về Máy &amp; Chuyển Dự Án Sang Thiết Bị Khác
               </h4>
-              <span class="text-[10px] font-bold text-zinc-400">Dùng không cần mạng</span>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -2303,11 +2334,15 @@
             <div id="mod37-local-export-feedback" class="hidden rounded-lg border border-emerald-500/35 bg-emerald-950/35 px-3 py-2 text-[11px] text-emerald-200 leading-relaxed"></div>
           </div>
 
-          <!-- KHỐI 3: KẾT NỐI & ĐỒNG BỘ TRỰC TIẾP LÊN GOOGLE DRIVE TRONG TRÌNH DUYỆT -->
-          <div class="rounded-xl border border-sky-500/40 bg-zinc-950/85 p-3.5 sm:p-4 space-y-3">
+          <!-- KHỐI 2B (KHUNG NỔI BƯỚC 2B): KẾT NỐI & ĐỒNG BỘ TRỰC TIẾP LÊN GOOGLE DRIVE -->
+          <div id="mod37-wizard-step2b" class="hidden rounded-xl border border-sky-500/45 bg-zinc-950/90 p-3.5 sm:p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-800">
+              <button type="button" id="btn-mod37-back-from-2b" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 font-bold text-xs cursor-pointer">← Quay lại Bước 1</button>
+              <span class="text-[10px] font-bold text-sky-300">Bước 2B · Đồng bộ tự động Google Drive</span>
+            </div>
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h4 class="text-xs sm:text-sm font-extrabold text-sky-300 uppercase tracking-wide flex items-center gap-1.5">
+                <h4 class="text-xs sm:text-sm font-bold text-sky-300 uppercase tracking-wide flex items-center gap-1.5">
                   <span>☁️ Bước 2B: Tải Thẳng Lên Google Drive &amp; Lấy Link Chia Sẻ</span>
                 </h4>
                 <p class="text-[11px] text-zinc-400 mt-0.5">
@@ -2499,9 +2534,41 @@
       this.syncPreviewFilenameLabel();
       this.renderAuthStatusBadge();
       this.renderSyncHistoryUI();
+      this.setWizardStep('step1');
+    }
+
+    setWizardStep(step = 'step1') {
+      const s1 = document.getElementById('mod37-wizard-step1');
+      const s2a = document.getElementById('mod37-wizard-step2a');
+      const s2b = document.getElementById('mod37-wizard-step2b');
+      const gSlot = document.getElementById('mod37-v112-gdrive-guide-slot');
+      if (s1) s1.classList.toggle('hidden', step !== 'step1');
+      if (s2a) s2a.classList.toggle('hidden', step !== 'step2a');
+      if (s2b) s2b.classList.toggle('hidden', step !== 'step2b');
+      if (gSlot) gSlot.classList.toggle('hidden', step !== 'step2b');
     }
 
     bindWorkspaceExportEvents() {
+      const btn2a = document.getElementById('btn-mod37-choose-step2a');
+      if (btn2a && !btn2a.dataset.mod37Bound) {
+        btn2a.dataset.mod37Bound = '1';
+        btn2a.addEventListener('click', () => this.setWizardStep('step2a'));
+      }
+      const btn2b = document.getElementById('btn-mod37-choose-step2b');
+      if (btn2b && !btn2b.dataset.mod37Bound) {
+        btn2b.dataset.mod37Bound = '1';
+        btn2b.addEventListener('click', () => this.setWizardStep('step2b'));
+      }
+      const back2a = document.getElementById('btn-mod37-back-from-2a');
+      if (back2a && !back2a.dataset.mod37Bound) {
+        back2a.dataset.mod37Bound = '1';
+        back2a.addEventListener('click', () => this.setWizardStep('step1'));
+      }
+      const back2b = document.getElementById('btn-mod37-back-from-2b');
+      if (back2b && !back2b.dataset.mod37Bound) {
+        back2b.dataset.mod37Bound = '1';
+        back2b.addEventListener('click', () => this.setWizardStep('step1'));
+      }
       const folderInput = document.getElementById(MOD37_CONSTANTS.INPUT_FOLDER_NAME_ID);
       if (folderInput && !folderInput.dataset.mod37Bound) {
         folderInput.dataset.mod37Bound = '1';

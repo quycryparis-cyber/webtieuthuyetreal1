@@ -140,7 +140,7 @@
         position: fixed;
         right: 12px;
         bottom: 14px;
-        z-index: 2147483636;
+        z-index: 44;
         max-width: min(calc(100vw - 24px), 520px);
       }
       @media (max-width: 768px) {
@@ -786,9 +786,12 @@
       const paintHighlights = () => {
         const isRange = pickerState.selectMode === 'range';
         const activeNow = this._activeSession?.isPlaying ? this._activeSession.currentIdx : -1;
-        for (let i = 0; i < n; i += 1) {
-          const sp = spanEls[i];
-          if (!sp) continue;
+        // v216 Paragraph-Windowed Virtualization: chỉ cập nhật các span đang mount trong 3 block hoạt động (< 250 node)!
+        const mountedSpans = readerEl.querySelectorAll('.pp-block span.gd-s[data-i]');
+        for (let k = 0; k < mountedSpans.length; k += 1) {
+          const sp = mountedSpans[k];
+          const i = Number(sp.dataset.i);
+          if (!Number.isFinite(i)) continue;
           const isStart = i === pickerState.startIdx;
           const isInRange = isRange
             ? i >= pickerState.startIdx && i <= pickerState.endIdx
@@ -800,15 +803,37 @@
         syncToolbarUi();
       };
 
-      // Dựng DOM theo từng đoạn <p class="gd-p"> (40 đoạn/frame để 60fps với 1.000+ câu!)
+      // v216 QA Gate #5 (chốt cùng Gemini 4 Neon · Cao):
+      // Paragraph-Windowed Virtualization — giữ 100% giao diện văn bản liền mạch inline-flow (<p> bọc <span>),
+      // gom mỗi block = 8 đoạn văn, chỉ mount đúng 3 block quanh khung nhìn (tổng DOM luôn < 250 <span> thay vì 2.558!),
+      // khóa minHeight trước khi xả DOM để 0 giật cuộn, nhảy nhanh O(1)!
       const paras = doc.paragraphs || [];
-      let pCursor = 0;
-      const buildParagraphBatch = () => {
-        if (!document.body.contains(modal)) return;
+      const PARAS_PER_BLOCK = 8;
+      const blocks = [];
+      const sentToBlock = new Int32Array(n);
+      for (let p = 0; p < paras.length; p += PARAS_PER_BLOCK) {
+        const bIdx = blocks.length;
+        const slice = paras.slice(p, p + PARAS_PER_BLOCK);
+        const startPara = p;
+        let estHeight = 0;
+        for (let m = 0; m < slice.length; m += 1) {
+          const pObj = slice[m];
+          estHeight += Math.max(44, Math.ceil((pObj.chunks?.length || 1) * 26));
+          for (let j = 0; j < pObj.chunks.length; j += 1) {
+            const ci = pObj.chunks[j].index;
+            if (ci >= 0 && ci < n) sentToBlock[ci] = bIdx;
+          }
+        }
+        blocks.push({ bIdx, startPara, slice, mounted: false, el: null, estHeight: Math.min(900, Math.max(120, estHeight)) });
+      }
+
+      const activeMountedBlocks = new Set();
+      const mountBlock = (bIdx) => {
+        const blk = blocks[bIdx];
+        if (!blk || blk.mounted || !blk.el) return;
         const frag = document.createDocumentFragment();
-        const limit = Math.min(paras.length, pCursor + 40);
-        for (let p = pCursor; p < limit; p += 1) {
-          const pObj = paras[p];
+        for (let m = 0; m < blk.slice.length; m += 1) {
+          const pObj = blk.slice[m];
           const pEl = document.createElement('p');
           pEl.className = 'gd-p';
           pEl.dataset.p = String(pObj.paraIdx);
@@ -818,7 +843,7 @@
           pBtn.className = 'gd-p-pick';
           pBtn.dataset.pStart = String(pObj.startIdx);
           pBtn.dataset.pEnd = String(pObj.endIdx);
-          pBtn.textContent = `📌 ${tr('Đoạn')} ${p + 1}`;
+          pBtn.textContent = `📌 ${tr('Đoạn')} ${blk.startPara + m + 1}`;
           pEl.appendChild(pBtn);
 
           for (let j = 0; j < pObj.chunks.length; j += 1) {
@@ -826,6 +851,7 @@
             const sp = document.createElement('span');
             sp.className = 'gd-s';
             sp.dataset.i = String(ch.index);
+            sp.dataset.sentIdx = String(ch.index);
             sp.setAttribute('role', 'button');
             sp.setAttribute('tabindex', '0');
 
@@ -841,17 +867,82 @@
           }
           frag.appendChild(pEl);
         }
-        readerEl.appendChild(frag);
-        pCursor = limit;
-        paintHighlights();
-        if (pCursor < paras.length) {
-          this._pickerRenderRaf = global.requestAnimationFrame?.(buildParagraphBatch) || setTimeout(buildParagraphBatch, 16);
-        } else {
-          // Tự cuộn nhẹ tới câu đang chọn
-          spanEls[pickerState.startIdx]?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
-        }
+        blk.el.replaceChildren(frag);
+        blk.el.style.minHeight = '';
+        blk.mounted = true;
+        activeMountedBlocks.add(bIdx);
       };
-      buildParagraphBatch();
+
+      const unmountBlock = (bIdx) => {
+        const blk = blocks[bIdx];
+        if (!blk || !blk.mounted || !blk.el) return;
+        const h = blk.el.offsetHeight || blk.estHeight;
+        blk.el.style.minHeight = `${h}px`;
+        blk.el.replaceChildren();
+        for (let m = 0; m < blk.slice.length; m += 1) {
+          const chs = blk.slice[m].chunks || [];
+          for (let j = 0; j < chs.length; j += 1) spanEls[chs[j].index] = null;
+        }
+        blk.mounted = false;
+        activeMountedBlocks.delete(bIdx);
+      };
+
+      const activateWindowAroundBlock = (centerIdx) => {
+        const keep = new Set([centerIdx - 1, centerIdx, centerIdx + 1].filter((x) => x >= 0 && x < blocks.length));
+        for (const existing of Array.from(activeMountedBlocks)) {
+          if (!keep.has(existing)) unmountBlock(existing);
+        }
+        for (const k of keep) mountBlock(k);
+        paintHighlights();
+      };
+
+      const outerFrag = document.createDocumentFragment();
+      for (let b = 0; b < blocks.length; b += 1) {
+        const div = document.createElement('div');
+        div.className = 'pp-block';
+        div.dataset.block = String(b);
+        div.style.contain = 'layout style';
+        div.style.minHeight = `${blocks[b].estHeight}px`;
+        blocks[b].el = div;
+        outerFrag.appendChild(div);
+      }
+      readerEl.appendChild(outerFrag);
+
+      const initialBlock = sentToBlock[pickerState.startIdx] || 0;
+      activateWindowAroundBlock(initialBlock);
+
+      if (typeof IntersectionObserver !== 'undefined') {
+        const io = new IntersectionObserver(
+          (entries) => {
+            let bestVisible = -1;
+            for (let i = 0; i < entries.length; i += 1) {
+              if (entries[i].isIntersecting) {
+                const bi = Number(entries[i].target.dataset.block);
+                if (Number.isFinite(bi)) { bestVisible = bi; break; }
+              }
+            }
+            if (bestVisible >= 0) {
+              activateWindowAroundBlock(bestVisible);
+            }
+          },
+          { root: readerEl, rootMargin: '360px 0px', threshold: 0.01 }
+        );
+        for (let b = 0; b < blocks.length; b += 1) io.observe(blocks[b].el);
+        this._pickerIo = io;
+      }
+
+      // Tự cuộn tức thì O(1) tới câu đang chọn
+      const startSpan = readerEl.querySelector(`span.gd-s[data-i="${pickerState.startIdx}"]`);
+      if (startSpan) {
+        startSpan.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+      }
+      this._pickerJumpToIdx = (targetIdx) => {
+        const safe = Math.max(0, Math.min(n - 1, Number(targetIdx) || 0));
+        const bIdx = sentToBlock[safe] || 0;
+        activateWindowAroundBlock(bIdx);
+        const el = readerEl.querySelector(`span.gd-s[data-i="${safe}"]`);
+        el?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+      };
 
       // 1 Event Listener duy nhất cho toàn bộ 1.000+ câu & nút đầu đoạn!
       readerEl.addEventListener('click', (ev) => {
@@ -897,6 +988,9 @@
           global.cancelAnimationFrame?.(this._pickerRenderRaf);
           this._pickerRenderRaf = 0;
         }
+        try { this._pickerIo?.disconnect?.(); } catch (_eIo) {}
+        this._pickerIo = null;
+        this._pickerJumpToIdx = null;
         modal.remove();
         this._pickerEl = null;
       };
@@ -933,8 +1027,12 @@
         pickerState.startIdx = target;
         if (pickerState.selectMode === 'from_here') pickerState.endIdx = n - 1;
         else pickerState.endIdx = Math.max(target, pickerState.endIdx);
-        paintHighlights();
-        spanEls[target]?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+        if (typeof this._pickerJumpToIdx === 'function') {
+          this._pickerJumpToIdx(target);
+        } else {
+          paintHighlights();
+          spanEls[target]?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+        }
       });
 
       modal.querySelector('#btn-gd-pk-restart-all')?.addEventListener('click', () => {

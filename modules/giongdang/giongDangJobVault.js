@@ -17,10 +17,11 @@
   const NS = (global.NoirStudio = global.NoirStudio || {});
 
   const DB_NAME = 'BiNovelGiongDangVault_v1';
-  const DB_VERSION = 1;
+  const DB_VERSION = 2;
   const SCHEMA_VERSION = 'gd_job_v205';
   const STORE_JOBS = 'jobs';
   const STORE_CHUNKS = 'chunks';
+  const STORE_CHUNK_META = 'chunk_meta';
   const MAX_RETAINED_JOBS = 3;
   const MAX_VAULT_BYTES_HARD = 650 * 1024 * 1024; // 650 MB
 
@@ -107,6 +108,10 @@
           if (!db.objectStoreNames.contains(STORE_CHUNKS)) {
             const chunkStore = db.createObjectStore(STORE_CHUNKS, { keyPath: 'id' });
             chunkStore.createIndex('by_job', 'jobHash', { unique: false });
+          }
+          if (!db.objectStoreNames.contains(STORE_CHUNK_META)) {
+            const metaStore = db.createObjectStore(STORE_CHUNK_META, { keyPath: 'id' });
+            metaStore.createIndex('by_job', 'jobHash', { unique: false });
           }
         };
         req.onsuccess = () => {
@@ -295,9 +300,27 @@
       return;
     }
 
+    const metaRec = {
+      id,
+      schema: SCHEMA_VERSION,
+      jobHash,
+      chunkIdx: Number(chunkIdx),
+      sampleRate: Number(payload.sampleRate || 22050),
+      durationMs: Number(payload.durationMs || 0),
+      pauseAfterMs: Number(payload.pauseAfterMs || 0),
+      isCuePause,
+      isCloned,
+      engine: engineName,
+      byteSize: buf.byteLength,
+      savedAt: rec.savedAt,
+    };
+
     const writeOnce = async () => {
-      const tx = db.transaction(STORE_CHUNKS, 'readwrite');
+      const hasMeta = db.objectStoreNames.contains(STORE_CHUNK_META);
+      const stores = hasMeta ? [STORE_CHUNKS, STORE_CHUNK_META] : [STORE_CHUNKS];
+      const tx = db.transaction(stores, 'readwrite');
       tx.objectStore(STORE_CHUNKS).put(rec);
+      if (hasMeta) tx.objectStore(STORE_CHUNK_META).put(metaRec);
       await new Promise((resolve, reject) => {
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
@@ -363,16 +386,55 @@
       }
       return doneSet;
     }
-    const tx = db.transaction(STORE_CHUNKS, 'readonly');
-    const idx = tx.objectStore(STORE_CHUNKS).index('by_job');
-    const records = await idbReq(idx.getAll(global.IDBKeyRange.only(jobHash)));
-    for (let i = 0; i < records.length; i += 1) {
-      const rec = records[i];
-      if (!rec || rec.schema !== SCHEMA_VERSION) continue;
-      if (strictClone && !rec.isCuePause && (!rec.isCloned || isSimulatedOrNonCloneEngine(rec.engine))) continue;
-      const n = Number(rec.chunkIdx);
-      if (Number.isFinite(n) && n >= 0) doneSet.add(n);
+
+    // v216 ZERO-OOM: Ưu tiên đọc bảng nhẹ `chunk_meta` (~350KB cho 2.558 câu, 0 byte audio kéo lên RAM!).
+    // Nếu job cũ chưa có trong `chunk_meta` -> quét streaming bằng `openCursor` (từng bản ghi 1, tuyệt đối cấm `getAll()` nạp 500MB!).
+    if (db.objectStoreNames.contains(STORE_CHUNK_META)) {
+      const metaRecs = await new Promise((resolve) => {
+        try {
+          const txM = db.transaction(STORE_CHUNK_META, 'readonly');
+          const idxM = txM.objectStore(STORE_CHUNK_META).index('by_job');
+          const reqM = idxM.getAll(global.IDBKeyRange.only(jobHash));
+          reqM.onsuccess = () => resolve(Array.isArray(reqM.result) ? reqM.result : []);
+          reqM.onerror = () => resolve([]);
+        } catch (_eM) {
+          resolve([]);
+        }
+      });
+      if (metaRecs.length > 0) {
+        for (let i = 0; i < metaRecs.length; i += 1) {
+          const rec = metaRecs[i];
+          if (!rec || rec.schema !== SCHEMA_VERSION) continue;
+          if (strictClone && !rec.isCuePause && (!rec.isCloned || isSimulatedOrNonCloneEngine(rec.engine))) continue;
+          const n = Number(rec.chunkIdx);
+          if (Number.isFinite(n) && n >= 0) doneSet.add(n);
+        }
+        return doneSet;
+      }
     }
+
+    await new Promise((resolve) => {
+      try {
+        const tx = db.transaction(STORE_CHUNKS, 'readonly');
+        const idx = tx.objectStore(STORE_CHUNKS).index('by_job');
+        const curReq = idx.openCursor(global.IDBKeyRange.only(jobHash));
+        curReq.onsuccess = () => {
+          const cur = curReq.result;
+          if (!cur) return resolve();
+          const rec = cur.value;
+          if (rec && rec.schema === SCHEMA_VERSION) {
+            if (!strictClone || rec.isCuePause || (rec.isCloned && !isSimulatedOrNonCloneEngine(rec.engine))) {
+              const n = Number(rec.chunkIdx);
+              if (Number.isFinite(n) && n >= 0) doneSet.add(n);
+            }
+          }
+          cur.continue();
+        };
+        curReq.onerror = () => resolve();
+      } catch (_eC) {
+        resolve();
+      }
+    });
     return doneSet;
   }
 

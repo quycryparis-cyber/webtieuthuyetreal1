@@ -1231,9 +1231,11 @@
     }
 
     async persistVersions() {
+      // v216 ZERO-OOM: Không giữ 75 bản full-text 105k từ trong RAM (~180MB) & giảm tải LocalStorage mirror!
+      const maxInRamVersions = 14;
       this.versions = this.retentionPolicy.pruneOverflowSnapshots(
         this.versions,
-        MAX_STORED_VERSIONS_IDB
+        maxInRamVersions
       );
 
       // Ghi đầy đủ vào IndexedDB (`state_cache`)
@@ -1246,14 +1248,18 @@
         // Bỏ qua nếu IDB lỗi tạm
       }
 
-      // Phản chiếu 30 bản gần nhất vào LocalStorage (nếu tràn 5MB thì tự rút gọn xuống 10 bản)
+      // Phản chiếu tối đa 3 bản gần nhất vào LocalStorage (tránh JSON.stringify 30 bản x 1MB gây khựng & tràn RAM!)
       try {
-        const subset = this.versions.slice(0, MAX_MIRRORED_LS_VERSIONS);
-        localStorage.setItem(this.getStorageKey(), JSON.stringify(subset));
+        const subset = this.versions.slice(0, 3);
+        const serialized = JSON.stringify(subset);
+        if (serialized.length < 3.2 * 1024 * 1024) {
+          localStorage.setItem(this.getStorageKey(), serialized);
+        } else {
+          localStorage.setItem(this.getStorageKey(), JSON.stringify(this.versions.slice(0, 1)));
+        }
       } catch (_) {
         try {
-          const compact = this.versions.slice(0, 8);
-          localStorage.setItem(this.getStorageKey(), JSON.stringify(compact));
+          localStorage.setItem(this.getStorageKey(), JSON.stringify(this.versions.slice(0, 1)));
         } catch (__) {
           // Bỏ qua nếu LocalStorage đầy
         }
@@ -1262,11 +1268,11 @@
     }
 
     /**
-     * Hàm chụp một mốc phiên bản toàn diện (hỗ trợ cả tự động lẫn thủ công).
+     * Hàm chụp một mốc phiên bản toàn diện (hỗ trợ tái sử dụng `preCaptured` để xóa lỗi double-clone 105k từ!).
      */
     async createSnapshot(reason = '', type = 'AUTO_CONTINUOUS', options = {}) {
-      const { bypassThrottle = false, silent = false } = options;
-      const { statePayload, fingerprint } = this.stateCapture.captureCurrentWorkspaceState();
+      const { bypassThrottle = false, silent = false, preCaptured = null } = options;
+      const { statePayload, fingerprint } = preCaptured || this.stateCapture.captureCurrentWorkspaceState();
 
       if (!bypassThrottle && fingerprint && fingerprint === this.lastCapturedFingerprint) {
         return null;
@@ -1335,16 +1341,18 @@
       const wordDelta =
         this.lastAutoWordTotal >= 0 ? Math.abs(currentWords - this.lastAutoWordTotal) : 999;
 
+      // v216 ZERO-OOM: Giãn chu kỳ auto-snapshot tối thiểu 90s hoặc lệch >= 80 từ & truyền thẳng `preCaptured` chống double-clone!
       const shouldSnap =
         this.versions.length === 0 ||
-        elapsed >= AUTO_SNAPSHOT_MIN_INTERVAL_MS ||
-        wordDelta >= AUTO_SNAPSHOT_MIN_WORD_DELTA;
+        elapsed >= Math.max(90000, AUTO_SNAPSHOT_MIN_INTERVAL_MS) ||
+        wordDelta >= Math.max(80, AUTO_SNAPSHOT_MIN_WORD_DELTA);
 
       if (!shouldSnap) return null;
 
       return this.createSnapshot('', 'AUTO_CONTINUOUS', {
         bypassThrottle: false,
-        silent: true
+        silent: true,
+        preCaptured: { statePayload, fingerprint },
       });
     }
 

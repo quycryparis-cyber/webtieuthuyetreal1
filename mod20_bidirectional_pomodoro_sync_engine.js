@@ -1887,11 +1887,20 @@
   const origSyncAll = BidirectionalPomodoroSyncEngine.prototype.syncAllViews;
   BidirectionalPomodoroSyncEngine.prototype.syncAllViews = function () {
     origSyncAll.call(this);
+    // v216 QA Gate #7: Triệt tiêu bão MutationObserver 1 giây!
+    // Khi đồng hồ đang chạy đếm ngược từng giây, CHỈ vẽ lại bảng thống kê/gợi ý khi đổi phiên, đổi trạng thái chạy, hoặc lần đầu mount!
+    const st = this.store?.state || {};
+    const secondarySig = `${st.mode || ''}|${st.isRunning ? 1 : 0}|${st.sessionsCompletedToday || 0}|${st.totalFocusMinutesToday || 0}`;
+    if (this._lastSecondaryWidgetSig === secondarySig) {
+      if (this.sprintCurve) this.sprintCurve.capturePeriodicSprintCheckpoint(st);
+      return;
+    }
+    this._lastSecondaryWidgetSig = secondarySig;
     if (this.wellnessCoach) {
       this.wellnessCoach.renderSprintHistoryWidgetInsideTab5();
     }
     if (this.sprintCurve) {
-      this.sprintCurve.capturePeriodicSprintCheckpoint(this.store.state);
+      this.sprintCurve.capturePeriodicSprintCheckpoint(st);
       this.sprintCurve.renderBreakWellnessCardAndWakeLockControl();
     }
     if (this.achievementsBridge) {

@@ -132,8 +132,11 @@ class VoiceEngineOrchestrator:
         self._loaded_model = None
         self.openvoice = OpenVoiceV2Cloner(device=hw.device)
         self._vieneu_ref_codes_cache: Dict[str, object] = {}
+        # v216 (trần cứng <= 1/12 RAM): Đổi cache sang byte-capped (<= 12 MB trên 16GB+, <= 4 MB trên 8GB) & thu hồi định kỳ!
         self._synth_lru_cache: OrderedDict[str, Tuple[np.ndarray, int, str, bool]] = OrderedDict()
-        self._synth_cache_max = 48
+        self._synth_cache_max = 8
+        self._synth_cache_max_bytes = (12 if float(getattr(hw, "total_ram_gb", 8.0) or 8.0) >= 14.0 else 4) * 1024 * 1024
+        self._chunks_since_gc = 0
 
     def get_available_engines(self) -> List[Dict]:
         vieneu_installed = has_pkg("vieneu")
@@ -200,16 +203,34 @@ class VoiceEngineOrchestrator:
             self._vieneu_pool_locks.clear()
 
     def _resolve_desired_pool_slots(self, speed_tier: str = "auto") -> int:
+        """
+        v216 (Trần cứng <= 1/12 RAM thiết bị — chốt cùng Gemini 4 Neon · Cao):
+        - Thay vì mở 6–8 thực thể VieNeu (~6 GB RAM gây Aw, Snap!), dùng Singleton 1 thực thể
+          đa luồng nội bộ (`cores // 2`) trên mọi máy <= 20 GB RAM; chỉ cho phép tối đa 2 thực thể trên máy >= 24 GB!
+        """
         if self.hw.torch_cuda_ready:
             return 1
         tier = str(speed_tier or "auto").strip().lower()
         if tier == "eco":
             return 1
-        rec = max(1, int(getattr(self.hw, "recommended_cpu_slots", 2) or 2))
-        mx = max(rec, int(getattr(self.hw, "max_turbo_slots", rec) or rec))
-        if tier == "turbo":
-            return mx
-        return rec
+        total_ram = float(getattr(self.hw, "total_ram_gb", 8.0) or 8.0)
+        if total_ram >= 24.0:
+            return 2 if tier in ("auto", "turbo") else 1
+        return 1
+
+    def _trim_working_set_periodic(self) -> None:
+        self._chunks_since_gc += 1
+        if self._chunks_since_gc < 40:
+            return
+        self._chunks_since_gc = 0
+        try:
+            import gc
+            gc.collect()
+            if os.name == "nt":
+                import ctypes
+                ctypes.windll.psapi.EmptyWorkingSet(ctypes.windll.kernel32.GetCurrentProcess())
+        except Exception:
+            pass
 
     def _spawn_one_vieneu_instance(self, target_device: str, threads_per_slot: int):
         from vieneu import Vieneu  # type: ignore
@@ -238,15 +259,15 @@ class VoiceEngineOrchestrator:
             self._vieneu_pool_rr = 0
             self._vieneu_pool_growing = False
 
-        target_slots = 1 if self.hw.torch_cuda_ready else max(1, min(8, int(desired_slots)))
+        target_slots = 1 if self.hw.torch_cuda_ready else max(1, min(2, int(desired_slots)))
         if self._loaded_model is not None and self._active_loaded_name == "vieneu_tts_vi" and not self._vieneu_pool:
             self._vieneu_pool.append(self._loaded_model)
             self._vieneu_pool_locks.append(asyncio.Lock())
 
         target_device = "cuda" if self.hw.torch_cuda_ready else "cpu"
         logical_cpus = max(2, int(os.cpu_count() or 6))
-        usable_threads = max(2, logical_cpus - 2)
-        threads_per_slot = max(2, min(6, usable_threads // max(1, target_slots)))
+        usable_threads = max(2, logical_cpus // 2)
+        threads_per_slot = max(2, min(8, usable_threads // max(1, target_slots)))
 
         # Nếu chưa có slot nào -> tạo nhanh đúng 1 slot đầu tiên để chạy câu #0 ngay!
         if not self._vieneu_pool:
@@ -1000,6 +1021,7 @@ class VoiceEngineOrchestrator:
                             is_exclamation=is_exclamation,
                         )
                         arr = self._apply_boundary_antipop(arr, fade_samples=160)
+                    self._trim_working_set_periodic()
                     return arr, sr_native
 
                 async with slot_lock:

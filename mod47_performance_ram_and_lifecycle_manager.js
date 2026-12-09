@@ -393,10 +393,17 @@
         cleaned += 1;
       } catch (_e) {}
 
-      // 4. Thu gọn bớt lịch sử Undo dư thừa trong bộ nhớ nếu quá dài
+      // 4. Thu gọn bớt lịch sử Undo dư thừa trong bộ nhớ (v216: vá đúng namespace NS.autoSaver.undoRedo!)
       try {
-        if (Array.isArray(NS.autosave?.undoStack) && NS.autosave.undoStack.length > 40) {
-          NS.autosave.undoStack = NS.autosave.undoStack.slice(-40);
+        const trimmed = NS.autoSaver?.undoRedo?.trimForRamPressure?.(0.5);
+        if (trimmed > 0) cleaned += 1;
+      } catch (_e) {}
+
+      // 4B. Giải phóng canvas A4 ĐăngLườiChépTay nếu cửa sổ đang đóng
+      try {
+        const m54 = document.getElementById('modal-mod54-dangluoicheptay');
+        if ((!m54 || m54.classList.contains('hidden')) && NS.dangLuoiChepTay?._releaseAllRenderedCanvases) {
+          NS.dangLuoiChepTay._releaseAllRenderedCanvases();
           cleaned += 1;
         }
       } catch (_e) {}
@@ -443,6 +450,9 @@
 
     getRamBadgeText() {
       try {
+        if (NS.ramGovernor?.getHumanReadableLabel) {
+          return NS.ramGovernor.getHumanReadableLabel();
+        }
         const mem = globalScope.performance?.memory;
         if (mem && Number(mem.usedJSHeapSize) > 0) {
           const usedMb = (mem.usedJSHeapSize / (1024 * 1024)).toFixed(1);
@@ -524,8 +534,13 @@
     }
 
     openPerfManagerPanel(initialSubTab = null) {
-      if (initialSubTab && ['perf', 'speed', 'storage'].includes(initialSubTab)) {
-        this._activeSubTab = initialSubTab;
+      // v216: Mở mặc định màn hình 5 Card Grid gọn gàng (trừ khi caller chỉ định cụ thể 1 tab con)
+      if (initialSubTab && ['hub', 'perf', 'speed', 'storage', 'storage_app', 'storage_machine'].includes(initialSubTab)) {
+        if (initialSubTab === 'storage_app') { this._activeSubTab = 'storage'; this._storageMode = 'app'; }
+        else if (initialSubTab === 'storage_machine') { this._activeSubTab = 'storage'; this._storageMode = 'machine'; }
+        else this._activeSubTab = initialSubTab;
+      } else {
+        this._activeSubTab = 'hub';
       }
       this.mountTab6Card();
       const bodyEl = document.getElementById('tab6-perf-ram-body');
@@ -958,8 +973,9 @@
                   const cl = Number(resp?.headers?.get?.('content-length') || 0);
                   let sz = cl;
                   if (!sz && resp) {
-                    const ab = await resp.clone().arrayBuffer();
-                    sz = ab.byteLength || 0;
+                    // v216 QA Gate #6: KHÔNG dùng arrayBuffer() nạp hết vào JS Heap -> chỉ đọc Blob.size (< 5 MB RAM!)
+                    const bl = await resp.blob();
+                    sz = bl.size || 0;
                   }
                   const urlObj = new URL(req.url);
                   const fname = urlObj.pathname.split('/').filter(Boolean).pop() || req.url;
@@ -1214,8 +1230,20 @@
                           } else if (val.data instanceof ArrayBuffer || ArrayBuffer.isView(val.data)) {
                             sz = val.data.byteLength || 512;
                             mime = 'application/octet-stream';
+                          } else if (val.pcm16Buffer instanceof ArrayBuffer || ArrayBuffer.isView(val.pcm16Buffer)) {
+                            sz = val.pcm16Buffer.byteLength || 512;
+                            mime = 'audio/wav';
+                          } else if (Number.isFinite(Number(val.byteSize)) && Number(val.byteSize) > 0) {
+                            sz = Number(val.byteSize);
+                          } else if (Number.isFinite(Number(val.size)) && Number(val.size) > 0) {
+                            sz = Number(val.size);
                           } else {
-                            try { sz = new Blob([JSON.stringify(val)]).size; } catch (_eS) { sz = 512; }
+                            // v216 QA Gate #6: Cấm JSON.stringify(val) lên bản ghi Time-Machine 75 bản -> ước lượng nhẹ 0-spike!
+                            sz = typeof val.content === 'string'
+                              ? val.content.length * 2
+                              : Array.isArray(val)
+                                ? val.length * 65536
+                                : 2048;
                           }
                           displayName = val.name || val.title || val.fileName || val.label || displayName;
                           modAt = val.updatedAt || val.savedAt || val.createdAt || modAt;
@@ -1935,17 +1963,81 @@
       const essentials = this.getEssentialServicesStatus();
       const ramText = this.getRamBadgeText();
       const disabledCount = Object.values(this.prefs.disabledFeatures || {}).filter(Boolean).length;
-      const tab = this._activeSubTab || 'perf';
+      const tab = this._activeSubTab || 'hub';
 
       if (tab === 'storage' && !this._ossState.checked && !this._ossState.checking) {
         this.refreshOssLibrariesStatus(true);
       }
 
-      const subTabsHtml = `
-        <div class="w-full max-w-full min-w-0 flex flex-wrap items-center gap-1.5 pb-1.5 border-b border-zinc-800">
-          <button type="button" data-mod47-subtab="perf" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl text-xs font-bold transition cursor-pointer ${tab === 'perf' ? 'bg-cyan-500 text-zinc-950 shadow' : 'bg-zinc-900 border border-zinc-700 text-zinc-300 hover:border-cyan-400'}">⚡ Làm mượt máy &amp; Tiết kiệm pin</button>
-          <button type="button" data-mod47-subtab="speed" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl text-xs font-bold transition cursor-pointer ${tab === 'speed' ? 'bg-sky-500 text-zinc-950 shadow' : 'bg-zinc-900 border border-zinc-700 text-zinc-300 hover:border-sky-400'}">📶 Kiểm tra tốc độ mạng</button>
-          <button type="button" data-mod47-subtab="storage" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl text-xs font-bold transition cursor-pointer ${tab === 'storage' ? 'bg-emerald-500 text-zinc-950 shadow' : 'bg-zinc-900 border border-zinc-700 text-zinc-300 hover:border-emerald-400'}">💾 Bộ Nhớ &amp; Gói Ngoại Tuyến</button>
+      const govSnap = NS.ramGovernor?.getSnapshot?.() || null;
+      const ramCapBannerHtml = `
+        <div class="w-full max-w-full min-w-0 p-3 rounded-xl bg-zinc-950/85 border border-emerald-500/35 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="min-w-0 flex-1 space-y-0.5">
+            <div class="font-bold text-emerald-300">🛡️ ${escHtml(ramText)}</div>
+            <div class="text-[11px] text-zinc-400">${govSnap ? `Tự động bảo vệ dưới 1/12 bộ nhớ máy (${govSnap.deviceRamGB} GB) để không bao giờ sập trang.` : 'Tự động giữ bộ nhớ nhẹ nhàng và mượt mà trên mọi thiết bị.'}</div>
+          </div>
+          <button type="button" id="btn-mod47-cleanup-ram-now" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow cursor-pointer shrink-0">🧹 Làm Nhẹ Ngay</button>
+        </div>
+      `;
+
+      const hubCardsHtml = `
+        ${ramCapBannerHtml}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <button type="button" data-mod47-card="perf" class="group text-left p-4 rounded-2xl border border-cyan-500/45 bg-cyan-950/30 hover:bg-cyan-900/40 hover:border-cyan-300 transition space-y-1.5 cursor-pointer shadow">
+            <div class="flex items-center justify-between gap-2">
+              <span class="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/45 flex items-center justify-center text-xl shrink-0">⚡</span>
+              <span class="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 text-[10px] font-bold">Hiệu năng</span>
+            </div>
+            <div class="text-sm font-bold text-cyan-200 group-hover:text-white">Làm mượt máy &amp; Tiết kiệm pin</div>
+            <p class="text-[11px] text-zinc-300 leading-relaxed">Bật chế độ tự ngủ khi ẩn trang, tắt hiệu ứng thừa và dọn bộ nhớ tức thì.</p>
+          </button>
+
+          <button type="button" data-mod47-card="speed" class="group text-left p-4 rounded-2xl border border-sky-500/45 bg-sky-950/30 hover:bg-sky-900/40 hover:border-sky-300 transition space-y-1.5 cursor-pointer shadow">
+            <div class="flex items-center justify-between gap-2">
+              <span class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/45 flex items-center justify-center text-xl shrink-0">📶</span>
+              <span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 text-[10px] font-bold">Kết nối</span>
+            </div>
+            <div class="text-sm font-bold text-sky-200 group-hover:text-white">Kiểm tra tốc độ mạng</div>
+            <p class="text-[11px] text-zinc-300 leading-relaxed">Đo độ trễ mạng và tốc độ tải thực tế để chọn chế độ chạy mượt nhất.</p>
+          </button>
+
+          <button type="button" data-mod47-card="storage_app" class="group text-left p-4 rounded-2xl border border-emerald-500/45 bg-emerald-950/30 hover:bg-emerald-900/40 hover:border-emerald-300 transition space-y-1.5 cursor-pointer shadow">
+            <div class="flex items-center justify-between gap-2">
+              <span class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/45 flex items-center justify-center text-xl shrink-0">💾</span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 text-[10px] font-bold">6 cụm tiện ích</span>
+            </div>
+            <div class="text-sm font-bold text-emerald-200 group-hover:text-white">Bộ Nhớ &amp; Gói Ngoại Tuyến</div>
+            <p class="text-[11px] text-zinc-300 leading-relaxed">Tải trước các gói tiện ích miễn phí về máy để dùng mượt ngay cả khi mất mạng.</p>
+          </button>
+
+          <button type="button" data-mod47-card="storage_app" class="group text-left p-4 rounded-2xl border border-violet-500/45 bg-violet-950/30 hover:bg-violet-900/40 hover:border-violet-300 transition space-y-1.5 cursor-pointer shadow">
+            <div class="flex items-center justify-between gap-2">
+              <span class="w-10 h-10 rounded-xl bg-violet-500/20 border border-violet-400/45 flex items-center justify-center text-xl shrink-0">📱</span>
+              <span class="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 text-[10px] font-bold">Dung lượng App</span>
+            </div>
+            <div class="text-sm font-bold text-violet-200 group-hover:text-white">Bộ Nhớ Ứng Dụng &amp; Tiện Ích</div>
+            <p class="text-[11px] text-zinc-300 leading-relaxed">Xem phân bổ dung lượng ứng dụng, gói tiện ích và bộ đệm cục bộ.</p>
+          </button>
+
+          <button type="button" data-mod47-card="storage_machine" class="group text-left p-4 rounded-2xl border border-amber-500/45 bg-amber-950/30 hover:bg-amber-900/40 hover:border-amber-300 transition space-y-1.5 cursor-pointer shadow">
+            <div class="flex items-center justify-between gap-2">
+              <span class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/45 flex items-center justify-center text-xl shrink-0">🖥️</span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 text-[10px] font-bold">Soi &amp; Dọn tệp</span>
+            </div>
+            <div class="text-sm font-bold text-amber-200 group-hover:text-white">Quản Lý Tệp Trên Máy</div>
+            <p class="text-[11px] text-zinc-300 leading-relaxed">Quét nhẹ từng tệp đã lưu, xem chi tiết, tải về hoặc xóa bớt tệp không dùng.</p>
+          </button>
+        </div>
+      `;
+
+      const subTabsHtml = tab === 'hub' ? '' : `
+        <div class="w-full max-w-full min-w-0 flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-800">
+          <button type="button" data-mod47-subtab="hub" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer">← Quay lại 5 mục</button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-mod47-subtab="perf" class="px-2.5 py-1 min-h-[32px] rounded-lg text-[11px] font-bold transition cursor-pointer ${tab === 'perf' ? 'bg-cyan-500 text-zinc-950 shadow' : 'bg-zinc-900 border border-zinc-700 text-zinc-300'}">⚡ Làm mượt máy</button>
+            <button type="button" data-mod47-subtab="speed" class="px-2.5 py-1 min-h-[32px] rounded-lg text-[11px] font-bold transition cursor-pointer ${tab === 'speed' ? 'bg-sky-500 text-zinc-950 shadow' : 'bg-zinc-900 border border-zinc-700 text-zinc-300'}">📶 Tốc độ mạng</button>
+            <button type="button" data-mod47-subtab="storage" class="px-2.5 py-1 min-h-[32px] rounded-lg text-[11px] font-bold transition cursor-pointer ${tab === 'storage' ? 'bg-emerald-500 text-zinc-950 shadow' : 'bg-zinc-900 border border-zinc-700 text-zinc-300'}">💾 Bộ nhớ &amp; Tệp</button>
+          </div>
         </div>
       `;
 
@@ -2056,12 +2148,30 @@
       `;
 
       body.innerHTML =
-        subTabsHtml +
-        (tab === 'speed' ? this._renderSpeedTabHtml() : tab === 'storage' ? this._renderStorageTabHtml() : perfTabHtml);
+        tab === 'hub'
+          ? hubCardsHtml
+          : subTabsHtml +
+            (tab === 'speed' ? this._renderSpeedTabHtml() : tab === 'storage' ? this._renderStorageTabHtml() : perfTabHtml);
+
+      body.querySelectorAll('[data-mod47-card]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-mod47-card') || 'perf';
+          if (target === 'storage_app') {
+            this._activeSubTab = 'storage';
+            this._storageMode = 'app';
+          } else if (target === 'storage_machine') {
+            this._activeSubTab = 'storage';
+            this._storageMode = 'machine';
+          } else {
+            this._activeSubTab = target;
+          }
+          this.refreshPanelUI();
+        });
+      });
 
       body.querySelectorAll('[data-mod47-subtab]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          this._activeSubTab = btn.dataset.mod47Subtab || 'perf';
+          this._activeSubTab = btn.dataset.mod47Subtab || 'hub';
           this.refreshPanelUI();
         });
       });

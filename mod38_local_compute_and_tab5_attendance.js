@@ -2210,56 +2210,57 @@
       if (!root) return false;
 
       const esc = getUiUtilsSafe().escapeHtml;
-      const hw = this.inspector.collectSyncHardwareProfile();
       const matrix = this.inspector.getCapabilityMatrix();
+      const activePane = this._activeCardPane || 'hub';
 
       root.innerHTML = `
         <div class="rounded-2xl border-2 border-emerald-500/45 bg-gradient-to-br from-emerald-950/35 via-zinc-950/90 to-slate-950 p-4 space-y-4 shadow-xl">
-          <!-- Đầu đề + Thống kê tài nguyên máy cục bộ -->
-          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-emerald-500/25 pb-3">
-            <div class="space-y-1 min-w-0">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-extrabold text-[10px]">
-                  🔒 XỬ LÝ TẠI MÁY (KHÔNG TẢI LÊN MẠNG)
-                </span>
-                <span class="px-2 py-0.5 rounded-full border border-zinc-700 bg-zinc-900 text-zinc-200 font-bold text-[10px]">
-                  ${esc(hw.onlineBadgeLabel)}
-                </span>
-              </div>
-              <h4 class="text-sm font-extrabold text-emerald-300">
-                🖥️ Xử Lý Tài Liệu Ngay Trên Máy Bạn
-              </h4>
-              <p class="text-[11px] text-zinc-400 leading-relaxed">
-                Tất cả thao tác gộp tệp, tách chương, đóng gói .ZIP hay xuất .PDF đều xử lý trực tiếp trên máy bạn, không gửi dữ liệu ra ngoài.
-              </p>
-            </div>
+          ${
+            activePane === 'hub'
+              ? `
+                <!-- v216: Xưởng Tài Liệu Cục Bộ gọn thành đúng 2 Card Grid -->
+                <div id="mod38-card-grid-hub" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button type="button" data-mod38-card="files" class="group text-left p-4 rounded-2xl border-2 border-emerald-500/50 bg-emerald-950/35 hover:bg-emerald-900/45 hover:border-emerald-300 transition space-y-2 cursor-pointer shadow-lg">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="w-10 h-10 rounded-xl bg-emerald-500/25 border border-emerald-400/50 flex items-center justify-center text-xl shrink-0">📂</span>
+                      <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 text-[10px] font-bold">${this.loadedFiles.length > 0 ? `${this.loadedFiles.length} tệp đã chọn` : '.PDF · .TXT · .MD'}</span>
+                    </div>
+                    <div class="text-sm font-bold text-emerald-200 group-hover:text-white">Chọn Tệp Từ Máy</div>
+                    <p class="text-[11px] text-zinc-300 leading-relaxed">Chọn nhiều tệp .PDF, .TXT, .MD, .HTML trên máy để gộp PDF, gộp TXT, nén .ZIP hoặc tách chương.</p>
+                    <div class="text-[11px] font-bold text-emerald-300 pt-1">Mở công cụ tệp →</div>
+                  </button>
 
-            <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-monoCode min-w-0 max-w-full">
-              <span class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-cyan-300">
-                ⚙️ CPU: ${hw.cpuCores} luồng
-              </span>
-              <span class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-emerald-300">
-                💾 RAM Web: ${hw.deviceMemoryGb ? `${hw.deviceMemoryGb} GB` : 'Trình duyệt tự điều tiết'}
-              </span>
-              <span class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-amber-300">
-                📚 ${hw.chapterCount} chương (${(NS.i18n?.formatNumber ? NS.i18n.formatNumber(hw.totalWords) : hw.totalWords.toLocaleString('vi-VN'))} từ)
-              </span>
-            </div>
-          </div>
+                  <button type="button" data-mod38-card="matrix" class="group text-left p-4 rounded-2xl border-2 border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/45 hover:border-sky-300 transition space-y-2 cursor-pointer shadow-lg">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="w-10 h-10 rounded-xl bg-sky-500/25 border border-sky-400/50 flex items-center justify-center text-xl shrink-0">🌐</span>
+                      <span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 text-[10px] font-bold">Tra cứu nhanh</span>
+                    </div>
+                    <div class="text-sm font-bold text-sky-200 group-hover:text-white">Các Chức Năng Online / Offline</div>
+                    <p class="text-[11px] text-zinc-300 leading-relaxed">Xem danh sách tính năng chạy 100% không cần mạng và nhóm tính năng cần kết nối Internet.</p>
+                    <div class="text-[11px] font-bold text-sky-300 pt-1">Xem danh sách →</div>
+                  </button>
+                </div>
+              `
+              : `
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-800">
+                  <button type="button" data-mod38-card="hub" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer">← Quay lại 2 mục</button>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-mod38-card="files" class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${activePane === 'files' ? 'bg-emerald-500 text-zinc-950' : 'bg-zinc-900 border border-zinc-700 text-zinc-300'}">📂 Chọn tệp từ máy</button>
+                    <button type="button" data-mod38-card="matrix" class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${activePane === 'matrix' ? 'bg-sky-500 text-zinc-950' : 'bg-zinc-900 border border-zinc-700 text-zinc-300'}">🌐 Online / Offline</button>
+                  </div>
+                </div>
+              `
+          }
 
-          <div id="mod38-storage-quota-summary" class="text-[10px] font-monoCode text-zinc-400 px-2.5 py-1.5 rounded-lg bg-zinc-900/80 border border-zinc-800">
-            Đang đo dung lượng bộ nhớ trình duyệt... (LocalStorage: ${esc(hw.localStorageHuman)} qua ${hw.studioKeyCount} khóa)
-          </div>
-
-          <!-- Khu chọn file đa định dạng & Thực thi Zero-Upload -->
-          <div class="p-3.5 rounded-xl border border-emerald-500/35 bg-zinc-900/75 space-y-3">
+          <!-- KHUNG 1: CHỌN TỆP TỪ MÁY & XỬ LÝ TẠI CHỖ -->
+          <div id="mod38-pane-files" class="${activePane === 'files' ? '' : 'hidden'} p-3.5 rounded-xl border border-emerald-500/35 bg-zinc-900/75 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="space-y-0.5">
-                <div class="font-extrabold text-xs text-emerald-200">
+                <div class="font-bold text-xs text-emerald-200">
                   📂 Chọn Nhiều Tệp Từ Máy (.PDF / .TXT / .MD / .HTML) Để Gộp Hoặc Tách Chương:
                 </div>
                 <div class="text-[10px] text-zinc-400">
-                  File chỉ xử lý trực tiếp trên máy bạn. Bạn có thể chọn cùng lúc nhiều file PDF/TXT để gộp hoặc đóng gói.
+                  Bạn có thể chọn cùng lúc nhiều file PDF/TXT để gộp hoặc đóng gói ngay trên máy.
                 </div>
               </div>
               <div class="flex items-center gap-2 flex-wrap">
@@ -2270,10 +2271,10 @@
                   accept=".pdf,.txt,.md,.html,.htm,.json"
                   class="hidden"
                 />
-                <button type="button" id="btn-mod38-pick-local-files" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow transition">
-                  📂 Chọn Tệp Cục Bộ...
+                <button type="button" id="btn-mod38-pick-local-files" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition cursor-pointer">
+                  📂 Chọn Tệp Từ Máy...
                 </button>
-                <button type="button" id="btn-mod38-clear-local-files" class="px-2.5 py-2 rounded-xl border border-zinc-700 hover:bg-zinc-800 text-zinc-300 font-bold text-xs transition">
+                <button type="button" id="btn-mod38-clear-local-files" class="px-2.5 py-2 rounded-xl border border-zinc-700 hover:bg-zinc-800 text-zinc-300 font-bold text-xs transition cursor-pointer">
                   🧹 Xóa danh sách
                 </button>
               </div>
@@ -2305,16 +2306,16 @@
             }
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-1">
-              <button type="button" id="btn-mod38-merge-to-pdf" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-[11px] shadow transition">
+              <button type="button" id="btn-mod38-merge-to-pdf" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-[11px] shadow transition cursor-pointer">
                 📕 Gộp Thành 1 File .PDF
               </button>
-              <button type="button" id="btn-mod38-merge-to-txt" class="px-3 py-2 rounded-xl border border-sky-500/45 bg-sky-600/20 hover:bg-sky-600/35 text-sky-200 font-bold text-[11px] transition">
+              <button type="button" id="btn-mod38-merge-to-txt" class="px-3 py-2 rounded-xl border border-sky-500/45 bg-sky-600/20 hover:bg-sky-600/35 text-sky-200 font-bold text-[11px] transition cursor-pointer">
                 📄 Gộp Thành 1 File .TXT
               </button>
-              <button type="button" id="btn-mod38-pack-local-zip" class="px-3 py-2 rounded-xl border border-teal-500/45 bg-teal-600/20 hover:bg-teal-600/35 text-teal-200 font-bold text-[11px] transition">
+              <button type="button" id="btn-mod38-pack-local-zip" class="px-3 py-2 rounded-xl border border-teal-500/45 bg-teal-600/20 hover:bg-teal-600/35 text-teal-200 font-bold text-[11px] transition cursor-pointer">
                 📦 Nén Thành .ZIP Cục Bộ
               </button>
-              <button type="button" id="btn-mod38-split-to-tab2" class="px-3 py-2 rounded-xl border border-amber-500/45 bg-amber-600/20 hover:bg-amber-600/35 text-amber-200 font-extrabold text-[11px] transition">
+              <button type="button" id="btn-mod38-split-to-tab2" class="px-3 py-2 rounded-xl border border-amber-500/45 bg-amber-600/20 hover:bg-amber-600/35 text-amber-200 font-bold text-[11px] transition cursor-pointer">
                 ✂️ Tách Chương Đưa Vào Tab 2
               </button>
             </div>
@@ -2322,16 +2323,16 @@
             ${
               this.lastBuildMetrics
                 ? `<div id="mod38-last-compute-badge" class="px-3 py-1.5 rounded-lg bg-emerald-950/50 border border-emerald-500/40 text-[11px] text-emerald-200 font-semibold">
-                    ✅ Vừa thực thi: <strong>${esc(this.lastBuildMetrics.action)}</strong> (${esc(this.lastBuildMetrics.bytesHuman)} · ${this.lastBuildMetrics.pageCount} trang/phần) trong <strong>${this.lastBuildMetrics.elapsedMs}ms</strong> tại RAM — 0 KB upload!
+                    ✅ Vừa thực thi: <strong>${esc(this.lastBuildMetrics.action)}</strong> (${esc(this.lastBuildMetrics.bytesHuman)} · ${this.lastBuildMetrics.pageCount} trang/phần) trong <strong>${this.lastBuildMetrics.elapsedMs}ms</strong>!
                   </div>`
                 : ''
             }
           </div>
 
-          <!-- Bảng đối chiếu trực quan: Việc gì chạy OFFLINE (Tài nguyên máy) vs Việc gì bắt buộc ONLINE (Mạng/API) -->
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <!-- KHUNG 2: CÁC CHỨC NĂNG ONLINE / OFFLINE -->
+          <div id="mod38-pane-matrix" class="${activePane === 'matrix' ? 'grid' : 'hidden'} grid-cols-1 lg:grid-cols-2 gap-3">
             <div class="p-3 rounded-xl border border-emerald-500/35 bg-emerald-950/20 space-y-2">
-              <div class="font-extrabold text-xs text-emerald-300">
+              <div class="font-bold text-xs text-emerald-300">
                 🟢 1. CHẠY 100% BẰNG MÁY BẠN (OFFLINE / KHÔNG TỐN MẠNG)
               </div>
               <div class="space-y-1.5">
@@ -2348,7 +2349,7 @@
             </div>
 
             <div class="p-3 rounded-xl border border-sky-500/35 bg-sky-950/20 space-y-2">
-              <div class="font-extrabold text-xs text-sky-300">
+              <div class="font-bold text-xs text-sky-300">
                 🔵 2. BẮT BUỘC DÙNG INTERNET / API ĐÁM MÂY
               </div>
               <div class="space-y-1.5">
@@ -2366,6 +2367,13 @@
           </div>
         </div>
       `;
+
+      root.querySelectorAll('[data-mod38-card]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this._activeCardPane = btn.getAttribute('data-mod38-card') || 'hub';
+          this.renderToolkitUI();
+        });
+      });
 
       this.bindToolkitEvents();
       NS.i18n?.translateElement?.(root);
