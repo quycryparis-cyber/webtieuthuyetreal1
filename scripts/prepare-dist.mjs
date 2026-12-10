@@ -10,6 +10,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -43,11 +44,12 @@ const EXCLUDED_FILES = new Set([
 const EXCLUDED_EXTS = new Set(['.bat', '.cmd', '.ps1', '.tmp', '.log', '.bak']);
 
 function shouldInclude(entryName, isDir) {
+  if (entryName.startsWith('.')) return false;
+  if (entryName.includes('.drive-conflict-')) return false;
   if (isDir) return !EXCLUDED_DIRS.has(entryName);
   if (EXCLUDED_FILES.has(entryName)) return false;
   const ext = path.extname(entryName).toLowerCase();
   if (EXCLUDED_EXTS.has(ext)) return false;
-  if (entryName.startsWith('.')) return false;
   return true;
 }
 
@@ -88,9 +90,55 @@ function collectWebAssetUrls(baseDir, curDir = baseDir, out = []) {
   return out;
 }
 
+function sha256File(filePath) {
+  const buf = fs.readFileSync(filePath);
+  return {
+    sha256: crypto.createHash('sha256').update(buf).digest('hex'),
+    size: buf.byteLength,
+  };
+}
+
+function auditOssCatalogAtBuild() {
+  const hubPath = path.join(ROOT_DIR, 'modules', 'oss-hub', 'ossRuntimeHub.js');
+  if (!fs.existsSync(hubPath)) return { ok: true, count: 0 };
+  const src = fs.readFileSync(hubPath, 'utf8');
+  const clustersBlockMatch = src.match(/const OSS_CLUSTERS = Object\.freeze\(\[([\s\S]*?)\]\);/);
+  const validClusters = new Set();
+  if (clustersBlockMatch) {
+    for (const m of clustersBlockMatch[1].matchAll(/id:\s*['"]([^'"]+)['"]/g)) {
+      validClusters.add(m[1]);
+    }
+  }
+  const catalogStart = src.indexOf('const OSS_LIBRARY_CATALOG = Object.freeze([');
+  const catalogEnd = src.indexOf('const LIB_ID_ALIASES', catalogStart);
+  const catalogSrc = catalogStart >= 0 && catalogEnd > catalogStart ? src.slice(catalogStart, catalogEnd) : '';
+
+  const errors = [];
+  let libCount = 0;
+  for (const m of catalogSrc.matchAll(/clusterId:\s*['"]([^'"]+)['"]/g)) {
+    libCount += 1;
+    if (validClusters.size > 0 && !validClusters.has(m[1])) {
+      errors.push(`Invalid clusterId "${m[1]}" (not in OSS_CLUSTERS: ${Array.from(validClusters).join(', ')})`);
+    }
+  }
+  for (const m of catalogSrc.matchAll(/primary:\s*['"](\.\/[^'"]+)['"]/g)) {
+    const localRel = m[1].replace(/^\.\//, '');
+    if (!fs.existsSync(path.join(ROOT_DIR, localRel))) {
+      errors.push(`Missing local OSS asset: ${m[1]}`);
+    }
+  }
+  if (/budoux@0\.7\.0\/dist\/budoux\.min\.js/.test(catalogSrc)) {
+    errors.push('Detected broken 404 URL budoux@0.7.0/dist/budoux.min.js');
+  }
+  if (errors.length > 0) {
+    throw new Error(`[prepare-dist] OSS Build Audit FAILED:\n  - ${errors.join('\n  - ')}`);
+  }
+  return { ok: true, count: libCount, clusters: validClusters.size };
+}
+
 function writeVersionManifest() {
-  let version = 'v212';
-  let versionNum = 212;
+  let version = 'v219';
+  let versionNum = 219;
   try {
     const idxHtml = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
     const m = idxHtml.match(/__BI_APP_VERSION__\s*=\s*['"]?v?(\d+)/) || idxHtml.match(/\bv(\d{3,})\b/);
@@ -100,17 +148,34 @@ function writeVersionManifest() {
     }
   } catch (_e) {}
   const assets = collectWebAssetUrls(ROOT_DIR).sort();
+  const files = {};
+  const fileSizes = {};
+  let totalBytes = 0;
+  for (const rel of assets) {
+    const abs = path.join(ROOT_DIR, rel.replace(/^\.\//, ''));
+    if (!fs.existsSync(abs)) continue;
+    const { sha256, size } = sha256File(abs);
+    files[rel] = sha256;
+    fileSizes[rel] = size;
+    totalBytes += size;
+  }
+  const ossAudit = auditOssCatalogAtBuild();
   const payload = {
     version,
     versionNum,
+    schemaVersion: 2,
     cacheName: `bi-novel-studio-pwa-${version}`,
     builtAt: new Date().toISOString(),
     assetCount: assets.length,
+    totalBytes,
+    ossCatalogAudited: ossAudit.count,
     assets,
+    files,
+    fileSizes,
     changelogVi: [
-      'Bổ sung Bộ điều phối trần cứng bộ nhớ (≤ 1/12 RAM máy) & vá triệt để 7 lỗ rò RAM (Vault, Time-Machine, Undo, Position Picker ảo hóa < 250 node, Canvas A4, Pomodoro, Sidecar Singleton) diệt lỗi Aw, Snap! Out of Memory.',
-      'Tái cấu trúc 7 cụm giao diện sang chuẩn Card Grid & Khung nổi 2 bước (Kết nối AI, Đồng bộ 2 bước xóa gói web độc lập, Kho phiên bản 3 thẻ, Tiện ích ngoại tuyến 5 thẻ, Xưởng tài liệu 2 thẻ, Pomodoro 2 thẻ, và Trình đơn thả xuống 4 tab Chế độ Chi Tiết).',
-      'Nâng cấp trọn bộ Giọng Đăng 6 ngôn ngữ: giữ liền cụm giờ/từ ghép, tự khớp tốc độ tác giả & nhấn trọng âm mượt mà trên cả PC lẫn Điện thoại.',
+      'Nâng cấp Cập nhật Delta OTA 1 chạm qua Wi-Fi bằng mã băm SHA-256: chỉ tải đúng các tệp thay đổi (không phải tải lại bộ cài APK/ZIP), chuyển đổi cache nguyên tử và bảo vệ an toàn kho 75+ gói tiện ích ngoại tuyến.',
+      'Tự tạo thư mục làm việc 00_App_Dang đứng đầu danh sách trên mọi nền tảng, chấm dứt lỗi bấm vào thư mục bị chui vào bên trong ép chọn tệp, kèm kịch bản gỡ cài đặt dọn sạch trên PC và màn hình hướng dẫn 5 bước nền đặc sắc nét.',
+      'Sửa triệt để gói BudouX (không còn lỗi 404) và mở rộng Máy tính Casio/CalES (Mod 45) lên hơn 340 công thức Toán (kèm 40 công thức Toán Tài Chính) · Vật Lý · Hóa Học từ Tiểu học đến Đại học.',
     ],
   };
   fs.writeFileSync(path.join(ROOT_DIR, 'version.json'), JSON.stringify(payload, null, 2) + '\n', 'utf8');

@@ -833,6 +833,102 @@
       });
 
       this.registerUnitTest({
+        id: 'unit_v219_delta_ota_00appdang_budoux_340_formulas',
+        moduleRef: 'appOtaUpdater + mod05 + ossRuntimeHub + casioCalES + financialMathSolver',
+        label: 'v219 Đợt 1 QA Gate: Delta OTA SHA-256 + Thư mục 00_App_Dang đầu danh sách + BudouX/OSS clusterId + 340 công thức & IRR/Black-Scholes',
+        fn: async () => {
+          const ns = globalScope.NoirStudio;
+          // 1. Delta OTA computeDeltaPlan
+          if (typeof ns?.appOtaUpdater?.computeDeltaPlan !== 'function') {
+            throw new Error('Thiếu NS.appOtaUpdater.computeDeltaPlan');
+          }
+          const plan = ns.appOtaUpdater.computeDeltaPlan({
+            assets: ['./index.html', './sw.js'],
+            files: { './index.html': 'aaa', './sw.js': 'bbb' },
+            fileSizes: { './index.html': 10000, './sw.js': 5000 },
+          });
+          if (!Array.isArray(plan.changedFiles)) throw new Error('computeDeltaPlan không trả về changedFiles');
+
+          // 2. Thư mục mặc định 00_App_Dang đứng vị trí #1
+          const folders = await ns?.fsEngine?.listSavedDeviceFolders?.();
+          if (!Array.isArray(folders) || folders[0]?.name !== '00_App_Dang') {
+            throw new Error(`Thư mục đầu tiên phải là 00_App_Dang, nhận: ${folders?.[0]?.name}`);
+          }
+
+          // 3. OSS Hub BudouX không còn 404 & clusterId hợp lệ
+          const catalog = ns?.ossHub?.CATALOG || [];
+          const clusters = new Set((ns?.ossHub?.CLUSTERS || []).map((c) => c.id));
+          const badCluster = catalog.find((l) => clusters.size > 0 && !clusters.has(l.clusterId));
+          if (badCluster) throw new Error(`Gói OSS ${badCluster.id} có clusterId không hợp lệ: ${badCluster.clusterId}`);
+          const bdx = catalog.find((l) => l.id === 'budoux_cjk_ja');
+          if (!bdx || /dist\/budoux\.min\.js/.test(bdx.assets?.[0]?.primary || '')) {
+            throw new Error('BudouX vẫn dùng URL 404 cũ');
+          }
+
+          // 4. FinancialMathSolver: IRR 30 kỳ + Black-Scholes Put-Call Parity
+          const fin = ns?.financialMathSolver;
+          if (!fin) throw new Error('Thiếu NS.financialMathSolver');
+          const cfs30 = [-1000, ...Array(30).fill(120)];
+          const irr = fin.calcIRR(cfs30);
+          const npvErr = Math.abs(fin.calcNPV(irr, cfs30));
+          if (!Number.isFinite(irr) || npvErr > 1e-6) {
+            throw new Error(`IRR 30 kỳ sai số quá cao: irr=${irr}, npvErr=${npvErr}`);
+          }
+          const bs = fin.calcBlackScholes(100, 100, 1, 0.05, 0.2);
+          const parityErr = Math.abs(bs.call + 100 * Math.exp(-0.05) - (bs.put + 100));
+          if (parityErr > 1e-6) throw new Error(`Black-Scholes vi phạm Put-Call Parity: ${parityErr}`);
+
+          // 5. Kho 340 công thức tải lười
+          const [mList, fList, pList, cList] = await Promise.all([
+            ns.casioCalES.loadFormulaSubjectList('math'),
+            ns.casioCalES.loadFormulaSubjectList('finance'),
+            ns.casioCalES.loadFormulaSubjectList('physics'),
+            ns.casioCalES.loadFormulaSubjectList('chemistry'),
+          ]);
+          const totalF = mList.length + fList.length + pList.length + cList.length;
+          if (totalF < 340) throw new Error(`Tổng công thức Mod 45 chưa đủ 340 (hiện có ${totalF})`);
+          return { ok: true, detail: `00_App_Dang=#1, OSS=${catalog.length}, formulas=${totalF}, irr=${(irr * 100).toFixed(4)}%, parityErr=${parityErr.toExponential(1)}` };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_v218_opaque_tour_5_steps_and_zero_file_trap_folder_picker',
+        moduleRef: 'modules/ui/noirCardHubShell.js + mod05 + mod30',
+        label: 'v218: Màn hình hướng dẫn 5 bước nền đặc rõ nét (không bị mờ/transparent) & Chọn thư mục 1 chạm không ép chọn tệp trám',
+        fn: async () => {
+          const ns = globalScope.NoirStudio;
+          if (!ns?.fsEngine || typeof ns.fsEngine.openDeviceWorkspaceFolderPickerModal !== 'function') {
+            throw new Error('Thiếu NS.fsEngine.openDeviceWorkspaceFolderPickerModal');
+          }
+          if (typeof ns.fsEngine.listSavedDeviceFolders !== 'function') {
+            throw new Error('Thiếu NS.fsEngine.listSavedDeviceFolders');
+          }
+          const folders = await ns.fsEngine.listSavedDeviceFolders();
+          if (!Array.isArray(folders) || folders.length < 1) {
+            throw new Error('listSavedDeviceFolders phải trả ít nhất 1 thư mục gợi ý');
+          }
+          // Kiểm tra Tour 5 bước không dùng class độ mờ không hợp lệ bg-zinc-950/98 hoặc bg-black/72
+          if (ns.cardHub?.startFirstVisitGuidedTour && typeof document !== 'undefined') {
+            ns.cardHub.startFirstVisitGuidedTour({ force: true });
+            const modal = document.getElementById('modal-noir-v189-first-visit-tour');
+            const card = document.getElementById('noir-v189-first-visit-tour-card');
+            if (!modal || !card) throw new Error('Không mở được modal hướng dẫn 5 bước');
+            const bg = getComputedStyle(card).backgroundColor || '';
+            const cls = `${modal.className} ${card.className}`;
+            modal.remove();
+            ns.cardHub._clearTourSpotlight?.();
+            if (/bg-black\/72|bg-zinc-950\/98/.test(cls)) {
+              throw new Error(`Vẫn còn class opacity không chuẩn trong Tour 5 bước: ${cls}`);
+            }
+            if (!bg || bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') {
+              throw new Error(`Thẻ Tour 5 bước bị nền trong suốt (${bg})`);
+            }
+          }
+          return { ok: true, detail: `tourOpaque=true, savedFolders=${folders.length}` };
+        },
+      });
+
+      this.registerUnitTest({
         id: 'unit_v216_ram_governor_1_12_cap_and_zero_oom',
         moduleRef: 'modules/core/ramGovernor.js',
         label: 'v216 RAM Governor: Trần cứng <= 1/12 RAM máy (PC 16GB/8GB & Mobile), loại trừ tương hỗ Sidecar & giới hạn Undo',

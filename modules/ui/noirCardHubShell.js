@@ -2486,7 +2486,9 @@
       modal.setAttribute('aria-modal', 'true');
       modal.setAttribute('data-at-id', 'noir-v189-first-visit-tour');
       modal.className =
-        'fixed inset-0 z-[2147483600] bg-black/72 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-3 sm:p-5 overflow-y-auto';
+        'fixed inset-0 z-[2147483600] bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-5 overflow-y-auto';
+      modal.style.backgroundColor = 'rgba(2, 6, 12, 0.88)';
+      modal.style.backdropFilter = 'blur(6px)';
       modal.style.fontFamily =
         '"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif';
 
@@ -2516,20 +2518,20 @@
         const dotsHtml = steps
           .map(
             (_s, idx) =>
-              `<span class="h-2 rounded-full transition-all ${idx === stepIdx ? 'w-6 bg-emerald-400' : 'w-2 bg-zinc-700'}"></span>`
+              `<span class="h-2 rounded-full transition-all ${idx === stepIdx ? 'w-6 bg-emerald-400' : 'w-2 bg-zinc-600'}"></span>`
           )
           .join('');
         const bulletsHtml = (st.bullets || [])
-          .map((b) => `<li class="flex items-start gap-2"><span class="text-emerald-400 shrink-0">•</span><span>${escHtml(tr(b))}</span></li>`)
+          .map((b) => `<li class="flex items-start gap-2 text-zinc-100"><span class="text-emerald-400 font-bold shrink-0">•</span><span>${escHtml(tr(b))}</span></li>`)
           .join('');
         const isLast = stepIdx >= steps.length - 1;
 
         modal.innerHTML = `
-          <div class="my-auto w-full max-w-lg rounded-3xl border-2 border-emerald-400/75 bg-zinc-950/98 shadow-2xl p-4 sm:p-5 space-y-3.5 text-left">
+          <div id="noir-v189-first-visit-tour-card" class="my-auto w-full max-w-lg rounded-3xl border-2 border-emerald-400 bg-zinc-950 shadow-2xl p-4 sm:p-5 space-y-3.5 text-left" style="background-color:#0b0f17;color:#f4f4f5;box-shadow:0 24px 68px rgba(0,0,0,0.95),0 0 0 1px rgba(52,211,153,0.45);">
             <div class="flex items-start justify-between gap-2 border-b border-zinc-800 pb-3">
-              <div class="min-w-0 flex-1 space-y-1">
+              <div class="min-w-0 flex-1 space-y-1.5">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-[11px] font-bold text-emerald-200">
+                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-400/70 text-[11px] font-bold text-emerald-200" style="background-color:#064e3b;">
                     🧭 ${escHtml(tr('Tham Quan Lần Đầu'))} · ${stepIdx + 1}/${steps.length}
                   </span>
                 </div>
@@ -2542,15 +2544,15 @@
                 type="button"
                 id="btn-v189-tour-skip"
                 data-at-id="btn-v189-tour-skip"
-                class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[38px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer"
+                class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[38px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shadow"
               >
                 ✕ ${escHtml(tr('Bỏ qua'))}
               </button>
             </div>
 
-            <p class="text-xs sm:text-[13px] text-zinc-200 leading-relaxed">${escHtml(tr(st.desc))}</p>
+            <p class="text-xs sm:text-[13px] text-zinc-100 font-medium leading-relaxed">${escHtml(tr(st.desc))}</p>
 
-            <ul class="space-y-1.5 text-xs text-zinc-300 bg-zinc-900/80 border border-zinc-800 rounded-2xl p-3">
+            <ul class="space-y-2 text-xs text-zinc-100 bg-zinc-900 border border-zinc-700 rounded-2xl p-3.5" style="background-color:#151c28;">
               ${bulletsHtml}
             </ul>
 
@@ -2560,13 +2562,14 @@
                 <button
                   type="button"
                   id="btn-v189-tour-watch-video"
-                  class="px-3 py-2 min-h-[38px] rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 font-bold text-xs cursor-pointer"
+                  class="px-3 py-2 min-h-[38px] rounded-xl border border-amber-400/70 bg-amber-950 hover:bg-amber-900 text-amber-200 font-bold text-xs cursor-pointer"
+                  style="background-color:#451a03;"
                 >
                   🎬 ${escHtml(tr('Video Hướng Dẫn'))}
                 </button>
                 ${
                   stepIdx > 0
-                    ? `<button type="button" id="btn-v189-tour-prev" class="px-3 py-2 min-h-[38px] rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs cursor-pointer">← ${escHtml(tr('Trước'))}</button>`
+                    ? `<button type="button" id="btn-v189-tour-prev" class="px-3 py-2 min-h-[38px] rounded-xl border border-zinc-600 bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs cursor-pointer">← ${escHtml(tr('Trước'))}</button>`
                     : ''
                 }
                 <button

@@ -1704,7 +1704,7 @@
     },
     {
       id: 'prosody_lexicon_6lang',
-      clusterId: 'cluster_language',
+      clusterId: 'cluster_system',
       name: 'Bộ Tách Cụm Từ Ghép & Nhấn Nhá 6 Ngôn Ngữ (Giọng Đăng v214)',
       version: '2.15.0',
       addedInVersion: 'v215',
@@ -1725,22 +1725,68 @@
     },
     {
       id: 'budoux_cjk_ja',
-      clusterId: 'cluster_language',
+      clusterId: 'cluster_system',
       name: 'BudouX (Chia Nhịp Ngắt Cụm Tiếng Trung & Tiếng Nhật)',
       version: '0.7.0',
       addedInVersion: 'v215',
       license: 'Apache-2.0',
       core: false,
-      estKB: 42,
+      estKB: 224,
       mods: 'Mod 55 (Giọng Đăng — Trung · Nhật · Đài Loan)',
       desc: 'Thư viện mã nguồn mở của Google giúp chia nhịp hơi thở chính xác theo cụm ngữ nghĩa tiếng Trung và tiếng Nhật, không cắt đứt thành ngữ.',
-      upgradeSummary: 'Bổ sung bộ chia cụm ngữ nghĩa siêu nhẹ của Google cho giọng đọc tiếng Trung và tiếng Nhật tự nhiên hơn.',
+      upgradeSummary: 'Bổ sung bộ chia cụm ngữ nghĩa siêu nhẹ của Google (bản ESM 0 phụ thuộc) cho giọng đọc tiếng Trung và tiếng Nhật tự nhiên hơn.',
       targetRoute: { action: 'giongdang', screen: 'SCREEN_1_WRITE', modName: 'Phòng thu Giọng Đăng (Mod 55)' },
       assets: [
         {
+          kind: 'esm',
+          globalExport: 'BudouX',
+          primary: 'https://cdn.jsdelivr.net/npm/budoux@0.7.0/+esm',
+          mirrors: ['https://fastly.jsdelivr.net/npm/budoux@0.7.0/+esm'],
+        },
+      ],
+    },
+    {
+      id: 'decimal_js_light',
+      clusterId: 'cluster_finance_weather_news',
+      name: 'Decimal.js Light (Tính Toán Tài Chính Chính Xác Cao)',
+      version: '2.5.1',
+      addedInVersion: 'v219',
+      license: 'MIT',
+      core: false,
+      estKB: 7,
+      mods: 'Mod 45 (Máy Tính Khoa Học & 40 Công Thức Tài Chính)',
+      desc: 'Thư viện số thập phân chính xác tùy ý siêu nhẹ (~6 KB) giúp tính dòng tiền đều, IRR, NPV, trái phiếu và lãi kép không bị sai số làm tròn.',
+      upgradeSummary: 'Nâng cấp độ chính xác chuẩn bảng tính tài chính cho 40 công thức Toán Tài Chính trong Máy tính Mod 45.',
+      targetRoute: { action: 'fx570', screen: 'SCREEN_1_WRITE', modName: 'Máy Tính Casio FX-570 & Đồ Thị (Mod 45)' },
+      assets: [
+        {
           kind: 'script',
-          primary: 'https://cdn.jsdelivr.net/npm/budoux@0.7.0/dist/budoux.min.js',
-          mirrors: ['https://unpkg.com/budoux@0.7.0/dist/budoux.min.js'],
+          primary: 'https://cdn.jsdelivr.net/npm/decimal.js-light@2.5.1/decimal.min.js',
+          mirrors: [
+            'https://fastly.jsdelivr.net/npm/decimal.js-light@2.5.1/decimal.min.js',
+            'https://unpkg.com/decimal.js-light@2.5.1/decimal.min.js',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'perfect_freehand',
+      clusterId: 'cluster_scan_handwrite',
+      name: 'Perfect Freehand (Nét Bút Bi Biến Thiên Theo Lực Nhấn)',
+      version: '1.2.2',
+      addedInVersion: 'v219',
+      license: 'MIT',
+      core: false,
+      estKB: 4,
+      mods: 'Mod 54 (ĐăngLườiChépTay — Viết Tay Siêu Thật)',
+      desc: 'Biến đường tâm nét chữ thành nét bút bi có độ đậm nhạt mượt theo tốc độ tay và vuốt nhọn tự nhiên ở đầu/đuôi nét vẩy.',
+      upgradeSummary: 'Tạo độ đậm nhạt tự nhiên ở từng đầu nét vẩy bút bi cho 4 họ chữ viết tay trong ĐăngLườiChépTay.',
+      targetRoute: { action: 'dangluoicheptay', screen: 'SCREEN_6_SYSTEM', modName: 'ĐăngLườiChépTay (Mod 54)' },
+      assets: [
+        {
+          kind: 'script',
+          primary: './modules/dangluoicheptay/vendor/perfectFreehandMini.js',
+          mirrors: [],
         },
       ],
     },
@@ -2455,8 +2501,8 @@
         if (signal?.aborted) throw new Error('USER_CANCELLED');
         try {
           const resp = await fetch(url, { mode: 'cors', cache: 'no-store', signal });
-          if (!resp.ok) {
-            throw new Error(`HTTP ${resp.status}`);
+          if (!resp.ok || resp.type === 'opaque') {
+            throw new Error(resp.type === 'opaque' ? 'OPAQUE_RESPONSE_REJECTED' : `HTTP ${resp.status}`);
           }
           const contentLength = Number(resp.headers.get('content-length') || 0);
           let bytes;

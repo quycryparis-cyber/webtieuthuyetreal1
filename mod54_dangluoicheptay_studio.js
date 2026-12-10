@@ -495,8 +495,8 @@
               </div>
             </div>
 
-            <!-- Dải công cụ thao tác nhanh vuốt ngang mượt mà (không bao giờ bóp méo nút trên Mobile!) -->
-            <div class="noir-m-scroll-x relative z-20 px-3 py-2 bg-zinc-900/90 border-b border-zinc-800/80 flex items-center gap-2 overflow-x-auto flex-nowrap shrink-0">
+            <!-- Dải công cụ thao tác nhanh tự xuống dòng gọn trong khung -->
+            <div class="relative z-20 px-3 py-2 bg-zinc-900/90 border-b border-zinc-800/80 flex items-center gap-1.5 flex-wrap shrink-0">
               <button type="button" id="btn-mod54-reroll-seed" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-bold cursor-pointer">🎲 Đổi nét tự nhiên</button>
               <button type="button" id="btn-mod54-quick-tab1" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-sky-950/80 hover:bg-sky-700 border border-sky-500/40 text-sky-200 text-xs font-bold cursor-pointer">📖 Lấy chương Tab 1</button>
               <button type="button" id="btn-mod54-quick-jpg" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer">🖼️ Tải JPG</button>

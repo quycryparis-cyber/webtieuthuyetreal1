@@ -265,8 +265,8 @@
               </div>
             </div>
 
-            <!-- Thanh Tab chức năng chính (chỉ hiện khi đã vào màn hình APP sau khi nhập/chọn giọng) -->
-            <div id="mod55-main-tabbar" class="px-3 sm:px-5 py-2 border-b border-zinc-800/90 bg-zinc-900/90 flex items-center gap-1.5 overflow-x-auto flex-nowrap shrink-0">
+            <!-- Thanh Tab chức năng chính tự xuống dòng gọn trên cả Mobile & Desktop -->
+            <div id="mod55-main-tabbar" class="px-3 sm:px-5 py-2 border-b border-zinc-800/90 bg-zinc-900/90 flex items-center gap-1.5 flex-wrap shrink-0">
               <button type="button" data-gd-tab="reader" data-at-id="mod55-tab-reader" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">📖 1. Đọc Văn Bản &amp; Tệp</button>
               <button type="button" data-gd-tab="podcast" data-at-id="mod55-tab-podcast" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🎧 2. Podcast 2 Giọng</button>
               <button type="button" data-gd-tab="integrate" data-at-id="mod55-tab-integrate" class="gd-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition">🔗 3. Dùng Cho Toàn Ứng Dụng</button>

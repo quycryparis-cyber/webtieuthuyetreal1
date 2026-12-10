@@ -1699,7 +1699,7 @@
                       </div>
                       <span class="text-xs text-zinc-400 ml-auto shrink-0">${collapsed ? '▾' : '▴'}</span>
                     </button>
-                    <div class="noir-m-scroll-x w-full sm:w-auto max-w-full min-w-0 flex items-center gap-1.5 overflow-x-auto flex-nowrap">
+                    <div class="w-full sm:w-auto max-w-full min-w-0 flex items-center gap-1.5 flex-wrap">
                       <button type="button" data-mod47-oss-cluster-dl="${cluster.id}" ${isBusy ? 'disabled' : ''} class="shrink-0 whitespace-nowrap px-2.5 py-1 min-h-[30px] rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer">
                         ⬇️ Tải trọn cụm này
                       </button>
@@ -1801,7 +1801,7 @@
                 </div>
                 <div class="text-xs text-zinc-300 mt-0.5 break-words">${escHtml(st.platformLabel || this.detectPlatformInfo().label)}${this._machinePickedName ? ` · Đã nạp thư mục máy: "${escHtml(this._machinePickedName)}"` : ''}</div>
               </div>
-              <div class="noir-m-scroll-x w-full max-w-full min-w-0 flex items-center gap-1.5 overflow-x-auto flex-nowrap">
+              <div class="w-full max-w-full min-w-0 flex items-center gap-1.5 flex-wrap">
                 <button type="button" id="btn-mod47-pick-machine-folder" class="shrink-0 whitespace-nowrap px-3 py-2 min-h-[36px] rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shadow cursor-pointer">
                   📂 Chọn Thư Mục / Ổ Đĩa Trên Máy
                 </button>
@@ -1902,7 +1902,7 @@
 
               <!-- THANH CHỌN HÀNG LOẠT -->
               <div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
-                <div class="noir-m-scroll-x w-full max-w-full min-w-0 flex items-center gap-1.5 overflow-x-auto flex-nowrap">
+                <div class="w-full max-w-full min-w-0 flex items-center gap-1.5 flex-wrap">
                   <button type="button" id="btn-mod47-sel-all-files" class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-[11px] font-bold cursor-pointer">☑️ Chọn tất cả (${deletableVisible.length})</button>
                   <button type="button" id="btn-mod47-desel-files" class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[11px] font-bold cursor-pointer">⬜ Bỏ chọn</button>
                 </div>

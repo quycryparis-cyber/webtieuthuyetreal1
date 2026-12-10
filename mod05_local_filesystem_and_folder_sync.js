@@ -1251,10 +1251,328 @@
     }
 
     isSupported() {
-      return (
-        typeof window !== 'undefined' &&
-        typeof window.showDirectoryPicker === 'function'
-      );
+      if (typeof window === 'undefined' || typeof window.showDirectoryPicker !== 'function') {
+        return false;
+      }
+      const ua = String(navigator?.userAgent || '');
+      if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) {
+        return false;
+      }
+      return true;
+    }
+
+    _getSavedFolderHistoryKey() {
+      return 'noir_saved_device_folders_v1';
+    }
+
+    rememberSavedDeviceFolderName(folderName) {
+      const clean = this.sanitizer.sanitizeFileName(String(folderName || '').trim(), '');
+      if (!clean) return;
+      try {
+        const raw = localStorage.getItem(this._getSavedFolderHistoryKey());
+        const parsed = raw ? JSON.parse(raw) : [];
+        const list = Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string' && x.trim()) : [];
+        const deduped = [clean, ...list.filter((n) => n !== clean)].slice(0, 12);
+        localStorage.setItem(this._getSavedFolderHistoryKey(), JSON.stringify(deduped));
+      } catch (_e) {}
+    }
+
+    async ensureDefaultAppDangFolder() {
+      const DEFAULT_NAME = '00_App_Dang';
+      this.rememberSavedDeviceFolderName(DEFAULT_NAME);
+      try {
+        if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.getDirectory === 'function') {
+          const root = await navigator.storage.getDirectory();
+          await root.getDirectoryHandle(DEFAULT_NAME, { create: true });
+        }
+      } catch (_eOpfs) {}
+      try {
+        if (typeof window !== 'undefined' && typeof window.NoirDesktopLocalEngine?.getDefaultWorkspaceFolder === 'function') {
+          await window.NoirDesktopLocalEngine.getDefaultWorkspaceFolder();
+        }
+      } catch (_eElec) {}
+      return DEFAULT_NAME;
+    }
+
+    async listSavedDeviceFolders() {
+      const DEFAULT_NAME = '00_App_Dang';
+      const names = new Set([DEFAULT_NAME]);
+      const currentName = this.getConnectedFolderName();
+      if (currentName) names.add(currentName);
+      if (this.rememberedFolderMeta?.folderName) names.add(this.rememberedFolderMeta.folderName);
+      if (this.mobileWorkspaceFolder?.folderName) names.add(this.mobileWorkspaceFolder.folderName);
+
+      try {
+        const raw = localStorage.getItem(this._getSavedFolderHistoryKey());
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) {
+          parsed.forEach((n) => {
+            if (typeof n === 'string' && n.trim()) names.add(n.trim());
+          });
+        }
+      } catch (_e) {}
+
+      try {
+        if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.getDirectory === 'function') {
+          const opfsRoot = await navigator.storage.getDirectory();
+          await opfsRoot.getDirectoryHandle(DEFAULT_NAME, { create: true }).catch(() => {});
+          if (opfsRoot && typeof opfsRoot.entries === 'function') {
+            let scanned = 0;
+            for await (const [entryName, handle] of opfsRoot.entries()) {
+              if (scanned >= 24) break;
+              scanned += 1;
+              if (handle && handle.kind === 'directory' && entryName && !entryName.startsWith('.')) {
+                names.add(entryName);
+              }
+            }
+          }
+        }
+      } catch (_eOpfs) {}
+
+      const sorted = Array.from(names).sort((a, b) => {
+        if (a === DEFAULT_NAME) return -1;
+        if (b === DEFAULT_NAME) return 1;
+        return a.localeCompare(b);
+      });
+
+      return sorted.map((name) => ({
+        name,
+        isDefaultAppFolder: name === DEFAULT_NAME,
+        isCurrent: Boolean(currentName && name === currentName),
+      }));
+    }
+
+    async openDeviceWorkspaceFolderPickerModal({ onConnected = null, allowDesktopNativeBtn = true } = {}) {
+      if (typeof document === 'undefined' || !document.body) {
+        const res = await this.connectMobileWorkspaceFolder({ folderName: 'TruyenCuaBi' });
+        if (res?.ok && typeof onConnected === 'function') onConnected(res);
+        return Boolean(res?.ok);
+      }
+
+      const tr = (s) => (this.NS.i18n?.translateText ? this.NS.i18n.translateText(String(s || '')) : String(s || ''));
+      const esc = (s) =>
+        String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+
+      await this.ensureDefaultAppDangFolder();
+      const existingFolders = await this.listSavedDeviceFolders();
+      const canUseNativeDisk = allowDesktopNativeBtn && this.isSupported();
+      const suggestedDefault = this.getConnectedFolderName() || existingFolders[0]?.name || '00_App_Dang';
+
+      return new Promise((resolve) => {
+        document.getElementById('modal-device-workspace-folder-picker')?.remove();
+        const modal = document.createElement('div');
+        modal.id = 'modal-device-workspace-folder-picker';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('data-at-id', 'modal-device-workspace-folder-picker');
+        modal.className =
+          'fixed inset-0 z-[2147483610] bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-5 overflow-y-auto';
+        modal.style.backgroundColor = 'rgba(2, 6, 12, 0.88)';
+        modal.style.backdropFilter = 'blur(6px)';
+        modal.style.fontFamily =
+          '"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif';
+
+        let settled = false;
+        const finish = (okVal) => {
+          if (settled) return;
+          settled = true;
+          document.removeEventListener('keydown', onEsc);
+          modal.remove();
+          resolve(Boolean(okVal));
+        };
+        const onEsc = (ev) => {
+          if (ev.key === 'Escape') finish(false);
+        };
+        document.addEventListener('keydown', onEsc);
+
+        const folderCardsHtml = existingFolders
+          .map((item) => {
+            const safeName = esc(item.name);
+            const activeBadge = item.isCurrent
+              ? `<span class="px-2 py-0.5 rounded-full bg-emerald-900 border border-emerald-400/70 text-[10px] font-bold text-emerald-200 shrink-0">${esc(tr('Đang dùng'))}</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-amber-950 border border-amber-400/50 text-[10px] font-bold text-amber-200 shrink-0">${esc(tr('Chọn ngay'))}</span>`;
+            return `
+              <button
+                type="button"
+                data-folder-pick-name="${safeName}"
+                class="w-full text-left p-3 rounded-2xl border ${item.isCurrent ? 'border-emerald-400 bg-emerald-950/60' : 'border-zinc-700 bg-zinc-900 hover:border-amber-400/80 hover:bg-zinc-800'} transition flex items-center justify-between gap-2.5 min-h-[50px] cursor-pointer"
+                style="background-color:${item.isCurrent ? '#063327' : '#151c28'};"
+              >
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                  <span class="text-xl shrink-0">📁</span>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-xs sm:text-sm font-bold text-white truncate">${safeName}</div>
+                    <div class="text-[11px] text-zinc-300 leading-snug">${esc(tr('Chạm 1 lần để chọn trực tiếp thư mục này'))}</div>
+                  </div>
+                </div>
+                ${activeBadge}
+              </button>
+            `;
+          })
+          .join('');
+
+        const quickChips = ['00_App_Dang', 'TruyenCuaBi', 'BanThao_LightNovel']
+          .map(
+            (chip) =>
+              `<button type="button" data-folder-chip="${esc(chip)}" class="px-2.5 py-1.5 rounded-lg border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-[11px] font-semibold text-zinc-100 cursor-pointer">+ ${esc(chip)}</button>`
+          )
+          .join('');
+
+        modal.innerHTML = `
+          <div id="device-workspace-folder-picker-card" class="my-auto w-full max-w-lg rounded-3xl border-2 border-amber-400 bg-zinc-950 shadow-2xl p-4 sm:p-5 space-y-4 text-left" style="background-color:#0b0f17;color:#f4f4f5;box-shadow:0 24px 68px rgba(0,0,0,0.95),0 0 0 1px rgba(251,191,36,0.4);">
+            <div class="flex items-start justify-between gap-2 border-b border-zinc-800 pb-3">
+              <div class="min-w-0 flex-1 space-y-1">
+                <h3 class="text-sm sm:text-base font-bold text-amber-300 leading-snug flex items-center gap-2">
+                  <span>📂</span>
+                  <span>${esc(tr('Chọn Hoặc Tạo Thư Mục Làm Việc'))}</span>
+                </h3>
+                <p class="text-[11px] sm:text-xs text-zinc-200 leading-relaxed">
+                  ${esc(tr('Chạm chọn trực tiếp 1 thư mục bên dưới hoặc nhập tên để tạo thư mục lưu truyện mới ngay trên máy — không bao giờ cần chọn tệp tin tạm nào cả!'))}
+                </p>
+              </div>
+              <button
+                type="button"
+                id="btn-close-device-folder-picker"
+                data-at-id="btn-close-device-folder-picker"
+                class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[38px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shadow"
+              >
+                ✕ ${esc(tr('Đóng'))}
+              </button>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-[11px] font-bold uppercase tracking-wide text-emerald-300">
+                ${esc(tr('1. Chọn nhanh thư mục có sẵn trên máy'))}
+              </div>
+              <div class="px-3 py-2 rounded-xl border border-emerald-500/35 bg-emerald-950/35 text-[11px] text-emerald-200 leading-relaxed">
+                ✨ ${esc(tr('Thư mục 00_App_Dang đã được tạo sẵn và ghim ngay đầu danh sách. Khi gỡ ứng dụng trên Điện thoại, toàn bộ dữ liệu & gói tiện ích trong kho ứng dụng sẽ tự động dọn sạch.'))}
+              </div>
+              <div class="grid grid-cols-1 gap-2 max-h-48 overflow-y-auto pr-0.5">
+                ${folderCardsHtml}
+              </div>
+            </div>
+
+            <div class="space-y-2.5 pt-2 border-t border-zinc-800">
+              <label for="inp-device-workspace-folder-name" class="block text-[11px] font-bold uppercase tracking-wide text-amber-300">
+                ${esc(tr('2. Hoặc nhập tên để tạo & chọn thư mục mới'))}
+              </label>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input
+                  id="inp-device-workspace-folder-name"
+                  type="text"
+                  value="${esc(suggestedDefault)}"
+                  placeholder="${esc(tr('VD: TruyenCuaBi'))}"
+                  class="flex-1 min-w-0 px-3 py-2.5 min-h-[42px] rounded-xl border border-zinc-600 bg-zinc-900 text-sm text-white font-semibold focus:outline-none focus:border-emerald-400"
+                  style="background-color:#151c28;"
+                />
+                <button
+                  type="button"
+                  id="btn-confirm-device-folder-name"
+                  data-at-id="btn-confirm-device-folder-name"
+                  class="shrink-0 px-4 py-2.5 min-h-[42px] rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs shadow cursor-pointer"
+                >
+                  ✅ ${esc(tr('Chọn Thư Mục Này'))}
+                </button>
+              </div>
+              <div class="flex flex-wrap gap-1.5 items-center">
+                <span class="text-[11px] text-zinc-400">${esc(tr('Gợi ý nhanh:'))}</span>
+                ${quickChips}
+              </div>
+            </div>
+
+            ${
+              canUseNativeDisk
+                ? `
+              <div class="pt-2 border-t border-zinc-800">
+                <button
+                  type="button"
+                  id="btn-device-folder-picker-open-disk"
+                  class="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl border border-sky-500/50 bg-sky-950 hover:bg-sky-900 text-sky-200 font-bold text-xs cursor-pointer flex items-center justify-center gap-2"
+                  style="background-color:#0c233a;"
+                >
+                  <span>💻</span>
+                  <span>${esc(tr('Mở Cửa Sổ Chọn Thư Mục Trên Ổ Đĩa Máy Tính'))}</span>
+                </button>
+              </div>
+            `
+                : ''
+            }
+          </div>
+        `;
+
+        const selectFolderByName = async (rawName) => {
+          const chosen = String(rawName || '').trim() || '00_App_Dang';
+          const res = await this.connectMobileWorkspaceFolder({ folderName: chosen });
+          if (res?.ok) {
+            this.utils.showToast(
+              `📂 ${tr('Đã chọn thư mục làm việc')}: "${res.folderName}"!`,
+              'success',
+              3600
+            );
+            if (typeof onConnected === 'function') {
+              try {
+                onConnected(res);
+              } catch (_eCb) {}
+            }
+            finish(true);
+          } else {
+            this.utils.showToast(`⚠️ ${res?.message || tr('Tên thư mục không hợp lệ.')}`, 'warning', 3200);
+          }
+        };
+
+        modal.querySelector('#btn-close-device-folder-picker')?.addEventListener('click', () => finish(false));
+        modal.addEventListener('click', (ev) => {
+          if (ev.target === modal) finish(false);
+        });
+
+        modal.querySelectorAll('[data-folder-pick-name]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const name = btn.getAttribute('data-folder-pick-name') || 'TruyenCuaBi';
+            selectFolderByName(name);
+          });
+        });
+
+        const nameInput = modal.querySelector('#inp-device-workspace-folder-name');
+        modal.querySelectorAll('[data-folder-chip]').forEach((chipBtn) => {
+          chipBtn.addEventListener('click', () => {
+            if (nameInput) {
+              nameInput.value = chipBtn.getAttribute('data-folder-chip') || 'TruyenCuaBi';
+              nameInput.focus();
+            }
+          });
+        });
+
+        modal.querySelector('#btn-confirm-device-folder-name')?.addEventListener('click', () => {
+          selectFolderByName(nameInput?.value || 'TruyenCuaBi');
+        });
+        nameInput?.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            selectFolderByName(nameInput.value);
+          }
+        });
+
+        modal.querySelector('#btn-device-folder-picker-open-disk')?.addEventListener('click', async () => {
+          finish(false);
+          const okDisk = await this.requestConnectFolder(true);
+          if (okDisk && typeof onConnected === 'function') {
+            try {
+              onConnected({ ok: true, folderName: this.getConnectedFolderName() });
+            } catch (_eCb2) {}
+          }
+        });
+
+        document.body.appendChild(modal);
+        if (this.NS.i18n?.currentLang && this.NS.i18n.currentLang !== 'vi') {
+          this.NS.i18n.translateElement?.(modal);
+        }
+        this.NS.modalStack?.bringToFront?.(modal);
+      });
     }
 
     isConnected() {
@@ -1345,7 +1663,11 @@
         opfsBacked: false,
         connectedAt: Date.now()
       };
+      this.rootDirHandle = null;
+      this._pendingReconnectHandle = null;
+      this.fallbackModeActive = false;
       this.lastConnectError = '';
+      this.rememberSavedDeviceFolderName(cleanName);
       this.saveMobileWorkspaceState(record);
       this.rememberedFolderMeta = {
         folderName: cleanName,
@@ -1541,22 +1863,8 @@
     async requestConnectFolder(forceFreshPick = false) {
       this.lastConnectError = '';
       if (!this.isSupported()) {
-        this.fallbackModeActive = true;
-        if (document.body?.dataset?.appGateLocked === 'true') {
-          this.utils.showToast(
-            '📱 Hãy chọn hoặc xác nhận Tên thư mục làm việc ngay trên màn hình chào để vào Studio.',
-            'info',
-            3800
-          );
-          return false;
-        }
-        this.utils.showToast(
-          '📱 Trình duyệt di động chưa hỗ trợ nối thẳng thư mục ổ cứng. Hệ thống sẽ đóng gói Gói 6 Thư Mục ngoại tuyến (.HTML) cho bạn!',
-          'info',
-          4200
-        );
-        await this.mobileBundle.downloadVirtualWorkspaceBundleHtml();
-        return false;
+        this.fallbackModeActive = false;
+        return await this.openDeviceWorkspaceFolderPickerModal();
       }
 
       // Nếu đang có thư mục cũ chỉ chờ cấp lại quyền theo thao tác bấm nút
@@ -1650,8 +1958,8 @@
         const lower = msg.toLowerCase();
         if (err && err.name === 'AbortError') {
           this.lastConnectError =
-            'Hộp thoại chọn thư mục vừa bị đóng hoặc trình duyệt từ chối thư mục hệ thống (Desktop/Documents/Downloads/C:\\). Hãy bấm chọn lại một thư mục con riêng (VD: D:\\TruyenCuaBi).';
-          this.fallbackModeActive = true;
+            'Bạn vừa đóng cửa sổ chọn thư mục (hoặc trình duyệt chặn thư mục hệ thống Desktop/Documents/C:\\). Hãy chọn một thư mục con riêng (VD: D:\\TruyenCuaBi) hoặc dùng nút "Tạo / Chọn Thư Mục Nhanh Trên Thiết Bị" bên dưới.';
+          this.fallbackModeActive = false;
           this.NS.bus?.emit?.('fs:connect_error', { error: this.lastConnectError });
           return false;
         }
@@ -1663,13 +1971,16 @@
           lower.includes('origin') ||
           lower.includes('secure');
         if (isFileOrOriginBlocked) {
-          this.fallbackModeActive = true;
+          this.fallbackModeActive = false;
           this.lastConnectError =
             window.location?.protocol === 'file:'
-              ? 'Chrome/Edge thường hạn chế quyền ghi trực tiếp khi mở qua file:// — hệ thống sẽ chuyển sang chọn thư mục thiết bị tương thích.'
-              : `Trình duyệt từ chối thư mục này (${err?.name || 'SecurityError'}: ${msg || 'thư mục chứa tệp hệ thống hoặc chưa cấp quyền'}). Hãy chọn thư mục riêng (VD: D:\\TruyenCuaBi).`;
+              ? 'Trình duyệt hạn chế ghi trực tiếp khi mở qua file:// — đang mở bảng chọn thư mục làm việc ngay trên thiết bị.'
+              : `Trình duyệt từ chối thư mục hệ thống này (${err?.name || 'SecurityError'}). Bạn có thể chọn thư mục riêng (VD: D:\\TruyenCuaBi) hoặc chọn thư mục lưu ngay trên máy.`;
+          this.utils.showToast(`⚠️ ${this.lastConnectError}`, 'warning', 4500);
+          this.NS.bus?.emit?.('fs:connect_error', { error: this.lastConnectError });
+          return await this.openDeviceWorkspaceFolderPickerModal({ allowDesktopNativeBtn: false });
         } else {
-          this.fallbackModeActive = true;
+          this.fallbackModeActive = false;
           this.lastConnectError = `Không thể kết nối thư mục (${err?.name || 'Lỗi'}): ${msg || 'Lỗi quyền truy cập'}.`;
         }
         this.utils.showToast(`❌ ${this.lastConnectError}`, 'error', 5500);
@@ -1994,6 +2305,7 @@
       this.initialized = true;
       this.bindHeaderButton();
       this.tab2Widget.injectFolderExplorerPanelIfNeeded();
+      this.ensureDefaultAppDangFolder().catch(() => {});
       try {
         let restoreTimer = null;
         await Promise.race([

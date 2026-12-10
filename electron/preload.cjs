@@ -19,6 +19,8 @@ contextBridge.exposeInMainWorld('NoirDesktopLocalEngine', {
   geminiFetch: (payload) => ipcRenderer.invoke('gemini:http-fetch', payload),
   getMachineStorageInfo: () => ipcRenderer.invoke('system:getMachineStorageInfo'),
   launchGiongDangSidecar: () => ipcRenderer.invoke('giongdang:launch-sidecar'),
+  applyDeltaUpdate: (payload) => ipcRenderer.invoke('ota:apply-delta-update', payload),
+  getDefaultWorkspaceFolder: () => ipcRenderer.invoke('workspace:ensure-default-folder'),
   onExitConfirmRequest: (cb) => {
     if (typeof cb !== 'function') return;
     ipcRenderer.removeAllListeners('app:request-exit-confirm');

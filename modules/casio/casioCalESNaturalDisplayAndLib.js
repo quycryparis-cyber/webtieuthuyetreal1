@@ -634,8 +634,46 @@
     [118,'Og','Oganesson',294,7,18,'ng','0','[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁶'],
   ]);
 
+  const _lazyFormulaCache = new Map();
+
+  function stripAccentsSimple(str) {
+    return String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'D')
+      .toLowerCase();
+  }
+
+  async function loadFormulaSubjectList(subject) {
+    const key = String(subject || 'math');
+    if (_lazyFormulaCache.has(key)) return _lazyFormulaCache.get(key);
+    const validSubjects = ['math', 'finance', 'physics', 'chemistry'];
+    if (validSubjects.includes(key) && typeof fetch === 'function') {
+      try {
+        const res = await fetch(`./modules/casio/formulas/${key}.json`, { cache: 'default' });
+        if (res && res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            _lazyFormulaCache.set(key, data);
+            return data;
+          }
+        }
+      } catch (_eLoad) {}
+    }
+    const fallback = (FORMULA_LIBRARY[key] || []).map((item, idx) => ({
+      id: `${key}_fb_${idx}`,
+      chapter: item.level || 'Tổng hợp',
+      latex: '',
+      ...item,
+      searchIndex: stripAccentsSimple(`${item.title} ${item.level} ${item.formula} ${item.desc}`),
+    }));
+    _lazyFormulaCache.set(key, fallback);
+    return fallback;
+  }
+
   // ==========================================================================
-  // 5. HỘP THOẠI CARD GRID THƯ VIỆN CÔNG THỨC & BẢNG TUẦN HOÀN (118 NGUYÊN TỐ)
+  // 5. HỘP THOẠI CARD GRID THƯ VIỆN 340+ CÔNG THỨC & BẢNG TUẦN HOÀN (118 NGUYÊN TỐ)
   // ==========================================================================
   function openFormulaAndPeriodicModal({ initialTab = 'math', onInsert = null } = {}) {
     injectCalESStyles();
@@ -645,18 +683,29 @@
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('data-at-id', 'modal-v210-casio-library');
-    modal.className = 'fixed inset-0 z-[10055] bg-black/80 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4';
+    modal.className = 'fixed inset-0 z-[10055] bg-black/85 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4';
 
     let activeTab = initialTab || 'math';
     let levelFilter = 'ALL';
+    let chapterFilter = 'ALL';
     let searchQuery = '';
     let selectedZ = 11; // Na mặc định minh họa đẹp
+    let activeObserver = null;
+    const MAX_LIVE_KATEX = 20;
 
-    const close = () => modal.remove();
+    const disconnectObserver = () => {
+      try { activeObserver?.disconnect?.(); } catch (_eObs) {}
+      activeObserver = null;
+    };
+    const close = () => {
+      disconnectObserver();
+      modal.remove();
+    };
 
-    const renderBody = () => {
+    const renderBody = async () => {
       const host = modal.querySelector('#cales-lib-body');
       if (!host) return;
+      disconnectObserver();
 
       if (activeTab === 'periodic') {
         const q = searchQuery.trim().toLowerCase();
@@ -755,13 +804,93 @@
         return;
       }
 
-      // Tabs: Toán / Vật Lý / Hóa Học (Card Grid có lọc Tiểu học · THCS · THPT!)
-      const list = FORMULA_LIBRARY[activeTab] || [];
-      const levels = ['ALL', ...Array.from(new Set(list.map((f) => f.level)))];
-      const filtered = list.filter((f) => levelFilter === 'ALL' || f.level === levelFilter);
+      // Tabs: Toán (100) / Toán Tài Chính (40) / Vật Lý (100) / Hóa Học (100) — Tải lười JSON + Ảo hóa KaTeX <= 20 thẻ
+      const renderTabId = activeTab;
+      if (!_lazyFormulaCache.has(renderTabId)) {
+        host.innerHTML = `<div class="p-8 text-center text-xs font-bold text-emerald-300">⏳ ${esc(tr('Đang nạp danh sách công thức...'))}</div>`;
+      }
+      const list = await loadFormulaSubjectList(renderTabId);
+      if (activeTab !== renderTabId || !modal.isConnected) return;
+
+      const levelOrder = ['Tiểu học', 'THCS', 'THPT', 'Đại học'];
+      const presentLevels = Array.from(new Set(list.map((f) => f.level))).sort(
+        (a, b) => (levelOrder.indexOf(a) === -1 ? 99 : levelOrder.indexOf(a)) - (levelOrder.indexOf(b) === -1 ? 99 : levelOrder.indexOf(b))
+      );
+      const levels = ['ALL', ...presentLevels];
+      const chapters = ['ALL', ...Array.from(new Set(list.filter((f) => levelFilter === 'ALL' || f.level === levelFilter).map((f) => f.chapter || 'Tổng hợp')))];
+      if (!chapters.includes(chapterFilter)) chapterFilter = 'ALL';
+
+      const normQuery = stripAccentsSimple(searchQuery).trim();
+      const qTokens = normQuery ? normQuery.split(/\s+/).filter(Boolean) : [];
+      const filtered = list.filter((f) => {
+        if (levelFilter !== 'ALL' && f.level !== levelFilter) return false;
+        if (chapterFilter !== 'ALL' && (f.chapter || 'Tổng hợp') !== chapterFilter) return false;
+        if (qTokens.length > 0) {
+          const hay = f.searchIndex || stripAccentsSimple(`${f.title} ${f.chapter} ${f.formula} ${f.desc}`);
+          for (const tk of qTokens) {
+            if (!hay.includes(tk)) return false;
+          }
+        }
+        return true;
+      });
+
+      const financeQuickCalcHtml =
+        activeTab === 'finance'
+          ? `
+        <div class="p-3.5 rounded-2xl border border-amber-400/50 bg-amber-950/20 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-amber-300">🧮 ${esc(tr('Tính Nhanh Tài Chính Chuẩn Độ Chính Xác Cao (NPV · IRR · Black-Scholes)'))}</span>
+            <span class="text-[10.5px] text-amber-200/80">${esc(tr('Khớp chuẩn bảng tính Excel ≥ 6 chữ số'))}</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+            <div class="p-2.5 rounded-xl bg-zinc-950/80 border border-zinc-800 space-y-1.5">
+              <div class="font-bold text-emerald-300 text-[11px]">📈 ${esc(tr('NPV & IRR chuỗi dòng tiền (cách nhau dấu phẩy)'))}</div>
+              <div class="flex flex-wrap gap-1.5">
+                <input id="inp-fin-cfs" type="text" value="-1000, 300, 350, 400, 450" placeholder="-1000, 300, 350, 400" class="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg border border-zinc-700 bg-zinc-900 text-xs text-white font-monoCode" />
+                <input id="inp-fin-rate" type="number" step="0.5" value="10" class="w-20 px-2 py-1.5 rounded-lg border border-zinc-700 bg-zinc-900 text-xs text-white font-monoCode" title="r (%)" />
+                <button type="button" id="btn-fin-solve-npv-irr" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer">${esc(tr('Tính'))}</button>
+              </div>
+              <div id="out-fin-npv-irr" class="text-[11px] font-monoCode text-amber-200 min-h-[18px]"></div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-zinc-950/80 border border-zinc-800 space-y-1.5">
+              <div class="font-bold text-sky-300 text-[11px]">📊 ${esc(tr('Quyền chọn Black-Scholes'))} (S, K, T, r%, σ%)</div>
+              <div class="flex flex-wrap gap-1.5">
+                <input id="inp-fin-bs" type="text" value="100, 100, 1, 5, 20" placeholder="S, K, T, r%, sigma%" class="flex-1 min-w-[150px] px-2.5 py-1.5 rounded-lg border border-zinc-700 bg-zinc-900 text-xs text-white font-monoCode" />
+                <button type="button" id="btn-fin-solve-bs" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs cursor-pointer">${esc(tr('Tính'))}</button>
+              </div>
+              <div id="out-fin-bs" class="text-[11px] font-monoCode text-sky-200 min-h-[18px]"></div>
+            </div>
+          </div>
+        </div>`
+          : '';
 
       host.innerHTML = `
         <div class="space-y-3">
+          ${financeQuickCalcHtml}
+
+          <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2">
+            <input
+              id="inp-cales-formula-search"
+              type="text"
+              value="${esc(searchQuery)}"
+              placeholder="${esc(tr('Tìm nhanh công thức không cần dấu (VD: tich phan, dong tien, irr, nernst, pitago)...'))}"
+              class="flex-1 min-w-[200px] px-3 py-2 min-h-[38px] rounded-xl border border-zinc-700 bg-zinc-900 text-xs text-zinc-100 focus:outline-none focus:border-emerald-400"
+            />
+            <select id="sel-cales-chapter-filter" class="px-3 py-2 min-h-[38px] rounded-xl border border-zinc-700 bg-zinc-900 text-xs font-bold text-zinc-100">
+              ${chapters
+                .map(
+                  (ch) =>
+                    `<option value="${esc(ch)}" ${chapterFilter === ch ? 'selected' : ''}>${
+                      ch === 'ALL' ? esc(tr('Tất cả chủ đề')) : esc(tr(ch))
+                    }</option>`
+                )
+                .join('')}
+            </select>
+            <span class="px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-[11px] font-bold text-emerald-300 self-start sm:self-center shrink-0">
+              ${filtered.length} / ${list.length} ${esc(tr('công thức'))}
+            </span>
+          </div>
+
           <div class="flex flex-wrap items-center gap-1.5">
             ${levels
               .map(
@@ -775,7 +904,10 @@
               .join('')}
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          ${
+            filtered.length === 0
+              ? `<div class="p-6 text-center rounded-2xl border border-zinc-800 bg-zinc-900/60 text-xs text-zinc-400">${esc(tr('Không tìm thấy công thức khớp từ khóa — thử gõ ngắn hơn nhé!'))}</div>`
+              : `<div id="cales-formula-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             ${filtered
               .map(
                 (item, idx) => `
@@ -785,7 +917,12 @@
                     <span class="text-xs font-extrabold text-emerald-300 leading-snug">${esc(tr(item.title))}</span>
                     <span class="px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/50 text-indigo-200 text-[10px] font-bold shrink-0">${esc(tr(item.level))}</span>
                   </div>
-                  <div class="px-2.5 py-2 rounded-xl bg-zinc-950 border border-emerald-500/30 font-monoCode text-xs sm:text-sm font-extrabold text-amber-200 break-words select-text">${esc(item.formula)}</div>
+                  ${item.chapter ? `<div class="text-[10px] font-bold text-sky-300/90">📂 ${esc(tr(item.chapter))}</div>` : ''}
+                  <div
+                    class="cales-formula-math-box px-2.5 py-2 rounded-xl bg-zinc-950 border border-emerald-500/30 font-monoCode text-xs sm:text-sm font-extrabold text-amber-200 break-words select-text overflow-x-auto"
+                    data-latex="${esc(item.latex || '')}"
+                    data-plain="${esc(item.formula)}"
+                  >${esc(item.formula)}</div>
                   <p class="text-[11px] text-zinc-400 leading-relaxed">${esc(tr(item.desc))}</p>
                 </div>
                 ${
@@ -796,16 +933,72 @@
               </div>`
               )
               .join('')}
-          </div>
+          </div>`
+          }
         </div>
       `;
+
+      // Ảo hóa KaTeX qua IntersectionObserver — chỉ dựng tối đa <= 20 thẻ sống trong khung nhìn!
+      if (global.katex && typeof IntersectionObserver !== 'undefined') {
+        const liveKatexSet = new Set();
+        activeObserver = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              const box = entry.target;
+              const tex = box.getAttribute('data-latex') || '';
+              if (!tex) continue;
+              if (entry.isIntersecting) {
+                if (!liveKatexSet.has(box)) {
+                  if (liveKatexSet.size >= MAX_LIVE_KATEX) {
+                    const oldest = liveKatexSet.values().next().value;
+                    if (oldest) {
+                      oldest.textContent = oldest.getAttribute('data-plain') || '';
+                      liveKatexSet.delete(oldest);
+                    }
+                  }
+                  try {
+                    global.katex.render(tex, box, { throwOnError: false, displayMode: false });
+                    liveKatexSet.add(box);
+                  } catch (_eKx) {}
+                }
+              } else if (liveKatexSet.has(box)) {
+                box.textContent = box.getAttribute('data-plain') || '';
+                liveKatexSet.delete(box);
+              }
+            }
+          },
+          { root: host, rootMargin: '120px 0px', threshold: 0.01 }
+        );
+        host.querySelectorAll('.cales-formula-math-box[data-latex]').forEach((el) => {
+          if (el.getAttribute('data-latex')) activeObserver.observe(el);
+        });
+      }
+
+      const searchInp = host.querySelector('#inp-cales-formula-search');
+      searchInp?.addEventListener('input', (ev) => {
+        searchQuery = ev.target.value;
+        renderBody().then(() => {
+          const nextInp = host.querySelector('#inp-cales-formula-search');
+          if (nextInp) {
+            nextInp.focus();
+            nextInp.setSelectionRange(searchQuery.length, searchQuery.length);
+          }
+        });
+      });
+
+      host.querySelector('#sel-cales-chapter-filter')?.addEventListener('change', (ev) => {
+        chapterFilter = ev.target.value || 'ALL';
+        renderBody();
+      });
 
       host.querySelectorAll('[data-cales-lv]').forEach((b) => {
         b.addEventListener('click', () => {
           levelFilter = b.getAttribute('data-cales-lv') || 'ALL';
+          chapterFilter = 'ALL';
           renderBody();
         });
       });
+
       host.querySelectorAll('[data-cales-ins-idx]').forEach((b) => {
         b.addEventListener('click', () => {
           const item = filtered[Number(b.getAttribute('data-cales-ins-idx'))];
@@ -815,26 +1008,56 @@
           close();
         });
       });
+
+      // Bộ tính nhanh Tài Chính (NPV/IRR & Black-Scholes)
+      host.querySelector('#btn-fin-solve-npv-irr')?.addEventListener('click', () => {
+        const solver = NS.financialMathSolver;
+        const outEl = host.querySelector('#out-fin-npv-irr');
+        if (!solver || !outEl) return;
+        const cfs = String(host.querySelector('#inp-fin-cfs')?.value || '')
+          .split(/[,;\s]+/)
+          .map((x) => Number(x.trim()))
+          .filter((x) => Number.isFinite(x));
+        const rPct = Number(host.querySelector('#inp-fin-rate')?.value || 10) / 100;
+        const npv = solver.calcNPV(rPct, cfs);
+        const irr = solver.calcIRR(cfs);
+        outEl.textContent = `NPV(${(rPct * 100).toFixed(1)}%) = ${Number.isFinite(npv) ? npv.toFixed(4) : '—'} · IRR = ${Number.isFinite(irr) ? (irr * 100).toFixed(4) + '%' : '—'}`;
+      });
+      host.querySelector('#btn-fin-solve-bs')?.addEventListener('click', () => {
+        const solver = NS.financialMathSolver;
+        const outEl = host.querySelector('#out-fin-bs');
+        if (!solver || !outEl) return;
+        const nums = String(host.querySelector('#inp-fin-bs')?.value || '')
+          .split(/[,;\s]+/)
+          .map((x) => Number(x.trim()));
+        if (nums.length < 5 || nums.some((x) => !Number.isFinite(x))) {
+          outEl.textContent = tr('Nhập đủ 5 số: S, K, T (năm), r (%), σ (%)');
+          return;
+        }
+        const bs = solver.calcBlackScholes(nums[0], nums[1], nums[2], nums[3] / 100, nums[4] / 100);
+        outEl.textContent = `Call = ${bs.call.toFixed(4)} · Put = ${bs.put.toFixed(4)} (d₁=${bs.d1.toFixed(3)}, d₂=${bs.d2.toFixed(3)})`;
+      });
     };
 
     const renderShell = () => {
       const tabs = [
-        { id: 'math', label: '📐 Toán học' },
-        { id: 'physics', label: '⚡ Vật lý' },
-        { id: 'chemistry', label: '🧪 Hóa học' },
+        { id: 'math', label: '📐 Toán học (100)' },
+        { id: 'finance', label: '💰 Toán Tài Chính (40)' },
+        { id: 'physics', label: '⚡ Vật lý (100)' },
+        { id: 'chemistry', label: '🧪 Hóa học (100)' },
         { id: 'periodic', label: '🧬 Bảng Tuần Hoàn (118)' },
       ];
       modal.innerHTML = `
-        <div class="w-full max-w-5xl max-h-[92dvh] rounded-2xl border-2 border-emerald-500/50 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
+        <div class="w-full max-w-5xl max-h-[92dvh] rounded-2xl border-2 border-emerald-500/50 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden" style="background-color:#09090b;">
           <div class="px-4 py-3 border-b border-zinc-800 bg-zinc-900/95 flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <div class="font-extrabold text-sm text-emerald-300">📚 ${esc(tr('Thư Viện Công Thức Toán · Lý · Hóa & Bảng Tuần Hoàn Hóa Học'))}</div>
+            <div class="font-extrabold text-sm text-emerald-300">📚 ${esc(tr('Thư Viện 340+ Công Thức Toán · Tài Chính · Lý · Hóa & Bảng Tuần Hoàn'))}</div>
             <button type="button" id="btn-cales-lib-close" data-at-id="btn-cales-lib-close" class="px-3.5 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0">✕ ${esc(tr('Đóng'))}</button>
           </div>
           <div class="px-4 pt-3 pb-2 border-b border-zinc-800/80 bg-zinc-950 flex flex-wrap gap-1.5 shrink-0">
             ${tabs
               .map(
                 (tb) => `
-              <button type="button" data-cales-tab="${tb.id}" class="px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-extrabold cursor-pointer border transition ${
+              <button type="button" data-cales-tab="${tb.id}" class="px-3 py-2 min-h-[38px] rounded-xl text-xs font-extrabold cursor-pointer border transition ${
                 activeTab === tb.id
                   ? 'border-emerald-400 bg-emerald-600 text-white shadow'
                   : 'border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-emerald-500/50'
@@ -850,6 +1073,8 @@
         tb.addEventListener('click', () => {
           activeTab = tb.getAttribute('data-cales-tab') || 'math';
           levelFilter = 'ALL';
+          chapterFilter = 'ALL';
+          searchQuery = '';
           renderShell();
         });
       });
@@ -914,6 +1139,7 @@
     CASIO_THEMES,
     FORMULA_LIBRARY,
     PERIODIC_ELEMENTS,
+    loadFormulaSubjectList,
     getSavedThemeId,
     applyThemeToChassis,
     renderExpr2D,

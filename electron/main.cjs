@@ -14,9 +14,39 @@ const http = require('node:http');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { execFile, spawn } = require('node:child_process');
 
 const DIST_ROOT = path.resolve(__dirname, '..', 'dist-app');
+const DEFAULT_WORKSPACE_FOLDER_NAME = '00_App_Dang';
+
+function getOtaRootDir() {
+  return path.join(app.getPath('userData'), 'ota');
+}
+
+function getActiveOtaOverlayDir() {
+  try {
+    const activeJsonPath = path.join(getOtaRootDir(), 'active.json');
+    if (!fs.existsSync(activeJsonPath)) return '';
+    const parsed = JSON.parse(fs.readFileSync(activeJsonPath, 'utf8'));
+    if (parsed?.version) {
+      const dir = path.join(getOtaRootDir(), String(parsed.version));
+      if (fs.existsSync(dir)) return dir;
+    }
+  } catch (_e) {}
+  return '';
+}
+
+function ensureDefaultAppWorkspaceFolder() {
+  try {
+    const docsDir = app.getPath('documents');
+    const targetDir = path.join(docsDir, DEFAULT_WORKSPACE_FOLDER_NAME);
+    fs.mkdirSync(targetDir, { recursive: true });
+    return { ok: true, folderName: DEFAULT_WORKSPACE_FOLDER_NAME, fullPath: targetDir };
+  } catch (err) {
+    return { ok: false, folderName: DEFAULT_WORKSPACE_FOLDER_NAME, error: String(err?.message || err) };
+  }
+}
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
@@ -43,10 +73,21 @@ function startEmbeddedStaticServer() {
       try {
         const cleanPath = decodeURIComponent((req.url || '/').split('?')[0]);
         const rel = cleanPath === '/' ? 'index.html' : cleanPath.replace(/^\/+/, '');
-        const fullPath = path.resolve(DIST_ROOT, rel);
-        if (!fullPath.toLowerCase().startsWith(DIST_ROOT.toLowerCase())) {
-          res.writeHead(403);
-          return res.end('Forbidden');
+        const overlayDir = getActiveOtaOverlayDir();
+        let fullPath = '';
+        if (overlayDir) {
+          const candidate = path.resolve(overlayDir, rel);
+          if (candidate.toLowerCase().startsWith(overlayDir.toLowerCase()) && fs.existsSync(candidate)) {
+            fullPath = candidate;
+          }
+        }
+        if (!fullPath) {
+          const distCandidate = path.resolve(DIST_ROOT, rel);
+          if (!distCandidate.toLowerCase().startsWith(DIST_ROOT.toLowerCase())) {
+            res.writeHead(403);
+            return res.end('Forbidden');
+          }
+          fullPath = distCandidate;
         }
         fs.readFile(fullPath, (err, data) => {
           if (err) {
@@ -128,6 +169,55 @@ async function createMainWindow() {
     }
     return { ok: true };
   });
+  ensureDefaultAppWorkspaceFolder();
+  ipcMain.removeHandler?.('workspace:ensure-default-folder');
+  ipcMain.handle('workspace:ensure-default-folder', () => ensureDefaultAppWorkspaceFolder());
+
+  ipcMain.removeHandler?.('ota:apply-delta-update');
+  ipcMain.handle('ota:apply-delta-update', async (_ev, payload) => {
+    try {
+      const version = String(payload?.version || '').replace(/[^a-zA-Z0-9._-]/g, '');
+      const baseUrl = String(payload?.baseUrl || 'https://quycryparis-cyber.github.io/webtieuthuyetreal1/');
+      const filesMap = payload?.files && typeof payload.files === 'object' ? payload.files : {};
+      const changedFiles = Array.isArray(payload?.changedFiles) ? payload.changedFiles : Object.keys(filesMap);
+      if (!version || changedFiles.length === 0) return { ok: false, error: 'Missing version or files' };
+
+      const targetDir = path.join(getOtaRootDir(), version);
+      fs.mkdirSync(targetDir, { recursive: true });
+      const prevOverlay = getActiveOtaOverlayDir();
+      if (prevOverlay && prevOverlay !== targetDir && fs.existsSync(prevOverlay)) {
+        fs.cpSync(prevOverlay, targetDir, { recursive: true, force: true });
+      }
+
+      for (const relRaw of changedFiles) {
+        const rel = String(relRaw || '').replace(/^\.\//, '').replace(/^\/+/, '');
+        if (!rel || rel.includes('..')) continue;
+        const expectedHash = String(filesMap[relRaw] || '');
+        const fetchUrl = `${baseUrl.replace(/\/+$/, '')}/${rel}${expectedHash ? `?h=${expectedHash.slice(0, 8)}` : ''}`;
+        const resp = await fetch(fetchUrl, { cache: 'no-store' });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status} for ${rel}`);
+        const buf = Buffer.from(await resp.arrayBuffer());
+        if (expectedHash) {
+          const actual = crypto.createHash('sha256').update(buf).digest('hex');
+          if (actual !== expectedHash) throw new Error(`SHA-256 mismatch for ${rel}`);
+        }
+        const outFile = path.resolve(targetDir, rel);
+        if (!outFile.toLowerCase().startsWith(targetDir.toLowerCase())) continue;
+        fs.mkdirSync(path.dirname(outFile), { recursive: true });
+        fs.writeFileSync(outFile, buf);
+      }
+
+      const activePath = path.join(getOtaRootDir(), 'active.json');
+      fs.writeFileSync(activePath, JSON.stringify({ version, appliedAt: new Date().toISOString() }, null, 2), 'utf8');
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        setTimeout(() => mainWindow?.reload(), 250);
+      }
+      return { ok: true, version, updatedCount: changedFiles.length };
+    } catch (err) {
+      return { ok: false, error: String(err?.message || err) };
+    }
+  });
+
   ipcMain.removeHandler?.('gemini:http-fetch');
   ipcMain.handle('gemini:http-fetch', async (_ev, payload) => {
     try {

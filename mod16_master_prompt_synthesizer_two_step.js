@@ -5861,7 +5861,7 @@
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
       modal.className =
-        'fixed inset-0 z-[99999] bg-black/88 backdrop-blur-md flex items-center justify-center p-2 sm:p-4';
+        'fixed inset-0 z-[99999] bg-black/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4';
 
       modal.innerHTML = `
         <div class="w-full max-w-5xl h-[92vh] rounded-2xl border-2 border-emerald-400/75 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">

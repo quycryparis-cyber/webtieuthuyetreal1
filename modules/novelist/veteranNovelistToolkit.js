@@ -242,7 +242,8 @@
       if (!popup) {
         popup = document.createElement('div');
         popup.id = 'novelist-at-mention-popup';
-        popup.className = 'fixed z-[2147483580] w-72 max-w-[90vw] rounded-2xl border border-emerald-400/60 bg-zinc-950/98 shadow-2xl p-1.5 space-y-1 text-xs';
+        popup.className = 'fixed z-[2147483580] w-72 max-w-[90vw] rounded-2xl border border-emerald-400/60 bg-zinc-950 shadow-2xl p-1.5 space-y-1 text-xs';
+        popup.style.backgroundColor = '#09090b';
         document.body.appendChild(popup);
       }
       const rect = ta.getBoundingClientRect();

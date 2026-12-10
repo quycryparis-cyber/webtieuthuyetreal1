@@ -4882,32 +4882,8 @@
     }
 
     sweepDenseToolbars(root = document) {
-      if (typeof document === 'undefined' || this.mode === 'pc') return 0;
-      if (typeof window !== 'undefined' && window.innerWidth > 900) return 0;
-      const scope = root && root.querySelectorAll ? root : document;
-      const candidates = scope.querySelectorAll('[role="dialog"] .flex.flex-wrap, [id^="modal-"] .flex.flex-wrap, [id$="-modal"] .flex.flex-wrap, #main-studio-screens-root .flex.flex-wrap, #app-entry-connection-gate .flex.flex-wrap');
-      const closeRe = /(đóng|close|thoát|exit|hủy|cancel|✕|✖)/i;
-      let enhanced = 0;
-      candidates.forEach((box) => {
-        if (!box || box.classList.contains('noir-m-auto-rail') || box.classList.contains('no-mobile-rail')) return;
-        if (box.closest('#at-shell-root')) return;
-        const directBtns = Array.from(box.children).filter((el) => {
-          const t = el.tagName;
-          return (t === 'BUTTON' || t === 'LABEL' || t === 'A') && !el.classList.contains('hidden');
-        });
-        // Tuyệt đối không biến thanh đang chứa trực tiếp nút Đóng thành thanh trượt ngang
-        const containsCloseBtn = directBtns.some((el) => {
-          const sig = `${el.textContent || ''} ${el.getAttribute?.('aria-label') || ''} ${el.id || ''} ${el.getAttribute?.('data-at-expect') || ''}`;
-          return closeRe.test(sig) || /close|dismiss/i.test(el.id || '');
-        });
-        if (containsCloseBtn) return;
-        const hasBigChild = Array.from(box.children).some((el) => el.tagName === 'TEXTAREA' || (el.tagName === 'DIV' && el.children.length > 2));
-        if (directBtns.length >= 4 && !hasBigChild) {
-          box.classList.add('noir-m-auto-rail');
-          enhanced += 1;
-        }
-      });
-      return enhanced;
+      // Bảo đảm mọi thanh công cụ `.flex.flex-wrap` tự xuống dòng gọn trong khung trên Mobile (không ép nowrap cắt mép phải)
+      return 0;
     }
 
     mountTab6ToggleButton() {

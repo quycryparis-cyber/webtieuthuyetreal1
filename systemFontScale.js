@@ -358,7 +358,7 @@
         popover.setAttribute('role', 'menu');
         popover.setAttribute('aria-label', 'Cỡ chữ toàn hệ thống');
         popover.className =
-          'hidden fixed z-[9200] w-[260px] max-w-[calc(100vw-16px)] max-h-[84dvh] overflow-y-auto rounded-2xl border border-indigo-500/45 bg-zinc-950/98 backdrop-blur-xl p-3 shadow-2xl space-y-2';
+          'hidden fixed z-[9200] w-[260px] max-w-[calc(100vw-16px)] max-h-[84dvh] overflow-y-auto rounded-2xl border border-indigo-500/45 bg-zinc-950 backdrop-blur-xl p-3 shadow-2xl space-y-2';
         document.body.appendChild(popover);
       }
 

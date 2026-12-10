@@ -6,12 +6,13 @@
  * (Windows / macOS / Linux) ngay cả khi mất kết nối mạng.
  * ============================================================================
  */
-const CACHE_NAME = 'bi-novel-studio-pwa-v217';
+const CACHE_NAME = 'bi-novel-studio-pwa-v219';
 const OSS_LIB_CACHE_NAME = 'noir-oss-libs-v1';
 const OFFLINE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
   'cdnjs.cloudflare.com',
   'cdn.jsdelivr.net',
+  'fastly.jsdelivr.net',
   'unpkg.com',
   'fonts.googleapis.com',
   'fonts.gstatic.com',
@@ -131,6 +132,7 @@ const CORE_ASSETS = [
   './autotester/modules/logicChaosAndEdge.js',
   './autotester/modules/securityA11ySeoAndPerf.js',
   './autotester/modules/bridgeAndCoEvolution.js',
+  './modules/casio/financialMathSolver.js',
   './modules/casio/casioCalESNaturalDisplayAndLib.js',
   './modules/system/offlineCapabilityGuard.js',
   './modules/ui/appDownloadHubModal.js',
@@ -187,48 +189,237 @@ const CORE_ASSETS = [
 ];
 
 const OTA_META_CACHE = 'bi-ota-meta-v1';
+const OTA_IDB_NAME = 'bi_ota_meta_db';
+const PROTECTED_CACHE_PREFIXES = [
+  'noir-oss-',
+  'bi-oss-runtime-',
+  'bi-giongdang-',
+  'bi-ota-meta-',
+];
+let _activeCacheMem = '';
+
+function isProtectedCacheKey(key) {
+  const k = String(key || '');
+  if (k === OSS_LIB_CACHE_NAME || k === OTA_META_CACHE) return true;
+  return PROTECTED_CACHE_PREFIXES.some((p) => k.startsWith(p));
+}
+
+function openOtaMetaDb() {
+  return new Promise((resolve) => {
+    if (typeof indexedDB === 'undefined') return resolve(null);
+    try {
+      const req = indexedDB.open(OTA_IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch (_e) {
+      resolve(null);
+    }
+  });
+}
+
+async function readActiveCachePointer() {
+  if (_activeCacheMem) return _activeCacheMem;
+  try {
+    const db = await openOtaMetaDb();
+    if (db) {
+      const val = await new Promise((resolve) => {
+        try {
+          const tx = db.transaction('meta', 'readonly');
+          const req = tx.objectStore('meta').get('activeCache');
+          req.onsuccess = () => resolve(req.result || '');
+          req.onerror = () => resolve('');
+        } catch (_eTx) {
+          resolve('');
+        }
+      });
+      if (val && typeof val === 'string') {
+        _activeCacheMem = val;
+        return val;
+      }
+    }
+  } catch (_eIdb) {}
+  try {
+    const metaCache = await caches.open(OTA_META_CACHE);
+    const metaRes = await metaCache.match('./__active_cache__');
+    if (metaRes) {
+      const m = await metaRes.json();
+      if (m?.cacheName) {
+        _activeCacheMem = String(m.cacheName);
+        return _activeCacheMem;
+      }
+    }
+  } catch (_eMeta) {}
+  return CACHE_NAME;
+}
+
+async function writeActiveCachePointer(cacheName, version = '') {
+  const clean = String(cacheName || CACHE_NAME);
+  _activeCacheMem = clean;
+  try {
+    const db = await openOtaMetaDb();
+    if (db) {
+      await new Promise((resolve) => {
+        try {
+          const tx = db.transaction('meta', 'readwrite');
+          tx.objectStore('meta').put(clean, 'activeCache');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (_eTx) {
+          resolve();
+        }
+      });
+    }
+  } catch (_eIdb) {}
+  try {
+    const metaCache = await caches.open(OTA_META_CACHE);
+    await metaCache.put(
+      './__active_cache__',
+      new Response(JSON.stringify({ cacheName: clean, version, updatedAt: Date.now() }))
+    );
+  } catch (_eMeta) {}
+  return clean;
+}
+
+async function sha256Hex(arrayBuffer) {
+  if (!self.crypto?.subtle?.digest) return '';
+  const digest = await self.crypto.subtle.digest('SHA-256', arrayBuffer);
+  const bytes = new Uint8Array(digest);
+  let hex = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    hex += bytes[i].toString(16).padStart(2, '0');
+  }
+  return hex;
+}
 
 async function precacheAssetsInPool(cacheName, assetsList, opts = {}) {
   const cache = await caches.open(cacheName);
+  const prevCacheName = opts.prevCacheName || (await readActiveCachePointer());
+  const prevCache = prevCacheName && prevCacheName !== cacheName ? await caches.open(prevCacheName) : null;
+  const filesHashMap = opts.files && typeof opts.files === 'object' ? opts.files : null;
+  const unchangedSet = new Set(Array.isArray(opts.unchangedFiles) ? opts.unchangedFiles : []);
+
   const total = assetsList.length;
   let done = 0;
+  let reusedCount = 0;
+  let fetchedCount = 0;
+  let hashMismatchCount = 0;
   let cursor = 0;
   let indexHtmlText = '';
   const concurrency = Math.min(6, Math.max(1, Number(opts.concurrency) || 6));
-  const otaTag = opts.version ? `?_ota=${encodeURIComponent(opts.version)}` : '';
 
   const worker = async () => {
     while (cursor < total) {
       const idx = cursor++;
       const assetUrl = assetsList[idx];
-      const fetchUrl = otaTag ? `${assetUrl}${assetUrl.includes('?') ? '&' : '?'}_ota=${encodeURIComponent(opts.version)}` : assetUrl;
-      for (let attempt = 0; attempt < 2; attempt += 1) {
+      const expectedHash = filesHashMap ? String(filesHashMap[assetUrl] || '') : '';
+
+      // 1. Delta fast-path: chép tức thì tệp giữ nguyên SHA-256 từ cache cũ sang (0 KB băng thông!)
+      if (prevCache && unchangedSet.has(assetUrl)) {
+        try {
+          const prevRes = await prevCache.match(assetUrl, { ignoreSearch: true });
+          if (prevRes && prevRes.ok) {
+            await cache.put(assetUrl, prevRes.clone());
+            reusedCount += 1;
+            done += 1;
+            if (typeof opts.onProgress === 'function') {
+              opts.onProgress({
+                done,
+                total,
+                reusedCount,
+                fetchedCount,
+                pct: Math.min(100, Math.round((done / Math.max(1, total)) * 100)),
+                currentFile: assetUrl,
+              });
+            }
+            continue;
+          }
+        } catch (_eReuse) {}
+      }
+
+      // 2. Chỉ tải mạng tệp đổi hash / mới thêm — gắn ?h=<8hex> phá CDN Fastly cache
+      const bustParam = expectedHash
+        ? `h=${encodeURIComponent(expectedHash.slice(0, 8))}`
+        : opts.version
+        ? `_ota=${encodeURIComponent(opts.version)}`
+        : '';
+      const fetchUrl = bustParam
+        ? `${assetUrl}${assetUrl.includes('?') ? '&' : '?'}${bustParam}`
+        : assetUrl;
+
+      let storedOk = false;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        if (attempt > 0) {
+          await new Promise((r) => setTimeout(r, 400 * attempt));
+        }
         const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const timer = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
         try {
-          const res = await fetch(fetchUrl, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+          const res = await fetch(fetchUrl, { cache: 'no-store', credentials: 'same-origin', signal: ctrl ? ctrl.signal : undefined });
           if (timer) clearTimeout(timer);
           const ct = (res && res.headers && res.headers.get('content-type')) || '';
           const isCodeOrImg = /\.(?:m?js|css|json|png|jpe?g|webp|ico|svg)$/i.test(assetUrl);
           if (res && res.ok && !(isCodeOrImg && ct.toLowerCase().includes('text/html'))) {
-            if (assetUrl === './index.html' || assetUrl === 'index.html') {
-              try { indexHtmlText = await res.clone().text(); } catch (_eT) {}
+            const buf = await res.clone().arrayBuffer();
+            if (expectedHash) {
+              const actualHash = await sha256Hex(buf);
+              if (actualHash && actualHash !== expectedHash) {
+                if (attempt === 2) hashMismatchCount += 1;
+                continue;
+              }
             }
-            await cache.put(assetUrl, res);
+            if (assetUrl === './index.html' || assetUrl === 'index.html') {
+              try { indexHtmlText = new TextDecoder('utf-8').decode(buf); } catch (_eT) {}
+            }
+            const cleanHeaders = new Headers(res.headers);
+            await cache.put(assetUrl, new Response(buf, { status: res.status, statusText: res.statusText, headers: cleanHeaders }));
+            fetchedCount += 1;
+            storedOk = true;
             break;
           }
         } catch (_eF) {
           if (timer) clearTimeout(timer);
         }
       }
+      if (!storedOk && prevCache) {
+        try {
+          const fallbackPrev = await prevCache.match(assetUrl, { ignoreSearch: true });
+          if (fallbackPrev && fallbackPrev.ok) await cache.put(assetUrl, fallbackPrev.clone());
+        } catch (_eFb) {}
+      }
       done += 1;
       if (typeof opts.onProgress === 'function') {
-        opts.onProgress({ done, total, pct: Math.min(100, Math.round((done / Math.max(1, total)) * 100)), currentFile: assetUrl });
+        opts.onProgress({
+          done,
+          total,
+          reusedCount,
+          fetchedCount,
+          pct: Math.min(100, Math.round((done / Math.max(1, total)) * 100)),
+          currentFile: assetUrl,
+        });
       }
     }
   };
   await Promise.all(Array.from({ length: concurrency }, worker));
-  return { done, total, indexHtmlText };
+  return { done, total, reusedCount, fetchedCount, hashMismatchCount, indexHtmlText };
+}
+
+async function cleanupOldAppCaches(keepCacheName) {
+  const keys = await caches.keys();
+  const appCacheRe = /^(?:bi-novel-studio-pwa-v\d+|bi-app-v\d+)$/;
+  await Promise.all(
+    keys.map((key) => {
+      if (isProtectedCacheKey(key)) return null;
+      if (key === keepCacheName) return null;
+      if (appCacheRe.test(key)) {
+        return caches.delete(key);
+      }
+      return null;
+    })
+  );
 }
 
 self.addEventListener('install', (event) => {
@@ -253,13 +444,14 @@ self.addEventListener('message', (event) => {
   }
   if (msg.type === 'ACTIVATE_STAGED_OTA' && msg.cacheName) {
     event.waitUntil(
-      caches.open(OTA_META_CACHE).then((c) =>
-        c.put('./__active_cache__', new Response(JSON.stringify({ cacheName: msg.cacheName, version: msg.version || '' })))
-      )
+      (async () => {
+        await writeActiveCachePointer(msg.cacheName, msg.version || '');
+        await cleanupOldAppCaches(msg.cacheName);
+      })()
     );
     return;
   }
-  if (msg.type === 'OTA_SYNC_ASSETS' && msg.version) {
+  if ((msg.type === 'OTA_SYNC_ASSETS' || msg.type === 'OTA_DELTA_SYNC') && msg.version) {
     const targetCache = msg.cacheName || `bi-novel-studio-pwa-${msg.version}`;
     const list = Array.isArray(msg.assets) && msg.assets.length ? msg.assets : CORE_ASSETS;
     const replyAll = async (payload) => {
@@ -271,17 +463,34 @@ self.addEventListener('message', (event) => {
     event.waitUntil(
       (async () => {
         await replyAll({ type: 'OTA_ACK', version: msg.version });
-        const { done, total, indexHtmlText } = await precacheAssetsInPool(targetCache, list, {
+        const prevCacheName = await readActiveCachePointer();
+        const { done, total, reusedCount, fetchedCount, hashMismatchCount, indexHtmlText } = await precacheAssetsInPool(targetCache, list, {
           concurrency: 6,
           version: msg.version,
+          prevCacheName,
+          files: msg.files || null,
+          unchangedFiles: msg.unchangedFiles || [],
           onProgress: (p) => replyAll({ type: 'OTA_PROGRESS', version: msg.version, ...p }),
         });
-        const cdnSkew = Boolean(
-          indexHtmlText &&
-          !indexHtmlText.includes(msg.version) &&
-          !(msg.versionNum && indexHtmlText.includes(`__BI_APP_VERSION__ = ${msg.versionNum}`))
-        );
-        await replyAll({ type: 'OTA_DONE', ok: true, version: msg.version, cacheName: targetCache, cdnSkew, done, total });
+        const cdnSkew =
+          hashMismatchCount > 0 ||
+          Boolean(
+            indexHtmlText &&
+              !indexHtmlText.includes(msg.version) &&
+              !(msg.versionNum && indexHtmlText.includes(`__BI_APP_VERSION__ = ${msg.versionNum}`))
+          );
+        await replyAll({
+          type: 'OTA_DONE',
+          ok: !cdnSkew,
+          version: msg.version,
+          cacheName: targetCache,
+          cdnSkew,
+          hashMismatchCount,
+          reusedCount,
+          fetchedCount,
+          done,
+          total,
+        });
       })()
     );
   }
@@ -290,24 +499,10 @@ self.addEventListener('message', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      let stagedKeep = '';
-      try {
-        const metaCache = await caches.open(OTA_META_CACHE);
-        const metaRes = await metaCache.match('./__active_cache__');
-        if (metaRes) {
-          const m = await metaRes.json();
-          if (m?.cacheName) stagedKeep = String(m.cacheName);
-        }
-      } catch (_eM) {}
-      const keys = await caches.keys();
-      await Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME && key !== OSS_LIB_CACHE_NAME && key !== OTA_META_CACHE && key !== stagedKeep) {
-            return caches.delete(key);
-          }
-          return null;
-        })
-      );
+      const activePtr = await readActiveCachePointer();
+      const keep = activePtr || CACHE_NAME;
+      await writeActiveCachePointer(keep);
+      await cleanupOldAppCaches(keep);
       await self.clients.claim();
     })()
   );
@@ -347,14 +542,19 @@ self.addEventListener('fetch', (event) => {
         const hit = await ossCache.match(req, { ignoreSearch: false });
         if (hit) return hit;
         try {
-          const netRes = await fetch(req);
-          if (netRes && (netRes.status === 200 || netRes.type === 'opaque')) {
+          const netRes = await fetch(req, { mode: 'cors' });
+          if (netRes && netRes.status === 200 && netRes.type !== 'opaque') {
             ossCache.put(req, netRes.clone()).catch(() => {});
           }
           return netRes;
         } catch (_eNet) {
-          const coreHit = await caches.match(req, { ignoreSearch: true });
-          return coreHit || Response.error();
+          try {
+            const netFallback = await fetch(req);
+            return netFallback;
+          } catch (_eNet2) {
+            const coreHit = await caches.match(req, { ignoreSearch: true });
+            return coreHit || Response.error();
+          }
         }
       })
     );
@@ -383,25 +583,41 @@ self.addEventListener('fetch', (event) => {
         const isStaticCdn =
           OFFLINE_CDN_HOSTS.includes(url.hostname) &&
           networkRes &&
-          (networkRes.status === 200 || networkRes.type === 'opaque');
+          networkRes.status === 200 &&
+          networkRes.type !== 'opaque';
         if (isSameOriginOk || isStaticCdn) {
           const clone = networkRes.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
+          const targetCachePromise = isStaticCdn ? Promise.resolve(OSS_LIB_CACHE_NAME) : readActiveCachePointer();
+          targetCachePromise
+            .then((cName) => caches.open(cName || CACHE_NAME))
+            .then((cache) => cache.put(req, clone))
+            .catch(() => {});
           return networkRes;
         }
         if (!networkRes || !networkRes.ok || isHtmlPoison) {
-          return caches.match(req, { ignoreSearch: true }).then((cached) => cached || networkRes);
+          return readActiveCachePointer()
+            .then((cName) => caches.open(cName || CACHE_NAME))
+            .then((c) => c.match(req, { ignoreSearch: true }))
+            .then((hit) => hit || caches.match(req, { ignoreSearch: true }))
+            .then((cached) => cached || networkRes);
         }
         return networkRes;
       })
       .catch(() =>
-        caches.match(req, { ignoreSearch: true }).then((cached) => {
-          if (cached) return cached;
-          if (isNavigate) {
-            return caches.match('./index.html');
-          }
-          return Response.error();
-        })
+        readActiveCachePointer()
+          .then((cName) => caches.open(cName || CACHE_NAME))
+          .then((c) => c.match(req, { ignoreSearch: true }))
+          .then((hit) => hit || caches.match(req, { ignoreSearch: true }))
+          .then((cached) => {
+            if (cached) return cached;
+            if (isNavigate) {
+              return readActiveCachePointer()
+                .then((cName) => caches.open(cName || CACHE_NAME))
+                .then((c) => c.match('./index.html'))
+                .then((h) => h || caches.match('./index.html'));
+            }
+            return Response.error();
+          })
       )
   );
 });

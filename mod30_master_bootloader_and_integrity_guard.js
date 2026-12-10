@@ -1889,8 +1889,16 @@
               : st.hasPendingReconnect
               ? '📁 Hoặc Chọn Thư Mục Ổ Cứng Khác...'
               : '📂 Chọn Thư Mục Làm Việc Trên Máy Tính'
-            : '📱 Chọn Thư Mục Trên Thiết Bị / Di Động'
+            : '📂 Chọn / Tạo Thư Mục Làm Việc Trên Máy'
         );
+      }
+      const quickDeviceFolderBtn = document.getElementById('btn-gate-open-device-folder-modal');
+      if (quickDeviceFolderBtn) {
+        if (st.isDesktopFsSupported) {
+          quickDeviceFolderBtn.classList.remove('hidden');
+        } else {
+          quickDeviceFolderBtn.classList.add('hidden');
+        }
       }
 
       if (els.step1Badge) {
@@ -2264,31 +2272,40 @@
             const ok = await NS.fsEngine.requestConnectFolder(true);
             if (!ok) {
               this.lastFolderError = NS.fsEngine?.lastConnectError || '';
-              if (NS.fsEngine?.fallbackModeActive && els.mobileWebkitInput && 'webkitdirectory' in els.mobileWebkitInput) {
-                els.mobileWebkitInput.click();
-              }
             } else {
               this.lastFolderError = '';
             }
             this.refreshUI();
+          } else if (typeof NS.fsEngine?.openDeviceWorkspaceFolderPickerModal === 'function') {
+            await NS.fsEngine.openDeviceWorkspaceFolderPickerModal({
+              onConnected: () => {
+                this.lastFolderError = '';
+                this.refreshUI();
+              },
+            });
+            this.refreshUI();
           } else {
-            const ua = String(navigator?.userAgent || '');
-            const isIos = /iPad|iPhone|iPod/i.test(ua);
-            const supportsWebkitDir = Boolean(els.mobileWebkitInput && 'webkitdirectory' in els.mobileWebkitInput);
-            if (!isIos && supportsWebkitDir && !navigator?.webdriver) {
-              els.mobileWebkitInput.click();
-            } else {
-              const tr = (s) => (NS.i18n?.translateText ? NS.i18n.translateText(String(s || '')) : String(s || ''));
-              let chosenName = 'ThuMuc_TieuThuyet';
-              if (typeof window !== 'undefined' && typeof window.prompt === 'function' && !navigator?.webdriver) {
-                const entered = window.prompt(tr('Nhập tên thư mục làm việc trên thiết bị của bạn:'), chosenName);
-                if (entered === null) return;
-                chosenName = String(entered || '').trim() || chosenName;
-              }
-              await NS.fsEngine?.connectMobileWorkspaceFolder?.({ folderName: chosenName });
-              this.refreshUI();
-            }
+            await NS.fsEngine?.connectMobileWorkspaceFolder?.({ folderName: 'TruyenCuaBi' });
+            this.refreshUI();
           }
+        });
+      }
+
+      const quickDeviceFolderBtn = document.getElementById('btn-gate-open-device-folder-modal');
+      if (quickDeviceFolderBtn) {
+        quickDeviceFolderBtn.addEventListener('click', async () => {
+          this.lastFolderError = '';
+          if (typeof NS.fsEngine?.openDeviceWorkspaceFolderPickerModal === 'function') {
+            await NS.fsEngine.openDeviceWorkspaceFolderPickerModal({
+              onConnected: () => {
+                this.lastFolderError = '';
+                this.refreshUI();
+              },
+            });
+          } else {
+            await NS.fsEngine?.connectMobileWorkspaceFolder?.({ folderName: 'TruyenCuaBi' });
+          }
+          this.refreshUI();
         });
       }
 
