@@ -77,7 +77,7 @@
     document.getElementById('modal-novelist-global-replace')?.remove();
     const modal = document.createElement('div');
     modal.id = 'modal-novelist-global-replace';
-    modal.className = 'fixed inset-0 z-[2147483585] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 text-zinc-100';
+    modal.className = 'fixed inset-0 z-[2147483120] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 text-zinc-100';
     modal.style.cssText = 'position:fixed;inset:0;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
@@ -242,7 +242,7 @@
       if (!popup) {
         popup = document.createElement('div');
         popup.id = 'novelist-at-mention-popup';
-        popup.className = 'fixed z-[2147483580] w-72 max-w-[90vw] rounded-2xl border border-emerald-400/60 bg-zinc-950 shadow-2xl p-1.5 space-y-1 text-xs';
+        popup.className = 'fixed z-[2147483120] w-72 max-w-[90vw] rounded-2xl border border-emerald-400/60 bg-zinc-950 shadow-2xl p-1.5 space-y-1 text-xs';
         popup.style.backgroundColor = '#09090b';
         document.body.appendChild(popup);
       }
@@ -315,7 +315,7 @@
     const chapters = getChaptersArray();
     const modal = document.createElement('div');
     modal.id = 'modal-novelist-corkboard';
-    modal.className = 'fixed inset-0 z-[2147483585] bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 text-zinc-100';
+    modal.className = 'fixed inset-0 z-[2147483120] bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 text-zinc-100';
     modal.style.cssText = 'position:fixed;inset:0;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
@@ -420,7 +420,7 @@
 
     const modal = document.createElement('div');
     modal.id = 'modal-novelist-revision-diff';
-    modal.className = 'fixed inset-0 z-[2147483585] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 text-zinc-100';
+    modal.className = 'fixed inset-0 z-[2147483120] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 text-zinc-100';
     modal.style.cssText = 'position:fixed;inset:0;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');

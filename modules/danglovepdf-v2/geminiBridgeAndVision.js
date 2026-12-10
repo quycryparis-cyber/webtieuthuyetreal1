@@ -726,7 +726,7 @@
     document.getElementById('noir-std-prompt-preview-modal')?.remove();
     const modal = document.createElement('div');
     modal.id = 'noir-std-prompt-preview-modal';
-    modal.className = 'fixed inset-0 z-[2147483646] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
+    modal.className = 'fixed inset-0 z-[2147483170] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
     modal.innerHTML = `
       <div class="w-full max-w-2xl rounded-2xl border border-amber-400/50 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]">
         <div class="px-4 py-3 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between gap-2">
@@ -765,7 +765,7 @@
     modal.id = 'noir-gemini-key-quick-modal';
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
-    modal.className = 'fixed inset-0 z-[2147483646] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
+    modal.className = 'fixed inset-0 z-[2147483170] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
     modal.innerHTML = `
       <div class="w-full max-w-lg max-h-[92dvh] rounded-2xl border border-emerald-500/45 bg-zinc-900 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
         <div class="px-4 py-3 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between gap-2 shrink-0">

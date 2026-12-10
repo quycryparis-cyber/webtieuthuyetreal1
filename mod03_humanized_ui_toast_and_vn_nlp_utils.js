@@ -661,11 +661,11 @@
         el.setAttribute('role', 'status');
         el.setAttribute('aria-live', 'polite');
         el.className =
-          'fixed bottom-20 right-3 sm:right-4 z-[2147483647] max-w-[calc(100vw-24px)] sm:max-w-md px-4 py-3 rounded-2xl border shadow-2xl backdrop-blur-md transition-all duration-300 hidden pointer-events-auto';
-        el.style.zIndex = '2147483647';
+          'fixed bottom-20 right-3 sm:right-4 z-[2147483400] max-w-[calc(100vw-24px)] sm:max-w-md px-4 py-3 rounded-2xl border shadow-2xl backdrop-blur-md transition-all duration-300 hidden pointer-events-auto';
+        el.style.zIndex = 'var(--z-global-toast, 2147483400)';
         document.body.appendChild(el);
       } else {
-        el.style.zIndex = '2147483647';
+        el.style.zIndex = 'var(--z-global-toast, 2147483400)';
       }
       return el;
     }

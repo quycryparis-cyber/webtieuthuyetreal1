@@ -717,7 +717,7 @@
       modal.setAttribute('aria-modal', 'true');
       modal.setAttribute('aria-label', tr('Chọn vị trí câu hoặc đoạn muốn nghe'));
       modal.setAttribute('data-at-id', 'modal-gd-position-picker');
-      modal.className = 'fixed inset-0 z-[2147483644] bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4';
+      modal.className = 'fixed inset-0 z-[2147483150] bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4';
 
       modal.innerHTML = `
         <div class="w-full max-w-3xl max-h-[92dvh] rounded-2xl border-2 border-sky-400/55 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">

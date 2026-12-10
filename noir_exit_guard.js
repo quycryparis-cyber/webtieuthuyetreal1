@@ -47,7 +47,7 @@
 
     const modal = document.createElement('div');
     modal.id = MODAL_ID;
-    modal.className = 'fixed inset-0 z-[2147483647] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 text-zinc-100';
+    modal.className = 'fixed inset-0 z-[2147483450] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 text-zinc-100';
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-labelledby', 'noir-exit-guard-title');

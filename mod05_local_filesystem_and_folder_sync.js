@@ -1371,7 +1371,7 @@
         modal.setAttribute('aria-modal', 'true');
         modal.setAttribute('data-at-id', 'modal-device-workspace-folder-picker');
         modal.className =
-          'fixed inset-0 z-[2147483610] bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-5 overflow-y-auto';
+          'fixed inset-0 z-[2147483120] bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-5 overflow-y-auto';
         modal.style.backgroundColor = 'rgba(2, 6, 12, 0.88)';
         modal.style.backdropFilter = 'blur(6px)';
         modal.style.fontFamily =

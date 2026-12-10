@@ -951,15 +951,18 @@
       if (this._modalStackInstalled || typeof document === 'undefined') return;
       this._modalStackInstalled = true;
 
-      const BASE_Z = 2147483510;
-      const MAX_Z = 2147483638;
-      const EXIT_GUARD_Z = 2147483644;
-      const TOAST_Z = 2147483647;
+      const BASE_Z = 2147483100;
+      const MAX_Z = 2147483192;
+      const EXIT_GUARD_Z = 2147483450;
+      const TOAST_Z = 2147483400;
       const SKIP_IDS = new Set([
         'app-boot-splash-screen',
         'app-entry-connection-gate',
         'unified-save-toast',
         'noir-exit-guard-modal',
+        'bi-global-tooltip',
+        'bi-mobile-tip-bar',
+        'm56-dropdown-portal-backdrop',
       ]);
 
       let topZ = BASE_Z;
@@ -2475,7 +2478,7 @@
         st.textContent = `
           .noir-v189-tour-spotlight-active {
             position: relative !important;
-            z-index: 2147483585 !important;
+            z-index: 2147483188 !important;
             outline: 3px solid rgba(52, 211, 153, 0.95) !important;
             outline-offset: 4px !important;
             box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.25), 0 0 28px rgba(52, 211, 153, 0.55) !important;
@@ -2496,7 +2499,7 @@
       modal.setAttribute('aria-modal', 'true');
       modal.setAttribute('data-at-id', 'noir-v189-first-visit-tour');
       modal.className =
-        'fixed inset-0 z-[2147483600] bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-5 overflow-y-auto';
+        'fixed inset-0 z-[2147483180] bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-5 overflow-y-auto';
       modal.style.backgroundColor = 'rgba(2, 6, 12, 0.88)';
       modal.style.backdropFilter = 'blur(6px)';
       modal.style.fontFamily =

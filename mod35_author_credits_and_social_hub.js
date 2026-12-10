@@ -1293,7 +1293,7 @@
       modal.setAttribute('data-at-id', 'modal-noir-v189-first-visit-support');
       modal.setAttribute('data-support-lang', copy.code);
       modal.className =
-        'fixed inset-0 z-[2147483610] bg-black/82 backdrop-blur-md flex items-start justify-center p-3 sm:p-5 overflow-y-auto';
+        'fixed inset-0 z-[2147483120] bg-black/82 backdrop-blur-md flex items-start justify-center p-3 sm:p-5 overflow-y-auto';
       modal.style.fontFamily =
         '"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif';
 

@@ -6,7 +6,7 @@
  * (Windows / macOS / Linux) ngay cả khi mất kết nối mạng.
  * ============================================================================
  */
-const CACHE_NAME = 'bi-novel-studio-pwa-v225';
+const CACHE_NAME = 'bi-novel-studio-pwa-v226';
 const OSS_LIB_CACHE_NAME = 'noir-oss-libs-v1';
 const OFFLINE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -132,6 +132,13 @@ const CORE_ASSETS = [
   './autotester/modules/logicChaosAndEdge.js',
   './autotester/modules/securityA11ySeoAndPerf.js',
   './autotester/modules/bridgeAndCoEvolution.js',
+  './modules/ui/globalTooltipEngine.js',
+  './modules/i18n/tooltips/tips_vi.json',
+  './modules/i18n/tooltips/tips_en.json',
+  './modules/i18n/tooltips/tips_zh_cn.json',
+  './modules/i18n/tooltips/tips_zh_tw.json',
+  './modules/i18n/tooltips/tips_ko.json',
+  './modules/i18n/tooltips/tips_ja.json',
   './modules/giongdang/giongDangCodeSwitchSplitter.js',
   './modules/giongdang/biVoicePrefsWidget.js',
   './modules/paint/paintI18n.js',

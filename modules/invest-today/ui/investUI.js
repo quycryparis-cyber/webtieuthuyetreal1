@@ -1460,7 +1460,7 @@
     const tr = (s) => NS.i18n?.translateText?.(s) || s;
     const modal = document.createElement('div');
     modal.id = 'inv-change-region-confirm-modal';
-    modal.className = 'fixed inset-0 z-[2147483635] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4';
+    modal.className = 'fixed inset-0 z-[2147483145] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4';
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.innerHTML = `
@@ -1967,7 +1967,7 @@
 
     const modal = document.createElement('div');
     modal.id = 'inv-pdf-export-modal';
-    modal.className = 'fixed inset-0 z-[2147483640] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4';
+    modal.className = 'fixed inset-0 z-[2147483170] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4';
     modal.innerHTML = `
       <div class="w-full max-w-2xl rounded-2xl border-2 border-emerald-400/70 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
         <div class="px-5 py-3.5 bg-gradient-to-r from-[#0b2239] via-[#163b63] to-[#0f4c68] border-b border-teal-500/40 flex items-center justify-between gap-2">

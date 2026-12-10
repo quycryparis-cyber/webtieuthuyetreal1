@@ -1488,7 +1488,7 @@
 
       const modal = document.createElement('div');
       modal.id = 'modal-mod47-file-inspector';
-      modal.className = 'fixed inset-0 z-[2147483610] bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 text-zinc-100';
+      modal.className = 'fixed inset-0 z-[2147483120] bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 text-zinc-100';
       modal.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');

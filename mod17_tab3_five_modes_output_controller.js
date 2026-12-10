@@ -4449,7 +4449,7 @@
 
       const modal = document.createElement('div');
       modal.id = 'modal-v115-word-img-crop';
-      modal.className = 'fixed inset-0 z-[2147483610] bg-zinc-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5';
+      modal.className = 'fixed inset-0 z-[2147483120] bg-zinc-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5';
       modal.innerHTML = `
         <div class="w-full max-w-2xl rounded-2xl border border-emerald-500/50 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
           <div class="px-4 py-3 border-b border-zinc-800 flex items-center justify-between gap-2">

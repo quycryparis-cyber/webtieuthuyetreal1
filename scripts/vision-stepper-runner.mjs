@@ -203,6 +203,26 @@ const PROBE_DOM_FN = `(() => {
     }
   }
 
+  // Tiêu chí 5 (v226): Tooltip Coverage Gate — 100% nút / menu / pill hiển thị phải phân giải được Tên (>=2 ký tự) & Mô tả (>=10 ký tự)
+  let tooltipTotal = 0;
+  let tooltipCovered = 0;
+  const tooltipMissing = [];
+  const tipApi = window.BiGlobalTooltip;
+  scopeRoot.querySelectorAll('button, [role="button"], [role="menuitem"], .status-pill').forEach((el) => {
+    if (!isVisible(el)) return;
+    if (el.getAttribute('data-bi-tip-ignore') === '1') return;
+    tooltipTotal += 1;
+    const info = tipApi && typeof tipApi.resolveTooltip === 'function' ? tipApi.resolveTooltip(el) : null;
+    if (info && String(info.title || '').trim().length >= 2 && String(info.desc || '').trim().length >= 10) {
+      tooltipCovered += 1;
+    } else if (tooltipMissing.length < 15) {
+      tooltipMissing.push({
+        id: el.id || el.getAttribute('data-at-id') || '',
+        text: String(el.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 50),
+      });
+    }
+  });
+
   return {
     scope: dialogs.length ? (dialogs[dialogs.length - 1].id || 'dialog') : 'page',
     docOverflowPx,
@@ -212,6 +232,10 @@ const PROBE_DOM_FN = `(() => {
     viLeaks: viLeaks.slice(0, 25),
     jargonCount: jargonHits.length,
     jargonHits: jargonHits.slice(0, 15),
+    tooltipTotal,
+    tooltipCovered,
+    tooltipMissingCount: Math.max(0, tooltipTotal - tooltipCovered),
+    tooltipMissing,
   };
 })()`;
 

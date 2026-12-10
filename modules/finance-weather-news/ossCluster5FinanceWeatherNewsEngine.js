@@ -1581,7 +1581,7 @@
       modal.id = 'modal-oss-clean-article-reader';
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
-      modal.className = 'fixed inset-0 z-[2147483625] bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 text-zinc-100';
+      modal.className = 'fixed inset-0 z-[2147483145] bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 text-zinc-100';
       modal.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
       modal.innerHTML = `
         <div class="w-full max-w-2xl max-h-[90dvh] rounded-2xl border border-emerald-400/50 bg-zinc-950 shadow-2xl flex flex-col overflow-hidden">
@@ -1843,7 +1843,7 @@
       modal.setAttribute('aria-modal', 'true');
       modal.setAttribute('data-at-id', 'modal-oss-clean-news');
       modal.className =
-        'fixed inset-0 z-[2147483610] bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 text-zinc-100';
+        'fixed inset-0 z-[2147483120] bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 text-zinc-100';
       modal.style.cssText =
         'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
       modal.innerHTML = `

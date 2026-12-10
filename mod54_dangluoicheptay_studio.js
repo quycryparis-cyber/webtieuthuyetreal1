@@ -507,7 +507,7 @@
       if (!modal) {
         modal = document.createElement('div');
         modal.id = 'modal-mod54-dangluoicheptay';
-        modal.className = 'fixed inset-0 z-[2147483593] bg-zinc-950/95 backdrop-blur-lg flex items-center justify-center p-0 sm:p-3 overflow-hidden text-zinc-100';
+        modal.className = 'fixed inset-0 z-[2147483100] bg-zinc-950/95 backdrop-blur-lg flex items-center justify-center p-0 sm:p-3 overflow-hidden text-zinc-100';
         modal.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;align-items:center;justify-content:center;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
         modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');
@@ -799,7 +799,7 @@
       modal.id = 'm54-105cell-modal';
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
-      modal.className = 'fixed inset-0 z-[2147483646] bg-black/85 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5';
+      modal.className = 'fixed inset-0 z-[2147483140] bg-black/85 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5';
       document.body.appendChild(modal);
 
       let modalStep = 1; // 1: Tải/Chụp, 2: Review/ManualCorners/Test, 3: Compile+Save
@@ -817,7 +817,7 @@
         sub.id = 'm54-cell-edit-modal';
         sub.setAttribute('role', 'dialog');
         sub.setAttribute('aria-modal', 'true');
-        sub.className = 'fixed inset-0 z-[2147483647] bg-black/85 flex items-center justify-center p-3';
+        sub.className = 'fixed inset-0 z-[2147483160] bg-black/85 flex items-center justify-center p-3';
         const W = 220, H = 220;
         sub.innerHTML = `
           <div class="w-full max-w-sm rounded-2xl border border-amber-400/50 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden flex flex-col">
@@ -1118,7 +1118,7 @@
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
       modal.setAttribute('data-at-id', 'm54-1photo-modal');
-      modal.className = 'fixed inset-0 z-[2147483646] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
+      modal.className = 'fixed inset-0 z-[2147483140] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
       document.body.appendChild(modal);
       let photoUrl = '';
       let photoStats = null;
@@ -1465,7 +1465,7 @@
       modal.id = 'm54-font-vault-modal';
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
-      modal.className = 'fixed inset-0 z-[2147483646] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
+      modal.className = 'fixed inset-0 z-[2147483140] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
       const allFonts = [...(this.eng.BUILTIN_FONTS || []), ...(this.customFonts || [])];
 
       modal.innerHTML = `
@@ -1553,7 +1553,7 @@
       modal.id = 'm54-step2-opt-modal';
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
-      modal.className = 'fixed inset-0 z-[2147483646] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
+      modal.className = 'fixed inset-0 z-[2147483140] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
 
       const titleMap = {
         pen: '🖋️ Nhóm 1: Ngòi Bút, Độ Đậm & Màu Mực',
@@ -1786,8 +1786,8 @@
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
       modal.setAttribute('data-at-id', 'modal-m54-quickdraw-pad');
-      modal.className = 'fixed inset-0 z-[2147483628] bg-black/80 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5 overflow-y-auto';
-      modal.style.zIndex = '2147483628';
+      modal.className = 'fixed inset-0 z-[2147483140] bg-black/80 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5 overflow-y-auto';
+      modal.style.zIndex = 'var(--z-studio-modal, 2147483140)';
 
       const drawVectorPreviewOnPad = (cctx, vecRec, inkHex, penThick) => {
         if (!vecRec || !Array.isArray(vecRec.strokes) || !vecRec.strokes.length) return;

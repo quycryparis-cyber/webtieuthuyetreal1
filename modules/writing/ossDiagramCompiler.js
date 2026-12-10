@@ -744,7 +744,7 @@
       modal.setAttribute('aria-modal', 'true');
       modal.setAttribute('data-at-id', 'modal-oss-diagram-studio');
       modal.className =
-        'fixed inset-0 z-[2147483612] bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 text-zinc-100';
+        'fixed inset-0 z-[2147483120] bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 text-zinc-100';
       modal.style.cssText =
         'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
 
@@ -930,7 +930,7 @@
         const fsBtn = modal.querySelector('#btn-mermaid-stage-fs');
         const tLabel = (s) => (typeof NS.i18n?.t === 'function' ? NS.i18n.t(s) : s);
         if (mermaidFsActive) {
-          mermaidShellEl.className = 'fixed inset-0 z-[2147483644] bg-zinc-950 p-3 sm:p-4 flex flex-col min-w-0';
+          mermaidShellEl.className = 'fixed inset-0 z-[2147483170] bg-zinc-950 p-3 sm:p-4 flex flex-col min-w-0';
           stageWrapEl.classList.remove('max-h-[56vh]');
           stageWrapEl.classList.add('h-full', 'max-h-none');
           if (fsBtn) fsBtn.textContent = tLabel('✕ Thu lại');
@@ -1090,7 +1090,7 @@
         if (!shell || !cv) return;
         cyFsActive = !cyFsActive;
         if (cyFsActive) {
-          shell.className = 'fixed inset-0 z-[2147483644] bg-zinc-950 p-3 sm:p-4 flex flex-col min-w-0';
+          shell.className = 'fixed inset-0 z-[2147483170] bg-zinc-950 p-3 sm:p-4 flex flex-col min-w-0';
           cv.classList.remove('h-[52vh]');
           cv.classList.add('flex-1', 'h-full');
           if (fsBtn) fsBtn.textContent = tLabel('✕ Thu lại');

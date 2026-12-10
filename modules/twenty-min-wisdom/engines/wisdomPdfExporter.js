@@ -1170,7 +1170,7 @@
       modal.setAttribute?.('role', 'dialog');
       modal.setAttribute?.('aria-modal', 'true');
       modal.setAttribute?.('data-at-id', 'w20-pdf-live-preview-modal');
-      modal.className = 'fixed inset-0 z-[2147483645] bg-black/90 backdrop-blur-md flex flex-col text-zinc-100';
+      modal.className = 'fixed inset-0 z-[2147483170] bg-black/90 backdrop-blur-md flex flex-col text-zinc-100';
       modal.innerHTML = `
         <div class="px-3 py-2.5 bg-[#0f2942] border-b border-teal-500/50 flex flex-wrap items-center justify-between gap-2 shrink-0 w-full min-w-0">
           <div class="min-w-0 flex-1">

@@ -44,7 +44,7 @@
       const existing = document.querySelector(`script[data-m56-src="${src}"]`);
       if (existing && existing.dataset.loaded === '1') return resolve();
       const s = document.createElement('script');
-      s.src = `${src}?v=v223`;
+      s.src = `${src}?v=v226`;
       s.dataset.m56Src = src;
       s.onload = () => { s.dataset.loaded = '1'; resolve(); };
       s.onerror = () => reject(new Error(`Không nạp được ${src}`));
@@ -119,7 +119,7 @@
       modal.setAttribute('aria-modal', 'true');
       modal.setAttribute('aria-label', tr('Xưởng Vẽ Paint'));
       modal.setAttribute('data-at-id', 'modal-mod56-paint');
-      modal.style.zIndex = '2147483615';
+      modal.style.zIndex = 'var(--z-studio-modal, 2147483100)';
       modal.className = 'fixed inset-0 w-[100dvw] h-[100dvh] bg-zinc-950 overflow-hidden';
       modal.innerHTML = Paint.ui.buildMainStudioHtml(this.state);
       document.body.appendChild(modal);
@@ -208,7 +208,184 @@
         global.removeEventListener('pagehide', this._visListener);
         this._visListener = null;
       }
+      if (this._escDropdownHandler) { global.removeEventListener('keydown', this._escDropdownHandler); this._escDropdownHandler = null; }
       global.__BI_CTRL_S_OVERRIDE__ = this._prevCtrlS || null;
+    }
+
+    closeTopDropdown() {
+      this._activeDropdownMenu = '';
+      const bd = this.modalEl?.querySelector('#m56-dropdown-portal-backdrop');
+      if (bd) bd.classList.add('hidden');
+      this.modalEl?.querySelectorAll('[data-m56-menu]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+    }
+
+    openTopDropdown(menuId, triggerBtn) {
+      const m = this.modalEl;
+      if (!m) return;
+      const Paint = NS.paintModules;
+      const tr = Paint.i18n.tr;
+      const esc = Paint.ui.esc;
+      const def = Paint.ui.TOP_MENUS?.[menuId];
+      if (!def) return;
+
+      const bd = m.querySelector('#m56-dropdown-portal-backdrop');
+      const portal = m.querySelector('#m56-dropdown-portal');
+      if (!bd || !portal) return;
+
+      this._activeDropdownMenu = menuId;
+      m.querySelectorAll('[data-m56-menu]').forEach((b) => {
+        b.setAttribute('aria-expanded', b.getAttribute('data-m56-menu') === menuId ? 'true' : 'false');
+      });
+
+      const isMobile = (global.innerWidth || 1024) <= 480;
+      const headerHtml = isMobile
+        ? `<div class="px-2.5 py-2 mb-1 border-b border-zinc-800 flex items-center justify-between"><span class="text-xs font-extrabold text-cyan-300">${def.icon} ${esc(tr(def.label))}</span><button type="button" id="m56-dd-sheet-close" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">✕ ${esc(tr('Đóng'))}</button></div>`
+        : '';
+
+      portal.innerHTML = `
+        ${headerHtml}
+        <div class="flex flex-col gap-0.5">
+          ${def.items.map((item) => {
+            const activeBadge =
+              (item.id === 'grid' && this.state.gridVisible) || (item.id === 'reference' && this.state.referenceOpen)
+                ? `<span class="ml-auto px-1.5 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/50 text-[10px] text-emerald-300 font-bold">ON</span>`
+                : '';
+            return `
+              <button
+                type="button"
+                role="menuitem"
+                data-m56-dd-action="${item.id}"
+                data-bi-tip-title="${esc(tr(item.label))}"
+                data-bi-tip-desc="${esc(tr(item.desc))}"
+                class="w-full px-3 py-2 min-h-[38px] rounded-xl text-left hover:bg-zinc-800 active:bg-zinc-700 text-xs font-bold text-zinc-100 flex items-center gap-2 cursor-pointer transition"
+              ><span class="text-sm shrink-0">${item.icon}</span><span class="truncate">${esc(tr(item.label))}</span>${activeBadge}</button>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      // Reset inline positioning before measuring
+      portal.style.left = '';
+      portal.style.right = '';
+      portal.style.top = '';
+      portal.style.bottom = '';
+      portal.style.width = '';
+      portal.style.maxHeight = '';
+      bd.classList.remove('hidden');
+
+      if (isMobile) {
+        // Mobile (<= 480px): Bottom Action Sheet gọn, dễ chạm, không bao giờ tràn 375px
+        portal.style.left = '8px';
+        portal.style.right = '8px';
+        portal.style.bottom = '8px';
+        portal.style.maxHeight = '60dvh';
+      } else {
+        // Desktop (> 480px): Collision-Aware Portal Positioning (cách mép >= 8px, tự lật lên nếu gần đáy)
+        const vw = global.innerWidth || 1280;
+        const vh = global.innerHeight || 800;
+        const btnRect = triggerBtn?.getBoundingClientRect?.() || { left: 8, bottom: 52, top: 8 };
+        portal.style.width = `${Math.min(290, vw - 16)}px`;
+        portal.style.maxHeight = `${Math.max(200, vh - 68)}px`;
+        const menuW = portal.offsetWidth || 270;
+        const menuH = portal.offsetHeight || 240;
+        const clampedLeft = Math.max(8, Math.min(btnRect.left, vw - menuW - 8));
+        portal.style.left = `${Math.round(clampedLeft)}px`;
+        if (btnRect.bottom + 6 + menuH > vh - 8 && btnRect.top - 6 - menuH >= 8) {
+          portal.style.top = `${Math.round(btnRect.top - 6 - menuH)}px`;
+        } else {
+          portal.style.top = `${Math.round(Math.min(btnRect.bottom + 6, Math.max(8, vh - menuH - 8)))}px`;
+        }
+      }
+
+      portal.querySelector('#m56-dd-sheet-close')?.addEventListener('click', () => this.closeTopDropdown());
+      portal.querySelectorAll('[data-m56-dd-action]').forEach((itemBtn) => {
+        itemBtn.addEventListener('click', () => {
+          const act = itemBtn.getAttribute('data-m56-dd-action');
+          this.closeTopDropdown();
+          this._runTopMenuAction(act);
+        });
+      });
+      try { NS.i18n?.translateElement?.(portal); } catch (_e) {}
+    }
+
+    async _runTopMenuAction(actionId) {
+      const m = this.modalEl;
+      if (!m) return;
+      if (actionId === 'new') return this.openNewCanvasModal();
+      if (actionId === 'gallery') return this.openGalleryModal();
+      if (actionId === 'rename') return this.openRenameModal();
+      if (actionId === 'import') return this.triggerLocalImageImport();
+      if (actionId === 'export') return this.openExportAndBridgeModal();
+      if (actionId === 'paste') {
+        const res = await NS.paintModules.clipboard.pasteFromClipboardButton(this.engine, () => this.triggerLocalImageImport());
+        if (res.ok) this.showToast('📋 Đã dán ảnh thành khung nổi!');
+        else if (res.reason) this.showToast(res.reason, 2800);
+        return;
+      }
+      if (actionId === 'copy') return this.copyToClipboard();
+      if (actionId === 'crop') {
+        this.state.set({ tool: 'crop' }, 'tool');
+        this.showToast('✂️ Kéo chọn khung muốn cắt trực tiếp trên tranh!', 2000);
+        return;
+      }
+      if (actionId === 'resize') return this.openResizeModal();
+      if (actionId === 'flip_h' || actionId === 'flip_v' || actionId === 'rotate_cw' || actionId === 'rotate_ccw') {
+        await this.layers.transformAllLayers(actionId);
+        this.engine.invalidateLayerCaches();
+        this.engine.fitCanvasToViewport();
+        this._refreshLayersPanelOnly();
+        this.showToast('🔄 Đã xoay / lật toàn tranh!', 1400);
+        return;
+      }
+      if (actionId === 'symmetry') return this.openSymmetryModal();
+      if (actionId === 'grid') {
+        this.state.gridVisible = !this.state.gridVisible;
+        this.engine.requestFullRender();
+        this.showToast(this.state.gridVisible ? '# Đã bật lưới kẻ' : '# Đã tắt lưới kẻ', 1200);
+        return;
+      }
+      if (actionId === 'filters') return this.openFiltersModal();
+      if (actionId === 'reference') {
+        this.state.referenceOpen = !this.state.referenceOpen;
+        m.querySelector('#m56-ref-window')?.classList.toggle('hidden', !this.state.referenceOpen);
+        return;
+      }
+      if (actionId === 'timelapse') return this.openTimelapseModal();
+      if (actionId === 'zoom_fit') return this.engine.fitCanvasToViewport();
+    }
+
+    openRenameModal() {
+      const tr = NS.paintModules.i18n.tr;
+      const esc = NS.paintModules.ui.esc;
+      const dlg = this._showSubModal('Đổi tên bản vẽ', `
+        <div class="space-y-2.5">
+          <label class="block text-xs font-bold text-zinc-300">${esc(tr('Nhập tên mới cho bản vẽ:'))}</label>
+          <input id="m56-rename-inp" type="text" value="${esc(this.state.projectTitle)}" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-sm font-bold text-amber-200 outline-none focus:border-amber-400" />
+          <div class="flex justify-end gap-2 pt-1">
+            <button type="button" id="m56-rename-cancel" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer">${esc(tr('Hủy'))}</button>
+            <button type="button" id="m56-rename-ok" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">✅ ${esc(tr('Lưu tên mới'))}</button>
+          </div>
+        </div>
+      `, 'max-w-sm');
+      if (!dlg) return;
+      const inp = dlg.body.querySelector('#m56-rename-inp');
+      inp?.focus?.();
+      inp?.select?.();
+      const applyRename = () => {
+        const next = String(inp?.value || '').trim();
+        if (next) {
+          this.state.projectTitle = next;
+          this.state.dirty = true;
+          const topInp = this.modalEl?.querySelector('#m56-project-title');
+          if (topInp) topInp.value = next;
+          this.scheduleAutosave();
+          this.showToast(`✏️ ${tr('Đã đổi tên bản vẽ!')}`, 1500);
+        }
+        dlg.close();
+      };
+      dlg.body.querySelector('#m56-rename-cancel')?.addEventListener('click', () => dlg.close());
+      dlg.body.querySelector('#m56-rename-ok')?.addEventListener('click', applyRename);
+      inp?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') applyRename(); });
     }
 
     showToast(msg, durationMs = 2200) {
@@ -325,33 +502,33 @@
       q('#m56-btn-undo')?.addEventListener('click', () => this.undo());
       q('#m56-btn-redo')?.addEventListener('click', () => this.redo());
       q('#m56-btn-save')?.addEventListener('click', () => this.saveNow(true));
-      q('#m56-btn-copy')?.addEventListener('click', () => this.copyToClipboard());
-      q('#m56-btn-paste')?.addEventListener('click', async () => {
-        const res = await NS.paintModules.clipboard.pasteFromClipboardButton(this.engine, () => this.triggerLocalImageImport());
-        if (res.ok) this.showToast('📋 Đã dán ảnh thành khung nổi!');
-        else if (res.reason) this.showToast(res.reason, 2800);
-      });
-      q('#m56-btn-gallery')?.addEventListener('click', () => this.openGalleryModal());
-      q('#m56-btn-new')?.addEventListener('click', () => this.openNewCanvasModal());
-      q('#m56-btn-export')?.addEventListener('click', () => this.openExportAndBridgeModal());
-      q('#m56-btn-symmetry')?.addEventListener('click', () => this.openSymmetryModal());
-      q('#m56-btn-grid')?.addEventListener('click', () => {
-        this.state.gridVisible = !this.state.gridVisible;
-        this.engine.requestFullRender();
-        this.showToast(this.state.gridVisible ? '# Đã bật lưới kẻ' : '# Đã tắt lưới kẻ', 1200);
-      });
-      q('#m56-btn-filters')?.addEventListener('click', () => this.openFiltersModal());
-      q('#m56-btn-reference')?.addEventListener('click', () => {
-        this.state.referenceOpen = !this.state.referenceOpen;
-        q('#m56-ref-window')?.classList.toggle('hidden', !this.state.referenceOpen);
-      });
-      q('#m56-btn-timelapse')?.addEventListener('click', () => this.openTimelapseModal());
       q('#m56-btn-zoom-fit')?.addEventListener('click', () => this.engine.fitCanvasToViewport());
       q('#m56-project-title')?.addEventListener('input', (ev) => {
         this.state.projectTitle = ev.target.value;
         this.state.dirty = true;
       });
       q('#m56-btn-swap-colors-rail')?.addEventListener('click', () => this.state.swapColors());
+
+      // v226: 3 Trình đơn thả xuống (📁 Tệp · ✂️ Sửa · ✨ Tiện ích) + Collision-Aware Portal Positioning & Mobile Bottom Action Sheet
+      m.querySelectorAll('[data-m56-menu]').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const menuId = btn.getAttribute('data-m56-menu');
+          if (this._activeDropdownMenu === menuId) {
+            this.closeTopDropdown();
+          } else {
+            this.openTopDropdown(menuId, btn);
+          }
+        });
+      });
+      const ddBd = q('#m56-dropdown-portal-backdrop');
+      ddBd?.addEventListener('click', (ev) => {
+        if (ev.target === ddBd) this.closeTopDropdown();
+      });
+      this._escDropdownHandler = (ev) => {
+        if (ev.key === 'Escape' && this._activeDropdownMenu) this.closeTopDropdown();
+      };
+      global.addEventListener('keydown', this._escDropdownHandler);
 
       // Cột trái Desktop: chọn công cụ
       m.querySelectorAll('[data-m56-tool]').forEach((b) => {

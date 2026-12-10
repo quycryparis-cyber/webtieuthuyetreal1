@@ -402,7 +402,7 @@
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-label', tr('Cập nhật phiên bản mới'));
     modal.setAttribute('data-at-id', 'modal-bi-ota-updater');
-    modal.className = 'fixed inset-0 z-[2147483646] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4';
+    modal.className = 'fixed inset-0 z-[2147483170] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4';
 
     modal.innerHTML = `
       <div class="w-full max-w-md rounded-2xl border-2 border-emerald-400/60 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">

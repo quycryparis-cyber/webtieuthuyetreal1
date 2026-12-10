@@ -274,7 +274,7 @@
 
       const modal = document.createElement('div');
       modal.id = 'modal-noir-docvault-exit-prompt';
-      modal.className = 'fixed inset-0 z-[2147483644] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 text-zinc-100';
+      modal.className = 'fixed inset-0 z-[2147483170] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 text-zinc-100';
       modal.style.cssText = 'position:fixed;inset:0;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');

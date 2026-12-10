@@ -637,7 +637,7 @@
       document.getElementById('modal-mod46-pdf-chooser')?.remove();
       const modal = document.createElement('div');
       modal.id = 'modal-mod46-pdf-chooser';
-      modal.className = 'fixed inset-0 z-[2147483580] bg-zinc-950/85 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-5 overflow-hidden';
+      modal.className = 'fixed inset-0 z-[2147483120] bg-zinc-950/85 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-5 overflow-hidden';
       modal.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
@@ -743,7 +743,7 @@
       document.getElementById('modal-gate-3tools-chooser')?.remove();
       const modal = document.createElement('div');
       modal.id = 'modal-gate-3tools-chooser';
-      modal.className = 'fixed inset-0 z-[2147483585] bg-zinc-950/88 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-5 overflow-hidden';
+      modal.className = 'fixed inset-0 z-[2147483120] bg-zinc-950/88 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-5 overflow-hidden';
       modal.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
@@ -831,8 +831,8 @@
         modal = document.createElement('div');
         modal.id = 'modal-mod46-danglovepdf-studio';
         modal.className = isStandalone
-          ? 'fixed inset-0 z-[2147483590] bg-zinc-950 flex items-center justify-center p-0 overflow-hidden text-zinc-100'
-          : 'fixed inset-0 z-[2147483590] bg-zinc-950/90 backdrop-blur-lg flex items-center justify-center p-1.5 sm:p-4 overflow-hidden text-zinc-100';
+          ? 'fixed inset-0 z-[2147483120] bg-zinc-950 flex items-center justify-center p-0 overflow-hidden text-zinc-100'
+          : 'fixed inset-0 z-[2147483120] bg-zinc-950/90 backdrop-blur-lg flex items-center justify-center p-1.5 sm:p-4 overflow-hidden text-zinc-100';
         modal.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;align-items:center;justify-content:center;';
         modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');
@@ -5390,7 +5390,7 @@
       document.getElementById('modal-mod46-interactive-preview')?.remove();
       const pv = document.createElement('div');
       pv.id = 'modal-mod46-interactive-preview';
-      pv.className = 'fixed inset-0 z-[2147483625] bg-zinc-950/95 backdrop-blur-md flex flex-col p-2.5 sm:p-4 text-zinc-100';
+      pv.className = 'fixed inset-0 z-[2147483145] bg-zinc-950/95 backdrop-blur-md flex flex-col p-2.5 sm:p-4 text-zinc-100';
       pv.setAttribute('role', 'dialog');
       pv.setAttribute('aria-modal', 'true');
 

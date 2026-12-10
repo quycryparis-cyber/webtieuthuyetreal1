@@ -606,7 +606,7 @@
         modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');
         modal.setAttribute('data-at-id', 'modal-universal-smart-converter');
-        modal.className = 'fixed inset-0 z-[2147483612] bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto';
+        modal.className = 'fixed inset-0 z-[2147483120] bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto';
         document.body.appendChild(modal);
       }
       modal.classList.remove('hidden');

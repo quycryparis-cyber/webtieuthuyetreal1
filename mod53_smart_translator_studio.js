@@ -411,7 +411,7 @@
       if (!modal) {
         modal = document.createElement('div');
         modal.id = 'modal-mod53-smart-translator';
-        modal.className = 'fixed inset-0 z-[2147483594] bg-zinc-950/92 backdrop-blur-lg flex items-center justify-center p-0 sm:p-3 overflow-hidden text-zinc-100';
+        modal.className = 'fixed inset-0 z-[2147483120] bg-zinc-950/92 backdrop-blur-lg flex items-center justify-center p-0 sm:p-3 overflow-hidden text-zinc-100';
         modal.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;align-items:center;justify-content:center;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
         modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');

@@ -24,49 +24,115 @@
       .replace(/"/g, '&quot;');
 
   const TOOL_ITEMS = [
-    { id: 'brush', icon: '🖌️', label: 'Cọ vẽ', key: 'B' },
-    { id: 'pencil', icon: '✏️', label: 'Bút chì', key: '' },
-    { id: 'eraser', icon: '🧽', label: 'Tẩy', key: 'E' },
-    { id: 'fill', icon: '🪣', label: 'Đổ màu', key: 'G' },
-    { id: 'eyedropper', icon: '💉', label: 'Hút màu', key: 'I' },
-    { id: 'shape', icon: '🔷', label: 'Hình khối', key: '' },
-    { id: 'text', icon: '🔤', label: 'Chèn chữ', key: '' },
-    { id: 'select_rect', icon: '⬚', label: 'Chọn vuông', key: '' },
-    { id: 'select_lasso', icon: '➰', label: 'Chọn tự do', key: '' },
-    { id: 'crop', icon: '✂️', label: 'Cắt ảnh', key: '' },
-    { id: 'pan', icon: '✋', label: 'Di chuyển', key: 'Space' },
+    { id: 'brush', icon: '🖌️', label: 'Cọ vẽ', key: 'B', desc: 'Vẽ nét tự do bằng 8 đầu cọ (bút bi, bút máy, chì than, màu nước, bình xịt...)' },
+    { id: 'pencil', icon: '✏️', label: 'Bút chì', key: '', desc: 'Phác thảo nét mảnh sắc cạnh như bút chì thật trên giấy' },
+    { id: 'eraser', icon: '🧽', label: 'Tẩy', key: 'E', desc: 'Xóa sạch nét vẽ trên lớp hiện tại, hỗ trợ tẩy mềm hoặc tẩy viền cứng' },
+    { id: 'fill', icon: '🪣', label: 'Đổ màu', key: 'G', desc: 'Tô kín vùng cùng màu, chỉnh độ loang màu và giãn mép chống viền trắng' },
+    { id: 'eyedropper', icon: '💉', label: 'Hút màu', key: 'I', desc: 'Chạm vào bất kỳ điểm nào trên tranh để lấy đúng mã màu tại đó' },
+    { id: 'shape', icon: '🔷', label: 'Hình khối', key: '', desc: 'Kéo vẽ nhanh đường thẳng, đường cong, hình tròn, mũi tên, ngôi sao, bong bóng thoại' },
+    { id: 'text', icon: '🔤', label: 'Chèn chữ', key: '', desc: 'Gõ chữ trực tiếp lên tranh, chỉnh cỡ chữ, đậm, nghiêng và viền nổi' },
+    { id: 'select_rect', icon: '⬚', label: 'Chọn vuông', key: '', desc: 'Khoanh chọn vùng hình chữ nhật để cắt, nhân bản, xoay hoặc xóa' },
+    { id: 'select_lasso', icon: '➰', label: 'Chọn tự do', key: '', desc: 'Vẽ đường vòng tự do bao quanh chi tiết muốn tách hoặc sao chép' },
+    { id: 'crop', icon: '✂️', label: 'Cắt ảnh', key: '', desc: 'Kéo chọn khung hình mới để cắt gọn tranh hoặc xoay, lật toàn tranh' },
+    { id: 'pan', icon: '✋', label: 'Di chuyển', key: 'Space', desc: 'Kéo trượt bàn vẽ đến vùng cần quan sát mà không làm lem nét vẽ' },
   ];
+
+  const TOP_MENUS = Object.freeze({
+    file: {
+      id: 'file',
+      icon: '📁',
+      label: 'Tệp',
+      tipTitle: 'Trình đơn Tệp',
+      tipDesc: 'Tạo bản vẽ mới, mở kho tranh cũ, đổi tên, nhập ảnh hoặc xuất / gửi tranh',
+      items: [
+        { id: 'new', icon: '📄', label: 'Tạo bản vẽ mới', desc: 'Khởi tạo khung giấy trống với kích thước tùy chọn (A4, vuông, bìa truyện...)' },
+        { id: 'gallery', icon: '🗂️', label: 'Mở kho tranh cũ', desc: 'Xem, mở lại hoặc xóa các bản vẽ đã lưu trên máy trong BiPaintVault' },
+        { id: 'rename', icon: '✏️', label: 'Đổi tên bản vẽ', desc: 'Đặt lại tiêu đề gọn gàng cho dự án tranh đang vẽ' },
+        { id: 'import', icon: '📥', label: 'Nhập ảnh từ máy', desc: 'Chèn ảnh JPG/PNG từ thiết bị vào tranh dưới dạng khung biến đổi nổi' },
+        { id: 'export', icon: '📤', label: 'Xuất ảnh / Gửi sang Mod 54 & Minh họa', desc: 'Tải PNG/JPG/.bipaint hoặc gửi thẳng sang ĐăngLườiChépTay & Minh họa truyện' },
+      ],
+    },
+    edit: {
+      id: 'edit',
+      icon: '✂️',
+      label: 'Sửa',
+      tipTitle: 'Trình đơn Sửa',
+      tipDesc: 'Dán ảnh, sao chép, cắt khung tranh, đổi kích thước và xoay / lật tranh',
+      items: [
+        { id: 'paste', icon: '📋', label: 'Dán ảnh từ bộ nhớ (Ctrl+V)', desc: 'Dán nhanh ảnh chụp màn hình hoặc ảnh đã sao chép vào khung vẽ' },
+        { id: 'copy', icon: '📑', label: 'Sao chép vùng chọn / toàn tranh (Ctrl+C)', desc: 'Đưa vùng đang chọn hoặc toàn bộ tranh vào bảng nhớ để dán nơi khác' },
+        { id: 'crop', icon: '✂️', label: 'Cắt ảnh (Crop)', desc: 'Bật công cụ kéo khung cắt bỏ phần thừa quanh bức tranh' },
+        { id: 'resize', icon: '📐', label: 'Đổi cỡ khung vẽ', desc: 'Thay đổi chiều rộng và chiều cao khung giấy tính theo pixel' },
+        { id: 'flip_h', icon: '↔️', label: 'Lật ngang toàn tranh', desc: 'Lật đối xứng trái–phải toàn bộ các lớp vẽ để soi cân đối' },
+        { id: 'flip_v', icon: '↕️', label: 'Lật dọc toàn tranh', desc: 'Lật đảo trên–dưới toàn bộ các lớp vẽ hiện có' },
+        { id: 'rotate_cw', icon: '⟳', label: 'Xoay tranh 90° phải', desc: 'Xoay toàn bộ khung vẽ cùng các lớp 90 độ theo chiều kim đồng hồ' },
+        { id: 'rotate_ccw', icon: '⟲', label: 'Xoay tranh 90° trái', desc: 'Xoay toàn bộ khung vẽ cùng các lớp 90 độ ngược chiều kim đồng hồ' },
+      ],
+    },
+    tools: {
+      id: 'tools',
+      icon: '✨',
+      label: 'Tiện ích',
+      tipTitle: 'Trình đơn Tiện ích',
+      tipDesc: 'Bật thước đối xứng, lưới bố cục, chỉnh màu bộ lọc, cửa sổ ảnh mẫu và phát lại vẽ',
+      items: [
+        { id: 'symmetry', icon: '🪞', label: 'Thước đối xứng', desc: 'Vẽ 1 nét tự nhân đôi đối xứng dọc, ngang, tứ giác hoặc kính vạn hoa' },
+        { id: 'grid', icon: '#', label: 'Bật / Tắt lưới bố cục', desc: 'Hiện hoặc ẩn lưới ô kẻ giúp căn thẳng hàng và chia tỷ lệ khung hình' },
+        { id: 'filters', icon: '✨', label: 'Chỉnh màu & Bộ lọc', desc: 'Chỉnh độ sáng, tương phản, bão hòa, đen trắng, đảo màu hoặc làm mờ mịn' },
+        { id: 'reference', icon: '🖼️', label: 'Cửa sổ ảnh mẫu nổi', desc: 'Mở khung ảnh mẫu nổi góc màn hình để vừa nhìn theo vừa hút màu trực tiếp' },
+        { id: 'timelapse', icon: '🎬', label: 'Phát lại quá trình vẽ', desc: 'Xem tua nhanh từng bước vẽ từ nét đầu tiên đến lúc hoàn thiện' },
+        { id: 'zoom_fit', icon: '🔍', label: 'Thu phóng vừa màn hình (Ctrl+0)', desc: 'Đưa toàn bộ khung tranh về đúng giữa màn hình với tỷ lệ vừa mắt' },
+      ],
+    },
+  });
 
   function buildMainStudioHtml(state) {
     const tr = Paint.i18n.tr;
     const zoomPct = Math.round((state.zoom || 1) * 100);
     return `
       <div id="m56-studio-shell" class="w-full h-full flex flex-col bg-zinc-950 text-zinc-100 select-none overflow-hidden" style="padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);">
-        <!-- THANH TRÊN CÙNG (Desktop 48px / Mobile 44px — không wrap chữ dọc, không đè nút ở 1280px, nút Đóng cố định góc phải trên!) -->
-        <header class="shrink-0 h-11 lg:h-12 px-2 lg:px-2.5 border-b border-zinc-800 bg-zinc-900/95 flex items-center justify-between gap-1.5 overflow-x-auto">
+        <!-- THANH TRÊN CÙNG v226: 3 Trình đơn thả xuống (Tệp / Sửa / Tiện ích) + 4 nút cố định + Tên co giãn an toàn (0px đè/bóp nút kể cả 375px!) -->
+        <header id="m56-topbar" class="shrink-0 h-11 lg:h-12 px-1.5 sm:px-2.5 border-b border-zinc-800 bg-zinc-900/95 flex items-center justify-between gap-1 sm:gap-1.5 overflow-hidden">
+          <!-- Cụm Trái: 3 Trình đơn thả xuống gọn đẹp -->
           <div class="flex items-center gap-1 shrink-0">
-            <button type="button" id="m56-btn-gallery" data-at-id="m56-btn-gallery" class="px-2 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold whitespace-nowrap inline-flex items-center gap-1 cursor-pointer" title="${esc(tr('Kho dự án đã vẽ'))}"><span>🗂️</span><span class="hidden sm:inline">${esc(tr('Kho tranh'))}</span></button>
-            <button type="button" id="m56-btn-new" data-at-id="m56-btn-new" class="hidden sm:inline-flex px-2 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold whitespace-nowrap items-center gap-1 cursor-pointer" title="${esc(tr('Tạo khung vẽ mới'))}"><span>📄</span><span class="hidden xl:inline">${esc(tr('Tạo mới'))}</span></button>
-            <button type="button" id="m56-btn-undo" data-at-id="m56-btn-undo" class="px-2 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold whitespace-nowrap cursor-pointer" title="${esc(tr('Hoàn tác (Ctrl+Z)'))}">↩️</button>
-            <button type="button" id="m56-btn-redo" data-at-id="m56-btn-redo" class="px-2 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold whitespace-nowrap cursor-pointer" title="${esc(tr('Làm lại (Ctrl+Y)'))}">↪️</button>
-            <button type="button" id="m56-btn-paste" data-at-id="m56-btn-paste" class="px-2 h-8 rounded-lg bg-sky-950/80 hover:bg-sky-800 border border-sky-500/50 text-sky-200 text-xs font-bold whitespace-nowrap inline-flex items-center gap-1 cursor-pointer" title="${esc(tr('Dán ảnh từ bảng nhớ (Ctrl+V)'))}"><span>📋</span><span class="hidden xl:inline">${esc(tr('Dán ảnh'))}</span></button>
-            <button type="button" id="m56-btn-copy" data-at-id="m56-btn-copy" class="hidden md:inline-flex px-2 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold whitespace-nowrap items-center gap-1 cursor-pointer" title="${esc(tr('Sao chép tranh (Ctrl+C)'))}"><span>📑</span><span class="hidden 2xl:inline">${esc(tr('Sao chép'))}</span></button>
+            ${['file', 'edit', 'tools'].map((k) => {
+              const def = TOP_MENUS[k];
+              return `
+                <button
+                  type="button"
+                  id="m56-menu-${def.id}"
+                  data-m56-menu="${def.id}"
+                  data-at-id="m56-menu-${def.id}"
+                  aria-haspopup="menu"
+                  aria-expanded="false"
+                  data-bi-tip-title="${esc(tr(def.tipTitle))}"
+                  data-bi-tip-desc="${esc(tr(def.tipDesc))}"
+                  class="px-1.5 sm:px-2.5 h-8 sm:h-9 rounded-lg sm:rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-[11px] sm:text-xs font-bold whitespace-nowrap inline-flex items-center gap-0.5 sm:gap-1 cursor-pointer transition shrink-0"
+                ><span>${def.icon}</span><span>${esc(tr(def.label))}</span><span class="hidden sm:inline text-[9px] opacity-75">▾</span></button>
+              `;
+            }).join('')}
           </div>
 
-          <div class="hidden lg:flex items-center justify-center gap-1 min-w-0 flex-1 px-1">
-            <input id="m56-project-title" type="text" value="${esc(state.projectTitle)}" class="w-32 xl:w-44 px-2.5 h-8 rounded-lg bg-zinc-950 border border-zinc-700 text-xs font-bold text-amber-200 outline-none focus:border-amber-400 shrink-0" title="${esc(tr('Tên dự án tranh'))}" />
-            <button type="button" id="m56-btn-symmetry" class="px-2 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold whitespace-nowrap inline-flex items-center gap-1 cursor-pointer shrink-0" title="${esc(tr('Thước đối xứng'))}"><span>🪞</span><span class="hidden 2xl:inline">${esc(tr('Đối xứng'))}</span></button>
-            <button type="button" id="m56-btn-grid" class="px-2 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold whitespace-nowrap inline-flex items-center gap-1 cursor-pointer shrink-0" title="${esc(tr('Lưới kẻ căn bố cục'))}"><span>#</span><span class="hidden 2xl:inline">${esc(tr('Lưới'))}</span></button>
-            <button type="button" id="m56-btn-filters" class="px-2 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold whitespace-nowrap inline-flex items-center gap-1 cursor-pointer shrink-0" title="${esc(tr('Chỉnh màu & Làm mờ nhanh'))}"><span>✨</span><span class="hidden 2xl:inline">${esc(tr('Chỉnh màu'))}</span></button>
-            <button type="button" id="m56-btn-reference" class="px-2 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold whitespace-nowrap inline-flex items-center gap-1 cursor-pointer shrink-0" title="${esc(tr('Cửa sổ ảnh mẫu nổi'))}"><span>🖼️</span><span class="hidden 2xl:inline">${esc(tr('Ảnh mẫu'))}</span></button>
-            <button type="button" id="m56-btn-timelapse" class="px-2 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold whitespace-nowrap inline-flex items-center gap-1 cursor-pointer shrink-0" title="${esc(tr('Phát lại quá trình vẽ'))}"><span>🎬</span><span class="hidden 2xl:inline">${esc(tr('Phát lại'))}</span></button>
-            <button type="button" id="m56-btn-zoom-fit" class="px-2 h-8 rounded-lg bg-zinc-950 border border-zinc-700 text-xs font-mono text-cyan-300 whitespace-nowrap cursor-pointer shrink-0" title="${esc(tr('Vừa màn hình (Ctrl+0)'))}"><span id="m56-zoom-label">${zoomPct}%</span></button>
+          <!-- Cụm Giữa: 2 Nút dùng liên tục (Hoàn tác / Làm lại) + Tên bản vẽ co giãn an toàn -->
+          <div class="flex items-center justify-center gap-1 min-w-0 flex-1 px-0.5">
+            <button type="button" id="m56-btn-undo" data-at-id="m56-btn-undo" data-bi-tip-title="${esc(tr('Hoàn tác (Ctrl+Z)'))}" data-bi-tip-desc="${esc(tr('Quay lại 1 bước vẽ trước đó nếu lỡ vẽ nhầm nét'))}" class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-lg sm:rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold inline-flex items-center justify-center cursor-pointer">↩️</button>
+            <button type="button" id="m56-btn-redo" data-at-id="m56-btn-redo" data-bi-tip-title="${esc(tr('Làm lại (Ctrl+Y)'))}" data-bi-tip-desc="${esc(tr('Khôi phục lại bước vẽ vừa hoàn tác ngay trước đó'))}" class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-lg sm:rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold inline-flex items-center justify-center cursor-pointer">↪️</button>
+            <input
+              id="m56-project-title"
+              type="text"
+              value="${esc(state.projectTitle)}"
+              data-bi-tip-title="${esc(tr('Tên bản vẽ'))}"
+              data-bi-tip-desc="${esc(tr('Bấm vào để đổi tên dự án tranh đang vẽ và tự động lưu vào kho tranh'))}"
+              style="flex: 1 1 80px; min-width: 0; max-width: 180px;"
+              class="hidden sm:block px-2.5 h-9 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-amber-200 outline-none focus:border-amber-400 overflow-hidden text-ellipsis whitespace-nowrap"
+            />
+            <button type="button" id="m56-btn-zoom-fit" data-at-id="m56-btn-zoom-fit" data-bi-tip-title="${esc(tr('Thu phóng vừa màn hình'))}" data-bi-tip-desc="${esc(tr('Hiển thị tỷ lệ phóng đại hiện tại — bấm để đưa tranh về vừa khung hình (Ctrl+0)'))}" class="hidden md:inline-flex px-2 h-9 shrink-0 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-mono text-cyan-300 items-center justify-center whitespace-nowrap cursor-pointer"><span id="m56-zoom-label">${zoomPct}%</span></button>
           </div>
 
+          <!-- Cụm Phải: Lưu & Đóng cố định bất khả xâm phạm -->
           <div class="flex items-center gap-1 shrink-0">
-            <button type="button" id="m56-btn-save" data-at-id="m56-btn-save" class="px-2.5 h-8 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-bold whitespace-nowrap inline-flex items-center gap-1 cursor-pointer" title="${esc(tr('Lưu dự án vào máy (Ctrl+S)'))}"><span>💾</span><span class="hidden sm:inline">${esc(tr('Lưu'))}</span></button>
-            <button type="button" id="m56-btn-export" data-at-id="m56-btn-export" class="px-2.5 h-8 rounded-lg bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs font-bold whitespace-nowrap inline-flex items-center gap-1 cursor-pointer" title="${esc(tr('Nhập / Xuất ảnh & Gửi sang ĐăngLườiChépTay'))}"><span>📤</span><span class="hidden sm:inline">${esc(tr('Xuất / Gửi'))}</span></button>
-            <button type="button" id="m56-btn-close" data-at-id="m56-btn-close" aria-label="${esc(tr('Đóng'))}" style="z-index:var(--z-modal-close-btn,2147483600)" class="min-w-[44px] min-h-[36px] lg:min-h-[38px] px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold whitespace-nowrap inline-flex items-center justify-center gap-1 cursor-pointer shadow-lg shrink-0">✕ ${esc(tr('Đóng'))}</button>
+            <button type="button" id="m56-btn-save" data-at-id="m56-btn-save" data-bi-tip-title="${esc(tr('Lưu dự án tranh'))}" data-bi-tip-desc="${esc(tr('Lưu toàn bộ lớp vẽ và màu sắc hiện tại an toàn vào bộ nhớ máy (Ctrl+S)'))}" class="px-2 sm:px-2.5 h-8 sm:h-9 rounded-lg sm:rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-bold whitespace-nowrap inline-flex items-center justify-center gap-1 cursor-pointer shrink-0"><span>💾</span><span class="hidden sm:inline">${esc(tr('Lưu'))}</span></button>
+            <button type="button" id="m56-btn-close" data-at-id="m56-btn-close" aria-label="${esc(tr('Đóng'))}" data-bi-tip-title="${esc(tr('Đóng Xưởng Vẽ Paint'))}" data-bi-tip-desc="${esc(tr('Tự động lưu bản vẽ rồi đóng cửa sổ Paint và giải phóng RAM'))}" style="z-index:var(--z-modal-close-btn,2147483600)" class="min-w-[36px] sm:min-w-[44px] h-8 sm:h-9 px-2 sm:px-3 rounded-lg sm:rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold whitespace-nowrap inline-flex items-center justify-center gap-1 cursor-pointer shadow-lg shrink-0">✕ <span class="hidden sm:inline">${esc(tr('Đóng'))}</span></button>
           </div>
         </header>
 
@@ -75,10 +141,16 @@
           <!-- Cột trái Desktop (56px): Bộ công cụ MS Paint & Premium -->
           <aside class="hidden lg:flex w-14 shrink-0 flex-col items-center py-2 gap-1 border-r border-zinc-800 bg-zinc-900/90 overflow-y-auto">
             ${TOOL_ITEMS.map((t) => `
-              <button type="button" data-m56-tool="${t.id}" class="m56-tool-btn w-10 h-10 rounded-xl border text-base flex items-center justify-center transition cursor-pointer ${state.tool === t.id ? 'border-cyan-400 bg-cyan-500/25 text-white shadow' : 'border-transparent bg-zinc-800/60 hover:bg-zinc-700 text-zinc-200'}" title="${esc(tr(t.label))}${t.key ? ` (${t.key})` : ''}">${t.icon}</button>
+              <button
+                type="button"
+                data-m56-tool="${t.id}"
+                data-bi-tip-title="${esc(tr(t.label))}${t.key ? ` (${t.key})` : ''}"
+                data-bi-tip-desc="${esc(tr(t.desc))}"
+                class="m56-tool-btn w-10 h-10 rounded-xl border text-base flex items-center justify-center transition cursor-pointer ${state.tool === t.id ? 'border-cyan-400 bg-cyan-500/25 text-white shadow' : 'border-transparent bg-zinc-800/60 hover:bg-zinc-700 text-zinc-200'}"
+              >${t.icon}</button>
             `).join('')}
             <div class="mt-auto pt-2 flex flex-col items-center gap-1.5 border-t border-zinc-800 w-10">
-              <button type="button" id="m56-btn-swap-colors-rail" class="relative w-9 h-9 cursor-pointer" title="${esc(tr('Đổi Màu chính / Màu phụ (X)'))}">
+              <button type="button" id="m56-btn-swap-colors-rail" data-bi-tip-title="${esc(tr('Đổi Màu chính / Màu phụ (X)'))}" data-bi-tip-desc="${esc(tr('Hoán đổi nhanh giữa màu đang vẽ (trên) và màu nền phụ (dưới)'))}" class="relative w-9 h-9 cursor-pointer">
                 <span id="m56-swatch-secondary" class="absolute right-0.5 bottom-0.5 w-5 h-5 rounded-md border border-zinc-400 shadow" style="background:${state.secondaryColor}"></span>
                 <span id="m56-swatch-primary" class="absolute left-0.5 top-0.5 w-6 h-6 rounded-md border-2 border-white shadow" style="background:${state.primaryColor}"></span>
               </button>
@@ -94,44 +166,44 @@
             <div id="m56-mobile-left-sliders" class="lg:hidden absolute left-1.5 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-2 p-1.5 rounded-2xl bg-zinc-950/85 border border-zinc-700/70 backdrop-blur-sm">
               <div class="text-[9px] font-mono text-cyan-300" id="m56-mob-size-lbl">${state.brushSize}</div>
               <input id="m56-mob-size-rng" type="range" min="1" max="150" value="${state.brushSize}" class="accent-cyan-400 cursor-pointer" style="writing-mode:vertical-lr;direction:rtl;height:78px;width:22px;" title="${esc(tr('Cỡ nét'))}" />
-              <button type="button" id="m56-mob-eyedrop-btn" class="w-8 h-8 rounded-full border border-zinc-600 bg-zinc-900 flex items-center justify-center text-sm cursor-pointer" title="${esc(tr('Hút màu'))}">💉</button>
+              <button type="button" id="m56-mob-eyedrop-btn" data-bi-tip-title="${esc(tr('Hút màu'))}" data-bi-tip-desc="${esc(tr('Chạm điểm bất kỳ trên tranh để lấy đúng mã màu tại đó'))}" class="w-8 h-8 rounded-full border border-zinc-600 bg-zinc-900 flex items-center justify-center text-sm cursor-pointer">💉</button>
               <input id="m56-mob-op-rng" type="range" min="5" max="100" value="${Math.round(state.brushOpacity * 100)}" class="accent-emerald-400 cursor-pointer" style="writing-mode:vertical-lr;direction:rtl;height:78px;width:22px;" title="${esc(tr('Độ đậm nhạt'))}" />
               <div class="text-[9px] font-mono text-emerald-300" id="m56-mob-op-lbl">${Math.round(state.brushOpacity * 100)}%</div>
             </div>
 
             <!-- Thanh thao tác nổi khi Dán ảnh / Biến đổi vùng chọn -->
             <div id="m56-floating-bar" class="hidden absolute top-2 left-1/2 -translate-x-1/2 z-30 flex flex-wrap items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-2xl border border-emerald-400/70 bg-zinc-950/95 shadow-2xl max-w-[94%]">
-              <button type="button" id="m56-fl-orig" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold whitespace-nowrap cursor-pointer">100%</button>
-              <button type="button" id="m56-fl-fliph" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold whitespace-nowrap cursor-pointer">↔️ ${esc(tr('Lật ngang'))}</button>
-              <button type="button" id="m56-fl-flipv" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold whitespace-nowrap cursor-pointer">↕️ ${esc(tr('Lật dọc'))}</button>
-              <button type="button" id="m56-fl-rot" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold whitespace-nowrap cursor-pointer">⟳ 90°</button>
-              <button type="button" id="m56-fl-commit-cur" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold whitespace-nowrap cursor-pointer">✅ ${esc(tr('Dán vào lớp này'))}</button>
-              <button type="button" id="m56-fl-commit-new" class="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-bold whitespace-nowrap cursor-pointer">➕ ${esc(tr('Tạo lớp mới'))}</button>
-              <button type="button" id="m56-fl-cancel" class="px-2 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 text-white text-[11px] font-bold whitespace-nowrap cursor-pointer">✕</button>
+              <button type="button" id="m56-fl-orig" data-bi-tip-title="100%" data-bi-tip-desc="${esc(tr('Đặt ảnh dán về đúng kích thước gốc ban đầu'))}" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold whitespace-nowrap cursor-pointer">100%</button>
+              <button type="button" id="m56-fl-fliph" data-bi-tip-title="${esc(tr('Lật ngang'))}" data-bi-tip-desc="${esc(tr('Lật ngược ảnh nổi theo chiều trái–phải'))}" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold whitespace-nowrap cursor-pointer">↔️ ${esc(tr('Lật ngang'))}</button>
+              <button type="button" id="m56-fl-flipv" data-bi-tip-title="${esc(tr('Lật dọc'))}" data-bi-tip-desc="${esc(tr('Lật ngược ảnh nổi theo chiều trên–dưới'))}" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold whitespace-nowrap cursor-pointer">↕️ ${esc(tr('Lật dọc'))}</button>
+              <button type="button" id="m56-fl-rot" data-bi-tip-title="${esc(tr('Xoay 90°'))}" data-bi-tip-desc="${esc(tr('Xoay khung ảnh nổi thêm 90 độ theo chiều kim đồng hồ'))}" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold whitespace-nowrap cursor-pointer">⟳ 90°</button>
+              <button type="button" id="m56-fl-commit-cur" data-bi-tip-title="${esc(tr('Dán vào lớp này'))}" data-bi-tip-desc="${esc(tr('Chốt gộp khung ảnh nổi trực tiếp vào lớp vẽ đang chọn'))}" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold whitespace-nowrap cursor-pointer">✅ ${esc(tr('Dán vào lớp này'))}</button>
+              <button type="button" id="m56-fl-commit-new" data-bi-tip-title="${esc(tr('Tạo lớp mới'))}" data-bi-tip-desc="${esc(tr('Chốt khung ảnh nổi thành một lớp vẽ riêng để dễ chỉnh sửa sau'))}" class="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-bold whitespace-nowrap cursor-pointer">➕ ${esc(tr('Tạo lớp mới'))}</button>
+              <button type="button" id="m56-fl-cancel" data-bi-tip-title="${esc(tr('Hủy dán'))}" data-bi-tip-desc="${esc(tr('Bỏ khung ảnh đang dán và quay lại tranh trước đó'))}" class="px-2 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 text-white text-[11px] font-bold whitespace-nowrap cursor-pointer">✕</button>
             </div>
 
             <!-- Thanh thao tác nhanh khi có Vùng chọn (Selection / Lasso) -->
             <div id="m56-selection-bar" class="hidden absolute top-2 left-1/2 -translate-x-1/2 z-30 flex flex-wrap items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-2xl border border-sky-400/70 bg-zinc-950/95 shadow-2xl max-w-[94%]">
-              <button type="button" id="m56-sel-move" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold whitespace-nowrap cursor-pointer">✂️ ${esc(tr('Cắt & Di chuyển'))}</button>
-              <button type="button" id="m56-sel-dup" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold whitespace-nowrap cursor-pointer">📑 ${esc(tr('Nhân bản vùng'))}</button>
-              <button type="button" id="m56-sel-copy" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold whitespace-nowrap cursor-pointer">📋 ${esc(tr('Sao chép'))}</button>
-              <button type="button" id="m56-sel-clear" class="px-2 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 text-white text-[11px] font-bold whitespace-nowrap cursor-pointer">🗑️ ${esc(tr('Xóa vùng'))}</button>
-              <button type="button" id="m56-sel-cancel" class="px-2 py-1 rounded-lg bg-zinc-800 text-[11px] font-bold whitespace-nowrap cursor-pointer">✕</button>
+              <button type="button" id="m56-sel-move" data-bi-tip-title="${esc(tr('Cắt & Di chuyển'))}" data-bi-tip-desc="${esc(tr('Tách vùng đang chọn ra để kéo sang vị trí khác hoặc xoay lật'))}" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold whitespace-nowrap cursor-pointer">✂️ ${esc(tr('Cắt & Di chuyển'))}</button>
+              <button type="button" id="m56-sel-dup" data-bi-tip-title="${esc(tr('Nhân bản vùng'))}" data-bi-tip-desc="${esc(tr('Tạo bản sao của vùng đang chọn để đặt thêm vào vị trí mới'))}" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold whitespace-nowrap cursor-pointer">📑 ${esc(tr('Nhân bản vùng'))}</button>
+              <button type="button" id="m56-sel-copy" data-bi-tip-title="${esc(tr('Sao chép'))}" data-bi-tip-desc="${esc(tr('Sao chép vùng đang chọn vào bộ nhớ tạm của thiết bị'))}" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold whitespace-nowrap cursor-pointer">📋 ${esc(tr('Sao chép'))}</button>
+              <button type="button" id="m56-sel-clear" data-bi-tip-title="${esc(tr('Xóa vùng'))}" data-bi-tip-desc="${esc(tr('Xóa sạch nội dung bên trong vùng đang khoanh chọn'))}" class="px-2 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 text-white text-[11px] font-bold whitespace-nowrap cursor-pointer">🗑️ ${esc(tr('Xóa vùng'))}</button>
+              <button type="button" id="m56-sel-cancel" data-bi-tip-title="${esc(tr('Bỏ chọn'))}" data-bi-tip-desc="${esc(tr('Tắt khung khoanh chọn hiện tại mà không thay đổi nét vẽ'))}" class="px-2 py-1 rounded-lg bg-zinc-800 text-[11px] font-bold whitespace-nowrap cursor-pointer">✕</button>
             </div>
 
             <!-- Thanh xác nhận Cắt ảnh Crop -->
             <div id="m56-crop-bar" class="hidden absolute top-2 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-2xl border border-amber-400/70 bg-zinc-950/95 shadow-2xl">
-              <button type="button" id="m56-crop-apply" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold whitespace-nowrap cursor-pointer">✂️ ${esc(tr('Cắt theo khung này'))}</button>
-              <button type="button" id="m56-crop-cancel" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-xs font-bold whitespace-nowrap cursor-pointer">✕ ${esc(tr('Hủy'))}</button>
+              <button type="button" id="m56-crop-apply" data-bi-tip-title="${esc(tr('Cắt theo khung này'))}" data-bi-tip-desc="${esc(tr('Giữ lại đúng phần tranh trong khung sáng và cắt bỏ toàn bộ viền ngoài'))}" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold whitespace-nowrap cursor-pointer">✂️ ${esc(tr('Cắt theo khung này'))}</button>
+              <button type="button" id="m56-crop-cancel" data-bi-tip-title="${esc(tr('Hủy cắt'))}" data-bi-tip-desc="${esc(tr('Bỏ khung cắt hiện tại và giữ nguyên kích thước tranh'))}" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-xs font-bold whitespace-nowrap cursor-pointer">✕ ${esc(tr('Hủy'))}</button>
             </div>
 
             <!-- Cửa sổ Ảnh Tham Chiếu Nổi (Reference Window + Hút màu trực tiếp!) -->
-            <div id="m56-ref-window" class="hidden absolute right-3 bottom-3 z-25 w-52 sm:w-64 rounded-2xl border border-amber-400/60 bg-zinc-950/95 shadow-2xl overflow-hidden">
+            <div id="m56-ref-window" style="z-index:var(--z-studio-float,2147483200)" class="hidden absolute right-3 bottom-3 w-52 sm:w-64 rounded-2xl border border-amber-400/60 bg-zinc-950/95 shadow-2xl overflow-hidden">
               <div id="m56-ref-header" class="px-2.5 py-1.5 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between gap-1 cursor-move">
                 <span class="text-[11px] font-bold text-amber-300 truncate">🖼️ ${esc(tr('Ảnh mẫu (Chạm để hút màu)'))}</span>
                 <div class="flex items-center gap-1 shrink-0">
-                  <label class="px-1.5 py-0.5 rounded bg-sky-700 hover:bg-sky-600 text-[10px] font-bold text-white cursor-pointer">📂<input id="m56-ref-file" type="file" accept="image/*" class="hidden" /></label>
-                  <button type="button" id="m56-ref-close" class="px-1.5 py-0.5 rounded bg-zinc-800 text-[10px] font-bold cursor-pointer">✕</button>
+                  <label data-bi-tip-title="${esc(tr('Chọn ảnh mẫu'))}" data-bi-tip-desc="${esc(tr('Mở ảnh từ máy vào cửa sổ mẫu để nhìn theo hoặc chấm hút màu'))}" class="px-1.5 py-0.5 rounded bg-sky-700 hover:bg-sky-600 text-[10px] font-bold text-white cursor-pointer">📂<input id="m56-ref-file" type="file" accept="image/*" class="hidden" /></label>
+                  <button type="button" id="m56-ref-close" data-bi-tip-title="${esc(tr('Đóng ảnh mẫu'))}" data-bi-tip-desc="${esc(tr('Ẩn cửa sổ ảnh tham chiếu khỏi vùng bàn vẽ'))}" class="px-1.5 py-0.5 rounded bg-zinc-800 text-[10px] font-bold cursor-pointer">✕</button>
                 </div>
               </div>
               <div class="p-1.5 bg-zinc-950 flex items-center justify-center min-h-[120px] max-h-[220px] overflow-hidden">
@@ -154,15 +226,15 @@
 
         <!-- THANH CÔNG CỤ ĐÁY CHO MOBILE (< 900px, cao 52px) + BOTTOM-SHEET -->
         <nav class="lg:hidden shrink-0 h-[52px] px-1.5 border-t border-zinc-800 bg-zinc-900/98 flex items-center justify-around gap-1">
-          <button type="button" data-m56-sheet="brushes" class="flex-1 h-10 rounded-xl bg-zinc-800/80 text-[11px] font-bold flex flex-col items-center justify-center leading-tight whitespace-nowrap cursor-pointer"><span>🖌️</span><span>${esc(tr('Cọ/Tẩy'))}</span></button>
-          <button type="button" data-m56-sheet="tools" class="flex-1 h-10 rounded-xl bg-zinc-800/80 text-[11px] font-bold flex flex-col items-center justify-center leading-tight whitespace-nowrap cursor-pointer"><span>🔷</span><span>${esc(tr('Công cụ'))}</span></button>
-          <button type="button" data-m56-sheet="colors" class="flex-1 h-10 rounded-xl bg-zinc-800/80 text-[11px] font-bold flex flex-col items-center justify-center leading-tight whitespace-nowrap cursor-pointer"><span id="m56-mob-color-dot" class="w-4 h-4 rounded-full border border-white inline-block" style="background:${state.primaryColor}"></span><span>${esc(tr('Màu'))}</span></button>
-          <button type="button" data-m56-sheet="layers" class="flex-1 h-10 rounded-xl bg-zinc-800/80 text-[11px] font-bold flex flex-col items-center justify-center leading-tight whitespace-nowrap cursor-pointer"><span>📚</span><span>${esc(tr('Lớp'))}</span></button>
-          <button type="button" data-m56-sheet="more" class="flex-1 h-10 rounded-xl bg-zinc-800/80 text-[11px] font-bold flex flex-col items-center justify-center leading-tight whitespace-nowrap cursor-pointer"><span>⚙️</span><span>${esc(tr('Thêm'))}</span></button>
+          <button type="button" data-m56-sheet="brushes" data-bi-tip-title="${esc(tr('Cọ vẽ & Tẩy'))}" data-bi-tip-desc="${esc(tr('Chọn đầu cọ vẽ, bút chì hoặc tẩy và chỉnh cỡ nét, chống run tay'))}" class="flex-1 h-10 rounded-xl bg-zinc-800/80 text-[11px] font-bold flex flex-col items-center justify-center leading-tight whitespace-nowrap cursor-pointer"><span>🖌️</span><span>${esc(tr('Cọ/Tẩy'))}</span></button>
+          <button type="button" data-m56-sheet="tools" data-bi-tip-title="${esc(tr('Bộ công cụ vẽ'))}" data-bi-tip-desc="${esc(tr('Chọn xô đổ màu, hình khối, chèn chữ, chọn vùng hoặc cắt ảnh'))}" class="flex-1 h-10 rounded-xl bg-zinc-800/80 text-[11px] font-bold flex flex-col items-center justify-center leading-tight whitespace-nowrap cursor-pointer"><span>🔷</span><span>${esc(tr('Công cụ'))}</span></button>
+          <button type="button" data-m56-sheet="colors" data-bi-tip-title="${esc(tr('Bảng màu'))}" data-bi-tip-desc="${esc(tr('Chọn màu chính, màu phụ từ bảng màu chuẩn hoặc màu vừa dùng'))}" class="flex-1 h-10 rounded-xl bg-zinc-800/80 text-[11px] font-bold flex flex-col items-center justify-center leading-tight whitespace-nowrap cursor-pointer"><span id="m56-mob-color-dot" class="w-4 h-4 rounded-full border border-white inline-block" style="background:${state.primaryColor}"></span><span>${esc(tr('Màu'))}</span></button>
+          <button type="button" data-m56-sheet="layers" data-bi-tip-title="${esc(tr('Các lớp vẽ'))}" data-bi-tip-desc="${esc(tr('Thêm, ẩn, đổi thứ tự hoặc gộp nhiều lớp vẽ chồng lên nhau'))}" class="flex-1 h-10 rounded-xl bg-zinc-800/80 text-[11px] font-bold flex flex-col items-center justify-center leading-tight whitespace-nowrap cursor-pointer"><span>📚</span><span>${esc(tr('Lớp'))}</span></button>
+          <button type="button" data-m56-sheet="more" data-bi-tip-title="${esc(tr('Tính năng mở rộng'))}" data-bi-tip-desc="${esc(tr('Mở nhanh đối xứng, lưới kẻ, chỉnh màu, ảnh mẫu và phát lại vẽ'))}" class="flex-1 h-10 rounded-xl bg-zinc-800/80 text-[11px] font-bold flex flex-col items-center justify-center leading-tight whitespace-nowrap cursor-pointer"><span>⚙️</span><span>${esc(tr('Thêm'))}</span></button>
         </nav>
 
-        <!-- Mobile Bottom-Sheet (tối đa 46% chiều cao, chạm ra ngoài tự đóng) -->
-        <div id="m56-mobile-sheet-backdrop" class="hidden lg:hidden fixed inset-0 z-40 bg-black/50 flex items-end">
+        <!-- Mobile Bottom-Sheet (tối đa 52% chiều cao, chạm ra ngoài tự đóng) -->
+        <div id="m56-mobile-sheet-backdrop" style="z-index:var(--z-dropdown-portal,2147483300)" class="hidden lg:hidden fixed inset-0 bg-black/50 flex items-end">
           <div id="m56-mobile-sheet-card" class="w-full max-h-[52dvh] rounded-t-3xl border-t border-cyan-500/50 bg-zinc-900 p-3.5 overflow-y-auto space-y-3 shadow-2xl">
             <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-zinc-800">
               <span id="m56-sheet-title" class="text-xs font-bold text-cyan-300"></span>
@@ -170,6 +242,11 @@
             </div>
             <div id="m56-sheet-body" class="text-xs space-y-3"></div>
           </div>
+        </div>
+
+        <!-- Portal Trình đơn thả xuống (Desktop Collision-Aware / Mobile <=480px Bottom Action Sheet) -->
+        <div id="m56-dropdown-portal-backdrop" data-noir-skip-stack="true" style="z-index:var(--z-dropdown-portal,2147483300)" class="hidden fixed inset-0 bg-black/35 sm:bg-transparent">
+          <div id="m56-dropdown-portal" role="menu" class="fixed rounded-2xl border border-cyan-500/45 bg-zinc-900/98 backdrop-blur-xl text-zinc-100 shadow-2xl p-1.5 overflow-y-auto"></div>
         </div>
 
         <!-- Container cho hộp thoại con (Kho tranh, Tạo mới, Chỉnh màu, Xuất/Gửi, Chèn chữ, Phát lại) -->
@@ -357,6 +434,7 @@
 
   Paint.ui = Object.freeze({
     TOOL_ITEMS,
+    TOP_MENUS,
     buildMainStudioHtml,
     renderColorPanelHtml,
     renderToolSettingsHtml,

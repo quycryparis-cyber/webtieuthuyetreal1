@@ -235,7 +235,7 @@
       if (!modal) {
         modal = document.createElement('div');
         modal.id = MODAL_ID;
-        modal.className = 'fixed inset-0 z-[2147483592] bg-zinc-950/92 backdrop-blur-lg flex items-center justify-center p-1 sm:p-4 overflow-hidden text-zinc-100';
+        modal.className = 'fixed inset-0 z-[2147483100] bg-zinc-950/92 backdrop-blur-lg flex items-center justify-center p-1 sm:p-4 overflow-hidden text-zinc-100';
         modal.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
         modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');
@@ -384,7 +384,7 @@
       pop.setAttribute('role', 'dialog');
       pop.setAttribute('aria-modal', 'true');
       pop.setAttribute('data-at-id', 'mod55-missing-voice-entry-modal');
-      pop.className = 'fixed inset-0 z-[2147483610] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5';
+      pop.className = 'fixed inset-0 z-[2147483140] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5';
       pop.innerHTML = `
         <div class="w-full max-w-lg rounded-2xl border-2 border-violet-400/75 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
           <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-violet-950/85 to-fuchsia-950/65 flex items-center justify-between gap-2">
@@ -450,7 +450,7 @@
       wiz.setAttribute('role', 'dialog');
       wiz.setAttribute('aria-modal', 'true');
       wiz.setAttribute('data-at-id', 'mod55-wizard-10steps');
-      wiz.className = 'fixed inset-0 z-[2147483615] bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto';
+      wiz.className = 'fixed inset-0 z-[2147483145] bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto';
       document.body.appendChild(wiz);
       this.renderTenStepVoiceWizard();
     }
@@ -633,7 +633,7 @@
       overlay.setAttribute('role', 'dialog');
       overlay.setAttribute('aria-modal', 'true');
       overlay.setAttribute('data-at-id', 'mod55-import-redirect-overlay');
-      overlay.className = 'fixed inset-0 z-[2147483625] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5';
+      overlay.className = 'fixed inset-0 z-[2147483150] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5';
       let secLeft = 3;
       overlay.innerHTML = `
         <div class="w-full max-w-md rounded-2xl border-2 border-emerald-400/75 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden flex flex-col">
@@ -2550,7 +2550,7 @@
       overlay.setAttribute('role', 'dialog');
       overlay.setAttribute('aria-modal', 'true');
       overlay.setAttribute('data-at-id', 'modal-mod55-start-choice');
-      overlay.className = 'fixed inset-0 z-[2147483645] flex items-center justify-center p-3 sm:p-4';
+      overlay.className = 'fixed inset-0 z-[2147483160] flex items-center justify-center p-3 sm:p-4';
       overlay.style.backgroundColor = 'rgba(2, 6, 14, 0.84)';
       const isUserVoice = mode === 'giongdang';
       overlay.innerHTML = `
@@ -2653,7 +2653,7 @@
       toast.id = 'gd-sidecar-offline-action-toast';
       toast.setAttribute('role', 'alert');
       toast.setAttribute('data-at-id', 'gd-sidecar-offline-action-toast');
-      toast.className = 'gd-yellow-toast-blink fixed bottom-4 right-4 z-[2147483646] max-w-md w-[calc(100vw-2rem)] rounded-2xl border-2 border-amber-400 text-amber-50 p-3.5 cursor-pointer select-none transition';
+      toast.className = 'gd-yellow-toast-blink fixed bottom-4 right-4 z-[2147483400] max-w-md w-[calc(100vw-2rem)] rounded-2xl border-2 border-amber-400 text-amber-50 p-3.5 cursor-pointer select-none transition';
       toast.style.backgroundColor = '#1c1404';
       toast.innerHTML = `
         <div class="flex items-start gap-2.5">
@@ -2722,7 +2722,7 @@
       box.id = 'gd-bat-missing-download-toast';
       box.setAttribute('role', 'alert');
       box.setAttribute('data-at-id', 'gd-bat-missing-download-toast');
-      box.className = 'gd-yellow-toast-blink fixed bottom-4 right-4 z-[2147483646] max-w-md w-[calc(100vw-2rem)] rounded-2xl border-2 border-amber-400 text-amber-50 p-3.5 cursor-pointer select-none';
+      box.className = 'gd-yellow-toast-blink fixed bottom-4 right-4 z-[2147483400] max-w-md w-[calc(100vw-2rem)] rounded-2xl border-2 border-amber-400 text-amber-50 p-3.5 cursor-pointer select-none';
       box.style.backgroundColor = '#1c1404';
       box.innerHTML = `
         <div class="flex items-start gap-2.5">
@@ -3863,7 +3863,7 @@
         modal.setAttribute('aria-label', 'Đang chuẩn bị giọng đọc liền mạch');
         modal.setAttribute('data-at-id', 'modal-mod55-batch-loader');
         modal.setAttribute('data-at-safe', 'true');
-        modal.className = 'fixed inset-0 z-[2147483642] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4';
+        modal.className = 'fixed inset-0 z-[2147483155] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4';
         modal.innerHTML = `
           <div class="w-full max-w-lg rounded-2xl border border-cyan-400/45 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
             <div class="px-4 py-3 bg-gradient-to-r from-cyan-950/90 via-slate-900 to-indigo-950/90 border-b border-cyan-500/30 flex items-center justify-between gap-2">
@@ -4023,7 +4023,7 @@
         pill.id = 'gd-bg-progress-pill';
         pill.setAttribute('data-at-id', 'gd-bg-progress-pill');
         pill.setAttribute('data-at-safe', 'true');
-        pill.className = 'fixed bottom-4 right-4 z-[2147483635] hidden items-center gap-2 max-w-[calc(100vw-24px)] px-3.5 py-2.5 rounded-full border border-cyan-400/60 bg-zinc-950/95 text-cyan-100 shadow-2xl text-xs font-bold hover:bg-zinc-900 transition';
+        pill.className = 'fixed bottom-4 right-4 z-[2147483200] hidden items-center gap-2 max-w-[calc(100vw-24px)] px-3.5 py-2.5 rounded-full border border-cyan-400/60 bg-zinc-950/95 text-cyan-100 shadow-2xl text-xs font-bold hover:bg-zinc-900 transition';
         pill.addEventListener('click', () => NS.giongDangOrchestrator?.openProgressModal?.());
         document.body.appendChild(pill);
       }
@@ -4034,7 +4034,7 @@
         completeToast.id = 'gd-bg-complete-toast';
         completeToast.setAttribute('data-at-id', 'gd-bg-complete-toast');
         // v222: Đặt ở góc dưới phải (Desktop) / giữa dưới (Mobile) & z-index <= 2147483500 để TUYỆT ĐỐI KHÔNG đè vùng 64x64px nút Đóng góc phải trên!
-        completeToast.style.zIndex = 'var(--z-global-toast, 2147483500)';
+        completeToast.style.zIndex = 'var(--z-global-toast, 2147483400)';
         completeToast.className = 'fixed bottom-4 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:bottom-5 sm:right-5 pointer-events-none hidden w-[min(92vw,370px)]';
         completeToast.innerHTML = `
           <div class="pointer-events-auto rounded-2xl border-2 border-emerald-400/80 bg-zinc-950/95 text-zinc-100 shadow-2xl p-3.5 space-y-2.5">
@@ -4182,13 +4182,13 @@
 
       if (showPill) {
         if (isDoneAll) {
-          pill.className = 'fixed bottom-4 right-4 z-[2147483635] flex items-center gap-2 max-w-[calc(100vw-24px)] px-3.5 py-2.5 rounded-full border-2 border-emerald-400 bg-emerald-950/95 text-emerald-100 shadow-2xl text-xs font-bold hover:bg-emerald-900 transition';
+          pill.className = 'fixed bottom-4 right-4 z-[2147483200] flex items-center gap-2 max-w-[calc(100vw-24px)] px-3.5 py-2.5 rounded-full border-2 border-emerald-400 bg-emerald-950/95 text-emerald-100 shadow-2xl text-xs font-bold hover:bg-emerald-900 transition';
           pill.textContent = '✅ Giọng đọc xong 100% · Bấm để mở';
         } else if (st.failedCount > 0) {
-          pill.className = 'fixed bottom-4 right-4 z-[2147483635] flex items-center gap-2 max-w-[calc(100vw-24px)] px-3.5 py-2.5 rounded-full border-2 border-amber-400 bg-amber-950/95 text-amber-100 shadow-2xl text-xs font-bold hover:bg-amber-900 transition';
+          pill.className = 'fixed bottom-4 right-4 z-[2147483200] flex items-center gap-2 max-w-[calc(100vw-24px)] px-3.5 py-2.5 rounded-full border-2 border-amber-400 bg-amber-950/95 text-amber-100 shadow-2xl text-xs font-bold hover:bg-amber-900 transition';
           pill.textContent = `⚠️ Giọng đọc ${st.pct}% (${st.failedCount} câu lỗi) · Bấm để mở`;
         } else {
-          pill.className = 'fixed bottom-4 right-4 z-[2147483635] flex items-center gap-2 max-w-[calc(100vw-24px)] px-3.5 py-2.5 rounded-full border border-cyan-400/60 bg-zinc-950/95 text-cyan-100 shadow-2xl text-xs font-bold hover:bg-zinc-900 transition';
+          pill.className = 'fixed bottom-4 right-4 z-[2147483200] flex items-center gap-2 max-w-[calc(100vw-24px)] px-3.5 py-2.5 rounded-full border border-cyan-400/60 bg-zinc-950/95 text-cyan-100 shadow-2xl text-xs font-bold hover:bg-zinc-900 transition';
           pill.textContent = `🎙️ Đang chuẩn bị giọng đọc: ${st.pct}% (${st.doneCount}/${st.totalCount}) · Bấm mở`;
         }
       }

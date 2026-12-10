@@ -1017,7 +1017,7 @@
       modal.setAttribute('aria-modal', 'true');
       modal.setAttribute('data-at-id', 'modal-oss-prompt-assistant');
       modal.className =
-        'fixed inset-0 z-[2147483610] bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 text-zinc-100';
+        'fixed inset-0 z-[2147483120] bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 text-zinc-100';
       modal.style.cssText =
         'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
 
@@ -1404,7 +1404,7 @@
       modal.setAttribute('aria-modal', 'true');
       modal.setAttribute('data-at-id', 'modal-oss-diff-studio');
       modal.className =
-        'fixed inset-0 z-[2147483610] bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 text-zinc-100';
+        'fixed inset-0 z-[2147483120] bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 text-zinc-100';
       modal.style.cssText =
         'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
 

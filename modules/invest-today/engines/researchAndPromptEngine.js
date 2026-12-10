@@ -1751,7 +1751,7 @@ ${knowledgeDigest}
 
       const modal = document.createElement('div');
       modal.id = 'inv-gemini-confirm-modal';
-      modal.className = 'fixed inset-0 z-[2147483630] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
+      modal.className = 'fixed inset-0 z-[2147483145] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
 

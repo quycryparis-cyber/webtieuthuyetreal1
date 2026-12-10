@@ -200,6 +200,13 @@ function syncSwJs(swJs, vTag, indexHtml) {
     './modules/paint/paintUI.js',
     './modules/giongdang/giongDangCodeSwitchSplitter.js',
     './modules/giongdang/biVoicePrefsWidget.js',
+    './modules/ui/globalTooltipEngine.js',
+    './modules/i18n/tooltips/tips_vi.json',
+    './modules/i18n/tooltips/tips_en.json',
+    './modules/i18n/tooltips/tips_zh_cn.json',
+    './modules/i18n/tooltips/tips_zh_tw.json',
+    './modules/i18n/tooltips/tips_ko.json',
+    './modules/i18n/tooltips/tips_ja.json',
   ]);
   const scriptRe = /<script[^>]+src="([^"]+)"/g;
   let m;

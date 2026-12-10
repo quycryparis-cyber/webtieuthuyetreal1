@@ -565,7 +565,7 @@
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('data-at-id', 'noir-qr-share-modal');
-    modal.className = 'fixed inset-0 z-[2147483625] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 text-zinc-100';
+    modal.className = 'fixed inset-0 z-[2147483145] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 text-zinc-100';
     modal.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
 
     modal.innerHTML = `

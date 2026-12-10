@@ -200,7 +200,7 @@
         m.setAttribute('role', 'dialog');
         m.setAttribute('aria-modal', 'true');
         m.setAttribute('data-at-id', 'mod52-cropperjs-modal');
-        m.className = 'fixed inset-0 z-[2147483643] bg-black/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 text-zinc-100';
+        m.className = 'fixed inset-0 z-[2147483170] bg-black/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 text-zinc-100';
         m.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
 
         m.innerHTML = `
@@ -385,7 +385,7 @@
       if (!modal) {
         modal = document.createElement('div');
         modal.id = 'modal-mod52-dangscammer-studio';
-        modal.className = 'fixed inset-0 z-[2147483592] bg-zinc-950/95 backdrop-blur-lg flex items-center justify-center p-0 sm:p-3 overflow-hidden text-zinc-100';
+        modal.className = 'fixed inset-0 z-[2147483120] bg-zinc-950/95 backdrop-blur-lg flex items-center justify-center p-0 sm:p-3 overflow-hidden text-zinc-100';
         modal.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;align-items:center;justify-content:center;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
         modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');
@@ -1171,7 +1171,7 @@
       }
       const camModal = document.createElement('div');
       camModal.id = 'modal-mod52-live-cam';
-      camModal.className = 'fixed inset-0 z-[2147483640] bg-black flex flex-col text-white select-none overflow-hidden';
+      camModal.className = 'fixed inset-0 z-[2147483170] bg-black flex flex-col text-white select-none overflow-hidden';
       camModal.style.cssText = 'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
       camModal.setAttribute('role', 'dialog');
       camModal.setAttribute('aria-modal', 'true');
@@ -1230,7 +1230,7 @@
           <div id="ds-cam-mode-guide" class="pointer-events-none absolute inset-0 z-15 flex items-center justify-center"></div>
 
           <!-- Hiệu ứng nháy màn hình khi chụp / Flash giả lập trời tối -->
-          <div id="ds-cam-flash-veil" class="pointer-events-none hidden fixed inset-0 z-[2147483645] bg-white opacity-95"></div>
+          <div id="ds-cam-flash-veil" class="pointer-events-none hidden fixed inset-0 z-[2147483170] bg-white opacity-95"></div>
 
           <!-- Ô ĐƠN / HÀNG LOẠT NGAY PHÍA TRÊN THANH CHẾ ĐỘ (GIỐNG ẢNH 1 CAMSCANNER) -->
           ${allowBatch ? `
@@ -2119,7 +2119,7 @@
         document.getElementById('modal-mod52-inline-sig')?.remove();
         const m = document.createElement('div');
         m.id = 'modal-mod52-inline-sig';
-        m.className = 'fixed inset-0 z-[2147483642] bg-black/85 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-3 overflow-hidden text-white';
+        m.className = 'fixed inset-0 z-[2147483170] bg-black/85 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-3 overflow-hidden text-white';
         m.setAttribute('role', 'dialog');
         m.setAttribute('aria-modal', 'true');
         m.innerHTML = `
@@ -2209,7 +2209,7 @@
         const cur = pg.timestampOverlay || {};
         const m = document.createElement('div');
         m.id = 'modal-mod52-inline-ts';
-        m.className = 'fixed inset-0 z-[2147483642] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 text-white';
+        m.className = 'fixed inset-0 z-[2147483170] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 text-white';
         m.setAttribute('role', 'dialog');
         m.setAttribute('aria-modal', 'true');
         m.innerHTML = `
@@ -3480,7 +3480,7 @@
         modal.id = 'm52-ofs-crop-modal';
         modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');
-        modal.className = 'fixed inset-0 z-[2147483646] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
+        modal.className = 'fixed inset-0 z-[2147483170] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
         let workingUrl = imgUrl;
         modal.innerHTML = `
           <div class="w-full max-w-2xl max-h-[92dvh] rounded-2xl border border-emerald-500/45 bg-zinc-900 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
@@ -3583,7 +3583,7 @@
         modal.id = 'm52-manual-ai-3step-modal';
         modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');
-        modal.className = 'fixed inset-0 z-[2147483646] bg-black/85 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5';
+        modal.className = 'fixed inset-0 z-[2147483170] bg-black/85 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5';
         let promptMode = isSolver ? 'solve' : 'verbatim';
         let preserveStrike = true;
 

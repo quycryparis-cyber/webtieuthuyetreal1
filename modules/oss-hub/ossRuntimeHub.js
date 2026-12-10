@@ -3067,7 +3067,7 @@
       popup.id = 'noir-oss-corner-popup';
       popup.setAttribute('role', 'status');
       popup.className =
-        'fixed bottom-16 right-3 sm:bottom-20 sm:right-5 z-[2147483625] w-[calc(100vw-24px)] max-w-sm rounded-2xl border border-emerald-400/60 bg-zinc-950/95 backdrop-blur-md shadow-2xl p-3.5 text-zinc-100 space-y-2';
+        'fixed bottom-16 right-3 sm:bottom-20 sm:right-5 z-[2147483145] w-[calc(100vw-24px)] max-w-sm rounded-2xl border border-emerald-400/60 bg-zinc-950/95 backdrop-blur-md shadow-2xl p-3.5 text-zinc-100 space-y-2';
       popup.style.fontFamily = '"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif';
 
       popup.innerHTML = `
@@ -3203,7 +3203,7 @@
         modal.dataset.featureId = featureId;
         modal.dataset.promptMode = isUpdateNewLibs ? 'update_new_libs' : isFirstRun ? 'first_run' : 'on_demand';
         modal.className =
-          'fixed inset-0 z-[2147483630] bg-black/80 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4 text-zinc-100';
+          'fixed inset-0 z-[2147483145] bg-black/80 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4 text-zinc-100';
         modal.style.cssText =
           'position:fixed;inset:0;width:100%;max-width:100vw;height:100dvh;font-family:"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;';
 
