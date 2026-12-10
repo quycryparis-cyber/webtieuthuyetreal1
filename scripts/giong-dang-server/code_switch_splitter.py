@@ -18,8 +18,62 @@
 """
 from __future__ import annotations
 
+import json
 import re
-from typing import Dict, List
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+_LOANWORD_CACHE: Optional[Tuple[List[Tuple[re.Pattern, str]], Optional[re.Pattern], Dict[str, str]]] = None
+
+
+def _load_vi_loanword_rules() -> Tuple[List[Tuple[re.Pattern, str]], Optional[re.Pattern], Dict[str, str]]:
+    global _LOANWORD_CACHE
+    if _LOANWORD_CACHE is not None:
+        return _LOANWORD_CACHE
+    phrase_rules: List[Tuple[re.Pattern, str]] = []
+    word_map: Dict[str, str] = {}
+    word_re: Optional[re.Pattern] = None
+    try:
+        json_path = Path(__file__).resolve().parent / "vi_loanword_phonetics.json"
+        if json_path.exists():
+            data = json.loads(json_path.read_text(encoding="utf-8"))
+            phrases = data.get("phrases") if isinstance(data, dict) else {}
+            words = data.get("words") if isinstance(data, dict) else {}
+            if isinstance(phrases, dict):
+                # Ưu tiên cụm dài hơn trước để khớp trọn cụm (VD: "Wave Alpha" trước "wave")
+                for k in sorted(phrases.keys(), key=lambda x: len(str(x)), reverse=True):
+                    v = str(phrases[k] or "").strip()
+                    if k and v:
+                        pat = re.compile(r"(?<![A-Za-zÀ-ỹđĐ])" + re.escape(str(k)) + r"(?![A-Za-zÀ-ỹđĐ])", re.IGNORECASE)
+                        phrase_rules.append((pat, v))
+            if isinstance(words, dict) and words:
+                word_map = {str(k).lower(): str(v) for k, v in words.items() if k and v}
+                keys_sorted = sorted(word_map.keys(), key=len, reverse=True)
+                word_re = re.compile(
+                    r"(?<![A-Za-zÀ-ỹđĐ])(" + "|".join(re.escape(k) for k in keys_sorted) + r")(?![A-Za-zÀ-ỹđĐ])",
+                    re.IGNORECASE,
+                )
+    except Exception:
+        pass
+    _LOANWORD_CACHE = (phrase_rules, word_re, word_map)
+    return _LOANWORD_CACHE
+
+
+def apply_vi_loanword_phonetics(text: str) -> str:
+    """
+    v230: Phiên âm trước các từ mượn quen thuộc (decal -> đề can, Wave Alpha -> Uây An pha, sofa -> sô pha...)
+    để câu tiếng Việt không bị chẻ khúc bởi split_mixed_language_spans()!
+    """
+    s = str(text or "")
+    if not s.strip():
+        return s
+    phrase_rules, word_re, word_map = _load_vi_loanword_rules()
+    out = s
+    for pat, repl in phrase_rules:
+        out = pat.sub(repl, out)
+    if word_re is not None and word_map:
+        out = word_re.sub(lambda m: word_map.get(m.group(1).lower(), m.group(0)), out)
+    return out
 
 # Ký tự đặc trưng phân biệt Giản Thể (zh-CN) vs Phồn Thể (zh-TW)
 SIMP_CHARS = set(
@@ -221,6 +275,8 @@ def split_mixed_language_spans(
     if not s:
         return []
     prim = primary_lang or "vi"
+    if prim == "vi":
+        s = apply_vi_loanword_phonetics(s)
     raw_tokens: List[Dict[str, str]] = []
 
     for m in _RE_TOKEN.finditer(s):

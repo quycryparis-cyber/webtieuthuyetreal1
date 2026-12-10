@@ -10,6 +10,10 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "✅ Bộ Đọc Giọng Thật Trên Máy Tính Đang Bật (Siêu tốc)": "✅ PC リアル音声サーバー稼働中（超高速）",
+    "🎭 Độ nhấn nhá:": "🎭 抑揚の強さ:",
+    "🎭 Tự phân vai thoại & chọn sắc thái từ 9 mẫu thu": "🎭 セリフ自動配役＆9感情サンプル選択",
+    "🛡️ Tự kiểm lỗi nuốt chữ & khoảng trống": "🛡️ 音抜け・空白自動チェック",
     "✅ Đã ghép đôi điện thoại với Trạm Giọng Thật thành công! Giờ bạn có thể bấm đọc truyện ngay.": "✅ リアル音声サーバーと接続しました！今すぐ朗読を開始できます。",
     "✅ Trạm Đọc Giọng Đăng Siêu Tốc sẵn sàng": "✅ 超高速リアル音声サーバー準備完了",
     "← Quay lại 3 nền tảng": "← 3プラットフォームに戻る",
@@ -11368,6 +11372,13 @@
     "Tùy chọn tải bộ cài máy chủ giọng nói đầy đủ bản mới nhất về máy tính để chạy 100% nội bộ": "PC内で100%ローカル動作する最新フル音声サーバー導入パックをダウンロードします",
     "Tải tệp Notebook Colab (.ipynb)": "Colab ノートブック(.ipynb)を取得",
     "Lưu tệp sổ tay máy chủ GPU Google Colab về máy để tự mở hoặc sao lưu": "Google Colab GPU サーバー用ノートブックを端末へ保存します",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v230)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v230)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v230)...": "⏳ 全リソースと56個のスタジオモジュールを読み込み中 (v230)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v230)...": "全リソースと56個のスタジオモジュールを読み込み中 (v230)...",
+    "Tự phân vai thoại & chọn sắc thái từ 9 mẫu thu": "セリフ自動配役＆9感情サンプル選択",
+    "Tự tách tên người nói cuối thoại để chuyển giọng Nam/Nữ và chọn đúng mẫu cảm xúc trong 9 bản ghi âm của bạn": "セリフ末尾の話者タグから男女役を自動切替し、9つの録音から最適な感情サンプルを選びます",
+    "Tự kiểm lỗi nuốt chữ & khoảng trống": "音抜け・空白自動チェック",
+    "Tự đo tốc độ âm tiết và khoảng lặng bất thường trước khi lưu; nếu lỗi sẽ tự đọc lại tối đa 2 lần": "保存前に音節速度と不自然な無音を自動検査し、異常時は最大2回まで自動で再生成します",
   });
 
   const promptExact = Object.freeze({

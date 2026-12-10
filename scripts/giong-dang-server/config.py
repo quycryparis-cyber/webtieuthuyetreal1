@@ -28,7 +28,7 @@ MODELS_CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 DEFAULT_HOST = os.environ.get("GIONGDANG_HOST", "0.0.0.0")
 DEFAULT_PORT = int(os.environ.get("GIONGDANG_PORT", "7865"))
-SERVER_VERSION = "2.5.0-v228-turbo-inmemory-microrhythm-colab"
+SERVER_VERSION = "2.6.0-v230-seamless-turbo-9emotion-offline"
 TARGET_SAMPLE_RATE = 24000
 TARGET_LUFS = -18.0
 

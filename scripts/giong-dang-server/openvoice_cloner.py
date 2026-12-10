@@ -234,45 +234,115 @@ class OpenVoiceV2Cloner:
             return ""
         return base64.b64encode(p.read_bytes()).decode("ascii")
 
-    def _extract_se_from_wav_paths(self, wav_paths: List[str]):
-        """Trích xuất vector Speaker Embedding trung bình từ danh sách tệp WAV sạch."""
-        import torch  # type: ignore
-
+    def _extract_anchor_se_map(
+        self,
+        wav_paths: List[str],
+        anchor_wav_map: Optional[Dict[str, str]] = None,
+    ) -> Dict[str, object]:
+        """v230: Trích xuất riêng vector SE cho từng anchor để tách sạch 3 phong cách (narrative / intense / soft)."""
         conv = self._ensure_loaded()
-        se_list = []
-        for wp in wav_paths:
-            if not wp or not Path(wp).exists():
-                continue
+        items: List[Tuple[str, str]] = []
+        if isinstance(anchor_wav_map, dict) and anchor_wav_map:
+            for aid, wp in anchor_wav_map.items():
+                if wp and Path(wp).exists():
+                    items.append((str(aid or "").strip().lower(), str(wp)))
+        if not items:
+            for idx, wp in enumerate(wav_paths or []):
+                if not wp or not Path(wp).exists():
+                    continue
+                stem = Path(wp).stem.lower()
+                # Tách hậu tố ngôn ngữ nếu tên tệp dạng `vi_neutral_warm`
+                clean_aid = stem
+                for pref in ("vi_", "en_", "zh_cn_", "zh_tw_", "ko_", "ja_"):
+                    if clean_aid.startswith(pref):
+                        clean_aid = clean_aid[len(pref):]
+                        break
+                items.append((clean_aid or f"clip_{idx}", str(wp)))
+
+        se_by_anchor: Dict[str, object] = {}
+        for aid, wp in items:
             try:
                 se = conv.extract_se([wp], se_save_path=None)
                 if se is not None:
-                    se_list.append(se.detach().cpu())
+                    se_by_anchor[aid] = se.detach().cpu()
             except Exception:
                 continue
-        if not se_list:
+        if not se_by_anchor:
             raise RuntimeError("Không trích xuất được đặc trưng giọng nói từ các tệp mẫu.")
-        avg_se = torch.stack(se_list, dim=0).mean(dim=0)
-        return avg_se
+        return se_by_anchor
 
-    def train_speaker_embedding(self, profile_id: str, wav_paths: List[str]) -> Dict:
+    @staticmethod
+    def build_clean_style_se_bundle(se_by_anchor: Dict[str, object]) -> Dict[str, object]:
         """
-        Bước '✨ Lưu và Tạo Giọng': Trích xuất & lưu vector âm sắc giọng thật của người dùng
-        từ toàn bộ các đoạn thu ngữ khí (9 mẫu), trả về Base64 để đóng gói .giongdang.zip.
+        v230: Tách 3 vector target_se sạch — LOẠI HẲN `whisper_intimate` & `natural_breath` khỏi giọng kể chính!
+          - narrative: neutral_warm + report_authority + list_contrast (fallback: mọi clip trừ whisper/breath)
+          - intense:   dramatic_urgent + podcast_excited (fallback: narrative)
+          - soft:      0.70 * neutral_warm + 0.30 * whisper_intimate (fallback: narrative)
         """
         import torch  # type: ignore
 
-        avg_se = self._extract_se_from_wav_paths(wav_paths)
+        dirty_for_narrative = {"whisper_intimate", "natural_breath"}
+        narrative_keys = ("neutral_warm", "report_authority", "list_contrast")
+        intense_keys = ("dramatic_urgent", "podcast_excited")
+
+        narr_list = [se_by_anchor[k] for k in narrative_keys if k in se_by_anchor]
+        if not narr_list:
+            narr_list = [v for k, v in se_by_anchor.items() if k not in dirty_for_narrative]
+        if not narr_list:
+            narr_list = list(se_by_anchor.values())
+        se_narrative = torch.stack(narr_list, dim=0).mean(dim=0)
+
+        int_list = [se_by_anchor[k] for k in intense_keys if k in se_by_anchor]
+        se_intense = torch.stack(int_list, dim=0).mean(dim=0) if int_list else se_narrative.clone()
+
+        if "neutral_warm" in se_by_anchor and "whisper_intimate" in se_by_anchor:
+            se_soft = se_by_anchor["neutral_warm"] * 0.70 + se_by_anchor["whisper_intimate"] * 0.30
+        elif "whisper_intimate" in se_by_anchor:
+            se_soft = se_narrative * 0.70 + se_by_anchor["whisper_intimate"] * 0.30
+        else:
+            se_soft = se_narrative.clone()
+
+        return {
+            "format": "bi_ov2_styles_v230",
+            "narrative": se_narrative,
+            "intense": se_intense,
+            "soft": se_soft,
+            "anchors_narrative": [k for k in narrative_keys if k in se_by_anchor],
+            "anchors_intense": [k for k in intense_keys if k in se_by_anchor],
+            "excluded_from_narrative": [k for k in dirty_for_narrative if k in se_by_anchor],
+        }
+
+    def train_speaker_embedding(
+        self,
+        profile_id: str,
+        wav_paths: List[str],
+        anchor_wav_map: Optional[Dict[str, str]] = None,
+    ) -> Dict:
+        """
+        v230 — Bước '✨ Lưu và Tạo Giọng': Trích xuất & lưu 3 vector target_se sạch
+        (narrative / intense / soft — loại bỏ tiếng gió/thở whisper_intimate & natural_breath khỏi giọng kể chính).
+        """
+        import torch  # type: ignore
+
+        se_by_anchor = self._extract_anchor_se_map(wav_paths, anchor_wav_map=anchor_wav_map)
+        bundle = self.build_clean_style_se_bundle(se_by_anchor)
         out_path = self._profile_se_path(profile_id)
-        torch.save(avg_se, str(out_path))
+        torch.save(bundle, str(out_path))
+        # Xóa cache RAM cũ để lần gọi tiếp theo nạp ngay gói 3 vector mới
+        self._tgt_se_tensor_cache.pop(profile_id, None)
 
         buf = io.BytesIO()
-        torch.save(avg_se, buf)
+        torch.save(bundle, buf)
         b64 = base64.b64encode(buf.getvalue()).decode("ascii")
         return {
             "ok": True,
             "engine": "openvoice_v2_clone",
             "profile_id": profile_id,
-            "samples_used": len(wav_paths),
+            "samples_used": len(se_by_anchor),
+            "style_bundle": "v230_3styles_clean",
+            "anchors_narrative": bundle.get("anchors_narrative", []),
+            "anchors_intense": bundle.get("anchors_intense", []),
+            "excluded_from_narrative": bundle.get("excluded_from_narrative", []),
             "embedding_path": str(out_path),
             "embedding_bytes": len(buf.getvalue()),
             "embedding_b64": b64,
@@ -319,26 +389,47 @@ class OpenVoiceV2Cloner:
         except Exception:
             return False
 
-    def _load_target_se_cached(self, profile_id: str, fallback_wav_paths: Optional[List[str]] = None):
+    def _load_target_se_cached(
+        self,
+        profile_id: str,
+        fallback_wav_paths: Optional[List[str]] = None,
+        se_style: str = "narrative",
+        anchor_wav_map: Optional[Dict[str, str]] = None,
+    ):
         import torch  # type: ignore
 
         se_path = self._profile_se_path(profile_id)
         if not se_path.exists():
-            if fallback_wav_paths:
-                self.train_speaker_embedding(profile_id, fallback_wav_paths)
+            if fallback_wav_paths or anchor_wav_map:
+                self.train_speaker_embedding(profile_id, fallback_wav_paths or [], anchor_wav_map=anchor_wav_map)
             else:
                 raise RuntimeError("ERR_VOICE_PROFILE_EMPTY: Chưa có hồ sơ giọng đã tạo (speaker_embedding_ov2.pth).")
         mtime = float(se_path.stat().st_mtime)
         cached = self._tgt_se_tensor_cache.get(profile_id)
         if cached is not None and cached[0] == mtime:
-            return cached[1]
-        try:
-            tgt_se = torch.load(str(se_path), map_location=self.device, weights_only=False)
-        except TypeError:
-            tgt_se = torch.load(str(se_path), map_location=self.device)
-        tgt_se = tgt_se.to(self.device)
-        self._tgt_se_tensor_cache[profile_id] = (mtime, tgt_se)
-        return tgt_se
+            style_map = cached[1]
+        else:
+            try:
+                loaded = torch.load(str(se_path), map_location=self.device, weights_only=False)
+            except TypeError:
+                loaded = torch.load(str(se_path), map_location=self.device)
+            if isinstance(loaded, dict) and "narrative" in loaded:
+                narr = loaded["narrative"].to(self.device)
+                style_map = {
+                    "narrative": narr,
+                    "intense": (loaded.get("intense") if loaded.get("intense") is not None else narr).to(self.device),
+                    "soft": (loaded.get("soft") if loaded.get("soft") is not None else narr).to(self.device),
+                }
+            else:
+                # Tương thích ngược 100% với tệp speaker_embedding_ov2.pth cũ dạng 1 tensor đơn
+                t_single = loaded.to(self.device)
+                style_map = {"narrative": t_single, "intense": t_single, "soft": t_single}
+            self._tgt_se_tensor_cache[profile_id] = (mtime, style_map)
+
+        style_key = str(se_style or "narrative").strip().lower()
+        if style_key not in ("narrative", "intense", "soft"):
+            style_key = "narrative"
+        return style_map.get(style_key, style_map["narrative"])
 
     def extract_se_in_memory(self, pcm_f32: np.ndarray, sr_in: int):
         """v228: Trích xuất vector Speaker Embedding trực tiếp trong RAM (0 I/O đĩa WAV, 0 librosa.load)."""
@@ -373,9 +464,11 @@ class OpenVoiceV2Cloner:
         seed: int = 42,
         anchor_samples: Optional[np.ndarray] = None,
         anchor_sr: int = 22050,
+        se_style: str = "narrative",
+        anchor_wav_map: Optional[Dict[str, str]] = None,
     ) -> Tuple[np.ndarray, int]:
         """
-        v228 (Gate G1/G4 — In-Memory OpenVoice v2, 0 I/O đĩa WAV, 220–380ms/câu):
+        v230 (In-Memory OpenVoice v2 + 3 vector target_se sạch: narrative | intense | soft):
         Gọi thẳng `spectrogram_torch` + `model.voice_conversion` trong `torch.inference_mode()`.
         """
         if not self.is_package_ready():
@@ -394,7 +487,12 @@ class OpenVoiceV2Cloner:
         conv = self._ensure_loaded()
         hps = conv.hps
         ov_sr = int(hps.data.sampling_rate)  # 22050 Hz
-        tgt_se = self._load_target_se_cached(profile_id, fallback_wav_paths=fallback_wav_paths)
+        tgt_se = self._load_target_se_cached(
+            profile_id,
+            fallback_wav_paths=fallback_wav_paths,
+            se_style=se_style,
+            anchor_wav_map=anchor_wav_map,
+        )
 
         wav_22k = resample_linear(np.asarray(source_samples, dtype=np.float32).reshape(-1), int(source_sr), ov_sr)
         if wav_22k.size < 256:
@@ -452,9 +550,11 @@ class OpenVoiceV2Cloner:
         seed: int = 42,
         anchor_samples: Optional[np.ndarray] = None,
         anchor_sr: int = 24000,
+        se_style: str = "narrative",
+        anchor_wav_map: Optional[Dict[str, str]] = None,
     ) -> Tuple[np.ndarray, int]:
         """
-        v228: Ưu tiên chạy thẳng In-Memory (`convert_pcm_in_memory`, 0 I/O đĩa WAV, nhanh gấp 3–4×!).
+        v230: Ưu tiên chạy thẳng In-Memory (`convert_pcm_in_memory`, 0 I/O đĩa WAV, 3 vector sạch).
         Trả về đúng TARGET_SAMPLE_RATE nếu caller cần.
         """
         out_samples, ov_sr = self.convert_pcm_in_memory(
@@ -467,6 +567,8 @@ class OpenVoiceV2Cloner:
             seed=seed,
             anchor_samples=anchor_samples,
             anchor_sr=anchor_sr,
+            se_style=se_style,
+            anchor_wav_map=anchor_wav_map,
         )
         if ov_sr != TARGET_SAMPLE_RATE:
             out_samples = resample_linear(out_samples, ov_sr, TARGET_SAMPLE_RATE)

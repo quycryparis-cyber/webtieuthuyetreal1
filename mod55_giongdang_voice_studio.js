@@ -1387,6 +1387,16 @@
                     <span>Tự điều chỉnh cảm xúc giọng đọc</span>
                   </label>
                 </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-zinc-800/80">
+                  <label id="lbl-mod55-role-emotion-9" data-at-id="chk-mod55-role-emotion-9" class="flex items-center gap-2 text-xs text-cyan-200 cursor-pointer">
+                    <input type="checkbox" id="chk-mod55-role-emotion-9" ${this.prefs.enableRoleAndEmotionAnchors !== false ? 'checked' : ''} class="rounded accent-cyan-400" />
+                    <span>🎭 Tự phân vai thoại &amp; chọn sắc thái từ 9 mẫu thu</span>
+                  </label>
+                  <label id="lbl-mod55-auto-qa" data-at-id="chk-mod55-auto-qa" class="flex items-center gap-2 text-xs text-amber-200 cursor-pointer">
+                    <input type="checkbox" id="chk-mod55-auto-qa" ${this.prefs.enableChunkAutoQa !== false ? 'checked' : ''} class="rounded accent-amber-400" />
+                    <span>🛡️ Tự kiểm lỗi nuốt chữ &amp; khoảng trống</span>
+                  </label>
+                </div>
                 ${this.lastUsedEngineLabel ? `<div class="text-[11px] font-bold text-sky-300">🔊 Đang đọc bằng: ${escHtml(this.lastUsedEngineLabel)}</div>` : ''}
 
                 <!-- v220: Gọn nút phát — chỉ hiện 2 nút chọn loại giọng; bấm vào mới mở khung chọn Nghe từ đầu / Chọn câu #n khóa cứng đúng giọng đã chọn -->
@@ -1679,6 +1689,12 @@
       });
       body.querySelector('#chk-mod55-strict-real-voice')?.addEventListener('change', (ev) => {
         this.savePrefs({ strictRealVoiceOnly: Boolean(ev.target.checked) });
+      });
+      body.querySelector('#chk-mod55-role-emotion-9')?.addEventListener('change', (ev) => {
+        this.savePrefs({ enableRoleAndEmotionAnchors: Boolean(ev.target.checked) });
+      });
+      body.querySelector('#chk-mod55-auto-qa')?.addEventListener('change', (ev) => {
+        this.savePrefs({ enableChunkAutoQa: Boolean(ev.target.checked) });
       });
 
       // v193: Bind Trình Phân Tích Giọng Nói Khoa Học 12 Chỉ Số + Xuất Master WAV ElevenLabs + Khóa Toàn Web

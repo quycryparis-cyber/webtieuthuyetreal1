@@ -158,6 +158,289 @@
   // --------------------------------------------------------------------------
   // 1. DUAL-LEDGER LOSSLESS DOCUMENT CHUNKER (100% KHÔNG SÓT 1 KÝ TỰ NÀO)
   // --------------------------------------------------------------------------
+  // v230: TỪ ĐIỂN PHIÊN ÂM TỪ MƯỢN TIẾNG VIỆT + PHÂN VAI THOẠI + AUTO-QA GUARD
+  // --------------------------------------------------------------------------
+  const CORE_VI_LOANWORD_PHRASES = Object.freeze({
+    'wave alpha': 'Uây An pha',
+    'air blade': 'E bờ lết',
+    'honda wave': 'Hon đa Uây',
+    'check in': 'chếch in',
+    'check-in': 'chếch in',
+    'check out': 'chếch ao',
+    'check-out': 'chếch ao',
+    'flash sale': 'phờ lát sêu',
+    'fast food': 'phát phút',
+    'coffee shop': 'quán cà phê',
+    'live stream': 'lai chim',
+    'part time': 'pát tham',
+    'part-time': 'pát tham',
+    'full time': 'phun tham',
+    'full-time': 'phun tham',
+    'milk tea': 'trà sữa',
+    'homestay': 'hôm xì tây',
+  });
+
+  const CORE_VI_LOANWORD_WORDS = Object.freeze({
+    decal: 'đề can',
+    sofa: 'sô pha',
+    jeans: 'zin',
+    jean: 'zin',
+    vest: 'vét',
+    jacket: 'giác két',
+    hoodie: 'hút đi',
+    sneaker: 'xì ních cơ',
+    sneakers: 'xì ních cơ',
+    serum: 'sê rum',
+    camera: 'ca mê ra',
+    laptop: 'láp tóp',
+    smartphone: 'xì mát phôn',
+    iphone: 'ai phôn',
+    ipad: 'ai pát',
+    macbook: 'mác búc',
+    bluetooth: 'bờ lu tút',
+    wifi: 'oai phai',
+    taxi: 'tắc xi',
+    grab: 'gờ ráp',
+    cafe: 'cà phê',
+    coffee: 'cà phê',
+    latte: 'lát tê',
+    pizza: 'pi da',
+    hamburger: 'ham bơ gơ',
+    burger: 'bơ gơ',
+    menu: 'mê nu',
+    bill: 'biu',
+    voucher: 'vau chờ',
+    combo: 'com bô',
+    shipper: 'xíp pơ',
+    shopee: 'sóp pi',
+    zalo: 'da lô',
+    facebook: 'phây búc',
+    tiktok: 'tích tốc',
+    youtube: 'diu túp',
+    google: 'gu gồ',
+    email: 'i meo',
+    deadline: 'đét lai',
+    livestream: 'lai chim',
+    showbiz: 'sâu bít',
+    sticker: 'xì tích cơ',
+    poster: 'pót tơ',
+    banner: 'ban nơ',
+    villa: 'vi la',
+    resort: 'rì sọt',
+    gas: 'ga',
+  });
+
+  let _loanwordPhrases = { ...CORE_VI_LOANWORD_PHRASES };
+  let _loanwordWords = { ...CORE_VI_LOANWORD_WORDS };
+  let _loanwordFetchStarted = false;
+
+  function _lazyLoadLoanwordJson() {
+    if (_loanwordFetchStarted || typeof fetch !== 'function' || typeof global.location === 'undefined') return;
+    _loanwordFetchStarted = true;
+    fetch('./modules/giongdang/viLoanwordPhonetics.json', { cache: 'default' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.phrases && typeof data.phrases === 'object') {
+          _loanwordPhrases = { ...CORE_VI_LOANWORD_PHRASES, ...data.phrases };
+        }
+        if (data?.words && typeof data.words === 'object') {
+          _loanwordWords = { ...CORE_VI_LOANWORD_WORDS, ...data.words };
+        }
+      })
+      .catch(() => {});
+  }
+  _lazyLoadLoanwordJson();
+
+  function _escapeRegExp(str) {
+    return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function applyViLoanwordPhoneticsClient(text) {
+    let out = String(text || '');
+    if (!out.trim()) return out;
+    const pKeys = Object.keys(_loanwordPhrases).sort((a, b) => b.length - a.length);
+    for (let i = 0; i < pKeys.length; i += 1) {
+      const k = pKeys[i];
+      const v = _loanwordPhrases[k];
+      if (!k || !v) continue;
+      const re = new RegExp(`(?<![A-Za-zÀ-ỹđĐ])${_escapeRegExp(k)}(?![A-Za-zÀ-ỹđĐ])`, 'gi');
+      out = out.replace(re, v);
+    }
+    const wKeys = Object.keys(_loanwordWords).sort((a, b) => b.length - a.length);
+    if (wKeys.length) {
+      const wRe = new RegExp(`(?<![A-Za-zÀ-ỹđĐ])(${wKeys.map(_escapeRegExp).join('|')})(?![A-Za-zÀ-ỹđĐ])`, 'gi');
+      out = out.replace(wRe, (m, g1) => _loanwordWords[String(g1 || '').toLowerCase()] || m);
+    }
+    return out;
+  }
+
+  const RE_FEMALE_HONORIFIC = /(?<![A-Za-zÀ-ỹđĐ])(?:chị|cô|bà|nàng|mẹ|má|dì|mợ|thím|em gái|công chúa|tiểu thư|nữ|kế toán nữ|thư ký nữ|bác gái|cô bé)(?![A-Za-zÀ-ỹđĐ])/i;
+  const RE_MALE_HONORIFIC = /(?<![A-Za-zÀ-ỹđĐ])(?:anh|ông|chú|bác|cậu|chàng|bố|ba|tía|hắn|gã|nam|hoàng tử|thiếu gia|cụ ông|bác trai|sếp nam|thằng)(?![A-Za-zÀ-ỹđĐ])/i;
+  const RE_NARRATION_VERB = /(?<![A-Za-zÀ-ỹđĐ])(?:nói|hỏi|đáp|trả lời|cười|bảo|gọi|nhắc|thì thầm|quát|gắt|rên|thở dài|kể|giải thích|ngắt lời|chen vào|lầm bầm|hét|la|mắng|nhắn|kêu|tiếp lời)(?![A-Za-zÀ-ỹđĐ])/i;
+
+  function _inferGenderFromTag(tagStr) {
+    const s = String(tagStr || '').trim();
+    if (!s) return 'narrator';
+    if (RE_FEMALE_HONORIFIC.test(s)) return 'female';
+    if (RE_MALE_HONORIFIC.test(s)) return 'male';
+    return 'narrator';
+  }
+
+  function _mapEmotionToSeStyle(emotionTag) {
+    const e = String(emotionTag || '').trim().toLowerCase();
+    if (e === 'dramatic_urgent' || e === 'podcast_excited') return 'intense';
+    if (e === 'whisper_intimate' || e === 'sad_soft') return 'soft';
+    return 'narrative';
+  }
+
+  /**
+   * v230: Tách thẻ ghi chú tên nhân vật ở cuối lời thoại ra làm siêu dữ liệu phân vai TTS
+   * (KHÔNG thay đổi `rawText` hiển thị!).
+   * - Dạng thẻ ghi chú trần: `"Xem cái này giúp chị." — chị Hoa` / `"Xong chưa?" (cô kế toán)` / `[Anh Minh]`
+   *   -> Ẩn phần thẻ khỏi `speakText` để không đọc thừa tên nhân vật, đồng thời suy ra `speakerGender`!
+   * - Dạng câu trần thuật có động từ nói: `"Xem cái này đi." — chị Hoa hỏi.`
+   *   -> Giữ nguyên câu đọc tự nhiên, vẫn suy ra `speakerGender` cho giọng thoại!
+   */
+  function extractDialogueSpeakerMeta(rawSlice, emotionTag = 'neutral_warm') {
+    const orig = String(rawSlice || '').trim();
+    const seStyle = _mapEmotionToSeStyle(emotionTag);
+    if (!orig) {
+      return { cleanText: orig, speakerName: '', speakerGender: 'narrator', seStyle, strippedTag: false };
+    }
+
+    // 1. Thẻ ngoặc đơn / ngoặc vuông cuối lời thoại: `"..." (chị Hoa)` hoặc `— ... [cô kế toán]`
+    const bracketRe = /^(.*?["”»」』.!?…])\s*[(\[]\s*([^()\[\].!?]{2,36})\s*[)\]]\s*[.!?]?\s*$/;
+    const mb = orig.match(bracketRe);
+    if (mb && !RE_NARRATION_VERB.test(mb[2])) {
+      const spName = mb[2].trim();
+      const g = _inferGenderFromTag(spName);
+      if (g !== 'narrator' || /^[A-ZÀ-Ỹ]/.test(spName)) {
+        return { cleanText: mb[1].trim(), speakerName: spName, speakerGender: g, seStyle, strippedTag: true };
+      }
+    }
+
+    // 2. Thẻ gạch ngang cuối lời thoại có ngoặc kép: `"Đưa tôi xem một chút." — chị Hoa.` / `"..." - cô kế toán`
+    const dashQuoteRe = /^([«"“「『\-–—].*?["”»」』])\s*[-–—]\s*([^.!?]{2,42})[.!?]?\s*$/;
+    const md = orig.match(dashQuoteRe);
+    if (md) {
+      const tail = md[2].trim();
+      const g = _inferGenderFromTag(tail);
+      if (!RE_NARRATION_VERB.test(tail)) {
+        return { cleanText: md[1].trim(), speakerName: tail, speakerGender: g, seStyle, strippedTag: true };
+      }
+      return { cleanText: orig, speakerName: tail, speakerGender: g, seStyle, strippedTag: false };
+    }
+
+    // 3. Lời thoại gạch đầu dòng có thẻ gạch ngang trần cuối câu: `- Nhanh lên em! — chị Hoa`
+    const leadDashRe = /^([-–—]\s*[^-–—\n]{4,})\s+[-–—]\s*((?:chị|cô|bà|anh|ông|chú|bác|em|sếp|kế toán|thư ký)[^.!?]{0,28})[.!?]?\s*$/i;
+    const mld = orig.match(leadDashRe);
+    if (mld) {
+      const tail = mld[2].trim();
+      const g = _inferGenderFromTag(tail);
+      if (!RE_NARRATION_VERB.test(tail)) {
+        return { cleanText: mld[1].trim(), speakerName: tail, speakerGender: g, seStyle, strippedTag: true };
+      }
+      return { cleanText: orig, speakerName: tail, speakerGender: g, seStyle, strippedTag: false };
+    }
+
+    return { cleanText: orig, speakerName: '', speakerGender: 'narrator', seStyle, strippedTag: false };
+  }
+
+  /**
+   * v230: Chốt chặn Auto-QA trước khi lưu vào IndexedDB:
+   * - Kiểm tra tỷ lệ thời lượng / số âm tiết trong [0.16s, 0.38s] (với câu >= 4 âm tiết) để chặn nuốt chữ / lặp cụm.
+   * - Kiểm tra khoảng lặng nội câu <= 0.75s (khi văn bản không có dấu `...` / `…` / `—`).
+   */
+  function auditSynthesizedChunkPcm16(pcm16, sampleRate, chunk) {
+    const sr = Math.max(8000, Number(sampleRate) || 22050);
+    const len = pcm16?.length || 0;
+    if (len < 64) {
+      return { ok: false, reason: 'EMPTY_AUDIO', secPerSyl: 0, maxInternalSilenceSec: 0, score: 0 };
+    }
+    const text = String(chunk?.speakText || chunk?.text || '').trim();
+    const sylCount = Math.max(
+      Number(chunk?.syllableCount) || 0,
+      text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length
+    );
+    const durationSec = len / sr;
+    const secPerSyl = sylCount > 0 ? durationSec / sylCount : 0.24;
+
+    // Quét khung 20ms tìm vùng nói hoạt động (rms >= 0.012) & khoảng lặng dài nhất ở GIỮA câu
+    const hop = Math.max(64, Math.floor(sr * 0.02));
+    const nFr = Math.floor(len / hop);
+    let firstActive = -1;
+    let lastActive = -1;
+    const activeFlags = new Uint8Array(nFr);
+    for (let f = 0; f < nFr; f += 1) {
+      let sumSq = 0;
+      const base = f * hop;
+      for (let k = 0; k < hop; k += 1) {
+        const v = pcm16[base + k] / 32768;
+        sumSq += v * v;
+      }
+      const rms = Math.sqrt(sumSq / hop);
+      if (rms >= 0.012) {
+        activeFlags[f] = 1;
+        if (firstActive < 0) firstActive = f;
+        lastActive = f;
+      }
+    }
+
+    let maxGapFrames = 0;
+    if (firstActive >= 0 && lastActive > firstActive) {
+      let curGap = 0;
+      for (let f = firstActive; f <= lastActive; f += 1) {
+        if (activeFlags[f] === 0) {
+          curGap += 1;
+          if (curGap > maxGapFrames) maxGapFrames = curGap;
+        } else {
+          curGap = 0;
+        }
+      }
+    }
+    const maxInternalSilenceSec = Number(((maxGapFrames * hop) / sr).toFixed(3));
+    const hasIntentionalPause = /\.\.\.|…|—|–/.test(text);
+
+    const issues = [];
+    let score = 100;
+    if (sylCount >= 4) {
+      if (secPerSyl < 0.16) {
+        issues.push(`FAST_SWALLOW(${secPerSyl.toFixed(2)}s/syl)`);
+        score -= Math.min(60, Math.round((0.16 - secPerSyl) * 400));
+      } else if (secPerSyl > 0.38) {
+        issues.push(`SLOW_DRAG(${secPerSyl.toFixed(2)}s/syl)`);
+        score -= Math.min(55, Math.round((secPerSyl - 0.38) * 180));
+      }
+    }
+    if (!hasIntentionalPause && maxInternalSilenceSec > 0.75) {
+      issues.push(`LONG_INTERNAL_SILENCE(${maxInternalSilenceSec.toFixed(2)}s)`);
+      score -= Math.min(60, Math.round((maxInternalSilenceSec - 0.75) * 80));
+    }
+
+    return {
+      ok: issues.length === 0,
+      reason: issues.join(',') || 'OK',
+      secPerSyl: Number(secPerSyl.toFixed(3)),
+      maxInternalSilenceSec,
+      score: Math.max(0, score),
+    };
+  }
+
+  function _readMod55QualityPrefs() {
+    try {
+      const raw = global.localStorage?.getItem('noir_mod55_giongdang_prefs_v1');
+      if (raw) {
+        const p = JSON.parse(raw);
+        return {
+          enableRoleAndEmotionAnchors: p?.enableRoleAndEmotionAnchors !== false,
+          enableChunkAutoQa: p?.enableChunkAutoQa !== false,
+        };
+      }
+    } catch (_eP) {}
+    return { enableRoleAndEmotionAnchors: true, enableChunkAutoQa: true };
+  }
+
+  // --------------------------------------------------------------------------
   const DOT_PH = '\uE001';
 
   function protectVietnameseAndTechDots(str) {
@@ -371,11 +654,19 @@
           const sub = subSpans[k];
           const isLastSub = k === subSpans.length - 1;
           const rawSlice = rawNorm.slice(sub.rawStart, sub.rawEnd);
-          const speakText = restoreProtectedDots(sanitizeForSpeak(rawSlice, lang, false));
+          const qPrefs = _readMod55QualityPrefs();
+          const rolePre = qPrefs.enableRoleAndEmotionAnchors && lang === 'vi'
+            ? extractDialogueSpeakerMeta(rawSlice, 'neutral_warm')
+            : { cleanText: rawSlice, speakerName: '', speakerGender: 'narrator', seStyle: 'narrative', strippedTag: false };
+          let speakText = restoreProtectedDots(sanitizeForSpeak(rolePre.cleanText, lang, false));
+          if (lang === 'vi' && speakText) {
+            speakText = applyViLoanwordPhoneticsClient(speakText);
+          }
           const isCue = !hasSpeakableLetters(speakText);
           const emotionTag = dir?.classifySentenceRuleBased
             ? dir.classifySentenceRuleBased(speakText, modePreset)
             : 'neutral_warm';
+          const seStyle = _mapEmotionToSeStyle(emotionTag);
           const emoMeta = dir?.EMOTION_STYLE_MAP?.[emotionTag] || {
             label: 'Trần thuật ấm áp',
             speedRatio: 1.0,
@@ -420,6 +711,9 @@
             emphasisSpans: Array.isArray(prosody6?.emphasisSpans) ? prosody6.emphasisSpans : [],
             syllableCount: Number(prosody6?.syllableCount || 0),
             pitchOffsetSt: Number(emoMeta.pitchOffsetSt || 0),
+            speakerName: rolePre.speakerName || '',
+            speakerGender: rolePre.speakerGender || 'narrator',
+            seStyle,
           });
         }
       }
@@ -446,8 +740,16 @@
           cur.rawStart >= prev.rawEnd
         ) {
           const mergedRaw = rawNorm.slice(prev.rawStart, cur.rawEnd);
-          if (mergedRaw.length <= packLimit && !mergedRaw.includes('\n')) {
-            const mergedSpeak = restoreProtectedDots(sanitizeForSpeak(mergedRaw, lang, false));
+          const sameRole = (prev.speakerGender || 'narrator') === (cur.speakerGender || 'narrator');
+          if (sameRole && mergedRaw.length <= packLimit && !mergedRaw.includes('\n')) {
+            const qPrefsPack = _readMod55QualityPrefs();
+            const rolePack = qPrefsPack.enableRoleAndEmotionAnchors && lang === 'vi'
+              ? extractDialogueSpeakerMeta(mergedRaw, prev.emotionTag || 'neutral_warm')
+              : { cleanText: mergedRaw };
+            let mergedSpeak = restoreProtectedDots(sanitizeForSpeak(rolePack.cleanText, lang, false));
+            if (lang === 'vi' && mergedSpeak) {
+              mergedSpeak = applyViLoanwordPhoneticsClient(mergedSpeak);
+            }
             if (hasSpeakableLetters(mergedSpeak)) {
               prev.rawEnd = cur.rawEnd;
               prev.rawText = mergedRaw;
@@ -456,6 +758,7 @@
               prev.isParagraphEnd = cur.isParagraphEnd;
               prev.isCommaSplit = cur.isCommaSplit;
               prev.pauseAfterMs = cur.pauseAfterMs;
+              prev.syllableCount = (prev.syllableCount || 0) + (cur.syllableCount || 0);
               prev.packedCount = (prev.packedCount || 1) + 1;
               continue;
             }
@@ -1622,6 +1925,7 @@
         }
         if (!picked.length) break;
 
+        const qPrefsRun = _readMod55QualityPrefs();
         const fd = new FormData();
         fd.append(
           'items_json',
@@ -1629,6 +1933,9 @@
             picked.map((c) => ({
               chunk_index: c.index,
               text: c.speakText,
+              emotion_tag: c.emotionTag || 'neutral_warm',
+              se_style: c.seStyle || _mapEmotionToSeStyle(c.emotionTag),
+              speaker_gender: c.speakerGender || 'narrator',
               is_dialogue: Boolean(c.isDialogue),
               is_exclamation: Boolean(c.isExclamation),
               emphasis_spans: Array.isArray(c.emphasisSpans) ? c.emphasisSpans : [],
@@ -1641,6 +1948,8 @@
         fd.append('require_real_clone', job.requireRealClone ? 'true' : 'false');
         fd.append('speed_mode', speedMode);
         fd.append('emphasis_intensity', String(empIntensity));
+        fd.append('use_emotion_anchors', qPrefsRun.enableRoleAndEmotionAnchors ? 'true' : 'false');
+        fd.append('enable_speaker_role_routing', qPrefsRun.enableRoleAndEmotionAnchors ? 'true' : 'false');
         if (passport) fd.append('acoustic_passport_json', JSON.stringify(passport));
         if (job.profile?.acousticPassport?.bestReferenceClipId || job.profile?.timbreProfile?.bestReferenceClipId) {
           fd.append('preferred_anchor', String(job.profile.acousticPassport?.bestReferenceClipId || job.profile.timbreProfile?.bestReferenceClipId));
@@ -1680,8 +1989,67 @@
             const cIdx = Number(rec.index);
             const chunk = job.chunks[cIdx];
             if (!chunk) return;
-            const { pcm16, sampleRate } = this._decodeWavBase64ToPcm16(rec.wav_b64, Number(rec.sample_rate) || 22050);
+            let { pcm16, sampleRate } = this._decodeWavBase64ToPcm16(rec.wav_b64, Number(rec.sample_rate) || 22050);
             if (pcm16.length > 32) {
+              // v230: Chốt chặn Auto-QA trước khi lưu IndexedDB (tự chạy lại tối đa 2 lần nếu nuốt chữ hoặc lặng > 0.75s)
+              if (qPrefsRun.enableChunkAutoQa && !job.cancelled) {
+                let bestPcm = pcm16;
+                let bestSr = sampleRate;
+                let bestQa = auditSynthesizedChunkPcm16(pcm16, sampleRate, chunk);
+                if (!bestQa.ok) {
+                  for (let retryN = 1; retryN <= 2 && !job.cancelled; retryN += 1) {
+                    try {
+                      const retryFd = new FormData();
+                      retryFd.append('items_json', JSON.stringify([{
+                        chunk_index: chunk.index,
+                        text: chunk.speakText,
+                        emotion_tag: chunk.emotionTag || 'neutral_warm',
+                        se_style: chunk.seStyle || _mapEmotionToSeStyle(chunk.emotionTag),
+                        speaker_gender: chunk.speakerGender || 'narrator',
+                        is_dialogue: Boolean(chunk.isDialogue),
+                        is_exclamation: Boolean(chunk.isExclamation),
+                        emphasis_spans: Array.isArray(chunk.emphasisSpans) ? chunk.emphasisSpans : [],
+                      }]));
+                      retryFd.append('profile_id', profileIdStr);
+                      retryFd.append('lang', job.lang || 'vi');
+                      retryFd.append('voice_seed', String((job.lockedVoiceSeed || 101) + retryN * 31));
+                      retryFd.append('require_real_clone', job.requireRealClone ? 'true' : 'false');
+                      retryFd.append('speed_mode', speedMode);
+                      retryFd.append('emphasis_intensity', String(empIntensity));
+                      retryFd.append('use_emotion_anchors', qPrefsRun.enableRoleAndEmotionAnchors ? 'true' : 'false');
+                      retryFd.append('enable_speaker_role_routing', qPrefsRun.enableRoleAndEmotionAnchors ? 'true' : 'false');
+                      if (passport) retryFd.append('acoustic_passport_json', JSON.stringify(passport));
+                      if (job.profile?.openVoiceEmbeddingB64) retryFd.append('embedding_b64', String(job.profile.openVoiceEmbeddingB64));
+                      const rRes = await fetch(`${baseUrl}/api/v1/synthesize-turbo-stream`, {
+                        method: 'POST',
+                        headers,
+                        body: retryFd,
+                        signal: ctrl ? ctrl.signal : undefined,
+                      });
+                      if (rRes.ok) {
+                        const rTxt = (await rRes.text()).trim().split('\n').find((l) => l.trim().startsWith('{'));
+                        const rRec = rTxt ? JSON.parse(rTxt) : null;
+                        if (rRec?.ok && rRec.wav_b64) {
+                          const decR = this._decodeWavBase64ToPcm16(rRec.wav_b64, Number(rRec.sample_rate) || 22050);
+                          if (decR.pcm16.length > 32) {
+                            const qaR = auditSynthesizedChunkPcm16(decR.pcm16, decR.sampleRate, chunk);
+                            if (qaR.score > bestQa.score) {
+                              bestPcm = decR.pcm16;
+                              bestSr = decR.sampleRate;
+                              bestQa = qaR;
+                            }
+                            if (qaR.ok) break;
+                          }
+                        }
+                      }
+                    } catch (_eQa) {
+                      break;
+                    }
+                  }
+                  pcm16 = bestPcm;
+                  sampleRate = bestSr;
+                }
+              }
               await vault.putChunk(job.jobHash, cIdx, {
                 pcm16Buffer: pcm16.buffer,
                 sampleRate,
@@ -2797,6 +3165,9 @@
     openProgressModal: () => orchestrator.openProgressModal(),
     retryFailedChunks: () => orchestrator.retryFailedChunks(),
     exportCurrentJobAudio: (...args) => orchestrator.exportCurrentJobAudio(...args),
+    extractDialogueSpeakerMeta,
+    applyViLoanwordPhoneticsClient,
+    auditSynthesizedChunkPcm16,
     getState: () => orchestrator.getState(),
     subscribe: (...args) => orchestrator.subscribe(...args),
   });

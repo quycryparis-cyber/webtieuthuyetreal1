@@ -470,7 +470,8 @@ async def train_user_voice(
         )
 
     bank = load_profile_reference_bank(profile_id, lang)
-    wav_paths = [v["wav_path"] for v in bank.values() if v.get("wav_path")]
+    anchor_wav_map = {str(aid): str(v["wav_path"]) for aid, v in bank.items() if v.get("wav_path")}
+    wav_paths = list(anchor_wav_map.values())
     if not wav_paths:
         raise HTTPException(status_code=400, detail="Chưa có mẫu ghi âm nào để tạo giọng thật.")
 
@@ -481,7 +482,9 @@ async def train_user_voice(
         )
 
     try:
-        train_res = orchestrator.openvoice.train_speaker_embedding(profile_id, wav_paths)
+        train_res = orchestrator.openvoice.train_speaker_embedding(
+            profile_id, wav_paths, anchor_wav_map=anchor_wav_map
+        )
         return JSONResponse(
             {
                 **train_res,
@@ -776,6 +779,8 @@ async def synthesize_single_chunk_endpoint(
     embedding_b64: str = Form(default=""),
     speed_tier: str = Form(default="auto"),
     emphasis_intensity: float = Form(default=0.60),
+    emotion_tag: str = Form(default=""),
+    use_emotion_anchors: str = Form(default="true"),
 ):
     """
     v206: Endpoint tổng hợp từng câu song song qua Pool ONNX CPU đa nhân (hoặc GPU CUDA),
@@ -825,6 +830,9 @@ async def synthesize_single_chunk_endpoint(
             acoustic_passport=acoustic_passport,
             emphasis_spans=emphasis_spans,
             speed_tier=str(speed_tier or "auto"),
+            emphasis_intensity=max(0.0, min(1.0, float(emphasis_intensity))),
+            emotion_tag=str(emotion_tag or "").strip(),
+            use_emotion_anchors=str(use_emotion_anchors).lower() not in ("0", "false", "no"),
         )
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"CHUNK_SYNTH_FAILED: {exc}")
@@ -860,6 +868,8 @@ async def synthesize_batch_chunks_endpoint(
     embedding_b64: str = Form(default=""),
     speed_tier: str = Form(default="auto"),
     emphasis_intensity: float = Form(default=0.60),
+    emotion_tag: str = Form(default=""),
+    use_emotion_anchors: str = Form(default="true"),
 ):
     """
     v206: Endpoint tổng hợp hàng loạt nhiều câu trong 1 lượt (khung nhị phân GDB1):
@@ -952,6 +962,8 @@ async def synthesize_turbo_stream_ndjson(
     embedding_b64: str = Form(default=""),
     speed_mode: str = Form(default="turbo"),
     emphasis_intensity: float = Form(default=0.72),
+    use_emotion_anchors: str = Form(default="true"),
+    enable_speaker_role_routing: str = Form(default="true"),
 ):
     """
     v228 (Gates G1–G5): Endpoint NDJSON Streaming Producer–Consumer Siêu Tốc:
@@ -997,6 +1009,8 @@ async def synthesize_turbo_stream_ndjson(
             acoustic_passport=acoustic_passport,
             speed_mode=str(speed_mode or "turbo"),
             emphasis_intensity=max(0.0, min(1.0, float(emphasis_intensity))),
+            use_emotion_anchors=str(use_emotion_anchors).lower() not in ("0", "false", "no"),
+            enable_speaker_role_routing=str(enable_speaker_role_routing).lower() not in ("0", "false", "no"),
         ):
             yield (json.dumps(rec, ensure_ascii=False) + "\n").encode("utf-8")
 
@@ -1004,7 +1018,7 @@ async def synthesize_turbo_stream_ndjson(
         _ndjson_gen(),
         media_type="application/x-ndjson",
         headers={
-            "X-GiongDang-Stream": "ndjson-v228",
+            "X-GiongDang-Stream": "ndjson-v230",
             "X-GiongDang-Device": hw_profile.device,
             "Cache-Control": "no-store",
         },

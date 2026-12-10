@@ -10,6 +10,10 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "✅ Bộ Đọc Giọng Thật Trên Máy Tính Đang Bật (Siêu tốc)": "✅ PC Real Voice Server Active (Turbo)",
+    "🎭 Độ nhấn nhá:": "🎭 Expressive Emphasis:",
+    "🎭 Tự phân vai thoại & chọn sắc thái từ 9 mẫu thu": "🎭 Auto Dialogue Roles & 9-Sample Moods",
+    "🛡️ Tự kiểm lỗi nuốt chữ & khoảng trống": "🛡️ Auto-QA Guard (No Swallowed Words)",
     "✅ Đã ghép đôi điện thoại với Trạm Giọng Thật thành công! Giờ bạn có thể bấm đọc truyện ngay.": "✅ Paired with Real Voice Server successfully! You can tap Speak now.",
     "✅ Trạm Đọc Giọng Đăng Siêu Tốc sẵn sàng": "✅ Turbo Dang Voice Server Ready",
     "← Quay lại 3 nền tảng": "← Back to 3 Platforms",
@@ -11368,6 +11372,13 @@
     "Tùy chọn tải bộ cài máy chủ giọng nói đầy đủ bản mới nhất về máy tính để chạy 100% nội bộ": "Optional download of the latest full offline voice server installer for PC",
     "Tải tệp Notebook Colab (.ipynb)": "Download Colab Notebook (.ipynb)",
     "Lưu tệp sổ tay máy chủ GPU Google Colab về máy để tự mở hoặc sao lưu": "Save the Google Colab GPU server notebook file locally for backup or self-hosting",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v230)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v230)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v230)...": "⏳ Loading all assets & 56 Studio modules (v230)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v230)...": "Loading all resources & 56 Studio modules (v230)...",
+    "Tự phân vai thoại & chọn sắc thái từ 9 mẫu thu": "Auto Dialogue Roles & 9-Sample Moods",
+    "Tự tách tên người nói cuối thoại để chuyển giọng Nam/Nữ và chọn đúng mẫu cảm xúc trong 9 bản ghi âm của bạn": "Detect trailing dialogue speaker tags to switch male/female roles and match the best mood from your 9 recordings",
+    "Tự kiểm lỗi nuốt chữ & khoảng trống": "Auto-QA Guard (No Swallowed Words)",
+    "Tự đo tốc độ âm tiết và khoảng lặng bất thường trước khi lưu; nếu lỗi sẽ tự đọc lại tối đa 2 lần": "Checks syllable timing and long internal pauses before saving; automatically retries faulty sentences up to twice",
   });
 
   const promptExact = Object.freeze({

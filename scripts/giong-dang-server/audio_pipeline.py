@@ -1239,13 +1239,11 @@ def apply_close_mic_micro_acoustics_np(
     is_dialogue: bool = False,
     emphasis_intensity: float = 0.60,
     seed: int = 42,
+    enable_lip_click: bool = False,
 ) -> np.ndarray:
     """
-    v225 (Đồng thuận Vòng 1 — Vi âm học chuẩn cận mic, 100% Vectorized < 1.2 ms/câu):
-    1. Transient Shaper siêu nhẹ: so sánh bao biên nhanh (3ms) vs chậm (25ms), cộng +1.5..+1.8 dB
-       chỉ trong 20ms đầu âm tiết phụ âm bật (p, b, t, đ, c, k).
-    2. Presence Shelf +1.2 dB @ 5.2 kHz kèm soft-knee de-esser (-18 dBFS ở 5.5–7.5 kHz) giữ âm gió s/x trong không rít.
-    3. Tiếng mở môi / chạm lưỡi siêu nhẹ (14ms, -40 dBFS, 1.4 kHz) chỉ chèn với xác suất 32% ở đầu lời thoại!
+    v230: Vi âm học cận mic nhẹ, TẮT mặc định tiếng lip-click nhân tạo (`enable_lip_click=False`)
+    để bảo toàn hoàn toàn độ tự nhiên cho VieNeu-TTS & OpenVoice v2.
     """
     arr = np.asarray(samples, dtype=np.float32).reshape(-1)
     n = len(arr)
@@ -1262,7 +1260,7 @@ def apply_close_mic_micro_acoustics_np(
         env_fast = lfilter([1.0 - a_fast], [1.0, -a_fast], abs_x)
         env_slow = lfilter([1.0 - a_slow], [1.0, -a_slow], abs_x)
         transient = np.clip((env_fast - env_slow) / (env_slow + 0.015), 0.0, 1.0).astype(np.float32)
-        boost_lin = 10.0 ** ((1.65 * (0.4 + 0.6 * eff_e)) / 20.0) - 1.0
+        boost_lin = 10.0 ** ((1.35 * (0.4 + 0.6 * eff_e)) / 20.0) - 1.0
         out = (out * (1.0 + transient * boost_lin)).astype(np.float32)
 
         # Soft-knee De-esser dải 5.5–7.5 kHz (kiểm soát chói s/x ở -18 dBFS ~ 0.126)
@@ -1276,8 +1274,8 @@ def apply_close_mic_micro_acoustics_np(
     except Exception:
         pass
 
-    # Tiếng mở môi siêu nhẹ (14ms, -40 dBFS, cộng hưởng 1.4 kHz) chỉ chèn 32% ở đầu câu thoại
-    if is_dialogue and ((int(seed) * 1103515245 + 12345) % 100) < 32:
+    # v230: Chỉ chèn lip-click khi caller yêu cầu tường minh (mặc định TẮT hoàn toàn!)
+    if enable_lip_click and is_dialogue and ((int(seed) * 1103515245 + 12345) % 100) < 32:
         click_n = max(32, int(sr * 0.014))
         if n > click_n + 64:
             rng = np.random.default_rng((int(seed) + 7919) & 0x7FFFFFFF)
@@ -1287,7 +1285,7 @@ def apply_close_mic_micro_acoustics_np(
             c_sig = (c_sig * c_env).astype(np.float32)
             c_rms = float(np.sqrt(float(np.mean(c_sig * c_sig)) + 1e-12))
             if c_rms > 1e-8:
-                c_sig *= (0.010 / c_rms)  # -40 dBFS cực nhẹ tự nhiên
+                c_sig *= (0.010 / c_rms)
                 out[:click_n] = np.clip(out[:click_n] + c_sig, -0.98, 0.98)
     return out
 
@@ -1297,58 +1295,108 @@ def _apply_peaking_biquad_np(samples: np.ndarray, sr: int, freq_hz: float, gain_
     return _apply_sos_safe(samples, sos)
 
 
-def apply_presence_and_soft_limiter_np(
+def apply_clean_turbo_master_np(
     samples: np.ndarray,
     sr: int,
-    presence_gain_db: float = 0.0,
-    freq_hz: float = 6000.0,
-    q: float = 0.9,
+    low_shelf_db: float = 1.1,
+    low_shelf_hz: float = 150.0,
+    clarity_db: float = 0.8,
+    clarity_hz: float = 3800.0,
     ceiling: float = 0.891,
-    passport: Optional[Dict] = None,
+    apply_bass_shelf: bool = True,
 ) -> np.ndarray:
     """
-    v225: Chuỗi bảo toàn chất giọng trầm ấm (120/220/380 Hz) + độ thoáng nhẹ + chuẩn hóa -18 LUFS TRƯỚC tanh limiter (-1 dBTP).
+    v230 (Chuỗi EQ sạch + Active-Speech RMS + Diệt ù nền khoảng nghỉ):
+      1. High-Pass Filter 80 Hz ngay đầu chuỗi sau OpenVoice v2 (cắt sạch hạ âm ù rền VITS).
+      2. Chỉ giữ ĐÚNG 1 tầng Low-Shelf +1.1 dB @ 150 Hz + mở thoáng nhẹ +0.8 dB @ 3.8 kHz (0 cộng dồn bass!).
+      3. Chuẩn hóa Active-Speech RMS: chỉ đo trên khung vượt -35 dBFS (0.01778), kẹp trần gain <= 1.8×!
+      4. Soft Downward Expander: hạ êm nền âm thanh dưới -45 dBFS đi -10 dB với chuyển tiếp mượt 25 ms.
+      5. Soft Limiter tanh ở -1.0 dBTP (0.891).
     """
     arr = np.asarray(samples, dtype=np.float32).reshape(-1)
-    if len(arr) < 64:
+    n = arr.size
+    if n < 64:
         return arr
-    out = arr.copy()
 
-    sos_list = []
-    if isinstance(passport, dict):
-        eq10 = passport.get("eq10BandGainsDb")
-        if isinstance(eq10, list) and len(eq10) >= 3:
-            for f_hz, g_raw, qv in ((120.0, eq10[0], 1.0), (220.0, eq10[1], 1.1), (380.0, eq10[2], 1.1)):
-                s = _biquad_sos_peaking(sr, f_hz, max(-2.0, min(2.6, float(g_raw or 0.0))), q=qv)
-                if s is not None:
-                    sos_list.append(s)
-        else:
-            f0_med = float(passport.get("f0MedianHz") or passport.get("medianF0Hz") or passport.get("median_f0_hz") or 0.0)
-            if 75.0 <= f0_med <= 155.0:
-                for f_hz, gdb in ((130.0, 1.3), (230.0, 1.1)):
-                    s = _biquad_sos_peaking(sr, f_hz, gdb, q=1.05)
-                    if s is not None:
-                        sos_list.append(s)
+    # 1 & 2. HPF 80 Hz bậc 4 (-24 dB/oct chuẩn phòng thu cắt sạch ù hạ âm) + 1 tầng EQ duy nhất
+    sos_list = [
+        _biquad_sos_highpass(sr, 80.0, q=0.5412),
+        _biquad_sos_highpass(sr, 80.0, q=1.3066),
+    ]
+    if apply_bass_shelf and abs(float(low_shelf_db)) >= 0.05:
+        ls = _biquad_sos_lowshelf(sr, freq_hz=float(low_shelf_hz), gain_db=max(0.0, min(1.2, float(low_shelf_db))), s=0.85)
+        if ls is not None:
+            sos_list.append(ls)
+    if abs(float(clarity_db)) >= 0.05 and float(clarity_hz) < sr * 0.44:
+        cl = _biquad_sos_peaking(sr, freq_hz=float(clarity_hz), gain_db=max(-0.5, min(1.0, float(clarity_db))), q=0.85)
+        if cl is not None:
+            sos_list.append(cl)
+    out = _apply_sos_safe(arr, np.vstack(sos_list))
 
-    safe_air_db = max(-0.5, min(1.2, float(presence_gain_db or 0.0)))
-    if abs(safe_air_db) >= 0.15 and freq_hz >= 4500.0 and freq_hz < sr * 0.44:
-        s_air = _biquad_sos_peaking(sr, freq_hz, safe_air_db, q=q)
-        if s_air is not None:
-            sos_list.append(s_air)
-
-    if sos_list:
-        out = _apply_sos_safe(out, np.vstack(sos_list))
-
-    rms = float(np.sqrt(float(np.mean(out * out)) + 1e-12))
-    if rms > 1e-4:
-        target_rms = 0.126  # ~ -18 dBFS RMS
-        scale = min(3.2, max(0.35, target_rms / rms))
+    # 3. Active-Speech RMS (chỉ tính trên các khung 20 ms vượt -35 dBFS ~ 0.01778), trần gain <= 1.8x
+    hop = max(64, int(sr * 0.020))
+    n_fr = max(1, n // hop)
+    blocks = out[: n_fr * hop].reshape(n_fr, hop)
+    fr_rms = np.sqrt(np.mean(blocks * blocks, axis=1) + 1e-12)
+    active_thr = 10.0 ** (-35.0 / 20.0)  # ~0.01778
+    active_mask = fr_rms >= active_thr
+    if int(np.sum(active_mask)) >= 2:
+        active_rms = float(np.sqrt(np.mean((fr_rms[active_mask]) ** 2) + 1e-12))
+    else:
+        active_rms = float(np.percentile(fr_rms, 75))
+    if active_rms > 1e-4:
+        target_rms = 0.126  # ~ -18 dBFS
+        scale = min(1.8, max(0.45, target_rms / active_rms))
         out = (out * scale).astype(np.float32)
+        fr_rms = fr_rms * scale
 
+    # 4. Soft Downward Expander (-10 dB) cho vùng khoảng lặng dưới -45 dBFS (chuyển tiếp mượt 25 ms)
+    quiet_lo = 10.0 ** (-45.0 / 20.0)  # ~0.00562
+    quiet_hi = 10.0 ** (-37.0 / 20.0)  # ~0.01413
+    floor_gain = 10.0 ** (-10.0 / 20.0)  # ~0.31623 (-10 dB)
+    if n_fr >= 2:
+        ratio = np.clip((fr_rms - quiet_lo) / max(1e-6, quiet_hi - quiet_lo), 0.0, 1.0)
+        fr_gate = (floor_gain + (1.0 - floor_gain) * ratio).astype(np.float32)
+        # Làm mượt 3 khung (~25–40 ms) chống ngắt gắt đầu/cuối phụ âm nhẹ
+        if n_fr >= 3:
+            fr_gate = np.convolve(np.pad(fr_gate, (1, 1), mode="edge"), [0.25, 0.5, 0.25], mode="valid").astype(np.float32)
+        sample_gate = np.interp(
+            np.arange(n, dtype=np.float32) / float(hop),
+            np.arange(n_fr, dtype=np.float32),
+            fr_gate,
+        ).astype(np.float32)
+        out = (out * sample_gate).astype(np.float32)
+
+    # 5. Soft limiter tanh (-1.0 dBTP ~ 0.891)
     mask = np.abs(out) > (ceiling * 0.78)
     if np.any(mask):
         out[mask] = (ceiling * np.tanh(out[mask] / ceiling)).astype(np.float32)
     return out
+
+
+def apply_presence_and_soft_limiter_np(
+    samples: np.ndarray,
+    sr: int,
+    presence_gain_db: float = 0.8,
+    freq_hz: float = 3800.0,
+    q: float = 0.85,
+    ceiling: float = 0.891,
+    passport: Optional[Dict] = None,
+) -> np.ndarray:
+    """
+    v230: Hợp nhất về chuỗi sạch 1 tầng EQ (HPF 80 Hz + Low-Shelf +1.1 dB @ 150 Hz + mở thoáng +0.8 dB @ 3.8 kHz
+    + Active-Speech RMS trần 1.8× + giảm ù nền -10 dB dưới -45 dBFS + tanh -1 dBTP).
+    """
+    return apply_clean_turbo_master_np(
+        samples,
+        sr,
+        low_shelf_db=1.1,
+        low_shelf_hz=150.0,
+        clarity_db=max(-0.5, min(1.0, float(presence_gain_db if presence_gain_db is not None else 0.8))),
+        clarity_hz=float(freq_hz or 3800.0),
+        ceiling=float(ceiling or 0.891),
+        apply_bass_shelf=True,
+    )
 
 
 def apply_prosody_postprocess_np(
@@ -1535,12 +1583,15 @@ def _segment_energy_valleys(arr: np.ndarray, sr: int, n_words: int) -> List[Tupl
     return [(cuts[i], cuts[i + 1]) for i in range(len(cuts) - 1) if cuts[i + 1] > cuts[i]]
 
 
-def apply_openvoice_warmth_shelf_np(samples: np.ndarray, sr: int, gain_db: float = 2.0, freq_hz: float = 160.0) -> np.ndarray:
-    """v228 (Gate G4): Low-Shelf +2.0 dB @ 160 Hz khôi phục độ ấm trầm lồng ngực sau OpenVoice v2."""
+def apply_openvoice_warmth_shelf_np(samples: np.ndarray, sr: int, gain_db: float = 1.1, freq_hz: float = 150.0) -> np.ndarray:
+    """v230: Chuyển thẳng sang HPF 80 Hz + 1 tầng Low-Shelf nhẹ (không cộng dồn bass)."""
     arr = np.asarray(samples, dtype=np.float32).reshape(-1)
     if arr.size < 64:
         return arr
-    sos = _biquad_sos_lowshelf(sr, freq_hz=freq_hz, gain_db=gain_db, s=0.85)
+    sos = np.vstack([
+        _biquad_sos_highpass(sr, 80.0, q=0.7071),
+        _biquad_sos_lowshelf(sr, freq_hz=float(freq_hz), gain_db=max(0.0, min(1.2, float(gain_db))), s=0.85),
+    ])
     return _apply_sos_safe(arr, sos)
 
 
@@ -1554,142 +1605,92 @@ def apply_human_micro_rhythm_np(
     seed: int = 42,
 ) -> Tuple[np.ndarray, Dict[str, float]]:
     """
-    v228 (Gate G4): Động Cơ Vi Nhịp Điệu Người Thật 3 Tầng (Pure-NumPy/SciPy, 0 praat/Vosk).
-    - Không thay đổi tổng cao độ, tạo biến thiên độ dài âm tiết CV ~ 0.22–0.34 như phát thanh viên thật.
-    - Trả về `(audio_f32, metrics_dict)` kèm `syllable_duration_cv` để kiểm định tự động!
+    v230 (ZERO-CUT SMOOTH GAIN ENVELOPE — XÓA HẲN CẮT TỪ / WSOLA / NGƯỠNG 0.0126 / ENERGY-VALLEY):
+    - Giữ nguyên 100% chuỗi sóng âm liền mạch của OpenVoice v2 (len(out) == len(in)) để bảo toàn tuyệt đối độ nối chữ!
+    - KHÔNG cắt rời từ, KHÔNG WSOLA từng từ, KHÔNG cắt khoảng lặng abs(seg) >= 0.0126, KHÔNG _segment_energy_valleys().
+    - Trên luồng Offline (VieNeu) hoặc khi không có WordBoundary chuẩn: trả về nguyên bản sóng âm (0 can thiệp).
+    - Khi có WordBoundary thật (luồng Turbo): chỉ nhân đường bao âm lượng mượt chuyển tiếp 25 ms giảm nhẹ
+      -1.0..-1.5 dB ở hư từ (`FAST_FUNC`) và nâng nhẹ +0.8..+1.1 dB ở từ trọng tâm (`FOCUS`).
     """
     arr = np.asarray(samples, dtype=np.float32).reshape(-1)
     n = arr.size
     eff_int = max(0.0, min(1.0, float(intensity)))
-    if n < int(sr * 0.22) or not str(text or "").strip() or eff_int < 0.05:
-        return arr, {"syllable_duration_cv": 0.0, "words_processed": 0}
+    if (
+        is_offline_fallback
+        or n < int(sr * 0.22)
+        or not str(text or "").strip()
+        or eff_int < 0.05
+        or not isinstance(word_boundaries, list)
+        or len(word_boundaries) < 2
+    ):
+        return arr, {
+            "syllable_duration_cv": 0.0,
+            "words_processed": 0,
+            "used_word_boundary": 0.0,
+            "zero_cut_envelope": 1.0,
+        }
 
-    slices: List[Tuple[int, int, str]] = []
-    used_wb = False
-    if isinstance(word_boundaries, list) and len(word_boundaries) >= 2:
-        raw_cuts: List[Tuple[int, int, str]] = []
-        for wb in word_boundaries:
-            if not isinstance(wb, dict):
-                continue
-            off_s = float(wb.get("offset_sec", 0.0))
-            dur_s = float(wb.get("duration_sec", 0.0))
-            w_txt = str(wb.get("text") or "").strip()
-            if not w_txt or dur_s <= 0.01:
-                continue
-            s0 = _snap_to_rms_valley(arr, sr, int(round(off_s * sr)), window_ms=15.0)
-            s1 = _snap_to_rms_valley(arr, sr, int(round((off_s + dur_s) * sr)), window_ms=15.0)
-            if s1 > s0 + int(sr * 0.025):
-                raw_cuts.append((s0, s1, w_txt))
-        if len(raw_cuts) >= 2:
-            used_wb = True
-            prev_end = 0
-            for idx_c, (s0, s1, w_txt) in enumerate(raw_cuts):
-                seg_start = prev_end
-                seg_end = n if idx_c == len(raw_cuts) - 1 else max(s1, prev_end + int(sr * 0.02))
-                seg_end = min(n, seg_end)
-                if seg_end > seg_start:
-                    slices.append((seg_start, seg_end, w_txt))
-                    prev_end = seg_end
-
-    if not used_wb:
-        words = [w for w in re.split(r"\s+", str(text).strip()) if w]
-        if len(words) < 2:
-            return arr, {"syllable_duration_cv": 0.0, "words_processed": len(words)}
-        spans = _segment_energy_valleys(arr, sr, len(words))
-        for (s0, s1), w_txt in zip(spans, words):
-            slices.append((s0, s1, w_txt))
-
-    if len(slices) < 2:
-        return arr, {"syllable_duration_cv": 0.0, "words_processed": len(slices)}
-
-    roles = _label_word_roles([w for _, _, w in slices], seed=seed)
-    min_rate = 0.90 if (is_offline_fallback or not used_wb) else 0.86
-    max_rate = 1.15 if (is_offline_fallback or not used_wb) else 1.24
-    rng = np.random.default_rng(int(seed) & 0x7FFFFFFF)
-    hs_reduce = _biquad_sos_highshelf(sr, 3500.0, -2.0 * eff_int, s=0.85)
-    xfade_ms = 10.0
-
-    out_chunks: List[np.ndarray] = []
-    out_durations_ms: List[float] = []
-
-    for (_s0, _s1, _raw_w), (_clean, role, tone) in zip(slices, roles):
-        seg = arr[_s0:_s1].copy()
-        dur_ms = (seg.size / float(sr)) * 1000.0
-        if seg.size < 32:
-            out_chunks.append(seg)
+    # Lọc mốc WordBoundary hợp lệ (không cắt sóng, chỉ đánh dấu vùng [s0, s1] trên sóng gốc!)
+    valid_spans: List[Tuple[int, int, str]] = []
+    for wb in word_boundaries:
+        if not isinstance(wb, dict):
             continue
+        off_s = float(wb.get("offset_sec", 0.0))
+        dur_s = float(wb.get("duration_sec", 0.0))
+        w_txt = str(wb.get("text") or "").strip()
+        if not w_txt or dur_s <= 0.02:
+            continue
+        s0 = max(0, min(n, int(round(off_s * sr))))
+        s1 = max(s0, min(n, int(round((off_s + dur_s) * sr))))
+        if s1 - s0 >= int(sr * 0.03):
+            valid_spans.append((s0, s1, w_txt))
 
-        jitter = float(rng.uniform(-0.02, 0.02)) * eff_int
+    if len(valid_spans) < 2:
+        return arr, {
+            "syllable_duration_cv": 0.0,
+            "words_processed": 0,
+            "used_word_boundary": 0.0,
+            "zero_cut_envelope": 1.0,
+        }
+
+    roles = _label_word_roles([w for _, _, w in valid_spans], seed=seed)
+    gain_vec = np.ones(n, dtype=np.float32)
+    ramp_n = max(16, int(sr * 0.025))  # 25 ms chuyển tiếp mượt raised-cosine
+    func_gain_lin = 10.0 ** ((-1.0 - 0.5 * eff_int) / 20.0)   # -1.0 .. -1.5 dB
+    focus_gain_lin = 10.0 ** ((0.7 + 0.5 * eff_int) / 20.0)   # +0.7 .. +1.2 dB
+
+    for (s0, s1, _raw_w), (_clean, role, _tone) in zip(valid_spans, roles):
+        slen = s1 - s0
+        if slen < 32:
+            continue
         if role == "FAST_FUNC":
-            target_r = 1.0 + (0.22 * eff_int) + jitter
+            target_g = func_gain_lin
         elif role == "FOCUS":
-            target_r = 1.0 - (0.11 * eff_int) + jitter
-        elif role == "PHRASE_END":
-            target_r = 1.0 - (0.09 * eff_int)
+            target_g = focus_gain_lin
         else:
-            target_r = 1.0 + jitter * 1.4
+            continue
+        lr = min(ramp_n, slen // 3)
+        if lr < 4:
+            continue
+        win = np.ones(slen, dtype=np.float32)
+        t_r = np.linspace(0.0, math.pi, lr, dtype=np.float32)
+        win[:lr] = 0.5 - 0.5 * np.cos(t_r)
+        win[-lr:] = 0.5 + 0.5 * np.cos(t_r)
+        seg_gain = 1.0 + (target_g - 1.0) * win
+        gain_vec[s0:s1] *= seg_gain
 
-        target_r = max(min_rate, min(max_rate, target_r))
-        if tone == "nga":
-            target_r = max(0.94, min(1.08, target_r))
-
-        if dur_ms >= 115.0 and abs(target_r - 1.0) >= 0.03:
-            if tone == "nang":
-                p_on = max(int(sr * 0.015), int(seg.size * 0.18))
-                p_mid_end = min(seg.size - int(sr * 0.015), int(seg.size * 0.56))
-                if p_mid_end - p_on >= int(sr * 0.055):
-                    core = time_stretch_wsola_np(seg[p_on:p_mid_end], sr, rate=target_r)
-                    seg = equal_power_hann_join_np(
-                        equal_power_hann_join_np(seg[:p_on], core, sr, xfade_ms=8.0),
-                        seg[p_mid_end:],
-                        sr,
-                        xfade_ms=8.0,
-                    )
-            else:
-                p_on = max(int(sr * 0.015), int(seg.size * 0.18))
-                p_coda = max(int(sr * 0.015), int(seg.size * 0.22))
-                core_end = seg.size - p_coda
-                if core_end - p_on >= int(sr * 0.060):
-                    core = time_stretch_wsola_np(seg[p_on:core_end], sr, rate=target_r)
-                    seg = equal_power_hann_join_np(
-                        equal_power_hann_join_np(seg[:p_on], core, sr, xfade_ms=8.0),
-                        seg[core_end:],
-                        sr,
-                        xfade_ms=8.0,
-                    )
-
-        if role == "FAST_FUNC":
-            sil_thr = 0.0126
-            nz = np.flatnonzero(np.abs(seg) >= sil_thr)
-            if nz.size > 0:
-                pad_s = int(sr * 0.012)
-                t0 = max(0, int(nz[0]) - pad_s)
-                t1 = min(seg.size, int(nz[-1]) + pad_s)
-                if t1 - t0 >= int(sr * 0.045):
-                    seg = seg[t0:t1]
-            if hs_reduce is not None and seg.size >= 64:
-                seg = _apply_sos_safe(seg, hs_reduce)
-            seg = (seg * (10.0 ** ((-1.2 * eff_int) / 20.0))).astype(np.float32)
-        elif role == "FOCUS":
-            boost_db = 1.8 * eff_int
-            seg = (seg * (10.0 ** (boost_db / 20.0))).astype(np.float32)
-
-        out_durations_ms.append((seg.size / float(sr)) * 1000.0)
-        out_chunks.append(seg)
-
-    merged = out_chunks[0]
-    for nxt in out_chunks[1:]:
-        merged = equal_power_hann_join_np(merged, nxt, sr, xfade_ms=xfade_ms)
-
+    out = np.clip(arr * gain_vec, -0.96, 0.96).astype(np.float32)
+    durs_ms = [((s1 - s0) / float(sr)) * 1000.0 for s0, s1, _ in valid_spans]
     cv_val = 0.0
-    if len(out_durations_ms) >= 3:
-        d_arr = np.asarray(out_durations_ms, dtype=np.float64)
+    if len(durs_ms) >= 3:
+        d_arr = np.asarray(durs_ms, dtype=np.float64)
         mu = float(np.mean(d_arr))
         if mu > 1e-3:
             cv_val = round(float(np.std(d_arr) / mu), 3)
 
-    return np.clip(merged, -0.96, 0.96).astype(np.float32), {
+    return out, {
         "syllable_duration_cv": cv_val,
-        "words_processed": len(out_chunks),
-        "used_word_boundary": 1.0 if used_wb else 0.0,
+        "words_processed": len(valid_spans),
+        "used_word_boundary": 1.0,
+        "zero_cut_envelope": 1.0,
     }

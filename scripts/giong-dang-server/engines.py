@@ -39,6 +39,7 @@ import numpy as np
 
 from audio_pipeline import (
     align_output_to_acoustic_passport,
+    apply_clean_turbo_master_np,
     apply_human_micro_rhythm_np,
     apply_openvoice_warmth_shelf_np,
     apply_presence_and_soft_limiter_np,
@@ -48,6 +49,7 @@ from audio_pipeline import (
     encode_mono_f32_to_wav_bytes,
     stitch_and_master_podcast,
 )
+from code_switch_splitter import apply_vi_loanword_phonetics
 from config import HardwareProfile, MODELS_CACHE_DIR, TARGET_SAMPLE_RATE, get_process_memory_mb, release_gpu_vram
 from openvoice_cloner import ANCHOR_SENTENCES_6LANG, OpenVoiceV2Cloner, select_quantized_edge_voice_and_pitch
 
@@ -114,9 +116,60 @@ def pick_canonical_reference_clip(bank: Dict[str, Dict], preferred_anchor: str =
     return best or next(iter(bank.values()))
 
 
+_EMOTION_ANCHOR_ALIASES: Dict[str, Tuple[str, ...]] = {
+    "neutral_warm": ("neutral_warm", "report_authority", "story_narrative"),
+    "question_open": ("question_open", "natural_breath", "neutral_warm"),
+    "rhetorical_witty": ("rhetorical_witty", "podcast_excited", "neutral_warm"),
+    "dramatic_urgent": ("dramatic_urgent", "podcast_excited", "neutral_warm"),
+    "whisper_intimate": ("whisper_intimate", "sad_soft", "neutral_warm"),
+    "sad_soft": ("whisper_intimate", "sad_soft", "neutral_warm"),
+    "podcast_excited": ("podcast_excited", "dramatic_urgent", "neutral_warm"),
+    "list_contrast": ("list_contrast", "report_authority", "neutral_warm"),
+    "report_authority": ("report_authority", "neutral_warm", "list_contrast"),
+    "natural_breath": ("natural_breath", "neutral_warm"),
+}
+
+
+def pick_emotion_matched_reference_clip(
+    bank: Dict[str, Dict],
+    emotion_tag: str = "",
+    preferred_anchor: str = "",
+) -> Optional[Dict]:
+    """
+    v230 (Đột phá Offline VieNeu 88–91%):
+    Chọn đúng file tham chiếu theo ngữ khí từng câu từ bộ 9 file thu sẵn có
+    (kể chuyện, thì thầm, căng thẳng, hóm hỉnh, câu hỏi, ngập ngừng...).
+    Fallback an toàn về `pick_canonical_reference_clip()` nếu mẫu ngữ khí chưa có hoặc quá ngắn (< 1.8s).
+    """
+    if not bank:
+        return None
+    tag = str(emotion_tag or "").strip().lower()
+    if tag:
+        candidates = _EMOTION_ANCHOR_ALIASES.get(tag, (tag,))
+        for cid in candidates:
+            rec = bank.get(cid)
+            if rec and rec.get("wav_path"):
+                dur = float(rec.get("duration_sec") or 0.0)
+                if dur == 0.0 or (1.8 <= dur <= 16.0):
+                    return rec
+    return pick_canonical_reference_clip(bank, preferred_anchor=preferred_anchor)
+
+
+def _resolve_se_style_from_item(item: Dict) -> str:
+    raw_style = str(item.get("se_style") or item.get("seStyle") or "").strip().lower()
+    if raw_style in ("narrative", "intense", "soft"):
+        return raw_style
+    emo = str(item.get("emotion_tag") or item.get("emotionTag") or "").strip().lower()
+    if emo in ("dramatic_urgent", "podcast_excited"):
+        return "intense"
+    if emo in ("whisper_intimate", "sad_soft"):
+        return "soft"
+    return "narrative"
+
+
 def pick_best_reference_clip(bank: Dict[str, Dict], emotion_tag: str) -> Optional[Dict]:
-    """Giữ tương thích API cũ: luôn ủy thác về đoạn mẫu chuẩn cố định để không bao giờ bị trôi giọng."""
-    return pick_canonical_reference_clip(bank)
+    """v230: Ủy thác sang bộ chọn mẫu theo ngữ khí từng câu."""
+    return pick_emotion_matched_reference_clip(bank, emotion_tag=emotion_tag)
 
 
 def compute_bank_median_f0(bank: Dict[str, Dict]) -> float:
@@ -1022,15 +1075,19 @@ class VoiceEngineOrchestrator:
         is_exclamation: bool = False,
         speed_tier: str = "auto",
         emphasis_intensity: float = 0.60,
+        emotion_tag: str = "",
+        use_emotion_anchors: bool = True,
     ):
         """
-        v225:
-        - Tách cứng `slot_lock` khỏi hậu kỳ DSP (khóa CHỈ bọc forward pass model, nhả ngay trước khi hậu kỳ C-vectorized < 6ms!).
-        - Tự động tách đọc trộn đa ngôn ngữ (Code-Switching `vi` + `en/zh-CN/zh-TW/ja/ko`) và ghép đồng phát âm 14ms khớp RMS ±0.5 dB!
+        v230:
+        - Chuẩn hóa từ mượn (decal -> đề can, Wave Alpha -> Uây An pha...) TRƯỚC khi tách song ngữ.
+        - Chọn mẫu tham chiếu theo ngữ khí từng câu từ bộ 9 file thu cho VieNeu-TTS (0 micro-rhythm, 0 lip-click).
         """
         clean_text = str(text or "").strip()
         if not clean_text:
             return np.zeros(0, dtype=np.float32), 24000, "empty", False
+        if lang == "vi":
+            clean_text = apply_vi_loanword_phonetics(clean_text)
 
         # v225 Code-Switching: nếu câu tiếng Việt có xen phân đoạn ngoại ngữ phức tạp (EN >= 2 từ / ZH / JA / KO)
         if lang == "vi" and len(clean_text) >= 2:
@@ -1096,7 +1153,11 @@ class VoiceEngineOrchestrator:
         if can_fast_vieneu:
             from audio_pipeline import apply_prosody_postprocess_np, resample_linear
 
-            canonical_a = pick_canonical_reference_clip(ref_bank, preferred_anchor)
+            canonical_a = (
+                pick_emotion_matched_reference_clip(ref_bank, emotion_tag=emotion_tag, preferred_anchor=preferred_anchor)
+                if use_emotion_anchors
+                else pick_canonical_reference_clip(ref_bank, preferred_anchor)
+            )
             if canonical_a and canonical_a.get("wav_path"):
                 _slot_idx, model, slot_lock = await self._acquire_vieneu_slot(speed_tier)
                 locked_seed = _derive_profile_seed(profile_id, voice_seed)
@@ -1511,17 +1572,16 @@ class VoiceEngineOrchestrator:
         acoustic_passport: Optional[Dict] = None,
         speed_mode: str = "turbo",
         emphasis_intensity: float = 0.72,
+        use_emotion_anchors: bool = True,
+        enable_speaker_role_routing: bool = True,
     ):
         """
-        v228 (Gates G1–G5): Đường ống Producer–Consumer NDJSON Siêu Tốc:
-        - Mặc định (`turbo`): 20 coroutine bất đồng bộ `edge-tts (WordBoundary)` (ưu tiên câu #0, #1)
-          -> `asyncio.Queue(maxsize=24)` -> ReorderBuffer -> 1 Singleton `OpenVoice v2` In-Memory
-          (0 I/O đĩa WAV, 0 ffmpeg subprocess, 8 cache src_se, Low-Shelf +2 dB @ 160 Hz, Vi Nhịp Điệu Người Thật).
-        - Tự điều tiết Producer 20 -> 8 khi `sidecar_private_mb >= 1100 MB`.
-        - Cầu chì Offline 120s: Timeout 4.0s + 1 retry ở câu #0; lỗi 2 lần liên tiếp lập tức gọi
-          `openvoice.unload()` + `gc.collect()` và chuyển mượt sang `VieNeu-TTS` (`max_slots = 1`)
-          kèm Energy-Valley Micro-Rhythm `[0.90x, 1.15x]`.
-        - Luôn tổng hợp tốc độ chuẩn `1.0x` để thanh trượt `0.60x–1.80x` trên giao diện áp nóng `< 16 ms`!
+        v230: Đường ống Producer–Consumer NDJSON Siêu Tốc & Offline 9 Ngữ Khí:
+        - Turbo (Có mạng, trần 83–86%): Edge-TTS phân vai Nam/Nữ tự động + từ điển từ mượn JSON
+          + OpenVoice v2 In-Memory với 3 vector target_se sạch (narrative / intense / soft)
+          + Điều biên mượt 0-cắt + HPF 80 Hz + 1 tầng EQ + Active-Speech RMS <= 1.8x + Giảm ù -10 dB.
+        - Offline (VieNeu-TTS, mục tiêu 88–91%): Tắt hẳn micro-rhythm & lip-click nhân tạo,
+          chọn đúng mẫu tham chiếu theo ngữ khí từng câu từ bộ 9 file ghi âm sẵn có!
         """
         import base64
 
@@ -1530,7 +1590,8 @@ class VoiceEngineOrchestrator:
 
         t_stream_start = time.perf_counter()
         locked_seed = _derive_profile_seed(profile_id, voice_seed)
-        fallback_wavs = [v["wav_path"] for v in ref_bank.values() if v.get("wav_path")]
+        anchor_wav_map = {str(aid): str(v["wav_path"]) for aid, v in ref_bank.items() if v.get("wav_path")}
+        fallback_wavs = list(anchor_wav_map.values())
         eff_mode = str(speed_mode or "turbo").strip().lower()
         now_ts = time.time()
         ov2_can_run = self.openvoice.is_package_ready() and has_pkg("edge_tts")
@@ -1548,6 +1609,7 @@ class VoiceEngineOrchestrator:
                 txt = str(it.get("text") or "").strip()
                 if not txt:
                     continue
+                emo_tag = str(it.get("emotion_tag") or it.get("emotionTag") or "").strip()
                 arr, sr_v, eng, is_cl = await self.synthesize_single_chunk(
                     text=txt,
                     lang=lang,
@@ -1563,28 +1625,22 @@ class VoiceEngineOrchestrator:
                     is_exclamation=bool(it.get("is_exclamation")),
                     speed_tier="auto",
                     emphasis_intensity=emphasis_intensity,
+                    emotion_tag=emo_tag,
+                    use_emotion_anchors=use_emotion_anchors,
                 )
-                rhythm_metrics = {"syllable_duration_cv": 0.0}
-                if arr is not None and arr.size > int(sr_v * 0.25):
-                    arr, rhythm_metrics = await asyncio.to_thread(
-                        apply_human_micro_rhythm_np,
-                        arr,
-                        int(sr_v),
-                        txt,
-                        None,
-                        True,
-                        emphasis_intensity,
-                        locked_seed + c_idx * 19,
-                    )
+                # v230: TẮT hoàn toàn apply_human_micro_rhythm_np & lip-click trên VieNeu Offline;
+                # chỉ giữ lọc sạch hạ âm 80 Hz + Active-Speech RMS <= 1.8x + giảm ù nền -10 dB!
+                if arr is not None and arr.size > int(sr_v * 0.15):
                     arr = await asyncio.to_thread(
-                        apply_presence_and_soft_limiter_np,
+                        apply_clean_turbo_master_np,
                         arr,
                         int(sr_v),
-                        0.35,
-                        5600.0,
-                        0.9,
+                        0.0,
+                        150.0,
+                        0.4,
+                        3800.0,
                         0.891,
-                        acoustic_passport,
+                        False,
                     )
                 self._trim_working_set_periodic()
                 wav_b = encode_mono_f32_to_wav_bytes(arr, int(sr_v))
@@ -1596,9 +1652,10 @@ class VoiceEngineOrchestrator:
                     "duration_s": round(arr.size / float(max(1, sr_v)), 3),
                     "engine": str(eng),
                     "mode": "original_offline",
+                    "emotion_anchor_used": emo_tag or preferred_anchor or "neutral_warm",
                     "is_cloned": bool(is_cl),
                     "fallback_triggered": bool(fallback_flag),
-                    "syllable_duration_cv": float(rhythm_metrics.get("syllable_duration_cv") or 0.0),
+                    "syllable_duration_cv": 0.0,
                     "sidecar_rss_mb": mem["rss_mb"],
                     "sidecar_private_mb": mem["private_mb"],
                     "elapsed_ms": int((time.perf_counter() - t_c) * 1000),
@@ -1611,15 +1668,13 @@ class VoiceEngineOrchestrator:
                 yield rec
             return
 
-        # --- CHẾ ĐỘ SIÊU TỐC (TURBO): 20 Async Producer -> Queue(24) -> 1 In-Memory OpenVoice v2 Consumer ---
+        # --- CHẾ ĐỘ SIÊU TỐC (TURBO v230): Phân vai Nam/Nữ + 3 target_se sạch + 0-cắt sóng + EQ sạch ---
         self.ensure_exclusive_engine("openvoice")
         if self._ov2_consumer_lock is None:
             self._ov2_consumer_lock = asyncio.Lock()
         if self._ov2_executor is None:
             from concurrent.futures import ThreadPoolExecutor
 
-            # v228 (Gate G2): Ghim cứng 1 OS thread duy nhất cho PyTorch OpenVoice v2 để không bao giờ
-            # nhân bản MKL/PyTorch memory arena giữa các thread của default pool (giữ RSS phẳng ~610 MB!)
             self._ov2_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="gd-ov2-single")
 
         median_f0 = 0.0
@@ -1633,12 +1688,27 @@ class VoiceEngineOrchestrator:
         if median_f0 <= 50.0:
             median_f0 = compute_bank_median_f0(ref_bank)
 
-        voice_name, pitch_str, src_cache_key = select_quantized_edge_voice_and_pitch(median_f0, lang)
+        base_voice_name, base_pitch_str, base_src_key = select_quantized_edge_voice_and_pitch(median_f0, lang)
+        female_voice_name, female_pitch_str, female_src_key = select_quantized_edge_voice_and_pitch(205.0, lang)
+        male_voice_name, male_pitch_str, male_src_key = select_quantized_edge_voice_and_pitch(128.0, lang)
 
-        # Kiểm tra trước câu #0 với timeout 4.0s + tự chuyển guide gTTS nếu Microsoft WS trả 1006,
-        # và đóng cầu chì Offline < 6s nếu mất mạng hoàn toàn!
+        def _pick_edge_voice_for_item(it: Dict) -> Tuple[str, str, str, bool]:
+            role_g = str(it.get("speaker_gender") or it.get("speakerGender") or "narrator").strip().lower()
+            if enable_speaker_role_routing and lang == "vi" and role_g == "female":
+                owner_is_male = median_f0 <= 165.0
+                return female_voice_name, female_pitch_str, female_src_key, (not owner_is_male)
+            if enable_speaker_role_routing and lang == "vi" and role_g == "male":
+                owner_is_female = median_f0 > 165.0
+                return male_voice_name, male_pitch_str, male_src_key, (not owner_is_female)
+            return base_voice_name, base_pitch_str, base_src_key, True
+
+        def _prep_txt(it: Dict) -> str:
+            t_raw = str(it.get("text") or "").strip()
+            return apply_vi_loanword_phonetics(t_raw) if (lang == "vi" and t_raw) else t_raw
+
         first_item = items[0]
-        first_txt = str(first_item.get("text") or "").strip()
+        first_txt = _prep_txt(first_item)
+        first_v, first_p, first_skey, first_clone_owner = _pick_edge_voice_for_item(first_item)
         first_mp3: Optional[bytes] = None
         first_wbs: List[Dict] = []
         edge_failed = False
@@ -1646,14 +1716,17 @@ class VoiceEngineOrchestrator:
 
         if first_txt:
             if time.time() >= self._edge_ws_blocked_until:
-                for p_try in (pitch_str, "+0Hz"):
+                for p_try in (first_p, "+0Hz"):
                     try:
                         first_mp3, first_wbs = await self._fetch_edge_mp3_with_word_boundaries(
-                            first_txt, voice_name, p_try, timeout_sec=3.5
+                            first_txt, first_v, p_try, timeout_sec=3.5
                         )
-                        if p_try != pitch_str:
-                            pitch_str = p_try
-                            src_cache_key = f"edge_q_{lang}_{voice_name}_p0Hz"
+                        if p_try != first_p:
+                            first_p = p_try
+                            if first_v == base_voice_name:
+                                base_pitch_str = p_try
+                                base_src_key = f"edge_q_{lang}_{base_voice_name}_p0Hz"
+                            first_skey = f"edge_q_{lang}_{first_v}_p0Hz"
                         self._edge_consec_failures = 0
                         break
                     except Exception as exc_edge:
@@ -1662,12 +1735,12 @@ class VoiceEngineOrchestrator:
                             self._edge_ws_blocked_until = time.time() + 300.0
                             break
             if first_mp3 is None and (self.openvoice.has_trained_embedding(profile_id) or fallback_wavs):
-                # Dự phòng siêu tốc 0-thread qua Google TTS guide -> chuyển đổi 100% sang GIỌNG THẬT qua OpenVoice v2!
                 try:
                     first_mp3 = await self._fetch_gtts_mp3_fast(first_txt, lang=lang, timeout_sec=3.5)
                     first_wbs = []
                     use_gtts_guide = True
-                    src_cache_key = f"gtts_q_{lang}"
+                    first_skey = f"gtts_q_{lang}"
+                    base_src_key = first_skey
                     self._edge_consec_failures = 0
                 except Exception:
                     edge_failed = True
@@ -1682,47 +1755,52 @@ class VoiceEngineOrchestrator:
                 yield rec
             return
 
-        # Nạp trước src_se.npy nếu chưa có cache (1 lần duy nhất ~1 KB dùng mãi mãi!)
-        anchor_pcm: Optional[np.ndarray] = None
-        if self.openvoice.load_cached_src_se_np(src_cache_key) is None:
+        anchor_pcm_by_key: Dict[str, np.ndarray] = {}
+        if self.openvoice.load_cached_src_se_np(base_src_key) is None:
             try:
                 anchor_txt = ANCHOR_SENTENCES_6LANG.get(lang, ANCHOR_SENTENCES_6LANG["vi"])
                 if use_gtts_guide:
                     a_mp3 = await self._fetch_gtts_mp3_fast(anchor_txt, lang=lang, timeout_sec=4.5)
                 else:
                     a_mp3, _ = await self._fetch_edge_mp3_with_word_boundaries(
-                        anchor_txt, voice_name, pitch_str, timeout_sec=4.5
+                        anchor_txt, base_voice_name, base_pitch_str, timeout_sec=4.5
                     )
-                anchor_pcm, _ = await asyncio.to_thread(decode_mp3_bytes_fast, a_mp3, 22050)
+                a_pcm_dec, _ = await asyncio.to_thread(decode_mp3_bytes_fast, a_mp3, 22050)
+                anchor_pcm_by_key[base_src_key] = a_pcm_dec
             except Exception:
-                anchor_pcm = None
+                pass
 
         def _process_one_turbo_sync(
             mp3_bytes: bytes,
             wbs: List[Dict],
             txt: str,
             c_idx: int,
+            item_skey: str,
+            se_style: str,
+            convert_to_owner: bool,
             a_pcm: Optional[np.ndarray],
         ) -> Tuple[np.ndarray, int, float, bool]:
             pcm_22k, sr_dec = decode_mp3_bytes_fast(mp3_bytes, 22050)
-            is_cloned = True
-            if self.openvoice.has_trained_embedding(profile_id) or fallback_wavs:
+            is_cloned = False
+            if convert_to_owner and (self.openvoice.has_trained_embedding(profile_id) or fallback_wavs):
                 conv_pcm, sr_out = self.openvoice.convert_pcm_in_memory(
                     source_samples=pcm_22k,
                     source_sr=sr_dec,
                     profile_id=profile_id,
                     fallback_wav_paths=fallback_wavs,
-                    source_cache_key=src_cache_key,
+                    source_cache_key=item_skey,
                     tau=0.28,
                     seed=locked_seed + c_idx * 13,
                     anchor_samples=a_pcm,
                     anchor_sr=22050,
+                    se_style=se_style,
+                    anchor_wav_map=anchor_wav_map,
                 )
+                is_cloned = True
             else:
                 conv_pcm, sr_out = pcm_22k, sr_dec
-                is_cloned = False
+                is_cloned = not convert_to_owner
 
-            # Tầng Vi Nhịp Điệu Người Thật (WordBoundary +-15ms RMS snap + bảo vệ ngã/nặng + đọc nối)
             rhythm_pcm, r_meta = apply_human_micro_rhythm_np(
                 conv_pcm,
                 sr_out,
@@ -1732,38 +1810,34 @@ class VoiceEngineOrchestrator:
                 intensity=emphasis_intensity,
                 seed=locked_seed + c_idx * 29,
             )
-            # Khôi phục độ ấm trầm lồng ngực Low-Shelf +2.0 dB @ 160 Hz + Soft Limiter -1.0 dBFS
-            warm_pcm = apply_openvoice_warmth_shelf_np(rhythm_pcm, sr_out, gain_db=2.0, freq_hz=160.0)
-            final_pcm = apply_presence_and_soft_limiter_np(
-                warm_pcm,
+            final_pcm = apply_clean_turbo_master_np(
+                rhythm_pcm,
                 sr_out,
-                presence_gain_db=0.35,
-                freq_hz=5600.0,
-                q=0.9,
+                low_shelf_db=1.1,
+                low_shelf_hz=150.0,
+                clarity_db=0.8,
+                clarity_hz=3800.0,
                 ceiling=0.891,
-                passport=acoustic_passport,
+                apply_bass_shelf=True,
             )
             self._trim_working_set_periodic()
             return final_pcm, sr_out, float(r_meta.get("syllable_duration_cv") or 0.0), is_cloned
 
-        # Producer–Consumer bất đồng bộ với Queue(maxsize=24) và ReorderBuffer
         queue: asyncio.Queue = asyncio.Queue(maxsize=24)
         total_n = len(items)
         cancel_producers = asyncio.Event()
         producer_limit = 20
 
         async def _producer_worker():
-            # Đẩy câu #0 đã tải xong ngay lập tức vào queue để câu đầu phát < 1.2s!
             if first_mp3 is not None:
-                await queue.put((0, first_item, first_mp3, first_wbs, None))
+                await queue.put((0, first_item, first_txt, first_mp3, first_wbs, first_skey, first_clone_owner, None))
             else:
-                await queue.put((0, first_item, b"", [], None))
+                await queue.put((0, first_item, first_txt, b"", [], first_skey, first_clone_owner, None))
 
             if total_n <= 1:
                 await queue.put(None)
                 return
 
-            # Ưu tiên phóng ngay câu #1 rồi mới thả lô #2..#N song song với giới hạn động 20 -> 8 theo RAM!
             active_tasks: Set[asyncio.Task] = set()
             sem_hi = asyncio.Semaphore(20)
             sem_lo = asyncio.Semaphore(8)
@@ -1771,11 +1845,11 @@ class VoiceEngineOrchestrator:
             async def _fetch_one(pos: int, it: Dict):
                 if cancel_producers.is_set():
                     return
-                txt = str(it.get("text") or "").strip()
+                txt = _prep_txt(it)
+                v_name, p_str, s_key, clone_owner = _pick_edge_voice_for_item(it)
                 if not txt:
-                    await queue.put((pos, it, b"", [], None))
+                    await queue.put((pos, it, "", b"", [], s_key, clone_owner, None))
                     return
-                # Tự hạ luồng Producer 20 -> 8 khi private_mb >= 1100 MB (Gate G2)
                 use_sem = sem_lo if (pos % 5 == 0 and get_process_memory_mb()["private_mb"] >= 1100.0) else sem_hi
                 async with use_sem:
                     if cancel_producers.is_set():
@@ -1786,19 +1860,20 @@ class VoiceEngineOrchestrator:
                             if use_gtts_guide:
                                 mp3_b = await self._fetch_gtts_mp3_fast(txt, lang=lang, timeout_sec=5.0)
                                 wbs_list = []
+                                eff_skey = f"gtts_q_{lang}"
                             else:
                                 mp3_b, wbs_list = await self._fetch_edge_mp3_with_word_boundaries(
-                                    txt, voice_name, pitch_str, timeout_sec=6.0 if pos > 1 else 4.5
+                                    txt, v_name, p_str, timeout_sec=6.0 if pos > 1 else 4.5
                                 )
-                            await queue.put((pos, it, mp3_b, wbs_list, None))
+                                eff_skey = s_key
+                            await queue.put((pos, it, txt, mp3_b, wbs_list, eff_skey, clone_owner, None))
                             return
                         except Exception as exc:
                             last_err = exc
                             if attempt == 0:
                                 await asyncio.sleep(0.15)
-                    await queue.put((pos, it, b"", [], last_err))
+                    await queue.put((pos, it, txt, b"", [], s_key, clone_owner, last_err))
 
-            # Phóng câu #1 ưu tiên ngay trước
             t1 = asyncio.create_task(_fetch_one(1, items[1]))
             active_tasks.add(t1)
             for pos in range(2, total_n):
@@ -1814,7 +1889,7 @@ class VoiceEngineOrchestrator:
             await queue.put(None)
 
         prod_task = asyncio.create_task(_producer_worker())
-        reorder_buf: Dict[int, Tuple[Dict, bytes, List[Dict], Optional[Exception]]] = {}
+        reorder_buf: Dict[int, Tuple[Dict, str, bytes, List[Dict], str, bool, Optional[Exception]]] = {}
         next_emit_pos = 0
         consec_mid_fail = 0
         switched_offline = False
@@ -1825,19 +1900,18 @@ class VoiceEngineOrchestrator:
                     pkg = await queue.get()
                     if pkg is None:
                         break
-                    pos, it_obj, mp3_b, wbs_l, err_obj = pkg
-                    reorder_buf[pos] = (it_obj, mp3_b, wbs_l, err_obj)
+                    pos, it_obj, prep_t, mp3_b, wbs_l, item_skey, clone_owner, err_obj = pkg
+                    reorder_buf[pos] = (it_obj, prep_t, mp3_b, wbs_l, item_skey, clone_owner, err_obj)
 
                 if next_emit_pos not in reorder_buf:
                     break
 
-                it_obj, mp3_b, wbs_l, err_obj = reorder_buf.pop(next_emit_pos)
+                it_obj, prep_t, mp3_b, wbs_l, item_skey, clone_owner, err_obj = reorder_buf.pop(next_emit_pos)
                 c_idx = int(it_obj.get("chunk_index", next_emit_pos))
-                txt = str(it_obj.get("text") or "").strip()
                 t_c = time.perf_counter()
 
                 if err_obj is not None or not mp3_b:
-                    if not txt:
+                    if not prep_t:
                         next_emit_pos += 1
                         continue
                     consec_mid_fail += 1
@@ -1850,6 +1924,7 @@ class VoiceEngineOrchestrator:
                     continue
 
                 consec_mid_fail = 0
+                se_style = _resolve_se_style_from_item(it_obj)
                 loop = asyncio.get_running_loop()
                 async with self._ov2_consumer_lock:
                     final_pcm, sr_out, cv_val, is_cl = await loop.run_in_executor(
@@ -1857,9 +1932,12 @@ class VoiceEngineOrchestrator:
                         _process_one_turbo_sync,
                         mp3_b,
                         wbs_l,
-                        txt,
+                        prep_t,
                         c_idx,
-                        anchor_pcm if next_emit_pos == 0 else None,
+                        item_skey,
+                        se_style,
+                        clone_owner,
+                        anchor_pcm_by_key.get(item_skey),
                     )
                 wav_b = encode_mono_f32_to_wav_bytes(final_pcm, int(sr_out))
                 mem = get_process_memory_mb()
@@ -1870,6 +1948,8 @@ class VoiceEngineOrchestrator:
                     "duration_s": round(final_pcm.size / float(max(1, sr_out)), 3),
                     "engine": "openvoice_v2_turbo_inmemory",
                     "mode": "turbo",
+                    "se_style": se_style,
+                    "speaker_gender": str(it_obj.get("speaker_gender") or it_obj.get("speakerGender") or "narrator"),
                     "is_cloned": bool(is_cl),
                     "fallback_triggered": False,
                     "syllable_duration_cv": cv_val,

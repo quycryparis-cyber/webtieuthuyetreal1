@@ -73,6 +73,8 @@ const SERVER_FILES = [
   'engines.py',
   'openvoice_cloner.py',
   'audio_pipeline.py',
+  'code_switch_splitter.py',
+  'vi_loanword_phonetics.json',
   'config.py',
   'ocr_icr_engine.py',
   'requirements.txt',

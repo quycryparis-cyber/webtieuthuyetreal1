@@ -343,6 +343,22 @@ const CURATED_ENTRIES = {
     ko: ['Colab 노트북(.ipynb) 다운로드', 'Google Colab GPU 서버 노트북 파일을 기기에 저장하여 백업하거나 직접 실행합니다'],
     ja: ['Colab ノートブック(.ipynb)を取得', 'Google Colab GPU サーバー用ノートブックを端末へ保存します'],
   },
+  'chk-mod55-role-emotion-9': {
+    vi: ['Tự phân vai thoại & chọn sắc thái từ 9 mẫu thu', 'Tự tách tên người nói cuối thoại để chuyển giọng Nam/Nữ và chọn đúng mẫu cảm xúc trong 9 bản ghi âm của bạn'],
+    en: ['Auto Dialogue Roles & 9-Sample Moods', 'Detect trailing dialogue speaker tags to switch male/female roles and match the best mood from your 9 recordings'],
+    'zh-CN': ['自动对话分角与 9 情绪样本匹配', '自动识别对话末尾角色名以切换男女声，并从 9 段录音中匹配最佳语气'],
+    'zh-TW': ['自動對話分角與 9 情緒樣本比對', '自動辨識對話末尾角色名以切換男女聲，並從 9 段錄音中比對最佳語氣'],
+    ko: ['대화 자동 역할 분배 및 9감정 샘플 매칭', '대화 끝 화자 표기를 감지해 남녀 음성을 전환하고 9개 녹음에서 알맞은 감정을 선택합니다'],
+    ja: ['セリフ自動配役＆9感情サンプル選択', 'セリフ末尾の話者タグから男女役を自動切替し、9つの録音から最適な感情サンプルを選びます'],
+  },
+  'chk-mod55-auto-qa': {
+    vi: ['Tự kiểm lỗi nuốt chữ & khoảng trống', 'Tự đo tốc độ âm tiết và khoảng lặng bất thường trước khi lưu; nếu lỗi sẽ tự đọc lại tối đa 2 lần'],
+    en: ['Auto-QA Guard (No Swallowed Words)', 'Checks syllable timing and long internal pauses before saving; automatically retries faulty sentences up to twice'],
+    'zh-CN': ['自动质检防吞字与防长停顿', '保存前自动检测音节时长与异常句内停顿，发现问题自动重读最多 2 次'],
+    'zh-TW': ['自動品管防吞字與防長停頓', '儲存前自動偵測音節時長與異常句內停頓，發現問題自動重讀最多 2 次'],
+    ko: ['발음 누락 및 긴 공백 자동 검사', '저장 전 음절 속도와 비정상적인 문장 내 공백을 검사해 오류 시 최대 2회 자동 재합성합니다'],
+    ja: ['音抜け・空白自動チェック', '保存前に音節速度と不自然な無音を自動検査し、異常時は最大2回まで自動で再生成します'],
+  },
 };
 
 function loadI18nExactPack(filePath) {
