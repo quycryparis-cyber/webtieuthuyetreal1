@@ -775,11 +775,20 @@
       body.querySelector('#btn-mod55-gate-open-reader-banner')?.addEventListener('click', enterReader);
     }
 
-    stopAllAudio() {
+    stopAllAudio(fromHub = false) {
       try { NS.giongDangAudio?.recorder?.cleanup?.(); } catch (_eR) {}
       this.recordingAnchorId = null;
+      // v220: Dừng 1 chạm tắt sạch dưới 150ms toàn bộ 5 tầng âm thanh (không còn phải bấm 2 lần!)
+      if (!fromHub && !this._stoppingHubGuard) {
+        this._stoppingHubGuard = true;
+        try { NS.voiceControlHub?.stop?.(true); } catch (_eHub) {}
+        this._stoppingHubGuard = false;
+      }
+      try { NS.neuralVoice?.stop?.(); } catch (_eNv) {}
+      try { NS.giongDangOrchestrator?.stop?.(); } catch (_eOrch) {}
       try { NS.giongDangDirector?.synth?.stop?.(); } catch (_eS) {}
       try { NS.giongDangPodcast?.synth?.stop?.(); } catch (_ePod) {}
+      try { global.speechSynthesis?.pause?.(); global.speechSynthesis?.cancel?.(); } catch (_eSp) {}
       try {
         if (this._previewAudio) {
           this._previewAudio.pause();
@@ -1347,6 +1356,23 @@
 
               <textarea id="mod55-reader-textarea" rows="8" class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-zinc-100 leading-relaxed focus:outline-none focus:border-violet-400" placeholder="Dán văn bản, chương tiểu thuyết, báo cáo hoặc tải tệp ở trên...">${escHtml(this.readerText)}</textarea>
 
+              <!-- v220: Khung trạng thái & nút Bật Bộ Đọc Trên Máy đặt NGAY DƯỚI khung văn bản để nhìn thấy liền -->
+              <div id="mod55-sidecar-quick-bar" data-at-id="mod55-sidecar-quick-bar" class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border ${this.sidecarStatus?.ok ? 'border-emerald-500/45 bg-emerald-950/25' : this.batDetectedOnMachine ? 'border-sky-500/45 bg-sky-950/25' : 'border-amber-500/35 bg-amber-950/20'}">
+                <div class="text-[11px] text-zinc-200 leading-snug flex-1 min-w-[200px]">
+                  ${this.sidecarStatus?.ok
+                    ? `<strong class="text-emerald-300">✅ Bộ Đọc Giọng Thật Trên Máy Tính Đang Bật (Miễn phí, đọc liền mạch)</strong>`
+                    : this.batDetectedOnMachine
+                      ? `<strong class="text-sky-200">⚡ Máy bạn đã cài sẵn Bộ Đọc Giọng Thật!</strong> Bấm nút bên phải để bật lên dùng ngay.`
+                      : `<strong class="text-amber-200">⚡ Muốn giống giọng thật nhất &amp; miễn phí hoàn toàn trên máy tính?</strong> Bấm nút bên phải để bật Bộ Đọc Trên Máy.`}
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" id="btn-mod55-oneclick-bat" data-at-id="mod55-oneclick-bat" class="px-3 py-1.5 min-h-[34px] rounded-lg ${this.sidecarStatus?.ok ? 'bg-emerald-500 hover:bg-emerald-400' : 'bg-amber-500 hover:bg-amber-400'} text-zinc-950 text-xs font-bold cursor-pointer whitespace-nowrap transition-transform">
+                    ${this.sidecarStatus?.ok ? '🔄 Kiểm tra lại kết nối máy tính' : this.batDetectedOnMachine ? '🚀 Bật Bộ Đọc Trên Máy (1 Chạm)' : '🚀 Tải & Bật Bộ Đọc Trên Máy'}
+                  </button>
+                  ${!this.sidecarStatus?.ok && this.batDetectedOnMachine ? `<button type="button" id="btn-mod55-redownload-bat" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-[11px] font-bold cursor-pointer whitespace-nowrap" title="Tải lại bản mới nhất">📥 Tải bản mới</button>` : ''}
+                </div>
+              </div>
+
               <!-- Thanh phát & tải xuống đặt ngay dưới khung nhập văn bản để 1 chạm đọc liền -->
               <div id="mod55-reader-playback-bar" data-at-id="mod55-reader-playback-bar" class="rounded-xl border border-violet-500/35 bg-zinc-950/75 p-2.5 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1361,12 +1387,10 @@
                 </div>
                 ${this.lastUsedEngineLabel ? `<div class="text-[11px] font-bold text-sky-300">🔊 Đang đọc bằng: ${escHtml(this.lastUsedEngineLabel)}</div>` : ''}
 
-                <!-- Thanh nút phát & tải xuống (tách bạch Giọng Thật vs AI Hệ Thống · Nghe từ đầu · Chọn vị trí) -->
+                <!-- v220: Gọn nút phát — chỉ hiện 2 nút chọn loại giọng; bấm vào mới mở khung chọn Nghe từ đầu / Chọn câu #n khóa cứng đúng giọng đã chọn -->
                 <div class="flex flex-wrap items-center gap-2" style="flex-wrap:wrap!important;overflow-x:visible!important;">
                   <button type="button" id="btn-mod55-speak-now" data-at-id="mod55-speak-now" class="flex-1 sm:flex-initial px-4 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-lg">🎙️ Đọc Bằng Giọng Của Bạn</button>
                   <button type="button" id="btn-mod55-speak-system-ai" data-at-id="mod55-speak-system-ai" class="px-3 py-2 min-h-[40px] rounded-xl bg-amber-600/25 hover:bg-amber-600/40 border border-amber-400/60 text-amber-100 text-xs font-bold cursor-pointer" title="Đọc liền lập tức bằng giọng AI hệ thống không cần chờ xử lý">🤖 Giọng AI Hệ Thống (Đọc ngay)</button>
-                  <button type="button" id="btn-mod55-restart-from-start" data-at-id="mod55-restart-from-start" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer">⏮️ Nghe từ đầu</button>
-                  <button type="button" id="btn-mod55-pick-position" data-at-id="mod55-pick-position" class="px-3 py-2 min-h-[40px] rounded-xl bg-sky-600/85 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">🎯 Chọn vị trí cụ thể</button>
                   <button type="button" id="btn-mod55-preview-plan" data-at-id="mod55-analyze-prosody" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer">🎬 Xem cách ngắt nghỉ từng câu</button>
                   <button type="button" id="btn-mod55-speak-temp-ai" data-at-id="mod55-speak-temp-ai" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-amber-500/45 text-amber-200 text-xs font-bold cursor-pointer" title="Nghe tạm bằng giọng có sẵn khi chưa kết nối bộ đọc trên máy">🔊 Nghe giọng mẫu</button>
                   <button type="button" id="btn-mod55-stop-reader" class="px-3 py-2 min-h-[40px] rounded-xl bg-rose-600/80 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">⏹️ Dừng</button>
@@ -1399,7 +1423,7 @@
                 </div>
               </div>
 
-              <!-- Khóa cứng vùng miền + Hơi thở tự nhiên + Nút 1-chạm Tự tạo & Mở file .BAT Giọng Thật -->
+              <!-- Khóa cứng vùng miền + Hơi thở tự nhiên -->
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5 rounded-xl bg-zinc-950/90 border border-violet-500/30">
                 <div>
                   <label class="block text-[11px] font-bold text-violet-200 mb-1">🔒 Khóa vùng miền &amp; danh tính giọng</label>
@@ -1412,22 +1436,6 @@
                 <div>
                   <label class="block text-[11px] font-bold text-emerald-200 mb-1">🌬️ Hơi thở &amp; ngắt nghỉ tự nhiên: <span id="mod55-breath-val" class="text-emerald-300">${Math.round((Number(this.prefs.breathLevel) || 0.55) * 100)}%</span></label>
                   <input type="range" id="mod55-breath-slider" min="0" max="1" step="0.05" value="${Number.isFinite(Number(this.prefs.breathLevel)) ? Number(this.prefs.breathLevel) : 0.55}" class="w-full accent-emerald-500 mt-1.5" />
-                </div>
-              </div>
-
-              <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border ${this.sidecarStatus?.ok ? 'border-emerald-500/45 bg-emerald-950/25' : this.batDetectedOnMachine ? 'border-sky-500/45 bg-sky-950/25' : 'border-amber-500/35 bg-amber-950/20'}">
-                <div class="text-[11px] text-zinc-200 leading-snug flex-1 min-w-[200px]">
-                  ${this.sidecarStatus?.ok
-                    ? `<strong class="text-emerald-300">✅ Bộ Đọc Giọng Thật Trên Máy Tính Đang Bật (Miễn phí, đọc liền mạch)</strong>`
-                    : this.batDetectedOnMachine
-                      ? `<strong class="text-sky-200">⚡ Máy bạn đã cài sẵn Bộ Đọc Giọng Thật!</strong> Bấm nút bên phải để bật lên dùng ngay.`
-                      : `<strong class="text-amber-200">⚡ Muốn giống giọng thật nhất &amp; miễn phí hoàn toàn trên máy tính?</strong> Bấm nút bên phải để bật Bộ Đọc Trên Máy.`}
-                </div>
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <button type="button" id="btn-mod55-oneclick-bat" data-at-id="mod55-oneclick-bat" class="px-3 py-1.5 min-h-[34px] rounded-lg ${this.sidecarStatus?.ok ? 'bg-emerald-500 hover:bg-emerald-400' : 'bg-amber-500 hover:bg-amber-400'} text-zinc-950 text-xs font-bold cursor-pointer whitespace-nowrap">
-                    ${this.sidecarStatus?.ok ? '🔄 Kiểm tra lại kết nối máy tính' : this.batDetectedOnMachine ? '🚀 Bật Bộ Đọc Trên Máy (1 Chạm)' : '🚀 Tải & Bật Bộ Đọc Trên Máy'}
-                  </button>
-                  ${!this.sidecarStatus?.ok && this.batDetectedOnMachine ? `<button type="button" id="btn-mod55-redownload-bat" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-[11px] font-bold cursor-pointer whitespace-nowrap" title="Tải lại bản mới nhất">📥 Tải bản mới</button>` : ''}
                 </div>
               </div>
 
@@ -1975,54 +1983,19 @@
 
       body.querySelector('#btn-mod55-speak-now')?.addEventListener('click', () => {
         const now = Date.now();
-        if (now - (this._lastSpeakClickAt || 0) < 350) return;
+        if (now - (this._lastSpeakClickAt || 0) < 300) return;
         this._lastSpeakClickAt = now;
-        this.runReaderPlayback(false);
+        const txt = String(this.readerText || '').trim();
+        if (!txt) return this.toast('⚠️ Vui lòng nhập hoặc nạp văn bản trước khi đọc.', 'warning');
+        this.openSpeakStartChoiceModal('giongdang');
       });
       body.querySelector('#btn-mod55-speak-system-ai')?.addEventListener('click', () => {
+        const now = Date.now();
+        if (now - (this._lastSpeakClickAt || 0) < 300) return;
+        this._lastSpeakClickAt = now;
         const txt = String(this.readerText || '').trim();
         if (!txt) return this.toast('⚠️ Vui lòng nhập hoặc nạp văn bản trước khi đọc.', 'warning');
-        if (NS.voiceControlHub?.openSessionAndPlay) {
-          NS.voiceControlHub.openSessionAndPlay(txt, {
-            lang: this.readerLang,
-            voiceMode: 'system_ai',
-            startIndex: 0,
-            rangeOnly: false,
-            sourceId: 'mod55_reader',
-            sourceLabel: 'Giọng Đăng Studio',
-            rate: this.prefs.speed || 1.0,
-            modePreset: this.readerModePreset,
-          });
-          this.statusMsg = '🤖 Đang đọc tức thì bằng Giọng AI Hệ Thống!';
-          const el = document.getElementById('mod55-synth-status');
-          if (el) el.textContent = this.statusMsg;
-        }
-      });
-      body.querySelector('#btn-mod55-restart-from-start')?.addEventListener('click', () => {
-        const txt = String(this.readerText || '').trim();
-        if (!txt) return this.toast('⚠️ Vui lòng nhập hoặc nạp văn bản trước khi đọc.', 'warning');
-        if (NS.voiceControlHub?.playFromStart) {
-          NS.voiceControlHub.playFromStart(txt, {
-            lang: this.readerLang,
-            sourceId: 'mod55_reader',
-            sourceLabel: 'Giọng Đăng Studio',
-            rate: this.prefs.speed || 1.0,
-            modePreset: this.readerModePreset,
-          });
-        } else {
-          this.runReaderPlayback(false);
-        }
-      });
-      body.querySelector('#btn-mod55-pick-position')?.addEventListener('click', () => {
-        const txt = String(this.readerText || '').trim();
-        if (!txt) return this.toast('⚠️ Vui lòng nhập hoặc nạp văn bản trước khi chọn vị trí.', 'warning');
-        NS.voiceControlHub?.openPositionPicker?.(txt, {
-          lang: this.readerLang,
-          sourceId: 'mod55_reader',
-          sourceLabel: 'Giọng Đăng Studio',
-          rate: this.prefs.speed || 1.0,
-          modePreset: this.readerModePreset,
-        });
+        this.openSpeakStartChoiceModal('system_ai');
       });
       body.querySelector('#btn-mod55-speak-temp-ai')?.addEventListener('click', () => {
         const now = Date.now();
@@ -2165,6 +2138,19 @@
         this.toast('⏳ Đang giải nén & khôi phục gói giọng thật...', 'info', 2500);
         const parsed = await NS.giongDangVoicePack.parseVoicePackZipFile(file);
         const savedProf = await NS.giongDangAudio.vault.saveProfile(parsed.profile);
+        // v220: Xóa sạch bộ đệm speaker embedding cũ trong localStorage ngay khi nhập .giongdang.zip mới!
+        try {
+          global.localStorage?.removeItem(`gd_ov2_emb_${savedProf.id}`);
+          global.localStorage?.removeItem('gd_ov2_emb_voice_giongdang_primary');
+          global.localStorage?.removeItem('gd_ov2_emb_default');
+        } catch (_eClrEmb) {}
+        if (parsed.needsV3Reexport) {
+          this.toast(
+            '✨ Đã tự nâng cấp tạm gói giọng cũ lên chuẩn mới v220! Bạn nên bấm "Lưu & Xuất tệp .giongdang.zip mới" để giữ trọn chất giọng trầm ấm & ngữ điệu mượt nhất.',
+            'warning',
+            7800
+          );
+        }
         for (const c of parsed.clips) {
           await NS.giongDangAudio.vault.saveEmotionClip({
             profileId: savedProf.id,
@@ -2410,7 +2396,7 @@
           }
           if (info?.blocked) {
             this.statusMsg = `⚠️ ${info.reason}`;
-            this.toast(`⚠️ ${info.reason}`, 'warning', 5400);
+            this.showSidecarOfflineActionToast(info.reason);
           } else if (info?.fallbackNote) {
             this.statusMsg = `⚡ ${info.fallbackNote}`;
             this.toast(`⚡ ${info.fallbackNote}`, 'info', 5200);
@@ -2536,78 +2522,347 @@
       this.renderActiveTab();
     }
 
-    async launchOrGenerateLocalBat(forceDownload = false) {
-      if (forceDownload) return this.downloadFixedBatFileNow();
-      const sidecarUrl = String(this.prefs.sidecarUrl || 'http://127.0.0.1:7865').trim();
-      // 1. Kiểm tra nếu máy chủ đã chạy sẵn
-      const firstProbe = await NS.giongDangDirector.synth.probeLocalGpuSidecar(sidecarUrl).catch(() => ({ ok: false }));
-      if (firstProbe?.ok) {
-        this.sidecarStatus = firstProbe;
-        this.batDetectedOnMachine = true;
-        try { global.localStorage?.setItem('noir_giongdang_bat_installed_v1', '1'); } catch (_eLs) {}
-        this.toast(`✅ Trạm Giọng Thật 48kHz đang chạy sẵn (${(firstProbe.engines || []).join(', ')})!`, 'success', 4200);
-        this.renderActiveTab();
+    // ------------------------------------------------------------------------
+    // v220: KHUNG CHỌN VỊ TRÍ ĐỌC KHÓA CỨNG LOẠI GIỌNG (GIỌNG CỦA BẠN / AI HỆ THỐNG)
+    // ------------------------------------------------------------------------
+    openSpeakStartChoiceModal(voiceMode = 'giongdang') {
+      const mode = voiceMode === 'system_ai' ? 'system_ai' : 'giongdang';
+      const txt = String(this.readerText || '').trim();
+      if (!txt) {
+        this.toast('⚠️ Vui lòng nhập hoặc nạp văn bản trước khi đọc.', 'warning');
         return;
       }
+      const tr = (s) => (NS.i18n?.translateText ? NS.i18n.translateText(String(s || '')) : String(s || ''));
+      document.getElementById('modal-mod55-start-choice')?.remove();
+      const overlay = document.createElement('div');
+      overlay.id = 'modal-mod55-start-choice';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('data-at-id', 'modal-mod55-start-choice');
+      overlay.className = 'fixed inset-0 z-[2147483645] flex items-center justify-center p-3 sm:p-4';
+      overlay.style.backgroundColor = 'rgba(2, 6, 14, 0.84)';
+      const isUserVoice = mode === 'giongdang';
+      overlay.innerHTML = `
+        <div class="w-full max-w-md rounded-2xl border-2 ${isUserVoice ? 'border-violet-400/75' : 'border-amber-400/75'} shadow-2xl overflow-hidden text-zinc-100" style="background-color:#0b0f17;">
+          <div class="px-4 py-3 border-b border-zinc-800 flex items-center justify-between gap-2" style="background-color:#111827;">
+            <div class="font-extrabold text-sm ${isUserVoice ? 'text-violet-200' : 'text-amber-200'}">
+              ${isUserVoice ? `🎙️ ${escHtml(tr('Đọc Bằng Giọng Của Bạn'))}` : `🤖 ${escHtml(tr('Giọng AI Hệ Thống (Đọc ngay)'))}`}
+            </div>
+            <button type="button" id="btn-mod55-choice-close" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">✕ ${escHtml(tr('Đóng'))}</button>
+          </div>
+          <div class="p-4 space-y-3">
+            <p class="text-xs text-zinc-300 leading-relaxed">
+              ${escHtml(tr('Bạn muốn bắt đầu nghe từ đầu văn bản hay chọn một câu cụ thể để nghe từ câu đó trở đi?'))}
+            </p>
+            <div class="grid grid-cols-1 gap-2.5">
+              <button type="button" id="btn-mod55-choice-from-start" data-at-id="mod55-choice-from-start" class="w-full px-4 py-3 min-h-[46px] rounded-xl ${isUserVoice ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500' : 'bg-amber-600 hover:bg-amber-500'} text-white text-sm font-bold cursor-pointer shadow-lg text-left flex items-center justify-between gap-2">
+                <span>⏮️ ${escHtml(tr('Nghe từ đầu'))}</span>
+                <span class="text-[11px] opacity-90">${escHtml(tr('Từ câu #1'))}</span>
+              </button>
+              <button type="button" id="btn-mod55-choice-pick-sentence" data-at-id="mod55-choice-pick-sentence" class="w-full px-4 py-3 min-h-[46px] rounded-xl bg-sky-600/90 hover:bg-sky-500 text-white text-sm font-bold cursor-pointer shadow text-left flex items-center justify-between gap-2">
+                <span>🎯 ${escHtml(tr('Chọn câu cụ thể để nghe'))}</span>
+                <span class="text-[11px] opacity-90">${escHtml(tr('Từ câu #n trở đi'))}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      const closeModal = () => overlay.remove();
+      overlay.querySelector('#btn-mod55-choice-close')?.addEventListener('click', closeModal);
+      overlay.addEventListener('click', (ev) => { if (ev.target === overlay) closeModal(); });
 
-      // 2. Nếu đang mở bằng App Desktop Electron -> tự động khởi chạy .bat ngay bằng 1 nút bấm!
-      if (global.NoirDesktopLocalEngine?.launchGiongDangSidecar) {
-        this.toast('🚀 Đang tự động mở Trạm Giọng Thật (VieNeu-TTS 48kHz)...', 'info', 3500);
-        const launchRes = await global.NoirDesktopLocalEngine.launchGiongDangSidecar().catch((e) => ({ ok: false, error: e?.message }));
-        if (launchRes?.ok) {
-          for (let i = 0; i < 12; i += 1) {
-            await new Promise((r) => setTimeout(r, 1000));
-            const p = await NS.giongDangDirector.synth.probeLocalGpuSidecar(sidecarUrl).catch(() => ({ ok: false }));
-            if (p?.ok) {
-              this.sidecarStatus = p;
-              this.batDetectedOnMachine = true;
-              this.toast('✅ Đã khởi động & kết nối Trạm Giọng Thật 48kHz thành công!', 'success', 4800);
-              this.renderActiveTab();
-              return;
-            }
+      overlay.querySelector('#btn-mod55-choice-from-start')?.addEventListener('click', () => {
+        closeModal();
+        if (mode === 'system_ai') {
+          if (NS.voiceControlHub?.openSessionAndPlay) {
+            NS.voiceControlHub.openSessionAndPlay(txt, {
+              lang: this.readerLang,
+              voiceMode: 'system_ai',
+              startIndex: 0,
+              rangeOnly: false,
+              sourceId: 'mod55_reader',
+              sourceLabel: 'Giọng Đăng Studio',
+              rate: this.prefs.speed || 1.0,
+              modePreset: this.readerModePreset,
+            });
+            this.statusMsg = '🤖 Đang đọc tức thì bằng Giọng AI Hệ Thống!';
+            const el = document.getElementById('mod55-synth-status');
+            if (el) el.textContent = this.statusMsg;
           }
-          this.toast('⏳ Trạm Giọng Thật đang khởi động trong cửa sổ mới — hãy đợi vài giây rồi bấm đọc!', 'info', 4800);
+        } else {
+          // Khóa cứng Giọng Của Bạn (không bao giờ nhảy sang AI!)
+          this.runReaderPlayback(false);
+        }
+      });
+
+      overlay.querySelector('#btn-mod55-choice-pick-sentence')?.addEventListener('click', () => {
+        closeModal();
+        NS.voiceControlHub?.openPositionPicker?.(txt, {
+          lang: this.readerLang,
+          voiceMode: mode,
+          lockVoiceMode: true,
+          sourceId: 'mod55_reader',
+          sourceLabel: 'Giọng Đăng Studio',
+          rate: this.prefs.speed || 1.0,
+          modePreset: this.readerModePreset,
+        });
+      });
+    }
+
+    // ------------------------------------------------------------------------
+    // v220: POP-UP VÀNG NHẤP NHÁY BẤM ĐƯỢC -> TỰ NHẢY QUA GIỌNG ĐĂNG & BẬT 1 CHẠM
+    // ------------------------------------------------------------------------
+    _ensureSidecarToastStyles() {
+      if (document.getElementById('gd-v220-pulse-styles')) return;
+      const st = document.createElement('style');
+      st.id = 'gd-v220-pulse-styles';
+      st.textContent = `
+        @keyframes gdYellowToastGlow {
+          0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.72), 0 12px 32px rgba(0, 0, 0, 0.65); border-color: #fbbf24; }
+          50% { box-shadow: 0 0 0 10px rgba(251, 191, 36, 0), 0 12px 36px rgba(245, 158, 11, 0.45); border-color: #fde68a; }
+        }
+        @keyframes gdBatBtnPulse5s {
+          0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.85); }
+          50% { transform: scale(1.09); box-shadow: 0 0 0 12px rgba(251, 191, 36, 0); }
+        }
+        .gd-yellow-toast-blink { animation: gdYellowToastGlow 1.15s ease-in-out infinite; }
+        .gd-bat-btn-pulse-5s { animation: gdBatBtnPulse5s 0.75s ease-in-out 7; outline: 2px solid #fde047; outline-offset: 2px; }
+      `;
+      document.head.appendChild(st);
+    }
+
+    showSidecarOfflineActionToast(reasonText = '') {
+      this._ensureSidecarToastStyles();
+      const tr = (s) => (NS.i18n?.translateText ? NS.i18n.translateText(String(s || '')) : String(s || ''));
+      const hasVoice = Boolean(this.clips && this.clips.length > 0) || Boolean(this.getActiveProfile()?.timbreProfile);
+      document.getElementById('gd-sidecar-offline-action-toast')?.remove();
+
+      const toast = document.createElement('div');
+      toast.id = 'gd-sidecar-offline-action-toast';
+      toast.setAttribute('role', 'alert');
+      toast.setAttribute('data-at-id', 'gd-sidecar-offline-action-toast');
+      toast.className = 'gd-yellow-toast-blink fixed bottom-4 right-4 z-[2147483646] max-w-md w-[calc(100vw-2rem)] rounded-2xl border-2 border-amber-400 text-amber-50 p-3.5 cursor-pointer select-none transition';
+      toast.style.backgroundColor = '#1c1404';
+      toast.innerHTML = `
+        <div class="flex items-start gap-2.5">
+          <div class="text-xl shrink-0 leading-none mt-0.5">⚠️</div>
+          <div class="flex-1 min-w-0 space-y-1">
+            <div class="text-xs sm:text-sm font-extrabold text-amber-200 leading-snug">
+              ${hasVoice
+                ? escHtml(tr('Chưa bật Bộ Đọc Giọng Thật trên máy tính'))
+                : escHtml(tr('Bạn chưa nhập hoặc tạo mẫu giọng của mình'))}
+            </div>
+            <div class="text-[11px] text-amber-100/90 leading-relaxed">
+              ${escHtml(reasonText || tr('Máy tính chưa mở bộ đọc giọng cục bộ ở cổng 7865.'))}
+            </div>
+            <div class="inline-flex items-center gap-1.5 mt-1 px-2.5 py-1 rounded-lg bg-amber-400 text-zinc-950 text-xs font-extrabold">
+              👉 ${hasVoice ? escHtml(tr('Nhấn vào đây để bật ngay!')) : escHtml(tr('Nhấn vào đây để Nhập / Tạo giọng ngay!'))}
+            </div>
+          </div>
+          <button type="button" id="btn-gd-offline-toast-close" class="px-2 py-1 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 text-amber-200 text-xs font-bold cursor-pointer shrink-0">✕</button>
+        </div>
+      `;
+      document.body.appendChild(toast);
+
+      const dismiss = () => toast.remove();
+      const autoTimer = setTimeout(dismiss, 14000);
+      toast.querySelector('#btn-gd-offline-toast-close')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        clearTimeout(autoTimer);
+        dismiss();
+      });
+
+      // QUAN TRỌNG: Xử lý ĐỒNG BỘ (0 await) ngay trong cú click pop-up vàng để giữ nguyên user activation gọi giongdang://start!
+      toast.addEventListener('click', () => {
+        clearTimeout(autoTimer);
+        dismiss();
+        const readyNow = Boolean(this.clips && this.clips.length > 0) || Boolean(this.getActiveProfile()?.timbreProfile);
+        if (!readyNow) {
+          this.toast('⚠️ Bạn chưa nhập hoặc tạo mẫu giọng — hãy chọn Nhập tệp giọng hoặc Tạo giọng mới!', 'warning', 4500);
+          this.viewStage = 'GATE';
+          this.openEntryGate();
           return;
         }
+        // 1. Gọi ĐỒNG BỘ nút Bật Bộ Đọc Trên Máy ngay tại tick 0 để Chrome bật hộp thoại Allow lập tức!
+        this.launchOrGenerateLocalBat(false);
+        // 2. Mở thẳng màn hình Giọng Đăng, cuộn tới nút Bật Bộ Đọc Trên Máy & nhấp nháy phồng xẹp 5 giây!
+        this.viewStage = 'APP';
+        this.activeTab = 'reader';
+        this.openStudio('reader');
+        setTimeout(() => {
+          const btn = document.getElementById('btn-mod55-oneclick-bat');
+          if (btn) {
+            btn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            btn.classList.remove('gd-bat-btn-pulse-5s');
+            void btn.offsetWidth;
+            btn.classList.add('gd-bat-btn-pulse-5s');
+            setTimeout(() => btn.classList.remove('gd-bat-btn-pulse-5s'), 5400);
+          }
+        }, 120);
+      });
+    }
+
+    showBatNotInstalledDownloadToast() {
+      this._ensureSidecarToastStyles();
+      const tr = (s) => (NS.i18n?.translateText ? NS.i18n.translateText(String(s || '')) : String(s || ''));
+      document.getElementById('gd-bat-missing-download-toast')?.remove();
+      const box = document.createElement('div');
+      box.id = 'gd-bat-missing-download-toast';
+      box.setAttribute('role', 'alert');
+      box.setAttribute('data-at-id', 'gd-bat-missing-download-toast');
+      box.className = 'gd-yellow-toast-blink fixed bottom-4 right-4 z-[2147483646] max-w-md w-[calc(100vw-2rem)] rounded-2xl border-2 border-amber-400 text-amber-50 p-3.5 cursor-pointer select-none';
+      box.style.backgroundColor = '#1c1404';
+      box.innerHTML = `
+        <div class="flex items-start gap-2.5">
+          <div class="text-xl shrink-0 leading-none mt-0.5">📥</div>
+          <div class="flex-1 min-w-0 space-y-1">
+            <div class="text-xs sm:text-sm font-extrabold text-amber-200">${escHtml(tr('Máy bạn chưa cài tệp bật nhanh (.bat)'))}</div>
+            <div class="text-[11px] text-amber-100/90 leading-relaxed">${escHtml(tr('Trình duyệt không phát hiện Bộ Đọc Trên Máy. Bấm thẳng vào thông báo này để tải tệp cài đặt 1 chạm ngay!'))}</div>
+            <div class="inline-flex items-center gap-1.5 mt-1 px-2.5 py-1 rounded-lg bg-emerald-500 text-zinc-950 text-xs font-extrabold">
+              ⬇️ ${escHtml(tr('Bấm vào đây để tải tệp .BAT ngay (1 chạm)'))}
+            </div>
+          </div>
+          <button type="button" id="btn-gd-bat-dl-toast-close" class="px-2 py-1 rounded-lg bg-zinc-900/90 text-amber-200 text-xs font-bold cursor-pointer shrink-0">✕</button>
+        </div>
+      `;
+      document.body.appendChild(box);
+      const t = setTimeout(() => box.remove(), 16000);
+      box.querySelector('#btn-gd-bat-dl-toast-close')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        clearTimeout(t);
+        box.remove();
+      });
+      box.addEventListener('click', () => {
+        clearTimeout(t);
+        box.remove();
+        this.downloadFixedBatFileNow();
+      });
+    }
+
+    launchOrGenerateLocalBat(forceDownload = false) {
+      if (forceDownload) return this.downloadFixedBatFileNow();
+      const sidecarUrl = String(this.prefs.sidecarUrl || 'http://127.0.0.1:7865').trim();
+      const tr = (s) => (NS.i18n?.translateText ? NS.i18n.translateText(String(s || '')) : String(s || ''));
+
+      // 1. Nếu App Desktop Electron -> mở trực tiếp bằng IPC (không cần giao thức trình duyệt)
+      if (global.NoirDesktopLocalEngine?.launchGiongDangSidecar) {
+        return this._launchElectronSidecarAsync(sidecarUrl);
       }
 
-      // 3. Trên trình duyệt Web: kích hoạt chuẩn cử chỉ người dùng bằng thẻ <a href="giongdang://start"> (Chrome/Edge KHÔNG chặn như iframe ẩn!)
-      const wasInstalled = this.batDetectedOnMachine || global.localStorage?.getItem('noir_giongdang_bat_installed_v1') === '1';
+      // 2. Nếu trạng thái đã kết nối sẵn -> chỉ kiểm tra nhẹ lại
+      if (this.sidecarStatus?.ok) {
+        return this._recheckSidecarConnectedAsync(sidecarUrl);
+      }
+
+      // 3. v220 CHỐT KỸ THUẬT: Gọi <a href="giongdang://start">.click() ĐỒNG BỘ 100% (0 await trước đó!)
+      // để giữ trọn quyền cử chỉ người dùng (transient user activation) trên Chrome/Edge HTTPS!
+      let browserLostFocus = false;
+      const onBlurOrHide = () => { browserLostFocus = true; };
       try {
+        global.addEventListener('blur', onBlurOrHide, { once: true });
+        document.addEventListener('visibilitychange', onBlurOrHide, { once: true });
         const link = document.createElement('a');
         link.href = 'giongdang://start';
         link.style.display = 'none';
         document.body.appendChild(link);
         link.click();
-        setTimeout(() => link.remove(), 500);
+        setTimeout(() => link.remove(), 250);
       } catch (_eProto) {}
 
-      this.toast('🚀 Đang gọi mở Trạm Giọng Thật 48kHz (giongdang://start)...', 'info', 3000);
-      const pollCount = wasInstalled ? 10 : 4;
-      for (let i = 0; i < pollCount; i += 1) {
-        await new Promise((r) => setTimeout(r, 1100));
+      // Hiện ngay thông báo hướng dẫn người dùng bấm Cho phép / Allow ở hộp thoại trình duyệt
+      this.toast(
+        tr('🔔 Hãy bấm "Cho phép / Mở (Allow)" ở hộp thoại trình duyệt vừa bật lên ở góc trên màn hình để chạy Bộ Đọc Trên Máy!'),
+        'info',
+        7500
+      );
+
+      // 4. Sau 1.8 giây kiểm tra blur + thăm dò /health tối đa 45 giây (hiển thị live stage/progress từ FastAPI lifespan!)
+      return this._pollSidecarAfterProtocolLaunch(sidecarUrl, () => browserLostFocus, () => {
+        global.removeEventListener('blur', onBlurOrHide);
+        document.removeEventListener('visibilitychange', onBlurOrHide);
+      });
+    }
+
+    async _recheckSidecarConnectedAsync(sidecarUrl) {
+      const p = await NS.giongDangDirector.synth.probeLocalGpuSidecar(sidecarUrl).catch(() => ({ ok: false }));
+      if (p?.ok) {
+        this.sidecarStatus = p;
+        this.batDetectedOnMachine = true;
+        this.toast(`✅ Trạm Giọng Thật 48kHz đang chạy sẵn (${(p.engines || []).join(', ')})!`, 'success', 4000);
+        this.renderActiveTab();
+      } else {
+        this.sidecarStatus = p;
+        this.renderActiveTab();
+        this.showSidecarOfflineActionToast(p?.reason || '');
+      }
+    }
+
+    async _launchElectronSidecarAsync(sidecarUrl) {
+      this.toast('🚀 Đang tự động mở Bộ Đọc Giọng Thật Trên Máy...', 'info', 3500);
+      const launchRes = await global.NoirDesktopLocalEngine.launchGiongDangSidecar().catch((e) => ({ ok: false, error: e?.message }));
+      if (launchRes?.ok) {
+        for (let i = 0; i < 30; i += 1) {
+          await new Promise((r) => setTimeout(r, 1200));
+          const p = await NS.giongDangDirector.synth.probeLocalGpuSidecar(sidecarUrl).catch(() => ({ ok: false }));
+          if (p?.ok && p.ready !== false) {
+            this.sidecarStatus = p;
+            this.batDetectedOnMachine = true;
+            this.toast('✅ Đã khởi động & kết nối Bộ Đọc Giọng Thật thành công!', 'success', 4800);
+            this.renderActiveTab();
+            return;
+          }
+        }
+        this.toast('⏳ Bộ Đọc Giọng Thật đang khởi động trong cửa sổ mới — hãy đợi vài giây rồi bấm đọc!', 'info', 4800);
+      }
+    }
+
+    async _pollSidecarAfterProtocolLaunch(sidecarUrl, getBlurFlag, cleanupListeners) {
+      await new Promise((r) => setTimeout(r, 1800));
+      cleanupListeners();
+
+      const firstCheck = await NS.giongDangDirector.synth.probeLocalGpuSidecar(sidecarUrl).catch(() => ({ ok: false }));
+      if (firstCheck?.ok && firstCheck.ready !== false) {
+        this.sidecarStatus = firstCheck;
+        this.batDetectedOnMachine = true;
+        try { global.localStorage?.setItem('noir_giongdang_bat_installed_v1', '1'); } catch (_eLs) {}
+        this.toast('✅ Đã bật & kết nối Bộ Đọc Giọng Thật chỉ với 1 chạm!', 'success', 4800);
+        this.renderActiveTab();
+        return;
+      }
+
+      const sawDialog = Boolean(getBlurFlag());
+      const wasInstalled = this.batDetectedOnMachine || global.localStorage?.getItem('noir_giongdang_bat_installed_v1') === '1';
+
+      // Nếu không hề mất tiêu điểm (không bật hộp thoại trình duyệt) và chưa từng phát hiện .bat -> báo chưa cài .bat (bấm 1 chạm tải ngay!)
+      if (!sawDialog && !firstCheck?.ok && !wasInstalled) {
+        this.showBatNotInstalledDownloadToast();
+        return;
+      }
+
+      // Thăm dò tối đa 45 giây (hiển thị tiến độ nạp mô hình từ FastAPI lifespan!)
+      const maxChecks = sawDialog || firstCheck?.ok ? 36 : 12;
+      for (let i = 0; i < maxChecks; i += 1) {
+        await new Promise((r) => setTimeout(r, 1200));
         const p = await NS.giongDangDirector.synth.probeLocalGpuSidecar(sidecarUrl).catch(() => ({ ok: false }));
         if (p?.ok) {
-          this.sidecarStatus = p;
           this.batDetectedOnMachine = true;
           try { global.localStorage?.setItem('noir_giongdang_bat_installed_v1', '1'); } catch (_eLs) {}
-          this.toast('✅ Đã mở & kết nối Trạm Giọng Thật 48kHz chỉ với 1 chạm!', 'success', 4800);
+          if (p.ready === false) {
+            const pct = Number(p.progress) || 40;
+            const stEl = document.getElementById('mod55-synth-status');
+            if (stEl) stEl.textContent = `⏳ Bộ Đọc Trên Máy đã mở cổng — đang nạp mô hình giọng nói (${pct}%)...`;
+            continue;
+          }
+          this.sidecarStatus = p;
+          this.toast('✅ Đã bật & kết nối Bộ Đọc Giọng Thật sẵn sàng đọc liền mạch!', 'success', 4800);
           this.renderActiveTab();
           return;
         }
       }
 
-      if (wasInstalled) {
-        this.toast(
-          'ℹ️ Nếu trình duyệt vừa hỏi quyền mở "Giong Dang Local AI Launcher", hãy chọn "Luôn cho phép" — hoặc bấm "📥 Cập nhật .BAT" để chạy lại bản v190 mới nhất (1 lần duy nhất)!',
-          'warning',
-          6800
-        );
-        return;
-      }
-
-      // 4. Lần đầu chưa có .bat -> tự tải bản v190 chuẩn xác
-      this.downloadFixedBatFileNow();
+      // Hết thời gian chờ mà vẫn chưa thấy cổng 7865 -> gợi ý 1 chạm tải tệp .BAT mới
+      this.showBatNotInstalledDownloadToast();
     }
 
     async downloadRenderedAudio(fmt = 'wav') {
@@ -3498,7 +3753,7 @@
         strictRealVoiceOnly: strictReal,
         onComplete: (info) => {
           if (info?.blocked && info?.reason) {
-            this.toast(info.reason, 'warning', 5200);
+            this.showSidecarOfflineActionToast(info.reason);
           }
           if (typeof options.onComplete === 'function') options.onComplete(info);
         },

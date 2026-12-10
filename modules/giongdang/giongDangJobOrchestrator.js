@@ -377,17 +377,17 @@
             ? p6.analyzeSentenceProsody6Lang(speakText, lang, passport)
             : null;
 
-          // v214 (Chốt cùng Gemini Neon Cao):
-          // - Trong cùng mệnh đề (soft_clause): pauseAfterMs = 0ms (triệt tiêu cộng dồn 165–205ms!).
-          // - Dấu phẩy tách câu quá dài: lấy theo pauseCommaMs (~100–145ms).
-          // - Giữa 2 câu cùng đoạn: lấy theo pausePeriodMs thực của tác giả (~160–240ms) hoặc 440ms cuối đoạn.
+          // v220 (Chốt cùng Gemini Neon Cao):
+          // - Trong cùng mệnh đề (soft_clause): 0ms.
+          // - Dấu phẩy: 45–65 ms (không còn khựng!).
+          // - Giữa 2 câu cùng đoạn: 110–140 ms; cuối đoạn văn: 280–360 ms.
           const pauseAfterMs = isCue
-            ? 380
+            ? 320
             : sub.isCommaSplit && !isLastSub
-              ? (sub.breakKind === 'soft_clause' ? 0 : Math.min(115, Number(prosody6?.pauseCommaMs || 95)))
+              ? (sub.breakKind === 'soft_clause' ? 0 : Math.max(45, Math.min(65, Math.round(Number(prosody6?.pauseCommaMs || 55)))))
               : isLastInPara && isLastSub
-                ? Math.max(360, Math.min(500, Math.round(Number(passport?.pausePeriodMs || 320) * 1.35)))
-                : Math.max(140, Math.min(240, Math.round(Number(prosody6?.pauseAfterMs || emoMeta.pauseAfterMs || 220) * 0.65)));
+                ? Math.max(260, Math.min(360, Math.round(Number(passport?.pausePeriodMs || 280))))
+                : Math.max(110, Math.min(140, Math.round(Number(prosody6?.pauseAfterMs || emoMeta.pauseAfterMs || 130) * 0.55)));
 
           chunks.push({
             index: chunks.length,
@@ -2193,16 +2193,24 @@
         if (voiceF32.length) combined.set(voiceF32, 0);
         if (pauseF32.length) combined.set(pauseF32, voiceF32.length);
 
+        // v220: Trần RAM <= 1/12 — chỉ giữ tối đa 2 AudioBuffer nạp sẵn trong hàng đợi WebAudio!
+        while (this._activeSources.size >= 2) {
+          if (myGen !== this._playGenId || job.cancelled) return;
+          await new Promise((r) => setTimeout(r, 45));
+        }
+
         const abuf = ctx.createBuffer(1, combined.length, sr);
         abuf.getChannelData(0).set(combined);
         const src = ctx.createBufferSource();
         src.buffer = abuf;
-        src.playbackRate.value = job.speed || 1.0;
+        // v220: Tốc độ đã được xử lý chuẩn ở DSP / Sidecar -> giữ playbackRate = 1.0 để KHÔNG BAO GIỜ bị đẩy cao giọng (méo/bè)!
+        const effectivePlayRate = chunkRec.speedAppliedInDsp === false ? (job.speed || 1.0) : 1.0;
+        src.playbackRate.value = effectivePlayRate;
         src.connect(ctx.destination);
 
         const now = ctx.currentTime;
         if (nextTime < now + 0.025) nextTime = now + 0.025;
-        const durSec = combined.length / sr / (job.speed || 1.0);
+        const durSec = combined.length / sr / effectivePlayRate;
         timeline.push({ idx: i, startTime: nextTime, endTime: nextTime + durSec });
         if (timeline.length > 64) timeline.shift();
 
@@ -2351,7 +2359,7 @@
             if (readyNext && readyNext.blobUrl) {
               this._iosCurUrl = readyNext.blobUrl;
               audioEl.src = readyNext.blobUrl;
-              audioEl.playbackRate = job.speed || 1.0;
+              audioEl.playbackRate = 1.0;
               audioEl.preservesPitch = true;
               audioEl.play().catch(() => {
                 if (global.navigator?.mediaSession) {
@@ -2373,7 +2381,7 @@
             const prevUrl = this._iosCurUrl;
             this._iosCurUrl = seg.blobUrl;
             audioEl.src = seg.blobUrl;
-            audioEl.playbackRate = job.speed || 1.0;
+            audioEl.playbackRate = 1.0;
             audioEl.preservesPitch = true;
             audioEl.play().catch(() => {});
             if (prevUrl) {

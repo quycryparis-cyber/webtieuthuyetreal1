@@ -1398,7 +1398,9 @@ class VoiceEngineOrchestrator:
         CHUYỂN ĐỔI toàn bộ âm sắc Host A sang GIỌNG THẬT của người dùng qua OpenVoice v2 ToneColorConverter!
         """
         median_f0 = compute_bank_median_f0(ref_bank)
-        is_male_register = median_f0 < 175.0
+        # v220: Chốt ngưỡng phân vùng nam/nữ ở 155 Hz (±5 Hz vùng đệm) để cả giọng nam trầm lẫn giọng nữ
+        # chỉ cần dịch cao độ trong biên hẹp ±1.5..3.0 bán cung, giữ trọn độ trầm ấm tự nhiên!
+        is_male_register = median_f0 <= 160.0
         fallback_wavs = [v["wav_path"] for v in ref_bank.values() if v.get("wav_path")]
 
         voice_table = {
@@ -1540,7 +1542,7 @@ class VoiceEngineOrchestrator:
                         tau=0.22,
                         seed=locked_seed + idx * 13,
                     )
-                segments.append((samples, int(item.get("pauseAfterMs") or 320)))
+                segments.append((samples, int(item.get("pauseAfterMs") or 130)))
 
         mastered = stitch_and_master_podcast(
             segments,

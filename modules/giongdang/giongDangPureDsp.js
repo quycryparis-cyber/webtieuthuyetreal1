@@ -455,18 +455,23 @@
   }
 
   /**
-   * Pure-JS WSOLA Time-Stretch giữ nguyên pha cục bộ (cửa sổ Hann 28ms, tìm tương quan ±6ms)
-   * Dùng kết hợp resample để dịch cao độ ±2.0 semitones mà vẫn giữ nguyên tốc độ nói 1.0x!
+   * v220: Pure-JS NCC-WSOLA Time-Stretch (Normalized Cross-Correlation + Adaptive Seek Narrowing)
+   * - Đồng bộ 100% thuật toán với Pure-NumPy ở Sidecar `audio_pipeline.py` (0 KB phụ thuộc ngoài!).
+   * - Dùng tương quan chéo chuẩn hóa trừ trung bình (NCC) + thu hẹp cửa sổ tìm kiếm tại khung biến thiên
+   *   cao độ dốc (dấu sắc tiếng Việt, thanh 2/4 tiếng Trung, trọng âm cao độ tiếng Nhật) -> hết kéo luyến!
+   * - Quy ước rõ: `stretchFactor < 1.0` = rút ngắn thời lượng (đọc nhanh hơn, VD 1/1.25 = 0.80);
+   *               `stretchFactor > 1.0` = giãn thời lượng (đọc chậm hơn).
    */
   function timeStretchWsola(samples, sampleRate, stretchFactor) {
     const n = samples.length;
-    if (n < 512 || Math.abs(stretchFactor - 1) < 0.01) return new Float32Array(samples);
+    const sf = clamp(Number(stretchFactor) || 1.0, 0.65, 1.55);
+    if (n < 512 || Math.abs(sf - 1) < 0.012) return new Float32Array(samples);
 
-    const winSize = Math.max(256, Math.round(sampleRate * 0.028)) & ~1;
+    const winSize = Math.max(256, Math.round(sampleRate * 0.032)) & ~1;
     const synHop = winSize >> 1;
-    const anaHop = Math.max(16, Math.round(synHop / stretchFactor));
-    const searchRad = Math.max(16, Math.round(sampleRate * 0.006));
-    const outLen = Math.max(winSize, Math.round(n * stretchFactor));
+    const anaHop = Math.max(16, Math.round(synHop / sf));
+    const baseSearchRad = Math.max(16, Math.round(sampleRate * 0.010));
+    const outLen = Math.max(winSize, Math.round(n * sf));
 
     const out = new Float32Array(outLen + winSize);
     const weight = new Float32Array(outLen + winSize);
@@ -488,28 +493,57 @@
     inPos += anaHop;
     outPos += synHop;
 
-    const stride = 2; // tăng tốc tìm tương quan gấp 2 lần mà vẫn giữ độ khớp cao
+    const stride = 2;
+    let prevZcr = 0;
     while (outPos + winSize <= out.length && inPos + winSize < n) {
+      // Đo tốc độ cắt 0 (proxy nhanh cho độ dốc F0 của dấu sắc / thanh lên)
+      let zc = 0;
+      let prevS = out[outPos] >= 0;
+      let refMean = 0;
+      let refCount = 0;
+      for (let k = 0; k < synHop; k += stride) {
+        const v = out[outPos + k];
+        const s = v >= 0;
+        if (s !== prevS) { zc += 1; prevS = s; }
+        refMean += v;
+        refCount += 1;
+      }
+      const curZcr = refCount > 1 ? zc / refCount : 0;
+      const zcrSlope = Math.abs(curZcr - prevZcr);
+      prevZcr = curZcr;
+      refMean = refCount > 0 ? refMean / refCount : 0;
+
+      // Thu hẹp cửa sổ tìm kiếm còn 45% ở khung dốc F0 để bảo toàn thanh sắc / thanh 2-4 / pitch-accent!
+      const searchRad = zcrSlope > 0.04 ? Math.max(8, Math.round(baseSearchRad * 0.45)) : baseSearchRad;
       const minCand = Math.max(0, inPos - searchRad);
       const maxCand = Math.min(n - winSize, inPos + searchRad);
       let bestPos = clamp(inPos, minCand, maxCand);
       let bestCorr = -Infinity;
 
-      for (let cand = minCand; cand <= maxCand; cand += 2) {
-        let dot = 0;
-        let e1 = 1e-9;
-        let e2 = 1e-9;
-        for (let k = 0; k < synHop; k += stride) {
-          const a = out[outPos + k];
-          const b = samples[cand + k];
-          dot += a * b;
-          e1 += a * a;
-          e2 += b * b;
-        }
-        const corr = dot / Math.sqrt(e1 * e2);
-        if (corr > bestCorr) {
-          bestCorr = corr;
-          bestPos = cand;
+      let refVar = 1e-10;
+      for (let k = 0; k < synHop; k += stride) {
+        const da = out[outPos + k] - refMean;
+        refVar += da * da;
+      }
+
+      if (refVar > 1e-9) {
+        for (let cand = minCand; cand <= maxCand; cand += 2) {
+          let cMean = 0;
+          for (let k = 0; k < synHop; k += stride) cMean += samples[cand + k];
+          cMean = refCount > 0 ? cMean / refCount : 0;
+          let dot = 0;
+          let cVar = 1e-10;
+          for (let k = 0; k < synHop; k += stride) {
+            const da = out[outPos + k] - refMean;
+            const db = samples[cand + k] - cMean;
+            dot += da * db;
+            cVar += db * db;
+          }
+          const ncc = dot / (Math.sqrt(refVar * cVar) + 1e-8);
+          if (ncc > bestCorr) {
+            bestCorr = ncc;
+            bestPos = cand;
+          }
         }
       }
 
@@ -530,18 +564,25 @@
     return result;
   }
 
-  function pitchShiftWsola(samples, sampleRate = 22050, semitones = 0, opts = {}) {
+  /**
+   * v220: Gộp Đổi Cao Độ + Đổi Tốc Độ vào DUY NHẤT 1 lượt NCC-WSOLA + Resample (CẤM xếp chồng 2 tầng WSOLA!).
+   */
+  function pitchAndTempoWsolaSinglePass(samples, sampleRate = 22050, semitones = 0, tempoRate = 1.0, opts = {}) {
     if (!samples || samples.length < 512) return samples || new Float32Array(0);
-    // v207: KHÔNG tắt pitch-shift trên Mobile (WSOLA 1 câu chỉ tốn ~18ms & ~2MB RAM) + mở rộng ngưỡng ±5.0 semitones!
     const maxSt = Number(opts.maxSemitones || 5.0);
     const st = clamp(Number(semitones) || 0, -maxSt, maxSt);
-    if (Math.abs(st) <= 0.35) return new Float32Array(samples);
-
+    const rate = clamp(Number(tempoRate) || 1.0, 0.78, 1.42);
+    const needPitch = Math.abs(st) > 0.35;
+    const needTempo = Math.abs(rate - 1.0) >= 0.025;
+    if (!needPitch && !needTempo) return new Float32Array(samples);
+    if (!needPitch) {
+      return timeStretchWsola(samples, sampleRate, 1.0 / rate);
+    }
     const pitchFactor = Math.pow(2, st / 12);
-    // Bước 1: giãn thời gian bằng WSOLA theo pitchFactor
-    const stretched = timeStretchWsola(samples, sampleRate, pitchFactor);
-    // Bước 2: resample ngược lại đúng độ dài ban đầu -> dịch cao độ giữ nguyên tốc độ 1.0x
-    const outLen = samples.length;
+    // 1 lượt NCC-WSOLA duy nhất: giãn theo pitchFactor rồi rút theo tempoRate -> stretchFactor = pitchFactor / rate
+    const stretched = timeStretchWsola(samples, sampleRate, pitchFactor / rate);
+    // Resample theo pitchFactor (chiều dài đầu ra = samples.length / rate) -> đúng cả cao độ lẫn tốc độ!
+    const outLen = Math.max(64, Math.round(samples.length / rate));
     const out = new Float32Array(outLen);
     const ratio = (stretched.length - 1) / Math.max(1, outLen - 1);
     for (let i = 0; i < outLen; i += 1) {
@@ -553,6 +594,10 @@
       out[i] = a + (b - a) * frac;
     }
     return out;
+  }
+
+  function pitchShiftWsola(samples, sampleRate = 22050, semitones = 0, opts = {}) {
+    return pitchAndTempoWsolaSinglePass(samples, sampleRate, semitones, 1.0, opts);
   }
 
   /**
@@ -777,8 +822,9 @@
   }
 
   /**
-   * v214: Nâng nhấn trọng âm mượt bằng cửa sổ Hann (40ms ramp) CHỈ trên vùng hữu thanh/active RMS
-   * (trần +3.0 dB, tuyệt đối không phóng đại tiếng thở hay khoảng lặng!).
+   * v220: Bộ theo dõi đường bao mượt (Smooth Envelope Follower: attack 15ms, release 80ms)
+   * + nội suy cosine 30ms + biên độ nhấn tối đa +1.3 dB.
+   * XÓA BỎ hoàn toàn cổng ngắt cứng 15ms (`if (blockRms < voicedRmsFloor) continue`) từng gây khựng 0.2s giữa 2 chữ ("Khoan đã")!
    */
   function applyHannEmphasisSpans(samples, sampleRate = 22050, emphasisSpans = []) {
     if (!samples || samples.length < 256 || !Array.isArray(emphasisSpans) || !emphasisSpans.length) {
@@ -787,67 +833,85 @@
     const sr = Math.max(8000, Number(sampleRate) || 22050);
     const out = new Float32Array(samples);
     const n = out.length;
-    const rampSamples = Math.max(64, Math.round(sr * 0.04)); // 40ms Hann ramp
 
-    // Đo ngưỡng RMS hữu thanh để chỉ áp gain trên vùng thực sự có tiếng nói
-    const win = Math.max(64, Math.round(sr * 0.015));
     let globalSq = 0;
     for (let i = 0; i < n; i += 1) globalSq += out[i] * out[i];
     const globalRms = Math.sqrt(globalSq / Math.max(1, n));
-    const voicedRmsFloor = Math.max(0.012, globalRms * 0.35);
+    const voicedRef = Math.max(0.010, globalRms * 0.28);
+
+    // Đường bao mượt theo bước 1ms (attack 15ms, release 80ms)
+    const hop = Math.max(8, Math.round(sr * 0.001));
+    const nEnv = Math.max(1, Math.ceil(n / hop));
+    const softActivity = new Float32Array(nEnv);
+    const atkAlpha = Math.exp(-1.0 / 15.0);
+    const relAlpha = Math.exp(-1.0 / 80.0);
+    let curE = 0;
+    for (let e = 0; e < nEnv; e += 1) {
+      const p0 = e * hop;
+      const p1 = Math.min(n, p0 + hop);
+      let sumAbs = 0;
+      for (let k = p0; k < p1; k += 1) sumAbs += Math.abs(out[k]);
+      const lvl = sumAbs / Math.max(1, p1 - p0);
+      const a = lvl > curE ? atkAlpha : relAlpha;
+      curE = a * curE + (1.0 - a) * lvl;
+      softActivity[e] = clamp((curE - voicedRef * 0.35) / Math.max(1e-5, voicedRef * 0.95), 0, 1);
+    }
+
+    const gainCurve = new Float32Array(nEnv);
+    gainCurve.fill(1.0);
+    const rampMs = 30; // 30ms cosine overlap
 
     for (let s = 0; s < emphasisSpans.length; s += 1) {
       const sp = emphasisSpans[s];
       if (!sp) continue;
       const rStart = clamp(Number(sp.startRatio || 0), 0, 0.96);
       const rEnd = clamp(Number(sp.endRatio || 0), rStart + 0.02, 1.0);
-      const gainDb = clamp(Number(sp.gainDb || 1.8), 0.3, 3.0);
+      const gainDb = clamp(Number(sp.gainDb || 1.1), 0.2, 1.3); // Trần mềm +1.3 dB
       const maxGain = Math.pow(10, gainDb / 20);
-      const iStart = Math.max(0, Math.floor(rStart * n));
-      const iEnd = Math.min(n, Math.ceil(rEnd * n));
-      const spanLen = iEnd - iStart;
-      if (spanLen < 128) continue;
+      const e0 = Math.max(0, Math.floor(rStart * nEnv));
+      const e1 = Math.min(nEnv, Math.ceil(rEnd * nEnv));
+      const eLen = e1 - e0;
+      if (eLen < 6) continue;
+      const lr = Math.min(rampMs, Math.max(2, Math.floor(eLen / 3)));
 
-      const localRamp = Math.min(rampSamples, Math.floor(spanLen / 3));
-      // Kiểm tra từng khung 15ms xem có hữu thanh không
-      for (let pos = iStart; pos < iEnd; pos += win) {
-        const bEnd = Math.min(iEnd, pos + win);
-        let sq = 0;
-        for (let k = pos; k < bEnd; k += 1) sq += out[k] * out[k];
-        const blockRms = Math.sqrt(sq / Math.max(1, bEnd - pos));
-        if (blockRms < voicedRmsFloor) continue;
-
-        for (let k = pos; k < bEnd; k += 1) {
-          let env = 1.0;
-          const distFromStart = k - iStart;
-          const distFromEnd = iEnd - 1 - k;
-          if (distFromStart < localRamp) {
-            env = 0.5 - 0.5 * Math.cos((Math.PI * distFromStart) / Math.max(1, localRamp));
-          } else if (distFromEnd < localRamp) {
-            env = 0.5 - 0.5 * Math.cos((Math.PI * distFromEnd) / Math.max(1, localRamp));
-          }
-          const g = 1.0 + (maxGain - 1.0) * env;
-          out[k] *= g;
-        }
+      for (let e = e0; e < e1; e += 1) {
+        let winC = 1.0;
+        const d0 = e - e0;
+        const d1 = e1 - 1 - e;
+        if (d0 < lr) winC = 0.5 - 0.5 * Math.cos((Math.PI * d0) / Math.max(1, lr));
+        if (d1 < lr) winC = Math.min(winC, 0.5 - 0.5 * Math.cos((Math.PI * d1) / Math.max(1, lr)));
+        const g = 1.0 + (maxGain - 1.0) * winC * softActivity[e];
+        if (g > gainCurve[e]) gainCurve[e] = g;
       }
+    }
+
+    for (let i = 0; i < n; i += 1) {
+      const fIdx = i / hop;
+      const i0 = Math.min(nEnv - 1, Math.floor(fIdx));
+      const i1 = Math.min(nEnv - 1, i0 + 1);
+      const frac = fIdx - i0;
+      const g = gainCurve[i0] + (gainCurve[i1] - gainCurve[i0]) * frac;
+      out[i] *= g;
     }
     return out;
   }
 
   /**
-   * v214: Peaking Biquad Presence (+1.5 dB @ 3000 Hz, Q=1.1) + Soft-Clipper `tanh` ngưỡng -1 dBFS (0.89)
-   * chạy TRƯỚC OpenVoice v2 ONNX để giữ rõ độ sắc nét nhấn nhá mà tuyệt đối 0 clipping!
+   * v220: Chuỗi cân bằng thoáng nhẹ & chuẩn hóa -18 LUFS TRƯỚC tanh soft-limiter (-1 dBTP ~ 0.891).
+   * Gỡ bỏ hoàn toàn mức tăng chói +1.5 dB @ 3000 Hz từng làm giọng bị cao/bè!
    */
   function applyPresenceAndSoftLimiter(samples, sampleRate = 22050, opts = {}) {
     if (!samples || samples.length < 64) return samples || new Float32Array(0);
     const sr = Math.max(8000, Number(sampleRate) || 22050);
-    const out = new Float32Array(samples);
-    const gainDb = clamp(Number(opts.presenceGainDb ?? 1.5), -3.0, 3.5);
-    const freqHz = clamp(Number(opts.presenceFreqHz ?? 3000), 1200, Math.min(5500, sr * 0.42));
-    const q = clamp(Number(opts.presenceQ ?? 1.1), 0.5, 3.0);
+    let out = new Float32Array(samples);
+    // Chỉ giữ độ thoáng cực nhẹ (>= 6000 Hz, tối đa +0.45 dB), CẤM tăng 3000 Hz!
+    const rawFreq = Number(opts.presenceFreqHz ?? 6500);
+    const safeAirDb = rawFreq >= 5500 ? clamp(Number(opts.presenceGainDb ?? 0.35), -0.5, 0.45) : 0;
+    const freqHz = clamp(rawFreq, 5500, Math.min(8000, sr * 0.42));
+    const q = clamp(Number(opts.presenceQ ?? 0.9), 0.5, 2.0);
 
-    if (Math.abs(gainDb) >= 0.15) {
-      const A = Math.pow(10, gainDb / 40);
+    if (Math.abs(safeAirDb) >= 0.15 && freqHz < sr * 0.44) {
+      const A = Math.pow(10, safeAirDb / 40);
       const w0 = (2 * Math.PI * freqHz) / sr;
       const cosW0 = Math.cos(w0);
       const alpha = Math.sin(w0) / (2 * q);
@@ -860,13 +924,20 @@
       applyBiquadDf2t(out, b0, b1, b2, a1, a2);
     }
 
-    // Soft-clipper tanh ngưỡng -1 dBFS (~0.891)
-    const ceiling = clamp(Number(opts.ceiling ?? 0.891), 0.75, 0.96);
-    const invCeil = 1.0 / ceiling;
-    for (let i = 0; i < out.length; i += 1) {
-      const v = out[i];
-      if (Math.abs(v) > ceiling * 0.78) {
-        out[i] = ceiling * Math.tanh(v * invCeil);
+    // Chuẩn hóa -18 LUFS TRƯỚC khi qua bộ giới hạn mềm tanh -1.0 dBTP (giữ trọn dải trầm ngực!)
+    if (opts.skipPreNormalize !== true) {
+      out = normalizeLoudnessClamped(out, sr, {
+        targetLufs: Number(opts.targetLufs ?? -18),
+        ceilingDb: -1.0,
+      });
+    } else {
+      const ceiling = clamp(Number(opts.ceiling ?? 0.891), 0.75, 0.96);
+      const invCeil = 1.0 / ceiling;
+      for (let i = 0; i < out.length; i += 1) {
+        const v = out[i];
+        if (Math.abs(v) > ceiling * 0.78) {
+          out[i] = ceiling * Math.tanh(v * invCeil);
+        }
       }
     }
     return out;
@@ -874,7 +945,7 @@
 
   /**
    * Chuỗi xử lý hoàn chỉnh cho 1 câu âm thanh (chạy được trong Worker & Main Thread):
-   * Trim -> WSOLA tempo/pitch -> Hann Emphasis -> Presence + Soft Limiter -> Formant EQ -> Normalize -> Resample đích.
+   * Trim -> 1-Pass NCC-WSOLA tempo/pitch -> Smooth Envelope Emphasis -> Formant/Chest Bass EQ -> -18 LUFS + tanh -> Resample đích.
    */
   function processVoiceChunk(rawSamples, sampleRate = 22050, timbreProfile = null, opts = {}) {
     if (!rawSamples || !rawSamples.length) {
@@ -882,7 +953,6 @@
     }
     let sr = Math.max(8000, Number(sampleRate) || 22050);
 
-    // v214: Siết Dynamic Silence Trim (-42 dBFS, 24/34ms) và `softSidecarTrim` gọn (25/35ms) xóa khoảng lặng cộng dồn!
     let audio;
     if (opts.skipTrim === true) {
       audio = new Float32Array(rawSamples);
@@ -890,8 +960,8 @@
       audio = trimSilenceVietnamese(rawSamples, sr, {
         rmsGate: 0.0045,
         peakGate: 0.012,
-        leadMs: 25,
-        trailMs: 35,
+        leadMs: 18,
+        trailMs: 26,
         fadeInMs: 6,
         fadeOutMs: 8,
         ...(opts.trimOpts || {}),
@@ -900,69 +970,91 @@
       audio = trimSilenceVietnamese(rawSamples, sr, opts.trimOpts || {});
     }
 
-    // v214: Bù tốc độ nói khớp tác giả nếu được yêu cầu qua WSOLA (kẹp chặt 0.88..1.42x)
+    // v220: Gộp pitch + tempo vào ĐÚNG 1 lượt NCC-WSOLA (truyền 1 / clampedTempo khi cần tăng tốc -> CẤM kéo dãn!)
     const reqTempo = Number(opts.tempoRatio || 1.0);
-    if (Math.abs(reqTempo - 1.0) >= 0.025 && typeof timeStretchWsola === 'function' && audio.length > sr * 0.18) {
-      const clampedTempo = clamp(reqTempo, 0.88, 1.42);
-      audio = timeStretchWsola(audio, sr, clampedTempo);
-    }
+    const hasTempo = Math.abs(reqTempo - 1.0) >= 0.025 && audio.length > sr * 0.18;
+    const clampedTempo = hasTempo ? clamp(reqTempo, 0.82, 1.42) : 1.0;
 
-    // v214: Nhấn nhá Hann trên vùng hữu thanh theo emphasisSpans (nếu chưa áp trước OpenVoice)
-    if (Array.isArray(opts.emphasisSpans) && opts.emphasisSpans.length && opts.skipEmphasis !== true) {
-      audio = applyHannEmphasisSpans(audio, sr, opts.emphasisSpans);
-    }
-    if (opts.applyPresenceBoost === true) {
-      audio = applyPresenceAndSoftLimiter(audio, sr, { presenceGainDb: 1.5, presenceFreqHz: 3000, ceiling: 0.891 });
-    }
-
-    // Áp âm sắc người dùng từ hồ sơ giọng (chỉ khi không phải giọng đã clone trực tiếp từ Sidecar GPU)
+    let appliedSt = 0;
+    let targetF0 = Number(timbreProfile?.f0MedianHz || timbreProfile?.medianF0Hz || 0);
+    const baseF0 = Number(opts.baseVoiceF0Hz || 124);
     if (timbreProfile && opts.applyTimbreTransfer !== false) {
-      const targetF0 = Number(timbreProfile.medianF0Hz || 0);
-      const baseF0 = Number(opts.baseVoiceF0Hz || 195); // 124Hz (Nam 25hours_low) hoặc 195Hz (Nữ vais1000)
       let deltaSt = 0;
       if (targetF0 >= 65 && targetF0 <= 340 && baseF0 >= 65) {
         deltaSt = 12 * Math.log2(targetF0 / baseF0);
       }
       if (opts.pitchOffsetSt) deltaSt += Number(opts.pitchOffsetSt) || 0;
-      // v207: Bật lại WSOLA trên cả Mobile & Desktop (mở rộng ±5.0 semitones) + 512-pt Cepstral Formant Warping!
-      const appliedSt = clamp(deltaSt, -5.0, 5.0);
-      if (Math.abs(appliedSt) > 0.35) {
-        audio = pitchShiftWsola(audio, sr, appliedSt, { maxSemitones: 5.0 });
-        // Dịch nhẹ chiều dài thanh quản (Formant) về tỷ lệ sinh học thực của người dùng (tránh giọng bị nén hay méo)
+      appliedSt = clamp(deltaSt, -4.5, 4.5);
+    }
+
+    if ((Math.abs(appliedSt) > 0.35 || hasTempo) && audio.length > sr * 0.16) {
+      audio = pitchAndTempoWsolaSinglePass(audio, sr, appliedSt, clampedTempo, { maxSemitones: 4.5 });
+      if (Math.abs(appliedSt) > 0.35 && targetF0 >= 65) {
         const pitchRatio = Math.pow(2, appliedSt / 12);
         const desiredVtAlpha = clamp(Math.pow(targetF0 / Math.max(65, baseF0), 0.26), 0.85, 1.18);
-        // Vì WSOLA+Resample tự dịch phổ theo pitchRatio, ta bù bằng desiredVtAlpha / pitchRatio (kẹp an toàn)
         const cepstralCorr = clamp(desiredVtAlpha / Math.max(0.7, pitchRatio), 0.85, 1.18);
         if (Math.abs(cepstralCorr - 1.0) >= 0.03) {
           audio = applyCepstralFormantWarp(audio, sr, cepstralCorr);
         }
       }
-      // v208: Đo phổ 10 dải thực tế của giọng nguồn rồi áp DELTA EQ (target[b] - src[b]) thay vì áp phổ tuyệt đối!
-      const rawTargetBands =
-        (Array.isArray(timbreProfile.spectralBandsDb) && timbreProfile.spectralBandsDb.length && timbreProfile.spectralBandsDb) ||
-        (Array.isArray(timbreProfile.bandDb) && timbreProfile.bandDb.length && timbreProfile.bandDb) ||
-        [];
+    }
+
+    // Smooth Envelope Emphasis (0 khựng 0.2s!)
+    if (Array.isArray(opts.emphasisSpans) && opts.emphasisSpans.length && opts.skipEmphasis !== true) {
+      audio = applyHannEmphasisSpans(audio, sr, opts.emphasisSpans);
+    }
+
+    // v220: MỞ LẠI EQ 10 băng tần dải trầm ngực (120 / 220 / 380 Hz) KỂ CẢ KHI neuralCloned === true!
+    const rawTargetBands =
+      (Array.isArray(timbreProfile?.eq10BandGainsDb) && timbreProfile.eq10BandGainsDb.length && timbreProfile.eq10BandGainsDb) ||
+      (Array.isArray(timbreProfile?.spectralBandsDb) && timbreProfile.spectralBandsDb.length && timbreProfile.spectralBandsDb) ||
+      (Array.isArray(timbreProfile?.bandDb) && timbreProfile.bandDb.length && timbreProfile.bandDb) ||
+      [];
+
+    if (timbreProfile && opts.applyTimbreTransfer !== false) {
       if (rawTargetBands.length) {
         const srcBands = measure10BandSpectrumDb(audio, sr);
         const deltaBands = rawTargetBands.map((v, idx) => {
           const tVal = Number(v || 0);
           const sVal = Number(srcBands[idx] || 0);
-          return clamp(tVal - sVal, -9.0, 9.0);
+          return clamp(tVal - sVal, -8.0, 8.0);
         });
         audio = applyFormantBiquad10Band(audio, sr, deltaBands, {
           strength: opts.eqStrength ?? 0.72,
-          maxGainDb: 7.0,
-          deHarshDb: -0.9,
+          maxGainDb: 6.5,
+          deHarshDb: -0.6,
         });
       } else {
-        audio = applyFormantBiquad10Band(audio, sr, [], { highpass: true, deHarshDb: -0.8 });
+        audio = applyFormantBiquad10Band(audio, sr, [], { highpass: true, deHarshDb: -0.5 });
       }
+    } else if (timbreProfile && opts.preserveChestBassEq !== false) {
+      // Neural Clone (OpenVoice v2): bù nhẹ dải trầm ngực 120 / 220 / 380 Hz theo hộ chiếu để giữ trọn chất giọng ồm trầm!
+      const chestBands = new Array(10).fill(0);
+      if (Array.isArray(timbreProfile.eq10BandGainsDb) && timbreProfile.eq10BandGainsDb.length >= 3) {
+        chestBands[0] = clamp(Number(timbreProfile.eq10BandGainsDb[0] || 0), -1.5, 2.8);
+        chestBands[1] = clamp(Number(timbreProfile.eq10BandGainsDb[1] || 0), -1.5, 2.6);
+        chestBands[2] = clamp(Number(timbreProfile.eq10BandGainsDb[2] || 0), -1.5, 2.0);
+      } else if (targetF0 >= 75 && targetF0 <= 155) {
+        chestBands[0] = 1.6;
+        chestBands[1] = 1.8;
+        chestBands[2] = 1.2;
+      }
+      audio = applyFormantBiquad10Band(audio, sr, chestBands, {
+        highpass: true,
+        strength: 0.85,
+        maxGainDb: 3.0,
+        deHarshDb: -0.4,
+      });
     } else if (opts.softSidecarTrim !== true) {
       audio = applyFormantBiquad10Band(audio, sr, [], { highpass: true });
     }
 
     if (opts.skipNormalize !== true) {
-      audio = normalizeLoudnessClamped(audio, sr, opts.loudnessOpts || {});
+      audio = normalizeLoudnessClamped(audio, sr, {
+        targetLufs: -18,
+        ceilingDb: -1.0,
+        ...(opts.loudnessOpts || {}),
+      });
     }
 
     const targetSr = Number(opts.targetSampleRate) || sr;
@@ -984,6 +1076,7 @@
     applyCepstralFormantWarp,
     applyHannEmphasisSpans,
     applyPresenceAndSoftLimiter,
+    pitchAndTempoWsolaSinglePass,
     pitchShiftWsola,
     timeStretchWsola,
     normalizeLoudnessClamped,

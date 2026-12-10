@@ -166,7 +166,7 @@
     if (orch?.prepareLosslessDocument) {
       doc = orch.prepareLosslessDocument(clean, normalizeLang6(lang), {
         maxChars: 240,
-        enableSmartPacking: false,
+        enableSmartPacking: true,
         modePreset: modePreset || 'auto',
       });
     } else {
@@ -185,7 +185,7 @@
             text: txt,
             isParagraphEnd: sIdx === sents.length - 1,
             isCuePause: false,
-            pauseAfterMs: sIdx === sents.length - 1 ? 520 : 180,
+            pauseAfterMs: sIdx === sents.length - 1 ? 140 : 60,
           });
         });
       });
@@ -298,7 +298,12 @@
       try { NS.giongDangOrchestrator?.stop?.(true); } catch (_e1) {}
       try { NS.giongDangDirector?.synth?.stop?.(); } catch (_e2) {}
       try { NS.neuralVoice?.stop?.(); } catch (_e3) {}
-      try { global.speechSynthesis?.cancel?.(); } catch (_e4) {}
+      try { global.speechSynthesis?.pause?.(); global.speechSynthesis?.cancel?.(); } catch (_e4) {}
+      if (!this._stoppingMod55Guard) {
+        this._stoppingMod55Guard = true;
+        try { NS.giongDang?.stopAllAudio?.(true); } catch (_e5) {}
+        this._stoppingMod55Guard = false;
+      }
     }
 
     stop(hideDock = true) {
@@ -693,8 +698,12 @@
       }
 
       const n = doc.chunks.length;
+      const lockedVoiceMode = opts.lockVoiceMode && (opts.voiceMode === 'giongdang' || opts.voiceMode === 'system_ai')
+        ? opts.voiceMode
+        : null;
       const pickerState = {
-        voiceMode: opts.voiceMode || s?.voiceMode || this._preferredVoiceMode,
+        voiceMode: lockedVoiceMode || opts.voiceMode || s?.voiceMode || this._preferredVoiceMode,
+        lockVoiceMode: Boolean(lockedVoiceMode),
         selectMode: s?.rangeOnly ? 'range' : 'from_here', // 'from_here' | 'range'
         startIdx: Math.max(0, Math.min(n - 1, Number(opts.startIndex ?? s?.currentIdx ?? 0))),
         endIdx: Math.max(0, Math.min(n - 1, Number(opts.endIndex ?? (s?.rangeOnly ? s.endIdx : n - 1)))),

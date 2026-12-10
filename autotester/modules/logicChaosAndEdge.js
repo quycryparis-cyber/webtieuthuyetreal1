@@ -833,6 +833,97 @@
       });
 
       this.registerUnitTest({
+        id: 'unit_v220_giongdang_instant_protocol_stop_ncc_wsola_zip_v3',
+        moduleRef: 'mod55 + mod33 + giongDangPureDsp + giongDangVoicePackCodec + giongDangVoiceControlHub',
+        label: 'v220 Đợt 2 QA Gate: NCC-WSOLA 1.25x (rút 20%±3%), 1-Pass Pitch+Tempo, Smooth Envelope, Dừng 1 chạm, .giongdang.zip Schema v3 & Pop-up vàng nhấp nháy',
+        fn: async () => {
+          const ns = globalScope.NoirStudio;
+          const dsp = ns?.giongDangPureDsp || globalScope.NoirGiongDangPureDsp;
+          if (!dsp || typeof dsp.timeStretchWsola !== 'function' || typeof dsp.pitchAndTempoWsolaSinglePass !== 'function') {
+            throw new Error('Thiếu giongDangPureDsp NCC-WSOLA / pitchAndTempoWsolaSinglePass');
+          }
+
+          // 1. NCC-WSOLA 1.25x phải rút ngắn đúng ~20% ± 3% (stretchFactor = 1 / 1.25 = 0.80)
+          const sr = 22050;
+          const sig = new Float32Array(sr);
+          for (let i = 0; i < sr; i += 1) sig[i] = 0.28 * Math.sin((2 * Math.PI * 115 * i) / sr);
+          const stretched = dsp.timeStretchWsola(sig, sr, 1 / 1.25);
+          const ratio = stretched.length / sig.length;
+          if (Math.abs(ratio - 0.8) > 0.035) {
+            throw new Error(`NCC-WSOLA 1.25x lệch tỷ lệ thời lượng: ${ratio.toFixed(4)} (kỳ vọng 0.80 ± 0.03)`);
+          }
+
+          // 2. Single-pass pitch+tempo kết hợp (-2.0 st + 1.25x) không xếp chồng 2 tầng WSOLA
+          const onePass = dsp.pitchAndTempoWsolaSinglePass(sig, sr, -2.0, 1.25);
+          const ratioOnePass = onePass.length / sig.length;
+          if (Math.abs(ratioOnePass - 0.8) > 0.035) {
+            throw new Error(`Single-pass pitch+tempo 1.25x lệch độ dài: ${ratioOnePass.toFixed(4)}`);
+          }
+
+          // 3. Smooth Envelope Follower không tạo bước nhảy cắt cứng & không clip > 0.95
+          const emp = dsp.applyHannEmphasisSpans(sig, sr, [{ startRatio: 0.2, endRatio: 0.6, gainDb: 2.5 }]);
+          let maxAbs = 0;
+          for (let i = 0; i < emp.length; i += 1) {
+            const av = Math.abs(emp[i]);
+            if (av > maxAbs) maxAbs = av;
+          }
+          if (!Number.isFinite(maxAbs) || maxAbs <= 0.1 || maxAbs > 0.95) {
+            throw new Error(`Smooth Envelope Emphasis bất thường: peak=${maxAbs}`);
+          }
+
+          // 4. .giongdang.zip Schema v3 round-trip
+          const pack = ns?.giongDangVoicePack;
+          if (!pack?.buildVoicePackZipBlob || !pack?.parseVoicePackZipFile) {
+            throw new Error('Thiếu giongDangVoicePack');
+          }
+          const built = await pack.buildVoicePackZipBlob(
+            {
+              id: 'test_v220_prof',
+              name: 'Dang Deep Voice',
+              lang: 'vi',
+              fingerprint: { medianF0Hz: 108 },
+            },
+            []
+          );
+          if (built?.manifest?.packSchemaVersion !== 3 || built?.manifest?.minAppVersion !== 'v220') {
+            throw new Error(`Manifest .giongdang.zip chưa lên Schema v3: ${built?.manifest?.packSchemaVersion}`);
+          }
+          const reparsed = await pack.parseVoicePackZipFile(built.blob);
+          if (reparsed.packSchemaVersion !== 3 || reparsed.needsV3Reexport !== false) {
+            throw new Error('Round-trip Schema v3 thất bại');
+          }
+          if (reparsed.profile?.acousticPassport?.recommendedBaseVoice !== 'vi_VN-25hours_single-low') {
+            throw new Error(`Giọng nam trầm 108Hz phải chọn nền vi_VN-25hours_single-low, nhận: ${reparsed.profile?.acousticPassport?.recommendedBaseVoice}`);
+          }
+
+          // 5. Dừng 1 chạm trong mod33 & mod55 tăng activePlaybackToken & xóa activeAudioEl
+          const nv = ns?.neuralVoice;
+          if (!nv || typeof nv.stop !== 'function') throw new Error('Thiếu NS.neuralVoice.stop');
+          const tokBefore = Number(nv.activePlaybackToken || 0);
+          nv.activeAudioEl = { pause() {}, removeAttribute() {}, src: '' };
+          ns.giongDang?.stopAllAudio?.();
+          if (Number(nv.activePlaybackToken || 0) <= tokBefore || nv.activeAudioEl !== null) {
+            throw new Error('stopAllAudio chưa tăng activePlaybackToken hoặc chưa dọn activeAudioEl');
+          }
+
+          // 6. Pop-up vàng bấm được & Khung chọn Nghe từ đầu / Chọn câu cụ thể
+          if (typeof ns?.giongDang?.showSidecarOfflineActionToast !== 'function' || typeof ns?.giongDang?.openSpeakStartChoiceModal !== 'function') {
+            throw new Error('Thiếu showSidecarOfflineActionToast / openSpeakStartChoiceModal trong mod55');
+          }
+          ns.giongDang.showSidecarOfflineActionToast('Kiểm thử kết nối 7865');
+          const yellowToast = document.getElementById('gd-sidecar-offline-action-toast');
+          const hasToast = Boolean(yellowToast && yellowToast.classList.contains('gd-yellow-toast-blink'));
+          yellowToast?.remove();
+          if (!hasToast) throw new Error('Không dựng được pop-up vàng nhấp nháy #gd-sidecar-offline-action-toast');
+
+          return {
+            ok: true,
+            detail: `wsola125=${ratio.toFixed(3)}, onePass=${ratioOnePass.toFixed(3)}, schema=v3, baseVoice=25hours_low, stop1Click=ok`,
+          };
+        },
+      });
+
+      this.registerUnitTest({
         id: 'unit_v219_delta_ota_00appdang_budoux_340_formulas',
         moduleRef: 'appOtaUpdater + mod05 + ossRuntimeHub + casioCalES + financialMathSolver',
         label: 'v219 Đợt 1 QA Gate: Delta OTA SHA-256 + Thư mục 00_App_Dang đầu danh sách + BudouX/OSS clusterId + 340 công thức & IRR/Black-Scholes',

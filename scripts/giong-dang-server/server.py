@@ -12,6 +12,7 @@ Chạy cục bộ tại `0.0.0.0:7865`:
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 import json
 import os
 import re
@@ -38,6 +39,7 @@ from audio_pipeline import (
 from config import (
     DEFAULT_HOST,
     DEFAULT_PORT,
+    HardwareProfile,
     SERVER_VERSION,
     VOICE_BANK_DIR,
     detect_hardware_profile,
@@ -47,12 +49,107 @@ from config import (
 def _safe_id(raw_id: str) -> str:
     cleaned = re.sub(r"[^a-zA-Z0-9._-]+", "_", str(raw_id or "default")).strip("_")
     return (cleaned or "default")[:96]
-from engines import VoiceEngineOrchestrator
-from ocr_icr_engine import LocalVietnameseIcrEngine
 
-hw_profile = detect_hardware_profile()
-orchestrator = VoiceEngineOrchestrator(hw_profile)
-ocr_icr_engine = LocalVietnameseIcrEngine(hw_profile.device)
+
+# v220: Mở cổng :7865 tức thì (< 500ms)! Chuyển toàn bộ dò phần cứng & nạp mô hình nặng
+# sang tác vụ nền bên trong FastAPI lifespan để /health phản hồi ngay với stage & progress!
+hw_profile: HardwareProfile = HardwareProfile(
+    gpu_name="Đang dò phần cứng...",
+    vram_total_mb=0,
+    driver_version="",
+    driver_cuda_max="",
+    torch_available=False,
+    torch_cuda_ready=False,
+    device="cpu",
+    fp16_enabled=False,
+    sequential_offload=True,
+    driver_upgrade_hint="",
+    ffmpeg_available=False,
+    lan_ips=[],
+)
+orchestrator = None
+ocr_icr_engine = None
+_boot_ready_event: Optional[asyncio.Event] = None
+_boot_state: Dict[str, object] = {
+    "ready": False,
+    "stage": "starting",
+    "progress": 10,
+    "error": "",
+}
+
+
+async def _ensure_subsystems_ready(timeout: float = 35.0) -> None:
+    if orchestrator is not None and ocr_icr_engine is not None and _boot_state.get("ready"):
+        return
+    ev = _boot_ready_event
+    if ev is not None:
+        try:
+            await asyncio.wait_for(ev.wait(), timeout=timeout)
+        except asyncio.TimeoutError:
+            pass
+    if orchestrator is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Trạm Giọng Đăng đang khởi động mô hình âm thanh — vui lòng thử lại sau 2 giây.",
+        )
+
+
+def _init_subsystems_sync() -> None:
+    global hw_profile, orchestrator, ocr_icr_engine
+    from engines import VoiceEngineOrchestrator
+    from ocr_icr_engine import LocalVietnameseIcrEngine
+
+    _boot_state["stage"] = "detecting_hardware"
+    _boot_state["progress"] = 25
+    detected = detect_hardware_profile()
+    hw_profile = detected
+
+    _boot_state["stage"] = "init_engines"
+    _boot_state["progress"] = 55
+    orch = VoiceEngineOrchestrator(detected)
+    icr = LocalVietnameseIcrEngine(detected.device)
+    orchestrator = orch
+    ocr_icr_engine = icr
+
+    _boot_state["stage"] = "loading_models"
+    _boot_state["progress"] = 78
+    _boot_state["ready"] = True
+    print(f"[HW] GPU: {hw_profile.gpu_name} | VRAM: {hw_profile.vram_total_mb} MB | Device: {hw_profile.device.upper()}", flush=True)
+    for ip in hw_profile.lan_ips:
+        print(f"[LAN]    http://{ip}:{DEFAULT_PORT}", flush=True)
+
+
+async def _background_boot_pipeline() -> None:
+    try:
+        await asyncio.to_thread(_init_subsystems_sync)
+        if _boot_ready_event is not None:
+            _boot_ready_event.set()
+        if orchestrator is not None:
+            await asyncio.to_thread(orchestrator.warmup_default_models)
+        _boot_state["stage"] = "ready"
+        _boot_state["progress"] = 100
+    except Exception as exc:
+        _boot_state["error"] = str(exc)
+        _boot_state["stage"] = "degraded"
+        if _boot_ready_event is not None:
+            _boot_ready_event.set()
+
+
+@asynccontextmanager
+async def _app_lifespan(_app: FastAPI):
+    global _boot_ready_event
+    _boot_ready_event = asyncio.Event()
+    asyncio.create_task(_background_boot_pipeline())
+    threading.Thread(target=_start_cloudflared_tunnel_worker, daemon=True, name="gd-cloudflared").start()
+    try:
+        yield
+    finally:
+        proc = _tunnel_state.get("proc")
+        if proc is not None:
+            try:
+                proc.terminate()
+            except Exception:
+                pass
 
 # v207: Mã PIN 6 số bảo vệ đường hầm HTTPS công khai (localhost 127.0.0.1 miễn PIN để giữ tương thích ngược 100%)
 BRIDGE_PIN = str(os.environ.get("GD_BRIDGE_PIN") or f"{secrets.randbelow(900000) + 100000}").strip()
@@ -141,6 +238,7 @@ app = FastAPI(
     title="Giọng Đăng Local GPU Sidecar",
     version=SERVER_VERSION,
     description="Cầu nối nhân bản giọng nói đa ngữ khí 6 ngôn ngữ tối ưu RTX 3060 6GB VRAM.",
+    lifespan=_app_lifespan,
 )
 
 # Bật CORS đầy đủ cho cả Web PWA localhost, GitHub Pages, file:// & điện thoại cùng Wi-Fi LAN
@@ -209,20 +307,7 @@ async def broadcast_progress(payload: Dict) -> None:
         _active_ws_clients.discard(ws)
 
 
-@app.on_event("startup")
-async def _warmup_models_on_startup():
-    asyncio.create_task(asyncio.to_thread(orchestrator.warmup_default_models))
-    threading.Thread(target=_start_cloudflared_tunnel_worker, daemon=True, name="gd-cloudflared").start()
-
-
-@app.on_event("shutdown")
-async def _shutdown_cloudflared_tunnel():
-    proc = _tunnel_state.get("proc")
-    if proc is not None:
-        try:
-            proc.terminate()
-        except Exception:
-            pass
+# v220: Startup warmup & shutdown tunnel được chuyển vào FastAPI lifespan (_app_lifespan) ở trên!
 
 
 def _get_process_rss_mb() -> float:
@@ -262,15 +347,20 @@ def _get_process_rss_mb() -> float:
 
 @app.get("/health")
 async def health_check():
-    engines = orchestrator.get_available_engines()
-    ocr_st = ocr_icr_engine.get_status()
+    is_ready = bool(_boot_state.get("ready") and orchestrator is not None)
+    engines = orchestrator.get_available_engines() if orchestrator is not None else []
+    ocr_st = ocr_icr_engine.get_status() if ocr_icr_engine is not None else {"ready": False}
     lan_urls = [f"http://{ip}:{DEFAULT_PORT}" for ip in hw_profile.lan_ips]
     rss_mb = _get_process_rss_mb()
     ram_cap_1_12_mb = round((float(hw_profile.total_ram_gb or 8.0) * 1024.0) / 12.0, 1)
-    safe_slots = orchestrator._resolve_desired_pool_slots("auto")
+    safe_slots = orchestrator._resolve_desired_pool_slots("auto") if orchestrator is not None else 1
     return JSONResponse(
         {
             "ok": True,
+            "ready": is_ready,
+            "stage": str(_boot_state.get("stage") or "starting"),
+            "progress": int(_boot_state.get("progress") or 0),
+            "boot_error": str(_boot_state.get("error") or ""),
             "version": SERVER_VERSION,
             "gpu": hw_profile.gpu_name,
             "ocr_ready": bool(ocr_st.get("ready")),
@@ -333,6 +423,7 @@ async def sync_reference_bank(
     ref_audio: List[UploadFile] = File(default=[]),
     ref_meta: List[str] = Form(default=[]),
 ):
+    await _ensure_subsystems_ready()
     saved = []
     for idx, up in enumerate(ref_audio):
         raw = await up.read()
@@ -367,6 +458,7 @@ async def train_user_voice(
     2. Trích xuất Neural Speaker Embedding thật (OpenVoice v2 ToneColorConverter)
        hoặc nạp lại từ embedding_b64 khi nhập gói .giongdang.zip từ máy khác!
     """
+    await _ensure_subsystems_ready()
     saved = []
     for idx, up in enumerate(ref_audio):
         raw = await up.read()
@@ -438,6 +530,7 @@ async def synthesize_voice(
     ref_audio: List[UploadFile] = File(default=[]),
     ref_meta: List[str] = Form(default=[]),
 ):
+    await _ensure_subsystems_ready()
     t0 = time.perf_counter()
     try:
         plan = json.loads(plan_json)
@@ -561,6 +654,7 @@ async def synthesize_voice_stream(
     v194: Endpoint Streaming PCM16 thời gian thực (GDA1 frame: 4B magic | 4B sr | 4B byteLen | PCM16).
     Phát âm thanh ngay từ ~0.85s đầu tiên bằng Vieneu.infer_stream() và nối mượt 0ms gap!
     """
+    await _ensure_subsystems_ready()
     import struct
     import numpy as np
     from engines import _derive_profile_seed
@@ -728,13 +822,10 @@ async def synthesize_single_chunk_endpoint(
         except Exception:
             emphasis_spans = None
 
+    await _ensure_subsystems_ready()
     if embedding_b64 and str(embedding_b64).strip():
         try:
-            import base64
-            emb_path = VOICE_BANK_DIR / _safe_id(profile_id) / "openvoice_v2_target_se.pt"
-            if not emb_path.exists():
-                emb_path.parent.mkdir(parents=True, exist_ok=True)
-                emb_path.write_bytes(base64.b64decode(str(embedding_b64).strip()))
+            orchestrator.openvoice.save_embedding_from_base64(profile_id, str(embedding_b64).strip())
         except Exception:
             pass
     ref_bank = load_profile_reference_bank(profile_id, lang)
@@ -812,13 +903,10 @@ async def synthesize_batch_chunks_endpoint(
         except Exception:
             acoustic_passport = None
 
+    await _ensure_subsystems_ready()
     if embedding_b64 and str(embedding_b64).strip():
         try:
-            import base64
-            emb_path = VOICE_BANK_DIR / _safe_id(profile_id) / "openvoice_v2_target_se.pt"
-            if not emb_path.exists():
-                emb_path.parent.mkdir(parents=True, exist_ok=True)
-                emb_path.write_bytes(base64.b64decode(str(embedding_b64).strip()))
+            orchestrator.openvoice.save_embedding_from_base64(profile_id, str(embedding_b64).strip())
         except Exception:
             pass
     ref_bank = load_profile_reference_bank(profile_id, lang)
@@ -871,6 +959,7 @@ async def recognize_vietnamese_icr(
     image: UploadFile = File(...),
     lang: str = Form(default="vi"),
 ):
+    await _ensure_subsystems_ready()
     raw = await image.read()
     if not raw or len(raw) < 64:
         raise HTTPException(status_code=400, detail="Ảnh đầu vào rỗng hoặc không hợp lệ.")

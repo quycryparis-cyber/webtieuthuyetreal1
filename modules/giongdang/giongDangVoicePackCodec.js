@@ -247,12 +247,35 @@
         });
       } catch (_eAp) {}
     }
-    if (acousticPassport) {
-      entries.push({
-        path: 'acoustic_passport.json',
-        data: JSON.stringify(acousticPassport, null, 2),
-      });
-    }
+    // v220: Chuẩn hóa Hộ Chiếu Âm Học Schema v3 (đủ f0MedianHz, chestEnergyRatio100_320Hz, recommendedBaseVoice, eq10BandGainsDb)
+    const f0MedV3 = Number(
+      acousticPassport?.f0MedianHz ||
+      acousticPassport?.medianF0Hz ||
+      timbreProfile?.medianF0Hz ||
+      profile.fingerprint?.medianF0Hz ||
+      0
+    );
+    const isMaleDeepV3 = f0MedV3 > 0 ? f0MedV3 <= 155 : true;
+    const rawBandsV3 =
+      (Array.isArray(acousticPassport?.eq10BandGainsDb) && acousticPassport.eq10BandGainsDb.length >= 10 && acousticPassport.eq10BandGainsDb) ||
+      (Array.isArray(timbreProfile?.spectralBandsDb) && timbreProfile.spectralBandsDb.length >= 10 && timbreProfile.spectralBandsDb) ||
+      (isMaleDeepV3 ? [1.8, 2.2, 1.5, 0.4, -0.5, -0.8, -0.4, 0.0, 0.2, 0.35] : [0.4, 0.6, 0.5, 0.2, 0.0, -0.3, -0.2, 0.1, 0.3, 0.4]);
+    const normalizedPassportV3 = {
+      ...(acousticPassport || {}),
+      f0MedianHz: f0MedV3 > 0 ? Number(f0MedV3.toFixed(1)) : 120.0,
+      medianF0Hz: f0MedV3 > 0 ? Number(f0MedV3.toFixed(1)) : 120.0,
+      f0RangeSt: Number(acousticPassport?.f0RangeSt || timbreProfile?.f0RangeSt || 5.2),
+      chestEnergyRatio100_320Hz: Number(acousticPassport?.chestEnergyRatio100_320Hz || (isMaleDeepV3 ? 0.44 : 0.28)),
+      spectralTiltDbPerOct: Number(acousticPassport?.spectralTiltDbPerOct || (isMaleDeepV3 ? -7.8 : -5.6)),
+      naturalSyllablesPerSec: Number(acousticPassport?.naturalSyllablesPerSec || timbreProfile?.naturalSyllablesPerSec || 4.2),
+      recommendedBaseVoice: acousticPassport?.recommendedBaseVoice || (isMaleDeepV3 ? 'vi_VN-25hours_single-low' : 'vi_VN-vais1000-medium'),
+      eq10BandGainsDb: rawBandsV3.slice(0, 10).map((x) => Number(Number(x || 0).toFixed(2))),
+    };
+    acousticPassport = normalizedPassportV3;
+    entries.push({
+      path: 'acoustic_passport.json',
+      data: JSON.stringify(normalizedPassportV3, null, 2),
+    });
 
     // v194: Chốt cứng bộ hiệu chuẩn cố định (lockedCalibration) từ 12 chỉ số + 10-Band EQ ngay khi xuất file!
     let lockedCalibration = profile.lockedCalibration || null;
@@ -279,8 +302,11 @@
 
     const manifest = {
       format: 'GIONG_DANG_VOICE_PACK_V3',
-      appVersion: 'v194',
+      packSchemaVersion: 3,
+      minAppVersion: 'v220',
+      appVersion: 'v220',
       exportedAt: new Date().toISOString(),
+      acousticPassport: normalizedPassportV3,
       profile: {
         id: profile.id,
         name: profile.name,
@@ -411,12 +437,45 @@
       } catch (_eLcBack) {}
     }
 
+    const packSchemaVersion = Number(manifest.packSchemaVersion || 0);
+    const isLegacyPack = packSchemaVersion < 3;
+    const f0MedRestored = Number(
+      acousticPassport?.f0MedianHz ||
+      acousticPassport?.medianF0Hz ||
+      timbreProfile?.medianF0Hz ||
+      manifest.profile?.fingerprint?.medianF0Hz ||
+      0
+    );
+    const isMaleRestored = f0MedRestored > 0 ? f0MedRestored <= 155 : true;
+    const upgradedPassport = {
+      ...(acousticPassport || manifest.acousticPassport || {}),
+      f0MedianHz: f0MedRestored > 0 ? Number(f0MedRestored.toFixed(1)) : 120.0,
+      medianF0Hz: f0MedRestored > 0 ? Number(f0MedRestored.toFixed(1)) : 120.0,
+      f0RangeSt: Number(acousticPassport?.f0RangeSt || 5.2),
+      chestEnergyRatio100_320Hz: Number(acousticPassport?.chestEnergyRatio100_320Hz || (isMaleRestored ? 0.44 : 0.28)),
+      spectralTiltDbPerOct: Number(acousticPassport?.spectralTiltDbPerOct || (isMaleRestored ? -7.8 : -5.6)),
+      naturalSyllablesPerSec: Number(acousticPassport?.naturalSyllablesPerSec || timbreProfile?.naturalSyllablesPerSec || 4.2),
+      recommendedBaseVoice: acousticPassport?.recommendedBaseVoice || (isMaleRestored ? 'vi_VN-25hours_single-low' : 'vi_VN-vais1000-medium'),
+      eq10BandGainsDb:
+        (Array.isArray(acousticPassport?.eq10BandGainsDb) && acousticPassport.eq10BandGainsDb.length >= 10
+          ? acousticPassport.eq10BandGainsDb
+          : (isMaleRestored ? [1.8, 2.2, 1.5, 0.4, -0.5, -0.8, -0.4, 0.0, 0.2, 0.35] : [0.4, 0.6, 0.5, 0.2, 0.0, -0.3, -0.2, 0.1, 0.3, 0.4])),
+      upgradedInMemoryFromLegacy: isLegacyPack,
+    };
+
     return {
+      packSchemaVersion: isLegacyPack ? (packSchemaVersion || 2) : 3,
+      needsV3Reexport: isLegacyPack,
       profile: {
         ...manifest.profile,
         speakerEmbeddingB64,
-        timbreProfile,
-        acousticPassport,
+        timbreProfile: {
+          ...(timbreProfile || {}),
+          medianF0Hz: upgradedPassport.f0MedianHz,
+          f0MedianHz: upgradedPassport.f0MedianHz,
+          eq10BandGainsDb: upgradedPassport.eq10BandGainsDb,
+        },
+        acousticPassport: upgradedPassport,
         lockedCalibration,
         lockedGeminiVoice: lockedCalibration?.lockedBaseVoice || manifest.profile.lockedGeminiVoice || timbreProfile?.recommendedGeminiVoice || null,
         cloudClone: manifest.profile.cloudClone || null,

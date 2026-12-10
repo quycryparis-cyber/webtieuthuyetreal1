@@ -436,9 +436,17 @@ async function synthSingleChunkInternal(msg) {
   let usedDirectOrtScales = false;
 
   if (!rawSamples && msg.preferEngine !== 'mms_tts_wasm' && resolved.engineHint === 'piper_wasm') {
-    const preferMediumForOv2 = cleanLang === 'vi' && hasRealOv2Target && !msg.voiceId;
-    const primaryVoice = preferMediumForOv2 ? 'vi_VN-vais1000-medium' : resolved.voiceId;
-    const secondaryVoice = preferMediumForOv2 ? 'vi_VN-25hours_single-low' : resolved.fallbackVoiceId;
+    // v220: Tự chọn giọng nền theo đúng `f0MedianHz` (mốc 155 Hz ± 5 Hz vùng đệm) thay vì ép giọng nữ 195Hz!
+    // Giọng nam trầm (<= 155 Hz) dùng `vi_VN-25hours_single-low` (124 Hz) chỉ dịch -1.5..-3.0 bán cung -> giữ trọn chất giọng ồm trầm!
+    const userF0 = Number(passport?.f0MedianHz || passport?.medianF0Hz || msg.timbreProfile?.medianF0Hz || 0);
+    const isMaleDeepVoice = userF0 > 0 ? userF0 <= 155 : resolved.voiceId === 'vi_VN-25hours_single-low';
+    const preferRecommendedVi = cleanLang === 'vi' && !msg.voiceId;
+    const primaryVoice = preferRecommendedVi
+      ? (isMaleDeepVoice ? 'vi_VN-25hours_single-low' : 'vi_VN-vais1000-medium')
+      : resolved.voiceId;
+    const secondaryVoice = preferRecommendedVi
+      ? (isMaleDeepVoice ? 'vi_VN-vais1000-medium' : 'vi_VN-25hours_single-low')
+      : resolved.fallbackVoiceId;
     const tryVoices = primaryVoice !== secondaryVoice
       ? [primaryVoice, secondaryVoice]
       : [primaryVoice];
@@ -494,23 +502,40 @@ async function synthSingleChunkInternal(msg) {
     throw new Error(`Không tạo được sóng âm cho đoạn văn bản (${cleanLang}).`);
   }
 
-  // v214 (Chốt cùng Gemini 4 Neon · Cao):
-  // OpenVoice v2 bảo toàn 100% tốc độ, nhịp nhấn & biểu cảm của audio đầu vào,
-  // nên PHẢI chạy: Dynamic Silence Trim (-42 dBFS) -> WSOLA Tempo Match -> Hann Emphasis -> Presence + Soft Limiter
-  // TRƯỚC khi đưa vào OpenVoice v2 (`tau: 0.35`)!
+  // v220: Single-Pass NCC-WSOLA (truyền đúng `1.0 / safeTempo`, CẤM xếp chồng 2 tầng WSOLA!)
+  // -> Smooth Envelope Emphasis (0 khựng 0.2s) -> -18 LUFS trước tanh (BỎ boost +1.5dB @ 3kHz!)
   rawSamples = dsp.trimSilenceVietnamese(rawSamples, rawSr, {
     rmsGate: 0.0079,
     peakGate: 0.018,
-    leadMs: 22,
-    trailMs: 32,
+    leadMs: 18,
+    trailMs: 26,
     fadeInMs: 8,
     fadeOutMs: 10,
   });
 
   const desiredWsolaTempo = usedDirectOrtScales ? scaleInfo.residualTempo : scaleInfo.totalRatio;
-  if (Math.abs(desiredWsolaTempo - 1.0) >= 0.03 && typeof dsp.timeStretchWsola === 'function' && rawSamples.length > rawSr * 0.16) {
-    const safeTempo = Math.min(1.38, Math.max(0.88, desiredWsolaTempo));
-    rawSamples = dsp.timeStretchWsola(rawSamples, rawSr, safeTempo);
+  const hasTempoAdjust = Math.abs(desiredWsolaTempo - 1.0) >= 0.03 && rawSamples.length > rawSr * 0.16;
+  const safeTempo = hasTempoAdjust ? Math.min(1.38, Math.max(0.82, desiredWsolaTempo)) : 1.0;
+
+  const targetF0ForOv2 = Number(passport?.f0MedianHz || passport?.medianF0Hz || msg.timbreProfile?.medianF0Hz || 0);
+  let ov2PreShiftSt = 0;
+  let pitchKey = 'p0';
+  if (hasRealOv2Target && targetF0ForOv2 >= 75 && targetF0ForOv2 <= 330 && baseVoiceF0Hz >= 75) {
+    const rawDeltaSt = 12 * Math.log2(targetF0ForOv2 / baseVoiceF0Hz);
+    const clampedSt = Math.max(-4.5, Math.min(4.5, rawDeltaSt * 0.85));
+    if (Math.abs(clampedSt) >= 0.45) {
+      ov2PreShiftSt = clampedSt;
+      pitchKey = `p${Math.round(clampedSt * 10)}`;
+    }
+  }
+
+  // Gộp cả tốc độ & dịch cao độ tiền OpenVoice vào ĐÚNG 1 LƯỢT NCC-WSOLA duy nhất!
+  if ((hasTempoAdjust || Math.abs(ov2PreShiftSt) >= 0.45) && rawSamples.length > rawSr * 0.16) {
+    if (typeof dsp.pitchAndTempoWsolaSinglePass === 'function') {
+      rawSamples = dsp.pitchAndTempoWsolaSinglePass(rawSamples, rawSr, ov2PreShiftSt, safeTempo, { maxSemitones: 4.5 });
+    } else if (hasTempoAdjust && typeof dsp.timeStretchWsola === 'function') {
+      rawSamples = dsp.timeStretchWsola(rawSamples, rawSr, 1.0 / safeTempo);
+    }
   }
 
   const emphasisSpans = Array.isArray(msg.emphasisSpans) ? msg.emphasisSpans : [];
@@ -519,37 +544,26 @@ async function synthSingleChunkInternal(msg) {
   }
   if (typeof dsp.applyPresenceAndSoftLimiter === 'function') {
     rawSamples = dsp.applyPresenceAndSoftLimiter(rawSamples, rawSr, {
-      presenceGainDb: 1.5,
-      presenceFreqHz: 3000,
-      presenceQ: 1.1,
+      presenceGainDb: 0.35,
+      presenceFreqHz: 6500,
+      presenceQ: 0.9,
       ceiling: 0.891,
     });
   }
 
-  // v211: Tiền đồng bộ cao độ F0 (WSOLA) về đúng giọng nam/nữ thật của người dùng TRƯỚC khi đưa vào OpenVoice v2 `tone_color.onnx`!
+  // v220: OpenVoice v2 ToneColorConverter nhận sóng âm đã đồng bộ 1-lượt F0 & tốc độ (0 xếp chồng WSOLA!)
   let neuralCloned = false;
   let vcErrorMsg = '';
   if (hasRealOv2Target) {
     try {
       const ov2 = await ensureOpenVoiceOnnx();
       if (ov2?.convertToneColor) {
-        let vcInputSamples = rawSamples;
-        const targetF0 = Number(msg.timbreProfile?.medianF0Hz || 0);
-        let pitchKey = 'p0';
-        if (targetF0 >= 75 && targetF0 <= 330 && baseVoiceF0Hz >= 75 && typeof dsp.pitchShiftWsola === 'function') {
-          const rawDeltaSt = 12 * Math.log2(targetF0 / baseVoiceF0Hz);
-          const preShiftSt = Math.max(-5.5, Math.min(5.5, rawDeltaSt * 0.88));
-          if (Math.abs(preShiftSt) >= 0.45) {
-            vcInputSamples = dsp.pitchShiftWsola(rawSamples, rawSr, preShiftSt, { maxSemitones: 5.5 });
-            pitchKey = `p${Math.round(preShiftSt * 10)}`;
-          }
-        }
         const tgtEmb = msg.targetSpeakerEmbedding instanceof Float32Array
           ? msg.targetSpeakerEmbedding
           : new Float32Array(msg.targetSpeakerEmbedding);
         const srcVoiceTag = usedVoiceId ? `${usedVoiceId}_${pitchKey}` : '';
         const cachedSrcEmb = srcVoiceTag ? _sourceEmbCache.get(srcVoiceTag) || null : null;
-        const vc = await ov2.convertToneColor(vcInputSamples, rawSr, tgtEmb, {
+        const vc = await ov2.convertToneColor(rawSamples, rawSr, tgtEmb, {
           sourceEmbedding256: cachedSrcEmb,
           sourceVoiceId: srcVoiceTag,
           tau: 0.35,
@@ -573,8 +587,9 @@ async function synthSingleChunkInternal(msg) {
     }
   }
 
-  const processed = dsp.processVoiceChunk(rawSamples, rawSr, msg.timbreProfile || null, {
+  const processed = dsp.processVoiceChunk(rawSamples, rawSr, passport || msg.timbreProfile || null, {
     applyTimbreTransfer: neuralCloned ? false : msg.applyTimbreTransfer !== false,
+    preserveChestBassEq: true,
     skipTrim: true,
     skipEmphasis: true,
     lightMode: Boolean(msg.lightMode),

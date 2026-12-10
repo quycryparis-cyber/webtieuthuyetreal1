@@ -1580,6 +1580,16 @@
         } catch (_eGtts) {}
         this.currentGttsAudio = null;
       }
+      if (this.activeAudioEl) {
+        try {
+          this.activeAudioEl.onended = null;
+          this.activeAudioEl.onerror = null;
+          this.activeAudioEl.pause();
+          this.activeAudioEl.removeAttribute?.('src');
+          this.activeAudioEl.src = '';
+        } catch (_eAct) {}
+        this.activeAudioEl = null;
+      }
       if (this.currentUtterance) {
         try {
           this.currentUtterance.onend = null;
@@ -2017,7 +2027,16 @@
                 u.lang = targetLang;
                 u.rate = baseRate;
                 u.onend = () => { this.pendingPauseTimer = setTimeout(playNextCloud, item.pauseAfterMs); };
-                u.onerror = () => { this.pendingPauseTimer = setTimeout(playNextCloud, 80); };
+                const nextCloudIfActive = () => {
+                  if (myToken !== this.activePlaybackToken) { this.isSpeaking = false; return; }
+                  this.pendingPauseTimer = setTimeout(playNextCloud, item.pauseAfterMs);
+                };
+                u.onend = nextCloudIfActive;
+                u.onerror = () => {
+                  if (myToken !== this.activePlaybackToken) { this.isSpeaking = false; return; }
+                  this.pendingPauseTimer = setTimeout(playNextCloud, 80);
+                };
+                this.currentUtterance = u;
                 globalScope.speechSynthesis.speak(u);
               } else {
                 this.pendingPauseTimer = setTimeout(playNextCloud, 80);

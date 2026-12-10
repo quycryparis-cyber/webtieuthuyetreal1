@@ -1003,6 +1003,9 @@
           const data = await res.json().catch(() => ({}));
           return {
             ok: true,
+            ready: data.ready !== false,
+            stage: String(data.stage || 'ready'),
+            progress: Number.isFinite(Number(data.progress)) ? Number(data.progress) : 100,
             resolvedUrl: url,
             gpuName: data.gpu || 'NVIDIA CUDA GPU',
             vramTotalMb: Number(data.vram_total_mb) || 0,
