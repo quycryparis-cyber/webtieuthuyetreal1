@@ -744,6 +744,7 @@
                 <button type="button" id="btn-gd-pk-jump" class="px-2.5 py-1 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-bold text-zinc-100 cursor-pointer">${esc(tr('Tới câu'))}</button>
               </div>
             </div>
+            ${global.BiVoicePrefs?.renderCompactControlsHtml ? global.BiVoicePrefs.renderCompactControlsHtml('vchub_picker') : ''}
           </div>
 
           <!-- Flowing Inline-Wrapped Text Reader (data-i18n-ignore prevents i18n observer scanning 1000+ spans!) -->
@@ -762,6 +763,7 @@
 
       document.body.appendChild(modal);
       this._pickerEl = modal;
+      try { global.BiVoicePrefs?.bindControls?.(modal); } catch (_eBvp) {}
 
       const readerEl = modal.querySelector('#gd-inline-reader');
       const summaryEl = modal.querySelector('#gd-pk-summary');

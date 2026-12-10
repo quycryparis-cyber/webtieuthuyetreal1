@@ -222,9 +222,7 @@ class VoiceEngineOrchestrator:
         # Ước lượng thận trọng RAM cơ sở 240 MB, mỗi thực thể ONNX nhẹ ~260 MB
         max_by_ram = max(1, int(math.floor(max(0.0, (budget_mb - 240.0) * 0.75) / 260.0)))
         if total_ram >= 15.0:
-            return max(2, min(cores - 1, 4, max_by_ram if max_by_ram >= 2 else 2))
-        if total_ram >= 7.5:
-            return max(1, min(2, cores - 1, max_by_ram))
+            return max(1, min(2, max_by_ram if max_by_ram >= 2 else 2))
         return 1
 
     def compute_safe_wave_size(self, speed_tier: str = "auto") -> int:
@@ -284,8 +282,12 @@ class VoiceEngineOrchestrator:
     def _spawn_one_vieneu_instance(self, target_device: str, threads_per_slot: int):
         from vieneu import Vieneu  # type: ignore
         if target_device == "cpu":
+            # v225 (Đồng thuận Vòng 2): Chống spin-lock CPU & tối ưu ONNX intra_op/inter_op
+            os.environ["OMP_WAIT_POLICY"] = "PASSIVE"
             os.environ["OMP_NUM_THREADS"] = str(threads_per_slot)
             os.environ["MKL_NUM_THREADS"] = str(threads_per_slot)
+            os.environ["ORT_INTRA_OP_NUM_THREADS"] = str(threads_per_slot)
+            os.environ["ORT_INTER_OP_NUM_THREADS"] = "1"
         try:
             inst = Vieneu(mode="v3turbo", device=target_device, threads=threads_per_slot)
         except TypeError:
@@ -308,15 +310,15 @@ class VoiceEngineOrchestrator:
             self._vieneu_pool_rr = 0
             self._vieneu_pool_growing = False
 
-        target_slots = 1 if self.hw.torch_cuda_ready else max(1, min(4, int(desired_slots)))
+        target_slots = 1 if self.hw.torch_cuda_ready else max(1, min(2, int(desired_slots)))
         if self._loaded_model is not None and self._active_loaded_name == "vieneu_tts_vi" and not self._vieneu_pool:
             self._vieneu_pool.append(self._loaded_model)
             self._vieneu_pool_locks.append(asyncio.Lock())
 
         target_device = "cuda" if self.hw.torch_cuda_ready else "cpu"
-        logical_cpus = max(2, int(os.cpu_count() or 6))
-        # v224: intra_op = 2 khi chạy nhiều slot CPU song song để không tranh giành luồng (thread oversubscription)
-        threads_per_slot = 2 if (target_device == "cpu" and target_slots >= 2) else max(2, min(6, logical_cpus // 2))
+        c_phys = max(2, int(getattr(self.hw, "cpu_physical_cores", 0) or (os.cpu_count() or 4) // 2 or 2))
+        # v225: intra_op = max(2, min(C_phys - 1, 6)) chia đều cho số slot (<= 2) để không tranh nhân CPU!
+        threads_per_slot = max(2, min(6, (c_phys - 1) // max(1, target_slots)))
 
         # Nếu chưa có slot nào -> tạo nhanh đúng 1 slot đầu tiên để chạy câu #0 ngay!
         if not self._vieneu_pool:
@@ -1005,15 +1007,70 @@ class VoiceEngineOrchestrator:
         is_dialogue: bool = False,
         is_exclamation: bool = False,
         speed_tier: str = "auto",
+        emphasis_intensity: float = 0.60,
     ):
         """
-        v206: Tổng hợp 1 chunk (180–240 ký tự) qua Pool đa thực thể ONNX CPU song song thật sự
-        (hoặc GPU CUDA), tự co giãn theo RAM/CPU (`speed_tier`), cố định voice_dict + locked_seed,
-        kèm 3-Tier Server Recovery (tách đôi -> làm sạch -> fallback) -> 0% sót câu!
+        v225:
+        - Tách cứng `slot_lock` khỏi hậu kỳ DSP (khóa CHỈ bọc forward pass model, nhả ngay trước khi hậu kỳ C-vectorized < 6ms!).
+        - Tự động tách đọc trộn đa ngôn ngữ (Code-Switching `vi` + `en/zh-CN/zh-TW/ja/ko`) và ghép đồng phát âm 14ms khớp RMS ±0.5 dB!
         """
         clean_text = str(text or "").strip()
         if not clean_text:
             return np.zeros(0, dtype=np.float32), 24000, "empty", False
+
+        # v225 Code-Switching: nếu câu tiếng Việt có xen phân đoạn ngoại ngữ phức tạp (EN >= 2 từ / ZH / JA / KO)
+        if lang == "vi" and len(clean_text) >= 2:
+            try:
+                from code_switch_splitter import split_mixed_language_spans
+                cs_spans = split_mixed_language_spans(clean_text, primary_lang="vi", keep_simple_en_in_vi=True)
+                has_foreign = any(sp["lang"] != "vi" for sp in cs_spans)
+                if has_foreign and len(cs_spans) >= 2 and self.openvoice.is_package_ready():
+                    from audio_pipeline import equal_power_hann_join_np, resample_linear, trim_silence_dynamic_np
+                    stitched = None
+                    base_sr = 48000
+                    vi_rms_ref = 0.126
+                    any_cl = False
+                    for sp_i, sp in enumerate(cs_spans):
+                        sp_lang = sp["lang"]
+                        sp_txt = sp["text"].strip()
+                        if not sp_txt:
+                            continue
+                        if sp_lang == "vi":
+                            seg_a, seg_sr, _eng, seg_cl = await self.synthesize_single_chunk(
+                                text=sp_txt, lang="vi", speed=speed, ref_bank=ref_bank, profile_id=profile_id,
+                                voice_seed=voice_seed + sp_i, require_real_clone=require_real_clone,
+                                preferred_anchor=preferred_anchor, acoustic_passport=acoustic_passport,
+                                is_dialogue=is_dialogue, is_exclamation=is_exclamation, speed_tier=speed_tier,
+                                emphasis_intensity=emphasis_intensity,
+                            )
+                        else:
+                            sp_plan = [{"index": 0, "text": sp_txt, "pauseAfterMs": 0, "speedRatio": 1.0}]
+                            seg_a, seg_sr, _eng, seg_cl = await self.synthesize_plan(
+                                plan=sp_plan, lang=sp_lang, speed=speed, ref_bank=ref_bank, profile_id=profile_id,
+                                engine_preference="auto", require_real_clone=require_real_clone,
+                                voice_seed=voice_seed + sp_i * 7, breath_level=0.0,
+                                preferred_anchor=preferred_anchor, acoustic_passport=acoustic_passport,
+                            )
+                        if seg_a is None or len(seg_a) < 32:
+                            continue
+                        any_cl = any_cl or bool(seg_cl)
+                        if stitched is None:
+                            base_sr = int(seg_sr)
+                        elif int(seg_sr) != base_sr:
+                            seg_a = resample_linear(seg_a, int(seg_sr), base_sr)
+                        # Cắt sát biên 8ms (-50 dBFS) để nối cụm ngoại ngữ không bị khựng giữa câu!
+                        seg_a = trim_silence_dynamic_np(seg_a, base_sr, rms_gate=0.0031, enter_rms=0.0045, hold_rms=0.0020, lead_ms=8.0, trail_ms=8.0, fade_in_ms=4.0, fade_out_ms=4.0)
+                        seg_rms = float(np.sqrt(float(np.mean(seg_a * seg_a)) + 1e-12))
+                        if sp_lang == "vi" and seg_rms > 0.01:
+                            vi_rms_ref = seg_rms
+                        elif seg_rms > 1e-4:
+                            # Khớp RMS cục bộ ±0.5 dB với tiếng Việt liền kề
+                            seg_a = np.clip(seg_a * min(2.2, max(0.45, vi_rms_ref / seg_rms)), -0.95, 0.95).astype(np.float32)
+                        stitched = seg_a if stitched is None else equal_power_hann_join_np(stitched, seg_a, base_sr, xfade_ms=14.0)
+                    if stitched is not None and len(stitched) > 64:
+                        return stitched, base_sr, "code_switch_6lang_cloned", any_cl
+            except Exception:
+                pass
 
         available = {e["id"]: e for e in self.get_available_engines()}
         can_fast_vieneu = (
@@ -1030,9 +1087,9 @@ class VoiceEngineOrchestrator:
                 _slot_idx, model, slot_lock = await self._acquire_vieneu_slot(speed_tier)
                 locked_seed = _derive_profile_seed(profile_id, voice_seed)
                 ref_wav_path = str(canonical_a["wav_path"])
-                eff_speed = max(0.85, min(1.36, float(speed or 1.0)))
+                eff_speed = max(0.60, min(1.80, float(speed or 1.0)))
 
-                def _infer_one_sync(txt: str) -> Tuple[np.ndarray, int]:
+                def _infer_raw_sync(txt: str) -> Tuple[np.ndarray, int, bool]:
                     voice_dict = self._get_vieneu_voice_dict(model, ref_wav_path)
                     sr_native = int(getattr(model, "sample_rate", 48000) or 48000)
                     _seed_everything(locked_seed)
@@ -1052,11 +1109,10 @@ class VoiceEngineOrchestrator:
                         kw["voice"] = voice_dict
                     else:
                         kw["ref_audio"] = ref_wav_path
-                    native_speed_applied = False
                     if abs(eff_speed - 1.0) >= 0.03:
-                        kw["speed"] = eff_speed
+                        kw["speed"] = max(0.75, min(1.45, eff_speed))
                     safe_kw = self._filter_kwargs_for_fn(model.infer, kw)
-                    native_speed_applied = "speed" in safe_kw
+                    native_speed_applied = "speed" in safe_kw and abs(eff_speed - float(safe_kw.get("speed", 1.0))) < 0.03
                     try:
                         wav_np = model.infer(**safe_kw)
                     except TypeError:
@@ -1067,31 +1123,43 @@ class VoiceEngineOrchestrator:
                     sr_out = int(getattr(model, "sample_rate", sr_native) or sr_native)
                     if sr_out != sr_native:
                         arr = resample_linear(arr, sr_out, sr_native)
-                    if arr.size > 64:
-                        # v224: KHÓA CỨNG allow_pitch_shift=False cho VieNeu (0 lượt pitch_shift phá dấu sắc!)
-                        arr = apply_prosody_postprocess_np(
-                            arr,
-                            sr_native,
-                            target_speed=1.0 if native_speed_applied else eff_speed,
-                            passport=acoustic_passport,
-                            emphasis_spans=emphasis_spans,
-                            is_dialogue=is_dialogue,
-                            is_exclamation=is_exclamation,
-                            allow_pitch_shift=False,
-                            engine_name="vieneu",
-                        )
-                        arr = self._apply_boundary_antipop(arr, fade_samples=160)
-                    self._trim_working_set_periodic()
-                    return arr, sr_native
+                    return arr, sr_native, native_speed_applied
 
+                def _postprocess_only_sync(raw_arr: np.ndarray, sr_v: int, native_sp: bool) -> np.ndarray:
+                    if raw_arr.size <= 64:
+                        return raw_arr
+                    out = apply_prosody_postprocess_np(
+                        raw_arr,
+                        sr_v,
+                        target_speed=1.0 if native_sp else eff_speed,
+                        passport=acoustic_passport,
+                        emphasis_spans=emphasis_spans,
+                        is_dialogue=is_dialogue,
+                        is_exclamation=is_exclamation,
+                        allow_pitch_shift=False,
+                        engine_name="vieneu",
+                        emphasis_intensity=emphasis_intensity,
+                        native_speed_applied=native_sp,
+                        seed=locked_seed,
+                    )
+                    out = self._apply_boundary_antipop(out, fade_samples=160)
+                    self._trim_working_set_periodic()
+                    return out
+
+                # v225: Tách `slot_lock` khỏi hậu kỳ DSP! Khóa CHỈ giữ đúng lúc model suy luận, rồi nhả ngay!
+                raw_arr = None
+                sr_v = 48000
+                native_sp = False
                 async with slot_lock:
                     try:
-                        arr, sr_v = await asyncio.to_thread(_infer_one_sync, clean_text)
-                        if arr is not None and arr.size > 64:
-                            return arr, int(sr_v), "vieneu_tts_vi_parallel", True
+                        raw_arr, sr_v, native_sp = await asyncio.to_thread(_infer_raw_sync, clean_text)
                     except Exception:
-                        pass
+                        raw_arr = None
+                if raw_arr is not None and raw_arr.size > 64:
+                    arr = await asyncio.to_thread(_postprocess_only_sync, raw_arr, sr_v, native_sp)
+                    return arr, int(sr_v), "vieneu_tts_vi_parallel", True
 
+                async with slot_lock:
                     # Tầng 2: Tách đôi an toàn
                     if len(clean_text) >= 50:
                         mid = len(clean_text) // 2
@@ -1100,12 +1168,14 @@ class VoiceEngineOrchestrator:
                             cut = clean_text.rfind(" ", 0, mid + 20)
                         if 15 <= cut < len(clean_text) - 10:
                             try:
-                                a1, sr1 = await asyncio.to_thread(_infer_one_sync, clean_text[: cut + 1].strip())
-                                a2, sr2 = await asyncio.to_thread(_infer_one_sync, clean_text[cut + 1 :].strip())
+                                r1, sr1, nsp1 = await asyncio.to_thread(_infer_raw_sync, clean_text[: cut + 1].strip())
+                                r2, sr2, nsp2 = await asyncio.to_thread(_infer_raw_sync, clean_text[cut + 1 :].strip())
+                                a1 = await asyncio.to_thread(_postprocess_only_sync, r1, sr1, nsp1)
+                                a2 = await asyncio.to_thread(_postprocess_only_sync, r2, sr2, nsp2)
                                 if sr2 != sr1:
                                     a2 = resample_linear(a2, sr2, sr1)
                                 from audio_pipeline import equal_power_hann_join_np
-                                return equal_power_hann_join_np(a1, a2, sr1, xfade_ms=12.0), int(sr1), "vieneu_tts_vi_bisect", True
+                                return equal_power_hann_join_np(a1, a2, sr1, xfade_ms=14.0), int(sr1), "vieneu_tts_vi_bisect", True
                             except Exception:
                                 pass
 
@@ -1115,9 +1185,10 @@ class VoiceEngineOrchestrator:
                     sanitized = re.sub(r"[^\w\sÀ-ỹ.,!?;:()\-–—\"'%]", " ", sanitized)
                     sanitized = re.sub(r"\s+", " ", sanitized).strip()
                     if sanitized and sanitized != clean_text:
-                        arr, sr_v = await asyncio.to_thread(_infer_one_sync, sanitized)
-                        if arr is not None and arr.size > 64:
-                            return arr, int(sr_v), "vieneu_tts_vi_sanitized", True
+                        r_s, sr_s, nsp_s = await asyncio.to_thread(_infer_raw_sync, sanitized)
+                        if r_s is not None and r_s.size > 64:
+                            arr = await asyncio.to_thread(_postprocess_only_sync, r_s, sr_s, nsp_s)
+                            return arr, int(sr_s), "vieneu_tts_vi_sanitized", True
 
         if not hasattr(self, "_chunk_synth_lock") or self._chunk_synth_lock is None:
             self._chunk_synth_lock = asyncio.Lock()
@@ -1156,6 +1227,7 @@ class VoiceEngineOrchestrator:
         preferred_anchor: str = "",
         acoustic_passport: Optional[Dict] = None,
         speed_tier: str = "auto",
+        emphasis_intensity: float = 0.60,
     ) -> List[Tuple[int, np.ndarray, int, str, bool]]:
         """
         v206: Tổng hợp hàng loạt nhiều câu trong 1 lượt:
@@ -1227,6 +1299,7 @@ class VoiceEngineOrchestrator:
                                     is_exclamation=bool(it.get("is_exclamation")),
                                     allow_pitch_shift=False,
                                     engine_name="vieneu",
+                                    emphasis_intensity=emphasis_intensity,
                                 )
                                 arr = self._apply_boundary_antipop(arr, fade_samples=160)
                             out_list.append((int(it.get("chunk_index", 0)), arr, sr_native, "vieneu_tts_vi_gpu_batch", True))
@@ -1302,6 +1375,7 @@ class VoiceEngineOrchestrator:
                         is_dialogue=bool(it.get("is_dialogue")),
                         is_exclamation=bool(it.get("is_exclamation")),
                         speed_tier=speed_tier,
+                        emphasis_intensity=emphasis_intensity,
                     )
                     return c_idx, arr, int(sr_v), str(eng), bool(is_cl)
                 except Exception:

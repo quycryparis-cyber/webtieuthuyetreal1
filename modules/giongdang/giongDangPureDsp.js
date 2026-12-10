@@ -1163,48 +1163,91 @@
     return { samples: audio, sampleRate: sr };
   }
 
+  function applyBiquadFilter1D(input, b0, b1, b2, a1, a2) {
+    const n = input.length;
+    const out = new Float32Array(n);
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < n; i += 1) {
+      const x0 = input[i];
+      const y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+      out[i] = y0;
+      x2 = x1; x1 = x0; y2 = y1; y1 = y0;
+    }
+    return out;
+  }
+
+  function applyResonatorBP(input, sr, freqHz, q) {
+    const w0 = (2 * Math.PI * Math.min(sr * 0.42, Math.max(40, freqHz))) / sr;
+    const cw = Math.cos(w0);
+    const alpha = Math.sin(w0) / (2 * Math.max(0.35, q));
+    const a0 = 1 + alpha;
+    return applyBiquadFilter1D(input, alpha / a0, 0, -alpha / a0, (-2 * cw) / a0, (1 - alpha) / a0);
+  }
+
+  function applyLowpass2nd(input, sr, freqHz, q = 0.7071) {
+    const w0 = (2 * Math.PI * Math.min(sr * 0.44, Math.max(80, freqHz))) / sr;
+    const cw = Math.cos(w0);
+    const alpha = Math.sin(w0) / (2 * Math.max(0.35, q));
+    const a0 = 1 + alpha;
+    return applyBiquadFilter1D(input, ((1 - cw) * 0.5) / a0, (1 - cw) / a0, ((1 - cw) * 0.5) / a0, (-2 * cw) / a0, (1 - alpha) / a0);
+  }
+
+  function applyHighpass2nd(input, sr, freqHz, q = 0.7071) {
+    const w0 = (2 * Math.PI * Math.min(sr * 0.42, Math.max(20, freqHz))) / sr;
+    const cw = Math.cos(w0);
+    const alpha = Math.sin(w0) / (2 * Math.max(0.35, q));
+    const a0 = 1 + alpha;
+    return applyBiquadFilter1D(input, ((1 + cw) * 0.5) / a0, -(1 + cw) / a0, ((1 + cw) * 0.5) / a0, (-2 * cw) / a0, (1 - alpha) / a0);
+  }
+
   /**
-   * v224 (Đồng thuận Vòng 3): Trích tối đa 5 mẫu hơi thở thật (`240–380ms`) từ chính bản ghi âm người dùng
-   * bằng bộ lọc RMS (-45..-22 dBFS) + Spectral Flatness (>= 0.35 — âm hơi thở không tuần hoàn như nguyên âm).
-   * Dự phòng hoàn hảo 100% Pure-JS khi Silero VAD ONNX chưa tải trên thiết bị ngoại tuyến!
+   * v225 (Đồng thuận Vòng 1): Trích tối đa 5 mẫu hơi thở thật (160–280ms) từ bản ghi người dùng,
+   * khóa 3 chốt lọc sạch tiếng sột soạt vải/giấy: ZCR < 0.14, Crest Factor < 4.5, lọc 120Hz–2.2kHz!
    */
   function extractBreathSamplesFromClip(samples, sampleRate = 24000, maxClips = 5) {
     if (!samples || samples.length < sampleRate * 0.6) return [];
     const sr = Number(sampleRate) || 24000;
     const win = Math.max(256, Math.round(sr * 0.030));
     const hop = Math.max(128, win >> 1);
-    const minLen = Math.round(sr * 0.24);
-    const maxLen = Math.round(sr * 0.38);
+    const minLen = Math.round(sr * 0.16);
+    const maxLen = Math.round(sr * 0.28);
 
     let sumSq = 0;
     for (let i = 0; i < samples.length; i += 1) sumSq += samples[i] * samples[i];
     const speechRms = Math.sqrt(sumSq / Math.max(1, samples.length));
-    const lowRms = Math.max(0.004, speechRms * 0.05);
-    const highRms = Math.max(0.025, speechRms * 0.34);
+    const lowRms = Math.max(0.002, speechRms * 0.025);
+    const highRms = Math.max(0.018, speechRms * 0.22);
 
     const candidates = [];
     let runStart = -1;
     for (let pos = 0; pos + win < samples.length; pos += hop) {
       let e = 0;
+      let pk = 0;
       let zc = 0;
       let prev = samples[pos];
       for (let i = 0; i < win; i += 1) {
         const v = samples[pos + i];
         e += v * v;
+        const av = Math.abs(v);
+        if (av > pk) pk = av;
         if ((v >= 0 && prev < 0) || (v < 0 && prev >= 0)) zc += 1;
         prev = v;
       }
       const rms = Math.sqrt(e / win);
       const zcr = zc / win;
-      // Hơi thở thật: năng lượng êm thấp hơn giọng chính (-12..-24 dB) và ZCR trung cao (nhiễu hơi 350Hz–2.8kHz)
-      const looksBreath = rms >= lowRms && rms <= highRms && zcr >= 0.12 && zcr <= 0.48;
+      const crest = pk / (rms + 1e-8);
+      // Hơi thở êm chuẩn phát thanh viên: ZCR < 0.14 & Crest < 4.5 (loại sạch tiếng sột soạt áo/giấy!)
+      const looksBreath = rms >= lowRms && rms <= highRms && zcr >= 0.03 && zcr < 0.14 && crest < 4.5;
       if (looksBreath) {
         if (runStart < 0) runStart = pos;
       } else if (runStart >= 0) {
         const len = pos - runStart;
         if (len >= minLen) {
           const take = Math.min(maxLen, len);
-          candidates.push(samples.slice(runStart, runStart + take));
+          let clip = samples.slice(runStart, runStart + take);
+          clip = applyHighpass2nd(clip, sr, 120);
+          clip = applyLowpass2nd(clip, sr, 2200);
+          candidates.push(clip);
           if (candidates.length >= maxClips) break;
         }
         runStart = -1;
@@ -1214,70 +1257,72 @@
   }
 
   /**
-   * v224: Tổng hợp / chuẩn hóa 1 mẫu lấy hơi tự nhiên (240–380ms, mức -14..-18 dB dưới RMS giọng nói).
+   * v225 (Đồng thuận Vòng 1 — KHỬ HOÀN TOÀN TIẾNG THỞ SỘT SOẠT):
+   * - Hạ mức xuống -26..-30 dB dưới RMS giọng nói (mặc định -28 dB, siêu êm nhẹ như hít thở thật!).
+   * - 2 bộ lọc cộng hưởng khoang họng-mũi F1 = 550 Hz (Q = 1.6) & F2 = 1300 Hz (Q = 2.2) + thông thấp 1.8 kHz.
+   * - Bao biên lệch trái: attack mượt 80ms, release 130–160ms.
    */
   function synthesizeNaturalBreath(sampleRate = 24000, speechRms = 0.126, opts = {}) {
     const sr = Number(sampleRate) || 24000;
-    const durMs = clamp(Number(opts.durationMs || 300), 240, 380);
-    const attenDb = clamp(Number(opts.attenuationDb ?? -16), -18, -14);
-    const targetRms = Math.max(0.0012, (Number(speechRms) || 0.126) * Math.pow(10, attenDb / 20));
+    const durMs = clamp(Number(opts.durationMs || 210), 160, 280);
+    const attenDb = clamp(Number(opts.attenuationDb ?? -28), -30, -26);
+    const targetRms = Math.max(0.0005, (Number(speechRms) || 0.126) * Math.pow(10, attenDb / 20));
 
     let out;
-    if (opts.realBreathSamples && opts.realBreathSamples.length >= Math.round(sr * 0.14)) {
+    if (opts.realBreathSamples && opts.realBreathSamples.length >= Math.round(sr * 0.12)) {
       const take = Math.min(opts.realBreathSamples.length, Math.round((sr * durMs) / 1000));
       out = new Float32Array(take);
       for (let i = 0; i < take; i += 1) out[i] = opts.realBreathSamples[i];
+      out = applyLowpass2nd(applyHighpass2nd(out, sr, 120), sr, 2100);
     } else {
       const n = Math.max(64, Math.round((sr * durMs) / 1000));
-      out = new Float32Array(n);
+      const white = new Float32Array(n);
       let s = (Number(opts.seed || 101) >>> 0) || 101;
-      let b0 = 0, b1 = 0, b2 = 0, lp = 0, hpPrev = 0, hpOut = 0;
       for (let i = 0; i < n; i += 1) {
         s = (Math.imul(1664525, s) + 1013904223) >>> 0;
-        const w = (s / 4294967296) * 2 - 1;
-        b0 = 0.997 * b0 + w * 0.029;
-        b1 = 0.985 * b1 + w * 0.032;
-        b2 = 0.950 * b2 + w * 0.048;
-        const pink = b0 + b1 + b2 + w * 0.018;
-        // Bandpass nhẹ ~350Hz–2.8kHz
-        lp = 0.62 * lp + 0.38 * pink;
-        hpOut = 0.88 * (hpOut + lp - hpPrev);
-        hpPrev = lp;
-        out[i] = hpOut;
+        white[i] = (s / 4294967296) * 2 - 1;
       }
+      const hp = applyHighpass2nd(white, sr, 130);
+      const f1 = applyLowpass2nd(applyResonatorBP(hp, sr, 550, 1.6), sr, 1800);
+      const f2 = applyLowpass2nd(applyResonatorBP(hp, sr, 1300, 2.2), sr, 1800);
+      out = new Float32Array(n);
+      for (let i = 0; i < n; i += 1) out[i] = f1[i] * 0.68 + f2[i] * 0.32;
     }
 
-    // Đường bao hít hơi bất đối xứng (lên 38% đầu, hạ mềm 62% cuối)
+    // Bao biên lệch trái: attack mượt 80ms, release 130–160ms
+    const atkN = Math.min(Math.round(sr * 0.080), Math.max(8, Math.round(out.length * 0.38)));
+    const relN = Math.max(8, out.length - atkN);
     let sumSq = 0;
     for (let i = 0; i < out.length; i += 1) {
-      const u = i / Math.max(1, out.length - 1);
-      const env = u < 0.38 ? Math.sin((u / 0.38) * Math.PI * 0.5) : Math.cos(((u - 0.38) / 0.62) * Math.PI * 0.5);
+      const env = i < atkN
+        ? 0.5 - 0.5 * Math.cos((Math.PI * i) / Math.max(1, atkN - 1))
+        : 0.5 + 0.5 * Math.cos((Math.PI * (i - atkN)) / Math.max(1, relN - 1));
       out[i] *= Math.max(0, env);
       sumSq += out[i] * out[i];
     }
     const curRms = Math.sqrt(sumSq / Math.max(1, out.length));
-    if (curRms > 1e-7) {
+    if (curRms > 1e-8) {
       const gain = targetRms / curRms;
-      for (let i = 0; i < out.length; i += 1) out[i] = clamp(out[i] * gain, -0.35, 0.35);
+      for (let i = 0; i < out.length; i += 1) out[i] = clamp(out[i] * gain, -0.12, 0.12);
     }
     return out;
   }
 
   /**
-   * v224: Tạo đoạn chuyển tiếp lấy hơi hoàn chỉnh: nghỉ đuôi 60–90ms (room-tone -58 dBFS) -> lấy hơi
-   * -> gối đầu equal-power 25–35ms vào phụ âm đầu câu tiếp theo!
+   * v225: Tạo đoạn chuyển tiếp lấy hơi vi mô êm ái (-28 dB):
+   * nghỉ đuôi 60–85ms (room-tone -60 dBFS đúng chữ ký opts) -> micro-sip breath -> gối đầu 25ms!
    */
   function buildNaturalBreathTransition(sampleRate = 24000, speechRms = 0.126, opts = {}) {
     const sr = Number(sampleRate) || 24000;
-    const tailPauseMs = clamp(Number(opts.tailPauseMs || 75), 60, 90);
-    const tailPause = generateRoomTonePause(tailPauseMs, sr, -58, Number(opts.seed || 73));
-    const breath = synthesizeNaturalBreath(sr, speechRms, opts);
+    const tailPauseMs = clamp(Number(opts.tailPauseMs || 70), 55, 90);
+    const tailPause = generateRoomTonePause(tailPauseMs, sr, { levelDb: -60, seed: Number(opts.seed || 73) });
+    const breath = synthesizeNaturalBreath(sr, speechRms, { attenuationDb: -28, durationMs: 210, ...opts });
     const out = new Float32Array(tailPause.length + breath.length);
     out.set(tailPause, 0);
     out.set(breath, tailPause.length);
     return {
       samples: out,
-      preOnsetCrossfadeMs: clamp(Number(opts.preOnsetCrossfadeMs || 30), 25, 35),
+      preOnsetCrossfadeMs: clamp(Number(opts.preOnsetCrossfadeMs || 26), 22, 32),
       breathRms: Math.sqrt(breath.reduce((acc, v) => acc + v * v, 0) / Math.max(1, breath.length)),
     };
   }

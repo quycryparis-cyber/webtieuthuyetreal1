@@ -1548,9 +1548,12 @@
       const dsp = NS.giongDangPureDsp || global.NoirGiongDangPureDsp;
       const p6 = NS.giongDangProsody6Lang || global.NoirGiongDangProsody6Lang;
       const passport = job.profile?.acousticPassport || job.timbreProfile || null;
+      const bvp = global.BiVoicePrefs || NS.biVoicePrefs;
+      const empIntensity = bvp ? bvp.getEmphasisNormalized() : 0.60;
+      const liveUserSpeed = bvp ? bvp.getSpeed() : Number(job.speed || 1.0);
       const batchAuthorSpeed = p6?.computeAuthorMatchedSpeed
-        ? p6.computeAuthorMatchedSpeed(passport, { engineKind: 'sidecar', userSpeed: 1.0 })
-        : 1.0;
+        ? p6.computeAuthorMatchedSpeed(passport, { engineKind: 'sidecar', userSpeed: liveUserSpeed })
+        : liveUserSpeed;
       const t0 = performance.now ? performance.now() : Date.now();
       const fd = new FormData();
       fd.append(
@@ -1569,6 +1572,7 @@
       fd.append('profile_id', profileIdStr);
       fd.append('lang', job.lang || 'vi');
       fd.append('speed', String(batchAuthorSpeed));
+      fd.append('emphasis_intensity', String(empIntensity));
       fd.append('voice_seed', String(job.lockedVoiceSeed || 101));
       fd.append('require_real_clone', job.requireRealClone ? 'true' : 'false');
       fd.append('speed_tier', job.speedTier || 'auto');
@@ -1687,10 +1691,16 @@
     async _runSidecarBatchLoop(job, batchSize = 12) {
       const baseUrl = job.sidecarUrl.replace(/\/+$/, '');
       const profileIdStr = String(job.profile?.id || 'voice_giongdang_primary');
+      let waveIdx = 0;
 
       while (!job.cancelled) {
-        // Nếu Mod 56 Paint hoặc Mod 54 đang mở tiền cảnh -> hạ sóng tạm thời về 1, đóng thì tự phục hồi N_safe!
-        const liveWaveN = this._foregroundGraphicsActive ? 1 : Math.max(2, Number(batchSize) || 8);
+        // v225 (Đồng thuận Vòng 2): First-Wave Burst (sóng #0 siêu nhỏ 2–3 câu để câu #1 phát < 1.5s!),
+        // sau đó chạy sóng đầy đủ N_wave và tự hạ về 1 khi Mod 56 Paint/Mod 54 mở tiền cảnh!
+        const isBurstWave = waveIdx === 0 && !job.hasStartedPlayback;
+        const burstN = job.sidecarDevice === 'cuda' ? 3 : 2;
+        const liveWaveN = this._foregroundGraphicsActive
+          ? 1
+          : (isBurstWave ? Math.min(burstN, Math.max(1, Number(batchSize) || 2)) : Math.max(2, Number(batchSize) || 8));
         const picked = [];
         for (let k = 0; k < liveWaveN; k += 1) {
           const idx = this._claimNextChunkIndex(job);
@@ -1699,6 +1709,7 @@
         }
         if (!picked.length) break;
 
+        waveIdx += 1;
         await this._runAdaptiveWaveBisect(job, picked, baseUrl, profileIdStr);
         this._updateProgressAndEta(job, Math.max(1, picked.length));
         this._maybeStartPlayback(job);
@@ -2243,33 +2254,38 @@
         wordsSinceBreath += chunkWords;
         secSinceBreath += voiceF32.length / Math.max(1, sr);
 
-        // v224 (Đồng thuận Vòng 3): Chèn tiếng lấy hơi tự nhiên CHỈ khi tích lũy >= 18–22 từ (>= 11s),
-        // chuyển đoạn văn hoặc trước thoại cao trào ở mức -14..-18 dB dưới RMS giọng!
+        // v225 (Đồng thuận Vòng 1): Hơi thở vi mô cực nhẹ (-26..-30 dB, mặc định -28 dB, 175–245ms — HẾT sột soạt!)
+        // Mật độ hơi thở co giãn theo thanh Độ nhấn nhá BiVoicePrefs (E = 0 -> tắt hẳn hơi thở).
+        const bvpLive = global.BiVoicePrefs || NS.biVoicePrefs;
+        const empNorm = bvpLive ? bvpLive.getEmphasisNormalized() : 0.60;
         let tailSegment;
         let preOnsetOverlapSec = 0;
         const shouldInsertBreath =
+          empNorm >= 0.25 &&
           i < playEndLimit &&
           voiceF32.length > sr * 0.4 &&
-          (wordsSinceBreath >= breathIntervalWords || secSinceBreath >= 11.0 || Boolean(curChunk.isParagraphEnd) || Boolean(nextChunk?.isDialogue && wordsSinceBreath >= 10));
+          (wordsSinceBreath >= breathIntervalWords || secSinceBreath >= 11.5 || Boolean(curChunk.isParagraphEnd) || Boolean(nextChunk?.isDialogue && wordsSinceBreath >= 12));
 
         if (shouldInsertBreath && typeof dsp.buildNaturalBreathTransition === 'function') {
           let sumSq = 0;
           for (let s = 0; s < voiceF32.length; s += 1) sumSq += voiceF32[s] * voiceF32[s];
           const spRms = Math.sqrt(sumSq / Math.max(1, voiceF32.length));
           const realClip = realBreaths.length ? realBreaths[i % realBreaths.length] : null;
+          // Xoay vòng biến thiên nhẹ -26..-30 dB để không lặp máy móc
+          const dynAttenDb = -29.5 + ((i * 7) % 4) * 0.8 + empNorm * 1.0;
           const tr = dsp.buildNaturalBreathTransition(sr, Math.max(0.05, spRms), {
-            tailPauseMs: 75,
-            durationMs: 280 + ((i * 29) % 85),
-            attenuationDb: -16,
+            tailPauseMs: 68,
+            durationMs: 185 + ((i * 23) % 60),
+            attenuationDb: Math.max(-30, Math.min(-26, dynAttenDb)),
             seed: 4100 + i,
             realBreathSamples: realClip,
           });
           tailSegment = tr.samples;
-          preOnsetOverlapSec = (tr.preOnsetCrossfadeMs || 30) / 1000;
+          preOnsetOverlapSec = (tr.preOnsetCrossfadeMs || 26) / 1000;
           wordsSinceBreath = 0;
           secSinceBreath = 0;
         } else {
-          tailSegment = pauseMs > 20 ? dsp.generateRoomTonePause(pauseMs, sr, -58, 3001 + i) : new Float32Array(0);
+          tailSegment = pauseMs > 20 ? dsp.generateRoomTonePause(pauseMs, sr, { levelDb: -60, seed: 3001 + i }) : new Float32Array(0);
         }
 
         const totalLen = voiceF32.length + tailSegment.length;

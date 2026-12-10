@@ -198,6 +198,8 @@ function syncSwJs(swJs, vTag, indexHtml) {
     './modules/paint/paintVault.js',
     './modules/paint/paintTimelapse.js',
     './modules/paint/paintUI.js',
+    './modules/giongdang/giongDangCodeSwitchSplitter.js',
+    './modules/giongdang/biVoicePrefsWidget.js',
   ]);
   const scriptRe = /<script[^>]+src="([^"]+)"/g;
   let m;

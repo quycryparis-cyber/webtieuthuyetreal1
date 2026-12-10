@@ -2545,7 +2545,7 @@
             const pSkel = paraLib.morphParametricSkeleton(ch, effectiveDna, pSeed, {
               charIndex: ci,
               wordLength: wordChars.length,
-              globalCharIndex,
+              globalCharIndex: globalCharIdx,
               lineSeed: runSeed + lineIndex * 131,
             });
             if (pSkel?.strokes?.length) {
@@ -2613,23 +2613,33 @@
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
           for (const st of skel.strokes) {
-            const pts = st.pts || [];
-            if (pts.length < 2) continue;
-            const mapped = pts.map((pt, pi) => {
-              const prev = pi > 0 ? pts[pi - 1] : pt;
-              const dyDir = pt.y - prev.y;
+            const rawPts = Array.isArray(st?.pts) ? st.pts : [];
+            if (rawPts.length < 1) continue;
+            // v225 Guard: Lọc sạch mọi tọa độ NaN/Infinity; nếu nét chỉ có 1 điểm (dấu chấm i, dấu nặng) nhân bản lệch 0.15px!
+            const mapped = [];
+            for (let pi = 0; pi < rawPts.length; pi++) {
+              const pt = rawPts[pi];
+              const px = sx + Number(pt?.x) * boxW;
+              const py = gOffY + Number(pt?.y) * boxH * glyphScaleY;
+              if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
+              const prev = pi > 0 ? rawPts[pi - 1] : pt;
+              const dyDir = Number.isFinite(Number(pt?.y) - Number(prev?.y)) ? Number(pt.y) - Number(prev.y) : 0;
               const pDir = Math.max(0.22, Math.min(0.92, 0.52 + dyDir * 1.4 * pressureContrast));
-              return {
-                x: sx + pt.x * boxW,
-                y: gOffY + pt.y * boxH * glyphScaleY,
+              mapped.push({
+                x: px,
+                y: py,
                 pressure: pDir,
-                r: pt.r || 1.08,
-              };
-            });
+                r: Number.isFinite(Number(pt?.r)) ? Number(pt.r) : 1.08,
+              });
+            }
+            if (mapped.length === 1) {
+              mapped.push({ x: mapped[0].x + 0.15, y: mapped[0].y + 0.15, pressure: mapped[0].pressure, r: mapped[0].r });
+            }
+            if (mapped.length < 2) continue;
 
             if (usePerfectFreehand && mapped.length >= 2) {
               const strokeSize = Math.max(1.25, Math.min(4.6, 2.25 * strokeWeightMult));
-              // v222: Hạ smoothing -> 0.22, streamline -> 0.18 để giữ trọn góc ngoáy & độ rung tay thật (hết tròn trĩnh kiểu AI!)
+              // v222/v225: Hạ smoothing -> 0.22, streamline -> 0.18 để giữ trọn góc ngoáy & độ rung tay thật
               const outline = pfLib.getStroke(mapped, {
                 size: strokeSize,
                 thinning: 0.26 + pressureContrast * 0.36,
@@ -2639,17 +2649,31 @@
                 taperEnd: strokeSize * (0.75 + taperAmt * 1.4),
                 simulatePressure: true,
               });
-              if (outline.length >= 3) {
+              const safeDrawOutline = (c2d, poly) => {
+                if (typeof pfLib.drawOutlinePolygon === 'function') {
+                  pfLib.drawOutlinePolygon(c2d, poly, true);
+                  return;
+                }
+                c2d.beginPath();
+                const getX = (p) => (Array.isArray(p) ? p[0] : p.x);
+                const getY = (p) => (Array.isArray(p) ? p[1] : p.y);
+                c2d.moveTo(getX(poly[0]), getY(poly[0]));
+                for (let k = 0; k < poly.length; k++) {
+                  const pA = poly[k], pB = poly[(k + 1) % poly.length];
+                  c2d.quadraticCurveTo(getX(pA), getY(pA), (getX(pA) + getX(pB)) * 0.5, (getY(pA) + getY(pB)) * 0.5);
+                }
+                c2d.closePath();
+                c2d.fill();
+              };
+              if (outline && outline.length >= 3) {
                 const bodyAlpha = Math.max(0.74, Math.min(0.96, inkAlpha * (1.0 - inkDryness * 0.18 + signedRand(rng) * 0.06)));
-                // Lớp thấm mực mảnh 0.35px giúp nét hòa quyện vào sợi giấy trước khi qua CamScanner
                 ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${(bodyAlpha * 0.22).toFixed(2)})`;
                 ctx.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${(bodyAlpha * 0.20).toFixed(2)})`;
                 ctx.lineWidth = 0.45;
-                pfLib.drawOutlinePolygon(ctx, outline, true);
+                safeDrawOutline(ctx, outline);
                 ctx.stroke();
-                // Lõi nét mực chính đậm sắc
                 ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${bodyAlpha.toFixed(2)})`;
-                pfLib.drawOutlinePolygon(ctx, outline, true);
+                safeDrawOutline(ctx, outline);
                 continue;
               }
             }

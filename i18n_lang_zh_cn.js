@@ -9045,6 +9045,15 @@
     "6 Chức Năng": "6 项功能",
     "7 Chức Năng": "7 项功能",
       "8 Chức Năng": "8 项功能",
+      "Độ nhấn nhá": "语调重音",
+      "Điều chỉnh tốc độ đọc liền mạch (0.60x – 1.80x)": "调节连续朗读语速（0.60x – 1.80x）",
+      "Điều chỉnh độ nhấn nhá, dải cảm xúc và hơi thở tự nhiên (0% – 100%)": "调节重音、情感起伏与自然轻呼吸（0% – 100%）",
+      "Chậm rãi": "舒缓",
+      "Vừa tai": "适中",
+      "Nhanh gọn": "轻快",
+      "Êm đều": "平稳轻柔",
+      "Kịch tính": "富有张力",
+      "câu": "句",
     "13 Công Cụ": "13 项工具",
     "YouTube, nhạc thư giãn, nền động, điểm danh & mini-game.": "YouTube、舒缓音乐、动态背景、签到与小游戏。",
     "YouTube Không Quảng Cáo": "无广告 YouTube",
@@ -11148,6 +11157,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v223)": "✍️ Bi小说创作工作室 — 跨平台全能写作套件 (v223)",
     "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v223)...": "⏳ 正在加载全部资源与 56 个工作室模块 (v223)...",
     "Đang tải toàn bộ tài nguyên & 56 module Studio (v223)...": "正在加载全部资源与 56 个工作室模块 (v223)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v225)": "✍️ Bi小说创作工作室 — 跨平台全能写作套件 (v225)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v225)...": "⏳ 正在加载全部资源与 56 个工作室模块 (v225)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v225)...": "正在加载全部资源与 56 个工作室模块 (v225)...",
   });
 
   const promptExact = Object.freeze({

@@ -796,6 +796,7 @@ async def synthesize_single_chunk_endpoint(
     emphasis_spans_json: str = Form(default=""),
     embedding_b64: str = Form(default=""),
     speed_tier: str = Form(default="auto"),
+    emphasis_intensity: float = Form(default=0.60),
 ):
     """
     v206: Endpoint tổng hợp từng câu song song qua Pool ONNX CPU đa nhân (hoặc GPU CUDA),
@@ -879,6 +880,7 @@ async def synthesize_batch_chunks_endpoint(
     emphasis_spans_json: str = Form(default=""),
     embedding_b64: str = Form(default=""),
     speed_tier: str = Form(default="auto"),
+    emphasis_intensity: float = Form(default=0.60),
 ):
     """
     v206: Endpoint tổng hợp hàng loạt nhiều câu trong 1 lượt (khung nhị phân GDB1):
@@ -916,7 +918,7 @@ async def synthesize_batch_chunks_endpoint(
     results = await orchestrator.synthesize_batch_chunks(
         items=items,
         lang=lang,
-        speed=max(0.75, min(1.45, float(speed))),
+        speed=max(0.60, min(1.80, float(speed))),
         ref_bank=ref_bank,
         profile_id=profile_id,
         voice_seed=int(voice_seed or 0),
@@ -924,6 +926,7 @@ async def synthesize_batch_chunks_endpoint(
         preferred_anchor=str(preferred_anchor or "").strip(),
         acoustic_passport=acoustic_passport,
         speed_tier=str(speed_tier or "auto"),
+        emphasis_intensity=max(0.0, min(1.0, float(emphasis_intensity))),
     )
 
     chunks_bytes = bytearray()

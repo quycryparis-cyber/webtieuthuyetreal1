@@ -9045,6 +9045,15 @@
     "6 Chức Năng": "6 Features",
     "7 Chức Năng": "7 Features",
       "8 Chức Năng": "8 Features",
+      "Độ nhấn nhá": "Expressive Emphasis",
+      "Điều chỉnh tốc độ đọc liền mạch (0.60x – 1.80x)": "Adjust continuous reading speed (0.60x – 1.80x)",
+      "Điều chỉnh độ nhấn nhá, dải cảm xúc và hơi thở tự nhiên (0% – 100%)": "Adjust emphasis, emotional dynamics and natural breath (0% – 100%)",
+      "Chậm rãi": "Slow & Calm",
+      "Vừa tai": "Natural Pace",
+      "Nhanh gọn": "Brisk",
+      "Êm đều": "Even & Soft",
+      "Kịch tính": "Expressive",
+      "câu": "sentences",
     "13 Công Cụ": "13 Tools",
     "YouTube, nhạc thư giãn, nền động, điểm danh & mini-game.": "YouTube, relaxing music, live backdrops, check-in & mini-games.",
     "YouTube Không Quảng Cáo": "Ad-Free YouTube",
@@ -11148,6 +11157,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v223)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v223)",
     "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v223)...": "⏳ Loading all assets & 56 Studio modules (v223)...",
     "Đang tải toàn bộ tài nguyên & 56 module Studio (v223)...": "Loading all resources & 56 Studio modules (v223)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v225)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v225)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v225)...": "⏳ Loading all assets & 56 Studio modules (v225)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v225)...": "Loading all resources & 56 Studio modules (v225)...",
   });
 
   const promptExact = Object.freeze({

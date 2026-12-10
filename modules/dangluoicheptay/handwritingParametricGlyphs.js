@@ -239,11 +239,14 @@
    * tự nhiên theo cụm 3–4 chữ thay vì giật cục ngẫu nhiên rời rạc!
    */
   function simplex1D(x, seed = 1337) {
+    // v225 Guard: Chặn tuyệt đối NaN / Infinity ngay cửa vào!
+    if (!Number.isFinite(x)) return 0;
+    const safeSeed = Number.isFinite(Number(seed)) ? (Number(seed) >>> 0) : 1337;
     const xi = Math.floor(x);
     const xf = x - xi;
     const u = xf * xf * xf * (xf * (xf * 6 - 15) + 10); // quintic fade
     const hashGrad = (n) => {
-      let h = (Math.imul(n ^ (seed >>> 0), 374761393) + Math.imul(seed >>> 0, 668265263)) >>> 0;
+      let h = (Math.imul(n ^ safeSeed, 374761393) + Math.imul(safeSeed, 668265263)) >>> 0;
       h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
       h = (h ^ (h >>> 16)) >>> 0;
       return (h / 2147483647.5) - 1.0; // [-1, +1]
@@ -253,6 +256,12 @@
     const v0 = g0 * xf;
     const v1 = g1 * (xf - 1.0);
     return Math.max(-1, Math.min(1, (v0 + u * (v1 - v0)) * 2.1));
+  }
+
+  function safeFiniteNum(v, fallback) {
+    if (v === null || v === undefined || v === '') return fallback;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : fallback;
   }
 
   /**
@@ -297,24 +306,24 @@
       ? String(d.tBarStyle)
       : (rawLf.t_d === 'short_center' ? 'centered' : rawLf.t_d === 'slashed' ? 'slashed' : preset.tBarStyle);
 
-    const slantDeg = clamp(d.slantDeg ?? preset.slantDeg, -20, 30);
-    // v222: Mở khóa slantJitterDeg tới ±6.5° (dùng 1D Simplex Noise theo cụm 3–4 chữ) chống cảm giác đều kiểu AI!
+    const slantDeg = clamp(safeFiniteNum(d.slantDeg, preset.slantDeg), -20, 30);
+    // v222/v225: Guard toàn bộ tham số bằng safeFiniteNum() chống tuyệt đối NaN/null/chuỗi lỗi từ JSON dán tay!
     const kinFlow = String(d.kinematicFlow || src.kinematicFlow || '').toLowerCase();
     const flowBoost = kinFlow.includes('scrawl') || kinFlow.includes('vội') || kinFlow.includes('nhanh') || kinFlow.includes('rushed')
       ? 0.22
       : (kinFlow.includes('careful') || kinFlow.includes('nắn') ? -0.18 : 0);
-    const messBase = clamp((d.messiness ?? DEFAULT_MORPHO_DNA.messiness) + flowBoost * 0.5, 0.05, 1.0);
+    const messBase = clamp(safeFiniteNum(d.messiness, DEFAULT_MORPHO_DNA.messiness) + flowBoost * 0.5, 0.05, 1.0);
     const defaultSlantJit = clamp(2.2 + messBase * 4.0, 1.0, 6.5);
-    const slantJitterDeg = clamp(d.slantJitterDeg ?? defaultSlantJit, 0, 6.5);
-    const connRate = clamp(d.connectionRate ?? d.cursiveConnectionProb ?? preset.cursiveConnectionProb, 0.0, 0.98);
-    const bowlRatio = clamp(d.widthToHeightRatio ?? d.bowlAspectRatio ?? preset.bowlAspectRatio, 0.66, 1.42);
-    const angularity = clamp(d.angularity ?? preset.angularity, 0.0, 1.0);
-    const scrawlEntropy = clamp(d.scrawlEntropy ?? (0.30 + messBase * 0.58 + flowBoost), 0.0, 1.0);
-    const loopCollapseRate = clamp(d.loopCollapseRate ?? (0.18 + scrawlEntropy * 0.48), 0.0, 0.85);
-    const wordEndCompression = clamp(d.wordEndCompression ?? (0.12 + scrawlEntropy * 0.22), 0.0, 0.38);
-    const strokeOvershoot = clamp(d.strokeOvershoot ?? (0.05 + scrawlEntropy * 0.18), 0.0, 0.28);
-    const baselineDriftPerLine = clamp(d.baselineDriftPerLine ?? (0.25 + messBase * 0.55), 0.0, 1.0);
-    const sizeVariance = clamp(d.sizeVariance ?? (0.07 + scrawlEntropy * 0.13), 0.02, 0.22);
+    const slantJitterDeg = clamp(safeFiniteNum(d.slantJitterDeg, defaultSlantJit), 0, 6.5);
+    const connRate = clamp(safeFiniteNum(d.connectionRate ?? d.cursiveConnectionProb, preset.cursiveConnectionProb), 0.0, 0.98);
+    const bowlRatio = clamp(safeFiniteNum(d.widthToHeightRatio ?? d.bowlAspectRatio, preset.bowlAspectRatio), 0.66, 1.42);
+    const angularity = clamp(safeFiniteNum(d.angularity, preset.angularity), 0.0, 1.0);
+    const scrawlEntropy = clamp(safeFiniteNum(d.scrawlEntropy, 0.30 + messBase * 0.58 + flowBoost), 0.0, 1.0);
+    const loopCollapseRate = clamp(safeFiniteNum(d.loopCollapseRate, 0.18 + scrawlEntropy * 0.48), 0.0, 0.85);
+    const wordEndCompression = clamp(safeFiniteNum(d.wordEndCompression, 0.12 + scrawlEntropy * 0.22), 0.0, 0.38);
+    const strokeOvershoot = clamp(safeFiniteNum(d.strokeOvershoot, 0.05 + scrawlEntropy * 0.18), 0.0, 0.28);
+    const baselineDriftPerLine = clamp(safeFiniteNum(d.baselineDriftPerLine, 0.25 + messBase * 0.55), 0.0, 1.0);
+    const sizeVariance = clamp(safeFiniteNum(d.sizeVariance, 0.07 + scrawlEntropy * 0.13), 0.02, 0.22);
 
     const letterForms = {
       a: ['one_story_round', 'one_story_open', 'two_story_print'].includes(rawLf.a) ? rawLf.a : (q.aOpenTop ? 'one_story_open' : preset.letterForms.a),
@@ -336,19 +345,19 @@
     return {
       archetype: archetypeId,
       _visualNotes: String(src._visualNotes || d._visualNotes || ''),
-      xHeightRatio: clamp(d.xHeightRatio ?? DEFAULT_MORPHO_DNA.xHeightRatio, 0.72, 1.35),
-      ascenderRatio: clamp(d.ascenderRatio ?? DEFAULT_MORPHO_DNA.ascenderRatio, 0.75, 1.48),
-      descenderRatio: clamp(d.descenderRatio ?? DEFAULT_MORPHO_DNA.descenderRatio, 0.75, 1.48),
+      xHeightRatio: clamp(safeFiniteNum(d.xHeightRatio, DEFAULT_MORPHO_DNA.xHeightRatio), 0.72, 1.35),
+      ascenderRatio: clamp(safeFiniteNum(d.ascenderRatio, DEFAULT_MORPHO_DNA.ascenderRatio), 0.75, 1.48),
+      descenderRatio: clamp(safeFiniteNum(d.descenderRatio, DEFAULT_MORPHO_DNA.descenderRatio), 0.75, 1.48),
       bowlAspectRatio: bowlRatio,
       widthToHeightRatio: bowlRatio,
-      loopRoundness: clamp(d.loopRoundness ?? preset.loopRoundness, 0.15, 1.0),
+      loopRoundness: clamp(safeFiniteNum(d.loopRoundness, preset.loopRoundness), 0.15, 1.0),
       ascLoopStyle: ascStyle,
       descLoopStyle: descStyle,
       angularity,
       slantDeg,
       slantJitterDeg,
       messiness: messBase,
-      wordTiltDeg: clamp(d.wordTiltDeg ?? DEFAULT_MORPHO_DNA.wordTiltDeg, -6, 6),
+      wordTiltDeg: clamp(safeFiniteNum(d.wordTiltDeg, DEFAULT_MORPHO_DNA.wordTiltDeg), -6, 6),
       scrawlEntropy,
       loopCollapseRate,
       wordEndCompression,

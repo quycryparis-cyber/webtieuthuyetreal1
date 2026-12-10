@@ -1418,8 +1418,12 @@
                   </select>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-bold text-zinc-400 mb-1">Tốc độ đọc: <span id="mod55-speed-val" class="text-violet-300">${Number(this.prefs.speed).toFixed(2)}x</span></label>
-                  <input type="range" id="mod55-speed-slider" min="0.8" max="1.35" step="0.05" value="${Number(this.prefs.speed)}" class="w-full accent-violet-500 mt-1.5" />
+                  <label class="block text-[11px] font-bold text-zinc-400 mb-1">⚡ Tốc độ đọc: <span id="mod55-speed-val" data-bi-vp-speed-val class="text-cyan-300">${Number(window.BiVoicePrefs?.getSpeed?.() ?? this.prefs.speed ?? 1.05).toFixed(2)}x</span></label>
+                  <input type="range" id="mod55-speed-slider" data-bi-vp-speed-range min="0.60" max="1.80" step="0.05" value="${Number(window.BiVoicePrefs?.getSpeed?.() ?? this.prefs.speed ?? 1.05).toFixed(2)}" class="w-full accent-cyan-400 mt-1.5" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-amber-300 mb-1">🎭 Độ nhấn nhá: <span id="mod55-emphasis-val" data-bi-vp-emp-val class="text-amber-200">${Number(window.BiVoicePrefs?.getEmphasis?.() ?? 60)}%</span></label>
+                  <input type="range" id="mod55-emphasis-slider" data-bi-vp-emp-range min="0" max="100" step="5" value="${Number(window.BiVoicePrefs?.getEmphasis?.() ?? 60)}" class="w-full accent-amber-400 mt-1.5" />
                 </div>
               </div>
 
@@ -1622,11 +1626,18 @@
         this.readerModePreset = ev.target.value;
       });
       body.querySelector('#mod55-speed-slider')?.addEventListener('input', (ev) => {
-        const v = Number(ev.target.value) || 1.0;
+        const v = Number(ev.target.value) || 1.05;
         this.savePrefs({ speed: v });
+        window.BiVoicePrefs?.setSpeed?.(v, 'mod55');
         NS.giongDangOrchestrator?.setSpeed?.(v);
         const lbl = body.querySelector('#mod55-speed-val');
         if (lbl) lbl.textContent = `${v.toFixed(2)}x`;
+      });
+      body.querySelector('#mod55-emphasis-slider')?.addEventListener('input', (ev) => {
+        const emp = Number(ev.target.value);
+        window.BiVoicePrefs?.setEmphasis?.(emp, 'mod55');
+        const lbl = body.querySelector('#mod55-emphasis-val');
+        if (lbl) lbl.textContent = `${Math.round(emp)}%`;
       });
       body.querySelector('#mod55-locked-accent')?.addEventListener('change', (ev) => {
         const acc = String(ev.target.value || 'north_hanoi');

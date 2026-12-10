@@ -9045,6 +9045,15 @@
     "6 Chức Năng": "6가지 기능",
     "7 Chức Năng": "7가지 기능",
       "8 Chức Năng": "8개 기능",
+      "Độ nhấn nhá": "억양 강조",
+      "Điều chỉnh tốc độ đọc liền mạch (0.60x – 1.80x)": "연속 읽기 속도 조절 (0.60x – 1.80x)",
+      "Điều chỉnh độ nhấn nhá, dải cảm xúc và hơi thở tự nhiên (0% – 100%)": "강조, 감정 폭 및 자연스러운 호흡 조절 (0% – 100%)",
+      "Chậm rãi": "차분하게",
+      "Vừa tai": "보통",
+      "Nhanh gọn": "빠르게",
+      "Êm đều": "잔잔하게",
+      "Kịch tính": "극적으로",
+      "câu": "문장",
     "13 Công Cụ": "13개 도구",
     "YouTube, nhạc thư giãn, nền động, điểm danh & mini-game.": "YouTube, 힐링 음악, 라이브 배경, 출석 체크 및 미니게임.",
     "YouTube Không Quảng Cáo": "광고 없는 YouTube",
@@ -11148,6 +11157,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v223)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v223)",
     "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v223)...": "⏳ 모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v223)...",
     "Đang tải toàn bộ tài nguyên & 56 module Studio (v223)...": "모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v223)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v225)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v225)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v225)...": "⏳ 모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v225)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v225)...": "모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v225)...",
   });
 
   const promptExact = Object.freeze({

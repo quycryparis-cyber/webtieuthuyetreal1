@@ -574,6 +574,28 @@
       }
     }
 
+    // v225 (Đồng thuận Vòng 1): Danh mục ~60 cụm kết dính cú pháp tiếng Việt & Trọng âm tương phản!
+    // VD: "Hoàn toàn không có" -> giữ liền 1 khối (0 khựng 0.1s!) và đánh dấu nhấn tương phản vào đúng từ khóa "không"!
+    if (cleanLang === 'vi') {
+      const COHESIVE_CONTRAST_RE = /\b(?:hoàn\s+toàn|tuyệt\s+đối|nhất\s+định|chắc\s+chắn|dứt\s+khoát|vĩnh\s+viễn|rõ\s+ràng|thực\s+sự|thật\s+sự|vốn\s+dĩ|căn\s+bản|tuyệt\s+nhiên|quyết\s+tâm|đến\s+cùng)\s+(không|chẳng|chưa|đừng|chỉ|chính|phải)\b|\b(không\s+hề|chẳng\s+hề|chưa\s+từng|không\s+bao\s+giờ|không\s+thể\s+nào|chính\s+là|duy\s+nhất|chỉ\s+có|tuyệt\s+đối\s+không)\b/giu;
+      let cm;
+      while ((cm = COHESIVE_CONTRAST_RE.exec(cleanText)) !== null) {
+        const focusWord = cm[1] || cm[2] || cm[0];
+        const focusIdx = cm.index + cm[0].toLowerCase().lastIndexOf(focusWord.toLowerCase());
+        const fStart = Math.max(0.02, Math.min(0.94, focusIdx / len));
+        const fEnd = Math.max(fStart + 0.04, Math.min(0.99, (focusIdx + focusWord.length) / len));
+        candidates.push({
+          phrase: focusWord,
+          startRatio: Number(fStart.toFixed(3)),
+          endRatio: Number(fEnd.toFixed(3)),
+          gainDb: 3.0,
+          weight: 3.8,
+          isContrastive: true,
+          kind: 'contrastive',
+        });
+      }
+    }
+
     // Chọn tối đa 3 điểm nhấn phân bố đều (không chồng lấn) để giữ nhịp tự nhiên như người thật
     candidates.sort((a, b) => b.weight - a.weight);
     const selected = [];
@@ -586,6 +608,8 @@
           startRatio: c.startRatio,
           endRatio: c.endRatio,
           gainDb: c.gainDb,
+          isContrastive: Boolean(c.isContrastive),
+          kind: c.kind || 'emphasis',
         });
       }
     }
