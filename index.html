@@ -22,7 +22,7 @@
   <meta name="msapplication-TileColor" content="#09090b" />
   <meta name="msapplication-TileImage" content="assets/app-icon-144.png?v=4402" />
   <link rel="manifest" href="manifest.json?v=4402" />
-  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v222)</title>
+  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v223)</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -1637,8 +1637,8 @@
       } catch (_eSub) {}
       try {
         // v212: Chuẩn hóa phiên bản OTA cục bộ & KHÔNG xóa nhầm Staging Cache bản mới khi khởi động (việc dọn cache chỉ do sw.js activate phụ trách!)
-        window.__BI_APP_VERSION__ = 222;
-        window.__BI_APP_VERSION_TAG__ = 'v222';
+        window.__BI_APP_VERSION__ = 223;
+        window.__BI_APP_VERSION_TAG__ = 'v223';
         window.__noirAppUserEntered = false;
         if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
           if (typeof navigator.serviceWorker.getRegistrations === 'function') {
@@ -1792,9 +1792,9 @@
     <div style="text-align:center;max-width:360px;">
       <div style="display:inline-flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;">
         <span style="font-size:15px;font-weight:700;color:#ecfdf5;letter-spacing:0.01em;">Sổ Tay Tiểu Thuyết Của Bi</span>
-        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v222</span>
+        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v223</span>
       </div>
-      <div id="app-boot-splash-status" style="margin-top:6px;font-size:12px;font-weight:600;color:#a7f3d0;">⏳ Đang tải toàn bộ tài nguyên &amp; 55 module Studio (v222)...</div>
+      <div id="app-boot-splash-status" style="margin-top:6px;font-size:12px;font-weight:600;color:#a7f3d0;">⏳ Đang tải toàn bộ tài nguyên &amp; 56 module Studio (v223)...</div>
       <div id="app-boot-splash-offline-note" style="margin-top:10px;padding:8px 12px;border-radius:12px;background:rgba(16,185,129,0.12);border:1px solid rgba(52,211,153,0.35);font-size:11.5px;line-height:1.45;color:#d1fae5;max-width:340px;">
         💡 Lưu ý: Các chức năng chạy offline ví dụ nhạc các kiểu hãy bật mạng, wifi, hay 5G và chờ load xong là bạn có thể dùng thoải mái nha!
       </div>
@@ -1901,7 +1901,7 @@
             <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-[10px] uppercase tracking-wider">
               <span>🔐 Cổng Kết Nối An Toàn Trước Khi Sáng Tác</span>
             </div>
-            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v222</span>
+            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v223</span>
           </div>
           <div class="flex items-center gap-3 min-w-0">
             <img id="gate-brand-app-logo" src="assets/app-icon-144.png" alt="Logo Studio Tiểu Thuyết Của Bi" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border-2 border-emerald-400/75 shadow-lg shadow-emerald-950/60 shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
@@ -2141,7 +2141,7 @@
           <span id="fs-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981] transition-colors shrink-0"></span>
           <img id="header-brand-app-logo" src="assets/app-icon-48.png" alt="Icon Web Viết Tiểu Thuyết Của Bi" class="w-4 h-4 sm:w-5 sm:h-5 rounded-md object-cover border border-emerald-400/75 shadow-sm shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
           <span id="brand-title-text" class="font-extrabold text-[11px] sm:text-xs leading-tight tracking-tight text-emerald-600 dark:text-emerald-400 truncate">Web viết tiểu thuyết của Bi</span>
-          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v222</span>
+          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v223</span>
           <span id="fs-status-text" class="hidden sm:inline-block text-[9.5px] leading-tight font-monoCode text-zinc-500 dark:text-zinc-400 border-l border-zinc-700 pl-1.5 truncate">Đã lưu tự động</span>
         </div>
         <div id="mod42-header-clock-dock" class="flex items-center pl-3.5 min-w-0 max-w-full leading-tight">
@@ -5512,6 +5512,7 @@
   <script src="modules/giongdang/giongDangPodcastStudio.js?v=v208"></script>
   <script src="modules/giongdang/giongDangVoiceControlHub.js?v=v212"></script>
   <script src="mod55_giongdang_voice_studio.js?v=v208"></script>
+  <script src="mod56_paint_studio.js?v=v223"></script>
   <script src="modules/novelist/veteranNovelistToolkit.js?v=v208"></script>
   <script src="systemFontScale.js?v=v208"></script>
   <script src="miscFunHub.js?v=v208"></script>

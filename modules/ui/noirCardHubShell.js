@@ -248,6 +248,16 @@
                 } catch (_e) {}
               },
             },
+            {
+              id: 'learn_paint',
+              icon: '🎨',
+              title: 'Xưởng Vẽ Paint',
+              desc: 'Vẽ tự do như Paint, nhiều lớp, dán ảnh & lưu kho dự án.',
+              accent: 'fuchsia',
+              getBadge: () => 'PRO',
+              action: 'callback',
+              run: () => NS.paintStudio?.open?.(),
+            },
           ],
         },
       ],

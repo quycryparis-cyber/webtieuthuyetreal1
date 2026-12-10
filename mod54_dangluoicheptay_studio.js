@@ -2787,6 +2787,33 @@
     init() {
       if (this._initialized) return this;
       this._initialized = true;
+      // v223: Cầu nối nhận tranh vẽ trực tiếp từ Mod 56 Xưởng Vẽ Paint (`bi:mod54:attach-drawing`)
+      if (typeof global !== 'undefined' && !global.__biMod54PaintBridgeBound) {
+        global.__biMod54PaintBridgeBound = true;
+        global.addEventListener('bi:mod54:attach-drawing', async (ev) => {
+          const detail = ev?.detail || {};
+          if (!detail.blob) return;
+          try {
+            const reader = new FileReader();
+            const dataUrl = await new Promise((res) => {
+              reader.onload = () => res(String(reader.result || ''));
+              reader.onerror = () => res('');
+              reader.readAsDataURL(detail.blob);
+            });
+            if (!dataUrl) return;
+            if (!this.cfg.sampleProfile) this.cfg.sampleProfile = {};
+            this.cfg.sampleProfile.signatureStampDataUrl = dataUrl;
+            this.cfg.applySignatureStamp = true;
+            this.cfg._cachedSigImg = null;
+            this.activeStep = 2;
+            this.openStudio?.();
+            setTimeout(() => {
+              this.refreshPreviewNow?.();
+              this.toast?.(`🎨 Đã nhận hình vẽ "${detail.title || 'Paint'}" và gắn vào cuối trang chép tay!`, 'success', 3600);
+            }, 250);
+          } catch (_eBr) {}
+        });
+      }
       return this;
     }
   }

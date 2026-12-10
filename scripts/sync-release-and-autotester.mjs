@@ -181,8 +181,24 @@ function syncSwJs(swJs, vTag, indexHtml) {
     `$1${vTag.slice(1)}$2`
   );
 
-  // Đảm bảo mọi script nội bộ đang nạp trong index.html + autotester/generated/surfaceCatalog.js đều nằm trong CORE_ASSETS
-  const neededAssets = new Set(['./autotester/generated/surfaceCatalog.js']);
+  // Đảm bảo mọi script nội bộ đang nạp trong index.html + autotester/generated/surfaceCatalog.js + modules/paint/*.js đều nằm trong CORE_ASSETS (100% offline!)
+  const neededAssets = new Set([
+    './autotester/generated/surfaceCatalog.js',
+    './modules/paint/paintI18n.js',
+    './modules/paint/paintState.js',
+    './modules/paint/paintSymmetry.js',
+    './modules/paint/paintBrushes.js',
+    './modules/paint/paintFilters.js',
+    './modules/paint/paintHistory.js',
+    './modules/paint/paintLayers.js',
+    './modules/paint/paintTools.js',
+    './modules/paint/paintEngine.js',
+    './modules/paint/paintInput.js',
+    './modules/paint/paintClipboard.js',
+    './modules/paint/paintVault.js',
+    './modules/paint/paintTimelapse.js',
+    './modules/paint/paintUI.js',
+  ]);
   const scriptRe = /<script[^>]+src="([^"]+)"/g;
   let m;
   while ((m = scriptRe.exec(indexHtml)) !== null) {
@@ -501,6 +517,7 @@ function discoverSurfaces(indexHtml, hubText, modInfo) {
     { id: 'mod53_translator', name: 'Mod53-DịchThôngMinh', modalId: 'modal-mod53-smart-translator', mod: 53 },
     { id: 'mod54_handwriting', name: 'Mod54-ĐăngLườiChépTay', modalId: 'modal-mod54-dangluoicheptay', mod: 54 },
     { id: 'mod55_giongdang', name: 'Mod55-GiọngĐăng', modalId: 'modal-mod55-giongdang', mod: 55 },
+    { id: 'mod56_paint', name: 'Mod56-XưởngVẽPaint', modalId: 'modal-mod56-paint', mod: 56 },
     { id: 'oss_4btn_corner', name: 'OSS-4Nút+Góc', modalId: 'modal-noir-oss-prompt', mod: 1 },
   ].filter((entry) => hasMod(entry.mod));
 

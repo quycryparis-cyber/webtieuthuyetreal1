@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * 🗺️ AUTOTESTER GENERATED SURFACE CATALOG (v222 · 55 Modules)
+ * 🗺️ AUTOTESTER GENERATED SURFACE CATALOG (v223 · 56 Modules)
  * ============================================================================
  * Tệp được sinh tự động bởi `scripts/sync-release-and-autotester.mjs`.
  * KHÔNG chỉnh sửa tay — hãy chạy lại script mỗi khi thêm ô, thanh trạng thái,
@@ -12,10 +12,10 @@
   const AT = (globalScope.__NoirAutoTesterNS = globalScope.__NoirAutoTesterNS || {});
   AT.SURFACE_CATALOG = Object.freeze({
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-10T03:18:33.909Z",
-  "appVersion": "v222",
-  "appVersionNumber": 222,
-  "moduleCount": 55,
+  "generatedAt": "2026-12-10T05:45:38.152Z",
+  "appVersion": "v223",
+  "appVersionNumber": 223,
+  "moduleCount": 56,
   "moduleNumbers": [
     1,
     2,
@@ -71,7 +71,8 @@
     52,
     53,
     54,
-    55
+    55,
+    56
   ],
   "moduleFiles": [
     "mod01_core_kernel_and_event_bus.js",
@@ -130,7 +131,8 @@
     "mod52_dangscammer_camscanner_studio.js",
     "mod53_smart_translator_studio.js",
     "mod54_dangluoicheptay_studio.js",
-    "mod55_giongdang_voice_studio.js"
+    "mod55_giongdang_voice_studio.js",
+    "mod56_paint_studio.js"
   ],
   "tabs": [
     "SCREEN_1_WRITE",
@@ -210,6 +212,11 @@
       "id": "learn_pomodoro",
       "title": "Đồng Hồ Pomodoro",
       "action": "portal"
+    },
+    {
+      "id": "learn_paint",
+      "title": "Xưởng Vẽ Paint",
+      "action": "callback"
     },
     {
       "id": "work_danglovepdf",
@@ -404,6 +411,7 @@
     "modal-mod55-missing-voice-entry",
     "modal-mod55-start-choice",
     "modal-mod55-wizard-10steps",
+    "modal-mod56-paint",
     "modal-noir-docvault-exit-prompt",
     "modal-noir-exit-guard",
     "modal-noir-oss-diagram-studio",
@@ -552,6 +560,12 @@
       "name": "Mod55-GiọngĐăng",
       "modalId": "modal-mod55-giongdang",
       "mod": 55
+    },
+    {
+      "id": "mod56_paint",
+      "name": "Mod56-XưởngVẽPaint",
+      "modalId": "modal-mod56-paint",
+      "mod": 56
     },
     {
       "id": "oss_4btn_corner",

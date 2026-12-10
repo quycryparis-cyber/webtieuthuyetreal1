@@ -6,7 +6,7 @@
  * (Windows / macOS / Linux) ngay cả khi mất kết nối mạng.
  * ============================================================================
  */
-const CACHE_NAME = 'bi-novel-studio-pwa-v222';
+const CACHE_NAME = 'bi-novel-studio-pwa-v223';
 const OSS_LIB_CACHE_NAME = 'noir-oss-libs-v1';
 const OFFLINE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -132,6 +132,21 @@ const CORE_ASSETS = [
   './autotester/modules/logicChaosAndEdge.js',
   './autotester/modules/securityA11ySeoAndPerf.js',
   './autotester/modules/bridgeAndCoEvolution.js',
+  './modules/paint/paintI18n.js',
+  './modules/paint/paintState.js',
+  './modules/paint/paintSymmetry.js',
+  './modules/paint/paintBrushes.js',
+  './modules/paint/paintFilters.js',
+  './modules/paint/paintHistory.js',
+  './modules/paint/paintLayers.js',
+  './modules/paint/paintTools.js',
+  './modules/paint/paintEngine.js',
+  './modules/paint/paintInput.js',
+  './modules/paint/paintClipboard.js',
+  './modules/paint/paintVault.js',
+  './modules/paint/paintTimelapse.js',
+  './modules/paint/paintUI.js',
+  './mod56_paint_studio.js',
   './modules/dangluoicheptay/vendor/perfectFreehandMini.js',
   './modules/casio/financialMathSolver.js',
   './modules/casio/casioCalESNaturalDisplayAndLib.js',
