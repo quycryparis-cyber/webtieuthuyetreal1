@@ -1,23 +1,24 @@
 /**
  * ============================================================================
- * ✍️ ĐĂNGLƯỜICHÉPTAY — BỘ KHUNG XƯƠNG NÉT ĐƠN VIẾT TAY THAM SỐ (v207)
+ * 🧬 MOD 54 — ĐĂNGLƯỜICHÉPTAY: MULTI-FAMILY INT8 SKELETON ENGINE v227
  * (modules/dangluoicheptay/handwritingParametricGlyphs.js)
  * ============================================================================
- * 100% Thuần JavaScript (0 phụ thuộc mạng / 0 font đánh máy Patrick Hand!):
- *  - Hệ Tọa Độ 4 Đường Gióng Cố Định (Canonical Baseline Metrics):
- *      ascTop = 0.08 | xTop = 0.42 | baseline = 0.72 | descBot = 0.96
- *  - Bảng chữ cái nét đơn viết tay liên nét (Single-Line Cursive Skeletons)
- *    cho đủ a–z, A–Z, 0–9, dấu câu và 134 ký tự có dấu tiếng Việt (NFD).
- *  - Biến hình hình thái học (Parametric Morphological Warping) theo 18 chỉ số
- *    `morphoDNA` đo trực tiếp từ ảnh vở ô ly thật + kết quả Gemini Vision:
- *      xHeightRatio, ascenderRatio, descenderRatio, bowlAspectRatio,
- *      loopRoundness, ascLoopStyle, descLoopStyle, angularity, slantDeg,
- *      entryExitSlope, diacriticOffsetX, diacriticScale, strokeWeightScale...
- *  - Mọi chữ thật cắt từ ảnh & chữ tham số sinh thêm đều vẽ qua CÙNG 1 ngòi bút
- *    vật lý (`drawVectorGlyphBallpoint`) + nối nét Cubic Bézier liền mạch!
+ * Đồng thuận 3 vòng /PhanBienGemini (Gemini Neon · Cao):
+ *  - 3+1 Họ khung xương độc lập lượng tử hóa Int8 (`0..100`, `-1` nhấc bút):
+ *      1. `print_sharp`   (F_PRINT_SHARP)   — Chữ in tách nét, góc gấp RDP, 0 cầu nối
+ *      2. `semi_cursive`  (F_SEMI_CURSIVE)  — Nửa in nửa nối sinh viên tự nhiên
+ *      3. `round_cursive` (F_ROUND_CURSIVE) — Chữ vở ô ly bụng tròn, vòng khuyết rõ, nối mượt
+ *      4. `fast_slanted`  (F_FAST_SLANTED)  — Kế thừa `semi_cursive` + nghiêng 19° + ngoáy cuối từ (0 KB)
+ *  - Hard-Routing tuyệt đối: cấm trộn trung bình 50/50 giữa các họ chữ!
+ *  - Ánh xạ trực tiếp 6 Enum cực trị Prompt Gemini Vision v5 sang 3 tầng ngoáy sinh cơ học:
+ *      (1) Vị trí dòng kẻ (`ruleAffinity`, `wordJumpSigma`, `charBounce`, `lineArcDrift`)
+ *      (2) Hình thái & suy biến (`endWordSlur`, `intraCharBreak`, `loopCollapseRate`, `sizeVariance`)
+ *      (3) Kết nối & dấu Việt (`kerningEntropy`, `diacriticDriftX`, `diacriticFlatten` + Chống đè dấu O(1))
+ *  - Tích hợp thuật toán OSS thuần JS: Ramer-Douglas-Peucker (`simplifyRDP`), Chaikin Subdivision,
+ *    1D Simplex Noise & Sigma-Lognormal Velocity Profile.
  * ============================================================================
  */
-(function initHandwritingParametricGlyphs(global) {
+(function initBiHandwritingParametricGlyphs(global) {
   'use strict';
 
   const NS = (global.NoirStudio = global.NoirStudio || {});
@@ -27,202 +28,200 @@
     xTop: 0.42,
     baseline: 0.72,
     descBot: 0.96,
-    defaultXHeight: 0.30, // 0.72 - 0.42
+    defaultXHeight: 0.30,
   });
 
-  // ============================================================================
-  // v221: 4 HỌ NGUYÊN MẪU ĐỘC LẬP (MULTI-ARCHETYPE TOPOLOGY)
-  // ============================================================================
-  const ARCHETYPE_PRESETS = Object.freeze({
+  const FAMILY_EXTREMES = Object.freeze({
     print_sharp: Object.freeze({
       id: 'print_sharp',
-      label: 'Chữ in tách nét mảnh sắc cạnh (Mẫu 1)',
+      label: 'Chữ in tách nét gãy góc sắc cạnh',
+      connectionRate: 0.02,
+      angularity: 0.88,
       slantDeg: 2,
+      intraCharBreak: 0.32,
       bowlAspectRatio: 0.90,
-      angularity: 0.78,
-      cursiveConnectionProb: 0.14,
-      loopRoundness: 0.28,
+      loopRoundness: 0.22,
       ascLoopStyle: 'collapsed_stick',
       descLoopStyle: 'straight_hook',
       tBarStyle: 'centered',
-      letterSpacingScale: 1.04,
-      exitFlourishLen: 0.03,
+      letterSpacingScale: 1.05,
+      exitFlourishLen: 0.01,
       letterForms: {
-        a: 'two_story_print',
-        e: 'open_angular',
-        r: 'print_hook',
-        b_h_k_l: 'single_stick',
-        g_y_p_q: 'straight_slash',
-        m_n_u: 'sharp_peak',
-        t_d: 'short_center',
-        o: 'open_top_gap',
-        s: 'sharp_z_s',
-        f: 'simple_print_hook',
-        v_w: 'sharp_angle',
-        capsStyle: 'sharp_print',
-        diacriticStyle: 'sharp_slash',
-        digitStyle: 'sharp_print',
+        a: 'two_story_print', e: 'open_angular', r: 'print_hook', b_h_k_l: 'single_stick',
+        g_y_p_q: 'straight_slash', m_n_u: 'sharp_peak', t_d: 'short_center', o: 'open_top_gap',
+        s: 'sharp_z_s', f: 'simple_print_hook', v_w: 'sharp_angle', capsStyle: 'sharp_print',
+        diacriticStyle: 'sharp_slash', digitStyle: 'sharp_print',
       },
     }),
-    semi_cursive_student: Object.freeze({
-      id: 'semi_cursive_student',
+    semi_cursive: Object.freeze({
+      id: 'semi_cursive',
       label: 'Nửa in nửa nối thuận tay sinh viên',
-      slantDeg: 8,
+      connectionRate: 0.42,
+      angularity: 0.45,
+      slantDeg: 7,
+      intraCharBreak: 0.12,
       bowlAspectRatio: 0.98,
-      angularity: 0.46,
-      cursiveConnectionProb: 0.56,
-      loopRoundness: 0.52,
+      loopRoundness: 0.54,
       ascLoopStyle: 'narrow_loop',
       descLoopStyle: 'narrow_loop',
       tBarStyle: 'high_sweeping',
-      letterSpacingScale: 0.96,
-      exitFlourishLen: 0.09,
+      letterSpacingScale: 0.97,
+      exitFlourishLen: 0.08,
       letterForms: {
-        a: 'one_story_open',
-        e: 'closed_loop',
-        r: 'flat_top_cursive',
-        b_h_k_l: 'narrow_loop',
-        g_y_p_q: 'open_j_hook',
-        m_n_u: 'flat_bridge',
-        t_d: 'long_right_flick',
-        o: 'closed_round',
-        s: 'round_s',
-        f: 'tall_double_loop',
-        v_w: 'sharp_angle',
-        capsStyle: 'round_print',
-        diacriticStyle: 'neat_short',
-        digitStyle: 'sharp_print',
+        a: 'one_story_open', e: 'closed_loop', r: 'flat_top_cursive', b_h_k_l: 'narrow_loop',
+        g_y_p_q: 'open_j_hook', m_n_u: 'flat_bridge', t_d: 'long_right_flick', o: 'closed_round',
+        s: 'round_s', f: 'tall_double_loop', v_w: 'sharp_angle', capsStyle: 'round_print',
+        diacriticStyle: 'neat_short', digitStyle: 'sharp_print',
       },
     }),
     round_cursive: Object.freeze({
       id: 'round_cursive',
-      label: 'Chữ vở ô ly bụng tròn vòng khuyết rõ (Mẫu 2)',
+      label: 'Chữ vở ô ly bụng tròn vòng khuyết nối nét',
+      connectionRate: 0.86,
+      angularity: 0.10,
       slantDeg: 11,
+      intraCharBreak: 0.03,
       bowlAspectRatio: 1.12,
-      angularity: 0.22,
-      cursiveConnectionProb: 0.88,
-      loopRoundness: 0.86,
+      loopRoundness: 0.90,
       ascLoopStyle: 'open_loop',
       descLoopStyle: 'open_loop',
       tBarStyle: 'high_sweeping',
-      letterSpacingScale: 0.92,
+      letterSpacingScale: 0.91,
       exitFlourishLen: 0.14,
       letterForms: {
-        a: 'one_story_round',
-        e: 'closed_loop',
-        r: 'flat_top_cursive',
-        b_h_k_l: 'wide_loop',
-        g_y_p_q: 'closed_loop',
-        m_n_u: 'rounded',
-        t_d: 'long_right_flick',
-        o: 'closed_round',
-        s: 'round_s',
-        f: 'tall_double_loop',
-        v_w: 'rounded_cup',
-        capsStyle: 'cursive',
-        diacriticStyle: 'wide_sweeping',
-        digitStyle: 'round_cursive',
+        a: 'one_story_round', e: 'closed_loop', r: 'flat_top_cursive', b_h_k_l: 'wide_loop',
+        g_y_p_q: 'closed_loop', m_n_u: 'rounded', t_d: 'long_right_flick', o: 'closed_round',
+        s: 'round_s', f: 'tall_double_loop', v_w: 'rounded_cup', capsStyle: 'cursive',
+        diacriticStyle: 'wide_sweeping', digitStyle: 'round_cursive',
       },
     }),
     fast_slanted: Object.freeze({
       id: 'fast_slanted',
       label: 'Tốc ký nghiêng mạnh phóng khoáng',
-      slantDeg: 20,
-      bowlAspectRatio: 0.82,
-      angularity: 0.62,
-      cursiveConnectionProb: 0.78,
+      connectionRate: 0.65,
+      angularity: 0.58,
+      slantDeg: 19,
+      intraCharBreak: 0.18,
+      bowlAspectRatio: 1.12,
       loopRoundness: 0.34,
       ascLoopStyle: 'narrow_loop',
       descLoopStyle: 'straight_hook',
       tBarStyle: 'slashed',
-      letterSpacingScale: 0.88,
-      exitFlourishLen: 0.20,
+      letterSpacingScale: 0.89,
+      exitFlourishLen: 0.19,
       letterForms: {
-        a: 'one_story_open',
-        e: 'open_angular',
-        r: 'sharp_v',
-        b_h_k_l: 'narrow_loop',
-        g_y_p_q: 'straight_slash',
-        m_n_u: 'sharp_peak',
-        t_d: 'slashed',
-        o: 'open_top_gap',
-        s: 'sharp_z_s',
-        f: 'tall_double_loop',
-        v_w: 'sharp_angle',
-        capsStyle: 'cursive',
-        diacriticStyle: 'wide_sweeping',
-        digitStyle: 'slanted_fast',
+        a: 'one_story_open', e: 'open_angular', r: 'sharp_v', b_h_k_l: 'narrow_loop',
+        g_y_p_q: 'straight_slash', m_n_u: 'sharp_peak', t_d: 'slashed', o: 'open_top_gap',
+        s: 'sharp_z_s', f: 'tall_double_loop', v_w: 'sharp_angle', capsStyle: 'cursive',
+        diacriticStyle: 'wide_sweeping', digitStyle: 'slanted_fast',
       },
     }),
   });
 
-  const DEFAULT_LETTER_FORMS = Object.freeze({
-    a: 'one_story_round',       // 'one_story_round' | 'one_story_open' | 'two_story_print'
-    e: 'closed_loop',           // 'closed_loop' | 'open_angular'
-    r: 'flat_top_cursive',      // 'print_hook' | 'flat_top_cursive' | 'sharp_v'
-    b_h_k_l: 'narrow_loop',     // 'single_stick' | 'narrow_loop' | 'wide_loop'
-    g_y_p_q: 'open_j_hook',     // 'closed_loop' | 'open_j_hook' | 'straight_slash'
-    m_n_u: 'rounded',           // 'rounded' | 'sharp_peak' | 'flat_bridge'
-    t_d: 'long_right_flick',    // 'short_center' | 'long_right_flick' | 'slashed'
-    o: 'closed_round',          // 'closed_round' | 'open_top_gap'
-    s: 'round_s',               // 'round_s' | 'sharp_z_s'
-    f: 'tall_double_loop',      // 'tall_double_loop' | 'simple_print_hook'
-    v_w: 'sharp_angle',         // 'sharp_angle' | 'rounded_cup'
-    capsStyle: 'round_print',   // 'sharp_print' | 'round_print' | 'cursive'
-    diacriticStyle: 'neat_short', // 'neat_short' | 'wide_sweeping' | 'sharp_slash'
-    digitStyle: 'sharp_print',  // 'sharp_print' | 'round_cursive' | 'slanted_fast'
+  // Tương thích ngược tên gọi cũ `semi_cursive_student`
+  const ARCHETYPE_PRESETS = Object.freeze({
+    ...FAMILY_EXTREMES,
+    semi_cursive_student: FAMILY_EXTREMES.semi_cursive,
   });
 
+  const BASELINE_MODE_MAP = Object.freeze({
+    locked_line: Object.freeze({ ruleAffinity: 0.00, wordJumpSigma: 0.03, charBounce: 0.03, lineArcDrift: 0.04 }),
+    floating_high: Object.freeze({ ruleAffinity: -0.22, wordJumpSigma: 0.14, charBounce: 0.12, lineArcDrift: 0.12 }),
+    sinking_low: Object.freeze({ ruleAffinity: 0.26, wordJumpSigma: 0.15, charBounce: 0.13, lineArcDrift: 0.14 }),
+    erratic_bounce: Object.freeze({ ruleAffinity: -0.06, wordJumpSigma: 0.25, charBounce: 0.20, lineArcDrift: 0.22 }),
+  });
+
+  const CORNER_GEOM_MAP = Object.freeze({
+    razor_angular: 0.92,
+    mixed: 0.48,
+    wide_round: 0.08,
+  });
+
+  const SIZE_VAR_MAP = Object.freeze({
+    uniform: 0.05,
+    moderate: 0.14,
+    wild_jumping: 0.26,
+  });
+
+  const DIACRITIC_STYLE_MAP = Object.freeze({
+    neat_centered: Object.freeze({ driftX: 0.04, flatten: 0.0 }),
+    slanted_fast: Object.freeze({ driftX: 0.22, flatten: 0.45 }),
+    flattened_shifted: Object.freeze({ driftX: 0.38, flatten: 0.80 }),
+  });
+
+  const SCRAWL_LEVEL_MAP = Object.freeze({
+    neat: Object.freeze({ endWordSlur: 0.04, kerningEntropy: 0.06, messiness: 0.16, scrawlEntropy: 0.14, loopCollapseRate: 0.08, wordTiltDeg: 0.7, slantJitterDeg: 1.2 }),
+    student_fast: Object.freeze({ endWordSlur: 0.18, kerningEntropy: 0.20, messiness: 0.52, scrawlEntropy: 0.54, loopCollapseRate: 0.38, wordTiltDeg: 2.5, slantJitterDeg: 3.6 }),
+    heavy_scrawl: Object.freeze({ endWordSlur: 0.30, kerningEntropy: 0.38, messiness: 0.84, scrawlEntropy: 0.86, loopCollapseRate: 0.68, wordTiltDeg: 4.8, slantJitterDeg: 5.8 }),
+  });
+
+  const DEFAULT_LETTER_FORMS = FAMILY_EXTREMES.semi_cursive.letterForms;
   const DEFAULT_MORPHO_DNA = Object.freeze({
-    archetype: 'semi_cursive_student',
-    xHeightRatio: 0.98,       // 0.72..1.35
-    ascenderRatio: 1.16,      // 0.75..1.48
-    descenderRatio: 1.20,     // 0.75..1.48
-    bowlAspectRatio: 1.02,    // 0.68..1.38 (hẹp mảnh vs bè ngang)
-    loopRoundness: 0.64,      // 0.15..1.0
-    ascLoopStyle: 'open_loop', // 'open_loop' | 'narrow_loop' | 'collapsed_stick'
-    descLoopStyle: 'open_loop', // 'open_loop' | 'narrow_loop' | 'straight_hook'
-    angularity: 0.38,         // 0..1 (cao = nét gãy bút bi, thấp = lượn mượt)
-    slantDeg: 10,             // v221: -20..+30 (DƯƠNG = nghiêng phải tự nhiên!)
-    slantJitterDeg: 3.8,      // v222: Mở khóa tới ±6.5° (1D Simplex Noise theo cụm 3–4 chữ) chống đều kiểu AI!
-    messiness: 0.52,          // 0..1 (độ ngoằn nghèo phóng khoáng tự nhiên)
-    wordTiltDeg: 2.2,         // -6..+6 (dao động hai chiều âm-dương theo cụm từ)
-    scrawlEntropy: 0.58,      // v222: 0..1 độ viết ngoáy sinh học (quán tính vận tốc nét)
-    loopCollapseRate: 0.42,   // v222: 0..0.85 tỷ lệ bẹp vòng kín (o,a,e,g,d) khi viết nhanh cuối từ
-    wordEndCompression: 0.24, // v222: 0..0.38 nén ngang cuối từ (xScale -> 0.68..0.82)
-    strokeOvershoot: 0.14,    // v222: 0..0.28 nét vẩy thừa cuối từ khi vận tốc v > 1.3
-    baselineDriftPerLine: 0.52, // v222: 0..1 độ trôi Ornstein-Uhlenbeck & độ dốc tự do cả dòng
-    sizeVariance: 0.14,       // v222: 0..0.22 biến thiên cỡ chữ ±14% (szScale 0.86..1.16)
-    cursiveConnectionProb: 0.72, // 0..0.98
-    entryExitSlope: 0.01,     // -0.08..+0.08
-    exitFlourishLen: 0.10,    // 0..0.30 (đuôi hất cuối chữ/cuối từ)
-    tBarStyle: 'high_sweeping', // 'high_sweeping' | 'centered' | 'slashed'
-    baselineWaveAmp: 0.44,    // 0..1
-    diacriticOffsetX: 0.05,   // -0.06..+0.14
-    diacriticScale: 1.0,      // 0.75..1.3
-    letterSpacingScale: 0.96, // 0.72..1.35
-    wordSpacingScale: 1.0,    // 0.75..1.45
-    strokeWeightScale: 1.02,  // 0.7..1.5
-    strokeTaper: 0.52,        // 0..1 (vuốt nhọn đầu/đuôi nét bút bi)
-    pressureContrast: 0.58,   // 0.1..1.0 (tương phản nét sổ đậm vs nét hất mảnh)
-    inkDryness: 0.18,         // 0..0.65 (độ xước mực bút bi tự nhiên)
-    nibSizeMm: 0.5,           // 0.35..1.0
-    mistakeRate: 0.018,       // 0..0.08
+    archetype: 'semi_cursive',
+    skeletonFamily: 'semi_cursive',
+    baselineMode: 'floating_high',
+    cornerGeometry: 'mixed',
+    sizeVarianceMode: 'moderate',
+    diacriticStyleMode: 'slanted_fast',
+    scrawlLevel: 'student_fast',
+    xHeightRatio: 0.98,
+    ascenderRatio: 1.14,
+    descenderRatio: 1.18,
+    bowlAspectRatio: 0.98,
+    widthToHeightRatio: 0.98,
+    loopRoundness: 0.54,
+    ascLoopStyle: 'narrow_loop',
+    descLoopStyle: 'narrow_loop',
+    angularity: 0.45,
+    slantDeg: 7,
+    slantJitterDeg: 3.6,
+    messiness: 0.52,
+    wordTiltDeg: 2.5,
+    scrawlEntropy: 0.54,
+    loopCollapseRate: 0.38,
+    wordEndCompression: 0.22,
+    endWordSlur: 0.18,
+    kerningEntropy: 0.20,
+    intraCharBreak: 0.12,
+    strokeOvershoot: 0.14,
+    ruleAffinity: 0.0,
+    wordJumpSigma: 0.12,
+    charBounce: 0.10,
+    lineArcDrift: 0.10,
+    baselineDriftPerLine: 0.48,
+    sizeVariance: 0.14,
+    cursiveConnectionProb: 0.42,
+    connectionRate: 0.42,
+    entryExitSlope: 0.01,
+    exitFlourishLen: 0.08,
+    tBarStyle: 'high_sweeping',
+    baselineWaveAmp: 0.44,
+    diacriticOffsetX: 0.06,
+    diacriticDriftX: 0.16,
+    diacriticFlatten: 0.35,
+    diacriticScale: 1.0,
+    letterSpacingScale: 0.97,
+    wordSpacingScale: 1.0,
+    strokeWeightScale: 1.0,
+    strokeTaper: 0.50,
+    pressureContrast: 0.58,
+    inkDryness: 0.18,
+    nibSizeMm: 0.5,
+    mistakeRate: 0.016,
     letterForms: DEFAULT_LETTER_FORMS,
-    glyphQuirks: Object.freeze({
-      aOpenTop: false,
-      oUnclosed: false,
-      fTallLoop: true,
-      gLongTail: true,
-      rFlatArch: false,
-      capsCursive: true,
-    }),
+    glyphQuirks: Object.freeze({ aOpenTop: false, oUnclosed: false, fTallLoop: true, gLongTail: true, rFlatArch: false, capsCursive: false }),
   });
 
   function clamp(v, lo, hi) {
     const n = Number(v);
     if (!Number.isFinite(n)) return lo;
     return n < lo ? lo : n > hi ? hi : n;
+  }
+
+  function safeFiniteNum(v, fallback) {
+    if (v === null || v === undefined || v === '') return fallback;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : fallback;
   }
 
   function seededRand(seed) {
@@ -233,540 +232,524 @@
     };
   }
 
-  /**
-   * v222: Bộ sinh nhiễu 1D Simplex/Gradient thuần JS (~30 dòng, <1.2 KB, 0 thư viện ngoài).
-   * Trả về giá trị mượt trong [-1, +1] giúp góc nghiêng, độ dốc từ và quán tính nét chuyển
-   * tự nhiên theo cụm 3–4 chữ thay vì giật cục ngẫu nhiên rời rạc!
-   */
   function simplex1D(x, seed = 1337) {
-    // v225 Guard: Chặn tuyệt đối NaN / Infinity ngay cửa vào!
     if (!Number.isFinite(x)) return 0;
     const safeSeed = Number.isFinite(Number(seed)) ? (Number(seed) >>> 0) : 1337;
     const xi = Math.floor(x);
     const xf = x - xi;
-    const u = xf * xf * xf * (xf * (xf * 6 - 15) + 10); // quintic fade
+    const u = xf * xf * xf * (xf * (xf * 6 - 15) + 10);
     const hashGrad = (n) => {
       let h = (Math.imul(n ^ safeSeed, 374761393) + Math.imul(safeSeed, 668265263)) >>> 0;
       h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
       h = (h ^ (h >>> 16)) >>> 0;
-      return (h / 2147483647.5) - 1.0; // [-1, +1]
+      return (h / 2147483647.5) - 1.0;
     };
-    const g0 = hashGrad(xi);
-    const g1 = hashGrad(xi + 1);
-    const v0 = g0 * xf;
-    const v1 = g1 * (xf - 1.0);
+    const v0 = hashGrad(xi) * xf;
+    const v1 = hashGrad(xi + 1) * (xf - 1.0);
     return Math.max(-1, Math.min(1, (v0 + u * (v1 - v0)) * 2.1));
   }
 
-  function safeFiniteNum(v, fallback) {
-    if (v === null || v === undefined || v === '') return fallback;
-    const n = Number(v);
-    return Number.isFinite(n) ? n : fallback;
+  // OSS: Ramer-Douglas-Peucker polyline simplification (MIT algorithm, pure JS)
+  function simplifyRDP(ptsArr, eps) {
+    if (!Array.isArray(ptsArr) || ptsArr.length <= 2) return ptsArr || [];
+    let maxD = 0;
+    let maxI = 0;
+    const a = ptsArr[0];
+    const b = ptsArr[ptsArr.length - 1];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const lenSq = dx * dx + dy * dy;
+    for (let i = 1; i < ptsArr.length - 1; i += 1) {
+      const p = ptsArr[i];
+      const d = lenSq > 1e-8
+        ? Math.abs(dy * p.x - dx * p.y + b.x * a.y - b.y * a.x) / Math.sqrt(lenSq)
+        : Math.hypot(p.x - a.x, p.y - a.y);
+      if (d > maxD) { maxD = d; maxI = i; }
+    }
+    if (maxD > eps) {
+      const left = simplifyRDP(ptsArr.slice(0, maxI + 1), eps);
+      const right = simplifyRDP(ptsArr.slice(maxI), eps);
+      return left.slice(0, -1).concat(right);
+    }
+    return [a, b];
   }
 
-  /**
-   * Tự suy luận Họ Nguyên Mẫu (archetype) khi dữ liệu đo ngoại tuyến hoặc JSON cũ chưa ghi rõ `archetype`.
-   */
+  // OSS: Chaikin Corner-Cutting 1-step subdivision (làm mềm tròn bụng nét cho F_ROUND_CURSIVE)
+  function chaikinSubdivide(ptsArr) {
+    if (!Array.isArray(ptsArr) || ptsArr.length <= 2) return ptsArr || [];
+    const out = [ptsArr[0]];
+    for (let i = 0; i < ptsArr.length - 1; i += 1) {
+      const p = ptsArr[i];
+      const q = ptsArr[i + 1];
+      out.push({ x: p.x * 0.75 + q.x * 0.25, y: p.y * 0.75 + q.y * 0.25, role: p.role || 'body' });
+      out.push({ x: p.x * 0.25 + q.x * 0.75, y: p.y * 0.25 + q.y * 0.75, role: q.role || 'body' });
+    }
+    out.push(ptsArr[ptsArr.length - 1]);
+    return out;
+  }
+
+  // ============================================================================
+  // BỘ GIẢI MÃ KHUNG XƯƠNG LƯỢNG TỬ HÓA INT8 (`0..100`, `-1` = nhấc bút)
+  // Định dạng gọn: [wInt, ...flatCoords], ví dụ [48, 10,42, 10,72, -1, 10,50, 38,44, 40,72]
+  // ============================================================================
+  function decodeInt8Glyph(packed, hasEntryExit = false) {
+    if (!Array.isArray(packed) || packed.length < 5) return null;
+    const w = packed[0] / 100;
+    const strokes = [];
+    let cur = [];
+    for (let i = 1; i < packed.length;) {
+      if (packed[i] === -1) {
+        if (cur.length >= 2) strokes.push(cur);
+        cur = [];
+        i += 1;
+        continue;
+      }
+      if (i + 1 >= packed.length) break;
+      const x = packed[i] / 100;
+      const y = packed[i + 1] / 100;
+      const role = y < 0.34 ? 'asc' : (y > 0.76 ? 'desc' : 'body');
+      cur.push({ x, y, role });
+      i += 2;
+    }
+    if (cur.length >= 2) strokes.push(cur);
+    if (!strokes.length) return null;
+    let entry = null;
+    let exit = null;
+    if (hasEntryExit && strokes[0].length >= 2) {
+      strokes[0][0].role = 'entry';
+      const lastSt = strokes[strokes.length - 1];
+      lastSt[lastSt.length - 1].role = 'exit';
+      entry = { x: strokes[0][0].x, y: strokes[0][0].y };
+      exit = { x: lastSt[lastSt.length - 1].x, y: lastSt[lastSt.length - 1].y };
+    }
+    return { w, entry, exit, strokes };
+  }
+
+  // ----------------------------------------------------------------------------
+  // 1. KHO CHUNG ~42 KÝ TỰ CƠ BẢN (áp Family Operator RDP / Chaikin tự động)
+  // ----------------------------------------------------------------------------
+  const SHARED_INT8 = Object.freeze({
+    c: [42, 38,47, 24,42, 10,54, 14,70, 34,72, 42,65],
+    i: [22, 12,43, 10,71, -1, 12,30, 14,32],
+    j: [26, 16,43, 14,88, 6,96, -1, 16,30, 18,32],
+    o: [46, 30,42, 13,46, 9,60, 20,72, 37,69, 43,54, 32,42],
+    u: [48, 10,43, 11,68, 22,72, 37,65, 40,43, 41,72],
+    v: [44, 7,42, 22,72, 40,42],
+    w: [66, 6,42, 18,72, 33,47, 48,72, 62,42],
+    x: [44, 9,42, 37,72, -1, 38,42, 8,72],
+    C: [58, 52,20, 36,12, 16,24, 10,50, 18,70, 42,72, 54,64],
+    F: [52, 14,14, 12,72, -1, 14,15, 48,14, -1, 14,43, 42,42],
+    I: [34, 18,14, 16,72, -1, 8,14, 28,14, -1, 8,72, 28,72],
+    J: [46, 36,14, 34,64, 22,73, 10,66],
+    L: [52, 14,14, 12,71, 48,72],
+    O: [62, 34,12, 15,24, 10,50, 20,70, 42,72, 55,54, 53,26, 34,12],
+    P: [56, 14,14, 12,72, -1, 14,15, 44,15, 50,30, 40,44, 14,45],
+    U: [62, 14,14, 13,58, 24,72, 44,70, 53,54, 54,14],
+    V: [60, 10,14, 31,72, 54,14],
+    W: [78, 8,14, 22,72, 40,34, 56,72, 72,14],
+    X: [58, 10,14, 50,72, -1, 50,14, 10,72],
+    Y: [58, 10,14, 30,45, 52,14, -1, 30,45, 28,72],
+    Z: [56, 10,15, 50,14, 10,71, 52,72],
+    1: [36, 12,28, 24,16, 22,72],
+    5: [48, 42,17, 16,18, 14,42, 34,40, 44,54, 36,71, 12,68],
+    6: [50, 38,17, 18,28, 11,56, 22,72, 40,68, 43,52, 26,44, 13,54],
+    '.': [18, 9,70, 11,72],
+    ',': [22, 12,68, 10,78, 6,83],
+    '!': [22, 12,16, 11,58, -1, 11,70, 12,72],
+    '?': [42, 10,26, 22,15, 36,24, 30,40, 20,50, 20,58, -1, 20,70, 21,72],
+    ':': [20, 10,48, 11,50, -1, 10,70, 11,72],
+    ';': [22, 11,48, 12,50, -1, 11,68, 9,78, 6,83],
+    '-': [34, 6,56, 28,55],
+    '–': [42, 5,56, 37,55],
+    '—': [50, 4,56, 46,55],
+    '+': [44, 8,54, 36,53, -1, 22,38, 21,68],
+    '=': [44, 8,48, 36,47, -1, 8,61, 36,60],
+    '/': [36, 30,16, 8,74],
+    '(': [26, 20,15, 10,44, 20,76],
+    ')': [26, 6,15, 16,44, 6,76],
+    '%': [56, 46,18, 12,72, -1, 18,24, 12,30, 18,36, 24,30, 18,24, -1, 42,56, 36,62, 42,68, 48,62, 42,56],
+    '"': [28, 8,18, 7,31, -1, 20,18, 19,31],
+    "'": [18, 10,18, 8,32],
+    '→': [56, 6,54, 48,53, -1, 36,43, 49,53, 36,64],
+    '>': [40, 8,38, 32,54, 8,68],
+    '<': [40, 32,38, 8,54, 32,68],
+  });
+
+  // ----------------------------------------------------------------------------
+  // 2. HỌ 1: F_PRINT_SHARP (Chữ in tách nét, góc gấp sắc cạnh, 0 cầu nối, Mẫu 2!)
+  // ----------------------------------------------------------------------------
+  const PRINT_SHARP_INT8 = Object.freeze({
+    a: [48, 12,45, 28,41, 40,46, 40,72, -1, 40,56, 18,56, 10,64, 18,72, 39,69],
+    b: [46, 10,9, 10,72, -1, 10,47, 30,42, 41,54, 33,71, 10,70],
+    d: [48, 39,9, 39,72, -1, 39,47, 19,42, 9,55, 17,71, 39,69],
+    e: [44, 11,56, 39,55, -1, 38,44, 17,42, 9,56, 16,71, 39,70],
+    f: [34, 32,14, 21,9, 15,20, 15,72, -1, 4,44, 30,43],
+    g: [48, 40,46, 22,42, 10,55, 16,71, 39,68, -1, 40,43, 39,87, 22,96],
+    h: [46, 10,9, 10,72, -1, 10,53, 24,42, 39,46, 40,72],
+    k: [44, 10,9, 10,72, -1, 39,42, 11,58, -1, 18,54, 41,72],
+    l: [22, 11,9, 11,72],
+    m: [70, 8,42, 8,72, -1, 8,50, 23,42, 35,48, 35,72, -1, 35,50, 52,42, 63,48, 63,72],
+    n: [46, 10,42, 10,72, -1, 10,51, 26,42, 39,48, 39,72],
+    o: [46, 26,42, 10,54, 18,71, -1, 26,42, 41,55, 32,71, 18,71],
+    p: [46, 11,42, 11,96, -1, 11,46, 30,42, 41,54, 33,70, 11,69],
+    q: [48, 38,46, 20,42, 9,55, 18,71, 38,68, -1, 38,42, 38,96, 46,90],
+    r: [34, 11,42, 11,72, -1, 11,52, 21,42, 32,43],
+    s: [40, 36,45, 16,41, 10,51, 34,58, -1, 34,58, 33,71, 9,71],
+    t: [34, 17,18, 17,71, 29,72, -1, 5,43, 31,42],
+    u: [46, 10,42, 11,70, 26,72, 38,65, -1, 39,42, 39,72],
+    v: [44, 7,42, 22,72, -1, 40,42, 22,72],
+    w: [66, 6,42, 18,72, -1, 33,46, 18,72, -1, 33,46, 48,72, -1, 62,42, 48,72],
+    y: [46, 8,42, 23,71, -1, 41,42, 13,96],
+    z: [44, 8,43, 39,42, -1, 39,42, 9,71, -1, 9,71, 40,72],
+    A: [62, 7,72, 31,12, -1, 31,12, 55,72, -1, 16,52, 46,51],
+    B: [58, 12,13, 12,72, -1, 12,14, 42,14, 47,28, 36,41, 12,42, -1, 12,42, 45,44, 51,58, 40,72, 12,72],
+    D: [60, 12,13, 12,72, -1, 12,14, 42,16, 54,38, 48,62, 32,72, 12,72],
+    E: [52, 12,13, 12,72, -1, 12,14, 48,14, -1, 12,42, 42,42, -1, 12,71, 49,72],
+    G: [60, 50,20, 34,12, 15,24, 10,50, 18,70, 42,72, 52,62, -1, 52,62, 52,46, 33,46],
+    H: [60, 12,12, 12,72, -1, 50,12, 50,72, -1, 12,43, 50,42],
+    K: [58, 12,12, 12,72, -1, 50,13, 13,45, -1, 24,38, 52,72],
+    M: [74, 9,72, 11,13, -1, 11,13, 37,54, -1, 37,54, 63,13, -1, 63,13, 65,72],
+    N: [60, 11,72, 12,13, -1, 12,13, 50,72, -1, 50,72, 51,13],
+    Q: [64, 34,12, 14,24, 10,50, 20,70, 44,72, 54,52, 52,24, 34,12, -1, 38,56, 60,76],
+    R: [58, 12,13, 12,72, -1, 12,14, 43,14, 49,29, 38,44, 12,44, -1, 28,44, 52,72],
+    S: [52, 46,19, 28,12, 12,23, 16,38, 45,48, 47,64, 28,72, 9,67],
+    T: [56, 6,14, 52,14, -1, 29,14, 29,72],
+    0: [48, 26,15, 11,30, 11,58, 24,72, 39,58, 39,28, 26,15, -1, 15,62, 35,24],
+    2: [48, 10,27, 25,15, 42,24, 38,40, 9,71, 44,72],
+    3: [46, 11,20, 28,15, 41,25, 25,42, -1, 25,42, 43,54, 35,71, 10,68],
+    4: [52, 35,15, 8,52, 46,52, -1, 35,15, 34,72],
+    7: [48, 8,17, 44,16, 20,72, -1, 16,45, 38,44],
+    8: [48, 25,41, 12,28, 24,15, 39,26, 25,41, -1, 25,41, 10,57, 24,72, 41,60, 25,41],
+    9: [48, 40,29, 26,15, 11,26, 15,43, 39,38, -1, 40,26, 32,72],
+  });
+
+  // ----------------------------------------------------------------------------
+  // 3. HỌ 2: F_SEMI_CURSIVE (Nửa in nửa nối thuận tay sinh viên)
+  // ----------------------------------------------------------------------------
+  const SEMI_CURSIVE_INT8 = Object.freeze({
+    a: [50, 36,44, 16,46, 10,61, 21,72, 38,65, 42,44, 42,71, 49,66],
+    b: [48, 8,60, 18,22, 16,9, 10,24, 12,70, 29,72, 42,60, 38,46, 22,45, 46,62],
+    d: [50, 37,46, 18,45, 10,59, 19,72, 38,65, 41,11, 40,71, 49,66],
+    e: [46, 8,62, 36,54, 37,44, 21,42, 11,55, 18,71, 44,65],
+    f: [38, 32,16, 24,9, 18,24, 16,74, 12,92, -1, 5,45, 34,42],
+    g: [50, 39,46, 21,43, 11,57, 19,71, 39,65, 41,44, 38,87, 25,96, 12,90],
+    h: [50, 8,58, 16,18, 14,9, 11,71, 14,53, 28,43, 40,48, 40,71, 49,65],
+    k: [48, 8,58, 15,18, 13,9, 11,71, -1, 38,43, 14,57, 28,60, 44,72, 48,66],
+    l: [28, 7,60, 17,20, 15,9, 11,26, 13,70, 26,65],
+    m: [72, 7,52, 12,43, 12,71, 14,50, 28,43, 37,49, 37,71, 39,50, 54,43, 63,49, 63,71, 71,65],
+    n: [48, 7,52, 12,43, 12,71, 14,51, 28,43, 40,49, 40,71, 48,65],
+    p: [48, 11,42, 11,95, -1, 12,50, 28,42, 42,52, 35,70, 14,70, 46,64],
+    q: [50, 39,46, 20,43, 10,57, 19,71, 39,65, 40,44, 39,95, 48,88],
+    r: [40, 6,60, 14,42, 29,42, 27,69, 39,64],
+    s: [42, 7,62, 26,42, 36,46, 18,54, 36,64, 24,72, 10,69, 40,63],
+    t: [38, 7,60, 18,22, 17,69, 26,72, 37,64, -1, 7,41, 37,37],
+    y: [50, 7,56, 15,43, 16,68, 27,72, 40,62, 42,43, 36,88, 22,96, 12,92],
+    z: [46, 8,45, 38,44, 11,71, 38,72, 45,65],
+    A: [64, 8,72, 33,12, 56,72, 63,66, -1, 17,51, 50,49],
+    B: [60, 14,14, 12,72, -1, 13,15, 42,14, 49,28, 38,41, 14,43, 46,46, 52,60, 38,72, 12,72],
+    D: [62, 14,14, 12,72, -1, 13,15, 42,16, 55,36, 51,60, 34,72, 12,72],
+    E: [54, 48,14, 15,15, 12,71, 50,71, -1, 14,43, 44,42],
+    G: [62, 52,20, 36,12, 16,24, 10,49, 18,69, 39,73, 53,62, 53,46, 33,46],
+    H: [62, 14,13, 12,72, -1, 52,13, 50,72, -1, 13,44, 51,42],
+    K: [60, 14,13, 12,72, -1, 50,14, 15,46, 52,72, 59,66],
+    M: [76, 9,72, 16,14, 39,54, 60,14, 66,72, 74,66],
+    N: [62, 11,72, 16,14, 50,71, 55,14],
+    Q: [64, 35,12, 15,23, 10,49, 19,69, 40,73, 54,58, 55,29, 35,12, -1, 38,57, 61,76],
+    R: [60, 14,14, 12,72, -1, 13,15, 43,14, 50,29, 38,44, 15,45, 51,72, 59,66],
+    S: [54, 47,20, 31,12, 15,23, 20,38, 44,48, 47,64, 31,73, 12,67],
+    T: [58, 8,15, 52,14, -1, 30,15, 27,72],
+    0: [50, 29,16, 13,30, 12,58, 25,72, 41,60, 43,30, 29,16],
+    2: [50, 11,28, 25,16, 41,24, 37,42, 11,71, 45,72],
+    3: [48, 12,22, 28,16, 41,26, 27,42, 43,54, 37,70, 19,73, 10,66],
+    4: [52, 37,16, 10,52, 47,52, -1, 37,16, 34,72],
+    7: [48, 10,18, 44,17, 21,72, -1, 17,45, 38,44],
+    8: [50, 27,42, 14,30, 25,16, 40,26, 27,42, 12,58, 24,73, 41,62, 27,42],
+    9: [50, 41,32, 29,16, 13,26, 16,42, 32,44, 42,30, 33,72],
+  });
+
+  // ----------------------------------------------------------------------------
+  // 4. HỌ 3: F_ROUND_CURSIVE (Chữ vở ô ly bụng bầu tròn, vòng khuyết rộng, nối dài — Mẫu 1!)
+  // ----------------------------------------------------------------------------
+  const ROUND_CURSIVE_INT8 = Object.freeze({
+    a: [54, 6,62, 18,45, 38,44, 20,44, 10,57, 16,71, 34,72, 44,56, 45,44, 43,70, 54,62],
+    b: [54, 5,62, 28,28, 34,10, 21,9, 13,26, 13,68, 26,73, 44,64, 46,48, 33,44, 36,56, 54,58],
+    d: [56, 6,62, 20,45, 39,46, 22,44, 10,58, 18,72, 38,68, 45,28, 49,9, 39,11, 39,70, 56,62],
+    e: [50, 5,64, 28,58, 42,48, 32,42, 15,47, 11,62, 22,72, 49,62],
+    f: [46, 6,62, 30,24, 36,9, 24,10, 17,36, 14,88, 22,96, 30,86, 16,68, 45,58],
+    g: [54, 6,62, 20,45, 39,46, 21,44, 10,58, 18,72, 39,66, 43,45, 39,86, 28,96, 17,90, 24,78, 54,60],
+    h: [56, 5,62, 27,26, 33,9, 20,10, 13,28, 13,71, 18,52, 32,43, 44,48, 43,71, 56,62],
+    k: [54, 5,62, 27,26, 32,9, 20,10, 13,28, 13,71, 20,52, 38,44, 42,52, 24,58, 42,72, 54,62],
+    l: [38, 5,62, 26,26, 31,9, 19,10, 12,28, 15,70, 26,72, 38,62],
+    m: [78, 5,60, 14,44, 15,71, 20,48, 32,43, 41,49, 41,71, 46,48, 59,43, 68,49, 67,71, 78,62],
+    n: [54, 5,60, 15,44, 16,71, 21,48, 35,43, 45,49, 44,71, 54,62],
+    p: [54, 5,60, 15,44, 14,95, 22,84, 15,52, 30,43, 44,50, 42,68, 24,72, 54,62],
+    q: [54, 6,62, 22,44, 40,46, 20,44, 10,58, 18,72, 39,66, 41,45, 38,94, 48,88, 54,66],
+    r: [46, 5,62, 16,42, 34,43, 30,69, 46,62],
+    s: [48, 5,64, 24,42, 35,45, 20,54, 39,64, 26,73, 12,68, 48,62],
+    t: [44, 5,62, 20,22, 18,68, 28,73, 44,62, -1, 8,39, 42,34],
+    y: [54, 5,60, 16,44, 17,68, 28,72, 41,62, 44,44, 39,87, 28,96, 17,90, 25,77, 54,60],
+    z: [50, 6,52, 20,44, 39,45, 14,71, 36,72, 50,62],
+    A: [68, 8,68, 22,72, 38,12, 54,72, 68,62, -1, 22,52, 58,48],
+    B: [64, 18,16, 12,72, 26,72, 52,62, 49,47, 26,43, 49,33, 46,15, 22,12, 10,22],
+    D: [66, 20,14, 12,71, 36,73, 56,56, 55,26, 36,12, 14,18, 24,26],
+    E: [56, 48,18, 32,12, 16,24, 20,39, 38,42, 16,48, 12,64, 28,73, 54,64],
+    G: [66, 52,20, 34,12, 14,28, 12,56, 28,73, 50,64, 54,48, 38,48, 48,72, 65,62],
+    H: [66, 10,22, 22,12, 14,72, 24,46, 52,44, 56,12, 48,72, 65,62],
+    K: [64, 12,20, 22,12, 14,72, -1, 56,14, 20,45, 48,72, 63,62],
+    M: [80, 6,62, 18,14, 30,68, 46,16, 58,68, 70,18, 72,70, 80,62],
+    N: [66, 6,62, 18,14, 48,70, 58,14, 65,24],
+    Q: [66, 38,12, 16,24, 11,52, 24,72, 48,68, 56,42, 48,16, 38,12, -1, 34,62, 54,74, 66,64],
+    R: [64, 18,14, 12,72, -1, 14,18, 44,13, 52,28, 38,44, 16,44, 48,71, 63,62],
+    S: [58, 48,18, 32,12, 16,24, 26,42, 48,54, 42,71, 18,72, 10,64, 56,62],
+    T: [62, 10,22, 32,12, 56,16, -1, 33,15, 26,71, 16,72],
+    0: [52, 32,15, 14,28, 11,58, 26,73, 44,58, 45,28, 32,15],
+    2: [54, 12,28, 28,15, 44,24, 38,44, 12,70, 26,68, 48,72],
+    3: [52, 14,22, 30,15, 44,26, 26,42, 46,56, 38,72, 18,73, 11,64],
+    4: [54, 36,16, 12,50, 48,51, -1, 38,18, 33,72],
+    7: [52, 10,20, 28,16, 46,18, 22,72, -1, 16,46, 38,44],
+    8: [52, 29,42, 14,28, 27,15, 43,26, 29,42, 12,58, 26,73, 44,60, 29,42],
+    9: [52, 43,30, 30,15, 13,26, 16,43, 34,44, 44,28, 32,73, 22,71],
+  });
+
+  // Dựng sẵn cache 3 họ hoàn chỉnh lúc khởi tạo (<= 2 MB RAM, tra O(1)!)
+  const FAMILY_GLYPH_TABLES = {};
+  function buildFamilyTables() {
+    const buildOne = (famId, overrideInt8, hasLinks, opMode) => {
+      const tbl = {};
+      const allKeys = new Set([...Object.keys(SHARED_INT8), ...Object.keys(overrideInt8)]);
+      for (const k of allKeys) {
+        const isOverride = Object.prototype.hasOwnProperty.call(overrideInt8, k);
+        const packed = isOverride ? overrideInt8[k] : SHARED_INT8[k];
+        const isLowerAlpha = k >= 'a' && k <= 'z';
+        const g = decodeInt8Glyph(packed, hasLinks && isLowerAlpha);
+        if (!g) continue;
+        if (opMode === 'sharp') {
+          g.entry = null;
+          g.exit = null;
+          if (!isOverride) g.strokes = g.strokes.map((st) => simplifyRDP(st, 0.035));
+        } else if (opMode === 'round') {
+          // Áp Chaikin Corner-Cutting 1 bước lên toàn bộ nét của F_ROUND_CURSIVE để đường cong mượt tròn rõ rệt!
+          g.strokes = g.strokes.map((st) => (st.length >= 3 ? chaikinSubdivide(st) : st));
+        }
+        tbl[k] = g;
+      }
+      return tbl;
+    };
+    FAMILY_GLYPH_TABLES.print_sharp = buildOne('print_sharp', PRINT_SHARP_INT8, false, 'sharp');
+    FAMILY_GLYPH_TABLES.semi_cursive = buildOne('semi_cursive', SEMI_CURSIVE_INT8, true, 'none');
+    FAMILY_GLYPH_TABLES.round_cursive = buildOne('round_cursive', ROUND_CURSIVE_INT8, true, 'round');
+    // fast_slanted kế thừa trực tiếp semi_cursive (0 KB bổ sung!)
+    FAMILY_GLYPH_TABLES.fast_slanted = FAMILY_GLYPH_TABLES.semi_cursive;
+  }
+  buildFamilyTables();
+
+  const BASE_GLYPHS = FAMILY_GLYPH_TABLES.semi_cursive;
+
+  function canonicalFamilyId(raw) {
+    const s = String(raw || '').toLowerCase().trim();
+    if (s === 'print_sharp' || s === 'f_print_sharp') return 'print_sharp';
+    if (s === 'round_cursive' || s === 'f_round_cursive') return 'round_cursive';
+    if (s === 'fast_slanted' || s === 'f_fast_slanted') return 'fast_slanted';
+    if (s === 'semi_cursive' || s === 'semi_cursive_student' || s === 'f_semi_cursive') return 'semi_cursive';
+    return '';
+  }
+
   function inferArchetypeFromMetrics(d = {}) {
-    if (d.archetype && ARCHETYPE_PRESETS[d.archetype]) return String(d.archetype);
-    const conn = Number(d.connectionRate ?? d.cursiveConnectionProb ?? 0.55);
-    const ang = Number(d.angularity ?? 0.45);
-    const sl = Number(d.slantDeg ?? 8);
-    if (conn < 0.38 || (ang >= 0.62 && conn < 0.52)) return 'print_sharp';
-    if (Math.abs(sl) >= 16 && conn >= 0.55) return 'fast_slanted';
-    if (conn >= 0.70 && ang <= 0.38) return 'round_cursive';
-    return 'semi_cursive_student';
+    const explicit = canonicalFamilyId(d.skeletonFamily || d.archetype);
+    if (explicit) return explicit;
+    const conn = safeFiniteNum(d.connectionRate ?? d.cursiveConnectionProb, null);
+    const ang = safeFiniteNum(d.angularity, null);
+    const sl = safeFiniteNum(d.slantDeg, null);
+    if (conn !== null && conn <= 0.36) return 'print_sharp';
+    if (ang !== null && ang >= 0.62 && (conn === null || conn < 0.52)) return 'print_sharp';
+    if (sl !== null && Math.abs(sl) >= 16 && (conn === null || conn >= 0.50)) return 'fast_slanted';
+    if (conn !== null && conn >= 0.68 && (ang === null || ang <= 0.36)) return 'round_cursive';
+    return 'semi_cursive';
   }
 
   /**
-   * Chuẩn hóa `morphoDNA` an toàn từ cả lược đồ 2 tầng v4 (`macro` + `letterForms`) lẫn lược đồ phẳng cũ
+   * Chuẩn hóa `morphoDNA` v227 — Hard-Routing theo bảng cực trị Prompt v5, TUYỆT ĐỐI KHÔNG kéo về trung bình!
    */
   function normalizeMorphoDNA(raw = {}) {
     const src = raw && typeof raw === 'object' ? raw : {};
     const macro = src.macro && typeof src.macro === 'object' ? src.macro : {};
-    // Gộp 2 tầng: macro ghi đè lên các trường phẳng cùng tên
-    const d = { ...src, ...macro };
-    const archetypeId = inferArchetypeFromMetrics(d);
-    const preset = ARCHETYPE_PRESETS[archetypeId] || ARCHETYPE_PRESETS.semi_cursive_student;
+    // Chỉ giữ các trường thực sự có giá trị (bỏ qua null/undefined/rỗng để không đè bảng cực trị!)
+    const d = {};
+    for (const obj of [src, macro]) {
+      for (const [k, v] of Object.entries(obj)) {
+        if (v !== null && v !== undefined && v !== '') d[k] = v;
+      }
+    }
 
+    const familyId = inferArchetypeFromMetrics(d);
+    const fam = FAMILY_EXTREMES[familyId] || FAMILY_EXTREMES.semi_cursive;
+
+    // 1. Ánh xạ 5 Enum cực trị Prompt v5 (nếu có; ngược lại suy luận cực trị theo family!)
+    const defaultBaseMode = familyId === 'print_sharp' ? 'floating_high' : (familyId === 'round_cursive' ? 'locked_line' : 'floating_high');
+    const baselineMode = BASELINE_MODE_MAP[String(d.baselineMode || '')] ? String(d.baselineMode) : defaultBaseMode;
+    const bm = BASELINE_MODE_MAP[baselineMode];
+
+    const cornerGeometry = Object.prototype.hasOwnProperty.call(CORNER_GEOM_MAP, String(d.cornerGeometry || ''))
+      ? String(d.cornerGeometry)
+      : (familyId === 'print_sharp' ? 'razor_angular' : familyId === 'round_cursive' ? 'wide_round' : 'mixed');
+
+    const sizeVarianceMode = Object.prototype.hasOwnProperty.call(SIZE_VAR_MAP, String(d.sizeVarianceMode || d.sizeVariance || ''))
+      ? String(d.sizeVarianceMode || d.sizeVariance)
+      : (familyId === 'print_sharp' ? 'moderate' : 'moderate');
+
+    const rawDiacMode = String(d.diacriticStyleMode || (typeof d.diacriticStyle === 'string' ? d.diacriticStyle : '') || '');
+    const diacriticStyleMode = DIACRITIC_STYLE_MAP[rawDiacMode]
+      ? rawDiacMode
+      : (familyId === 'round_cursive' ? 'neat_centered' : familyId === 'print_sharp' ? 'slanted_fast' : 'slanted_fast');
+    const dm = DIACRITIC_STYLE_MAP[diacriticStyleMode];
+
+    const rawScrawl = String(d.scrawlLevel || '').toLowerCase();
+    const kinFlow = String(d.kinematicFlow || '').toLowerCase();
+    const scrawlLevel = SCRAWL_LEVEL_MAP[rawScrawl]
+      ? rawScrawl
+      : (kinFlow.includes('scrawl') || kinFlow.includes('rushed') || kinFlow.includes('vội')
+        ? 'heavy_scrawl'
+        : (kinFlow.includes('careful') || kinFlow.includes('nắn') ? 'neat' : 'student_fast'));
+    const sm = SCRAWL_LEVEL_MAP[scrawlLevel];
+
+    // 2. Hợp nhất letterForms (Ưu tiên preset cực trị của family + ghi đè tường minh từ AI)
     const rawLf = {
-      ...(preset.letterForms || DEFAULT_LETTER_FORMS),
+      ...fam.letterForms,
       ...(src.letterForms && typeof src.letterForms === 'object' ? src.letterForms : {}),
       ...(d.letterForms && typeof d.letterForms === 'object' ? d.letterForms : {}),
     };
-    const q = d.glyphQuirks && typeof d.glyphQuirks === 'object' ? d.glyphQuirks : {};
-    // Đồng bộ 2 chiều giữa letterForms (v4) và ascLoopStyle/descLoopStyle/tBarStyle/glyphQuirks (cũ)
     const ascStyle = ['open_loop', 'narrow_loop', 'collapsed_stick'].includes(String(d.ascLoopStyle || ''))
       ? String(d.ascLoopStyle)
-      : (rawLf.b_h_k_l === 'single_stick' ? 'collapsed_stick' : rawLf.b_h_k_l === 'wide_loop' ? 'open_loop' : preset.ascLoopStyle);
+      : (rawLf.b_h_k_l === 'single_stick' ? 'collapsed_stick' : rawLf.b_h_k_l === 'wide_loop' ? 'open_loop' : fam.ascLoopStyle);
     const descStyle = ['open_loop', 'narrow_loop', 'straight_hook'].includes(String(d.descLoopStyle || ''))
       ? String(d.descLoopStyle)
-      : (rawLf.g_y_p_q === 'straight_slash' ? 'straight_hook' : rawLf.g_y_p_q === 'closed_loop' ? 'open_loop' : preset.descLoopStyle);
+      : (rawLf.g_y_p_q === 'straight_slash' ? 'straight_hook' : rawLf.g_y_p_q === 'closed_loop' ? 'open_loop' : fam.descLoopStyle);
     const tBar = ['high_sweeping', 'centered', 'slashed'].includes(String(d.tBarStyle || ''))
       ? String(d.tBarStyle)
-      : (rawLf.t_d === 'short_center' ? 'centered' : rawLf.t_d === 'slashed' ? 'slashed' : preset.tBarStyle);
+      : (rawLf.t_d === 'short_center' ? 'centered' : rawLf.t_d === 'slashed' ? 'slashed' : fam.tBarStyle);
 
-    const slantDeg = clamp(safeFiniteNum(d.slantDeg, preset.slantDeg), -20, 30);
-    // v222/v225: Guard toàn bộ tham số bằng safeFiniteNum() chống tuyệt đối NaN/null/chuỗi lỗi từ JSON dán tay!
-    const kinFlow = String(d.kinematicFlow || src.kinematicFlow || '').toLowerCase();
-    const flowBoost = kinFlow.includes('scrawl') || kinFlow.includes('vội') || kinFlow.includes('nhanh') || kinFlow.includes('rushed')
-      ? 0.22
-      : (kinFlow.includes('careful') || kinFlow.includes('nắn') ? -0.18 : 0);
-    const messBase = clamp(safeFiniteNum(d.messiness, DEFAULT_MORPHO_DNA.messiness) + flowBoost * 0.5, 0.05, 1.0);
-    const defaultSlantJit = clamp(2.2 + messBase * 4.0, 1.0, 6.5);
-    const slantJitterDeg = clamp(safeFiniteNum(d.slantJitterDeg, defaultSlantJit), 0, 6.5);
-    const connRate = clamp(safeFiniteNum(d.connectionRate ?? d.cursiveConnectionProb, preset.cursiveConnectionProb), 0.0, 0.98);
-    const bowlRatio = clamp(safeFiniteNum(d.widthToHeightRatio ?? d.bowlAspectRatio, preset.bowlAspectRatio), 0.66, 1.42);
-    const angularity = clamp(safeFiniteNum(d.angularity, preset.angularity), 0.0, 1.0);
-    const scrawlEntropy = clamp(safeFiniteNum(d.scrawlEntropy, 0.30 + messBase * 0.58 + flowBoost), 0.0, 1.0);
-    const loopCollapseRate = clamp(safeFiniteNum(d.loopCollapseRate, 0.18 + scrawlEntropy * 0.48), 0.0, 0.85);
-    const wordEndCompression = clamp(safeFiniteNum(d.wordEndCompression, 0.12 + scrawlEntropy * 0.22), 0.0, 0.38);
-    const strokeOvershoot = clamp(safeFiniteNum(d.strokeOvershoot, 0.05 + scrawlEntropy * 0.18), 0.0, 0.28);
-    const baselineDriftPerLine = clamp(safeFiniteNum(d.baselineDriftPerLine, 0.25 + messBase * 0.55), 0.0, 1.0);
-    const sizeVariance = clamp(safeFiniteNum(d.sizeVariance, 0.07 + scrawlEntropy * 0.13), 0.02, 0.22);
+    // 3. Tham số số thực (Enum cực trị ưu tiên; nếu trường số cụ thể được truyền tường minh thì giữ nguyên!)
+    const hasExplicitCorner = Object.prototype.hasOwnProperty.call(CORNER_GEOM_MAP, String(d.cornerGeometry || ''));
+    const angularity = hasExplicitCorner
+      ? CORNER_GEOM_MAP[cornerGeometry]
+      : clamp(safeFiniteNum(d.angularity, fam.angularity), 0.0, 1.0);
 
+    const connRate = familyId === 'print_sharp'
+      ? clamp(safeFiniteNum(d.connectionRate ?? d.cursiveConnectionProb, fam.connectionRate), 0.0, 0.12)
+      : clamp(safeFiniteNum(d.connectionRate ?? d.cursiveConnectionProb, fam.connectionRate), 0.0, 0.98);
+
+    const slantDeg = clamp(safeFiniteNum(d.slantDeg, fam.slantDeg), -20, 30);
+    const sizeVariance = typeof d.sizeVariance === 'string' && SIZE_VAR_MAP[d.sizeVariance]
+      ? SIZE_VAR_MAP[d.sizeVariance]
+      : clamp(safeFiniteNum(d.sizeVariance, SIZE_VAR_MAP[sizeVarianceMode]), 0.02, 0.30);
+
+    const ruleAffinity = clamp(safeFiniteNum(d.ruleAffinity, bm.ruleAffinity), -0.35, 0.40);
+    const wordJumpSigma = clamp(safeFiniteNum(d.wordJumpSigma, bm.wordJumpSigma), 0.0, 0.32);
+    const charBounce = clamp(safeFiniteNum(d.charBounce, bm.charBounce), 0.0, 0.28);
+    const lineArcDrift = clamp(safeFiniteNum(d.lineArcDrift, bm.lineArcDrift), 0.0, 0.30);
+
+    const endWordSlur = clamp(safeFiniteNum(d.endWordSlur, sm.endWordSlur), 0.0, 0.38);
+    const kerningEntropy = clamp(safeFiniteNum(d.kerningEntropy, sm.kerningEntropy), 0.0, 0.45);
+    const intraCharBreak = clamp(safeFiniteNum(d.intraCharBreak, fam.intraCharBreak), 0.0, 0.55);
+    const messiness = clamp(safeFiniteNum(d.messiness, sm.messiness), 0.04, 1.0);
+    const scrawlEntropy = clamp(safeFiniteNum(d.scrawlEntropy, sm.scrawlEntropy), 0.04, 1.0);
+    const loopCollapseRate = clamp(safeFiniteNum(d.loopCollapseRate, sm.loopCollapseRate), 0.0, 0.85);
+    const wordTiltDeg = clamp(safeFiniteNum(d.wordTiltDeg, sm.wordTiltDeg), -6.5, 6.5);
+    const slantJitterDeg = clamp(safeFiniteNum(d.slantJitterDeg, sm.slantJitterDeg), 0.0, 7.0);
+
+    const diacriticDriftX = clamp(safeFiniteNum(d.diacriticDriftX, dm.driftX), 0.0, 0.45);
+    const diacriticFlatten = clamp(safeFiniteNum(d.diacriticFlatten, dm.flatten), 0.0, 0.90);
+    const bowlRatio = clamp(safeFiniteNum(d.widthToHeightRatio ?? d.bowlAspectRatio, fam.bowlAspectRatio), 0.66, 1.42);
+
+    const q = d.glyphQuirks && typeof d.glyphQuirks === 'object' ? d.glyphQuirks : {};
     const letterForms = {
-      a: ['one_story_round', 'one_story_open', 'two_story_print'].includes(rawLf.a) ? rawLf.a : (q.aOpenTop ? 'one_story_open' : preset.letterForms.a),
-      e: ['closed_loop', 'open_angular'].includes(rawLf.e) ? rawLf.e : preset.letterForms.e,
-      r: ['print_hook', 'flat_top_cursive', 'sharp_v'].includes(rawLf.r) ? rawLf.r : (q.rFlatArch ? 'flat_top_cursive' : preset.letterForms.r),
-      b_h_k_l: ['single_stick', 'narrow_loop', 'wide_loop'].includes(rawLf.b_h_k_l) ? rawLf.b_h_k_l : (ascStyle === 'collapsed_stick' ? 'single_stick' : ascStyle === 'open_loop' ? 'wide_loop' : 'narrow_loop'),
-      g_y_p_q: ['closed_loop', 'open_j_hook', 'straight_slash'].includes(rawLf.g_y_p_q) ? rawLf.g_y_p_q : (descStyle === 'straight_hook' ? 'straight_slash' : descStyle === 'open_loop' ? 'closed_loop' : 'open_j_hook'),
-      m_n_u: ['rounded', 'sharp_peak', 'flat_bridge'].includes(rawLf.m_n_u) ? rawLf.m_n_u : preset.letterForms.m_n_u,
-      t_d: ['short_center', 'long_right_flick', 'slashed'].includes(rawLf.t_d) ? rawLf.t_d : (tBar === 'centered' ? 'short_center' : tBar === 'slashed' ? 'slashed' : 'long_right_flick'),
-      o: ['closed_round', 'open_top_gap'].includes(rawLf.o) ? rawLf.o : (q.oUnclosed ? 'open_top_gap' : preset.letterForms.o),
-      s: ['round_s', 'sharp_z_s'].includes(rawLf.s) ? rawLf.s : preset.letterForms.s,
-      f: ['tall_double_loop', 'simple_print_hook'].includes(rawLf.f) ? rawLf.f : (q.fTallLoop === false ? 'simple_print_hook' : preset.letterForms.f),
-      v_w: ['sharp_angle', 'rounded_cup'].includes(rawLf.v_w) ? rawLf.v_w : preset.letterForms.v_w,
-      capsStyle: ['sharp_print', 'round_print', 'cursive'].includes(rawLf.capsStyle) ? rawLf.capsStyle : (q.capsCursive === false ? 'sharp_print' : preset.letterForms.capsStyle),
-      diacriticStyle: ['neat_short', 'wide_sweeping', 'sharp_slash'].includes(rawLf.diacriticStyle) ? rawLf.diacriticStyle : preset.letterForms.diacriticStyle,
-      digitStyle: ['sharp_print', 'round_cursive', 'slanted_fast'].includes(rawLf.digitStyle) ? rawLf.digitStyle : preset.letterForms.digitStyle,
+      a: ['one_story_round', 'one_story_open', 'two_story_print'].includes(rawLf.a) ? rawLf.a : fam.letterForms.a,
+      e: ['closed_loop', 'open_angular'].includes(rawLf.e) ? rawLf.e : fam.letterForms.e,
+      r: ['print_hook', 'flat_top_cursive', 'sharp_v'].includes(rawLf.r) ? rawLf.r : fam.letterForms.r,
+      b_h_k_l: ['single_stick', 'narrow_loop', 'wide_loop'].includes(rawLf.b_h_k_l) ? rawLf.b_h_k_l : fam.letterForms.b_h_k_l,
+      g_y_p_q: ['closed_loop', 'open_j_hook', 'straight_slash'].includes(rawLf.g_y_p_q) ? rawLf.g_y_p_q : fam.letterForms.g_y_p_q,
+      m_n_u: ['rounded', 'sharp_peak', 'flat_bridge'].includes(rawLf.m_n_u) ? rawLf.m_n_u : fam.letterForms.m_n_u,
+      t_d: ['short_center', 'long_right_flick', 'slashed'].includes(rawLf.t_d) ? rawLf.t_d : fam.letterForms.t_d,
+      o: ['closed_round', 'open_top_gap'].includes(rawLf.o) ? rawLf.o : fam.letterForms.o,
+      s: ['round_s', 'sharp_z_s'].includes(rawLf.s) ? rawLf.s : fam.letterForms.s,
+      f: ['tall_double_loop', 'simple_print_hook'].includes(rawLf.f) ? rawLf.f : fam.letterForms.f,
+      v_w: ['sharp_angle', 'rounded_cup'].includes(rawLf.v_w) ? rawLf.v_w : fam.letterForms.v_w,
+      capsStyle: ['sharp_print', 'round_print', 'cursive'].includes(rawLf.capsStyle) ? rawLf.capsStyle : fam.letterForms.capsStyle,
+      diacriticStyle: ['neat_short', 'wide_sweeping', 'sharp_slash'].includes(rawLf.diacriticStyle) ? rawLf.diacriticStyle : fam.letterForms.diacriticStyle,
+      digitStyle: ['sharp_print', 'round_cursive', 'slanted_fast'].includes(rawLf.digitStyle) ? rawLf.digitStyle : fam.letterForms.digitStyle,
     };
 
     return {
-      archetype: archetypeId,
+      archetype: familyId,
+      skeletonFamily: familyId,
+      baselineMode,
+      cornerGeometry,
+      sizeVarianceMode,
+      diacriticStyleMode,
+      scrawlLevel,
       _visualNotes: String(src._visualNotes || d._visualNotes || ''),
-      xHeightRatio: clamp(safeFiniteNum(d.xHeightRatio, DEFAULT_MORPHO_DNA.xHeightRatio), 0.72, 1.35),
-      ascenderRatio: clamp(safeFiniteNum(d.ascenderRatio, DEFAULT_MORPHO_DNA.ascenderRatio), 0.75, 1.48),
-      descenderRatio: clamp(safeFiniteNum(d.descenderRatio, DEFAULT_MORPHO_DNA.descenderRatio), 0.75, 1.48),
+      evidence: src.evidence || d.evidence || null,
+      xHeightRatio: clamp(safeFiniteNum(d.xHeightRatio, familyId === 'fast_slanted' ? 0.88 : 0.98), 0.72, 1.35),
+      ascenderRatio: clamp(safeFiniteNum(d.ascenderRatio, familyId === 'print_sharp' ? 1.22 : 1.14), 0.75, 1.48),
+      descenderRatio: clamp(safeFiniteNum(d.descenderRatio, familyId === 'print_sharp' ? 1.24 : 1.18), 0.75, 1.48),
       bowlAspectRatio: bowlRatio,
       widthToHeightRatio: bowlRatio,
-      loopRoundness: clamp(safeFiniteNum(d.loopRoundness, preset.loopRoundness), 0.15, 1.0),
+      loopRoundness: clamp(safeFiniteNum(d.loopRoundness, fam.loopRoundness), 0.12, 1.0),
       ascLoopStyle: ascStyle,
       descLoopStyle: descStyle,
       angularity,
       slantDeg,
       slantJitterDeg,
-      messiness: messBase,
-      wordTiltDeg: clamp(safeFiniteNum(d.wordTiltDeg, DEFAULT_MORPHO_DNA.wordTiltDeg), -6, 6),
+      messiness,
+      wordTiltDeg,
       scrawlEntropy,
       loopCollapseRate,
-      wordEndCompression,
-      strokeOvershoot,
-      baselineDriftPerLine,
+      wordEndCompression: clamp(safeFiniteNum(d.wordEndCompression, endWordSlur * 0.95), 0.0, 0.38),
+      endWordSlur,
+      kerningEntropy,
+      intraCharBreak,
+      strokeOvershoot: clamp(safeFiniteNum(d.strokeOvershoot, 0.04 + endWordSlur * 0.65), 0.0, 0.28),
+      ruleAffinity,
+      wordJumpSigma,
+      charBounce,
+      lineArcDrift,
+      baselineDriftPerLine: clamp(safeFiniteNum(d.baselineDriftPerLine, Math.min(1.0, lineArcDrift * 3.8)), 0.0, 1.0),
       sizeVariance,
-      kinematicFlow: kinFlow || 'rushed_linked',
       cursiveConnectionProb: connRate,
       connectionRate: connRate,
-      entryExitSlope: clamp(d.entryExitSlope ?? DEFAULT_MORPHO_DNA.entryExitSlope, -0.08, 0.08),
-      exitFlourishLen: clamp(d.exitFlourishLen ?? preset.exitFlourishLen, 0, 0.30),
+      entryExitSlope: clamp(safeFiniteNum(d.entryExitSlope, 0.01), -0.08, 0.08),
+      exitFlourishLen: clamp(safeFiniteNum(d.exitFlourishLen, fam.exitFlourishLen), 0.0, 0.30),
       tBarStyle: tBar,
-      baselineWaveAmp: clamp(d.baselineWave ?? d.baselineWaveAmp ?? DEFAULT_MORPHO_DNA.baselineWaveAmp, 0.0, 1.0),
-      diacriticOffsetX: clamp(d.diacriticOffsetX ?? DEFAULT_MORPHO_DNA.diacriticOffsetX, -0.06, 0.14),
-      diacriticScale: clamp(d.diacriticScale ?? DEFAULT_MORPHO_DNA.diacriticScale, 0.75, 1.3),
-      letterSpacingScale: clamp(d.letterSpacing ?? d.letterSpacingScale ?? preset.letterSpacingScale, 0.72, 1.35),
-      wordSpacingScale: clamp(d.wordSpacing ?? d.wordSpacingScale ?? 1.0, 0.75, 1.45),
-      strokeWeightScale: clamp(d.strokeWeightScale ?? DEFAULT_MORPHO_DNA.strokeWeightScale, 0.7, 1.5),
-      strokeTaper: clamp(d.strokeTaper ?? DEFAULT_MORPHO_DNA.strokeTaper, 0.0, 1.0),
-      pressureContrast: clamp(d.pressureContrast ?? DEFAULT_MORPHO_DNA.pressureContrast, 0.1, 1.0),
-      inkDryness: clamp(d.inkDryness ?? DEFAULT_MORPHO_DNA.inkDryness, 0, 0.65),
-      nibSizeMm: clamp(d.nibSizeMm ?? DEFAULT_MORPHO_DNA.nibSizeMm, 0.35, 1.0),
-      mistakeRate: clamp(d.mistakeRate ?? DEFAULT_MORPHO_DNA.mistakeRate, 0.0, 0.08),
+      baselineWaveAmp: clamp(safeFiniteNum(d.baselineWave ?? d.baselineWaveAmp, Math.min(1.0, charBounce * 3.6)), 0.0, 1.0),
+      diacriticOffsetX: clamp(safeFiniteNum(d.diacriticOffsetX, diacriticDriftX * 0.28), -0.06, 0.20),
+      diacriticDriftX,
+      diacriticFlatten,
+      diacriticScale: clamp(safeFiniteNum(d.diacriticScale, 1.0), 0.75, 1.30),
+      letterSpacingScale: clamp(safeFiniteNum(d.letterSpacing ?? d.letterSpacingScale, fam.letterSpacingScale), 0.72, 1.35),
+      wordSpacingScale: clamp(safeFiniteNum(d.wordSpacing ?? d.wordSpacingScale, 1.0), 0.75, 1.45),
+      strokeWeightScale: clamp(safeFiniteNum(d.strokeWeightScale, 1.0), 0.70, 1.50),
+      strokeTaper: clamp(safeFiniteNum(d.strokeTaper, 0.52), 0.0, 1.0),
+      pressureContrast: clamp(safeFiniteNum(d.pressureContrast, 0.58), 0.10, 1.0),
+      inkDryness: clamp(safeFiniteNum(d.inkDryness, 0.18), 0.0, 0.65),
+      nibSizeMm: clamp(safeFiniteNum(d.nibSizeMm, 0.5), 0.35, 1.0),
+      mistakeRate: clamp(safeFiniteNum(d.mistakeRate, 0.016), 0.0, 0.08),
       letterForms,
       glyphQuirks: {
         aOpenTop: letterForms.a === 'one_story_open' || Boolean(q.aOpenTop),
         oUnclosed: letterForms.o === 'open_top_gap' || Boolean(q.oUnclosed),
         fTallLoop: letterForms.f === 'tall_double_loop',
-        gLongTail: letterForms.g_y_p_q === 'closed_loop' || Boolean(q.gLongTail),
-        rFlatArch: letterForms.r === 'flat_top_cursive' || Boolean(q.rFlatArch),
+        gLongTail: letterForms.g_y_p_q === 'closed_loop',
+        rFlatArch: letterForms.r === 'flat_top_cursive',
         capsCursive: letterForms.capsStyle === 'cursive',
       },
     };
   }
 
-  // Helper tạo điểm có gắn nhãn vai trò hình thái để biến hình tự nhiên
-  // y: 0.08 = ascTop, 0.42 = xTop, 0.72 = baseline, 0.96 = descBot
-  // role: 'body' | 'asc' | 'desc' | 'entry' | 'exit' | 'cross' | 'dot'
-  function pts(arr, defaultRole = 'body') {
-    return arr.map((p) => ({ x: p[0], y: p[1], role: p[2] || defaultRole }));
-  }
-
-  /**
-   * Bảng chữ cái nét đơn viết tay chuẩn (Single-Line Cursive Skeletons)
-   * Tọa độ x ∈ [0..w], y ∈ [0.08..0.96] với baseline cố định = 0.72
-   */
-  const BASE_GLYPHS = {
-    // --- CHỮ THƯỜNG VIẾT TAY LIÊN NÉT (a–z) ---
-    a: {
-      w: 0.56,
-      entry: { x: 0.06, y: 0.64 },
-      exit: { x: 0.54, y: 0.62 },
-      strokes: [
-        pts([
-          [0.44, 0.46], [0.34, 0.41], [0.18, 0.44], [0.10, 0.56], [0.12, 0.69],
-          [0.24, 0.73], [0.38, 0.66], [0.45, 0.47], [0.43, 0.68], [0.49, 0.72], [0.55, 0.62, 'exit'],
-        ]),
-      ],
-    },
-    b: {
-      w: 0.54,
-      entry: { x: 0.04, y: 0.64 },
-      exit: { x: 0.52, y: 0.58 },
-      strokes: [
-        pts([
-          [0.05, 0.64, 'entry'], [0.22, 0.34, 'asc'], [0.30, 0.12, 'asc'], [0.22, 0.09, 'asc'],
-          [0.14, 0.24, 'asc'], [0.12, 0.68], [0.22, 0.73], [0.39, 0.69], [0.46, 0.55],
-          [0.37, 0.44], [0.22, 0.49], [0.34, 0.59], [0.52, 0.58, 'exit'],
-        ]),
-      ],
-    },
-    c: {
-      w: 0.48,
-      entry: { x: 0.06, y: 0.64 },
-      exit: { x: 0.47, y: 0.62 },
-      strokes: [
-        pts([
-          [0.44, 0.48], [0.35, 0.41], [0.20, 0.44], [0.11, 0.57], [0.15, 0.70],
-          [0.29, 0.73], [0.46, 0.62, 'exit'],
-        ]),
-      ],
-    },
-    d: {
-      w: 0.58,
-      entry: { x: 0.06, y: 0.64 },
-      exit: { x: 0.56, y: 0.62 },
-      strokes: [
-        pts([
-          [0.43, 0.47], [0.32, 0.41], [0.17, 0.45], [0.10, 0.58], [0.14, 0.70],
-          [0.28, 0.73], [0.41, 0.62], [0.46, 0.14, 'asc'], [0.44, 0.68], [0.50, 0.72], [0.56, 0.62, 'exit'],
-        ]),
-      ],
-    },
-    e: {
-      w: 0.48,
-      entry: { x: 0.04, y: 0.64 },
-      exit: { x: 0.47, y: 0.62 },
-      strokes: [
-        pts([
-          [0.05, 0.64, 'entry'], [0.24, 0.57], [0.40, 0.48], [0.35, 0.41], [0.20, 0.44],
-          [0.12, 0.58], [0.18, 0.71], [0.33, 0.72], [0.47, 0.62, 'exit'],
-        ]),
-      ],
-    },
-    f: {
-      w: 0.46,
-      entry: { x: 0.04, y: 0.62 },
-      exit: { x: 0.45, y: 0.58 },
-      strokes: [
-        pts([
-          [0.06, 0.62, 'entry'], [0.24, 0.34, 'asc'], [0.34, 0.12, 'asc'], [0.26, 0.08, 'asc'],
-          [0.19, 0.24, 'asc'], [0.17, 0.88, 'desc'], [0.10, 0.94, 'desc'], [0.06, 0.85, 'desc'],
-          [0.20, 0.65], [0.44, 0.58, 'exit'],
-        ]),
-        pts([[0.09, 0.46, 'cross'], [0.38, 0.45, 'cross']], 'cross'),
-      ],
-    },
-    g: {
-      w: 0.56,
-      entry: { x: 0.06, y: 0.64 },
-      exit: { x: 0.55, y: 0.62 },
-      strokes: [
-        pts([
-          [0.44, 0.46], [0.33, 0.41], [0.18, 0.45], [0.11, 0.58], [0.16, 0.70],
-          [0.31, 0.72], [0.44, 0.52], [0.41, 0.86, 'desc'], [0.30, 0.96, 'desc'],
-          [0.18, 0.91, 'desc'], [0.24, 0.79, 'desc'], [0.54, 0.62, 'exit'],
-        ]),
-      ],
-    },
-    h: {
-      w: 0.56,
-      entry: { x: 0.04, y: 0.64 },
-      exit: { x: 0.55, y: 0.62 },
-      strokes: [
-        pts([
-          [0.05, 0.64, 'entry'], [0.22, 0.32, 'asc'], [0.29, 0.11, 'asc'], [0.21, 0.09, 'asc'],
-          [0.14, 0.25, 'asc'], [0.12, 0.72], [0.18, 0.53], [0.31, 0.43], [0.41, 0.48],
-          [0.41, 0.69], [0.47, 0.73], [0.55, 0.62, 'exit'],
-        ]),
-      ],
-    },
-    i: {
-      w: 0.30,
-      entry: { x: 0.04, y: 0.64 },
-      exit: { x: 0.29, y: 0.62 },
-      strokes: [
-        pts([[0.05, 0.64, 'entry'], [0.16, 0.44], [0.14, 0.69], [0.20, 0.73], [0.29, 0.62, 'exit']]),
-        pts([[0.17, 0.31, 'dot'], [0.19, 0.32, 'dot']], 'dot'),
-      ],
-    },
-    j: {
-      w: 0.36,
-      entry: { x: 0.06, y: 0.62 },
-      exit: { x: 0.35, y: 0.62 },
-      strokes: [
-        pts([
-          [0.08, 0.62, 'entry'], [0.22, 0.44], [0.20, 0.87, 'desc'], [0.11, 0.95, 'desc'],
-          [0.05, 0.88, 'desc'], [0.16, 0.74], [0.35, 0.62, 'exit'],
-        ]),
-        pts([[0.23, 0.31, 'dot'], [0.25, 0.32, 'dot']], 'dot'),
-      ],
-    },
-    k: {
-      w: 0.54,
-      entry: { x: 0.04, y: 0.64 },
-      exit: { x: 0.53, y: 0.62 },
-      strokes: [
-        pts([
-          [0.05, 0.64, 'entry'], [0.21, 0.32, 'asc'], [0.28, 0.11, 'asc'], [0.20, 0.09, 'asc'],
-          [0.13, 0.26, 'asc'], [0.12, 0.72], [0.18, 0.55], [0.34, 0.43], [0.42, 0.49],
-          [0.32, 0.58], [0.21, 0.57], [0.37, 0.70], [0.45, 0.73], [0.53, 0.62, 'exit'],
-        ]),
-      ],
-    },
-    l: {
-      w: 0.34,
-      entry: { x: 0.04, y: 0.64 },
-      exit: { x: 0.33, y: 0.62 },
-      strokes: [
-        pts([
-          [0.05, 0.64, 'entry'], [0.20, 0.33, 'asc'], [0.26, 0.11, 'asc'], [0.18, 0.09, 'asc'],
-          [0.12, 0.28, 'asc'], [0.13, 0.69], [0.21, 0.73], [0.33, 0.62, 'exit'],
-        ]),
-      ],
-    },
-    m: {
-      w: 0.78,
-      entry: { x: 0.04, y: 0.64 },
-      exit: { x: 0.77, y: 0.62 },
-      strokes: [
-        pts([
-          [0.05, 0.64, 'entry'], [0.12, 0.46], [0.12, 0.71], [0.16, 0.50], [0.27, 0.43],
-          [0.37, 0.49], [0.37, 0.71], [0.42, 0.50], [0.53, 0.43], [0.63, 0.49],
-          [0.63, 0.69], [0.69, 0.73], [0.77, 0.62, 'exit'],
-        ]),
-      ],
-    },
-    n: {
-      w: 0.56,
-      entry: { x: 0.04, y: 0.64 },
-      exit: { x: 0.55, y: 0.62 },
-      strokes: [
-        pts([
-          [0.05, 0.64, 'entry'], [0.13, 0.45], [0.13, 0.71], [0.19, 0.50], [0.31, 0.43],
-          [0.41, 0.49], [0.41, 0.69], [0.47, 0.73], [0.55, 0.62, 'exit'],
-        ]),
-      ],
-    },
-    o: {
-      w: 0.52,
-      entry: { x: 0.06, y: 0.64 },
-      exit: { x: 0.51, y: 0.50 },
-      strokes: [
-        pts([
-          [0.41, 0.47], [0.31, 0.41], [0.17, 0.45], [0.10, 0.58], [0.15, 0.70],
-          [0.30, 0.73], [0.43, 0.64], [0.44, 0.49], [0.35, 0.46], [0.51, 0.50, 'exit'],
-        ]),
-      ],
-    },
-    p: {
-      w: 0.54,
-      entry: { x: 0.04, y: 0.64 },
-      exit: { x: 0.53, y: 0.62 },
-      strokes: [
-        pts([
-          [0.05, 0.64, 'entry'], [0.15, 0.44], [0.12, 0.94, 'desc'], [0.15, 0.53],
-          [0.27, 0.43], [0.41, 0.46], [0.45, 0.58], [0.37, 0.70], [0.22, 0.71],
-          [0.36, 0.72], [0.53, 0.62, 'exit'],
-        ]),
-      ],
-    },
-    q: {
-      w: 0.56,
-      entry: { x: 0.06, y: 0.64 },
-      exit: { x: 0.55, y: 0.62 },
-      strokes: [
-        pts([
-          [0.43, 0.46], [0.32, 0.41], [0.17, 0.45], [0.11, 0.58], [0.16, 0.70],
-          [0.31, 0.72], [0.43, 0.50], [0.40, 0.94, 'desc'], [0.45, 0.78, 'desc'], [0.55, 0.62, 'exit'],
-        ]),
-      ],
-    },
-    r: {
-      w: 0.40,
-      entry: { x: 0.04, y: 0.64 },
-      exit: { x: 0.39, y: 0.54 },
-      strokes: [
-        pts([
-          [0.05, 0.64, 'entry'], [0.16, 0.42], [0.13, 0.71], [0.16, 0.51],
-          [0.26, 0.42], [0.36, 0.45], [0.39, 0.54, 'exit'],
-        ]),
-      ],
-    },
-    s: {
-      w: 0.46,
-      entry: { x: 0.04, y: 0.64 },
-      exit: { x: 0.45, y: 0.62 },
-      strokes: [
-        pts([
-          [0.05, 0.64, 'entry'], [0.21, 0.43], [0.34, 0.45], [0.22, 0.56],
-          [0.36, 0.64], [0.31, 0.73], [0.15, 0.71], [0.26, 0.71], [0.45, 0.62, 'exit'],
-        ]),
-      ],
-    },
-    t: {
-      w: 0.42,
-      entry: { x: 0.04, y: 0.64 },
-      exit: { x: 0.41, y: 0.62 },
-      strokes: [
-        pts([
-          [0.05, 0.64, 'entry'], [0.20, 0.22, 'asc'], [0.18, 0.69], [0.25, 0.73], [0.41, 0.62, 'exit'],
-        ]),
-        pts([[0.08, 0.43, 'cross'], [0.36, 0.41, 'cross']], 'cross'),
-      ],
-    },
-    u: {
-      w: 0.54,
-      entry: { x: 0.04, y: 0.64 },
-      exit: { x: 0.53, y: 0.62 },
-      strokes: [
-        pts([
-          [0.05, 0.64, 'entry'], [0.15, 0.44], [0.14, 0.66], [0.22, 0.73],
-          [0.35, 0.66], [0.42, 0.44], [0.41, 0.69], [0.47, 0.73], [0.53, 0.62, 'exit'],
-        ]),
-      ],
-    },
-    v: {
-      w: 0.50,
-      entry: { x: 0.04, y: 0.60 },
-      exit: { x: 0.49, y: 0.52 },
-      strokes: [
-        pts([
-          [0.05, 0.58, 'entry'], [0.13, 0.44], [0.25, 0.72], [0.39, 0.45], [0.49, 0.52, 'exit'],
-        ]),
-      ],
-    },
-    w: {
-      w: 0.72,
-      entry: { x: 0.04, y: 0.60 },
-      exit: { x: 0.71, y: 0.52 },
-      strokes: [
-        pts([
-          [0.05, 0.58, 'entry'], [0.13, 0.44], [0.22, 0.72], [0.36, 0.47],
-          [0.47, 0.72], [0.61, 0.45], [0.71, 0.52, 'exit'],
-        ]),
-      ],
-    },
-    x: {
-      w: 0.50,
-      entry: { x: 0.06, y: 0.64 },
-      exit: { x: 0.49, y: 0.62 },
-      strokes: [
-        pts([[0.10, 0.44], [0.26, 0.58], [0.41, 0.72], [0.49, 0.62, 'exit']]),
-        pts([[0.42, 0.44], [0.25, 0.58], [0.10, 0.72]]),
-      ],
-    },
-    y: {
-      w: 0.54,
-      entry: { x: 0.04, y: 0.62 },
-      exit: { x: 0.53, y: 0.62 },
-      strokes: [
-        pts([
-          [0.05, 0.60, 'entry'], [0.15, 0.44], [0.16, 0.67], [0.25, 0.72], [0.39, 0.63],
-          [0.43, 0.44], [0.39, 0.87, 'desc'], [0.28, 0.96, 'desc'], [0.18, 0.90, 'desc'],
-          [0.27, 0.77, 'desc'], [0.53, 0.62, 'exit'],
-        ]),
-      ],
-    },
-    z: {
-      w: 0.48,
-      entry: { x: 0.06, y: 0.50 },
-      exit: { x: 0.47, y: 0.64 },
-      strokes: [
-        pts([[0.10, 0.46], [0.40, 0.44], [0.12, 0.71], [0.40, 0.72], [0.47, 0.64, 'exit']]),
-      ],
-    },
-
-    // --- CHỮ IN HOA VIẾT TAY (A–Z) ---
-    A: { w: 0.66, exit: { x: 0.64, y: 0.66 }, strokes: [pts([[0.08, 0.72], [0.34, 0.12, 'asc'], [0.58, 0.72], [0.64, 0.66, 'exit']]), pts([[0.18, 0.52, 'cross'], [0.52, 0.50, 'cross']], 'cross')] },
-    B: { w: 0.62, exit: { x: 0.58, y: 0.68 }, strokes: [pts([[0.14, 0.14, 'asc'], [0.12, 0.72]]), pts([[0.12, 0.15, 'asc'], [0.42, 0.13, 'asc'], [0.50, 0.27, 'asc'], [0.39, 0.41], [0.14, 0.43], [0.46, 0.45], [0.54, 0.59], [0.41, 0.72], [0.12, 0.72]])] },
-    C: { w: 0.60, exit: { x: 0.58, y: 0.64 }, strokes: [pts([[0.52, 0.21, 'asc'], [0.37, 0.12, 'asc'], [0.18, 0.22, 'asc'], [0.10, 0.48], [0.18, 0.68], [0.38, 0.73], [0.58, 0.64, 'exit']])] },
-    D: { w: 0.64, exit: { x: 0.58, y: 0.66 }, strokes: [pts([[0.14, 0.14, 'asc'], [0.12, 0.72]]), pts([[0.12, 0.15, 'asc'], [0.42, 0.16, 'asc'], [0.56, 0.36], [0.52, 0.60], [0.34, 0.72], [0.12, 0.72]])] },
-    E: { w: 0.56, exit: { x: 0.55, y: 0.68 }, strokes: [pts([[0.50, 0.14, 'asc'], [0.15, 0.15, 'asc'], [0.12, 0.71], [0.52, 0.71]]), pts([[0.14, 0.43, 'cross'], [0.44, 0.42, 'cross']], 'cross')] },
-    F: { w: 0.54, strokes: [pts([[0.50, 0.14, 'asc'], [0.15, 0.15, 'asc'], [0.12, 0.72]]), pts([[0.14, 0.44, 'cross'], [0.43, 0.42, 'cross']], 'cross')] },
-    G: { w: 0.64, exit: { x: 0.62, y: 0.66 }, strokes: [pts([[0.54, 0.21, 'asc'], [0.38, 0.12, 'asc'], [0.18, 0.22, 'asc'], [0.10, 0.48], [0.18, 0.68], [0.38, 0.73], [0.54, 0.63], [0.54, 0.46], [0.34, 0.46]])] },
-    H: { w: 0.64, exit: { x: 0.62, y: 0.66 }, strokes: [pts([[0.14, 0.13, 'asc'], [0.12, 0.72]]), pts([[0.54, 0.13, 'asc'], [0.52, 0.72]]), pts([[0.13, 0.44, 'cross'], [0.53, 0.42, 'cross']], 'cross')] },
-    I: { w: 0.38, strokes: [pts([[0.22, 0.14, 'asc'], [0.18, 0.72]]), pts([[0.10, 0.14, 'asc'], [0.32, 0.14, 'asc']]), pts([[0.09, 0.72], [0.31, 0.72]])] },
-    J: { w: 0.48, strokes: [pts([[0.38, 0.14, 'asc'], [0.34, 0.66], [0.22, 0.74], [0.10, 0.67], [0.08, 0.58]])] },
-    K: { w: 0.62, exit: { x: 0.60, y: 0.66 }, strokes: [pts([[0.14, 0.13, 'asc'], [0.12, 0.72]]), pts([[0.52, 0.14, 'asc'], [0.15, 0.46], [0.54, 0.72], [0.60, 0.66, 'exit']])] },
-    L: { w: 0.56, exit: { x: 0.55, y: 0.68 }, strokes: [pts([[0.18, 0.14, 'asc'], [0.12, 0.71], [0.52, 0.72], [0.55, 0.68, 'exit']])] },
-    M: { w: 0.78, exit: { x: 0.76, y: 0.66 }, strokes: [pts([[0.10, 0.72], [0.18, 0.14, 'asc'], [0.40, 0.54], [0.62, 0.14, 'asc'], [0.68, 0.72], [0.76, 0.66, 'exit']])] },
-    N: { w: 0.64, exit: { x: 0.62, y: 0.66 }, strokes: [pts([[0.12, 0.72], [0.16, 0.14, 'asc'], [0.52, 0.71], [0.56, 0.14, 'asc']])] },
-    O: { w: 0.64, strokes: [pts([[0.36, 0.12, 'asc'], [0.16, 0.22, 'asc'], [0.10, 0.48], [0.18, 0.68], [0.38, 0.73], [0.54, 0.58], [0.56, 0.30, 'asc'], [0.36, 0.12, 'asc']])] },
-    P: { w: 0.58, strokes: [pts([[0.14, 0.14, 'asc'], [0.12, 0.72]]), pts([[0.13, 0.15, 'asc'], [0.44, 0.14, 'asc'], [0.52, 0.29, 'asc'], [0.42, 0.44], [0.14, 0.45]])] },
-    Q: { w: 0.66, strokes: [pts([[0.36, 0.12, 'asc'], [0.16, 0.22, 'asc'], [0.10, 0.48], [0.18, 0.68], [0.38, 0.73], [0.54, 0.58], [0.56, 0.30, 'asc'], [0.36, 0.12, 'asc']]), pts([[0.38, 0.58], [0.62, 0.76]])] },
-    R: { w: 0.62, exit: { x: 0.60, y: 0.66 }, strokes: [pts([[0.14, 0.14, 'asc'], [0.12, 0.72]]), pts([[0.13, 0.15, 'asc'], [0.44, 0.14, 'asc'], [0.51, 0.29, 'asc'], [0.38, 0.44], [0.15, 0.45], [0.52, 0.72], [0.60, 0.66, 'exit']])] },
-    S: { w: 0.56, exit: { x: 0.52, y: 0.66 }, strokes: [pts([[0.48, 0.20, 'asc'], [0.32, 0.12, 'asc'], [0.16, 0.22, 'asc'], [0.20, 0.37], [0.45, 0.48], [0.48, 0.64], [0.32, 0.73], [0.12, 0.67]])] },
-    T: { w: 0.60, strokes: [pts([[0.08, 0.15, 'asc'], [0.54, 0.14, 'asc']]), pts([[0.31, 0.15, 'asc'], [0.27, 0.72]])] },
-    U: { w: 0.64, exit: { x: 0.62, y: 0.66 }, strokes: [pts([[0.15, 0.14, 'asc'], [0.14, 0.58], [0.24, 0.72], [0.44, 0.70], [0.53, 0.52], [0.54, 0.14, 'asc'], [0.52, 0.70], [0.62, 0.66, 'exit']])] },
-    V: { w: 0.62, strokes: [pts([[0.10, 0.14, 'asc'], [0.32, 0.72], [0.56, 0.14, 'asc']])] },
-    W: { w: 0.80, strokes: [pts([[0.08, 0.14, 'asc'], [0.22, 0.72], [0.40, 0.34], [0.56, 0.72], [0.74, 0.14, 'asc']])] },
-    X: { w: 0.60, strokes: [pts([[0.12, 0.14, 'asc'], [0.52, 0.72]]), pts([[0.52, 0.14, 'asc'], [0.10, 0.72]])] },
-    Y: { w: 0.60, strokes: [pts([[0.10, 0.14, 'asc'], [0.31, 0.46], [0.54, 0.14, 'asc']]), pts([[0.31, 0.46], [0.28, 0.72]])] },
-    Z: { w: 0.58, strokes: [pts([[0.10, 0.15, 'asc'], [0.52, 0.14, 'asc'], [0.10, 0.71], [0.54, 0.72]])] },
-
-    // --- CHỮ SỐ VIẾT TAY (0–9) ---
-    0: { w: 0.52, strokes: [pts([[0.30, 0.16, 'asc'], [0.14, 0.30], [0.12, 0.58], [0.26, 0.72], [0.42, 0.60], [0.44, 0.30], [0.30, 0.16, 'asc']])] },
-    1: { w: 0.38, strokes: [pts([[0.12, 0.30], [0.24, 0.16, 'asc'], [0.22, 0.72]])] },
-    2: { w: 0.52, strokes: [pts([[0.12, 0.28], [0.26, 0.16, 'asc'], [0.42, 0.24], [0.38, 0.42], [0.11, 0.71], [0.46, 0.72]])] },
-    3: { w: 0.50, strokes: [pts([[0.13, 0.22], [0.29, 0.16, 'asc'], [0.42, 0.26], [0.28, 0.42], [0.44, 0.54], [0.38, 0.70], [0.20, 0.73], [0.10, 0.66]])] },
-    4: { w: 0.54, strokes: [pts([[0.38, 0.16, 'asc'], [0.10, 0.52], [0.48, 0.52]]), pts([[0.38, 0.16, 'asc'], [0.35, 0.72]])] },
-    5: { w: 0.50, strokes: [pts([[0.43, 0.17, 'asc'], [0.17, 0.18, 'asc'], [0.14, 0.42], [0.34, 0.40], [0.44, 0.54], [0.36, 0.71], [0.18, 0.73], [0.10, 0.66]])] },
-    6: { w: 0.52, strokes: [pts([[0.40, 0.17, 'asc'], [0.22, 0.26], [0.12, 0.54], [0.20, 0.72], [0.38, 0.70], [0.44, 0.54], [0.32, 0.44], [0.14, 0.52]])] },
-    7: { w: 0.50, strokes: [pts([[0.10, 0.18, 'asc'], [0.45, 0.17, 'asc'], [0.22, 0.72]]), pts([[0.18, 0.45, 'cross'], [0.39, 0.44, 'cross']], 'cross')] },
-    8: { w: 0.52, strokes: [pts([[0.28, 0.42], [0.15, 0.30], [0.26, 0.16, 'asc'], [0.41, 0.26], [0.28, 0.42], [0.12, 0.58], [0.24, 0.73], [0.42, 0.62], [0.28, 0.42]])] },
-    9: { w: 0.52, strokes: [pts([[0.42, 0.32], [0.30, 0.16, 'asc'], [0.14, 0.26], [0.16, 0.42], [0.32, 0.44], [0.43, 0.30], [0.34, 0.72]])] },
-
-    // --- DẤU CÂU & KÝ HIỆU TOÁN HỌC ---
-    '.': { w: 0.20, strokes: [pts([[0.09, 0.70, 'dot'], [0.11, 0.72, 'dot']], 'dot')] },
-    ',': { w: 0.22, strokes: [pts([[0.12, 0.68], [0.10, 0.77], [0.06, 0.82]])] },
-    '!': { w: 0.24, strokes: [pts([[0.13, 0.16, 'asc'], [0.11, 0.58]]), pts([[0.11, 0.70, 'dot'], [0.12, 0.72, 'dot']], 'dot')] },
-    '?': { w: 0.44, strokes: [pts([[0.10, 0.26], [0.22, 0.15, 'asc'], [0.36, 0.23], [0.32, 0.38], [0.20, 0.48], [0.20, 0.58]]), pts([[0.20, 0.70, 'dot'], [0.21, 0.72, 'dot']], 'dot')] },
-    ':': { w: 0.22, strokes: [pts([[0.11, 0.48, 'dot'], [0.12, 0.49, 'dot']], 'dot'), pts([[0.10, 0.70, 'dot'], [0.11, 0.71, 'dot']], 'dot')] },
-    ';': { w: 0.24, strokes: [pts([[0.12, 0.48, 'dot'], [0.13, 0.49, 'dot']], 'dot'), pts([[0.12, 0.68], [0.10, 0.77], [0.06, 0.82]])] },
-    '-': { w: 0.36, strokes: [pts([[0.06, 0.56], [0.30, 0.55]])] },
-    '–': { w: 0.44, strokes: [pts([[0.05, 0.56], [0.39, 0.55]])] },
-    '—': { w: 0.52, strokes: [pts([[0.04, 0.56], [0.48, 0.55]])] },
-    '+': { w: 0.46, strokes: [pts([[0.08, 0.54], [0.38, 0.53]]), pts([[0.23, 0.38], [0.22, 0.68]])] },
-    '=': { w: 0.46, strokes: [pts([[0.08, 0.48], [0.38, 0.47]]), pts([[0.08, 0.61], [0.38, 0.60]])] },
-    '/': { w: 0.38, strokes: [pts([[0.32, 0.16, 'asc'], [0.08, 0.74]])] },
-    '(': { w: 0.28, strokes: [pts([[0.22, 0.15, 'asc'], [0.10, 0.44], [0.22, 0.76]])] },
-    ')': { w: 0.28, strokes: [pts([[0.06, 0.15, 'asc'], [0.18, 0.44], [0.06, 0.76]])] },
-    '%': { w: 0.58, strokes: [pts([[0.48, 0.18, 'asc'], [0.12, 0.72]]), pts([[0.18, 0.24], [0.12, 0.30], [0.18, 0.36], [0.24, 0.30], [0.18, 0.24]]), pts([[0.44, 0.56], [0.38, 0.62], [0.44, 0.68], [0.50, 0.62], [0.44, 0.56]])] },
-    '"': { w: 0.30, strokes: [pts([[0.09, 0.18, 'asc'], [0.07, 0.31]]), pts([[0.21, 0.18, 'asc'], [0.19, 0.31]])] },
-    "'": { w: 0.20, strokes: [pts([[0.11, 0.18, 'asc'], [0.08, 0.32]])] },
-    '→': { w: 0.58, strokes: [pts([[0.06, 0.54], [0.50, 0.53]]), pts([[0.38, 0.43], [0.51, 0.53], [0.38, 0.64]])] },
-    '>': { w: 0.42, strokes: [pts([[0.08, 0.38], [0.34, 0.54], [0.08, 0.68]])] },
-    '<': { w: 0.42, strokes: [pts([[0.34, 0.38], [0.08, 0.54], [0.34, 0.68]])] },
-  };
-
-  /**
-   * Tách 1 ký tự tiếng Việt ra (chữ gốc + dấu mũ/râu/gạch ngang + dấu thanh)
-   */
   function decomposeVietnameseChar(ch) {
     const s = String(ch || '');
     if (!s) return { base: '', shape: '', tone: '', isUpper: false };
     if (s === 'đ') return { base: 'd', shape: 'bar', tone: '', isUpper: false };
     if (s === 'Đ') return { base: 'D', shape: 'bar', tone: '', isUpper: true };
-
     const nfd = s.normalize('NFD');
     const base = nfd[0] || s;
     const isUpper = base >= 'A' && base <= 'Z';
@@ -774,287 +757,154 @@
     let tone = '';
     for (let i = 1; i < nfd.length; i += 1) {
       const cp = nfd.charCodeAt(i);
-      if (cp === 0x0302) shape = 'circumflex'; // ^
-      else if (cp === 0x0306) shape = 'breve'; // ă
-      else if (cp === 0x031b) shape = 'horn';  // ơ, ư
-      else if (cp === 0x0301) tone = 'acute';  // sắc
-      else if (cp === 0x0300) tone = 'grave';  // huyền
-      else if (cp === 0x0309) tone = 'hook';   // hỏi
-      else if (cp === 0x0303) tone = 'tilde';  // ngã
-      else if (cp === 0x0323) tone = 'dot';    // nặng
+      if (cp === 0x0302) shape = 'circumflex';
+      else if (cp === 0x0306) shape = 'breve';
+      else if (cp === 0x031b) shape = 'horn';
+      else if (cp === 0x0301) tone = 'acute';
+      else if (cp === 0x0300) tone = 'grave';
+      else if (cp === 0x0309) tone = 'hook';
+      else if (cp === 0x0303) tone = 'tilde';
+      else if (cp === 0x0323) tone = 'dot';
     }
     return { base, shape, tone, isUpper };
   }
 
-  function buildDiacriticStrokes(baseDef, shape, tone, isUpper, dna) {
+  function isAscenderChar(ch) {
+    if (!ch) return false;
+    const dec = decomposeVietnameseChar(ch);
+    if (dec.isUpper) return true;
+    const lb = String(dec.base || ch).toLowerCase();
+    return lb === 'b' || lb === 'd' || lb === 'f' || lb === 'h' || lb === 'k' || lb === 'l' || lb === 't';
+  }
+
+  function buildDiacriticStrokes(baseDef, shape, tone, isUpper, dna, guardCtx = null) {
     const out = [];
-    const cx = baseDef.w * 0.5 + dna.diacriticOffsetX;
-    const topRef = isUpper ? 0.08 : 0.36;
-    const sc = dna.diacriticScale;
+    const w = baseDef.w;
+    const sc = dna.diacriticScale || 1.0;
+    const flat = clamp(dna.diacriticFlatten ?? 0.35, 0, 0.9);
+    let driftX = (dna.diacriticDriftX ?? 0.14) * w;
+    let yLift = 0;
+    let yCompress = 1.0;
+
+    // O(1) Ascender Guard: chống dấu lệch phải đâm vào nét lên (h, l, b, k, t, d) của chữ kế tiếp!
+    let toneRightExtra = 0.08 * sc;
+    if (guardCtx?.nextCharIsAscender) {
+      const maxSafeDx = Math.max(-0.04, 0.20 * w - 0.10 * sc);
+      if (driftX > maxSafeDx) {
+        driftX = maxSafeDx;
+        yLift -= 0.028; // nâng nhẹ +0.09H để tạo khoảng thở rõ
+      }
+      toneRightExtra = 0.02 * sc;
+    }
+    // O(1) Previous-Line Floor Guard: chống dấu tầng kép (ế, ồ, ử) chạm đuôi (g, y, p, q) dòng trên!
+    if (guardCtx?.compressMarkY) {
+      yCompress = 0.72;
+      yLift += 0.03;
+    }
+
+    const cx = w * 0.5 + driftX;
+    const topRef = (isUpper ? 0.08 : 0.36) + yLift;
 
     if (shape === 'bar') {
       const yBar = isUpper ? 0.43 : 0.26;
-      out.push(pts([[baseDef.w * 0.16, yBar, 'cross'], [baseDef.w * 0.86, yBar - 0.01, 'cross']], 'cross'));
+      out.push([
+        { x: w * 0.14, y: yBar, role: 'cross' },
+        { x: w * (0.86 + flat * 0.12), y: yBar - 0.015, role: 'cross' },
+      ]);
     } else if (shape === 'circumflex') {
-      out.push(pts([
-        [cx - 0.11 * sc, topRef + 0.01],
-        [cx, topRef - 0.07 * sc],
-        [cx + 0.11 * sc, topRef + 0.01],
-      ], 'dot'));
+      // Khi viết ngoáy (diacriticFlatten cao): dấu ^ bẹt dần thành nét gạch chéo/phẩy nhanh giống sinh viên!
+      const peakH = (0.075 - flat * 0.052) * sc * yCompress;
+      const slantR = flat * 0.05;
+      out.push([
+        { x: cx - 0.11 * sc, y: topRef + 0.012 * yCompress, role: 'dot' },
+        { x: cx + slantR, y: topRef - peakH, role: 'dot' },
+        { x: cx + (0.11 + slantR) * sc, y: topRef + (0.012 - flat * 0.01) * yCompress, role: 'dot' },
+      ]);
     } else if (shape === 'breve') {
-      out.push(pts([
-        [cx - 0.11 * sc, topRef - 0.05 * sc],
-        [cx, topRef + 0.02 * sc],
-        [cx + 0.11 * sc, topRef - 0.05 * sc],
-      ], 'dot'));
+      const dipH = (0.06 - flat * 0.035) * sc * yCompress;
+      out.push([
+        { x: cx - 0.11 * sc, y: topRef - dipH, role: 'dot' },
+        { x: cx, y: topRef + 0.018 * yCompress, role: 'dot' },
+        { x: cx + 0.11 * sc, y: topRef - dipH * 0.9, role: 'dot' },
+      ]);
     } else if (shape === 'horn') {
-      const hx = baseDef.w * 0.86;
-      const hy = isUpper ? 0.24 : 0.44;
-      out.push(pts([
-        [hx - 0.02, hy - 0.04],
-        [hx + 0.08 * sc, hy - 0.06 * sc],
-        [hx + 0.05 * sc, hy + 0.04 * sc],
-      ], 'dot'));
+      const hx = w * 0.86;
+      const hy = (isUpper ? 0.24 : 0.44) + yLift * 0.5;
+      out.push([
+        { x: hx - 0.02, y: hy - 0.04 * yCompress, role: 'dot' },
+        { x: hx + 0.08 * sc, y: hy - 0.06 * sc * yCompress, role: 'dot' },
+        { x: hx + 0.05 * sc, y: hy + 0.04 * sc * yCompress, role: 'dot' },
+      ]);
     }
 
     if (tone) {
       const hasTopShape = shape === 'circumflex' || shape === 'breve';
-      const ty = hasTopShape ? topRef - 0.11 * sc : topRef - 0.04 * sc;
-      const tx = hasTopShape ? cx + 0.09 * sc : cx;
+      const ty = (hasTopShape ? topRef - 0.105 * sc * yCompress : topRef - 0.04 * sc * yCompress);
+      const tx = hasTopShape ? cx + toneRightExtra : cx;
       if (tone === 'acute') {
-        out.push(pts([[tx + 0.08 * sc, ty - 0.06 * sc], [tx - 0.04 * sc, ty + 0.03 * sc]], 'dot'));
+        out.push([
+          { x: tx + (0.08 + flat * 0.04) * sc, y: ty - 0.055 * sc * yCompress, role: 'dot' },
+          { x: tx - 0.04 * sc, y: ty + 0.03 * sc * yCompress, role: 'dot' },
+        ]);
       } else if (tone === 'grave') {
-        out.push(pts([[tx - 0.06 * sc, ty - 0.06 * sc], [tx + 0.06 * sc, ty + 0.03 * sc]], 'dot'));
+        out.push([
+          { x: tx - 0.06 * sc, y: ty - 0.055 * sc * yCompress, role: 'dot' },
+          { x: tx + (0.06 + flat * 0.04) * sc, y: ty + 0.03 * sc * yCompress, role: 'dot' },
+        ]);
       } else if (tone === 'hook') {
-        out.push(pts([
-          [tx - 0.04 * sc, ty - 0.06 * sc],
-          [tx + 0.05 * sc, ty - 0.06 * sc],
-          [tx + 0.04 * sc, ty],
-          [tx - 0.02 * sc, ty + 0.02 * sc],
-          [tx + 0.02 * sc, ty + 0.05 * sc],
-        ], 'dot'));
+        out.push([
+          { x: tx - 0.04 * sc, y: ty - 0.055 * sc * yCompress, role: 'dot' },
+          { x: tx + 0.05 * sc, y: ty - 0.055 * sc * yCompress, role: 'dot' },
+          { x: tx + 0.04 * sc, y: ty, role: 'dot' },
+          { x: tx - 0.02 * sc, y: ty + 0.02 * sc * yCompress, role: 'dot' },
+          { x: tx + 0.02 * sc, y: ty + 0.048 * sc * yCompress, role: 'dot' },
+        ]);
       } else if (tone === 'tilde') {
-        out.push(pts([
-          [tx - 0.09 * sc, ty + 0.01],
-          [tx - 0.03 * sc, ty - 0.04 * sc],
-          [tx + 0.04 * sc, ty + 0.02 * sc],
-          [tx + 0.10 * sc, ty - 0.03 * sc],
-        ], 'dot'));
+        out.push([
+          { x: tx - 0.09 * sc, y: ty + 0.01 * yCompress, role: 'dot' },
+          { x: tx - 0.02 * sc, y: ty - 0.035 * sc * yCompress, role: 'dot' },
+          { x: tx + 0.04 * sc, y: ty + 0.02 * sc * yCompress, role: 'dot' },
+          { x: tx + 0.10 * sc, y: ty - 0.028 * sc * yCompress, role: 'dot' },
+        ]);
       } else if (tone === 'dot') {
-        out.push(pts([[baseDef.w * 0.48, 0.80, 'dot'], [baseDef.w * 0.50, 0.82, 'dot']], 'dot'));
+        out.push([
+          { x: w * 0.48, y: 0.80, role: 'dot' },
+          { x: w * 0.50, y: 0.82, role: 'dot' },
+        ]);
       }
     }
     return out;
   }
 
-  // ============================================================================
-  // v221: KHO NÉT BIẾN THỂ TOPO ĐỘC LẬP CHO 18 NHÓM CHỮ (`resolveAllographDef`)
-  // Thay vì ép mọi mẫu về 1 khung vở tập viết lớp 1, đổi HẲN cấu trúc nét theo `letterForms`!
-  // ============================================================================
   function resolveAllographDef(ch, baseKey, dna) {
-    const fallback = BASE_GLYPHS[ch] || BASE_GLYPHS[baseKey] || BASE_GLYPHS[baseKey.toLowerCase()];
-    if (!fallback) return null;
-    const lf = dna.letterForms || DEFAULT_LETTER_FORMS;
+    const famTable = FAMILY_GLYPH_TABLES[dna.skeletonFamily] || FAMILY_GLYPH_TABLES.semi_cursive;
     const lb = String(baseKey || ch);
-
-    // 1. Nhóm `a`: 2 tầng in tách nét vs 1 tầng hở đỉnh
-    if (lb === 'a') {
-      if (lf.a === 'two_story_print') {
-        return {
-          w: 0.50, entry: null, exit: null,
-          strokes: [
-            pts([[0.12, 0.45], [0.28, 0.41], [0.42, 0.46], [0.42, 0.72]]),
-            pts([[0.42, 0.56], [0.22, 0.55], [0.10, 0.63], [0.18, 0.72], [0.41, 0.68]]),
-          ],
-        };
-      }
-      if (lf.a === 'one_story_open') {
-        return {
-          w: 0.52, entry: { x: 0.14, y: 0.50 }, exit: { x: 0.50, y: 0.68 },
-          strokes: [
-            pts([[0.36, 0.43], [0.15, 0.46], [0.09, 0.62], [0.20, 0.72], [0.38, 0.66], [0.44, 0.44], [0.43, 0.71], [0.50, 0.67, 'exit']]),
-          ],
-        };
-      }
-    }
-
-    // 2. Nhóm `e`: góc mở sắc cạnh (Mẫu 1)
-    if (lb === 'e' && lf.e === 'open_angular') {
-      return {
-        w: 0.46, entry: null, exit: null,
-        strokes: [
-          pts([[0.12, 0.57], [0.42, 0.54], [0.38, 0.43], [0.18, 0.42], [0.08, 0.56], [0.15, 0.71], [0.40, 0.70]]),
-        ],
-      };
-    }
-
-    // 3. Nhóm `r`: r-in móc sắc vs r-đỉnh bằng nối nét vs r-góc chữ V sắc
-    if (lb === 'r') {
-      if (lf.r === 'print_hook') {
-        return {
-          w: 0.36, entry: null, exit: null,
-          strokes: [
-            pts([[0.12, 0.42], [0.12, 0.72]]),
-            pts([[0.12, 0.52], [0.21, 0.43], [0.34, 0.44]]),
-          ],
-        };
-      }
-      if (lf.r === 'flat_top_cursive') {
-        return {
-          w: 0.44, entry: { x: 0.06, y: 0.62 }, exit: { x: 0.43, y: 0.64 },
-          strokes: [
-            pts([[0.06, 0.62, 'entry'], [0.15, 0.42], [0.32, 0.42], [0.29, 0.69], [0.43, 0.64, 'exit']]),
-          ],
-        };
-      }
-      if (lf.r === 'sharp_v') {
-        return {
-          w: 0.38, entry: { x: 0.06, y: 0.60 }, exit: { x: 0.38, y: 0.62 },
-          strokes: [
-            pts([[0.06, 0.60, 'entry'], [0.14, 0.41], [0.24, 0.46], [0.30, 0.42], [0.26, 0.72], [0.38, 0.62, 'exit']]),
-          ],
-        };
-      }
-    }
-
-    // 4. Nhóm nét lên `b, h, k, l`: Sổ thẳng tách nét (`single_stick` — Mẫu 1!) vs vòng khuyết
-    if (lf.b_h_k_l === 'single_stick') {
-      if (lb === 'l') {
-        return { w: 0.24, entry: null, exit: null, strokes: [pts([[0.12, 0.09, 'asc'], [0.12, 0.72]])] };
-      }
-      if (lb === 'h') {
-        return {
-          w: 0.48, entry: null, exit: null,
-          strokes: [
-            pts([[0.10, 0.09, 'asc'], [0.10, 0.72]]),
-            pts([[0.10, 0.54], [0.24, 0.42], [0.39, 0.46], [0.40, 0.72]]),
-          ],
-        };
-      }
-      if (lb === 'b') {
-        return {
-          w: 0.48, entry: null, exit: null,
-          strokes: [
-            pts([[0.10, 0.09, 'asc'], [0.10, 0.72]]),
-            pts([[0.10, 0.48], [0.28, 0.42], [0.42, 0.55], [0.34, 0.71], [0.10, 0.69]]),
-          ],
-        };
-      }
-      if (lb === 'k') {
-        return {
-          w: 0.46, entry: null, exit: null,
-          strokes: [
-            pts([[0.10, 0.09, 'asc'], [0.10, 0.72]]),
-            pts([[0.40, 0.42], [0.12, 0.58], [0.42, 0.72]]),
-          ],
-        };
-      }
-    }
-
-    // 5. Nhóm nét xuống `g, y, p, q`: Đuôi chéo sắc / móc J mở (Mẫu 1) vs vòng khuyết đóng (Mẫu 2)
-    if (lf.g_y_p_q === 'straight_slash' || lf.g_y_p_q === 'open_j_hook') {
-      const isSlash = lf.g_y_p_q === 'straight_slash';
-      if (lb === 'g') {
-        return {
-          w: 0.48, entry: null, exit: null,
-          strokes: [
-            pts([[0.40, 0.46], [0.24, 0.42], [0.10, 0.54], [0.14, 0.70], [0.32, 0.71], [0.41, 0.50]]),
-            isSlash
-              ? pts([[0.41, 0.44], [0.40, 0.86, 'desc'], [0.24, 0.96, 'desc']])
-              : pts([[0.41, 0.44], [0.40, 0.86, 'desc'], [0.28, 0.96, 'desc'], [0.12, 0.90, 'desc']]),
-          ],
-        };
-      }
-      if (lb === 'y') {
-        return {
-          w: 0.46, entry: null, exit: null,
-          strokes: [
-            pts([[0.08, 0.42], [0.23, 0.71]]),
-            isSlash
-              ? pts([[0.42, 0.42], [0.14, 0.96, 'desc']])
-              : pts([[0.42, 0.42], [0.23, 0.71], [0.16, 0.94, 'desc'], [0.06, 0.92, 'desc']]),
-          ],
-        };
-      }
-      if (lb === 'p') {
-        return {
-          w: 0.48, entry: null, exit: null,
-          strokes: [
-            pts([[0.12, 0.42], [0.11, 0.95, 'desc']]),
-            pts([[0.12, 0.46], [0.30, 0.42], [0.42, 0.54], [0.34, 0.70], [0.12, 0.69]]),
-          ],
-        };
-      }
-      if (lb === 'q') {
-        return {
-          w: 0.48, entry: null, exit: null,
-          strokes: [
-            pts([[0.38, 0.46], [0.20, 0.42], [0.09, 0.56], [0.18, 0.71], [0.38, 0.67]]),
-            pts([[0.38, 0.43], [0.38, 0.95, 'desc'], [0.46, 0.90, 'desc']]),
-          ],
-        };
-      }
-    }
-
-    // 6. Nhóm vòm `m, n, u`: Đỉnh nhọn sắc cạnh (`sharp_peak`) vs vòm bằng (`flat_bridge`)
-    if (lf.m_n_u === 'sharp_peak') {
-      if (lb === 'n') {
-        return {
-          w: 0.48, entry: null, exit: null,
-          strokes: [pts([[0.10, 0.42], [0.10, 0.72], [0.12, 0.52], [0.28, 0.42], [0.40, 0.48], [0.40, 0.72]])],
-        };
-      }
-      if (lb === 'm') {
-        return {
-          w: 0.72, entry: null, exit: null,
-          strokes: [pts([[0.08, 0.42], [0.08, 0.72], [0.10, 0.50], [0.24, 0.42], [0.36, 0.72], [0.38, 0.50], [0.54, 0.42], [0.64, 0.72]])],
-        };
-      }
-      if (lb === 'u') {
-        return {
-          w: 0.48, entry: null, exit: null,
-          strokes: [pts([[0.10, 0.42], [0.12, 0.71], [0.28, 0.72], [0.40, 0.42], [0.41, 0.72]])],
-        };
-      }
-    }
-
-    // 7. Nhóm `t, f, s, v, w`: Bản tách nét sắc cạnh
-    if (lb === 'f' && lf.f === 'simple_print_hook') {
-      return {
-        w: 0.36, entry: null, exit: null,
-        strokes: [
-          pts([[0.34, 0.14, 'asc'], [0.22, 0.09, 'asc'], [0.16, 0.22, 'asc'], [0.16, 0.72]]),
-          pts([[0.05, 0.44, 'cross'], [0.32, 0.44, 'cross']]),
-        ],
-      };
-    }
-    if (lb === 's' && lf.s === 'sharp_z_s') {
-      return {
-        w: 0.42, entry: null, exit: null,
-        strokes: [pts([[0.36, 0.45], [0.18, 0.41], [0.10, 0.51], [0.36, 0.60], [0.34, 0.70], [0.10, 0.71]])],
-      };
-    }
-    if (lb === 'v' && lf.v_w === 'sharp_angle') {
-      return { w: 0.44, entry: null, exit: null, strokes: [pts([[0.06, 0.42], [0.22, 0.72], [0.40, 0.42]])] };
-    }
-    if (lb === 'w' && lf.v_w === 'sharp_angle') {
-      return { w: 0.66, entry: null, exit: null, strokes: [pts([[0.05, 0.42], [0.18, 0.72], [0.33, 0.46], [0.48, 0.72], [0.62, 0.42]])] };
-    }
-
-    return fallback;
+    const primary = famTable[ch] || famTable[lb] || famTable[lb.toLowerCase()];
+    if (primary) return primary;
+    return BASE_GLYPHS[ch] || BASE_GLYPHS[lb] || BASE_GLYPHS[lb.toLowerCase()] || null;
   }
 
-  /**
-   * v221: Nội suy Cubic Hermite + BẢO TOÀN GÓC GẤP ĐA GIÁC khi `angularity > 0.55`!
-   * Tại bất kỳ đỉnh nào đổi hướng > 45° (cosAngle < 0.707), triệt tiêu tiếp tuyến cong để giữ đúng nét gãy sắc bút bi!
-   */
-  function smoothStrokeCatmullRom(strokePts, angularity = 0.38) {
+  function smoothStrokeCatmullRom(strokePts, angularity = 0.45) {
     if (!Array.isArray(strokePts) || strokePts.length <= 2) return strokePts || [];
+    // Khi angularity >= 0.80 (F_PRINT_SHARP / razor_angular): dùng RDP giữ góc gấp đa giác sắc cạnh thật sự!
+    if (angularity >= 0.80) {
+      const simplified = simplifyRDP(strokePts, 0.012);
+      const outSharp = [];
+      for (let i = 0; i < simplified.length - 1; i += 1) {
+        const a = simplified[i];
+        const b = simplified[i + 1];
+        outSharp.push({ x: a.x, y: a.y });
+        outSharp.push({ x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5 });
+      }
+      outSharp.push({ x: simplified[simplified.length - 1].x, y: simplified[simplified.length - 1].y });
+      return outSharp;
+    }
+
     const sharpMode = angularity > 0.55;
     const smoothScale = sharpMode
-      ? clamp(0.45 - (angularity - 0.55) * 0.85, 0.04, 0.45)
-      : clamp(1.0 - angularity * 0.75, 0.25, 1.0);
-    const steps = angularity > 0.72 ? 2 : 4;
+      ? clamp(0.44 - (angularity - 0.55) * 0.90, 0.04, 0.44)
+      : clamp(1.05 - angularity * 0.80, 0.25, 1.05);
+    const steps = angularity <= 0.22 ? 6 : (angularity > 0.65 ? 2 : 4);
     const out = [];
     const n = strokePts.length;
 
@@ -1063,16 +913,10 @@
       const a = strokePts[idx - 1];
       const b = strokePts[idx];
       const c = strokePts[idx + 1];
-      const v1x = b.x - a.x;
-      const v1y = b.y - a.y;
-      const v2x = c.x - b.x;
-      const v2y = c.y - b.y;
-      const l1 = Math.hypot(v1x, v1y);
-      const l2 = Math.hypot(v2x, v2y);
+      const l1 = Math.hypot(b.x - a.x, b.y - a.y);
+      const l2 = Math.hypot(c.x - b.x, c.y - b.y);
       if (l1 < 1e-4 || l2 < 1e-4) return false;
-      const cosTurn = (v1x * v2x + v1y * v2y) / (l1 * l2);
-      // Góc đổi hướng > 45° -> cosTurn < 0.7071 -> giữ góc gấp đa giác sắc cạnh!
-      return cosTurn < 0.7071;
+      return ((b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y)) / (l1 * l2) < 0.7071;
     };
 
     for (let i = 0; i < n - 1; i += 1) {
@@ -1082,13 +926,12 @@
       const p3 = strokePts[Math.min(n - 1, i + 2)];
       const c1Sharp = isSharpCorner(i);
       const c2Sharp = isSharpCorner(i + 1);
-      const m1x = c1Sharp ? (p2.x - p1.x) * 0.08 : 0.5 * smoothScale * (p2.x - p0.x);
-      const m1y = c1Sharp ? (p2.y - p1.y) * 0.08 : 0.5 * smoothScale * (p2.y - p0.y);
-      const m2x = c2Sharp ? (p2.x - p1.x) * 0.08 : 0.5 * smoothScale * (p3.x - p1.x);
-      const m2y = c2Sharp ? (p2.y - p1.y) * 0.08 : 0.5 * smoothScale * (p3.y - p1.y);
+      const m1x = c1Sharp ? (p2.x - p1.x) * 0.06 : 0.5 * smoothScale * (p2.x - p0.x);
+      const m1y = c1Sharp ? (p2.y - p1.y) * 0.06 : 0.5 * smoothScale * (p2.y - p0.y);
+      const m2x = c2Sharp ? (p2.x - p1.x) * 0.06 : 0.5 * smoothScale * (p3.x - p1.x);
+      const m2y = c2Sharp ? (p2.y - p1.y) * 0.06 : 0.5 * smoothScale * (p3.y - p1.y);
       out.push({ x: p1.x, y: p1.y });
       if (c1Sharp && c2Sharp) {
-        // Đoạn thẳng sắc cạnh giữa 2 đỉnh gãy góc
         out.push({ x: (p1.x + p2.x) * 0.5, y: (p1.y + p2.y) * 0.5 });
         continue;
       }
@@ -1096,13 +939,9 @@
         const t = s / steps;
         const t2 = t * t;
         const t3 = t2 * t;
-        const h00 = 2 * t3 - 3 * t2 + 1;
-        const h10 = t3 - 2 * t2 + t;
-        const h01 = -2 * t3 + 3 * t2;
-        const h11 = t3 - t2;
         out.push({
-          x: h00 * p1.x + h10 * m1x + h01 * p2.x + h11 * m2x,
-          y: h00 * p1.y + h10 * m1y + h01 * p2.y + h11 * m2y,
+          x: (2 * t3 - 3 * t2 + 1) * p1.x + (t3 - 2 * t2 + t) * m1x + (-2 * t3 + 3 * t2) * p2.x + (t3 - t2) * m2x,
+          y: (2 * t3 - 3 * t2 + 1) * p1.y + (t3 - 2 * t2 + t) * m1y + (-2 * t3 + 3 * t2) * p2.y + (t3 - t2) * m2y,
         });
       }
     }
@@ -1111,13 +950,7 @@
   }
 
   /**
-   * Biến hình hình thái học hữu cơ 1 ký tự theo đúng `morphoDNA` (4 họ + 18 letterForms) + `variantSeed`
-   * v222 (Động cơ Biến dạng Sinh học "Ngoáy & Tự Nhiên Như Người Thật"):
-   *  - Mô hình quán tính vận tốc nét `strokeVelocity ∈ [0.6, 1.8]` tăng dần từ đầu đến cuối từ:
-   *    ở 30% ký tự cuối từ, nén trục ngang `xScale` về `0.68–0.82`, bẹp bụng vòng kín (`o,a,e,g,d,b,p`)
-   *    theo `loopCollapseRate (0.35–0.65)` và kéo vẩy đuôi `strokeOvershoot` khi `v > 1.3`.
-   *  - Mở khóa `slantJitterDeg` lên `±6.5°` trượt mượt theo cụm 3–4 chữ bằng `simplex1D`.
-   *  - Mở rộng biến thiên cỡ chữ (`sizeVariance` ±14%) & độ rung nét thô tự nhiên.
+   * Biến hình hữu cơ 1 ký tự theo đúng Họ Khung Xương đã Hard-Route (`print_sharp | semi_cursive | round_cursive | fast_slanted`)
    */
   function morphParametricSkeleton(ch, rawMorphoDNA = null, variantSeed = 1, wordCtx = null) {
     const dna = normalizeMorphoDNA(rawMorphoDNA);
@@ -1128,106 +961,60 @@
 
     const rng = seededRand((variantSeed * 2654435761) ^ (ch.charCodeAt(0) * 131) ^ ((variantSeed >>> 3) * 31));
     const mess = dna.messiness;
-    const entropy = Number(dna.scrawlEntropy ?? 0.58);
-    const baseY = CANONICAL_METRICS.baseline; // 0.72
+    const entropy = dna.scrawlEntropy;
+    const baseY = CANONICAL_METRICS.baseline;
+    const xH = CANONICAL_METRICS.defaultXHeight;
 
-    // Quán tính vận tốc viết (Motor Velocity): tăng dần từ đầu đến cuối mỗi từ
     const charIndex = Math.max(0, Number(wordCtx?.charIndex || 0));
     const wordLength = Math.max(1, Number(wordCtx?.wordLength || 1));
     const globalCharIndex = Math.max(0, Number(wordCtx?.globalCharIndex ?? variantSeed % 997));
     const charPosRatio = wordLength > 1 ? charIndex / (wordLength - 1) : 0.35;
     const strokeVelocity = Number.isFinite(Number(wordCtx?.strokeVelocity))
       ? clamp(Number(wordCtx.strokeVelocity), 0.6, 1.8)
-      : clamp(0.68 + charPosRatio * (0.72 + entropy * 0.42) + simplex1D(globalCharIndex * 0.28, 701) * 0.14, 0.6, 1.8);
+      : clamp(0.68 + charPosRatio * (0.72 + entropy * 0.45) + simplex1D(globalCharIndex * 0.28, 701) * 0.14, 0.6, 1.8);
 
-    // Nén trục ngang cuối từ (30% ký tự cuối từ dài >= 3 chữ -> xScale co xuống 0.68..0.82!)
-    const isWordTail = wordLength >= 3 && charPosRatio >= 0.68;
-    const tailFactor = isWordTail ? clamp((charPosRatio - 0.65) / 0.35, 0.3, 1.0) : 0;
-    const endCompressMult = isWordTail
-      ? clamp(1.0 - tailFactor * clamp(dna.wordEndCompression * (0.75 + entropy * 0.55), 0.18, 0.32), 0.68, 0.84)
-      : 1.0;
+    // Suy biến cuối từ (`endWordSlur`): 1–2 ký tự cuối từ nén chiều cao 15–30% & kéo bẹt ngang khi viết nhanh!
+    const isWordTail = wordLength >= 3 && charIndex >= wordLength - 2;
+    const tailFactor = isWordTail ? clamp((charPosRatio - 0.60) / 0.40, 0.35, 1.0) : 0;
+    const slurHeightMult = isWordTail ? clamp(1.0 - dna.endWordSlur * tailFactor, 0.68, 1.0) : 1.0;
+    const slurWidthMult = isWordTail ? clamp(1.0 + dna.endWordSlur * 0.32 * tailFactor, 1.0, 1.16) : 1.0;
 
-    // Biến thiên kích thước lớn hơn (±14%) chống đều kiểu font in
-    const sv = clamp(dna.sizeVariance ?? 0.14, 0.04, 0.22);
-    const xScale = dna.bowlAspectRatio * endCompressMult * (1 + (rng() - 0.5) * (sv * 1.35 + mess * 0.14));
-    const xHScale = dna.xHeightRatio * (1 + (rng() - 0.5) * (sv * 1.45 + mess * 0.12));
-    const ascScale = dna.ascenderRatio * (1 + (rng() - 0.5) * (sv * 1.35 + mess * 0.16));
-    const descScale = dna.descenderRatio * (1 + (rng() - 0.5) * (sv * 1.35 + mess * 0.16));
+    // Biến thiên chiều cao độc lập từng chữ theo `sizeVariance` (uniform 0.05 vs wild_jumping 0.26!)
+    const sv = clamp(dna.sizeVariance, 0.02, 0.30);
+    const charSizeJitter = (rng() - 0.5) * 2.0 * sv;
+    const xScale = dna.bowlAspectRatio * slurWidthMult * clamp(1 + charSizeJitter * 0.72, 0.70, 1.38);
+    const xHScale = dna.xHeightRatio * slurHeightMult * clamp(1 + charSizeJitter, 0.68, 1.36);
+    const ascScale = dna.ascenderRatio * clamp(1 + charSizeJitter * 0.90, 0.74, 1.42);
+    const descScale = dna.descenderRatio * clamp(1 + charSizeJitter * 0.90, 0.74, 1.42);
 
-    // v222: Mở khóa slantJitterDeg lên ±6.5° chạy theo 1D Simplex Noise (cụm 3–4 chữ mượt tự nhiên!)
-    const unlockedJitter = clamp(Number(dna.slantJitterDeg || 3.8), 0, 6.5);
+    const unlockedJitter = clamp(dna.slantJitterDeg, 0, 7.0);
     const clusterNoise = simplex1D(globalCharIndex * 0.32, (Number(wordCtx?.lineSeed || 1337) + 17) >>> 0);
-    const microSlantNoise = (rng() - 0.5) * 0.45;
-    const charSlantDeg = clamp(dna.slantDeg + (clusterNoise * 0.78 + microSlantNoise * 0.22) * unlockedJitter, -28, 38);
-    const slantRad = (charSlantDeg * Math.PI) / 180;
-    const shearK = Math.tan(slantRad);
-    const charVertOffset = (rng() - 0.5) * (0.022 + mess * 0.056) + simplex1D(globalCharIndex * 0.24, 911) * 0.018 * (0.5 + entropy);
-    const jitterAmp = 0.014 + dna.angularity * 0.008 + mess * 0.026 + entropy * 0.012;
-    const quirks = dna.glyphQuirks || DEFAULT_MORPHO_DNA.glyphQuirks;
-    const lf = dna.letterForms || DEFAULT_LETTER_FORMS;
+    const charSlantDeg = clamp(dna.slantDeg + (clusterNoise * 0.75 + (rng() - 0.5) * 0.50) * unlockedJitter, -28, 38);
+    const shearK = Math.tan((charSlantDeg * Math.PI) / 180);
+
+    // Tầng 1 ngoáy cục bộ theo tỷ lệ x-height H: `charBounce`
+    const charVertOffset = ((rng() - 0.5) * 1.9 + simplex1D(globalCharIndex * 0.38, 911) * 0.5) * dna.charBounce * xH;
+    const jitterAmp = 0.008 + mess * 0.022 + entropy * 0.010;
     const lowerBase = baseKey.toLowerCase();
-    const detachHooks = dna.cursiveConnectionProb < 0.35 || dna.archetype === 'print_sharp';
-    const isClosedBowlChar = lowerBase === 'o' || lowerBase === 'a' || lowerBase === 'e' || lowerBase === 'g' || lowerBase === 'd' || lowerBase === 'b' || lowerBase === 'p' || lowerBase === 'q';
-    // Bẹp vòng kín (o, a, e, g, d) khi viết nhanh (tỷ lệ trục phụ 0.35..0.65 lúc v cao ở cuối từ)
-    const loopSquashY = (isClosedBowlChar && (isWordTail || strokeVelocity > 1.22))
-      ? clamp(1.0 - (dna.loopCollapseRate || 0.42) * (0.45 + tailFactor * 0.55) * (0.65 + rng() * 0.55), 0.38, 0.88)
+    const detachHooks = dna.skeletonFamily === 'print_sharp' || dna.connectionRate < 0.25;
+    const isClosedBowl = 'oaegdbpq'.includes(lowerBase);
+    const loopSquashY = (isClosedBowl && (isWordTail || strokeVelocity > 1.24))
+      ? clamp(1.0 - dna.loopCollapseRate * (0.42 + tailFactor * 0.58) * (0.7 + rng() * 0.45), 0.42, 0.92)
       : 1.0;
-    const overshootAmt = (charIndex === wordLength - 1 && strokeVelocity > 1.25)
-      ? clamp((dna.strokeOvershoot || 0.14) * (strokeVelocity - 1.0) * (0.7 + rng() * 0.6), 0.03, 0.28)
+    const overshootAmt = (charIndex === wordLength - 1 && strokeVelocity > 1.25 && !detachHooks)
+      ? clamp(dna.strokeOvershoot * (strokeVelocity - 1.0) * (0.7 + rng() * 0.5), 0.02, 0.26)
       : 0;
 
-    const transformPoint = (p, centerW, ptIdx, strokeLen) => {
+    // Đứt nét trong chữ (`intraCharBreak`): mở hở nhẹ vòng kín o/a/d/g/b/p khi viết nhanh tách nét!
+    const doBreakLoop = isClosedBowl && dna.intraCharBreak > 0.08 && rng() < dna.intraCharBreak;
+
+    const transformPoint = (p, ptIdx, strokeLen) => {
       let x = p.x;
       let y = p.y;
-
-      // 1. Kiểu vòng khuyết trên (`h, l, b, k, f` chữ thường — KHÔNG bóp nét trên của chữ in hoa H, T, V, K!) và dưới (`g, y, j`)
-      if (p.role === 'asc' && !dec.isUpper && (lowerBase === 'b' || lowerBase === 'h' || lowerBase === 'k' || lowerBase === 'l' || lowerBase === 'f')) {
-        if (dna.ascLoopStyle === 'collapsed_stick' || lf.b_h_k_l === 'single_stick') {
-          x = centerW * 0.28 + (x - centerW * 0.28) * 0.12;
-        } else if (dna.ascLoopStyle === 'narrow_loop' || lf.b_h_k_l === 'narrow_loop') {
-          x = centerW * 0.34 + (x - centerW * 0.34) * 0.56;
-        } else {
-          const loopExpand = 0.85 + dna.loopRoundness * 0.52 + (quirks.fTallLoop && lowerBase === 'f' ? 0.16 : 0);
-          x = centerW * 0.34 + (x - centerW * 0.34) * loopExpand;
-        }
-      } else if (p.role === 'desc') {
-        if (dna.descLoopStyle === 'straight_hook' || lf.g_y_p_q === 'straight_slash') {
-          x = centerW * 0.58 + (x - centerW * 0.58) * 0.18;
-        } else if (dna.descLoopStyle === 'narrow_loop' || lf.g_y_p_q === 'open_j_hook') {
-          x = centerW * 0.54 + (x - centerW * 0.54) * 0.56;
-        } else {
-          const dExpand = 0.85 + dna.loopRoundness * 0.50 + (quirks.gLongTail && (lowerBase === 'g' || lowerBase === 'y') ? 0.18 : 0);
-          x = centerW * 0.54 + (x - centerW * 0.54) * dExpand;
-        }
+      if (doBreakLoop && ptIdx === strokeLen - 1 && p.role !== 'dot' && p.role !== 'cross') {
+        x += (rng() - 0.5) * 0.07;
+        y -= 0.045;
       }
-
-      // 1B. Thói quen chữ cái theo `letterForms` (`t_d`, `a`, `o`, `capsStyle`)
-      if (p.role === 'cross' && (lowerBase === 't' || lowerBase === 'd')) {
-        if (lf.t_d === 'long_right_flick' || dna.tBarStyle === 'high_sweeping') {
-          y -= 0.04;
-          if (ptIdx === strokeLen - 1) { x += 0.22 + mess * 0.12; y -= 0.03; }
-        } else if (lf.t_d === 'slashed' || dna.tBarStyle === 'slashed') {
-          if (ptIdx === 0) y += 0.05;
-          if (ptIdx === strokeLen - 1) { x += 0.18; y -= 0.07; }
-        }
-      }
-      if ((lf.a === 'one_story_open' || quirks.aOpenTop) && lowerBase === 'a' && ptIdx === 0) {
-        x += 0.05; y += 0.04;
-      }
-      if ((lf.o === 'open_top_gap' || quirks.oUnclosed) && lowerBase === 'o' && ptIdx === strokeLen - 1) {
-        x -= 0.07; y -= 0.04;
-      }
-      if (dec.isUpper) {
-        if (lf.capsStyle === 'cursive') {
-          if (ptIdx === 0) { x -= 0.05; y += 0.04; }
-          if (ptIdx === strokeLen - 1) { x += 0.06 + dna.exitFlourishLen * 0.45; y -= 0.03; }
-        } else if (lf.capsStyle === 'sharp_print') {
-          // Chữ hoa sắc gọn, không hất đuôi mềm
-          if (p.role === 'exit') x -= 0.03;
-        }
-      }
-
-      // 2. Co giãn chiều cao theo 3 vùng quanh đường cơ sở (`baseline = 0.72`) + bẹp vòng kín khi viết nhanh
       if (y < CANONICAL_METRICS.xTop) {
         const xSpan = (baseY - CANONICAL_METRICS.xTop) * xHScale;
         const ascExtra = (CANONICAL_METRICS.xTop - y) * ascScale;
@@ -1239,42 +1026,56 @@
       } else {
         y = baseY + (y - baseY) * descScale;
       }
-
-      // 3. Điểm vào / điểm ra nối nét + nét vẩy thừa cuối từ khi vận tốc v > 1.25 (strokeOvershoot)
-      if (!detachHooks && (p.role === 'entry' || p.role === 'exit')) {
-        y = clamp(y + dna.entryExitSlope, 0.42, 0.78);
-        if (p.role === 'exit' && (dna.exitFlourishLen > 0.02 || overshootAmt > 0)) {
-          x += dna.exitFlourishLen * 0.45 + overshootAmt;
-          y -= dna.exitFlourishLen * 0.12 + overshootAmt * 0.25;
-        }
-      } else if (overshootAmt > 0 && ptIdx === strokeLen - 1 && !dec.isUpper) {
-        x += overshootAmt * 0.75;
-        y -= overshootAmt * 0.18;
+      if (!detachHooks && p.role === 'exit' && (dna.exitFlourishLen > 0.02 || overshootAmt > 0)) {
+        x += dna.exitFlourishLen * 0.42 + overshootAmt;
+        y -= dna.exitFlourishLen * 0.10 + overshootAmt * 0.22;
       }
-
-      // 4. v221 FIX HÌNH HỌC: Áp ma trận trượt nghiêng trên hệ chuẩn hóa 1:1 TRƯỚC khi co giãn chiều ngang `xScale`!
       const xSheared = x - (y - baseY) * shearK;
-      x = xSheared * xScale;
-      x += (rng() - 0.5) * jitterAmp;
-      y += charVertOffset + (rng() - 0.5) * jitterAmp;
-      return { x, y: clamp(y, -0.14, 1.16) };
+      x = xSheared * xScale + (rng() - 0.5) * jitterAmp;
+      y = y + charVertOffset + (rng() - 0.5) * jitterAmp;
+      return { x, y: clamp(y, -0.18, 1.22) };
     };
 
     const rawStrokes = def.strokes.map((st) => {
       if (!detachHooks) return st;
-      // Cắt bỏ hoàn toàn điểm móc nối (`entry` / `exit`) khi viết chữ in tách nét (`connectionRate < 0.35`)
       const stripped = st.filter((p) => p.role !== 'entry' && p.role !== 'exit');
       return stripped.length >= 2 ? stripped : st;
     });
+    const baseStrokeCount = rawStrokes.length;
     if (dec.shape || dec.tone) {
-      const diac = buildDiacriticStrokes(def, dec.shape, dec.tone, dec.isUpper, dna);
+      const diac = buildDiacriticStrokes(def, dec.shape, dec.tone, dec.isUpper, dna, {
+        nextCharIsAscender: Boolean(wordCtx?.nextCharIsAscender),
+        compressMarkY: Boolean(wordCtx?.compressMarkY),
+      });
       for (let i = 0; i < diac.length; i += 1) rawStrokes.push(diac[i]);
     }
 
     const finalStrokes = rawStrokes.map((st) => {
-      const morphed = st.map((p, idx) => transformPoint(p, def.w, idx, st.length));
+      const morphed = st.map((p, idx) => transformPoint(p, idx, st.length));
       return smoothStrokeCatmullRom(morphed, dna.angularity);
     });
+
+    // Tính bounding box thực tế của thân chữ & dấu phục vụ kiểm định chống đè dấu O(1)
+    let minY = 1.0;
+    let maxY = 0.0;
+    let markBox = null;
+    for (let si = 0; si < finalStrokes.length; si += 1) {
+      const st = finalStrokes[si];
+      for (let pi = 0; pi < st.length; pi += 1) {
+        const pt = st[pi];
+        if (pt.y < minY) minY = pt.y;
+        if (pt.y > maxY) maxY = pt.y;
+        if (si >= baseStrokeCount) {
+          if (!markBox) markBox = { minX: pt.x, maxX: pt.x, minY: pt.y, maxY: pt.y };
+          else {
+            if (pt.x < markBox.minX) markBox.minX = pt.x;
+            if (pt.x > markBox.maxX) markBox.maxX = pt.x;
+            if (pt.y < markBox.minY) markBox.minY = pt.y;
+            if (pt.y > markBox.maxY) markBox.maxY = pt.y;
+          }
+        }
+      }
+    }
 
     const primaryStroke = finalStrokes[0] || [];
     const entryPt = !detachHooks && def.entry && primaryStroke.length
@@ -1283,18 +1084,26 @@
     const exitPt = !detachHooks && def.exit && primaryStroke.length
       ? { x: primaryStroke[primaryStroke.length - 1].x, y: primaryStroke[primaryStroke.length - 1].y }
       : null;
-    const advanceWidth = Math.max(0.18, def.w * xScale * dna.letterSpacingScale);
+    // Kerning entropy phi tuyến: cặp dính sát, cặp hở bất quy tắc
+    const kernJitter = 1 + (rng() - 0.45) * 2.0 * dna.kerningEntropy;
+    const advanceWidth = Math.max(0.14, def.w * xScale * dna.letterSpacingScale * clamp(kernJitter, 0.68, 1.48));
 
     return {
       char: ch,
-      archetype: dna.archetype,
+      archetype: dna.skeletonFamily,
+      skeletonFamily: dna.skeletonFamily,
       strokes: finalStrokes,
       entryAnchor: entryPt,
       exitAnchor: exitPt,
       advanceWidth,
       baselineNorm: CANONICAL_METRICS.baseline,
+      charVertOffsetNorm: charVertOffset,
+      glyphMinYNorm: minY,
+      glyphMaxYNorm: maxY,
+      markBoxNorm: markBox,
       charSlantDeg,
       xScaleApplied: xScale,
+      xHScaleApplied: xHScale,
       strokeVelocity,
       isCanonical: true,
       isParametric: true,
@@ -1302,50 +1111,64 @@
   }
 
   /**
-   * v221: Hợp nhất `morphoDNA` 2 tầng (`macro` + `letterForms`) — JSON Gemini Vision v4 luôn ưu tiên cao nhất!
+   * Hợp nhất `morphoDNA` v227 — CHỈ ghi đè trường có dữ liệu thật (bỏ qua null/undefined),
+   * tuyệt đối KHÔNG kéo cực trị AI về số trung bình của empirical!
    */
   function fuseEmpiricalAndAiMorphoDNA(empirical = {}, aiJson = {}) {
-    const cleanEmp = {};
-    if (empirical && typeof empirical === 'object') {
-      for (const [k, v] of Object.entries(empirical)) {
-        if (v !== undefined && v !== null && v !== '') cleanEmp[k] = v;
+    const clean = (obj) => {
+      const out = {};
+      if (obj && typeof obj === 'object') {
+        for (const [k, v] of Object.entries(obj)) {
+          if (v !== undefined && v !== null && v !== '') out[k] = v;
+        }
       }
+      return out;
+    };
+    const cleanEmp = clean(empirical);
+    const cleanAi = clean(aiJson);
+    const mergedMacro = { ...clean(cleanEmp.macro), ...clean(cleanAi.macro) };
+    const mergedLf = { ...clean(cleanEmp.letterForms), ...clean(cleanAi.letterForms) };
+    const mergedQuirks = { ...DEFAULT_MORPHO_DNA.glyphQuirks, ...clean(cleanEmp.glyphQuirks), ...clean(cleanAi.glyphQuirks) };
+
+    // Nếu AI chốt rõ skeletonFamily / archetype -> xóa bỏ các trường đo ngoại tuyến có thể kéo tụt về họ cũ!
+    const aiFam = canonicalFamilyId(cleanAi.skeletonFamily || cleanAi.archetype || mergedMacro.skeletonFamily || mergedMacro.archetype);
+    const baseEmp = { ...cleanEmp };
+    if (aiFam) {
+      delete baseEmp.archetype;
+      delete baseEmp.skeletonFamily;
+      delete baseEmp.angularity;
+      delete baseEmp.connectionRate;
+      delete baseEmp.cursiveConnectionProb;
+      delete baseEmp.ascLoopStyle;
+      delete baseEmp.descLoopStyle;
     }
-    const cleanAi = {};
-    if (aiJson && typeof aiJson === 'object') {
-      for (const [k, v] of Object.entries(aiJson)) {
-        if (v !== undefined && v !== null && v !== '') cleanAi[k] = v;
-      }
-    }
-    const mergedMacro = {
-      ...(cleanEmp.macro || {}),
-      ...(cleanAi.macro || {}),
-    };
-    const mergedLetterForms = {
-      ...(cleanEmp.letterForms || {}),
-      ...(cleanAi.letterForms || {}),
-    };
-    const mergedQuirks = {
-      ...DEFAULT_MORPHO_DNA.glyphQuirks,
-      ...(cleanEmp.glyphQuirks || {}),
-      ...(cleanAi.glyphQuirks || {}),
-    };
+
     return normalizeMorphoDNA({
-      ...cleanEmp,
+      ...baseEmp,
       ...cleanAi,
       ...(Object.keys(mergedMacro).length ? { macro: mergedMacro } : {}),
-      ...(Object.keys(mergedLetterForms).length ? { letterForms: mergedLetterForms } : {}),
+      ...(Object.keys(mergedLf).length ? { letterForms: mergedLf } : {}),
       glyphQuirks: mergedQuirks,
     });
   }
 
   const api = Object.freeze({
     CANONICAL_METRICS,
+    FAMILY_EXTREMES,
     ARCHETYPE_PRESETS,
+    BASELINE_MODE_MAP,
+    CORNER_GEOM_MAP,
+    SIZE_VAR_MAP,
+    DIACRITIC_STYLE_MAP,
+    SCRAWL_LEVEL_MAP,
     DEFAULT_LETTER_FORMS,
     DEFAULT_MORPHO_DNA,
     BASE_GLYPHS,
+    FAMILY_GLYPH_TABLES,
     simplex1D,
+    simplifyRDP,
+    chaikinSubdivide,
+    isAscenderChar,
     inferArchetypeFromMetrics,
     resolveAllographDef,
     normalizeMorphoDNA,

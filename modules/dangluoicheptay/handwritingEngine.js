@@ -2467,18 +2467,25 @@
         x += baseSp * spVar;
         continue;
       }
-      // Vẽ từng từ với Ornstein-Uhlenbeck Baseline Drift + quán tính vận tốc nét (v222 chống đều kiểu AI!)
+      // v227: Tầng 1 Ngoáy Vị Trí So Với Dòng Kẻ (Baseline Kinematics theo tỷ lệ chiều cao thân chữ H = x-height):
+      // Bỏ kẹp dy ±1.45px -> tách đủ 3 biến: ruleAffinity (-0.25H..+0.35H), wordJumpSigma (0.03H..0.28H), lineArcDrift!
       const wordNfc = part.normalize('NFC');
       const dnaRef = activeSample?.morphoDNA || opts.morphoDNA || null;
-      const scrawlModeMult = opts.scrawlPreset === 'fast_scrawl' ? 1.28 : (opts.scrawlPreset === 'neat' ? 0.62 : 1.0);
-      const szVarAmp = Math.min(0.16, (Number(dnaRef?.sizeVariance ?? 0.14) * scrawlModeMult) * Math.max(0.45, jitter));
-      const szScale = Math.max(0.86, Math.min(1.16, 1 + signedRand(rng) * szVarAmp));
+      const scrawlModeMult = opts.scrawlPreset === 'fast_scrawl' ? 1.25 : (opts.scrawlPreset === 'neat' ? 0.60 : 1.0);
+      const szVarAmp = Math.min(0.28, (Number(dnaRef?.sizeVariance ?? 0.14) * scrawlModeMult));
+      const szScale = Math.max(0.76, Math.min(1.26, 1 + signedRand(rng) * szVarAmp));
       const wordSize = fontSize * szScale;
-      const ouDrift = Number(dnaRef?.baselineDriftPerLine ?? 0.55) * scrawlModeMult;
-      const waveDy = sampleOrnsteinUhlenbeckBaseline(x, lineStartX, lineIndex, runSeed, jitter, opts.lineSpacing || 46, ouDrift);
-      const fatigueSlope = pageProgress * 1.15 * jitter; // Nghiêng nhẹ hơn về cuối trang do mỏi tay
-      const dy = waveDy + signedRand(rng) * 1.45 * jitter * scrawlModeMult;
-      const rot = ((signedRand(rng) * 2.1 * jitter * scrawlModeMult + fatigueSlope * 0.45) * Math.PI) / 180;
+      const xHeightPx = wordSize * 0.48;
+      const ruleAffinityPx = Number(dnaRef?.ruleAffinity ?? 0) * xHeightPx;
+      const wordJumpPx = signedRand(rng) * Number(dnaRef?.wordJumpSigma ?? 0.12) * xHeightPx * scrawlModeMult;
+      const lineArcVal = Number(dnaRef?.lineArcDrift ?? 0.10);
+      const ouDrift = Number(dnaRef?.baselineDriftPerLine ?? Math.min(1.0, lineArcVal * 3.8)) * scrawlModeMult;
+      const waveDy = sampleOrnsteinUhlenbeckBaseline(x, lineStartX, lineIndex, runSeed, Math.max(0.35, jitter), opts.lineSpacing || 46, ouDrift);
+      const lineProgressRatio = Math.max(0, Math.min(1, (x - lineStartX) / Math.max(240, 920)));
+      const lineArcPx = Math.sin(lineProgressRatio * Math.PI * 1.15 + lineIndex * 0.9) * lineArcVal * xHeightPx * 0.95;
+      const fatigueSlope = pageProgress * 1.15 * jitter;
+      const dy = ruleAffinityPx + wordJumpPx + lineArcPx + waveDy * 0.65;
+      const rot = ((signedRand(rng) * 2.4 * Math.max(0.4, jitter) * scrawlModeMult + fatigueSlope * 0.45) * Math.PI) / 180;
       const inkAlpha = Math.max(0.70, Math.min(0.98, penPreset.alphaBase + signedRand(rng) * 0.12 * jitter));
       const inkFill = `rgba(${rgb.r},${rgb.g},${rgb.b},${inkAlpha.toFixed(2)})`;
 
@@ -2510,35 +2517,46 @@
         let sx = 0;
         let prevExit = null;
         const markovPick = phys.createMarkovAntiRepeatSelector(runSeed + lineIndex * 97 + Math.round(x));
-        const ligProb = Number(activeMorphoDNA?.cursiveConnectionProb ?? opts.cursiveConnectionProb ?? 0.84);
+        const isPrintSharpFam = (activeMorphoDNA?.skeletonFamily || activeMorphoDNA?.archetype) === 'print_sharp';
+        const rawLigProb = Number(activeMorphoDNA?.connectionRate ?? activeMorphoDNA?.cursiveConnectionProb ?? opts.cursiveConnectionProb ?? 0.42);
+        const ligProb = isPrintSharpFam || rawLigProb <= 0.08 ? 0 : rawLigProb;
         const nibMm = Number(activeMorphoDNA?.nibSizeMm ?? opts.nibSizeMm ?? 0.5);
         const nibBaseScale = nibMm >= 0.7 ? 1.24 : (nibMm <= 0.38 ? 0.78 : 1.0);
         const messLevel = Math.min(1.0, Number(activeMorphoDNA?.messiness ?? 0.52) * scrawlModeMult);
         const pressureContrast = Number(activeMorphoDNA?.pressureContrast ?? 0.58);
         const inkDryness = Number(activeMorphoDNA?.inkDryness ?? 0.22);
-        const waveAmp = Number(activeMorphoDNA?.baselineWaveAmp ?? 0.48) * wordSize * (0.09 + messLevel * 0.09);
+        const waveAmp = Number(activeMorphoDNA?.charBounce ?? 0.10) * xHeightPx;
+        const prevFloorArr = opts.prevLineFloorY || null;
+        const curFloorArr = opts.curLineFloorY || null;
         // v208: Kích thước ô chuẩn vở ô ly (khắc phục lỗi chữ nhỏ 35% ở v207!)
         const boxH = wordSize * 1.56;
         const boxW = wordSize * 1.18;
 
-        // v210: Bộ kiểm định chất lượng chữ cắt từ ảnh thật (CHẶN 100% vạch kẻ ô ly dọc `||` & chữ vỡ nét!)
-        // Mọi chữ bị thiếu hoặc cắt lỗi (như n, t, g, k) lập tức dùng `morphParametricSkeleton` đồng bộ 30 gen nét chữ!
+        // v210/v227: Bộ kiểm định chất lượng chữ cắt từ ảnh thật + Khung xương đa họ v227
         const effectiveDna = activeMorphoDNA
           ? {
               ...activeMorphoDNA,
               messiness: messLevel,
-              scrawlEntropy: Math.min(1.0, Number(activeMorphoDNA.scrawlEntropy ?? 0.58) * scrawlModeMult),
+              scrawlEntropy: Math.min(1.0, Number(activeMorphoDNA.scrawlEntropy ?? 0.54) * scrawlModeMult),
             }
           : null;
         for (let ci = 0; ci < wordChars.length; ci++) {
           const ch = wordChars[ci];
+          const nextCh = ci + 1 < wordChars.length ? wordChars[ci + 1] : '';
           const baseCh = decompFn ? decompFn(ch).base : ch;
           const hasAlt = Boolean(altSkeletonMap?.[ch]);
           const vIdx = markovPick(ch, hasAlt);
+          const floorBin = Math.max(0, Math.min(127, Math.floor((x + sx) / 16)));
+          const prevBotAtBin = prevFloorArr ? prevFloorArr[floorBin] : 0;
+          const estMarkTopY = baselineY + dy - boxH * 0.74;
+          const needsFloorGuard = Boolean(prevBotAtBin > 0 && estMarkTopY < prevBotAtBin + xHeightPx * 0.12);
+          const floorPushDownPx = needsFloorGuard
+            ? Math.min(xHeightPx * 0.18, (prevBotAtBin + xHeightPx * 0.12) - estMarkTopY)
+            : 0;
           // Ưu tiên 1: Chữ thật cắt từ ảnh vở ô ly — CHỈ DÙNG KHI ĐẠT CHUẨN HÌNH HỌC (0% vạch dọc `||`!)
           const candReal = (vIdx === 1 && hasAlt ? altSkeletonMap[ch] : null) || skeletonMap?.[ch] || null;
           let skel = validateRealGlyphSkeleton(ch, candReal, baseCh) ? candReal : null;
-          // Ưu tiên 2: Khung xương tham số hữu cơ (bảo đảm 100% đủ chữ cái tiếng Việt + Latin + số + dấu câu, 0% thiếu chữ!)
+          // Ưu tiên 2: Khung xương đa họ Int8 (F_PRINT_SHARP / F_SEMI_CURSIVE / F_ROUND_CURSIVE / F_FAST_SLANTED) + Chống đè dấu O(1)!
           if (!skel?.strokes?.length && paraLib?.morphParametricSkeleton) {
             const pSeed = (runSeed * 313 + lineIndex * 1009 + (ci + 1) * 73 + Math.round(x * 3)) >>> 0;
             const globalCharIdx = lineIndex * 72 + Math.round((x - lineStartX) / Math.max(8, wordSize * 0.45)) + ci;
@@ -2547,6 +2565,8 @@
               wordLength: wordChars.length,
               globalCharIndex: globalCharIdx,
               lineSeed: runSeed + lineIndex * 131,
+              nextCharIsAscender: Boolean(nextCh && paraLib.isAscenderChar?.(nextCh)),
+              compressMarkY: needsFloorGuard,
             });
             if (pSkel?.strokes?.length) {
               skel = {
@@ -2577,7 +2597,12 @@
              Math.sin((x + sx) * 0.071 + runSeed * 0.3) * 0.35) * waveAmp +
             signedRand(rng) * wordSize * messLevel * 0.035;
           const baselineAnchor = skel.baselineNorm || 0.72;
-          const gOffY = -boxH * baselineAnchor * glyphScaleY + colAdj.nudgeY + charWaveY;
+          const gOffY = -boxH * baselineAnchor * glyphScaleY + colAdj.nudgeY + charWaveY + floorPushDownPx;
+          if (curFloorArr) {
+            const actualBotY = baselineY + dy + gOffY + (skel.glyphMaxYNorm || 0.75) * boxH * glyphScaleY;
+            if (actualBotY > curFloorArr[floorBin]) curFloorArr[floorBin] = actualBotY;
+            if (floorBin + 1 < 128 && actualBotY > curFloorArr[floorBin + 1]) curFloorArr[floorBin + 1] = actualBotY;
+          }
 
           // Nét nối chữ Cubic Bézier liền mạch tự nhiên (thuôn mảnh hơn nét chính)
           const curEntry = skel.entryAnchor ? {
@@ -3253,6 +3278,9 @@
     let curCanvas = null;
     let ctx = null;
     let cursorY = topY;
+    // v227: Bộ nhớ 1D O(1) chống đè dấu tiếng Việt với đuôi dòng trên (`prevLineFloorY`, 128 bin × 16px = 512 bytes RAM!)
+    const prevLineFloorY = new Float32Array(128);
+    const curLineFloorY = new Float32Array(128);
 
     const startNewPage = () => {
       const pgIdx = rawPages.length;
@@ -3263,6 +3291,8 @@
       drawPaperBackground(ctx, W, H, cfg, pgIdx, rng);
       rawPages.push(curCanvas);
       cursorY = topY + (cfg.paperType === 'exam_paper' && pgIdx === 0 ? step : 0);
+      prevLineFloorY.fill(0);
+      curLineFloorY.fill(0);
     };
 
     startNewPage();
@@ -3544,8 +3574,12 @@
             seed: cfg.seed,
             lineIndex: Math.round((cursorY - topY) / Math.max(1, step)),
             pageProgress: Math.min(1, Math.max(0, (cursorY - topY) / Math.max(1, botY - topY))),
+            prevLineFloorY,
+            curLineFloorY,
           }, rng);
         }
+        prevLineFloorY.set(curLineFloorY);
+        curLineFloorY.fill(0);
         cursorY += step;
       });
     }
