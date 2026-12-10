@@ -10,6 +10,30 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "Từ mới cập nhật": "新規追加語彙",
+    "Lưu trạng thái": "状態を保存",
+    "Lưu toàn bộ trạng thái hiện tại ngay (Ctrl+S)": "現在のアプリ状態を今すぐ保存 (Ctrl+S)",
+    "Đang lưu...": "保存中...",
+    "Lỗi lưu": "保存エラー",
+    "AI Hệ thống": "システム AI",
+    "Tự động AI 6 Ngôn Ngữ": "自動 6言語 AI",
+    "Giọng Mây 6 Ngôn Ngữ": "クラウド 6言語音声",
+    "Giọng Gemini AI": "Gemini AI 音声",
+    "Giọng Trên Máy (Ngoại tuyến)": "端末音声（オフライン）",
+    "Điều chỉnh tốc độ đọc (0.50x – 1.80x)": "再生速度を調整 (0.50x – 1.80x)",
+    "Điều chỉnh âm lượng (0% – 100%)": "音量を調整 (0% – 100%)",
+    "Tắt / Bật tiếng": "ミュート切替",
+    "Tốc độ đọc": "再生速度",
+    "Âm lượng": "音量",
+    "Bật tiếng": "音声オン",
+    "Tắt tiếng": "ミュート",
+    "Xong": "完了",
+    "Độ viết ngoáy tự nhiên (chống đều kiểu máy):": "自然な崩し書き度（AI均一感の防止）：",
+    "Nắn nót sạch đẹp (Ít lệch, gọn gàng)": "丁寧できれい（ずれ少なめ）",
+    "Viết tự nhiên hằng ngày (Chữ to nhỏ & nén cuối từ như người thật)": "日常の自然な手書き（サイズ揺らぎと語末圧縮）",
+    "Viết vội ghi bài trên lớp (Ngoáy mạnh, dòng hơi dốc, chữ không đều)": "授業の速記メモ風（強めの崩し、行傾き、不均一）",
+    "Gạch sửa nhầm tự nhiên (~1–3%)": "自然な書き損じ取り消し線（約1–3%）",
+    "Nguồn giọng đọc": "音声ソース",
     "Kiểm tra nhanh": "クイック確認",
     "Kiểm tra lại kết nối AI, thư mục lưu và tự sửa lỗi nếu bị ngắt quãng.": "AI接続と保存フォルダを再確認し、切断があれば自動修復します。",
     "Cài đặt chung": "基本設定",
@@ -11024,6 +11048,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v221)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v221)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v221)...": "⏳ 全リソースと55個のスタジオモジュールを読み込み中 (v221)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v221)...": "全リソースと55個のスタジオモジュールを読み込み中 (v221)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v222)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v222)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v222)...": "⏳ 全リソースと55個のスタジオモジュールを読み込み中 (v222)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v222)...": "全リソースと55個のスタジオモジュールを読み込み中 (v222)...",
   });
 
   const promptExact = Object.freeze({

@@ -22,7 +22,7 @@
   <meta name="msapplication-TileColor" content="#09090b" />
   <meta name="msapplication-TileImage" content="assets/app-icon-144.png?v=4402" />
   <link rel="manifest" href="manifest.json?v=4402" />
-  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v221)</title>
+  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v222)</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -78,6 +78,31 @@
       --safe-bottom: env(safe-area-inset-bottom, 0px);
       --safe-left: env(safe-area-inset-left, 0px);
       --safe-right: env(safe-area-inset-right, 0px);
+      /* v222: Thang phân tầng Z-Index toàn cục — khóa bất khả xâm phạm góc phải trên cho nút Đóng modal! */
+      --z-modal-backdrop: 2147483000;
+      --z-modal-content: 2147483100;
+      --z-global-toast: 2147483500;
+      --z-modal-close-btn: 2147483600;
+    }
+
+    /* v222: Phản hồi nút Lưu thủ công Zero-Reflow (GPU opacity/color only, CLS = 0) */
+    .bi-manual-save-btn {
+      transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, opacity 220ms ease;
+    }
+    .bi-manual-save-btn[data-save-state="saving"] {
+      border-color: rgba(245, 158, 11, 0.85) !important;
+      color: #fcd34d !important;
+      background-color: rgba(120, 53, 15, 0.55) !important;
+    }
+    .bi-manual-save-btn[data-save-state="saved"] {
+      border-color: rgba(16, 185, 129, 0.85) !important;
+      color: #6ee7b7 !important;
+      background-color: rgba(6, 78, 59, 0.65) !important;
+    }
+    .bi-manual-save-btn[data-save-state="error"] {
+      border-color: rgba(244, 63, 94, 0.9) !important;
+      color: #fda4af !important;
+      background-color: rgba(136, 19, 55, 0.65) !important;
     }
 
     * {
@@ -1612,8 +1637,8 @@
       } catch (_eSub) {}
       try {
         // v212: Chuẩn hóa phiên bản OTA cục bộ & KHÔNG xóa nhầm Staging Cache bản mới khi khởi động (việc dọn cache chỉ do sw.js activate phụ trách!)
-        window.__BI_APP_VERSION__ = 221;
-        window.__BI_APP_VERSION_TAG__ = 'v221';
+        window.__BI_APP_VERSION__ = 222;
+        window.__BI_APP_VERSION_TAG__ = 'v222';
         window.__noirAppUserEntered = false;
         if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
           if (typeof navigator.serviceWorker.getRegistrations === 'function') {
@@ -1767,9 +1792,9 @@
     <div style="text-align:center;max-width:360px;">
       <div style="display:inline-flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;">
         <span style="font-size:15px;font-weight:700;color:#ecfdf5;letter-spacing:0.01em;">Sổ Tay Tiểu Thuyết Của Bi</span>
-        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v221</span>
+        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v222</span>
       </div>
-      <div id="app-boot-splash-status" style="margin-top:6px;font-size:12px;font-weight:600;color:#a7f3d0;">⏳ Đang tải toàn bộ tài nguyên &amp; 55 module Studio (v221)...</div>
+      <div id="app-boot-splash-status" style="margin-top:6px;font-size:12px;font-weight:600;color:#a7f3d0;">⏳ Đang tải toàn bộ tài nguyên &amp; 55 module Studio (v222)...</div>
       <div id="app-boot-splash-offline-note" style="margin-top:10px;padding:8px 12px;border-radius:12px;background:rgba(16,185,129,0.12);border:1px solid rgba(52,211,153,0.35);font-size:11.5px;line-height:1.45;color:#d1fae5;max-width:340px;">
         💡 Lưu ý: Các chức năng chạy offline ví dụ nhạc các kiểu hãy bật mạng, wifi, hay 5G và chờ load xong là bạn có thể dùng thoải mái nha!
       </div>
@@ -1876,7 +1901,7 @@
             <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-[10px] uppercase tracking-wider">
               <span>🔐 Cổng Kết Nối An Toàn Trước Khi Sáng Tác</span>
             </div>
-            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v221</span>
+            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v222</span>
           </div>
           <div class="flex items-center gap-3 min-w-0">
             <img id="gate-brand-app-logo" src="assets/app-icon-144.png" alt="Logo Studio Tiểu Thuyết Của Bi" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border-2 border-emerald-400/75 shadow-lg shadow-emerald-950/60 shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
@@ -2110,19 +2135,24 @@
   <!-- ===================================================================== -->
   <header id="s14-master-top-nav" class="relative z-40 min-h-[52px] h-auto px-2.5 sm:px-3 lg:px-4 py-1.5 border-b border-studioLightBorder dark:border-noirBorder bg-studioLightPanel/95 dark:bg-noirPanel/95 backdrop-blur-md flex flex-wrap items-center justify-between gap-2 shrink-0">
     <!-- Thương hiệu, Chấm tròn báo lưu 3 lớp & Khung Giờ Giấc / Thời Tiết / Báo Thức (Mod 42) -->
-    <div id="header-brand-wrapper" class="flex items-center gap-2 min-w-0 w-full sm:w-auto sm:flex-initial lg:shrink-0">
-      <div id="brand-autosave-pill" class="flex flex-col items-start gap-0.5 px-2.5 py-1 rounded-xl border border-emerald-500/30 bg-emerald-500/10 cursor-pointer min-w-0 w-full sm:w-auto max-w-full" title="Trạng thái lưu tự động 3 lớp (IndexedDB + Két sắt khẩn cấp + Ổ cứng máy tính)">
+    <div id="header-brand-wrapper" class="flex items-center gap-1.5 sm:gap-2 min-w-0 w-full sm:w-auto sm:flex-initial lg:shrink-0">
+      <div id="brand-autosave-pill" class="flex flex-col items-start gap-0.5 px-2.5 py-1 rounded-xl border border-emerald-500/30 bg-emerald-500/10 cursor-pointer min-w-0 flex-1 sm:flex-initial sm:w-auto max-w-full" title="Trạng thái lưu tự động 3 lớp (IndexedDB + Két sắt khẩn cấp + Ổ cứng máy tính)">
         <div id="brand-autosave-row1" class="flex flex-nowrap items-center gap-1.5 min-w-0 max-w-full">
           <span id="fs-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981] transition-colors shrink-0"></span>
           <img id="header-brand-app-logo" src="assets/app-icon-48.png" alt="Icon Web Viết Tiểu Thuyết Của Bi" class="w-4 h-4 sm:w-5 sm:h-5 rounded-md object-cover border border-emerald-400/75 shadow-sm shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
           <span id="brand-title-text" class="font-extrabold text-[11px] sm:text-xs leading-tight tracking-tight text-emerald-600 dark:text-emerald-400 truncate">Web viết tiểu thuyết của Bi</span>
-          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v221</span>
+          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v222</span>
           <span id="fs-status-text" class="hidden sm:inline-block text-[9.5px] leading-tight font-monoCode text-zinc-500 dark:text-zinc-400 border-l border-zinc-700 pl-1.5 truncate">Đã lưu tự động</span>
         </div>
         <div id="mod42-header-clock-dock" class="flex items-center pl-3.5 min-w-0 max-w-full leading-tight">
           <div id="mod42-header-live-clock" class="text-[10px] font-monoCode text-zinc-700 dark:text-zinc-200 whitespace-nowrap truncate max-w-full" title="Bấm để mở 5 chức năng thời gian thực">14/11/2026 08:20:11, GMT +7 (Giờ Hà Nội)</div>
         </div>
       </div>
+      <!-- v222: Nút Lưu trạng thái thủ công ngang cấp bên cạnh thanh ngày giờ (e.stopPropagation, Zero-Reflow) -->
+      <button type="button" id="btn-manual-save-header" data-at-id="btn-manual-save-header" data-at-safe="true" class="bi-manual-save-btn shrink-0 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 min-h-[38px] min-w-[40px] sm:min-w-[116px] rounded-xl border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-200 text-[11px] font-bold whitespace-nowrap cursor-pointer" title="Lưu toàn bộ trạng thái hiện tại ngay (Ctrl+S)">
+        <span class="bi-save-icon" aria-hidden="true">💾</span>
+        <span class="bi-save-label hidden sm:inline">Lưu trạng thái</span>
+      </button>
     </div>
 
     <!-- Thanh Tab cũ giữ ẩn trong DOM để đảm bảo 100% tương thích kiểm tra toàn vẹn (v186 thay bằng Màn hình 4 Ô Lớn) -->
@@ -2847,7 +2877,13 @@
                 <button type="button" id="btn-focus-font-inc" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-emerald-600/40 text-white font-bold text-[10.5px] cursor-pointer">A+</button>
               </div>
             </div>
-            <button type="button" id="btn-exit-focus-writing-mode" data-at-id="btn-exit-focus-writing-mode" class="px-3 py-1 min-h-[32px] rounded-lg bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-[11px] transition shrink-0 cursor-pointer shadow">✕ Đóng / Đổi Chế Độ</button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" id="btn-focus-manual-save" data-at-id="btn-focus-manual-save" data-at-safe="true" class="bi-manual-save-btn px-2.5 py-1 min-h-[32px] min-w-[118px] rounded-lg border border-emerald-400/60 bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-100 font-bold text-[11px] inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer" title="Lưu toàn bộ trạng thái hiện tại ngay (Ctrl+S)">
+                <span class="bi-save-icon" aria-hidden="true">💾</span>
+                <span class="bi-save-label">Lưu trạng thái</span>
+              </button>
+              <button type="button" id="btn-exit-focus-writing-mode" data-at-id="btn-exit-focus-writing-mode" class="px-3 py-1 min-h-[32px] rounded-lg bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-[11px] transition shrink-0 cursor-pointer shadow whitespace-nowrap">✕ Đóng / Đổi Chế Độ</button>
+            </div>
           </div>
 
           <!-- Thanh công cụ Bàn viết Tab 1 (Mặc định rút gọn sẵn khi đăng nhập lần đầu, bấm để bung đầy đủ) -->

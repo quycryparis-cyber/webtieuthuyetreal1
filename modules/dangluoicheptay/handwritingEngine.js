@@ -417,9 +417,10 @@
     marginRight: 78,
     marginTop: 145,
     marginBottom: 110,
-    jitterIntensity: 55, // 0..100% độ tự nhiên tay người
+    jitterIntensity: 68, // 0..100% độ tự nhiên & viết ngoáy tay người (v222)
+    scrawlPreset: 'natural', // 'neat' | 'natural' | 'fast_scrawl'
     roughTableLines: true,
-    autoMistakeStrike: false,
+    autoMistakeStrike: true,
     showHandPageNumbers: true,
     scanMode: 'camera_raw',
     lightingStrength: 36, // 0..100% ánh sáng đèn bàn chiếu chéo
@@ -2052,14 +2053,35 @@
     'la','le','li','lo','lu','ta','te','ti','to','tu','ca','co','cu','da','do','du',
   ]);
 
-  function sampleSmoothBaselineWave(xPx, lineIdx, seed, jitter) {
+  /**
+   * v222: Quá trình Ornstein-Uhlenbeck rời rạc + độ dốc cả dòng (`lineSlope ∈ [-0.018, +0.022]`)
+   * thay thế sóng sin tuần hoàn cũ — tạo đường hàng chữ trôi tự nhiên như không kê thước,
+   * bị chặn biên cứng `|y| <= 0.28 * lineHeight` để không bao giờ đè lên dòng dưới!
+   */
+  function sampleOrnsteinUhlenbeckBaseline(xPx, lineStartX, lineIdx, seed, jitter, lineHeight = 46, driftStrength = 0.55) {
     const j = Math.max(0, Math.min(1, Number(jitter) || 0));
     if (j < 0.04) return 0;
-    const s = (Number(seed) || 42) * 0.013;
-    const w1 = Math.sin(xPx * 0.0085 + lineIdx * 1.7 + s) * 1.35;
-    const w2 = Math.sin(xPx * 0.021 - lineIdx * 0.9 + s * 2.1) * 0.65;
-    const w3 = Math.cos(xPx * 0.0042 + lineIdx * 0.55 + s * 0.7) * 0.5;
-    return (w1 + w2 + w3) * j;
+    const effDrift = Math.max(0.15, Math.min(1.0, Number(driftStrength) || 0.55));
+    const stepPx = 38;
+    const steps = Math.max(0, Math.min(48, Math.floor(Math.max(0, xPx - lineStartX) / stepPx)));
+    const theta = 0.12;
+    const sigma = 1.4 * j * (0.65 + effDrift * 0.55);
+    const rngLine = createPrng(((Number(seed) || 42) * 7919 + lineIdx * 104729) >>> 0);
+    // Độ dốc cả dòng ổn định theo từng dòng (`-0.018 .. +0.022` rad/slope -> lệch nhẹ cả dòng khi viết tay)
+    const lineSlope = (-0.014 + rngLine() * 0.032) * j * effDrift;
+    let y = (rngLine() - 0.5) * 1.8 * j;
+    for (let k = 0; k < steps; k += 1) {
+      // Box-Muller xấp xỉ nhanh N(0,1) bằng tổng 3 biến đều
+      const gauss = (rngLine() + rngLine() + rngLine() - 1.5) * 1.1547;
+      y = y - theta * y + sigma * gauss;
+    }
+    const totalY = y + (xPx - lineStartX) * lineSlope * 0.45;
+    const maxBound = Math.max(4, lineHeight * 0.28);
+    return Math.max(-maxBound, Math.min(maxBound, totalY));
+  }
+
+  function sampleSmoothBaselineWave(xPx, lineIdx, seed, jitter) {
+    return sampleOrnsteinUhlenbeckBaseline(xPx, 100, lineIdx, seed, jitter, 46, 0.55);
   }
 
   /**
@@ -2445,15 +2467,19 @@
         x += baseSp * spVar;
         continue;
       }
-      // Vẽ từng từ với độ lệch dòng liên tục (Baseline Wave) + mỏi tay cuối trang + mực bút bi multiply thật
+      // Vẽ từng từ với Ornstein-Uhlenbeck Baseline Drift + quán tính vận tốc nét (v222 chống đều kiểu AI!)
       const wordNfc = part.normalize('NFC');
-      const szScale = 1 + signedRand(rng) * 0.036 * jitter;
+      const dnaRef = activeSample?.morphoDNA || opts.morphoDNA || null;
+      const scrawlModeMult = opts.scrawlPreset === 'fast_scrawl' ? 1.28 : (opts.scrawlPreset === 'neat' ? 0.62 : 1.0);
+      const szVarAmp = Math.min(0.16, (Number(dnaRef?.sizeVariance ?? 0.14) * scrawlModeMult) * Math.max(0.45, jitter));
+      const szScale = Math.max(0.86, Math.min(1.16, 1 + signedRand(rng) * szVarAmp));
       const wordSize = fontSize * szScale;
-      const waveDy = sampleSmoothBaselineWave(x, lineIndex, runSeed, jitter);
-      const fatigueSlope = pageProgress * 0.9 * jitter; // Nghiêng nhẹ hơn một chút về cuối trang do mỏi tay
-      const dy = waveDy + signedRand(rng) * 1.15 * jitter + (x - lineStartX) * 0.0014 * pageProgress * jitter;
-      const rot = ((signedRand(rng) * 1.7 * jitter + fatigueSlope * 0.45) * Math.PI) / 180;
-      const inkAlpha = Math.max(0.72, Math.min(0.98, penPreset.alphaBase + signedRand(rng) * 0.09 * jitter));
+      const ouDrift = Number(dnaRef?.baselineDriftPerLine ?? 0.55) * scrawlModeMult;
+      const waveDy = sampleOrnsteinUhlenbeckBaseline(x, lineStartX, lineIndex, runSeed, jitter, opts.lineSpacing || 46, ouDrift);
+      const fatigueSlope = pageProgress * 1.15 * jitter; // Nghiêng nhẹ hơn về cuối trang do mỏi tay
+      const dy = waveDy + signedRand(rng) * 1.45 * jitter * scrawlModeMult;
+      const rot = ((signedRand(rng) * 2.1 * jitter * scrawlModeMult + fatigueSlope * 0.45) * Math.PI) / 180;
+      const inkAlpha = Math.max(0.70, Math.min(0.98, penPreset.alphaBase + signedRand(rng) * 0.12 * jitter));
       const inkFill = `rgba(${rgb.r},${rgb.g},${rgb.b},${inkAlpha.toFixed(2)})`;
 
       const glyphPool = activeSample?.glyphPool || null;
@@ -2475,8 +2501,9 @@
       if (useUnifiedSkeletonMode) {
         ctx.save();
         ctx.translate(x, baselineY + dy);
-        // CHỈ xoay độ dốc từ hữu cơ (`wordTiltDeg`) — KHÔNG áp lại `shearX` lần 2 vì `morphParametricSkeleton` đã áp `slantDeg` chuẩn 1 lần!
-        const wordTiltRad = ((Number(activeMorphoDNA?.wordTiltDeg || 0) * (0.4 + rng() * 0.9)) * Math.PI) / 180;
+        // v222: Dao động độ dốc từ 2 chiều [-0.045, +0.055] rad thay vì luôn nghiêng cùng 1 phía!
+        const rawTiltRad = (Number(activeMorphoDNA?.wordTiltDeg ?? 2.2) * Math.PI) / 180;
+        const wordTiltRad = Math.max(-0.045, Math.min(0.055, rawTiltRad * signedRand(rng) * 1.25 * scrawlModeMult + 0.004 * scrawlModeMult));
         const wordRot = rot + wordTiltRad;
         if (Math.abs(wordRot) > 0.0005) ctx.rotate(wordRot);
         if (isLightPaper) ctx.globalCompositeOperation = 'multiply';
@@ -2486,16 +2513,23 @@
         const ligProb = Number(activeMorphoDNA?.cursiveConnectionProb ?? opts.cursiveConnectionProb ?? 0.84);
         const nibMm = Number(activeMorphoDNA?.nibSizeMm ?? opts.nibSizeMm ?? 0.5);
         const nibBaseScale = nibMm >= 0.7 ? 1.24 : (nibMm <= 0.38 ? 0.78 : 1.0);
-        const messLevel = Number(activeMorphoDNA?.messiness ?? 0.48);
+        const messLevel = Math.min(1.0, Number(activeMorphoDNA?.messiness ?? 0.52) * scrawlModeMult);
         const pressureContrast = Number(activeMorphoDNA?.pressureContrast ?? 0.58);
-        const inkDryness = Number(activeMorphoDNA?.inkDryness ?? 0.18);
-        const waveAmp = Number(activeMorphoDNA?.baselineWaveAmp ?? 0.48) * wordSize * (0.08 + messLevel * 0.07);
+        const inkDryness = Number(activeMorphoDNA?.inkDryness ?? 0.22);
+        const waveAmp = Number(activeMorphoDNA?.baselineWaveAmp ?? 0.48) * wordSize * (0.09 + messLevel * 0.09);
         // v208: Kích thước ô chuẩn vở ô ly (khắc phục lỗi chữ nhỏ 35% ở v207!)
         const boxH = wordSize * 1.56;
         const boxW = wordSize * 1.18;
 
         // v210: Bộ kiểm định chất lượng chữ cắt từ ảnh thật (CHẶN 100% vạch kẻ ô ly dọc `||` & chữ vỡ nét!)
         // Mọi chữ bị thiếu hoặc cắt lỗi (như n, t, g, k) lập tức dùng `morphParametricSkeleton` đồng bộ 30 gen nét chữ!
+        const effectiveDna = activeMorphoDNA
+          ? {
+              ...activeMorphoDNA,
+              messiness: messLevel,
+              scrawlEntropy: Math.min(1.0, Number(activeMorphoDNA.scrawlEntropy ?? 0.58) * scrawlModeMult),
+            }
+          : null;
         for (let ci = 0; ci < wordChars.length; ci++) {
           const ch = wordChars[ci];
           const baseCh = decompFn ? decompFn(ch).base : ch;
@@ -2507,7 +2541,13 @@
           // Ưu tiên 2: Khung xương tham số hữu cơ (bảo đảm 100% đủ chữ cái tiếng Việt + Latin + số + dấu câu, 0% thiếu chữ!)
           if (!skel?.strokes?.length && paraLib?.morphParametricSkeleton) {
             const pSeed = (runSeed * 313 + lineIndex * 1009 + (ci + 1) * 73 + Math.round(x * 3)) >>> 0;
-            const pSkel = paraLib.morphParametricSkeleton(ch, activeMorphoDNA, pSeed);
+            const globalCharIdx = lineIndex * 72 + Math.round((x - lineStartX) / Math.max(8, wordSize * 0.45)) + ci;
+            const pSkel = paraLib.morphParametricSkeleton(ch, effectiveDna, pSeed, {
+              charIndex: ci,
+              wordLength: wordChars.length,
+              globalCharIndex,
+              lineSeed: runSeed + lineIndex * 131,
+            });
             if (pSkel?.strokes?.length) {
               skel = {
                 ...pSkel,
@@ -2589,17 +2629,18 @@
 
             if (usePerfectFreehand && mapped.length >= 2) {
               const strokeSize = Math.max(1.25, Math.min(4.6, 2.25 * strokeWeightMult));
+              // v222: Hạ smoothing -> 0.22, streamline -> 0.18 để giữ trọn góc ngoáy & độ rung tay thật (hết tròn trĩnh kiểu AI!)
               const outline = pfLib.getStroke(mapped, {
                 size: strokeSize,
-                thinning: 0.26 + pressureContrast * 0.34,
-                smoothing: activeMorphoDNA?.angularity > 0.55 ? 0.22 : 0.52,
-                streamline: activeMorphoDNA?.angularity > 0.55 ? 0.20 : 0.45,
-                taperStart: strokeSize * (0.6 + taperAmt * 1.1),
-                taperEnd: strokeSize * (0.8 + taperAmt * 1.4),
+                thinning: 0.26 + pressureContrast * 0.36,
+                smoothing: opts.scrawlPreset === 'neat' ? 0.34 : 0.22,
+                streamline: opts.scrawlPreset === 'neat' ? 0.30 : 0.18,
+                taperStart: strokeSize * (0.55 + taperAmt * 1.1),
+                taperEnd: strokeSize * (0.75 + taperAmt * 1.4),
                 simulatePressure: true,
               });
               if (outline.length >= 3) {
-                const bodyAlpha = Math.max(0.82, Math.min(0.95, inkAlpha * (1.0 - inkDryness * 0.14)));
+                const bodyAlpha = Math.max(0.74, Math.min(0.96, inkAlpha * (1.0 - inkDryness * 0.18 + signedRand(rng) * 0.06)));
                 // Lớp thấm mực mảnh 0.35px giúp nét hòa quyện vào sợi giấy trước khi qua CamScanner
                 ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${(bodyAlpha * 0.22).toFixed(2)})`;
                 ctx.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${(bodyAlpha * 0.20).toFixed(2)})`;
@@ -2885,14 +2926,23 @@
       x += wWidth + signedRand(rng) * 1.1 * jitter;
     }
 
-    // Gạch xóa viết tay tự nhiên bằng perfect-freehand nếu có ~~strike~~
+    // Gạch xóa viết tay tự nhiên bằng 1–2 nét chéo lệch góc [-8°, +12°] đậm mực hơn (v222)
     if (strike && runText.trim()) {
       ctx.save();
-      ctx.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},0.85)`;
-      ctx.lineWidth = Math.max(1.6, penThickness * 1.6);
+      const spanW = Math.max(12, x - lineStartX);
       const midY = baselineY - fontSize * 0.32;
-      drawRoughLine(ctx, lineStartX - 2, midY + 1, x + 2, midY - 1.5, rng, 2.4, penStyle);
-      drawRoughLine(ctx, lineStartX, midY - 3, x, midY + 2.5, rng, 2.0, penStyle);
+      const angle1Deg = -8 + rng() * 20; // [-8°, +12°]
+      const dy1 = Math.tan((angle1Deg * Math.PI) / 180) * spanW * 0.32;
+      ctx.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},0.94)`;
+      ctx.lineWidth = Math.max(1.9, penThickness * 1.85);
+      drawRoughLine(ctx, lineStartX - 3, midY - dy1 * 0.5, x + 3, midY + dy1 * 0.5, rng, 2.6, penStyle);
+      if (rng() < 0.72) {
+        const angle2Deg = -6 + rng() * 16;
+        const dy2 = Math.tan((angle2Deg * Math.PI) / 180) * spanW * 0.25;
+        ctx.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},0.88)`;
+        ctx.lineWidth = Math.max(1.5, penThickness * 1.45);
+        drawRoughLine(ctx, lineStartX - 1, midY + 2.5 - dy2 * 0.4, x + 2, midY - 2.0 + dy2 * 0.4, rng, 2.1, penStyle);
+      }
       ctx.restore();
     }
 
@@ -3414,9 +3464,13 @@
           ctx.restore();
         }
 
-        // Tùy chọn tự chèn 1 nét gạch sửa tự nhiên nhỏ ở đầu dòng ngẫu nhiên (~4% dòng)
-        if (cfg.autoMistakeStrike && !isBullet && li === 0 && rng() < 0.045) {
-          x = drawHandwrittenRun(ctx, 'như', x, base, {
+        // v222: Bộ sinh lỗi gạch sửa ngữ cảnh (mistakeRate 0.015–0.035/dòng): nhân bản 2–3 ký tự đầu từ sắp viết rồi gạch chéo tự nhiên!
+        const effMistakeRate = Math.max(0.015, Math.min(0.035, Number(cfg.mistakeRate || cfg.sampleProfile?.morphoDNA?.mistakeRate || 0.022)));
+        const firstRealWord = String(lineRuns[0]?.text || '').trim().split(/\s+/).find((w) => w.replace(/[^\p{L}]/gu, '').length >= 4) || '';
+        if (cfg.autoMistakeStrike && !isBullet && firstRealWord && rng() < effMistakeRate) {
+          const prefixLen = rng() < 0.55 ? 3 : 2;
+          const typoFragment = Array.from(firstRealWord).slice(0, prefixLen).join('');
+          x = drawHandwrittenRun(ctx, typoFragment, x, base, {
             fontFamily: cfg.fontFamily,
             fontSize: cfg.fontSize,
             inkHex: cfg.inkColor,
@@ -3424,7 +3478,9 @@
             penStyle: cfg.penStyle,
             penPressure: cfg.penPressure,
             slantDeg: Number(cfg.slantDeg) || 0,
-            jitter,
+            jitter: Math.min(1, jitter * 1.15),
+            scrawlPreset: cfg.scrawlPreset || 'natural',
+            lineSpacing: step,
             strike: true,
             sampleProfile: cfg.sampleProfile,
             useSampleProfile: cfg.useSampleProfile,
@@ -3434,7 +3490,7 @@
             paperBg: cfg.paperBg,
             seed: cfg.seed,
             lineIndex: Math.round((cursorY - topY) / Math.max(1, step)),
-          }, rng) + 10;
+          }, rng) + 9;
         }
 
         for (const run of lineRuns) {
@@ -3448,6 +3504,8 @@
             slantDeg: Number(cfg.slantDeg) || 0,
             letterSpacing: Number(cfg.letterSpacing) || 0,
             jitter,
+            scrawlPreset: cfg.scrawlPreset || 'natural',
+            lineSpacing: step,
             highlight: run.highlight,
             highlighterColor: cfg.highlighterColor,
             strike: run.strike,

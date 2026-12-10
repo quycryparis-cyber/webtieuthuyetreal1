@@ -10,6 +10,30 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "Từ mới cập nhật": "새로 업데이트됨",
+    "Lưu trạng thái": "상태 저장",
+    "Lưu toàn bộ trạng thái hiện tại ngay (Ctrl+S)": "현재 앱 상태 즉시 저장 (Ctrl+S)",
+    "Đang lưu...": "저장 중...",
+    "Lỗi lưu": "저장 오류",
+    "AI Hệ thống": "시스템 AI",
+    "Tự động AI 6 Ngôn Ngữ": "자동 6개 언어 AI",
+    "Giọng Mây 6 Ngôn Ngữ": "클라우드 6개 언어 음성",
+    "Giọng Gemini AI": "Gemini AI 음성",
+    "Giọng Trên Máy (Ngoại tuyến)": "기기 음성 (오프라인)",
+    "Điều chỉnh tốc độ đọc (0.50x – 1.80x)": "읽기 속도 조절 (0.50x – 1.80x)",
+    "Điều chỉnh âm lượng (0% – 100%)": "음량 조절 (0% – 100%)",
+    "Tắt / Bật tiếng": "음소거 / 해제",
+    "Tốc độ đọc": "읽기 속도",
+    "Âm lượng": "음량",
+    "Bật tiếng": "소리 켜기",
+    "Tắt tiếng": "음소거",
+    "Xong": "완료",
+    "Độ viết ngoáy tự nhiên (chống đều kiểu máy):": "자연스러운 필기 흘림 정도 (AI 균일감 방지):",
+    "Nắn nót sạch đẹp (Ít lệch, gọn gàng)": "정갈하고 단정함 (편차 적음)",
+    "Viết tự nhiên hằng ngày (Chữ to nhỏ & nén cuối từ như người thật)": "일상 자연 필체 (실제 크기 편차 및 어말 압축)",
+    "Viết vội ghi bài trên lớp (Ngoáy mạnh, dòng hơi dốc, chữ không đều)": "수업 필기 속기체 (강한 흘림, 줄 기울기, 불규칙 글자)",
+    "Gạch sửa nhầm tự nhiên (~1–3%)": "자연스러운 오타 줄긋기 수정 (~1–3%)",
+    "Nguồn giọng đọc": "음성 소스",
     "Kiểm tra nhanh": "빠른 점검",
     "Kiểm tra lại kết nối AI, thư mục lưu và tự sửa lỗi nếu bị ngắt quãng.": "AI 연결과 저장 폴더를 다시 확인하고 끊김이 있으면 자동 복구합니다.",
     "Cài đặt chung": "일반 설정",
@@ -11024,6 +11048,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v221)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v221)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v221)...": "⏳ 모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v221)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v221)...": "모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v221)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v222)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v222)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v222)...": "⏳ 모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v222)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v222)...": "모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v222)...",
   });
 
   const promptExact = Object.freeze({

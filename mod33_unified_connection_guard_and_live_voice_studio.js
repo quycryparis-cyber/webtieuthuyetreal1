@@ -1718,8 +1718,9 @@
               audio.referrerPolicy = 'no-referrer';
             } catch (_eRef) {}
             audio.preload = 'auto';
-            audio.volume = 0.96;
-            audio.playbackRate = Math.max(0.75, Math.min(1.6, Number(baseRate) || 1.0));
+            const reqVol = Number.isFinite(Number(options?.volume)) ? Math.max(0, Math.min(1, Number(options.volume))) : 0.96;
+            audio.volume = reqVol;
+            audio.playbackRate = Math.max(0.5, Math.min(1.8, Number(baseRate) || 1.0));
             this.currentGttsAudio = audio;
 
             let settled = false;
@@ -1825,9 +1826,12 @@
       const chosenVoice = this.pickBestNaturalVoice(targetLang);
       const myToken = this.activePlaybackToken;
       const baseRate = Math.max(
-        0.78,
-        Math.min(1.45, Number(options.rate || this.prefs.rate || 1.0))
+        0.5,
+        Math.min(1.8, Number(options.rate || this.prefs.rate || 1.0))
       );
+      const baseVolume = Number.isFinite(Number(options.volume))
+        ? Math.max(0, Math.min(1, Number(options.volume)))
+        : 0.96;
       const basePitch = Math.max(
         0.92,
         Math.min(1.08, Number(options.pitch || this.prefs.pitch || 1.0))
@@ -1902,7 +1906,7 @@
           }
           utter.rate = baseRate;
           utter.pitch = basePitch;
-          utter.volume = 0.96;
+          utter.volume = baseVolume;
           this.currentUtterance = utter;
 
           const scheduleNext = () => {
@@ -2092,7 +2096,7 @@
           if (chosenVoice && !chosenVoice.isGoogleTranslateTts) utter.voice = chosenVoice;
           utter.rate = baseRate;
           utter.pitch = basePitch;
-          utter.volume = 0.96;
+          utter.volume = Number.isFinite(Number(options?.volume)) ? Math.max(0, Math.min(1, Number(options.volume))) : 0.96;
           this.currentUtterance = utter;
           const nextStep = () => {
             if (this.currentUtterance === utter) this.currentUtterance = null;

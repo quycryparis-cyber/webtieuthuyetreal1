@@ -4019,15 +4019,19 @@
         completeToast = document.createElement('div');
         completeToast.id = 'gd-bg-complete-toast';
         completeToast.setAttribute('data-at-id', 'gd-bg-complete-toast');
-        completeToast.className = 'fixed top-4 right-4 z-[2147483645] hidden w-[min(92vw,370px)] rounded-2xl border-2 border-emerald-400/80 bg-zinc-950/95 text-zinc-100 shadow-2xl p-3.5 space-y-2.5';
+        // v222: Đặt ở góc dưới phải (Desktop) / giữa dưới (Mobile) & z-index <= 2147483500 để TUYỆT ĐỐI KHÔNG đè vùng 64x64px nút Đóng góc phải trên!
+        completeToast.style.zIndex = 'var(--z-global-toast, 2147483500)';
+        completeToast.className = 'fixed bottom-4 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:bottom-5 sm:right-5 pointer-events-none hidden w-[min(92vw,370px)]';
         completeToast.innerHTML = `
-          <div class="flex items-start justify-between gap-2">
-            <div class="text-xs font-bold text-emerald-300 leading-snug" id="gd-complete-toast-msg">✅ Giọng đọc đã xử lý xong hoàn toàn 100%!</div>
-            <button type="button" id="btn-gd-complete-toast-close" aria-label="Đóng thông báo" class="shrink-0 min-h-[30px] min-w-[30px] rounded-lg border border-zinc-700 bg-zinc-900 text-zinc-200 text-xs font-bold">✕</button>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="btn-gd-complete-toast-play" class="flex-1 min-h-[36px] px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">▶️ Nghe ngay</button>
-            <button type="button" id="btn-gd-complete-toast-wav" class="min-h-[36px] px-3 py-1.5 rounded-xl border border-cyan-500/50 bg-cyan-950/50 hover:bg-cyan-900/60 text-cyan-100 font-bold text-xs">💾 Tải âm thanh</button>
+          <div class="pointer-events-auto rounded-2xl border-2 border-emerald-400/80 bg-zinc-950/95 text-zinc-100 shadow-2xl p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-xs font-bold text-emerald-300 leading-snug" id="gd-complete-toast-msg">✅ Giọng đọc đã xử lý xong hoàn toàn 100%!</div>
+              <button type="button" id="btn-gd-complete-toast-close" aria-label="Đóng thông báo" class="shrink-0 min-h-[30px] min-w-[30px] rounded-lg border border-zinc-700 bg-zinc-900 text-zinc-200 text-xs font-bold cursor-pointer">✕</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-gd-complete-toast-play" class="flex-1 min-h-[36px] px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer">▶️ Nghe ngay</button>
+              <button type="button" id="btn-gd-complete-toast-wav" class="min-h-[36px] px-3 py-1.5 rounded-xl border border-cyan-500/50 bg-cyan-950/50 hover:bg-cyan-900/60 text-cyan-100 font-bold text-xs cursor-pointer">💾 Tải âm thanh</button>
+            </div>
           </div>
         `;
         document.body.appendChild(completeToast);

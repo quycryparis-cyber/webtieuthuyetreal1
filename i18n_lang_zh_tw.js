@@ -10,6 +10,30 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "Từ mới cập nhật": "最新更新詞彙",
+    "Lưu trạng thái": "儲存狀態",
+    "Lưu toàn bộ trạng thái hiện tại ngay (Ctrl+S)": "立即儲存目前全部狀態 (Ctrl+S)",
+    "Đang lưu...": "儲存中...",
+    "Lỗi lưu": "儲存失敗",
+    "AI Hệ thống": "系統 AI",
+    "Tự động AI 6 Ngôn Ngữ": "自動 6 語種 AI",
+    "Giọng Mây 6 Ngôn Ngữ": "雲端 6 語種語音",
+    "Giọng Gemini AI": "Gemini AI 語音",
+    "Giọng Trên Máy (Ngoại tuyến)": "本機語音（離線）",
+    "Điều chỉnh tốc độ đọc (0.50x – 1.80x)": "調整朗讀速度 (0.50x – 1.80x)",
+    "Điều chỉnh âm lượng (0% – 100%)": "調整音量 (0% – 100%)",
+    "Tắt / Bật tiếng": "靜音 / 取消靜音",
+    "Tốc độ đọc": "朗讀速度",
+    "Âm lượng": "音量",
+    "Bật tiếng": "開啟聲音",
+    "Tắt tiếng": "靜音",
+    "Xong": "完成",
+    "Độ viết ngoáy tự nhiên (chống đều kiểu máy):": "自然草寫程度（避免機器整齊感）：",
+    "Nắn nót sạch đẹp (Ít lệch, gọn gàng)": "工整清秀（輕微偏移，整潔）",
+    "Viết tự nhiên hằng ngày (Chữ to nhỏ & nén cuối từ như người thật)": "日常自然手寫（真實大小起伏與詞尾收緊）",
+    "Viết vội ghi bài trên lớp (Ngoáy mạnh, dòng hơi dốc, chữ không đều)": "課堂速記草寫（筆勢較快、行略傾斜、字形不均）",
+    "Gạch sửa nhầm tự nhiên (~1–3%)": "自然錯字劃改（約 1–3%）",
+    "Nguồn giọng đọc": "語音來源",
     "Kiểm tra nhanh": "快速檢測",
     "Kiểm tra lại kết nối AI, thư mục lưu và tự sửa lỗi nếu bị ngắt quãng.": "重新檢測 AI 連線與儲存資料夾，並在中斷時自動修復。",
     "Cài đặt chung": "一般設定",
@@ -11024,6 +11048,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v221)": "✍️ Bi小說創作工作室 — 跨平台全能寫作套件 (v221)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v221)...": "⏳ 正在載入全部資源與 55 個工作室模組 (v221)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v221)...": "正在載入全部資源與 55 個工作室模組 (v221)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v222)": "✍️ Bi小說創作工作室 — 跨平台全能寫作套件 (v222)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v222)...": "⏳ 正在載入全部資源與 55 個工作室模組 (v222)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v222)...": "正在載入全部資源與 55 個工作室模組 (v222)...",
   });
 
   const promptExact = Object.freeze({

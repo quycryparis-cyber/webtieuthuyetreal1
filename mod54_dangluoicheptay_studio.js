@@ -1125,13 +1125,16 @@
       let photoSha256 = '';
       let manualLinesText = '';
 
-      // v221: HANDWRITING_DNA_V4_PROMPT — KHÔNG NEO SỐ VÍ DỤ, ÉP `_visualNotes` QUAN SÁT TRỰC QUAN TRƯỚC + 2 TẦNG (`macro` + 18 `letterForms`)!
+      // v222: HANDWRITING_DNA_V5_PROMPT — KHÔNG NEO SỐ VÍ DỤ, MÔ TẢ TƯƠNG QUAN ĐỊNH TÍNH ĐỘ NGOÁY SINH HỌC (`kinematicFlow`, `structuralEntropy`, `inkAndCorrection`) + 2 TẦNG (`macro` + 14 `letterForms`)!
       const HANDWRITING_DNA_V4_PROMPT = [
-        `Bạn là Chuyên gia Pháp y Chữ viết tay & Hình thái học nét bút (Bi Novel Studio v221).`,
-        `Tôi đã đính kèm ảnh chụp trang chữ viết tay thật. TUYỆT ĐỐI KHÔNG đoán bừa hay dùng số mặc định: hãy quan sát thật kỹ từng nét chữ thật trong ảnh rồi trả về DUY NHẤT 1 khối mã JSON hợp lệ theo lược đồ kiểu dữ liệu bên dưới (KHÔNG viết chữ giải thích ngoài khối JSON):`,
+        `Bạn là Chuyên gia Pháp y Chữ viết tay & Hình thái học nét bút (Bi Novel Studio v222).`,
+        `Tôi đã đính kèm ảnh chụp trang chữ viết tay thật. TUYỆT ĐỐI KHÔNG đoán bừa hay dùng số mặc định: hãy quan sát thật kỹ từng nét ngoáy, sự bất đối xứng tự nhiên và dấu vết tốc độ viết của người thật trong ảnh rồi trả về DUY NHẤT 1 khối mã JSON hợp lệ theo lược đồ kiểu dữ liệu bên dưới (KHÔNG viết chữ giải thích ngoài khối JSON):`,
         '```json',
         `{`,
-        `  "_visualNotes": "<BẮT BUỘC điền ĐẦU TIÊN: 3–4 câu mô tả trực quan nét chữ THẬT trong ảnh — nét l/h/b/k là sổ thẳng rời hay có vòng khuyết, các chữ trong cùng từ nối liền hay tách rời, đầu nét gãy góc hay tròn mềm, chữ nghiêng phải/thẳng/ngả trái, màu mực & kiểu giấy>",`,
+        `  "_visualNotes": "<BẮT BUỘC điền ĐẦU TIÊN: 3–4 câu mô tả trực quan nét chữ THẬT trong ảnh — nét l/h/b/k là sổ thẳng rời hay có vòng khuyết, chữ có ngoáy vội hay nắn nót, cuối từ có bị thu nhỏ/nén vội không, chữ nghiêng phải/thẳng/ngả trái, màu mực & kiểu giấy>",`,
+        `  "kinematicFlow": "<chọn 1 mô tả nhịp độ cổ tay: careful | rushed_linked | relaxed_scrawl>",`,
+        `  "structuralEntropy": "<1–2 câu mô tả độ mở/bẹp bụng chữ kín (a, o, e, g, d), độ xô lệch góc nghiêng giữa các chữ cạnh nhau và độ dốc/lượn tự do của dòng chữ so với dòng kẻ>",`,
+        `  "inkAndCorrection": "<1–2 câu mô tả độ đậm nhạt không đều theo lực ấn bút, nét vẩy thừa cuối chữ và kiểu gạch xóa chữ viết nhầm nếu có>",`,
         `  "lines": ["<Chép nguyên văn dòng D1 trong ảnh>", "<Dòng D2 nếu có>", "<Dòng D3 nếu có>"],`,
         `  "inkColorHex": "<mã màu mực #rrggbb đo thật từ ảnh>",`,
         `  "paperTintHex": "<mã màu giấy #rrggbb đo thật từ ảnh>",`,
@@ -1139,12 +1142,22 @@
         `  "penStyle": "<chọn 1: ballpoint | gel | fountain | pencil>",`,
         `  "penPressure": "<chọn 1: light | normal | heavy>",`,
         `  "nibSizeMm": "<số thực trong khoảng 0.35 đến 1.0>",`,
+        `  "mistakeRate": "<số thực từ 0.0 đến 0.06 biểu thị tần suất gạch sửa nhầm trên trang>",`,
         `  "macro": {`,
         `    "archetype": "<BẮT BUỘC chọn 1 họ chuẩn nhất: print_sharp | semi_cursive_student | round_cursive | fast_slanted>",`,
         `    "slantDeg": "<số thực từ -15 đến +30; DƯƠNG = ngả phải, 0 = thẳng đứng, ÂM = ngả trái>",`,
+        `    "slantJitterDeg": "<số thực từ 0.5 đến 6.5; biên độ xô lệch góc nghiêng tự nhiên giữa các cụm chữ>",`,
+        `    "wordTiltDeg": "<số thực từ -6.0 đến +6.0; độ nghiêng lên/xuống tự nhiên của từng từ>",`,
         `    "widthToHeightRatio": "<số thực từ 0.68 đến 1.38; nhỏ = gầy hẹp, lớn = bè rộng>",`,
         `    "angularity": "<số thực từ 0.0 đến 1.0; gần 1.0 = nét gãy sắc cạnh chữ in, gần 0.0 = lượn tròn mềm>",`,
         `    "connectionRate": "<số thực từ 0.0 đến 0.98; < 0.35 = tách rời từng chữ, > 0.70 = nối nét liên tục>",`,
+        `    "scrawlEntropy": "<số thực từ 0.0 đến 1.0; mức độ viết ngoáy phóng khoáng, cao = viết nhanh xấu tự nhiên>",`,
+        `    "loopCollapseRate": "<số thực từ 0.0 đến 0.85; mức độ bẹp/hẹp của các vòng kín o, a, e, g, d khi viết vội>",`,
+        `    "wordEndCompression": "<số thực từ 0.0 đến 0.38; mức độ thu hẹp chiều ngang ở các chữ cuối từ>",`,
+        `    "strokeOvershoot": "<số thực từ 0.0 đến 0.28; độ dài nét vẩy thừa cuối chữ khi lia bút nhanh>",`,
+        `    "baselineDriftPerLine": "<số thực từ 0.0 đến 1.0; độ trôi & dốc tự do của cả dòng chữ>",`,
+        `    "sizeVariance": "<số thực từ 0.04 đến 0.22; mức độ chữ to chữ nhỏ không đồng đều giữa các từ>",`,
+        `    "inkDryness": "<số thực từ 0.0 đến 0.65; độ nhạt/xước mực bút bi không đều>",`,
         `    "letterSpacing": "<số thực từ 0.75 đến 1.30>",`,
         `    "wordSpacing": "<số thực từ 0.80 đến 1.40>",`,
         `    "baselineWave": "<số thực từ 0.0 đến 1.0>",`,
@@ -1152,7 +1165,7 @@
         `    "xHeightRatio": "<số thực từ 0.75 đến 1.30>",`,
         `    "ascenderRatio": "<số thực từ 0.80 đến 1.45>",`,
         `    "descenderRatio": "<số thực từ 0.80 đến 1.45>",`,
-        `    "messiness": "<số thực từ 0.05 đến 0.90>"`,
+        `    "messiness": "<số thực từ 0.05 đến 0.95>"`,
         `  },`,
         `  "letterForms": {`,
         `    "a": "<chọn 1: one_story_round | one_story_open | two_story_print>",`,
@@ -1177,7 +1190,7 @@
         `- semi_cursive_student: nửa in nửa nối theo cụm 2–3 chữ thuận tay sinh viên.`,
         `- round_cursive: chữ vở ô ly bụng tròn rộng, vòng khuyết rõ ở b/g/h/k/l/y, nối nét mượt.`,
         `- fast_slanted: tốc ký nghiêng mạnh, thân thuôn hẹp, vòng khuyết ép dẹt chéo.`,
-        `Lưu ý: Điền giá trị SỐ THẬT (number, không bọc nháy kép) cho các trường số trong JSON trả về.`,
+        `Lưu ý: Điền giá trị SỐ THẬT (number, không bọc nháy kép) cho các trường số trong JSON trả về. Phản ánh đúng độ xấu/ngoáy tự nhiên của người thật, KHÔNG làm đẹp hay cân đối giả tạo.`,
       ].join('\n');
 
       const applyStyleAndShapeObj = (obj, typedLines = []) => {
@@ -1601,12 +1614,19 @@
         `,
         kinematics: `
           <div class="space-y-3">
+            <label class="block space-y-1"><span class="font-bold text-amber-200">✍️ Độ viết ngoáy tự nhiên (chống đều kiểu máy):</span>
+              <select id="m54-pop-scrawl" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 font-bold">
+                <option value="neat" ${cfg.scrawlPreset === 'neat' ? 'selected' : ''}>📐 Nắn nót sạch đẹp (Ít lệch, gọn gàng)</option>
+                <option value="natural" ${(cfg.scrawlPreset || 'natural') === 'natural' ? 'selected' : ''}>✍️ Viết tự nhiên hằng ngày (Chữ to nhỏ &amp; nén cuối từ như người thật)</option>
+                <option value="fast_scrawl" ${cfg.scrawlPreset === 'fast_scrawl' ? 'selected' : ''}>⚡ Viết vội ghi bài trên lớp (Ngoáy mạnh, dòng hơi dốc, chữ không đều)</option>
+              </select>
+            </label>
             <label class="block space-y-1"><div class="flex justify-between"><span>🔗 Tỷ lệ viết nối nét giữa các chữ:</span><b class="text-emerald-300" id="m54-pop-lig-v">${Math.round(Number(cfg.cursiveConnectionProb ?? 0.35) * 100)}%</b></div><input id="m54-pop-lig" type="range" min="0" max="90" value="${Math.round(Number(cfg.cursiveConnectionProb ?? 0.35) * 100)}" class="w-full accent-emerald-400" /></label>
             <label class="block space-y-1"><div class="flex justify-between"><span>📐 Độ nghiêng nét chữ:</span><b class="text-cyan-300" id="m54-pop-sl-v">${Number(cfg.slantDeg || 0)}°</b></div><input id="m54-pop-sl" type="range" min="-18" max="24" value="${Number(cfg.slantDeg || 0)}" class="w-full accent-cyan-400" /></label>
             <label class="block space-y-1"><div class="flex justify-between"><span>✨ Độ tự nhiên của chữ viết (tránh giống máy in):</span><b class="text-emerald-300" id="m54-pop-jit-v">${cfg.jitterIntensity}%</b></div><input id="m54-pop-jit" type="range" min="0" max="100" value="${cfg.jitterIntensity}" class="w-full accent-emerald-400" /></label>
             <label class="block space-y-1"><div class="flex justify-between"><span>↔️ Giãn cách chữ:</span><b class="text-sky-300" id="m54-pop-sp-v">${Number(cfg.letterSpacing || 0)}px</b></div><input id="m54-pop-sp" type="range" min="-2" max="8" value="${Number(cfg.letterSpacing || 0)}" class="w-full accent-sky-400" /></label>
             <div class="flex flex-wrap gap-3 text-[11px]">
-              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="m54-pop-mistake" type="checkbox" ${cfg.autoMistakeStrike ? 'checked' : ''} class="accent-rose-400" /> Gạch sửa nhầm tự nhiên (~1–2%)</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="m54-pop-mistake" type="checkbox" ${cfg.autoMistakeStrike ? 'checked' : ''} class="accent-rose-400" /> Gạch sửa nhầm tự nhiên (~1–3%)</label>
               <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="m54-pop-rtbl" type="checkbox" ${cfg.roughTableLines !== false ? 'checked' : ''} class="accent-emerald-400" /> Kẻ bảng hơi run tay như vẽ thật</label>
             </div>
           </div>
@@ -1687,6 +1707,7 @@
       bindChk('#m54-pop-mirror', 'spineMirrorMargins');
       modal.querySelectorAll('[data-pop-pcol]').forEach((b) => b.addEventListener('click', () => { cfg.paperColorHex = b.getAttribute('data-pop-pcol'); this.schedulePreviewRender(); }));
 
+      bindSelect('#m54-pop-scrawl', 'scrawlPreset');
       bindRng('#m54-pop-lig', '#m54-pop-lig-v', 'cursiveConnectionProb', (v) => Number(v) / 100, (v) => `${Math.round(v * 100)}%`);
       bindRng('#m54-pop-sl', '#m54-pop-sl-v', 'slantDeg', Number, (v) => `${v}°`);
       bindRng('#m54-pop-jit', '#m54-pop-jit-v', 'jitterIntensity', Number, (v) => `${v}%`);

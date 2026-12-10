@@ -647,6 +647,18 @@
       return true;
     }
 
+    async forceFlushNow(reason = 'manual_click') {
+      // v222: Ép ghi ngay bản chụp toàn trạng thái & đặt lại chu kỳ 4s để tránh ghi đè thừa ngay sau đó
+      this._lastSavedHash = '';
+      if (this._timer) {
+        clearInterval(this._timer);
+        this._timer = setInterval(() => {
+          this.captureAndSaveIfDirty('interval_4s');
+        }, SAVE_INTERVAL_MS);
+      }
+      return this.captureAndSaveIfDirty(reason || 'manual_click');
+    }
+
     init() {
       if (this._initialized) return this;
       this._initialized = true;

@@ -184,9 +184,15 @@
     descLoopStyle: 'open_loop', // 'open_loop' | 'narrow_loop' | 'straight_hook'
     angularity: 0.38,         // 0..1 (cao = nét gãy bút bi, thấp = lượn mượt)
     slantDeg: 10,             // v221: -20..+30 (DƯƠNG = nghiêng phải tự nhiên!)
-    slantJitterDeg: 1.6,      // v221: Khóa <= 15% độ nghiêng chính (tối đa ±2.5°) để giữ rõ hướng nghiêng chủ đạo!
-    messiness: 0.42,          // 0..1 (độ ngoằn nghèo phóng khoáng tự nhiên)
-    wordTiltDeg: 1.1,         // -4..+4 (độ dốc nhẹ từng từ)
+    slantJitterDeg: 3.8,      // v222: Mở khóa tới ±6.5° (1D Simplex Noise theo cụm 3–4 chữ) chống đều kiểu AI!
+    messiness: 0.52,          // 0..1 (độ ngoằn nghèo phóng khoáng tự nhiên)
+    wordTiltDeg: 2.2,         // -6..+6 (dao động hai chiều âm-dương theo cụm từ)
+    scrawlEntropy: 0.58,      // v222: 0..1 độ viết ngoáy sinh học (quán tính vận tốc nét)
+    loopCollapseRate: 0.42,   // v222: 0..0.85 tỷ lệ bẹp vòng kín (o,a,e,g,d) khi viết nhanh cuối từ
+    wordEndCompression: 0.24, // v222: 0..0.38 nén ngang cuối từ (xScale -> 0.68..0.82)
+    strokeOvershoot: 0.14,    // v222: 0..0.28 nét vẩy thừa cuối từ khi vận tốc v > 1.3
+    baselineDriftPerLine: 0.52, // v222: 0..1 độ trôi Ornstein-Uhlenbeck & độ dốc tự do cả dòng
+    sizeVariance: 0.14,       // v222: 0..0.22 biến thiên cỡ chữ ±14% (szScale 0.86..1.16)
     cursiveConnectionProb: 0.72, // 0..0.98
     entryExitSlope: 0.01,     // -0.08..+0.08
     exitFlourishLen: 0.10,    // 0..0.30 (đuôi hất cuối chữ/cuối từ)
@@ -225,6 +231,28 @@
       s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
       return s / 4294967296;
     };
+  }
+
+  /**
+   * v222: Bộ sinh nhiễu 1D Simplex/Gradient thuần JS (~30 dòng, <1.2 KB, 0 thư viện ngoài).
+   * Trả về giá trị mượt trong [-1, +1] giúp góc nghiêng, độ dốc từ và quán tính nét chuyển
+   * tự nhiên theo cụm 3–4 chữ thay vì giật cục ngẫu nhiên rời rạc!
+   */
+  function simplex1D(x, seed = 1337) {
+    const xi = Math.floor(x);
+    const xf = x - xi;
+    const u = xf * xf * xf * (xf * (xf * 6 - 15) + 10); // quintic fade
+    const hashGrad = (n) => {
+      let h = (Math.imul(n ^ (seed >>> 0), 374761393) + Math.imul(seed >>> 0, 668265263)) >>> 0;
+      h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+      h = (h ^ (h >>> 16)) >>> 0;
+      return (h / 2147483647.5) - 1.0; // [-1, +1]
+    };
+    const g0 = hashGrad(xi);
+    const g1 = hashGrad(xi + 1);
+    const v0 = g0 * xf;
+    const v1 = g1 * (xf - 1.0);
+    return Math.max(-1, Math.min(1, (v0 + u * (v1 - v0)) * 2.1));
   }
 
   /**
@@ -270,12 +298,23 @@
       : (rawLf.t_d === 'short_center' ? 'centered' : rawLf.t_d === 'slashed' ? 'slashed' : preset.tBarStyle);
 
     const slantDeg = clamp(d.slantDeg ?? preset.slantDeg, -20, 30);
-    // v221: Khóa slantJitterDeg tối đa 15% độ nghiêng chính (không vượt ±2.5°) để giữ rõ hướng nghiêng chủ đạo!
-    const maxJitter = Math.min(2.5, Math.max(0.9, Math.abs(slantDeg) * 0.15 + 0.6));
-    const slantJitterDeg = clamp(d.slantJitterDeg ?? Math.min(1.6, maxJitter), 0, 2.5);
+    // v222: Mở khóa slantJitterDeg tới ±6.5° (dùng 1D Simplex Noise theo cụm 3–4 chữ) chống cảm giác đều kiểu AI!
+    const kinFlow = String(d.kinematicFlow || src.kinematicFlow || '').toLowerCase();
+    const flowBoost = kinFlow.includes('scrawl') || kinFlow.includes('vội') || kinFlow.includes('nhanh') || kinFlow.includes('rushed')
+      ? 0.22
+      : (kinFlow.includes('careful') || kinFlow.includes('nắn') ? -0.18 : 0);
+    const messBase = clamp((d.messiness ?? DEFAULT_MORPHO_DNA.messiness) + flowBoost * 0.5, 0.05, 1.0);
+    const defaultSlantJit = clamp(2.2 + messBase * 4.0, 1.0, 6.5);
+    const slantJitterDeg = clamp(d.slantJitterDeg ?? defaultSlantJit, 0, 6.5);
     const connRate = clamp(d.connectionRate ?? d.cursiveConnectionProb ?? preset.cursiveConnectionProb, 0.0, 0.98);
     const bowlRatio = clamp(d.widthToHeightRatio ?? d.bowlAspectRatio ?? preset.bowlAspectRatio, 0.66, 1.42);
     const angularity = clamp(d.angularity ?? preset.angularity, 0.0, 1.0);
+    const scrawlEntropy = clamp(d.scrawlEntropy ?? (0.30 + messBase * 0.58 + flowBoost), 0.0, 1.0);
+    const loopCollapseRate = clamp(d.loopCollapseRate ?? (0.18 + scrawlEntropy * 0.48), 0.0, 0.85);
+    const wordEndCompression = clamp(d.wordEndCompression ?? (0.12 + scrawlEntropy * 0.22), 0.0, 0.38);
+    const strokeOvershoot = clamp(d.strokeOvershoot ?? (0.05 + scrawlEntropy * 0.18), 0.0, 0.28);
+    const baselineDriftPerLine = clamp(d.baselineDriftPerLine ?? (0.25 + messBase * 0.55), 0.0, 1.0);
+    const sizeVariance = clamp(d.sizeVariance ?? (0.07 + scrawlEntropy * 0.13), 0.02, 0.22);
 
     const letterForms = {
       a: ['one_story_round', 'one_story_open', 'two_story_print'].includes(rawLf.a) ? rawLf.a : (q.aOpenTop ? 'one_story_open' : preset.letterForms.a),
@@ -308,8 +347,15 @@
       angularity,
       slantDeg,
       slantJitterDeg,
-      messiness: clamp(d.messiness ?? DEFAULT_MORPHO_DNA.messiness, 0, 1),
-      wordTiltDeg: clamp(d.wordTiltDeg ?? DEFAULT_MORPHO_DNA.wordTiltDeg, -4, 4),
+      messiness: messBase,
+      wordTiltDeg: clamp(d.wordTiltDeg ?? DEFAULT_MORPHO_DNA.wordTiltDeg, -6, 6),
+      scrawlEntropy,
+      loopCollapseRate,
+      wordEndCompression,
+      strokeOvershoot,
+      baselineDriftPerLine,
+      sizeVariance,
+      kinematicFlow: kinFlow || 'rushed_linked',
       cursiveConnectionProb: connRate,
       connectionRate: connRate,
       entryExitSlope: clamp(d.entryExitSlope ?? DEFAULT_MORPHO_DNA.entryExitSlope, -0.08, 0.08),
@@ -1057,12 +1103,14 @@
 
   /**
    * Biến hình hình thái học hữu cơ 1 ký tự theo đúng `morphoDNA` (4 họ + 18 letterForms) + `variantSeed`
-   * v221:
-   *  - Đổi hẳn topo nét theo `resolveAllographDef` (print_sharp vs round_cursive khác hẳn nhau!).
-   *  - Cắt bỏ hoàn toàn móc vào/ra khi `connectionRate < 0.35`.
-   *  - Áp trượt nghiêng `x' = x - (y - baseY) * tan(slantDeg)` trên hệ 1:1 TRƯỚC khi co giãn `xScale`!
+   * v222 (Động cơ Biến dạng Sinh học "Ngoáy & Tự Nhiên Như Người Thật"):
+   *  - Mô hình quán tính vận tốc nét `strokeVelocity ∈ [0.6, 1.8]` tăng dần từ đầu đến cuối từ:
+   *    ở 30% ký tự cuối từ, nén trục ngang `xScale` về `0.68–0.82`, bẹp bụng vòng kín (`o,a,e,g,d,b,p`)
+   *    theo `loopCollapseRate (0.35–0.65)` và kéo vẩy đuôi `strokeOvershoot` khi `v > 1.3`.
+   *  - Mở khóa `slantJitterDeg` lên `±6.5°` trượt mượt theo cụm 3–4 chữ bằng `simplex1D`.
+   *  - Mở rộng biến thiên cỡ chữ (`sizeVariance` ±14%) & độ rung nét thô tự nhiên.
    */
-  function morphParametricSkeleton(ch, rawMorphoDNA = null, variantSeed = 1) {
+  function morphParametricSkeleton(ch, rawMorphoDNA = null, variantSeed = 1, wordCtx = null) {
     const dna = normalizeMorphoDNA(rawMorphoDNA);
     const dec = decomposeVietnameseChar(ch);
     const baseKey = String(dec.base || ch);
@@ -1071,22 +1119,53 @@
 
     const rng = seededRand((variantSeed * 2654435761) ^ (ch.charCodeAt(0) * 131) ^ ((variantSeed >>> 3) * 31));
     const mess = dna.messiness;
+    const entropy = Number(dna.scrawlEntropy ?? 0.58);
     const baseY = CANONICAL_METRICS.baseline; // 0.72
-    const xScale = dna.bowlAspectRatio * (1 + (rng() - 0.5) * (0.08 + mess * 0.14));
-    const xHScale = dna.xHeightRatio * (1 + (rng() - 0.5) * (0.07 + mess * 0.14));
-    const ascScale = dna.ascenderRatio * (1 + (rng() - 0.5) * (0.08 + mess * 0.16));
-    const descScale = dna.descenderRatio * (1 + (rng() - 0.5) * (0.08 + mess * 0.16));
-    // v221: Dao động nghiêng khóa chặt <= ±2.5° để giữ rõ hướng nghiêng chủ đạo!
-    const clampedJitter = Math.min(2.5, Math.max(0, Number(dna.slantJitterDeg || 0)));
-    const charSlantDeg = clamp(dna.slantDeg + (rng() - 0.5) * 2 * clampedJitter, -26, 34);
+
+    // Quán tính vận tốc viết (Motor Velocity): tăng dần từ đầu đến cuối mỗi từ
+    const charIndex = Math.max(0, Number(wordCtx?.charIndex || 0));
+    const wordLength = Math.max(1, Number(wordCtx?.wordLength || 1));
+    const globalCharIndex = Math.max(0, Number(wordCtx?.globalCharIndex ?? variantSeed % 997));
+    const charPosRatio = wordLength > 1 ? charIndex / (wordLength - 1) : 0.35;
+    const strokeVelocity = Number.isFinite(Number(wordCtx?.strokeVelocity))
+      ? clamp(Number(wordCtx.strokeVelocity), 0.6, 1.8)
+      : clamp(0.68 + charPosRatio * (0.72 + entropy * 0.42) + simplex1D(globalCharIndex * 0.28, 701) * 0.14, 0.6, 1.8);
+
+    // Nén trục ngang cuối từ (30% ký tự cuối từ dài >= 3 chữ -> xScale co xuống 0.68..0.82!)
+    const isWordTail = wordLength >= 3 && charPosRatio >= 0.68;
+    const tailFactor = isWordTail ? clamp((charPosRatio - 0.65) / 0.35, 0.3, 1.0) : 0;
+    const endCompressMult = isWordTail
+      ? clamp(1.0 - tailFactor * clamp(dna.wordEndCompression * (0.75 + entropy * 0.55), 0.18, 0.32), 0.68, 0.84)
+      : 1.0;
+
+    // Biến thiên kích thước lớn hơn (±14%) chống đều kiểu font in
+    const sv = clamp(dna.sizeVariance ?? 0.14, 0.04, 0.22);
+    const xScale = dna.bowlAspectRatio * endCompressMult * (1 + (rng() - 0.5) * (sv * 1.35 + mess * 0.14));
+    const xHScale = dna.xHeightRatio * (1 + (rng() - 0.5) * (sv * 1.45 + mess * 0.12));
+    const ascScale = dna.ascenderRatio * (1 + (rng() - 0.5) * (sv * 1.35 + mess * 0.16));
+    const descScale = dna.descenderRatio * (1 + (rng() - 0.5) * (sv * 1.35 + mess * 0.16));
+
+    // v222: Mở khóa slantJitterDeg lên ±6.5° chạy theo 1D Simplex Noise (cụm 3–4 chữ mượt tự nhiên!)
+    const unlockedJitter = clamp(Number(dna.slantJitterDeg || 3.8), 0, 6.5);
+    const clusterNoise = simplex1D(globalCharIndex * 0.32, (Number(wordCtx?.lineSeed || 1337) + 17) >>> 0);
+    const microSlantNoise = (rng() - 0.5) * 0.45;
+    const charSlantDeg = clamp(dna.slantDeg + (clusterNoise * 0.78 + microSlantNoise * 0.22) * unlockedJitter, -28, 38);
     const slantRad = (charSlantDeg * Math.PI) / 180;
     const shearK = Math.tan(slantRad);
-    const charVertOffset = (rng() - 0.5) * (0.012 + mess * 0.036);
-    const jitterAmp = 0.008 + dna.angularity * 0.006 + mess * 0.018;
+    const charVertOffset = (rng() - 0.5) * (0.022 + mess * 0.056) + simplex1D(globalCharIndex * 0.24, 911) * 0.018 * (0.5 + entropy);
+    const jitterAmp = 0.014 + dna.angularity * 0.008 + mess * 0.026 + entropy * 0.012;
     const quirks = dna.glyphQuirks || DEFAULT_MORPHO_DNA.glyphQuirks;
     const lf = dna.letterForms || DEFAULT_LETTER_FORMS;
     const lowerBase = baseKey.toLowerCase();
     const detachHooks = dna.cursiveConnectionProb < 0.35 || dna.archetype === 'print_sharp';
+    const isClosedBowlChar = lowerBase === 'o' || lowerBase === 'a' || lowerBase === 'e' || lowerBase === 'g' || lowerBase === 'd' || lowerBase === 'b' || lowerBase === 'p' || lowerBase === 'q';
+    // Bẹp vòng kín (o, a, e, g, d) khi viết nhanh (tỷ lệ trục phụ 0.35..0.65 lúc v cao ở cuối từ)
+    const loopSquashY = (isClosedBowlChar && (isWordTail || strokeVelocity > 1.22))
+      ? clamp(1.0 - (dna.loopCollapseRate || 0.42) * (0.45 + tailFactor * 0.55) * (0.65 + rng() * 0.55), 0.38, 0.88)
+      : 1.0;
+    const overshootAmt = (charIndex === wordLength - 1 && strokeVelocity > 1.25)
+      ? clamp((dna.strokeOvershoot || 0.14) * (strokeVelocity - 1.0) * (0.7 + rng() * 0.6), 0.03, 0.28)
+      : 0;
 
     const transformPoint = (p, centerW, ptIdx, strokeLen) => {
       let x = p.x;
@@ -1139,24 +1218,29 @@
         }
       }
 
-      // 2. Co giãn chiều cao theo 3 vùng quanh đường cơ sở (`baseline = 0.72`)
+      // 2. Co giãn chiều cao theo 3 vùng quanh đường cơ sở (`baseline = 0.72`) + bẹp vòng kín khi viết nhanh
       if (y < CANONICAL_METRICS.xTop) {
         const xSpan = (baseY - CANONICAL_METRICS.xTop) * xHScale;
         const ascExtra = (CANONICAL_METRICS.xTop - y) * ascScale;
         y = baseY - xSpan - ascExtra;
       } else if (y <= baseY) {
-        y = baseY - (baseY - y) * xHScale;
+        const midBowlY = (CANONICAL_METRICS.xTop + baseY) * 0.5;
+        const rawY = baseY - (baseY - y) * xHScale;
+        y = loopSquashY < 0.99 ? midBowlY + (rawY - midBowlY) * loopSquashY : rawY;
       } else {
         y = baseY + (y - baseY) * descScale;
       }
 
-      // 3. Điểm vào / điểm ra nối nét (chỉ thêm đuôi hất khi KHÔNG ở chế độ tách nét!)
+      // 3. Điểm vào / điểm ra nối nét + nét vẩy thừa cuối từ khi vận tốc v > 1.25 (strokeOvershoot)
       if (!detachHooks && (p.role === 'entry' || p.role === 'exit')) {
         y = clamp(y + dna.entryExitSlope, 0.42, 0.78);
-        if (p.role === 'exit' && dna.exitFlourishLen > 0.02) {
-          x += dna.exitFlourishLen * 0.45;
-          y -= dna.exitFlourishLen * 0.12;
+        if (p.role === 'exit' && (dna.exitFlourishLen > 0.02 || overshootAmt > 0)) {
+          x += dna.exitFlourishLen * 0.45 + overshootAmt;
+          y -= dna.exitFlourishLen * 0.12 + overshootAmt * 0.25;
         }
+      } else if (overshootAmt > 0 && ptIdx === strokeLen - 1 && !dec.isUpper) {
+        x += overshootAmt * 0.75;
+        y -= overshootAmt * 0.18;
       }
 
       // 4. v221 FIX HÌNH HỌC: Áp ma trận trượt nghiêng trên hệ chuẩn hóa 1:1 TRƯỚC khi co giãn chiều ngang `xScale`!
@@ -1200,6 +1284,9 @@
       exitAnchor: exitPt,
       advanceWidth,
       baselineNorm: CANONICAL_METRICS.baseline,
+      charSlantDeg,
+      xScaleApplied: xScale,
+      strokeVelocity,
       isCanonical: true,
       isParametric: true,
     };
@@ -1249,6 +1336,7 @@
     DEFAULT_LETTER_FORMS,
     DEFAULT_MORPHO_DNA,
     BASE_GLYPHS,
+    simplex1D,
     inferArchetypeFromMetrics,
     resolveAllographDef,
     normalizeMorphoDNA,

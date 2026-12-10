@@ -1703,7 +1703,7 @@
         parentPill.style.cursor = 'pointer';
         parentPill.title = tr09('Nhấn để xem Chi tiết Hệ thống Tự Lưu 3 Tầng & Dòng thời gian Undo');
         parentPill.addEventListener('click', (ev) => {
-          if (ev?.target?.closest?.('#mod42-header-clock-dock')) return;
+          if (ev?.target?.closest?.('#mod42-header-clock-dock') || ev?.target?.closest?.('#btn-manual-save-header')) return;
           this.healthViewer.openSaveDiagnosticsModal();
         });
       }
@@ -2381,6 +2381,173 @@
   NS.DailyHourlyWritingHeatmapTracker = DailyHourlyWritingHeatmapTracker;
   NS.ThreeTierAutoSaveAndUndoEngine = ThreeTierAutoSaveAndUndoEngine;
   NS.autoSaver = autoSaver;
+
+  /**
+   * ============================================================================
+   * 💾 v222: HỢP NHẤT LƯU TRẠNG THÁI THỦ CÔNG (`saveFullAppStateNow`)
+   * ============================================================================
+   * - Mutex + Coalescing (`isSaving` + `pendingSave`): bấm liên tục 10 lần/1s
+   *   chỉ chạy tối đa 2 lượt ghi (lượt đầu + 1 lượt chốt cuối).
+   * - Pha 1 Đồng bộ (<5ms): chụp con trỏ, vị trí cuộn, tab/modal & nội dung qua `sessionVault.captureLiveStateSync`.
+   * - Pha 2 Bất đồng bộ (`Promise.allSettled`): gọi song song 3 tầng lưu + reset chu kỳ 4s.
+   * - Phản hồi Zero-Reflow (`CLS = 0`): chỉ đổi class/viền/icon trên chính nút bấm!
+   */
+  const manualSaveCoordinator = {
+    isSaving: false,
+    pendingSave: false,
+    writeExecutions: 0,
+    lastSyncCaptureMs: 0,
+    _resetFeedbackTimer: null,
+    _setButtonsState(state, errMsg = '') {
+      if (typeof document === 'undefined') return;
+      const tr = (s) => (NS.i18n?.translateText ? NS.i18n.translateText(s) : s);
+      const btns = [
+        document.getElementById('btn-manual-save-header'),
+        document.getElementById('btn-focus-manual-save'),
+      ].filter(Boolean);
+      btns.forEach((btn) => {
+        if (state) btn.setAttribute('data-save-state', state);
+        else btn.removeAttribute('data-save-state');
+        btn.setAttribute('aria-busy', state === 'saving' ? 'true' : 'false');
+        const iconEl = btn.querySelector('.bi-save-icon');
+        const lblEl = btn.querySelector('.bi-save-label');
+        if (state === 'saving') {
+          if (iconEl) iconEl.textContent = '⏳';
+          if (lblEl) lblEl.textContent = tr('Đang lưu...');
+        } else if (state === 'saved') {
+          if (iconEl) iconEl.textContent = '✅';
+          if (lblEl) lblEl.textContent = tr('Đã lưu');
+        } else if (state === 'error') {
+          if (iconEl) iconEl.textContent = '⚠️';
+          if (lblEl) lblEl.textContent = tr('Lỗi lưu');
+          if (errMsg) btn.title = errMsg;
+        } else {
+          if (iconEl) iconEl.textContent = '💾';
+          if (lblEl) lblEl.textContent = tr('Lưu trạng thái');
+          btn.title = tr('Lưu toàn bộ trạng thái hiện tại ngay (Ctrl+S)');
+        }
+      });
+    },
+    async run(source = 'manual_click') {
+      if (this.isSaving) {
+        this.pendingSave = true;
+        return { ok: true, coalesced: true, writeExecutions: this.writeExecutions };
+      }
+      this.isSaving = true;
+      this.pendingSave = false;
+      if (this._resetFeedbackTimer) {
+        clearTimeout(this._resetFeedbackTimer);
+        this._resetFeedbackTimer = null;
+      }
+      this._setButtonsState('saving');
+      let allOk = true;
+      let errText = '';
+      try {
+        // Vòng lặp tối đa 2 nhịp: nhịp đầu + 1 nhịp chốt cuối nếu người dùng bấm liên tục trong khi đang ghi
+        let pass = 0;
+        do {
+          this.pendingSave = false;
+          pass += 1;
+          this.writeExecutions += 1;
+
+          // Pha 1: Chụp đồng bộ tức thì (<5ms) con trỏ, vị trí cuộn, tab/modal và văn bản đang soạn
+          const t0 = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+          try { NS.chapterManager?.syncEditorToActiveChapter?.(); } catch (_eCm) {}
+          const editorEl = typeof document !== 'undefined' ? document.getElementById('manuscript-editor') : null;
+          const liveCursor = editorEl ? {
+            selectionStart: Number(editorEl.selectionStart || 0),
+            selectionEnd: Number(editorEl.selectionEnd || 0),
+            scrollTop: Number(editorEl.scrollTop || 0),
+          } : null;
+          try {
+            NS.sessionVault?.captureLiveStateSync?.({
+              manualSaveSource: source,
+              manualSavedAt: Date.now(),
+              liveCursor,
+            });
+          } catch (_eSv) {}
+          this.lastSyncCaptureMs = Math.max(0, (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) - t0);
+
+          // Pha 2: Bất đồng bộ song song 3 tầng lưu + reset chu kỳ 4s
+          const settled = await Promise.allSettled([
+            Promise.resolve().then(() => autoSaver.triggerSave(false)),
+            Promise.resolve().then(() => NS.sessionVault?.flushAllBeforeExit?.(false)),
+            Promise.resolve().then(() => NS.fullStateAutoSave?.forceFlushNow?.(source)),
+          ]);
+          const rejected = settled.find((r) => r.status === 'rejected');
+          if (rejected) {
+            allOk = false;
+            errText = String(rejected.reason?.message || rejected.reason || 'Lỗi lưu trữ');
+          }
+        } while (this.pendingSave && pass < 2);
+      } catch (err) {
+        allOk = false;
+        errText = String(err?.message || err || 'Lỗi lưu trữ');
+      } finally {
+        this.isSaving = false;
+      }
+
+      if (allOk) {
+        this._setButtonsState('saved');
+        this._resetFeedbackTimer = setTimeout(() => {
+          this._setButtonsState('');
+          this._resetFeedbackTimer = null;
+        }, 1500);
+      } else {
+        this._setButtonsState('error', errText);
+        try { autoSaver.healthViewer?.openSaveDiagnosticsModal?.(); } catch (_eDiag) {}
+      }
+      return {
+        ok: allOk,
+        source,
+        writeExecutions: this.writeExecutions,
+        syncCaptureMs: Number(this.lastSyncCaptureMs.toFixed(2)),
+      };
+    },
+  };
+
+  NS.saveFullAppStateNow = (source = 'manual_click') => manualSaveCoordinator.run(source);
+  NS._manualSaveCoordinator = manualSaveCoordinator;
+  if (typeof window !== 'undefined') {
+    window.saveFullAppStateNow = NS.saveFullAppStateNow;
+  }
+
+  function bindManualSaveButtonsAndShortcut() {
+    if (typeof document === 'undefined') return;
+    const wireBtn = (id, src) => {
+      const btn = document.getElementById(id);
+      if (!btn || btn.dataset.v222ManualSaveBound) return;
+      btn.dataset.v222ManualSaveBound = '1';
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        NS.saveFullAppStateNow(src);
+      });
+    };
+    wireBtn('btn-manual-save-header', 'header_manual_btn');
+    wireBtn('btn-focus-manual-save', 'focus_topbar_manual_btn');
+
+    if (!window.__biV222CtrlSBound) {
+      window.__biV222CtrlSBound = true;
+      document.addEventListener('keydown', (ev) => {
+        if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && String(ev.key || '').toLowerCase() === 's') {
+          // Hook ưu tiên cho modal chuyên biệt (VD: Mod 56 Paint Studio ở v223)
+          if (typeof window.__BI_CTRL_S_OVERRIDE__ === 'function' && window.__BI_CTRL_S_OVERRIDE__(ev) === true) {
+            return;
+          }
+          ev.preventDefault();
+          NS.saveFullAppStateNow('keyboard_ctrl_s');
+        }
+      }, true);
+    }
+  }
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bindManualSaveButtonsAndShortcut);
+    } else {
+      setTimeout(bindManualSaveButtonsAndShortcut, 80);
+    }
+  }
 
   if (typeof NS.registerModule === 'function') {
     NS.registerModule('mod09', autoSaver);

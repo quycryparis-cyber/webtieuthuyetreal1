@@ -264,8 +264,83 @@
     return out.length ? out : [s.slice(0, maxLen)];
   }
 
-  function playGoogleTtsFallback(cleanText, langCode, bcp47, rate = 0.94) {
+  function getVoiceRate() {
+    try {
+      if (LL._voiceRate === undefined) {
+        const raw = globalScope.localStorage?.getItem?.('noir_mod51_voice_rate');
+        const saved = raw !== null && raw !== '' ? Number(raw) : NaN;
+        LL._voiceRate = Number.isFinite(saved) && saved >= 0.5 && saved <= 1.8 ? saved : 1.0;
+      }
+    } catch (_e) {}
+    return Math.max(0.5, Math.min(1.8, Number(LL._voiceRate || 1.0)));
+  }
+
+  function setVoiceRate(rateVal) {
+    const r = Math.max(0.5, Math.min(1.8, Math.round((Number(rateVal) || 1.0) * 20) / 20));
+    LL._voiceRate = r;
+    try { globalScope.localStorage?.setItem?.('noir_mod51_voice_rate', String(r)); } catch (_e) {}
+    return r;
+  }
+
+  function getVoiceVolume() {
+    try {
+      if (LL._voiceVolume === undefined) {
+        const raw = globalScope.localStorage?.getItem?.('noir_mod51_voice_volume');
+        const saved = raw !== null && raw !== '' ? Number(raw) : NaN;
+        LL._voiceVolume = Number.isFinite(saved) && saved >= 0 && saved <= 1 ? saved : 1.0;
+      }
+    } catch (_e) {}
+    if (LL._voiceMuted) return 0;
+    return Math.max(0, Math.min(1, Number(LL._voiceVolume ?? 1.0)));
+  }
+
+  function setVoiceVolume(volVal) {
+    const v = Math.max(0, Math.min(1, Number(volVal)));
+    const safeV = Number.isFinite(v) ? v : 1.0;
+    LL._voiceVolume = safeV;
+    LL._voiceMuted = safeV <= 0.001;
+    if (safeV > 0.001) LL._lastNonZeroVolume = safeV;
+    if (activeTtsAudio) {
+      try { activeTtsAudio.volume = safeV; } catch (_e) {}
+    }
+    try { globalScope.localStorage?.setItem?.('noir_mod51_voice_volume', String(safeV)); } catch (_e) {}
+    return safeV;
+  }
+
+  function toggleVoiceMute() {
+    if (LL._voiceMuted || Number(LL._voiceVolume ?? 1.0) <= 0.001) {
+      const restore = Math.max(0.2, Math.min(1, Number(LL._lastNonZeroVolume || 0.9)));
+      LL._voiceMuted = false;
+      return setVoiceVolume(restore);
+    }
+    LL._lastNonZeroVolume = Math.max(0.2, Number(LL._voiceVolume ?? 1.0));
+    LL._voiceMuted = true;
+    if (activeTtsAudio) {
+      try { activeTtsAudio.volume = 0; } catch (_e) {}
+    }
+    return 0;
+  }
+
+  function getVoiceSourceMode() {
+    try {
+      if (!LL._voiceSourceMode) {
+        const saved = String(globalScope.localStorage?.getItem?.('ll51_voice_mode') || '').trim();
+        LL._voiceSourceMode = saved === 'giongdang' ? 'giongdang' : 'ai';
+      }
+    } catch (_e) {}
+    return LL._voiceSourceMode === 'giongdang' ? 'giongdang' : 'ai';
+  }
+
+  function setVoiceSourceMode(mode) {
+    const m = mode === 'giongdang' ? 'giongdang' : 'ai';
+    LL._voiceSourceMode = m;
+    try { globalScope.localStorage?.setItem?.('ll51_voice_mode', m); } catch (_e) {}
+    return m;
+  }
+
+  function playGoogleTtsFallback(cleanText, langCode, bcp47, rate = 0.94, volume = 1.0) {
     if (typeof Audio !== 'function') return false;
+    const effVol = Math.max(0, Math.min(1, Number.isFinite(Number(volume)) ? Number(volume) : getVoiceVolume()));
     const tlMap = { vi: 'vi', en: 'en', zh_cn: 'zh-CN', zh_tw: 'zh-TW', ja: 'ja', ko: 'ko' };
     const youdaoMap = { en: 'en', zh_cn: 'zh', zh_tw: 'zh', ja: 'jap', ko: 'ko' };
     const tl = tlMap[langCode] || 'en';
@@ -300,7 +375,8 @@
             try {
               const ut = new SpeechSynthesisUtterance(chunk);
               ut.lang = bcp47;
-              ut.rate = Math.max(0.7, Math.min(1.5, Number(rate) || 0.94));
+              ut.rate = Math.max(0.5, Math.min(1.8, Number(rate) || 0.94));
+              ut.volume = effVol;
               ut.onend = playNext;
               ut.onerror = playNext;
               globalScope.speechSynthesis.speak(ut);
@@ -317,7 +393,8 @@
         const onFail = () => { if (done) return; done = true; clearTimeout(timer); tryPlay(uIdx + 1); };
         audio.onended = onOk;
         audio.onerror = onFail;
-        audio.playbackRate = Math.max(0.72, Math.min(1.5, Number(rate) || 0.94));
+        audio.volume = effVol;
+        audio.playbackRate = Math.max(0.5, Math.min(1.8, Number(rate) || 0.94));
         audio.src = urls[uIdx];
         const p = audio.play();
         if (p && typeof p.catch === 'function') p.catch(onFail);
@@ -343,9 +420,24 @@
       if (!clean) return false;
       const meta = LANGUAGES.find((l) => l.code === langCode) || LANGUAGES[0];
       const engineMode = opts.engineMode || LL._voiceEngineMode || 'auto';
-      const rate = Number(opts.rate || LL._voiceRate || 0.94);
+      const voiceSourceMode = opts.voiceSourceMode || getVoiceSourceMode();
+      const rate = Math.max(0.5, Math.min(1.8, Number(opts.rate ?? getVoiceRate())));
+      const volume = Math.max(0, Math.min(1, Number.isFinite(Number(opts.volume)) ? Number(opts.volume) : getVoiceVolume()));
       try { globalScope.speechSynthesis?.cancel?.(); } catch (_e) {}
       const nv = globalScope.NoirStudio?.neuralVoice;
+      const gd = globalScope.NoirStudio?.giongDang;
+      // v222: Khi người dùng chọn công tắc "🎙️ Giọng Đăng" trong Mod 51 -> định tuyến thẳng qua Mod 55 kèm đúng rate & volume (0% sai số)!
+      if (voiceSourceMode === 'giongdang' && typeof gd?.speakExternal === 'function') {
+        try { nv?.stop?.(); } catch (_eSt) {}
+        gd.speakExternal(clean, meta.bcp47, {
+          rate,
+          volume,
+          source: 'mod51_lang_learning',
+          forceUserVoice: true,
+          ephemeral: true,
+        });
+        return true;
+      }
       const voices = globalScope.speechSynthesis?.getVoices?.() || [];
       const prefix = meta.bcp47.toLowerCase().split('-')[0];
       const hasRealOsVoice = voices.some((v) => {
@@ -361,18 +453,21 @@
         nv.stop?.();
         const ok = nv.speakText(clean, meta.bcp47, {
           rate,
+          volume,
+          skipGiongDangRouter: voiceSourceMode === 'ai',
           preferGeminiTts: preferGemini,
           preferGoogleTts: preferCloud,
         });
         if (ok) return true;
       }
       if (preferCloud && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
-        if (playGoogleTtsFallback(clean, meta.code, meta.bcp47, rate)) return true;
+        if (playGoogleTtsFallback(clean, meta.code, meta.bcp47, rate, volume)) return true;
       }
       if (!globalScope.speechSynthesis) return false;
       const u = new SpeechSynthesisUtterance(clean);
       u.lang = meta.bcp47;
       u.rate = rate;
+      u.volume = volume;
       const matched = voices.find((v) => String(v.lang || '').toLowerCase().startsWith(prefix));
       if (matched) u.voice = matched;
       globalScope.speechSynthesis.speak(u);
@@ -978,6 +1073,13 @@ render();</script></body></html>`;
   LL.ensurePinyinPro = ensurePinyinPro;
   LL.getPhonetic = getPhonetic;
   LL.speakText = speakText;
+  LL.getVoiceRate = getVoiceRate;
+  LL.setVoiceRate = setVoiceRate;
+  LL.getVoiceVolume = getVoiceVolume;
+  LL.setVoiceVolume = setVoiceVolume;
+  LL.toggleVoiceMute = toggleVoiceMute;
+  LL.getVoiceSourceMode = getVoiceSourceMode;
+  LL.setVoiceSourceMode = setVoiceSourceMode;
   LL.buildWebsiteVocabDatabase = buildWebsiteVocabDatabase;
   LL.getSyncedManifest = getSyncedManifest;
   LL.getSyncedPresetDecks = getSyncedPresetDecks;

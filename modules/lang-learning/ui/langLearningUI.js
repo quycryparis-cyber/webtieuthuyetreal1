@@ -238,29 +238,67 @@
   // ==========================================================================
   function renderVoiceStudioBarHtml() {
     const engineMode = LL._voiceEngineMode || 'auto';
-    const rateVal = String(LL._voiceRate || 0.94);
+    const voiceMode = LL.getVoiceSourceMode ? LL.getVoiceSourceMode() : (localStorage.getItem('ll51_voice_mode') || 'ai');
+    const rateNum = LL.getVoiceRate ? LL.getVoiceRate() : Math.max(0.5, Math.min(1.8, Number(LL._voiceRate || 1.0)));
+    const volNum = LL.getVoiceVolume ? LL.getVoiceVolume() : Math.max(0, Math.min(1, Number(LL._voiceVolume ?? 1.0)));
+    const isMuted = Boolean(LL._voiceMuted || volNum <= 0.001);
+    const volPct = Math.round((isMuted ? 0 : volNum) * 100);
     const hasGeminiKey = Boolean(NS.neuralVoice?._resolveGeminiApiKey?.());
     return `
-      <div class="ll51-card space-y-2 border-cyan-500/40 bg-cyan-950/15">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="text-xs font-bold text-cyan-300">🎙️ Giọng Đọc AI 6 Ngôn Ngữ (Tiếng Việt · English · 中文 · 한국어 · 日本語)</div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <select id="ll51-voice-engine-sel" class="ll51-select text-xs py-1">
-              <option value="auto" ${engineMode === 'auto' ? 'selected' : ''}>🤖 Tự động AI 6 Ngôn Ngữ (Cloud AI + Neural)</option>
-              <option value="cloud_ai" ${engineMode === 'cloud_ai' ? 'selected' : ''}>🌐 AI Cloud TTS 4 Cổng (VI · KO · JA · EN · ZH)</option>
-              ${hasGeminiKey ? `<option value="gemini_ai" ${engineMode === 'gemini_ai' ? 'selected' : ''}>✨ Gemini AI Voice Studio (API Key)</option>` : ''}
-              <option value="os_voice" ${engineMode === 'os_voice' ? 'selected' : ''}>💻 Giọng Hệ Thống (Offline)</option>
+      <div class="ll51-card space-y-2 border-cyan-500/40 bg-cyan-950/15" data-at-id="ll51-audio-control-bar">
+        <div class="ll51-audio-pill-bar">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="ll51-voice-segmented" role="group" aria-label="Nguồn giọng đọc">
+              <button type="button" data-ll51-vmode="ai" class="ll51-voice-seg-btn ${voiceMode !== 'giongdang' ? 'is-active' : ''}">🤖 AI Hệ thống</button>
+              <button type="button" data-ll51-vmode="giongdang" class="ll51-voice-seg-btn ${voiceMode === 'giongdang' ? 'is-active' : ''}">🎙️ Giọng Đăng</button>
+            </div>
+            <select id="ll51-voice-engine-sel" class="ll51-select text-xs py-1 ${voiceMode === 'giongdang' ? 'hidden' : ''}">
+              <option value="auto" ${engineMode === 'auto' ? 'selected' : ''}>🤖 Tự động AI 6 Ngôn Ngữ</option>
+              <option value="cloud_ai" ${engineMode === 'cloud_ai' ? 'selected' : ''}>🌐 Giọng Mây 6 Ngôn Ngữ</option>
+              ${hasGeminiKey ? `<option value="gemini_ai" ${engineMode === 'gemini_ai' ? 'selected' : ''}>✨ Giọng Gemini AI</option>` : ''}
+              <option value="os_voice" ${engineMode === 'os_voice' ? 'selected' : ''}>💻 Giọng Trên Máy (Ngoại tuyến)</option>
             </select>
-            <select id="ll51-voice-rate-sel" class="ll51-select text-xs py-1">
-              <option value="0.78" ${rateVal === '0.78' ? 'selected' : ''}>🐢 0.78x Chậm dễ nghe</option>
-              <option value="0.94" ${rateVal === '0.94' ? 'selected' : ''}>⚡ 0.94x Tự nhiên</option>
-              <option value="1.12" ${rateVal === '1.12' ? 'selected' : ''}>🚀 1.12x Nhanh</option>
-            </select>
+          </div>
+
+          <!-- Desktop (>= 640px): Thanh trượt Tốc độ 0.5x–1.8x & Âm lượng 0–100% trực tiếp trên 1 hàng -->
+          <div class="hidden sm:flex items-center gap-3">
+            <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-cyan-200 whitespace-nowrap" title="Điều chỉnh tốc độ đọc (0.50x – 1.80x)">
+              <span>⏩</span>
+              <input id="ll51-voice-rate-range" type="range" min="0.5" max="1.8" step="0.05" value="${rateNum.toFixed(2)}" class="w-[90px] accent-cyan-400 cursor-pointer" />
+              <span id="ll51-voice-rate-badge" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-cyan-200 min-w-[44px] text-center">${rateNum.toFixed(2)}x</span>
+            </label>
+            <div class="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-200 whitespace-nowrap" title="Điều chỉnh âm lượng (0% – 100%)">
+              <button type="button" id="ll51-voice-mute-btn" class="px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs cursor-pointer" title="Tắt / Bật tiếng">${isMuted ? '🔇' : volPct < 45 ? '🔉' : '🔊'}</button>
+              <input id="ll51-voice-vol-range" type="range" min="0" max="100" step="1" value="${volPct}" class="w-[70px] accent-emerald-400 cursor-pointer" />
+              <span id="ll51-voice-vol-badge" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-emerald-200 min-w-[40px] text-center">${volPct}%</span>
+            </div>
+          </div>
+
+          <!-- Mobile (< 640px): Thu gọn thành nút badge chạm mở popover để không làm chật bảng từ vựng -->
+          <div class="sm:hidden ll51-audio-popover">
+            <button type="button" id="ll51-mobile-audio-btn" class="ll51-btn text-[11px] py-1 px-2.5 border-cyan-400/50 whitespace-nowrap">
+              <span>${isMuted ? '🔇' : '🔊'}</span>
+              <span id="ll51-mobile-audio-summary">${rateNum.toFixed(2)}x · ${volPct}%</span>
+            </button>
+            <div id="ll51-mobile-audio-panel" class="ll51-audio-popover-panel hidden space-y-3">
+              <label class="block space-y-1 text-xs font-bold text-cyan-200">
+                <div class="flex justify-between"><span>⏩ Tốc độ đọc</span><span id="ll51-mob-rate-val" class="font-mono">${rateNum.toFixed(2)}x</span></div>
+                <input id="ll51-mob-rate-range" type="range" min="0.5" max="1.8" step="0.05" value="${rateNum.toFixed(2)}" class="w-full accent-cyan-400" />
+              </label>
+              <label class="block space-y-1 text-xs font-bold text-emerald-200">
+                <div class="flex justify-between"><span>🔊 Âm lượng</span><span id="ll51-mob-vol-val" class="font-mono">${volPct}%</span></div>
+                <input id="ll51-mob-vol-range" type="range" min="0" max="100" step="1" value="${volPct}" class="w-full accent-emerald-400" />
+              </label>
+              <div class="flex justify-between gap-2 pt-1">
+                <button type="button" id="ll51-mob-mute-btn" class="flex-1 ll51-btn text-xs py-1.5 justify-center">${isMuted ? '🔊 Bật tiếng' : '🔇 Tắt tiếng'}</button>
+                <button type="button" id="ll51-mob-audio-close" class="ll51-btn text-xs py-1.5 px-3 border-emerald-400/50 text-emerald-200">Xong</button>
+              </div>
+            </div>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-1.5" data-ll51-keep-orig="true">
           ${LL.LANGUAGES.map((l) => `
-            <button type="button" data-ll51-test-voice="${l.code}" class="ll51-btn text-[11px] py-1 px-2 border-cyan-500/40 hover:border-cyan-300" title="Nghe thử giọng AI ${esc(l.name)}">🔊 ${l.flag} ${esc(l.short)}</button>
+            <button type="button" data-ll51-test-voice="${l.code}" class="ll51-btn text-[11px] py-1 px-2 border-cyan-500/40 hover:border-cyan-300 whitespace-nowrap" title="Nghe thử giọng ${esc(l.name)}">🔊 ${l.flag} ${esc(l.short)}</button>
           `).join('')}
         </div>
       </div>
@@ -856,13 +894,73 @@
         LL.speakText(b.getAttribute('data-ll51-speak-lang'), b.getAttribute('data-ll51-speak-text'));
       });
     });
+    root.querySelectorAll('[data-ll51-vmode]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const mode = b.getAttribute('data-ll51-vmode') === 'giongdang' ? 'giongdang' : 'ai';
+        if (typeof LL.setVoiceSourceMode === 'function') LL.setVoiceSourceMode(mode);
+        else {
+          LL._voiceSourceMode = mode;
+          try { localStorage.setItem('ll51_voice_mode', mode); } catch (_e) {}
+        }
+        render();
+      });
+    });
     root.querySelector('#ll51-voice-engine-sel')?.addEventListener('change', (ev) => {
       LL._voiceEngineMode = ev.target.value || 'auto';
       try { localStorage.setItem('noir_mod51_voice_engine', LL._voiceEngineMode); } catch (_e) {}
     });
-    root.querySelector('#ll51-voice-rate-sel')?.addEventListener('change', (ev) => {
-      LL._voiceRate = Number(ev.target.value || 0.94);
-      try { localStorage.setItem('noir_mod51_voice_rate', String(LL._voiceRate)); } catch (_e) {}
+    const syncAudioUiDisplays = () => {
+      const rVal = LL.getVoiceRate ? LL.getVoiceRate() : Number(LL._voiceRate || 1.0);
+      const vVal = LL.getVoiceVolume ? LL.getVoiceVolume() : Number(LL._voiceVolume ?? 1.0);
+      const muted = Boolean(LL._voiceMuted || vVal <= 0.001);
+      const vPct = Math.round((muted ? 0 : vVal) * 100);
+      const rb = root.querySelector('#ll51-voice-rate-badge'); if (rb) rb.textContent = `${rVal.toFixed(2)}x`;
+      const vb = root.querySelector('#ll51-voice-vol-badge'); if (vb) vb.textContent = `${vPct}%`;
+      const mb = root.querySelector('#ll51-voice-mute-btn'); if (mb) mb.textContent = muted ? '🔇' : vPct < 45 ? '🔉' : '🔊';
+      const mr = root.querySelector('#ll51-mob-rate-val'); if (mr) mr.textContent = `${rVal.toFixed(2)}x`;
+      const mv = root.querySelector('#ll51-mob-vol-val'); if (mv) mv.textContent = `${vPct}%`;
+      const ms = root.querySelector('#ll51-mobile-audio-summary'); if (ms) ms.textContent = `${rVal.toFixed(2)}x · ${vPct}%`;
+      const mmb = root.querySelector('#ll51-mob-mute-btn'); if (mmb) mmb.textContent = muted ? '🔊 Bật tiếng' : '🔇 Tắt tiếng';
+      const dr = root.querySelector('#ll51-voice-rate-range'); if (dr) dr.value = rVal.toFixed(2);
+      const mrr = root.querySelector('#ll51-mob-rate-range'); if (mrr) mrr.value = rVal.toFixed(2);
+      const dv = root.querySelector('#ll51-voice-vol-range'); if (dv) dv.value = String(vPct);
+      const mvr = root.querySelector('#ll51-mob-vol-range'); if (mvr) mvr.value = String(vPct);
+    };
+    const onRateChange = (val) => {
+      if (typeof LL.setVoiceRate === 'function') LL.setVoiceRate(val);
+      else {
+        LL._voiceRate = Math.max(0.5, Math.min(1.8, Number(val) || 1.0));
+        try { localStorage.setItem('noir_mod51_voice_rate', String(LL._voiceRate)); } catch (_e) {}
+      }
+      syncAudioUiDisplays();
+    };
+    const onVolChange = (pctVal) => {
+      const norm = Math.max(0, Math.min(1, (Number(pctVal) || 0) / 100));
+      if (typeof LL.setVoiceVolume === 'function') LL.setVoiceVolume(norm);
+      else {
+        LL._voiceVolume = norm;
+        LL._voiceMuted = norm <= 0.001;
+        try { localStorage.setItem('noir_mod51_voice_volume', String(norm)); } catch (_e) {}
+      }
+      syncAudioUiDisplays();
+    };
+    const onToggleMute = () => {
+      if (typeof LL.toggleVoiceMute === 'function') LL.toggleVoiceMute();
+      else LL._voiceMuted = !LL._voiceMuted;
+      syncAudioUiDisplays();
+    };
+    root.querySelector('#ll51-voice-rate-range')?.addEventListener('input', (ev) => onRateChange(ev.target.value));
+    root.querySelector('#ll51-mob-rate-range')?.addEventListener('input', (ev) => onRateChange(ev.target.value));
+    root.querySelector('#ll51-voice-vol-range')?.addEventListener('input', (ev) => onVolChange(ev.target.value));
+    root.querySelector('#ll51-mob-vol-range')?.addEventListener('input', (ev) => onVolChange(ev.target.value));
+    root.querySelector('#ll51-voice-mute-btn')?.addEventListener('click', onToggleMute);
+    root.querySelector('#ll51-mob-mute-btn')?.addEventListener('click', onToggleMute);
+    root.querySelector('#ll51-mobile-audio-btn')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      root.querySelector('#ll51-mobile-audio-panel')?.classList.toggle('hidden');
+    });
+    root.querySelector('#ll51-mob-audio-close')?.addEventListener('click', () => {
+      root.querySelector('#ll51-mobile-audio-panel')?.classList.add('hidden');
     });
     root.querySelectorAll('[data-ll51-test-voice]').forEach((b) => {
       b.addEventListener('click', () => {

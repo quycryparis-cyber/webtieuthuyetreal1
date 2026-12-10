@@ -10,6 +10,30 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "Từ mới cập nhật": "Newly Updated",
+    "Lưu trạng thái": "Save State",
+    "Lưu toàn bộ trạng thái hiện tại ngay (Ctrl+S)": "Save all current app state immediately (Ctrl+S)",
+    "Đang lưu...": "Saving...",
+    "Lỗi lưu": "Save Error",
+    "AI Hệ thống": "System AI",
+    "Tự động AI 6 Ngôn Ngữ": "Auto AI (6 Languages)",
+    "Giọng Mây 6 Ngôn Ngữ": "Cloud Voice (6 Languages)",
+    "Giọng Gemini AI": "Gemini AI Voice",
+    "Giọng Trên Máy (Ngoại tuyến)": "Device Voice (Offline)",
+    "Điều chỉnh tốc độ đọc (0.50x – 1.80x)": "Adjust reading speed (0.50x – 1.80x)",
+    "Điều chỉnh âm lượng (0% – 100%)": "Adjust volume (0% – 100%)",
+    "Tắt / Bật tiếng": "Mute / Unmute",
+    "Tốc độ đọc": "Reading Speed",
+    "Âm lượng": "Volume",
+    "Bật tiếng": "Unmute",
+    "Tắt tiếng": "Mute",
+    "Xong": "Done",
+    "Độ viết ngoáy tự nhiên (chống đều kiểu máy):": "Natural scrawl level (avoid AI uniformity):",
+    "Nắn nót sạch đẹp (Ít lệch, gọn gàng)": "Neat & tidy (low variation)",
+    "Viết tự nhiên hằng ngày (Chữ to nhỏ & nén cuối từ như người thật)": "Everyday natural handwriting (organic size & word-end compression)",
+    "Viết vội ghi bài trên lớp (Ngoáy mạnh, dòng hơi dốc, chữ không đều)": "Fast class notes (expressive scrawl, slight line slope, uneven letters)",
+    "Gạch sửa nhầm tự nhiên (~1–3%)": "Natural crossed-out typo fixes (~1–3%)",
+    "Nguồn giọng đọc": "Voice Source",
     "Kiểm tra nhanh": "Quick Check",
     "Kiểm tra lại kết nối AI, thư mục lưu và tự sửa lỗi nếu bị ngắt quãng.": "Recheck AI connection and save folder, and auto-repair interruptions.",
     "Cài đặt chung": "General Setup",
@@ -11024,6 +11048,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v221)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v221)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v221)...": "⏳ Loading all assets & 55 Studio modules (v221)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v221)...": "Loading all resources & 55 Studio modules (v221)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v222)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v222)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v222)...": "⏳ Loading all assets & 55 Studio modules (v222)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v222)...": "Loading all resources & 55 Studio modules (v222)...",
   });
 
   const promptExact = Object.freeze({
