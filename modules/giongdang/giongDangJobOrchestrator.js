@@ -115,16 +115,21 @@
 
     let sidecarLanes = 1;
     let sidecarBatchSize = 1;
+    const scSafeWave = Number(sidecarHealth?.safeWaveSize || sidecarHealth?.safe_wave_size || 0);
     if (scDevice === 'cuda') {
       sidecarLanes = 1;
-      sidecarBatchSize = tier === 'eco' ? Math.max(4, Math.floor(scGpuBatch / 2)) : tier === 'turbo' ? Math.min(24, Math.round(scGpuBatch * 1.4)) : scGpuBatch;
+      const baseCuda = Math.max(24, scSafeWave || scGpuBatch || 24);
+      sidecarBatchSize = tier === 'eco' ? Math.max(8, Math.floor(baseCuda / 2)) : Math.min(32, baseCuda);
     } else if (hasParallelServer) {
+      // v224: Full-Wave Parallel Batching cho CẢ CPU Sidecar (không tụt về 1-by-1!) trong trần RAM <= 1/12
       if (tier === 'eco') sidecarLanes = 1;
-      else if (tier === 'turbo') sidecarLanes = Math.max(scParallelSlots, scMaxTurboSlots || scParallelSlots);
-      else sidecarLanes = scParallelSlots;
-      sidecarBatchSize = sidecarLanes >= 2 ? Math.min(12, sidecarLanes * 2) : 1;
+      else if (tier === 'turbo') sidecarLanes = Math.max(2, scParallelSlots, scMaxTurboSlots || scParallelSlots);
+      else sidecarLanes = Math.max(2, scParallelSlots);
+      const rBudgetMb = (effectiveRamGb * 1024) / 12;
+      const nFormula = Math.floor(Math.max(0, (rBudgetMb - 220) * 0.75) / 48);
+      const nTarget = scSafeWave > 0 ? scSafeWave : (effectiveRamGb >= 15 ? Math.max(8, Math.min(12, nFormula || 8)) : effectiveRamGb >= 7.5 ? Math.max(6, Math.min(10, nFormula || 6)) : Math.max(2, Math.min(4, nFormula || 2)));
+      sidecarBatchSize = tier === 'eco' ? Math.max(2, Math.floor(nTarget / 2)) : nTarget;
     } else {
-      // Server bản cũ chưa restart: gửi gối đầu 2 luồng (hoặc 1 ở Tiết kiệm) kết hợp Gom câu thông minh!
       sidecarLanes = tier === 'eco' ? 1 : 2;
       sidecarBatchSize = 1;
     }
@@ -157,6 +162,10 @@
 
   function protectVietnameseAndTechDots(str) {
     return String(str || '')
+      // v224 (Đồng thuận Vòng 2): Bảo vệ dấu `...` / `…` theo ngữ cảnh để XÓA khựng 0.1–0.3s giữa cụm!
+      // Nếu sau `...`/`…` là chữ thường (VD: "Trông cậu ... như thằng nghiện") -> giữ nguyên cùng 1 chunk,
+      // chuyển thành dấu phẩy nhẹ (ngắt 60–90ms thay vì tách thành 2 chunk khựng 110–480ms!).
+      .replace(/(\s*(?:\.{3,}|…+)\s*)(?=[a-zà-ỹ])/g, ', ')
       // URLs & domains
       .replace(/\bhttps?:\/\/[^\s]+/gi, (m) => m.replace(/\./g, DOT_PH))
       .replace(/\bwww\.[^\s]+/gi, (m) => m.replace(/\./g, DOT_PH))
@@ -615,6 +624,19 @@
       this._sidecarBatchEndpointMap = new Map();
       this._speedTier = 'auto';
       this._lastExportBlob = null;
+      this._foregroundGraphicsActive = false;
+      this._slotAvailableResolvers = [];
+      if (typeof global.addEventListener === 'function') {
+        global.addEventListener('bi:ram-foreground-graphics', () => {
+          this._foregroundGraphicsActive = true;
+        });
+        global.addEventListener('bi:mod56-dehydrated', () => {
+          this._foregroundGraphicsActive = false;
+        });
+        global.addEventListener('bi:ram-foreground-graphics-released', () => {
+          this._foregroundGraphicsActive = false;
+        });
+      }
     }
 
     _makeEmptyState() {
@@ -1438,11 +1460,18 @@
       const workerCount = isSidecar ? desiredConcurrency : (slots.length > 0 ? slots.length : 1);
       this._emitState({ activeParallelLanes: workerCount });
 
-      // v206 Fast-Path GPU/Batch: nếu Sidecar hỗ trợ `/api/v1/synthesize-batch` và là GPU CUDA -> chạy batch lớn 12–24 câu/lượt!
+      // v224 Full-Wave Parallel Batching: MỞ CHO CẢ CPU LẪN GPU CUDA!
+      // Nếu còn < N câu -> gửi gọn đúng 1 sóng duy nhất, tuyệt đối không rụng về xử lý 1-by-1!
       const cleanUrl = String(job.sidecarUrl || '').replace(/\/+$/, '');
-      const useGpuBatch = isSidecar && job.sidecarDevice === 'cuda' && this._sidecarBatchEndpointMap.get(cleanUrl) === true && remainingToDo >= 3;
-      if (useGpuBatch) {
-        await this._runSidecarBatchLoop(job, Math.max(4, accel.sidecarBatchSize || 12));
+      const foregroundGraphicsActive = Boolean(this._foregroundGraphicsActive);
+      const effectiveWaveSize = foregroundGraphicsActive ? 1 : Math.max(2, Number(accel.sidecarBatchSize || 8));
+      const useFullWaveBatch =
+        isSidecar &&
+        this._sidecarBatchEndpointMap.get(cleanUrl) === true &&
+        effectiveWaveSize >= 2 &&
+        remainingToDo >= 2;
+      if (useFullWaveBatch) {
+        await this._runSidecarBatchLoop(job, Math.min(remainingToDo, effectiveWaveSize));
         if (job.cancelled) return;
         this._onAllChunksRendered(job);
         this._maybeStartPlayback(job, true);
@@ -1514,146 +1543,164 @@
       this._maybeStartPlayback(job, true);
     }
 
-    async _runSidecarBatchLoop(job, batchSize = 12) {
+    async _sendSidecarWaveSlice(job, sliceChunks, baseUrl, profileIdStr) {
       const vault = NS.giongDangJobVault || global.NoirGiongDangJobVault;
       const dsp = NS.giongDangPureDsp || global.NoirGiongDangPureDsp;
+      const p6 = NS.giongDangProsody6Lang || global.NoirGiongDangProsody6Lang;
+      const passport = job.profile?.acousticPassport || job.timbreProfile || null;
+      const batchAuthorSpeed = p6?.computeAuthorMatchedSpeed
+        ? p6.computeAuthorMatchedSpeed(passport, { engineKind: 'sidecar', userSpeed: 1.0 })
+        : 1.0;
+      const t0 = performance.now ? performance.now() : Date.now();
+      const fd = new FormData();
+      fd.append(
+        'items_json',
+        JSON.stringify(
+          sliceChunks.map((c) => ({
+            chunk_index: c.index,
+            text: c.speakText,
+            speed_mult: Number(c.speedMult || 1.0),
+            is_dialogue: Boolean(c.isDialogue),
+            is_exclamation: Boolean(c.isExclamation),
+            emphasis_spans: Array.isArray(c.emphasisSpans) ? c.emphasisSpans : [],
+          }))
+        )
+      );
+      fd.append('profile_id', profileIdStr);
+      fd.append('lang', job.lang || 'vi');
+      fd.append('speed', String(batchAuthorSpeed));
+      fd.append('voice_seed', String(job.lockedVoiceSeed || 101));
+      fd.append('require_real_clone', job.requireRealClone ? 'true' : 'false');
+      fd.append('speed_tier', job.speedTier || 'auto');
+      if (passport) fd.append('acoustic_passport_json', JSON.stringify(passport));
+      if (job.profile?.acousticPassport?.bestReferenceClipId || job.profile?.timbreProfile?.bestReferenceClipId) {
+        fd.append('preferred_anchor', String(job.profile.acousticPassport?.bestReferenceClipId || job.profile.timbreProfile?.bestReferenceClipId));
+      }
+
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      if (ctrl) job.abortControllers.add(ctrl);
+      const tmr = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_e) {} }, 180000) : null;
+      try {
+        const batchHeaders = job.sidecarPin ? { 'X-GD-Bridge-Pin': job.sidecarPin } : undefined;
+        const res = await fetch(`${baseUrl}/api/v1/synthesize-batch`, {
+          method: 'POST',
+          headers: batchHeaders,
+          body: fd,
+          signal: ctrl ? ctrl.signal : undefined,
+        });
+        if (!res.ok) return false;
+        const alreadyTrimmed = String(res.headers.get('X-GiongDang-Trimmed') || '').toLowerCase() === 'true';
+        const ab = await res.arrayBuffer();
+        const dv = new DataView(ab);
+        let off = 0;
+        const elapsedPerChunk = Math.max(20, ((performance.now ? performance.now() : Date.now()) - t0) / sliceChunks.length);
+        let handled = 0;
+        while (off + 20 <= ab.byteLength) {
+          const magic = String.fromCharCode(dv.getUint8(off), dv.getUint8(off + 1), dv.getUint8(off + 2), dv.getUint8(off + 3));
+          if (magic !== 'GDB1') break;
+          const cIdx = dv.getUint32(off + 4, true);
+          const srVal = dv.getUint32(off + 8, true) || 48000;
+          const byteLen = dv.getUint32(off + 12, true);
+          const flags = dv.getUint32(off + 16, true);
+          const isCloned = Boolean(flags & 1);
+          off += 20;
+          const pcmSlice = ab.slice(off, off + byteLen);
+          off += byteLen;
+          const chunk = job.chunks[cIdx];
+          if (!chunk) continue;
+          handled += 1;
+          if (byteLen > 64 && (!job.requireRealClone || isCloned)) {
+            const rawF32 = dsp.int16ToFloat32(new Int16Array(pcmSlice));
+            // v224 Single-Pass Trim: Nếu Sidecar đã gắn cờ X-GiongDang-Trimmed=true -> BỎ QUA trim lần 2 ở JS!
+            const proc = dsp.processVoiceChunk(rawF32, srVal, null, {
+              applyTimbreTransfer: false,
+              skipTrim: alreadyTrimmed,
+              softSidecarTrim: !alreadyTrimmed,
+              skipNormalize: true,
+              targetSampleRate: job.targetSampleRate,
+            });
+            const pcm16 = dsp.float32ToInt16(proc.samples);
+            await vault.putChunk(job.jobHash, cIdx, {
+              pcm16Buffer: pcm16.buffer,
+              sampleRate: proc.sampleRate,
+              durationMs: Math.round((pcm16.length / Math.max(1, proc.sampleRate)) * 1000),
+              pauseAfterMs: chunk.pauseAfterMs,
+              isCuePause: false,
+              isCloned,
+              requireRealClone: job.requireRealClone,
+              engine: 'vieneu_tts_vi_batch',
+            });
+            job.statuses[cIdx] = 'done';
+            job.failedIndices.delete(cIdx);
+            job.doneCount += 1;
+            if (isCloned) job.anyClonedChunk = true;
+            job.synthTimesMs.push(elapsedPerChunk);
+          } else {
+            job.statuses[cIdx] = 'pending';
+          }
+        }
+        return handled > 0;
+      } catch (_eBatch) {
+        return false;
+      } finally {
+        if (tmr) clearTimeout(tmr);
+        if (ctrl) job.abortControllers.delete(ctrl);
+      }
+    }
+
+    async _runAdaptiveWaveBisect(job, picked, baseUrl, profileIdStr) {
+      // v224: Adaptive Wave Bisection — nếu sóng N lỗi, chia đôi N/2 + N/2 để cô lập đúng 1 câu poison-pill,
+      // tuyệt đối KHÔNG tụt vĩnh viễn về chạy 1-by-1 cho các sóng tiếp theo!
+      const ok = await this._sendSidecarWaveSlice(job, picked, baseUrl, profileIdStr);
+      if (ok || job.cancelled) return;
+      if (picked.length === 1) {
+        const vault = NS.giongDangJobVault || global.NoirGiongDangJobVault;
+        const c = picked[0];
+        const r = await this._synthesizeChunkZeroSkip(job, c, null);
+        if (r?.ok && r.pcm16) {
+          await vault.putChunk(job.jobHash, c.index, {
+            pcm16Buffer: r.pcm16.buffer,
+            sampleRate: r.sampleRate,
+            durationMs: r.durationMs,
+            pauseAfterMs: c.pauseAfterMs,
+            isCuePause: false,
+            isCloned: Boolean(r.isCloned),
+            requireRealClone: job.requireRealClone,
+            engine: r.engine,
+          });
+          job.statuses[c.index] = 'done';
+          job.doneCount += 1;
+          if (r.isCloned) job.anyClonedChunk = true;
+        } else {
+          job.statuses[c.index] = 'failed';
+          job.failedIndices.add(c.index);
+        }
+        return;
+      }
+      const mid = Math.floor(picked.length / 2);
+      await this._runAdaptiveWaveBisect(job, picked.slice(0, mid), baseUrl, profileIdStr);
+      if (!job.cancelled) {
+        await this._runAdaptiveWaveBisect(job, picked.slice(mid), baseUrl, profileIdStr);
+      }
+    }
+
+    async _runSidecarBatchLoop(job, batchSize = 12) {
       const baseUrl = job.sidecarUrl.replace(/\/+$/, '');
       const profileIdStr = String(job.profile?.id || 'voice_giongdang_primary');
 
       while (!job.cancelled) {
+        // Nếu Mod 56 Paint hoặc Mod 54 đang mở tiền cảnh -> hạ sóng tạm thời về 1, đóng thì tự phục hồi N_safe!
+        const liveWaveN = this._foregroundGraphicsActive ? 1 : Math.max(2, Number(batchSize) || 8);
         const picked = [];
-        for (let k = 0; k < batchSize; k += 1) {
+        for (let k = 0; k < liveWaveN; k += 1) {
           const idx = this._claimNextChunkIndex(job);
           if (idx < 0) break;
           picked.push(job.chunks[idx]);
         }
         if (!picked.length) break;
 
-        const t0 = performance.now ? performance.now() : Date.now();
-        const p6 = NS.giongDangProsody6Lang || global.NoirGiongDangProsody6Lang;
-        const passport = job.profile?.acousticPassport || job.timbreProfile || null;
-        const batchAuthorSpeed = p6?.computeAuthorMatchedSpeed
-          ? p6.computeAuthorMatchedSpeed(passport, { engineKind: 'sidecar', userSpeed: 1.0 })
-          : 1.0;
-        const fd = new FormData();
-        fd.append(
-          'items_json',
-          JSON.stringify(
-            picked.map((c) => ({
-              chunk_index: c.index,
-              text: c.speakText,
-              speed_mult: Number(c.speedMult || 1.0),
-              is_dialogue: Boolean(c.isDialogue),
-              is_exclamation: Boolean(c.isExclamation),
-              emphasis_spans: Array.isArray(c.emphasisSpans) ? c.emphasisSpans : [],
-            }))
-          )
-        );
-        fd.append('profile_id', profileIdStr);
-        fd.append('lang', job.lang || 'vi');
-        fd.append('speed', String(batchAuthorSpeed));
-        fd.append('voice_seed', String(job.lockedVoiceSeed || 101));
-        fd.append('require_real_clone', job.requireRealClone ? 'true' : 'false');
-        fd.append('speed_tier', job.speedTier || 'auto');
-        if (passport) {
-          fd.append('acoustic_passport_json', JSON.stringify(passport));
-        }
-        if (job.profile?.acousticPassport?.bestReferenceClipId || job.profile?.timbreProfile?.bestReferenceClipId) {
-          fd.append('preferred_anchor', String(job.profile.acousticPassport?.bestReferenceClipId || job.profile.timbreProfile?.bestReferenceClipId));
-        }
-
-        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        if (ctrl) job.abortControllers.add(ctrl);
-        const tmr = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_e) {} }, 180000) : null;
-        let okBatch = false;
-        try {
-          const batchHeaders = job.sidecarPin ? { 'X-GD-Bridge-Pin': job.sidecarPin } : undefined;
-          const res = await fetch(`${baseUrl}/api/v1/synthesize-batch`, {
-            method: 'POST',
-            headers: batchHeaders,
-            body: fd,
-            signal: ctrl ? ctrl.signal : undefined,
-          });
-          if (res.ok) {
-            const ab = await res.arrayBuffer();
-            const dv = new DataView(ab);
-            let off = 0;
-            const elapsedPerChunk = Math.max(20, ((performance.now ? performance.now() : Date.now()) - t0) / picked.length);
-            while (off + 20 <= ab.byteLength) {
-              const magic = String.fromCharCode(dv.getUint8(off), dv.getUint8(off + 1), dv.getUint8(off + 2), dv.getUint8(off + 3));
-              if (magic !== 'GDB1') break;
-              const cIdx = dv.getUint32(off + 4, true);
-              const srVal = dv.getUint32(off + 8, true) || 48000;
-              const byteLen = dv.getUint32(off + 12, true);
-              const flags = dv.getUint32(off + 16, true);
-              const isCloned = Boolean(flags & 1);
-              off += 20;
-              const pcmSlice = ab.slice(off, off + byteLen);
-              off += byteLen;
-              const chunk = job.chunks[cIdx];
-              if (!chunk) continue;
-              if (byteLen > 64 && (!job.requireRealClone || isCloned)) {
-                const rawF32 = dsp.int16ToFloat32(new Int16Array(pcmSlice));
-                const proc = dsp.processVoiceChunk(rawF32, srVal, null, {
-                  applyTimbreTransfer: false,
-                  softSidecarTrim: true,
-                  skipNormalize: true,
-                  targetSampleRate: job.targetSampleRate,
-                });
-                const pcm16 = dsp.float32ToInt16(proc.samples);
-                await vault.putChunk(job.jobHash, cIdx, {
-                  pcm16Buffer: pcm16.buffer,
-                  sampleRate: proc.sampleRate,
-                  durationMs: Math.round((pcm16.length / Math.max(1, proc.sampleRate)) * 1000),
-                  pauseAfterMs: chunk.pauseAfterMs,
-                  isCuePause: false,
-                  isCloned,
-                  requireRealClone: job.requireRealClone,
-                  engine: 'vieneu_tts_vi_batch',
-                });
-                job.statuses[cIdx] = 'done';
-                job.failedIndices.delete(cIdx);
-                job.doneCount += 1;
-                if (isCloned) job.anyClonedChunk = true;
-                job.synthTimesMs.push(elapsedPerChunk);
-              } else {
-                job.statuses[cIdx] = 'pending'; // trả về hàng đợi lẻ để 4-Tier Recovery xử lý
-              }
-            }
-            okBatch = true;
-          }
-        } catch (_eBatch) {
-        } finally {
-          if (tmr) clearTimeout(tmr);
-          if (ctrl) job.abortControllers.delete(ctrl);
-        }
-
-        if (!okBatch) {
-          // Fallback mượt từng câu bằng 4-Tier Recovery
-          for (let k = 0; k < picked.length && !job.cancelled; k += 1) {
-            const c = picked[k];
-            const r = await this._synthesizeChunkZeroSkip(job, c, null);
-            if (r?.ok && r.pcm16) {
-              await vault.putChunk(job.jobHash, c.index, {
-                pcm16Buffer: r.pcm16.buffer,
-                sampleRate: r.sampleRate,
-                durationMs: r.durationMs,
-                pauseAfterMs: c.pauseAfterMs,
-                isCuePause: false,
-                isCloned: Boolean(r.isCloned),
-                requireRealClone: job.requireRealClone,
-                engine: r.engine,
-              });
-              job.statuses[c.index] = 'done';
-              job.doneCount += 1;
-              if (r.isCloned) job.anyClonedChunk = true;
-            } else {
-              job.statuses[c.index] = 'failed';
-              job.failedIndices.add(c.index);
-            }
-          }
-        }
-        this._updateProgressAndEta(job, Math.max(1, batchSize));
+        await this._runAdaptiveWaveBisect(job, picked, baseUrl, profileIdStr);
+        this._updateProgressAndEta(job, Math.max(1, picked.length));
         this._maybeStartPlayback(job);
       }
     }
@@ -2154,6 +2201,11 @@
       }
 
       const playEndLimit = Number.isFinite(Number(job.rangeEnd)) ? Math.min(job.totalCount - 1, Number(job.rangeEnd)) : job.totalCount - 1;
+      let wordsSinceBreath = 0;
+      let secSinceBreath = 0;
+      const realBreaths = Array.isArray(job.profile?.breathSamplesF32) ? job.profile.breathSamplesF32 : [];
+      const breathIntervalWords = Math.max(18, Math.min(24, Number(job.profile?.prosodyProfile?.breathIntervalWords || 20)));
+
       for (let i = startIdx; i <= playEndLimit; i += 1) {
         if (myGen !== this._playGenId || job.cancelled) return;
 
@@ -2166,7 +2218,7 @@
               statusLine: `⏳ Đang chuẩn bị câu tiếp theo (${i + 1}/${job.totalCount})...`,
             });
           }
-          await new Promise((r) => setTimeout(r, 90));
+          await new Promise((r) => setTimeout(r, 70));
         }
         if (this._state.isBuffering) {
           this._emitState({ isBuffering: false });
@@ -2175,7 +2227,7 @@
         // Giữ cửa sổ Sliding-Window <= 28 giây ahead -> Peak RAM phát nhạc < 25 MB!
         while (nextTime - ctx.currentTime > 28) {
           if (myGen !== this._playGenId || job.cancelled) return;
-          await new Promise((r) => setTimeout(r, 250));
+          await new Promise((r) => setTimeout(r, 200));
         }
 
         const chunkRec = await vault.getChunk(job.jobHash, i);
@@ -2185,31 +2237,68 @@
         const sr = chunkRec.sampleRate || job.targetSampleRate || 22050;
         const pauseMs = i < job.totalCount - 1 ? Number(chunkRec.pauseAfterMs || 0) : 0;
         const voiceF32 = chunkRec.pcm16.length > 0 ? dsp.int16ToFloat32(chunkRec.pcm16) : new Float32Array(0);
-        const pauseF32 = pauseMs > 20 ? dsp.generateRoomTonePause(pauseMs, sr, { seed: 3001 + i }) : new Float32Array(0);
-        const totalLen = voiceF32.length + pauseF32.length;
+        const curChunk = job.chunks[i] || {};
+        const nextChunk = job.chunks[i + 1] || null;
+        const chunkWords = String(curChunk.speakText || '').trim().split(/\s+/).filter(Boolean).length;
+        wordsSinceBreath += chunkWords;
+        secSinceBreath += voiceF32.length / Math.max(1, sr);
+
+        // v224 (Đồng thuận Vòng 3): Chèn tiếng lấy hơi tự nhiên CHỈ khi tích lũy >= 18–22 từ (>= 11s),
+        // chuyển đoạn văn hoặc trước thoại cao trào ở mức -14..-18 dB dưới RMS giọng!
+        let tailSegment;
+        let preOnsetOverlapSec = 0;
+        const shouldInsertBreath =
+          i < playEndLimit &&
+          voiceF32.length > sr * 0.4 &&
+          (wordsSinceBreath >= breathIntervalWords || secSinceBreath >= 11.0 || Boolean(curChunk.isParagraphEnd) || Boolean(nextChunk?.isDialogue && wordsSinceBreath >= 10));
+
+        if (shouldInsertBreath && typeof dsp.buildNaturalBreathTransition === 'function') {
+          let sumSq = 0;
+          for (let s = 0; s < voiceF32.length; s += 1) sumSq += voiceF32[s] * voiceF32[s];
+          const spRms = Math.sqrt(sumSq / Math.max(1, voiceF32.length));
+          const realClip = realBreaths.length ? realBreaths[i % realBreaths.length] : null;
+          const tr = dsp.buildNaturalBreathTransition(sr, Math.max(0.05, spRms), {
+            tailPauseMs: 75,
+            durationMs: 280 + ((i * 29) % 85),
+            attenuationDb: -16,
+            seed: 4100 + i,
+            realBreathSamples: realClip,
+          });
+          tailSegment = tr.samples;
+          preOnsetOverlapSec = (tr.preOnsetCrossfadeMs || 30) / 1000;
+          wordsSinceBreath = 0;
+          secSinceBreath = 0;
+        } else {
+          tailSegment = pauseMs > 20 ? dsp.generateRoomTonePause(pauseMs, sr, -58, 3001 + i) : new Float32Array(0);
+        }
+
+        const totalLen = voiceF32.length + tailSegment.length;
         if (totalLen === 0) continue;
 
         const combined = new Float32Array(totalLen);
         if (voiceF32.length) combined.set(voiceF32, 0);
-        if (pauseF32.length) combined.set(pauseF32, voiceF32.length);
+        if (tailSegment.length) combined.set(tailSegment, voiceF32.length);
 
-        // v220: Trần RAM <= 1/12 — chỉ giữ tối đa 2 AudioBuffer nạp sẵn trong hàng đợi WebAudio!
-        while (this._activeSources.size >= 2) {
+        // v224: Event-driven 4 AudioBuffer lookahead (tự hạ còn 2 khi Mod 56 Paint/Mod 54 mở tiền cảnh) — XÓA polling 45ms!
+        const maxLookahead = this._foregroundGraphicsActive ? 2 : 4;
+        while (this._activeSources.size >= maxLookahead) {
           if (myGen !== this._playGenId || job.cancelled) return;
-          await new Promise((r) => setTimeout(r, 45));
+          await new Promise((resolve) => {
+            this._slotAvailableResolvers.push(resolve);
+            setTimeout(resolve, 180);
+          });
         }
 
         const abuf = ctx.createBuffer(1, combined.length, sr);
         abuf.getChannelData(0).set(combined);
         const src = ctx.createBufferSource();
         src.buffer = abuf;
-        // v220: Tốc độ đã được xử lý chuẩn ở DSP / Sidecar -> giữ playbackRate = 1.0 để KHÔNG BAO GIỜ bị đẩy cao giọng (méo/bè)!
         const effectivePlayRate = chunkRec.speedAppliedInDsp === false ? (job.speed || 1.0) : 1.0;
         src.playbackRate.value = effectivePlayRate;
         src.connect(ctx.destination);
 
         const now = ctx.currentTime;
-        if (nextTime < now + 0.025) nextTime = now + 0.025;
+        if (nextTime < now + 0.020) nextTime = now + 0.020;
         const durSec = combined.length / sr / effectivePlayRate;
         timeline.push({ idx: i, startTime: nextTime, endTime: nextTime + durSec });
         if (timeline.length > 64) timeline.shift();
@@ -2217,9 +2306,14 @@
         this._activeSources.add(src);
         src.onended = () => {
           this._activeSources.delete(src);
+          const waiters = this._slotAvailableResolvers.splice(0);
+          for (let w = 0; w < waiters.length; w += 1) {
+            try { waiters[w](); } catch (_e) {}
+          }
         };
         src.start(nextTime);
-        nextTime += durSec;
+        // Gối đầu equal-power pre-onset 25–35ms ngay sau hơi thở để vào phụ âm câu sau cực kỳ tự nhiên!
+        nextTime += Math.max(0.05, durSec - preOnsetOverlapSec);
       }
 
       // Chờ nốt câu cuối phát xong

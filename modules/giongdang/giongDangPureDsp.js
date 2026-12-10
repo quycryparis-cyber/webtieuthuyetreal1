@@ -377,24 +377,18 @@
     const envOrig = new Float32Array(half + 1);
 
     for (let pos = 0; pos < n; pos += hop) {
-      // Tính ZCR & năng lượng cục bộ để làm Voiced/Unvoiced Gate
+      // Tính năng lượng cục bộ
       let energy = 0;
-      let zc = 0;
-      let prevS = 0;
       for (let i = 0; i < fftSize; i += 1) {
         const idx = pos + i;
         const s = idx < n && Number.isFinite(samples[idx]) ? samples[idx] : 0;
         re[i] = s * win[i];
         im[i] = 0;
         energy += s * s;
-        if (i > 0 && ((s >= 0 && prevS < 0) || (s < 0 && prevS >= 0))) zc += 1;
-        prevS = s;
       }
-      const zcr = zc / fftSize;
       const rms = Math.sqrt(energy / fftSize);
 
-      // Phụ âm vô thanh (s, x, kh, ph) hoặc khoảng lặng -> giữ nguyên không biến dạng phổ!
-      if (rms < 0.004 || zcr > 0.30) {
+      if (rms < 0.0035) {
         for (let i = 0; i < fftSize && pos + i < n; i += 1) {
           const w = win[i];
           out[pos + i] += re[i] * w;
@@ -403,8 +397,40 @@
         continue;
       }
 
-      // 1. FFT khung hữu thanh
+      // 1. FFT khung âm thanh
       fftRadix2InPlace(re, im, false);
+
+      // v224: Thay cổng zcr > 0.30 bằng Spectral Flatness <= 0.25 + Tỷ lệ năng lượng trầm E(80-800Hz)/E(all) >= 0.45
+      // -> Không bao giờ cắt ngang giữa đuôi nguyên âm dấu sắc ("ấy", "ý", "í")!
+      const binHz = sampleRate / fftSize;
+      const b80 = Math.max(1, Math.floor(80 / binHz));
+      const b800 = Math.min(half, Math.ceil(800 / binHz));
+      let sumLogP = 0;
+      let sumP = 0;
+      let lowBandP = 0;
+      for (let k = 1; k < half; k += 1) {
+        const p = re[k] * re[k] + im[k] * im[k] + 1e-12;
+        sumP += p;
+        sumLogP += Math.log(p);
+        if (k >= b80 && k <= b800) lowBandP += p;
+      }
+      const geomMean = Math.exp(sumLogP / Math.max(1, half - 1));
+      const arithMean = sumP / Math.max(1, half - 1);
+      const spectralFlatness = geomMean / Math.max(1e-12, arithMean);
+      const lowEnergyRatio = lowBandP / Math.max(1e-12, sumP);
+      const isVoicedFrame = spectralFlatness <= 0.25 && lowEnergyRatio >= 0.45;
+
+      // Phụ âm vô thanh (s, x, kh, ph) -> IFFT trả nguyên gốc không biến dạng phổ!
+      if (!isVoicedFrame) {
+        fftRadix2InPlace(re, im, true);
+        for (let i = 0; i < fftSize && pos + i < n; i += 1) {
+          const w = win[i];
+          const v = Number.isFinite(re[i]) ? re[i] : 0;
+          out[pos + i] += v * w;
+          norm[pos + i] += w * w;
+        }
+        continue;
+      }
 
       // 2. Tính log-magnitude và Cepstrum bậc thấp (liftering 14 hệ số -> đường bao Formant mượt)
       for (let k = 0; k < fftSize; k += 1) {
@@ -455,12 +481,83 @@
   }
 
   /**
-   * v220: Pure-JS NCC-WSOLA Time-Stretch (Normalized Cross-Correlation + Adaptive Seek Narrowing)
-   * - Đồng bộ 100% thuật toán với Pure-NumPy ở Sidecar `audio_pipeline.py` (0 KB phụ thuộc ngoài!).
-   * - Dùng tương quan chéo chuẩn hóa trừ trung bình (NCC) + thu hẹp cửa sổ tìm kiếm tại khung biến thiên
-   *   cao độ dốc (dấu sắc tiếng Việt, thanh 2/4 tiếng Trung, trọng âm cao độ tiếng Nhật) -> hết kéo luyến!
-   * - Quy ước rõ: `stretchFactor < 1.0` = rút ngắn thời lượng (đọc nhanh hơn, VD 1/1.25 = 0.80);
-   *               `stretchFactor > 1.0` = giãn thời lượng (đọc chậm hơn).
+   * v224: Ước lượng chu kỳ cao độ thực T0 (mẫu) trên khung 20ms bằng ACF/YIN rút gọn (Pure-JS, 0 phụ thuộc).
+   */
+  function estimateLocalT0Samples(samples, centerPos, sampleRate) {
+    const winLen = Math.max(128, Math.round(sampleRate * 0.020));
+    const start = Math.max(0, Math.min(samples.length - winLen, Math.round(centerPos - winLen * 0.5)));
+    const minLag = Math.max(12, Math.round(sampleRate / 380));
+    const maxLag = Math.min(winLen >> 1, Math.round(sampleRate / 75));
+    const fallbackLag = Math.max(minLag, Math.round(sampleRate / 150));
+    if (samples.length < winLen || maxLag <= minLag + 2) return fallbackLag;
+
+    let mean = 0;
+    for (let i = 0; i < winLen; i += 1) mean += samples[start + i];
+    mean /= winLen;
+
+    const m = winLen - maxLag;
+    let e0 = 1e-9;
+    for (let i = 0; i < m; i += 2) {
+      const a = samples[start + i] - mean;
+      e0 += a * a;
+    }
+    if (e0 <= 1e-7) return fallbackLag;
+
+    let bestLag = fallbackLag;
+    let bestScore = -1;
+    for (let lag = minLag; lag <= maxLag; lag += 2) {
+      let dot = 0;
+      let e1 = 1e-9;
+      for (let i = 0; i < m; i += 2) {
+        const a = samples[start + i] - mean;
+        const b = samples[start + lag + i] - mean;
+        dot += a * b;
+        e1 += b * b;
+      }
+      const score = dot / Math.sqrt(e0 * e1);
+      if (score > bestScore) {
+        bestScore = score;
+        bestLag = lag;
+      }
+    }
+    return bestScore > 0.35 ? bestLag : fallbackLag;
+  }
+
+  /**
+   * v224: Bộ hãm mềm phi tuyến đường cong F0 (Pure-JS — đồng nhất với Python Sidecar):
+   *   F0'(t) = F_base + Δ_max * tanh((F0(t) - F_base) / Δ_max), Δ_max = 0.40 * F_base
+   */
+  function softLimitF0Contour(f0HzArr, fBaseHz, maxRiseRatio = 0.40) {
+    const out = new Float32Array(f0HzArr ? f0HzArr.length : 0);
+    if (!out.length || !(fBaseHz > 40)) return out;
+    const deltaMax = Math.max(20, fBaseHz * maxRiseRatio);
+    for (let i = 0; i < out.length; i += 1) {
+      const v = Number(f0HzArr[i] || 0);
+      out[i] = v > 40 ? fBaseHz + deltaMax * Math.tanh((v - fBaseHz) / deltaMax) : v;
+    }
+    // Lọc mượt 35ms (cửa sổ 5 khung Hann)
+    const smooth = new Float32Array(out);
+    const w = [0.1, 0.22, 0.36, 0.22, 0.1];
+    for (let i = 2; i < out.length - 2; i += 1) {
+      if (out[i] <= 40) continue;
+      let acc = 0;
+      let wSum = 0;
+      for (let k = -2; k <= 2; k += 1) {
+        if (out[i + k] > 40) {
+          acc += out[i + k] * w[k + 2];
+          wSum += w[k + 2];
+        }
+      }
+      if (wSum > 0) smooth[i] = acc / wSum;
+    }
+    return smooth;
+  }
+
+  /**
+   * v224: Pure-JS T0-Adaptive NCC-WSOLA Time-Stretch (đồng bộ 100% với audio_pipeline.py):
+   * - Ước lượng chu kỳ cao độ thực T0 trên khung 20ms (thay thế ZCR thô).
+   * - Đặt `seekWin = clamp(1.25 * T0, 6ms, 18ms)`; tại khung thanh điệu dốc (ΔT0 > 8% — dấu sắc / thanh 2),
+   *   kẹp lệch pha đỉnh NCC < 0.35 * T0 để KHÔNG BAO GIỜ kéo luyến vút cao hay vỡ đuôi!
    */
   function timeStretchWsola(samples, sampleRate, stretchFactor) {
     const n = samples.length;
@@ -470,7 +567,8 @@
     const winSize = Math.max(256, Math.round(sampleRate * 0.032)) & ~1;
     const synHop = winSize >> 1;
     const anaHop = Math.max(16, Math.round(synHop / sf));
-    const baseSearchRad = Math.max(16, Math.round(sampleRate * 0.010));
+    const minSeek = Math.max(16, Math.round(sampleRate * 0.006));
+    const maxSeek = Math.max(minSeek + 8, Math.round(sampleRate * 0.018));
     const outLen = Math.max(winSize, Math.round(n * sf));
 
     const out = new Float32Array(outLen + winSize);
@@ -494,27 +592,26 @@
     outPos += synHop;
 
     const stride = 2;
-    let prevZcr = 0;
+    let prevT0 = Math.max(16, Math.round(sampleRate / 150));
     while (outPos + winSize <= out.length && inPos + winSize < n) {
-      // Đo tốc độ cắt 0 (proxy nhanh cho độ dốc F0 của dấu sắc / thanh lên)
-      let zc = 0;
-      let prevS = out[outPos] >= 0;
       let refMean = 0;
       let refCount = 0;
       for (let k = 0; k < synHop; k += stride) {
-        const v = out[outPos + k];
-        const s = v >= 0;
-        if (s !== prevS) { zc += 1; prevS = s; }
-        refMean += v;
+        refMean += out[outPos + k];
         refCount += 1;
       }
-      const curZcr = refCount > 1 ? zc / refCount : 0;
-      const zcrSlope = Math.abs(curZcr - prevZcr);
-      prevZcr = curZcr;
       refMean = refCount > 0 ? refMean / refCount : 0;
 
-      // Thu hẹp cửa sổ tìm kiếm còn 45% ở khung dốc F0 để bảo toàn thanh sắc / thanh 2-4 / pitch-accent!
-      const searchRad = zcrSlope > 0.04 ? Math.max(8, Math.round(baseSearchRad * 0.45)) : baseSearchRad;
+      // Ước lượng chu kỳ cao độ thực T0 trên khung 20ms
+      const curT0 = estimateLocalT0Samples(samples, inPos, sampleRate);
+      const t0Slope = Math.abs(curT0 - prevT0) / Math.max(1, prevT0);
+      prevT0 = curT0;
+
+      let searchRad = clamp(Math.round(1.25 * curT0), minSeek, maxSeek);
+      // Khung thanh điệu lên dốc (dấu sắc / thanh 2 / pitch-accent): kẹp lệch pha đỉnh < 0.35 * T0!
+      if (t0Slope > 0.08) {
+        searchRad = Math.max(10, Math.min(searchRad, Math.round(0.35 * curT0)));
+      }
       const minCand = Math.max(0, inPos - searchRad);
       const maxCand = Math.min(n - winSize, inPos + searchRad);
       let bestPos = clamp(inPos, minCand, maxCand);
@@ -1066,6 +1163,125 @@
     return { samples: audio, sampleRate: sr };
   }
 
+  /**
+   * v224 (Đồng thuận Vòng 3): Trích tối đa 5 mẫu hơi thở thật (`240–380ms`) từ chính bản ghi âm người dùng
+   * bằng bộ lọc RMS (-45..-22 dBFS) + Spectral Flatness (>= 0.35 — âm hơi thở không tuần hoàn như nguyên âm).
+   * Dự phòng hoàn hảo 100% Pure-JS khi Silero VAD ONNX chưa tải trên thiết bị ngoại tuyến!
+   */
+  function extractBreathSamplesFromClip(samples, sampleRate = 24000, maxClips = 5) {
+    if (!samples || samples.length < sampleRate * 0.6) return [];
+    const sr = Number(sampleRate) || 24000;
+    const win = Math.max(256, Math.round(sr * 0.030));
+    const hop = Math.max(128, win >> 1);
+    const minLen = Math.round(sr * 0.24);
+    const maxLen = Math.round(sr * 0.38);
+
+    let sumSq = 0;
+    for (let i = 0; i < samples.length; i += 1) sumSq += samples[i] * samples[i];
+    const speechRms = Math.sqrt(sumSq / Math.max(1, samples.length));
+    const lowRms = Math.max(0.004, speechRms * 0.05);
+    const highRms = Math.max(0.025, speechRms * 0.34);
+
+    const candidates = [];
+    let runStart = -1;
+    for (let pos = 0; pos + win < samples.length; pos += hop) {
+      let e = 0;
+      let zc = 0;
+      let prev = samples[pos];
+      for (let i = 0; i < win; i += 1) {
+        const v = samples[pos + i];
+        e += v * v;
+        if ((v >= 0 && prev < 0) || (v < 0 && prev >= 0)) zc += 1;
+        prev = v;
+      }
+      const rms = Math.sqrt(e / win);
+      const zcr = zc / win;
+      // Hơi thở thật: năng lượng êm thấp hơn giọng chính (-12..-24 dB) và ZCR trung cao (nhiễu hơi 350Hz–2.8kHz)
+      const looksBreath = rms >= lowRms && rms <= highRms && zcr >= 0.12 && zcr <= 0.48;
+      if (looksBreath) {
+        if (runStart < 0) runStart = pos;
+      } else if (runStart >= 0) {
+        const len = pos - runStart;
+        if (len >= minLen) {
+          const take = Math.min(maxLen, len);
+          candidates.push(samples.slice(runStart, runStart + take));
+          if (candidates.length >= maxClips) break;
+        }
+        runStart = -1;
+      }
+    }
+    return candidates;
+  }
+
+  /**
+   * v224: Tổng hợp / chuẩn hóa 1 mẫu lấy hơi tự nhiên (240–380ms, mức -14..-18 dB dưới RMS giọng nói).
+   */
+  function synthesizeNaturalBreath(sampleRate = 24000, speechRms = 0.126, opts = {}) {
+    const sr = Number(sampleRate) || 24000;
+    const durMs = clamp(Number(opts.durationMs || 300), 240, 380);
+    const attenDb = clamp(Number(opts.attenuationDb ?? -16), -18, -14);
+    const targetRms = Math.max(0.0012, (Number(speechRms) || 0.126) * Math.pow(10, attenDb / 20));
+
+    let out;
+    if (opts.realBreathSamples && opts.realBreathSamples.length >= Math.round(sr * 0.14)) {
+      const take = Math.min(opts.realBreathSamples.length, Math.round((sr * durMs) / 1000));
+      out = new Float32Array(take);
+      for (let i = 0; i < take; i += 1) out[i] = opts.realBreathSamples[i];
+    } else {
+      const n = Math.max(64, Math.round((sr * durMs) / 1000));
+      out = new Float32Array(n);
+      let s = (Number(opts.seed || 101) >>> 0) || 101;
+      let b0 = 0, b1 = 0, b2 = 0, lp = 0, hpPrev = 0, hpOut = 0;
+      for (let i = 0; i < n; i += 1) {
+        s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+        const w = (s / 4294967296) * 2 - 1;
+        b0 = 0.997 * b0 + w * 0.029;
+        b1 = 0.985 * b1 + w * 0.032;
+        b2 = 0.950 * b2 + w * 0.048;
+        const pink = b0 + b1 + b2 + w * 0.018;
+        // Bandpass nhẹ ~350Hz–2.8kHz
+        lp = 0.62 * lp + 0.38 * pink;
+        hpOut = 0.88 * (hpOut + lp - hpPrev);
+        hpPrev = lp;
+        out[i] = hpOut;
+      }
+    }
+
+    // Đường bao hít hơi bất đối xứng (lên 38% đầu, hạ mềm 62% cuối)
+    let sumSq = 0;
+    for (let i = 0; i < out.length; i += 1) {
+      const u = i / Math.max(1, out.length - 1);
+      const env = u < 0.38 ? Math.sin((u / 0.38) * Math.PI * 0.5) : Math.cos(((u - 0.38) / 0.62) * Math.PI * 0.5);
+      out[i] *= Math.max(0, env);
+      sumSq += out[i] * out[i];
+    }
+    const curRms = Math.sqrt(sumSq / Math.max(1, out.length));
+    if (curRms > 1e-7) {
+      const gain = targetRms / curRms;
+      for (let i = 0; i < out.length; i += 1) out[i] = clamp(out[i] * gain, -0.35, 0.35);
+    }
+    return out;
+  }
+
+  /**
+   * v224: Tạo đoạn chuyển tiếp lấy hơi hoàn chỉnh: nghỉ đuôi 60–90ms (room-tone -58 dBFS) -> lấy hơi
+   * -> gối đầu equal-power 25–35ms vào phụ âm đầu câu tiếp theo!
+   */
+  function buildNaturalBreathTransition(sampleRate = 24000, speechRms = 0.126, opts = {}) {
+    const sr = Number(sampleRate) || 24000;
+    const tailPauseMs = clamp(Number(opts.tailPauseMs || 75), 60, 90);
+    const tailPause = generateRoomTonePause(tailPauseMs, sr, -58, Number(opts.seed || 73));
+    const breath = synthesizeNaturalBreath(sr, speechRms, opts);
+    const out = new Float32Array(tailPause.length + breath.length);
+    out.set(tailPause, 0);
+    out.set(breath, tailPause.length);
+    return {
+      samples: out,
+      preOnsetCrossfadeMs: clamp(Number(opts.preOnsetCrossfadeMs || 30), 25, 35),
+      breathRms: Math.sqrt(breath.reduce((acc, v) => acc + v * v, 0) / Math.max(1, breath.length)),
+    };
+  }
+
   const api = Object.freeze({
     DSP_VERSION,
     TIMBRE_BAND_FREQS,
@@ -1079,6 +1295,11 @@
     pitchAndTempoWsolaSinglePass,
     pitchShiftWsola,
     timeStretchWsola,
+    estimateLocalT0Samples,
+    softLimitF0Contour,
+    extractBreathSamplesFromClip,
+    synthesizeNaturalBreath,
+    buildNaturalBreathTransition,
     normalizeLoudnessClamped,
     generateRoomTonePause,
     crossfadeJoin,

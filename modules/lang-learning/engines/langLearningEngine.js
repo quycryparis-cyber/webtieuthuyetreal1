@@ -325,7 +325,13 @@
     try {
       if (!LL._voiceSourceMode) {
         const saved = String(globalScope.localStorage?.getItem?.('ll51_voice_mode') || '').trim();
-        LL._voiceSourceMode = saved === 'giongdang' ? 'giongdang' : 'ai';
+        if (saved === 'giongdang' || saved === 'ai') {
+          LL._voiceSourceMode = saved;
+        } else {
+          // v224: Nếu người dùng đã có hồ sơ Giọng Đăng sẵn sàng -> mặc định ưu tiên giọng thật người dùng cho đủ 6 ngôn ngữ!
+          const hasDefaultGd = Boolean(globalScope.NoirStudio?.giongDang?.isDefaultAppVoiceEnabled?.());
+          LL._voiceSourceMode = hasDefaultGd ? 'giongdang' : 'ai';
+        }
       }
     } catch (_e) {}
     return LL._voiceSourceMode === 'giongdang' ? 'giongdang' : 'ai';

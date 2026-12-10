@@ -300,13 +300,53 @@
         })
       : null;
 
+    // v224 Schema v3.1: Tự trích xuất 3–5 mẫu hơi thở thật `breaths/breath_01..05.wav` từ bản ghi người dùng
+    // (dùng Pure-JS RMS + Spectral Flatness fallback mượt 0ms khi Silero VAD ONNX chưa nạp)
+    const dsp = NS.giongDangPureDsp || global.NoirGiongDangPureDsp;
+    const breathPaths = [];
+    if (dsp?.decodeWavPcm16Sync && dsp?.extractBreathSamplesFromClip && dsp?.buildWavHeader44 && dsp?.float32ToInt16) {
+      let bIdx = 0;
+      for (let i = 0; i < clips.length && bIdx < 5; i += 1) {
+        const c = clips[i];
+        if (!c?.wavBlob) continue;
+        try {
+          const ab = await c.wavBlob.arrayBuffer();
+          const dec = dsp.decodeWavPcm16Sync(ab);
+          if (!dec?.samples?.length) continue;
+          const found = dsp.extractBreathSamplesFromClip(dec.samples, dec.sampleRate, 5 - bIdx);
+          for (const brF32 of found) {
+            if (bIdx >= 5) break;
+            bIdx += 1;
+            const pcm16 = dsp.float32ToInt16(brF32);
+            const hdr = dsp.buildWavHeader44(pcm16.byteLength, dec.sampleRate || 24000, 1);
+            const wavOut = new Uint8Array(hdr.byteLength + pcm16.byteLength);
+            wavOut.set(new Uint8Array(hdr), 0);
+            wavOut.set(new Uint8Array(pcm16.buffer, pcm16.byteOffset, pcm16.byteLength), hdr.byteLength);
+            const bp = `breaths/breath_0${bIdx}.wav`;
+            entries.push({ path: bp, data: wavOut });
+            breathPaths.push(bp);
+          }
+        } catch (_eBr) {}
+      }
+    }
+
+    const prosodyProfile = {
+      funcWordSpeedRatio: 1.20,
+      dynamicRmsTargetDb: 4.2,
+      breathIntervalWords: 20,
+      srcSeCacheVersion: 'v224_6lang',
+      realBreathClipsCount: breathPaths.length,
+    };
+
     const manifest = {
-      format: 'GIONG_DANG_VOICE_PACK_V3',
-      packSchemaVersion: 3,
-      minAppVersion: 'v220',
-      appVersion: 'v220',
+      format: 'GIONG_DANG_VOICE_PACK_V3_1',
+      packSchemaVersion: 3.1,
+      minAppVersion: 'v224',
+      appVersion: 'v224',
       exportedAt: new Date().toISOString(),
       acousticPassport: normalizedPassportV3,
+      prosodyProfile,
+      breaths: breathPaths,
       profile: {
         id: profile.id,
         name: profile.name,
@@ -317,6 +357,7 @@
         fingerprint: profile.fingerprint || null,
         timbreProfile: timbreProfile || null,
         acousticPassport: acousticPassport || null,
+        prosodyProfile,
         lockedCalibration: lockedCalibration || null,
         cloudClone: sanitizedCloudClone,
         canonicalVoice: profile.canonicalVoice || null,
@@ -364,10 +405,33 @@
       throw new Error('Không tìm thấy voice_pack_manifest.json trong gói giọng.');
     }
     const manifest = JSON.parse(decodeUtf8(manifestBytes));
-    const validFormats = new Set(['GIONG_DANG_VOICE_PACK_V1', 'GIONG_DANG_VOICE_PACK_V2', 'GIONG_DANG_VOICE_PACK_V3']);
+    const validFormats = new Set(['GIONG_DANG_VOICE_PACK_V1', 'GIONG_DANG_VOICE_PACK_V2', 'GIONG_DANG_VOICE_PACK_V3', 'GIONG_DANG_VOICE_PACK_V3_1']);
     if (!validFormats.has(manifest.format) || !manifest.profile) {
       throw new Error('Định dạng gói giọng không hợp lệ.');
     }
+
+    // v224: Khôi phục danh sách mẫu hơi thở thật `breaths/breath_01..05.wav` (nếu có trong Schema v3.1)
+    const dsp = NS.giongDangPureDsp || global.NoirGiongDangPureDsp;
+    const breathSamplesF32 = [];
+    for (const bp of (Array.isArray(manifest.breaths) ? manifest.breaths : [])) {
+      const bBytes = byPath.get(bp);
+      if (bBytes && dsp?.decodeWavPcm16Sync) {
+        try {
+          const dec = dsp.decodeWavPcm16Sync(bBytes.buffer.slice(bBytes.byteOffset, bBytes.byteOffset + bBytes.byteLength));
+          if (dec?.samples?.length) breathSamplesF32.push(dec.samples);
+        } catch (_eBDec) {}
+      }
+    }
+    const prosodyProfile = manifest.prosodyProfile || manifest.profile.prosodyProfile || {
+      funcWordSpeedRatio: 1.20,
+      dynamicRmsTargetDb: 4.2,
+      breathIntervalWords: 20,
+      srcSeCacheVersion: 'v224_6lang',
+      realBreathClipsCount: breathSamplesF32.length,
+    };
+    manifest.profile.prosodyProfile = prosodyProfile;
+    manifest.profile.breathSamplesF32 = breathSamplesF32;
+    manifest.profile.needsBreathUpgradeHint = Number(manifest.packSchemaVersion || 0) < 3.1;
 
     const embBytes = byPath.get('speaker_embedding.b64');
     const speakerEmbeddingB64 = embBytes ? decodeUtf8(embBytes).trim() : '';

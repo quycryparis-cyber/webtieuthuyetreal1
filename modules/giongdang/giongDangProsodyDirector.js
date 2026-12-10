@@ -1432,6 +1432,12 @@
         const offRes = await this._runViaOfflineWasmVoiceTransfer(plan, {
           lang,
           profile,
+          clips,
+          targetSpeakerEmbedding:
+            profile?.targetSpeakerEmbedding ||
+            profile?.speakerEmbedding256 ||
+            profile?.openVoiceEmbedding256 ||
+            null,
           timbreProfile: profile?.timbreProfile || null,
           baseSpeed,
           rawText: rawFullText,
@@ -1522,6 +1528,12 @@
         const offAutoRes = await this._runViaOfflineWasmVoiceTransfer(plan, {
           lang,
           profile,
+          clips,
+          targetSpeakerEmbedding:
+            profile?.targetSpeakerEmbedding ||
+            profile?.speakerEmbedding256 ||
+            profile?.openVoiceEmbedding256 ||
+            null,
           timbreProfile,
           baseSpeed,
           rawText: rawFullText,

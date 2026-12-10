@@ -9044,6 +9044,7 @@
     "2 Chế Độ": "2 Modes",
     "6 Chức Năng": "6 Features",
     "7 Chức Năng": "7 Features",
+      "8 Chức Năng": "8 Features",
     "13 Công Cụ": "13 Tools",
     "YouTube, nhạc thư giãn, nền động, điểm danh & mini-game.": "YouTube, relaxing music, live backdrops, check-in & mini-games.",
     "YouTube Không Quảng Cáo": "Ad-Free YouTube",

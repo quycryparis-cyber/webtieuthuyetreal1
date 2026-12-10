@@ -322,7 +322,12 @@
         );
       } catch (_eEv) {}
 
-      if (taskName === 'pdf_batch_export' || snap.pct >= 65) {
+      if (taskName === 'pdf_batch_export' || taskName === 'mod56_paint' || snap.pct >= 65) {
+        try {
+          global.dispatchEvent?.(
+            new CustomEvent('bi:ram-foreground-graphics', { detail: { module: taskName, usedMB: snap.usedMB, hardLimitMB: snap.hardLimitMB } })
+          );
+        } catch (_eFg) {}
         try {
           if (NS.giongDangOrchestrator && !NS.giongDangOrchestrator.getState?.()?.isPlaying) {
             if (typeof NS.giongDangOrchestrator.releaseIdleWorkers === 'function') {

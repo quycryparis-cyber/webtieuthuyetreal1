@@ -354,6 +354,7 @@ async def health_check():
     rss_mb = _get_process_rss_mb()
     ram_cap_1_12_mb = round((float(hw_profile.total_ram_gb or 8.0) * 1024.0) / 12.0, 1)
     safe_slots = orchestrator._resolve_desired_pool_slots("auto") if orchestrator is not None else 1
+    safe_wave_size = orchestrator.compute_safe_wave_size("auto") if orchestrator is not None else 4
     return JSONResponse(
         {
             "ok": True,
@@ -377,7 +378,8 @@ async def health_check():
             "cpu_logical_threads": hw_profile.cpu_logical_threads,
             "parallel_slots": safe_slots if hw_profile.device == "cpu" else 1,
             "max_turbo_slots": safe_slots if hw_profile.device == "cpu" else 1,
-            "gpu_batch_size": hw_profile.gpu_batch_size,
+            "safe_wave_size": safe_wave_size,
+            "gpu_batch_size": max(int(hw_profile.gpu_batch_size or 12), safe_wave_size if hw_profile.device == "cuda" else int(hw_profile.gpu_batch_size or 12)),
             "batch_endpoint_ready": True,
             "fp16_enabled": hw_profile.fp16_enabled,
             "sequential_offload": hw_profile.sequential_offload,
@@ -949,6 +951,8 @@ async def synthesize_batch_chunks_endpoint(
             "X-GiongDang-Engine": str(last_eng),
             "X-GiongDang-Is-Cloned": "true" if any_cloned else "false",
             "X-GiongDang-Latency-Ms": str(latency_ms),
+            "X-GiongDang-Trimmed": "true",
+            "X-GiongDang-Wave-Size": str(len(items)),
             "Cache-Control": "no-store",
         },
     )

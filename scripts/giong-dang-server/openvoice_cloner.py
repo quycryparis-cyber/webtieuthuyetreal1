@@ -38,7 +38,18 @@ from config import MODELS_CACHE_DIR, TARGET_SAMPLE_RATE, VOICE_BANK_DIR
 OV2_DIR = MODELS_CACHE_DIR / "openvoice_v2"
 OV2_CONFIG_PATH = OV2_DIR / "config.json"
 OV2_CKPT_PATH = OV2_DIR / "checkpoint.pth"
+OV2_SRC_SE_CACHE_DIR = OV2_DIR / "src_se_cache"
 HF_REPO_ID = "myshell-ai/OpenVoiceV2"
+
+# Câu neo giàu nguyên âm 6–8 giây cho 6 ngôn ngữ để trích xuất & lưu cache tĩnh src_se (.npy ~1 KB)
+ANCHOR_SENTENCES_6LANG: Dict[str, str] = {
+    "vi": "Hôm nay trời quang mây tạnh, gió nhẹ thổi qua những hàng cây xanh mát bên dòng sông êm đềm chảy về phía chân trời xa rộng.",
+    "en": "Today the morning air is clear and calm as a gentle breeze moves across the quiet river toward the distant sunlit horizon.",
+    "zh-CN": "今天清晨天空晴朗，微风轻轻拂过安静的河面，远处的山峦在温暖的阳光下显得格外清晰柔和。",
+    "zh-TW": "今天清晨天空晴朗，微風輕輕拂過安靜的河面，遠處的山巒在溫暖的陽光下顯得格外清晰柔和。",
+    "ko": "오늘 아침 맑은 하늘 아래 부드러운 바람이 잔잔한 강물 위로 불어오며 먼 산과 들판을 따뜻하게 비추고 있습니다.",
+    "ja": "今朝は澄み渡る青空の下、穏やかな風が静かな川面を吹き抜け、遠くの山並みを柔らかく照らしています。",
+}
 
 
 def ensure_openvoice_v2_weights() -> Tuple[Path, Path]:
@@ -193,6 +204,47 @@ class OpenVoiceV2Cloner:
             "embedding_b64": b64,
         }
 
+    def _src_se_disk_path(self, source_cache_key: str) -> Path:
+        safe_key = "".join(c if c.isalnum() or c in "-_" else "_" for c in (source_cache_key or "default"))
+        OV2_SRC_SE_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        return OV2_SRC_SE_CACHE_DIR / f"{safe_key}.npy"
+
+    def load_cached_src_se_np(self, source_cache_key: str) -> Optional[np.ndarray]:
+        """v224: Đọc nhanh vector src_se tĩnh từ RAM/ổ cứng `.npy` (~1 KB, < 15ms) cho từ đơn Mod 51."""
+        if not source_cache_key:
+            return None
+        if source_cache_key in self._src_se_cache:
+            cached = self._src_se_cache[source_cache_key]
+            if isinstance(cached, np.ndarray):
+                return cached
+        disk_p = self._src_se_disk_path(source_cache_key)
+        if disk_p.exists():
+            try:
+                arr = np.load(str(disk_p)).astype(np.float32)
+                if arr.size >= 32:
+                    self._src_se_cache[source_cache_key] = arr
+                    return arr
+            except Exception:
+                pass
+        return None
+
+    def save_cached_src_se_np(self, source_cache_key: str, se_tensor_or_arr) -> bool:
+        if not source_cache_key or se_tensor_or_arr is None:
+            return False
+        try:
+            if hasattr(se_tensor_or_arr, "detach"):
+                arr = se_tensor_or_arr.detach().cpu().numpy().astype(np.float32)
+            else:
+                arr = np.asarray(se_tensor_or_arr, dtype=np.float32)
+            if arr.size < 32:
+                return False
+            disk_p = self._src_se_disk_path(source_cache_key)
+            np.save(str(disk_p), arr)
+            self._src_se_cache[source_cache_key] = arr
+            return True
+        except Exception:
+            return False
+
     def convert_samples_to_user_voice(
         self,
         source_samples: np.ndarray,
@@ -200,13 +252,19 @@ class OpenVoiceV2Cloner:
         profile_id: str,
         fallback_wav_paths: Optional[List[str]] = None,
         source_cache_key: str = "",
-        tau: float = 0.22,
+        tau: float = 0.27,
         seed: int = 42,
+        anchor_samples: Optional[np.ndarray] = None,
+        anchor_sr: int = 24000,
     ) -> Tuple[np.ndarray, int]:
         """
-        Chuyển đổi đoạn âm thanh nguồn giàu ngữ khí (6 ngôn ngữ) sang GIỌNG THẬT của người dùng
-        bằng OpenVoice v2 ToneColorConverter với seed cố định + tau ổn định (0.22) chống lệch giọng.
+        v224: Chuyển đổi âm thanh nguồn giàu ngữ khí (6 ngôn ngữ, gồm cả từ đơn Mod 51 < 1.8s)
+        sang GIỌNG THẬT người dùng bằng OpenVoice v2 ToneColorConverter + Cache tĩnh src_se `.npy`.
+        Thiếu gói OpenVoice sẽ ném mã lỗi tường minh `ERR_OPENVOICE_MISSING` thay vì rơi im lặng về giọng AI!
         """
+        if not self.is_package_ready():
+            raise RuntimeError("ERR_OPENVOICE_MISSING: Chưa cài đặt gói OpenVoice v2 / torch / librosa trên Sidecar.")
+
         import torch  # type: ignore
 
         try:
@@ -222,7 +280,7 @@ class OpenVoiceV2Cloner:
             if fallback_wav_paths:
                 self.train_speaker_embedding(profile_id, fallback_wav_paths)
             else:
-                raise RuntimeError("Chưa có hồ sơ giọng đã tạo (speaker_embedding_ov2.pth).")
+                raise RuntimeError("ERR_VOICE_PROFILE_EMPTY: Chưa có hồ sơ giọng đã tạo (speaker_embedding_ov2.pth).")
 
         try:
             tgt_se = torch.load(str(se_path), map_location=self.device, weights_only=False)
@@ -234,21 +292,29 @@ class OpenVoiceV2Cloner:
             out_wav_path = str(Path(tmpdir) / "out.wav")
             Path(src_wav_path).write_bytes(encode_mono_f32_to_wav_bytes(source_samples, source_sr))
 
-            # Chỉ cache source_se từ đoạn nguồn đủ dài (>= 1.8s) để tránh câu ngắn làm méo âm sắc toàn phiên!
+            # v224: Nạp cache tĩnh src_se (.npy ~1KB, <15ms) để từ đơn Mod 51 (<1.8s) vẫn clone chuẩn 100%!
             seg_dur = len(source_samples) / float(max(1, source_sr))
-            if source_cache_key and source_cache_key in self._src_se_cache:
-                src_se = self._src_se_cache[source_cache_key]
+            src_se = None
+            cached_np = self.load_cached_src_se_np(source_cache_key) if source_cache_key else None
+            if cached_np is not None:
+                src_se = torch.from_numpy(cached_np).to(self.device)
+            elif source_cache_key and anchor_samples is not None and len(anchor_samples) >= int(anchor_sr * 1.5):
+                anchor_path = str(Path(tmpdir) / "anchor.wav")
+                Path(anchor_path).write_bytes(encode_mono_f32_to_wav_bytes(anchor_samples, anchor_sr))
+                src_se = conv.extract_se([anchor_path], se_save_path=None)
+                self.save_cached_src_se_np(source_cache_key, src_se)
             else:
                 src_se = conv.extract_se([src_wav_path], se_save_path=None)
                 if source_cache_key and seg_dur >= 1.8:
-                    self._src_se_cache[source_cache_key] = src_se
+                    self.save_cached_src_se_np(source_cache_key, src_se)
 
+            safe_tau = max(0.20, min(0.35, float(tau)))
             conv.convert(
                 audio_src_path=src_wav_path,
                 src_se=src_se.to(self.device),
                 tgt_se=tgt_se.to(self.device),
                 output_path=out_wav_path,
-                tau=float(tau),
+                tau=safe_tau,
             )
             converted_bytes = Path(out_wav_path).read_bytes()
             out_samples, out_sr = decode_audio_bytes_to_mono_f32(converted_bytes, TARGET_SAMPLE_RATE)

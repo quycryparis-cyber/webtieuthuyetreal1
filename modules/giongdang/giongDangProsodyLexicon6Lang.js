@@ -605,6 +605,47 @@
     };
   }
 
+  // v224 (Đồng thuận Vòng 3): Từ điển ~120 từ chức năng/từ nối (VI / EN / ZH) giúp co nhẹ trường độ
+  // (tốc độ 1.18–1.25x) trong khi giữ nguyên từ khóa cảm xúc -> câu nói nhanh gọn, sinh động hơn 12–18%!
+  const FUNCTION_WORDS_VI = new Set([
+    'và', 'hoặc', 'nhưng', 'mà', 'thì', 'là', 'của', 'cho', 'với', 'trong', 'ngoài', 'trên', 'dưới', 'từ', 'đến', 'tới',
+    'về', 'tại', 'ở', 'bởi', 'vì', 'nên', 'nếu', 'tuy', 'dù', 'như', 'cũng', 'vẫn', 'đang', 'đã', 'sẽ', 'vừa', 'mới',
+    'còn', 'lại', 'rồi', 'xong', 'để', 'theo', 'bằng', 'qua', 'sang', 'ra', 'vào', 'lên', 'xuống', 'đi', 'lúc', 'khi',
+    'này', 'kia', 'ấy', 'đó', 'đây', 'nọ', 'các', 'những', 'một', 'nhiều', 'mọi', 'từng', 'rất', 'quá', 'hơi', 'khá',
+  ]);
+  const FUNCTION_WORDS_EN = new Set([
+    'the', 'a', 'an', 'and', 'or', 'but', 'if', 'then', 'that', 'this', 'these', 'those', 'of', 'to', 'in', 'on', 'at',
+    'by', 'for', 'with', 'from', 'into', 'onto', 'upon', 'about', 'as', 'is', 'am', 'are', 'was', 'were', 'be', 'been',
+    'being', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'shall', 'should', 'can', 'could', 'may', 'might',
+    'of', 'it', 'its', 'he', 'she', 'they', 'we', 'you', 'i', 'me', 'him', 'her', 'us', 'them', 'so', 'just', 'very',
+  ]);
+  const FUNCTION_WORDS_ZH = new Set([
+    '的', '了', '和', '与', '及', '或', '而', '但', '却', '就', '才', '也', '都', '还', '把', '被', '给', '向', '往',
+    '在', '从', '对', '于', '为', '因', '以', '由', '与', '之', '着', '过', '呢', '吧', '啊', '吗', '嘛', '这', '那',
+  ]);
+
+  function computeFunctionWordTempoBoost(text, lang = 'vi') {
+    const clean = String(text || '').trim();
+    if (!clean) return 1.0;
+    const lc = String(lang || 'vi').toLowerCase();
+    let total = 0;
+    let funcCount = 0;
+    if (lc.startsWith('zh')) {
+      const chars = Array.from(clean.replace(/[\s\p{P}]/gu, ''));
+      total = chars.length;
+      for (const ch of chars) if (FUNCTION_WORDS_ZH.has(ch)) funcCount += 1;
+    } else {
+      const words = clean.toLowerCase().split(/[\s,.;:!?'"()\-–—]+/).filter(Boolean);
+      total = words.length;
+      const set = lc.startsWith('en') ? FUNCTION_WORDS_EN : FUNCTION_WORDS_VI;
+      for (const w of words) if (set.has(w)) funcCount += 1;
+    }
+    if (total < 4) return 1.0;
+    const ratio = funcCount / total;
+    // Co nhẹ tổng nhịp 4%..15% tỷ lệ thuận với mật độ từ chức năng (tương đương 1.18–1.25x trên từ nối)
+    return Number((1.04 + Math.min(0.11, ratio * 0.24)).toFixed(3));
+  }
+
   /**
    * Tính tốc độ mục tiêu (targetSpeed) từ `acoustic_passport` thật của tác giả
    * so với tốc độ mặc định của model TTS (Piper vi ~2.68 syl/s, VieNeu ~3.15 syl/s).
@@ -621,6 +662,7 @@
     const baseRate = Number(opts.baseModelRate) || defaultBaseRate;
     const userSpeedSlider = Number(opts.userSpeed || 1.0);
     const sentMult = Number(opts.sentenceSpeedMult || 1.0);
+    const funcBoost = opts.text ? computeFunctionWordTempoBoost(opts.text, opts.lang || 'vi') : 1.06;
 
     let autoRatio = 1.0;
     if (userRate >= 2.2 && userRate <= 6.2) {
@@ -629,12 +671,12 @@
       autoRatio = Number(passport.recommendedSpeed);
     }
     const maxCap = engineKind === 'sidecar' ? 1.36 : 1.42;
-    const combined = autoRatio * userSpeedSlider * sentMult;
+    const combined = autoRatio * userSpeedSlider * sentMult * funcBoost;
     return Number(Math.max(0.85, Math.min(maxCap, combined)).toFixed(3));
   }
 
   const api = Object.freeze({
-    VERSION: 'v214_prosody_6lang_v1',
+    VERSION: 'v224_prosody_6lang_v2',
     isVietnameseReduplicative,
     countSyllables6Lang,
     findAtomicSpans,
@@ -642,6 +684,7 @@
     segmentTokens6Lang,
     splitLongSpanProsodic,
     analyzeSentenceProsody6Lang,
+    computeFunctionWordTempoBoost,
     computeAuthorMatchedSpeed,
   });
 

@@ -162,11 +162,12 @@ function computePiperScales(passport = null, sentenceMeta = {}, basePiperRate = 
   const residualTempo = Math.min(1.08, Math.max(0.95, totalRatio / vitsSpeed));
 
   const f0Spread = Number(passport?.f0IqrSt || passport?.f0RangeSemitones || 3.4);
-  const f0Delta = (f0Spread - 3.0) * 0.04;
-  const dlgBoost = sentenceMeta?.isDialogue ? 0.05 : 0;
-  const exclBoost = sentenceMeta?.isExclamation ? 0.06 : 0;
-  const noiseScale = Math.min(0.88, Math.max(0.60, 0.667 + f0Delta + dlgBoost + exclBoost));
-  const noiseW = Math.min(0.98, Math.max(0.75, 0.80 + f0Delta * 0.75));
+  const f0Delta = (f0Spread - 3.0) * 0.015;
+  const dlgBoost = sentenceMeta?.isDialogue ? 0.015 : 0;
+  const exclBoost = sentenceMeta?.isExclamation ? 0.02 : 0;
+  // v224 (Đồng thuận Vòng 2): Hạ Piper noiseScale về 0.50–0.56 & noiseW về 0.62–0.68 chống rung vỡ đuôi dấu sắc!
+  const noiseScale = Math.min(0.56, Math.max(0.50, 0.52 + f0Delta + dlgBoost + exclBoost));
+  const noiseW = Math.min(0.68, Math.max(0.62, 0.64 + f0Delta * 0.6));
 
   return {
     scales: new Float32Array([noiseScale, lengthScale, noiseW]),
@@ -618,18 +619,30 @@ self.onmessage = (ev) => {
   _fifoQueue = _fifoQueue
     .then(async () => {
       if (msg.type === 'INIT') {
+        const initLang = String(msg.lang || 'vi');
         try {
           await ensurePureDsp();
-          const { voiceId } = await ensurePiperReady(msg.lang || 'vi', msg.voiceId || '', msg.timbreProfile || null);
+          // v224: Sửa lỗi chí tử ja/ko — KHÔNG ép vits-web Piper tải model tiếng Nhật/Hàn (sẽ 404)!
+          // Tách đa backend (Kokoro-q8 / Sherpa-ONNX INT8 cho ja, MMS-TTS-KOR cho ko) và chỉ tải khi có mạng hoặc cache!
+          if (initLang === 'ja' || initLang === 'ko') {
+            const pick = pickPiperVoiceForLang(initLang, msg.timbreProfile || null);
+            self.postMessage({ type: 'READY', reqId: msg.reqId, voiceId: pick.voiceId, backend: pick.engine || 'multi_onnx' });
+            return;
+          }
+          const { voiceId } = await ensurePiperReady(initLang, msg.voiceId || '', msg.timbreProfile || null);
           self.postMessage({ type: 'READY', reqId: msg.reqId, voiceId });
         } catch (err) {
-          // Tự dự phòng về giọng mặc định nếu model phụ lỗi mạng
-          try {
-            const fallbackId = DEFAULT_PIPER_VOICES[msg.lang || 'vi'] || DEFAULT_PIPER_VOICES.vi;
-            const { voiceId } = await ensurePiperReady(msg.lang || 'vi', fallbackId, null);
-            self.postMessage({ type: 'READY', reqId: msg.reqId, voiceId });
-            return;
-          } catch (_eFb) {}
+          // Tự dự phòng về giọng mặc định nếu model phụ lỗi mạng (chỉ cho nhóm Piper vi/en/zh)
+          if (initLang !== 'ja' && initLang !== 'ko') {
+            try {
+              const fallbackId = DEFAULT_PIPER_VOICES[initLang] || DEFAULT_PIPER_VOICES.vi;
+              if (fallbackId) {
+                const { voiceId } = await ensurePiperReady(initLang, fallbackId, null);
+                self.postMessage({ type: 'READY', reqId: msg.reqId, voiceId });
+                return;
+              }
+            } catch (_eFb) {}
+          }
           self.postMessage({
             type: 'INIT_ERROR',
             reqId: msg.reqId,

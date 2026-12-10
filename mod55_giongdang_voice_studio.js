@@ -73,7 +73,7 @@
     loadPrefs() {
       const def = {
         defaultLang: 'vi',
-        useAsAppDefaultVoice: false,
+        useAsAppDefaultVoice: true,
         readFeatureAloudEnabled: false,
         useAiProsodyDirector: false,
         strictRealVoiceOnly: true,
@@ -3704,7 +3704,10 @@
     // API CÔNG KHAI CHO TOÀN ỨNG DỤNG (NS.neuralVoice, Tab 1, Mod 49, Mod 50...)
     // ------------------------------------------------------------------------
     isDefaultAppVoiceEnabled() {
-      return Boolean(this.prefs?.useAsAppDefaultVoice);
+      // v224: Mặc định bật giọng người dùng toàn App khi người dùng đã có hồ sơ giọng sẵn sàng (trừ khi họ chủ động tắt)!
+      if (this.prefs && this.prefs.useAsAppDefaultVoice === false) return false;
+      const prof = this.getActiveProfile?.();
+      return Boolean(prof && (prof.trained || prof.speakerEmbeddingB64 || prof.acousticPassport || prof.timbreProfile));
     }
 
     async speakExternal(rawText, langCode = 'vi', options = {}) {

@@ -9044,6 +9044,7 @@
     "2 Chế Độ": "2モード",
     "6 Chức Năng": "6つの機能",
     "7 Chức Năng": "7つの機能",
+      "8 Chức Năng": "8つの機能",
     "13 Công Cụ": "13のツール",
     "YouTube, nhạc thư giãn, nền động, điểm danh & mini-game.": "YouTube・癒し音楽・動く背景・出席・ミニゲーム。",
     "YouTube Không Quảng Cáo": "広告なしYouTube",

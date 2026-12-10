@@ -1786,15 +1786,18 @@
     speakText(rawText, langCode = 'vi-VN', options = {}) {
       this.lastFailureReason = '';
       const targetLang = normalizeVoiceLangCode(langCode || this.getActiveUiVoiceLang());
-      // v182/v212 Priority #0: Nếu người dùng bật "Giọng Đăng làm giọng mặc định toàn App" → định tuyến qua NS.voiceControlHub (cho văn bản dài >= 45 ký tự không phải ephemeral) để có đủ Giọng AI / Nghe từ đầu / Chọn vị trí!
-      if (!options.skipGiongDangRouter && NS.giongDang?.isDefaultAppVoiceEnabled?.() && typeof NS.giongDang?.speakExternal === 'function') {
-        if (!options.ephemeral && !options._fromVoiceHub && String(rawText || '').trim().length >= 45 && NS.voiceControlHub?.openSessionAndPlay) {
+      // v224 Priority #0: Gỡ trần 45 ký tự khi gọi từ Mod 51 hoặc bật công tắc Giọng Đăng (`minChars = 1`) để mọi từ đơn ở 6 ngôn ngữ đều nói bằng chính giọng người dùng!
+      const forceUser = Boolean(options.forceUserVoice || options.source === 'mod51_lang_learning');
+      const minHubChars = forceUser ? 1 : 45;
+      if (!options.skipGiongDangRouter && (forceUser || NS.giongDang?.isDefaultAppVoiceEnabled?.()) && typeof NS.giongDang?.speakExternal === 'function') {
+        if (!options.ephemeral && !options._fromVoiceHub && String(rawText || '').trim().length >= minHubChars && NS.voiceControlHub?.openSessionAndPlay) {
           this.stop();
           this.isSpeaking = true;
           return NS.voiceControlHub.openSessionAndPlay(rawText, {
             lang: targetLang,
             voiceMode: 'giongdang',
             rate: options.rate,
+            volume: options.volume,
             onComplete: () => {
               this.isSpeaking = false;
               if (typeof options.onComplete === 'function') options.onComplete();
@@ -1805,6 +1808,7 @@
         this.isSpeaking = true;
         NS.giongDang.speakExternal(rawText, targetLang, {
           ...options,
+          forceUserVoice: true,
           onComplete: () => {
             this.isSpeaking = false;
             if (typeof options.onComplete === 'function') options.onComplete();

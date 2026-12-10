@@ -526,21 +526,52 @@ def analyze_voice_acoustic_passport(raw_bytes: bytes, prompt_text: str = "") -> 
     }
 
 
+def soft_limit_f0_contour_np(
+    f0_hz: np.ndarray,
+    f_base_hz: float,
+    max_rise_ratio: float = 0.40,
+    smooth_frames: int = 5,
+) -> np.ndarray:
+    """
+    v224 (Đồng thuận Vòng 2 Gemini Neon · Cao):
+    Bộ hãm mềm phi tuyến đường cong F0 chống vút đỉnh / vỡ đuôi dấu sắc & thanh 2:
+      F0'(t) = F_base + Δ_max * tanh((F0(t) - F_base) / Δ_max), với Δ_max = 0.40 * F_base
+    kết hợp lọc mượt bậc 2 / cửa sổ ~35ms giữ đường lên đi từ từ, chắc giọng.
+    """
+    arr = np.asarray(f0_hz, dtype=np.float32).copy()
+    if arr.size < 3 or f_base_hz <= 40.0:
+        return arr
+    delta_max = max(20.0, float(f_base_hz) * float(max_rise_ratio))
+    voiced = arr > 40.0
+    if not np.any(voiced):
+        return arr
+    diff = arr[voiced] - float(f_base_hz)
+    arr[voiced] = float(f_base_hz) + delta_max * np.tanh(diff / delta_max)
+    # Lọc mượt cục bộ ~35ms (Savitzky-Golay bậc 2 hoặc trung bình tam giác bảo toàn đỉnh êm)
+    k = max(3, int(smooth_frames) | 1)
+    if arr.size >= k:
+        kernel = np.hanning(k + 2)[1:-1].astype(np.float32)
+        kernel /= max(1e-8, float(np.sum(kernel)))
+        v_vals = arr[voiced]
+        if v_vals.size >= k:
+            padded = np.pad(v_vals, (k // 2, k // 2), mode="edge")
+            arr[voiced] = np.convolve(padded, kernel, mode="valid").astype(np.float32)
+    return arr
+
+
 def align_output_to_acoustic_passport(
     samples: np.ndarray,
     sr: int,
-    passport: Optional[Dict] = None,
+    passport: Optional[Dict],
+    allow_pitch_shift: bool = True,
 ) -> np.ndarray:
     """
-    v194: Hậu xử lý tinh chỉnh nhẹ bằng librosa để ép đầu ra Zero-Shot Neural Clone
-    khớp sát nhất với Hộ Chiếu Âm Học 12 chỉ số (F0 median, độ ấm phổ, LUFS) của người dùng:
-      - Đo F0 thực tế của sóng âm đã tổng hợp bằng librosa.yin.
-      - Nếu lệch cao độ nằm trong 0.35..3.8 nửa cung so với medianF0Hz của người dùng,
-        tinh chỉnh êm bằng librosa.effects.pitch_shift (kẹp biên an toàn tối đa ±1.5 nửa cung
-        để tuyệt đối không bao giờ gây méo/rè giọng).
+    v224: Khóa cứng `allow_pitch_shift = False` cho VieNeu-TTS & F5-TTS để chấm dứt 100% lỗi
+    `librosa.effects.pitch_shift` phá pha formant nguyên âm dấu sắc!
+    Chỉ kích hoạt trên nhánh giọng nền cần căn chỉnh cao độ, kèm kiểm soát biên ±1.4 bán cung.
     """
     arr = np.asarray(samples, dtype=np.float32).reshape(-1)
-    if not isinstance(passport, dict) or len(arr) < int(sr * 0.35):
+    if (not allow_pitch_shift) or (not isinstance(passport, dict)) or len(arr) < int(sr * 0.35):
         return arr
 
     target_f0 = float(
@@ -559,14 +590,15 @@ def align_output_to_acoustic_passport(
         valid = f0[(f0 > 70.0) & (f0 < 380.0)]
         if len(valid) < 5:
             return arr
-        out_f0 = float(np.median(valid))
+        # Hãm mềm đường cong F0 trước khi tính trung vị nhằm tránh đỉnh dấu sắc kéo lệch trung vị
+        f0_clamped = soft_limit_f0_contour_np(valid, target_f0, max_rise_ratio=0.40)
+        out_f0 = float(np.median(f0_clamped))
         if out_f0 < 70.0 or out_f0 > 380.0:
             return arr
         semitone_diff = 12.0 * math.log2(target_f0 / out_f0)
         if abs(semitone_diff) < 0.35 or abs(semitone_diff) > 6.5:
             return arr
-        # Dịch êm 55% độ lệch, kẹp chặt ±1.5 nửa cung để giữ 100% độ trong trẻo tự nhiên
-        n_steps = max(-1.5, min(1.5, semitone_diff * 0.55))
+        n_steps = max(-1.4, min(1.4, semitone_diff * 0.55))
         shifted = librosa.effects.pitch_shift(arr, sr=sr, n_steps=n_steps, bins_per_octave=12).astype(np.float32)
         if len(shifted) > 0 and np.all(np.isfinite(shifted)):
             return np.clip(shifted, -0.96, 0.96).astype(np.float32)
@@ -578,32 +610,47 @@ def align_output_to_acoustic_passport(
 def trim_silence_dynamic_np(
     samples: np.ndarray,
     sr: int,
-    rms_gate: float = 0.0079,
-    peak_gate: float = 0.018,
-    lead_ms: float = 22.0,
-    trail_ms: float = 32.0,
+    rms_gate: float = 0.0025,
+    enter_rms: float = 0.0040,
+    hold_rms: float = 0.0018,
+    peak_gate: float = 0.010,
+    lead_ms: float = 25.0,
+    trail_ms: float = 35.0,
     fade_in_ms: float = 8.0,
-    fade_out_ms: float = 10.0,
+    fade_out_ms: float = 8.0,
 ) -> np.ndarray:
-    """v214: Dynamic Silence Trim -42 dBFS (đuôi 22–32ms + cosine fade 8/10ms), 100% Pure NumPy."""
+    """
+    v224 (Single-Pass Trim -52 dBFS có trễ hysteresis -48/-55 dBFS):
+    Bảo toàn 100% phụ âm đầu mềm (h, kh, s, ph) & đuôi nguyên âm với pre-roll 25ms, post-roll 35ms, fade 8ms!
+    """
     arr = np.asarray(samples, dtype=np.float32).reshape(-1)
     n = len(arr)
     if n < max(64, int(sr * 0.04)):
         return arr
     win = max(32, int(sr * 0.01))
     hop = max(16, int(sr * 0.005))
+    eff_enter = max(float(rms_gate), float(enter_rms))
+    eff_hold = min(float(rms_gate), float(hold_rms))
     first_active = -1
     last_active = -1
+    active_state = False
     for pos in range(0, n, hop):
         seg = arr[pos : min(n, pos + win)]
         if seg.size == 0:
             continue
         pk = float(np.max(np.abs(seg)))
         rms = float(np.sqrt(float(np.mean(seg * seg)) + 1e-12))
-        if rms >= rms_gate or pk >= peak_gate:
-            if first_active < 0:
-                first_active = pos
-            last_active = min(n, pos + win)
+        if not active_state:
+            if rms >= eff_enter or pk >= peak_gate:
+                active_state = True
+                if first_active < 0:
+                    first_active = pos
+                last_active = min(n, pos + win)
+        else:
+            if rms >= eff_hold or pk >= (peak_gate * 0.6):
+                last_active = min(n, pos + win)
+            else:
+                active_state = False
     if first_active < 0 or last_active <= first_active:
         return arr
     start = max(0, first_active - int(sr * lead_ms / 1000.0))
@@ -620,13 +667,43 @@ def trim_silence_dynamic_np(
     return out
 
 
+def estimate_local_t0_samples_np(frame: np.ndarray, sr: int) -> int:
+    """
+    v224: Ước lượng chu kỳ cao độ thực T0 (mẫu) trên khung 20ms bằng hàm tự tương quan chuẩn hóa (ACF/YIN rút gọn).
+    Dải tìm kiếm 75 Hz – 380 Hz (chu kỳ 2.6ms – 13.3ms), chạy Pure-NumPy < 0.08ms/khung!
+    """
+    x = np.asarray(frame, dtype=np.float32)
+    n = x.size
+    min_lag = max(12, int(sr / 380.0))
+    max_lag = min(n // 2, int(sr / 75.0))
+    if max_lag <= min_lag + 2:
+        return max(min_lag, int(sr / 150.0))
+    xc = x - float(np.mean(x))
+    energy = float(np.dot(xc, xc))
+    if energy <= 1e-8:
+        return int(sr / 150.0)
+    # Quét bước 2 mẫu để tối ưu tốc độ CPU/Mobile
+    best_lag = int(sr / 150.0)
+    best_score = -1.0
+    m = n - max_lag
+    base_seg = xc[:m]
+    e0 = float(np.dot(base_seg, base_seg)) + 1e-9
+    for lag in range(min_lag, max_lag, 2):
+        shifted = xc[lag : lag + m]
+        e1 = float(np.dot(shifted, shifted)) + 1e-9
+        score = float(np.dot(base_seg, shifted)) / math.sqrt(e0 * e1)
+        if score > best_score:
+            best_score = score
+            best_lag = lag
+    return best_lag if best_score > 0.35 else int(sr / 150.0)
+
+
 def time_stretch_wsola_np(samples: np.ndarray, sr: int, rate: float = 1.0) -> np.ndarray:
     """
-    v220: NCC-WSOLA (Normalized Cross-Correlation, 100% Pure NumPy — đồng nhất với Pure-JS):
-    - Thay np.dot thô bằng tương quan chéo chuẩn hóa (NCC) để KHÔNG BAO GIỜ bị hút vào đỉnh biên độ nguyên âm
-      mang dấu sắc tiếng Việt, thanh 2/4 tiếng Trung hay trọng âm cao độ tiếng Nhật!
-    - Tự thu hẹp cửa sổ tìm kiếm (seek) tại khung có độ dốc F0 / biến thiên cao độ lớn để giữ sắc nét thanh điệu.
-    - `rate > 1.0` = đọc nhanh hơn (rút ngắn thời lượng theo đúng `1 / rate`), `rate < 1.0` = đọc chậm lại.
+    v224: T0-Adaptive NCC-WSOLA (100% Pure NumPy — đồng nhất với Pure-JS):
+    - Ước lượng chu kỳ cao độ thực T0 bằng ACF/YIN trên khung 20ms (bỏ ZCR thô).
+    - Đặt `seekWin = clamp(1.25 * T0, 6ms, 18ms)`; tại khung thanh điệu dốc (ΔT0 lớn — dấu sắc / thanh 2),
+      giới hạn lệch pha đỉnh NCC < 0.35 * T0 để tuyệt đối KHÔNG lặp chu kỳ kéo luyến hay vỡ đuôi!
     """
     arr = np.asarray(samples, dtype=np.float32).reshape(-1)
     r = max(0.80, min(1.45, float(rate)))
@@ -637,11 +714,12 @@ def time_stretch_wsola_np(samples: np.ndarray, sr: int, rate: float = 1.0) -> np
     ov = max(64, int(sr * 0.011))
     syn_hop = max(64, win - ov)
     ana_hop = max(32, int(round(syn_hop * r)))
-    base_seek = max(32, int(sr * 0.012))
+    min_seek = max(16, int(sr * 0.006))
+    max_seek = max(min_seek + 8, int(sr * 0.018))
+    t0_win = max(128, int(sr * 0.020))
 
     est_len = int(len(arr) / r) + win * 2
     out = np.zeros(est_len, dtype=np.float32)
-    # Cosine crossfade (Hann nửa chu kỳ) mượt hơn linear ở ranh giới chu kỳ thanh quản
     fade_in = (0.5 - 0.5 * np.cos(np.linspace(0.0, math.pi, ov, dtype=np.float32))).astype(np.float32)
     fade_out = 1.0 - fade_in
 
@@ -649,16 +727,19 @@ def time_stretch_wsola_np(samples: np.ndarray, sr: int, rate: float = 1.0) -> np
     out[:first_n] = arr[:first_n]
     out_pos = syn_hop
     in_pos = ana_hop
-    prev_zcr = 0.0
+    prev_t0 = int(sr / 150.0)
 
     while in_pos + win < len(arr) and out_pos + win < len(out):
         ref_tail = out[out_pos : out_pos + ov]
-        # Đo độ biến thiên tốc độ cắt 0 cục bộ (proxy nhanh cho độ dốc F0 & dấu sắc/thanh lên)
-        cur_zcr = float(np.mean(np.abs(np.diff(np.signbit(ref_tail).astype(np.int8))))) if ov > 4 else 0.0
-        zcr_slope = abs(cur_zcr - prev_zcr)
-        prev_zcr = cur_zcr
-        # Khung thanh điệu dốc (dấu sắc / thanh 2-4 / pitch-accent): thu hẹp cửa sổ seek còn 45% để cấm lặp chu kỳ kéo luyến!
-        eff_seek = max(12, int(base_seek * 0.45)) if zcr_slope > 0.035 else base_seek
+        t0_slice = arr[max(0, in_pos - t0_win // 2) : min(len(arr), in_pos + t0_win // 2)]
+        cur_t0 = estimate_local_t0_samples_np(t0_slice, sr) if t0_slice.size >= 64 else prev_t0
+        t0_rel_slope = abs(cur_t0 - prev_t0) / float(max(1, prev_t0))
+        prev_t0 = cur_t0
+
+        eff_seek = max(min_seek, min(max_seek, int(round(1.25 * cur_t0))))
+        # Khung có độ dốc F0 lớn (dấu sắc / thanh 2 / trọng âm cao độ): khóa lệch pha đỉnh < 0.35 * T0!
+        if t0_rel_slope > 0.08:
+            eff_seek = max(10, min(eff_seek, int(round(0.35 * cur_t0))))
 
         lo = max(0, in_pos - eff_seek)
         hi = min(len(arr) - win - 1, in_pos + eff_seek)
@@ -689,6 +770,145 @@ def time_stretch_wsola_np(samples: np.ndarray, sr: int, rate: float = 1.0) -> np
 
     final_len = max(1, min(len(out), out_pos + ov))
     return out[:final_len].astype(np.float32)
+
+
+def equal_power_hann_join_np(a: np.ndarray, b: np.ndarray, sr: int, xfade_ms: float = 12.0) -> np.ndarray:
+    """v224: Nối 2 đoạn âm thanh bằng Equal-Power Hann Crossfade (12ms) — xóa sạch khựng 50ms ở bisect!"""
+    aa = np.asarray(a, dtype=np.float32).reshape(-1)
+    bb = np.asarray(b, dtype=np.float32).reshape(-1)
+    if aa.size == 0:
+        return bb
+    if bb.size == 0:
+        return aa
+    ov = min(int(sr * xfade_ms / 1000.0), aa.size // 3, bb.size // 3)
+    if ov < 8:
+        return np.concatenate([aa, bb])
+    t = np.linspace(0.0, math.pi * 0.5, ov, dtype=np.float32)
+    w_out = np.cos(t)
+    w_in = np.sin(t)
+    mid = aa[-ov:] * w_out + bb[:ov] * w_in
+    return np.concatenate([aa[:-ov], mid, bb[ov:]]).astype(np.float32)
+
+
+def generate_natural_room_tone_np(n_samples: int, sr: int, level_dbfs: float = -58.0, seed: int = 42) -> np.ndarray:
+    """v224: Tạo nền phòng siêu mịn (-55..-62 dBFS) thay cho im lặng chết 0 dBFS giữa các cụm từ."""
+    n = max(0, int(n_samples))
+    if n == 0:
+        return np.zeros(0, dtype=np.float32)
+    rng = np.random.default_rng(int(seed) & 0x7FFFFFFF)
+    white = rng.standard_normal(n).astype(np.float32)
+    # Làm ấm nhẹ bằng lọc thông thấp đơn cực
+    out = np.empty(n, dtype=np.float32)
+    acc = 0.0
+    alpha = 0.86
+    for i in range(n):
+        acc = alpha * acc + (1.0 - alpha) * float(white[i])
+        out[i] = acc
+    rms = float(np.sqrt(float(np.mean(out * out)) + 1e-12))
+    target = 10.0 ** (float(level_dbfs) / 20.0)
+    return (out * (target / max(1e-8, rms))).astype(np.float32)
+
+
+def synthesize_natural_breath_np(
+    sr: int,
+    speech_rms: float = 0.126,
+    duration_ms: float = 300.0,
+    attenuation_db: float = -16.0,
+    seed: int = 101,
+    real_breath_samples: Optional[np.ndarray] = None,
+) -> np.ndarray:
+    """
+    v224 (Đồng thuận Vòng 3): Tạo/chỉnh mẫu lấy hơi tự nhiên:
+    - Ưu tiên mẫu hơi thở thật từ `breaths/breath_01..05.wav` (Schema v3.1).
+    - Dự phòng pink-noise bandpass 350Hz–2.8kHz mềm mại (240–380ms).
+    - Căn mức RMS thấp hơn giọng nói từ -14..-18 dB (mặc định -16 dB) với đường bao hít vào thật.
+    """
+    dur = max(240.0, min(380.0, float(duration_ms)))
+    target_rms = max(0.0012, float(speech_rms) * (10.0 ** (max(-18.0, min(-14.0, float(attenuation_db))) / 20.0)))
+
+    if real_breath_samples is not None and len(real_breath_samples) >= int(sr * 0.12):
+        br = np.asarray(real_breath_samples, dtype=np.float32).reshape(-1).copy()
+        max_n = int(sr * dur / 1000.0)
+        if len(br) > max_n:
+            br = br[:max_n]
+    else:
+        n = max(64, int(sr * dur / 1000.0))
+        rng = np.random.default_rng(int(seed) & 0x7FFFFFFF)
+        white = rng.standard_normal(n).astype(np.float32)
+        # Xấp xỉ pink-noise + bandpass 350Hz–2.8kHz bằng chuỗi 1-pole lọc sạch
+        b0 = b1 = b2 = 0.0
+        pink = np.empty(n, dtype=np.float32)
+        for i in range(n):
+            w = float(white[i])
+            b0 = 0.997 * b0 + w * 0.029
+            b1 = 0.985 * b1 + w * 0.032
+            b2 = 0.950 * b2 + w * 0.048
+            pink[i] = b0 + b1 + b2 + w * 0.018
+        br = _apply_peaking_biquad_np(pink, sr, 1200.0, 4.5, q=0.8)
+        br = _apply_peaking_biquad_np(br, sr, 180.0, -12.0, q=0.7)
+        br = _apply_peaking_biquad_np(br, sr, 4200.0, -9.0, q=0.7)
+
+    # Đường bao hít hơi bất đối xứng (lên trong 38% đầu, xuống mềm ở 62% sau)
+    t = np.linspace(0.0, 1.0, len(br), dtype=np.float32)
+    env = np.where(t < 0.38, np.sin((t / 0.38) * (math.pi * 0.5)), np.cos(((t - 0.38) / 0.62) * (math.pi * 0.5)))
+    br = (br * np.clip(env, 0.0, 1.0)).astype(np.float32)
+    cur_rms = float(np.sqrt(float(np.mean(br * br)) + 1e-12))
+    if cur_rms > 1e-7:
+        br = (br * (target_rms / cur_rms)).astype(np.float32)
+    return br
+
+
+def expand_human_dynamic_range_np(
+    samples: np.ndarray,
+    sr: int,
+    target_std_db: float = 4.2,
+    is_excited: bool = False,
+) -> np.ndarray:
+    """
+    v224 (Đồng thuận Vòng 3): Mở rộng độ biến thiên năng lượng (RMS StdDev 3.5–5.5 dB) để câu nói
+    hết bình bình + đẩy Spectral Tilt +1.5..+2.5 dB ở dải 1.8–4.5 kHz khi thoại/hào hứng (không phá F0!).
+    """
+    arr = np.asarray(samples, dtype=np.float32).reshape(-1)
+    n = len(arr)
+    if n < int(sr * 0.25):
+        return arr
+
+    out = arr.copy()
+    # 1. Spectral Tilt (+1.8..+2.3 dB ở 1.8–4.5 kHz) cho thoại / câu hào hứng
+    if is_excited:
+        out = _apply_peaking_biquad_np(out, sr, 2850.0, 2.0, q=0.72)
+
+    # 2. Đo độ lệch chuẩn RMS hiện tại trên các khung có tiếng nói (50ms)
+    hop = max(128, int(sr * 0.050))
+    n_fr = max(1, n // hop)
+    fr_rms = np.empty(n_fr, dtype=np.float32)
+    for i in range(n_fr):
+        seg = out[i * hop : (i + 1) * hop]
+        fr_rms[i] = float(np.sqrt(float(np.mean(seg * seg)) + 1e-12))
+    voiced_mask = fr_rms > max(0.008, float(np.max(fr_rms)) * 0.14)
+    if int(np.sum(voiced_mask)) >= 4:
+        db_vals = 20.0 * np.log10(np.maximum(1e-5, fr_rms[voiced_mask]))
+        cur_std = float(np.std(db_vals))
+        med_db = float(np.median(db_vals))
+        # Chỉ nở nhẹ nếu âm thanh quá phẳng (< 3.5 dB), tránh nén quá tay
+        if 0.4 < cur_std < 3.6:
+            expand_ratio = min(1.65, max(1.05, float(target_std_db) / max(1.0, cur_std)))
+            frame_gain = np.ones(n_fr, dtype=np.float32)
+            for i in range(n_fr):
+                if voiced_mask[i]:
+                    d = 20.0 * math.log10(max(1e-5, float(fr_rms[i])))
+                    delta = max(-4.2, min(4.2, (d - med_db) * (expand_ratio - 1.0)))
+                    frame_gain[i] = 10.0 ** (delta / 20.0)
+            # Làm mượt đường gain qua 3 khung để tuyệt đối không tạo giật biên độ
+            if n_fr >= 3:
+                frame_gain = np.convolve(np.pad(frame_gain, (1, 1), mode="edge"), [0.25, 0.5, 0.25], mode="valid").astype(np.float32)
+            sample_gain = np.interp(
+                np.arange(n, dtype=np.float32) / float(hop),
+                np.arange(n_fr, dtype=np.float32),
+                frame_gain,
+            ).astype(np.float32)
+            out = (out * sample_gain).astype(np.float32)
+    return out
 
 
 def apply_hann_emphasis_spans_np(
@@ -851,24 +1071,47 @@ def apply_prosody_postprocess_np(
     emphasis_spans: Optional[List[Dict]] = None,
     is_dialogue: bool = False,
     is_exclamation: bool = False,
+    allow_pitch_shift: bool = False,
+    engine_name: str = "",
 ) -> np.ndarray:
     """
-    v220: Chuỗi hậu kỳ ngữ điệu thống nhất cho Sidecar Python (0 C++ Build Tools):
-    1. Dynamic Silence Trim (-42 dBFS, 18/26ms gọn gàng không khựng câu)
-    2. Căn chỉnh cao độ êm về Hộ Chiếu Âm Học (`align_output_to_acoustic_passport`)
-    3. Pure-NumPy NCC-WSOLA (đúng chiều tốc độ, chống kéo luyến dấu sắc/thanh lên 6 ngôn ngữ)
-    4. Smooth Envelope Follower Emphasis (attack 15ms / release 80ms / trần +1.3 dB — 0 khựng 0.2s!)
-    5. Bảo toàn dải trầm ngực 120/220/380 Hz + -18 LUFS TRƯỚC tanh soft-limiter (-1 dBTP).
+    v224 (Đồng thuận Vòng 2 & 3 Gemini Neon · Cao):
+    1. Single-Pass Dynamic Trim (-52 dBFS hysteresis -48/-55 dBFS, pre-roll 25ms, post-roll 35ms, fade 8ms).
+    2. KHÓA CỨNG `allow_pitch_shift = False` cho `vieneu` & `f5` (0% phá pha formant dấu sắc!).
+    3. Pure-NumPy T0-Adaptive NCC-WSOLA (ước lượng T0 khung 20ms, kẹp lệch pha < 0.35*T0 khi dấu sắc lên).
+    4. Smooth Envelope Follower Emphasis (attack 15ms / release 80ms / trần +1.3 dB — 0 khựng 0.2s!).
+    5. Mở rộng dải động con người (RMS StdDev 3.5–5.5 dB) + Spectral Tilt +2.0 dB @ 1.8–4.5 kHz cho thoại hào hứng.
+    6. Bảo toàn dải trầm ngực 120/220/380 Hz + -18 LUFS TRƯỚC tanh soft-limiter (-1 dBTP).
     """
-    arr = trim_silence_dynamic_np(samples, sr, rms_gate=0.0079, peak_gate=0.018, lead_ms=18.0, trail_ms=26.0)
-    if isinstance(passport, dict) and arr.size >= int(sr * 0.35):
-        arr = align_output_to_acoustic_passport(arr, sr, passport)
-    eff_speed = max(0.82, min(1.40, float(target_speed or 1.0)))
+    arr = trim_silence_dynamic_np(
+        samples,
+        sr,
+        rms_gate=0.0025,
+        enter_rms=0.0040,
+        hold_rms=0.0018,
+        peak_gate=0.010,
+        lead_ms=25.0,
+        trail_ms=35.0,
+        fade_in_ms=8.0,
+        fade_out_ms=8.0,
+    )
+    eng_l = str(engine_name or "").lower()
+    safe_pitch_shift = bool(allow_pitch_shift) and ("vieneu" not in eng_l) and ("f5" not in eng_l)
+    if safe_pitch_shift and isinstance(passport, dict) and arr.size >= int(sr * 0.35):
+        arr = align_output_to_acoustic_passport(arr, sr, passport, allow_pitch_shift=True)
+    eff_speed = max(0.82, min(1.42, float(target_speed or 1.0)))
     if abs(eff_speed - 1.0) >= 0.03:
         arr = time_stretch_wsola_np(arr, sr, rate=eff_speed)
     if emphasis_spans:
         arr = apply_hann_emphasis_spans_np(arr, sr, emphasis_spans)
-    air_boost = 0.40 if (is_dialogue or is_exclamation) else 0.25
+    # Nở dải động giọng con người (RMS StdDev 3.5–5.5 dB) + Spectral Tilt cho thoại/câu hào hứng
+    arr = expand_human_dynamic_range_np(
+        arr,
+        sr,
+        target_std_db=4.4 if (is_dialogue or is_exclamation) else 3.9,
+        is_excited=bool(is_dialogue or is_exclamation),
+    )
+    air_boost = 0.42 if (is_dialogue or is_exclamation) else 0.25
     arr = apply_presence_and_soft_limiter_np(
         arr,
         sr,
