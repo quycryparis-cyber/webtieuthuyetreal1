@@ -370,7 +370,8 @@
 
   const SCAN_MODES = [
     { id: 'camera_raw', label: '📸 Ảnh chụp điện thoại tự nhiên (Ánh đèn + vân giấy)' },
-    { id: 'camscanner_magic', label: '✨ Giả lập vừa scan CamScanner (Magic Color)' },
+    { id: 'camscanner_magic_pro', label: '✨ Giả lập CamScanner Magic Pro (Mặc định · Sắc nét nhất)' },
+    { id: 'camscanner_magic', label: '🎨 Giả lập CamScanner Magic Color (Giữ màu mực đậm)' },
     { id: 'camscanner_bw', label: '🖤 Giả lập bản Photo / Scan Đen Trắng (B&W)' },
     { id: 'clean_digital', label: '📄 Sạch gọn kỹ thuật số (Không bóng / không nhiễu)' },
   ];
@@ -1749,17 +1750,41 @@
         ctx.fill();
       }
     } else if (isCamScanPaper) {
-      // Giả lập bản scan CamScanner / ĐăngScammer: viền mép bàn chụp tối cực mảnh + bóng gáy scan sắc nét
-      const spineG = ctx.createLinearGradient(0, 0, 74, 0);
-      spineG.addColorStop(0, 'rgba(28, 35, 48, 0.22)');
-      spineG.addColorStop(0.45, 'rgba(42, 52, 68, 0.07)');
+      // v221: XÓA HẲN viền giả `strokeRect(4,4,W-8,H-8)` 3px!
+      // Thay bằng ô lặp hạt sợi giấy cellulose 128x128 nhẹ RAM (~0 MB) + nền ngà ấm thật trước khi đưa qua lõi scannerCoreEngine.js `magic_pro`!
+      try {
+        if (!drawPaperBackground._celluloseTile) {
+          const tile = document.createElement('canvas');
+          tile.width = 128;
+          tile.height = 128;
+          const tctx = tile.getContext('2d');
+          const imgD = tctx.createImageData(128, 128);
+          let ts = 918273645;
+          for (let i = 0; i < imgD.data.length; i += 4) {
+            ts = (Math.imul(ts, 1664525) + 1013904223) >>> 0;
+            const n = ((ts >>> 24) & 255) - 128;
+            const base = 247 + Math.round(n * 0.045);
+            imgD.data[i] = Math.min(255, Math.max(225, base));
+            imgD.data[i + 1] = Math.min(255, Math.max(222, base - 2));
+            imgD.data[i + 2] = Math.min(255, Math.max(214, base - 7));
+            imgD.data[i + 3] = 28;
+          }
+          tctx.putImageData(imgD, 0, 0);
+          drawPaperBackground._celluloseTile = tile;
+        }
+        const pat = ctx.createPattern(drawPaperBackground._celluloseTile, 'repeat');
+        if (pat) {
+          ctx.fillStyle = pat;
+          ctx.fillRect(0, 0, W, H);
+        }
+      } catch (_eTile) {}
+      // Bóng cong gáy vở phi tuyến dịu (sẽ được magic_pro làm phẳng sáng tự nhiên như ảnh scan thật!)
+      const spineG = ctx.createLinearGradient(0, 0, 82, 0);
+      spineG.addColorStop(0, 'rgba(30, 36, 48, 0.20)');
+      spineG.addColorStop(0.42, 'rgba(42, 52, 68, 0.08)');
       spineG.addColorStop(1, 'rgba(42, 52, 68, 0)');
       ctx.fillStyle = spineG;
-      ctx.fillRect(0, 0, 74, H);
-      // Viền mép scan hơi không đều ở 4 cạnh như vừa cắt góc tự động bằng ĐăngScammer
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(4, 4, W - 8, H - 8);
+      ctx.fillRect(0, 0, 82, H);
     }
     ctx.restore();
 
@@ -2538,17 +2563,57 @@
             }
           }
 
-          // Vẽ nét bút bi/bút mực liên tục KHÔNG CHỒNG LẤN ĐOẠN (midpoint -> point -> midpoint -> 0% đốt hạt đậu!)
+          // v221: Dựng đa giác viền nét bút biến thiên độ dày mượt theo vận tốc bằng `perfect-freehand` (~3 KB MIT)
+          // kèm viền thấm mực 0.35px hòa trộn `multiply` -> xóa cảm giác cứng đơ của `ctx.lineWidth`!
+          const pfLib = global.NoirPerfectFreehand || NS.perfectFreehand || null;
+          const usePerfectFreehand = Boolean(pfLib?.getStroke && pfLib?.drawOutlinePolygon);
+          const strokeWeightMult = nibBaseScale * Number(penThickness) * Number(activeMorphoDNA?.strokeWeightScale || 1.0);
+          const taperAmt = Number(activeMorphoDNA?.strokeTaper ?? 0.52);
+
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
           for (const st of skel.strokes) {
             const pts = st.pts || [];
             if (pts.length < 2) continue;
-            const mapped = pts.map((pt) => ({
-              x: sx + pt.x * boxW,
-              y: gOffY + pt.y * boxH * glyphScaleY,
-              r: pt.r || 1.08,
-            }));
+            const mapped = pts.map((pt, pi) => {
+              const prev = pi > 0 ? pts[pi - 1] : pt;
+              const dyDir = pt.y - prev.y;
+              const pDir = Math.max(0.22, Math.min(0.92, 0.52 + dyDir * 1.4 * pressureContrast));
+              return {
+                x: sx + pt.x * boxW,
+                y: gOffY + pt.y * boxH * glyphScaleY,
+                pressure: pDir,
+                r: pt.r || 1.08,
+              };
+            });
+
+            if (usePerfectFreehand && mapped.length >= 2) {
+              const strokeSize = Math.max(1.25, Math.min(4.6, 2.25 * strokeWeightMult));
+              const outline = pfLib.getStroke(mapped, {
+                size: strokeSize,
+                thinning: 0.26 + pressureContrast * 0.34,
+                smoothing: activeMorphoDNA?.angularity > 0.55 ? 0.22 : 0.52,
+                streamline: activeMorphoDNA?.angularity > 0.55 ? 0.20 : 0.45,
+                taperStart: strokeSize * (0.6 + taperAmt * 1.1),
+                taperEnd: strokeSize * (0.8 + taperAmt * 1.4),
+                simulatePressure: true,
+              });
+              if (outline.length >= 3) {
+                const bodyAlpha = Math.max(0.82, Math.min(0.95, inkAlpha * (1.0 - inkDryness * 0.14)));
+                // Lớp thấm mực mảnh 0.35px giúp nét hòa quyện vào sợi giấy trước khi qua CamScanner
+                ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${(bodyAlpha * 0.22).toFixed(2)})`;
+                ctx.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${(bodyAlpha * 0.20).toFixed(2)})`;
+                ctx.lineWidth = 0.45;
+                pfLib.drawOutlinePolygon(ctx, outline, true);
+                ctx.stroke();
+                // Lõi nét mực chính đậm sắc
+                ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${bodyAlpha.toFixed(2)})`;
+                pfLib.drawOutlinePolygon(ctx, outline, true);
+                continue;
+              }
+            }
+
+            // Dự phòng an toàn nếu perfect-freehand chưa nạp
             const segCount = mapped.length - 1;
             for (let pi = 0; pi < segCount; pi++) {
               const pPrev = pi > 0 ? mapped[pi - 1] : null;
@@ -2560,8 +2625,7 @@
               const dxS = endPt.x - startPt.x;
               const dyS = endPt.y - startPt.y;
               const segLen = Math.hypot(dxS, dyS) || 0.01;
-              // Lực ấn liên tục theo hướng sổ xuống (đậm) vs hất lên (mảnh sắc) + thuôn đầu/đuôi nét
-              const dirNorm = dyS / segLen; // -1 (lên) .. +1 (xuống)
+              const dirNorm = dyS / segLen;
               const dirPressure = 1.0 + dirNorm * 0.24 * pressureContrast;
               const uPos = pi / Math.max(1, segCount - 1);
               const taper = (uPos < 0.12 ? 0.78 + (uPos / 0.12) * 0.22 : 1.0) * (uPos > 0.88 ? 0.74 + ((1 - uPos) / 0.12) * 0.26 : 1.0);
@@ -2569,11 +2633,11 @@
                 pPrev,
                 pCurr,
                 pNext,
-                pCurr.r * 0.84 * dirPressure * taper * nibBaseScale * Number(penThickness) * Number(activeMorphoDNA?.strokeWeightScale || 1.0)
+                pCurr.r * 0.84 * dirPressure * taper * strokeWeightMult
               );
               const segAlpha = Math.max(
                 0.48,
-                Math.min(0.98, inkAlpha * (1.0 - inkDryness * (dirNorm < -0.25 ? 0.34 : 0.10) + signedRand(rng) * 0.06))
+                Math.min(0.96, inkAlpha * (1.0 - inkDryness * (dirNorm < -0.25 ? 0.34 : 0.10) + signedRand(rng) * 0.06))
               );
               ctx.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${segAlpha.toFixed(2)})`;
               ctx.lineWidth = Math.max(0.75, Math.min(4.2, pooledR));
@@ -3020,19 +3084,49 @@
       ctx.putImageData(img, 0, 0);
     }
 
-    // 4. Lọc giả lập vừa chạy qua CamScanner Magic Color / B&W (tái sử dụng trực tiếp lõi ĐăngScammer!)
-    let filtered = work;
-    const scamCore = global.NoirDangScammerCore || NS.dangScammerCore;
-    if (scamCore?.applyScannerFilter) {
-      if (mode === 'camscanner_magic') {
-        filtered = scamCore.applyScannerFilter(work, 'magic_color', { brightness: 4, contrast: 8 });
-      } else if (mode === 'camscanner_bw') {
-        filtered = scamCore.applyScannerFilter(work, 'bw_sharp', { brightness: 2, contrast: 12 });
-      }
+    // 4. v221 Pipeline CamScanner Thật qua Chính Lõi `scannerCoreEngine.js` (Mod 52)!
+    // - Khi chọn giấy `camscanner_magic_grid` HOẶC `scanMode` thuộc nhóm CamScanner -> mô phỏng quang học
+    //   ánh sáng xiên 15–22% + làm mềm 0.4px để nét mực quyện vào sợi giấy, rồi đẩy THẲNG qua `magic_pro`
+    //   (`estimatePaperWhiteEnvelope` + `applyInkBoldeningInPlace` + `applyHdSharpenInPlace`)!
+    const wantRealCamScanner =
+      cfg.paperType === 'camscanner_magic_grid' ||
+      mode === 'camscanner_magic_pro' ||
+      mode === 'camscanner_magic' ||
+      mode === 'camscanner_bw';
+
+    if (wantRealCamScanner) {
+      // Chiếu sáng xiên nhẹ 18% giữa 2 góc đối diện để magic_pro phẳng sáng y hệt ảnh chụp điện thoại thật
+      const obG = ctx.createLinearGradient(0, 0, W, H);
+      obG.addColorStop(0, 'rgba(255, 252, 240, 0.12)');
+      obG.addColorStop(0.55, 'rgba(0, 0, 0, 0.0)');
+      obG.addColorStop(1, 'rgba(18, 22, 32, 0.17)');
+      ctx.fillStyle = obG;
+      ctx.fillRect(0, 0, W, H);
+      // Làm mềm quang học cực mảnh ~0.4px giúp nét mực bám sợi giấy trước khi làm nét HD
+      try {
+        ctx.save();
+        ctx.filter = 'blur(0.4px)';
+        ctx.drawImage(work, 0, 0);
+        ctx.restore();
+      } catch (_eBlur) {}
     }
 
-    // 5. Nghiêng nhẹ khung trang khi chụp (±pageSkewDeg) + viền nền bàn tùy chọn
-    const maxSkew = Math.max(0, Math.min(2.2, Number(cfg.pageSkewDeg) || 0));
+    let filtered = work;
+    const scamCore = global.NoirDangScammerCore || NS.dangScammerCore;
+    if (scamCore?.applyScannerFilter && wantRealCamScanner) {
+      const scanFilterKey =
+        mode === 'camscanner_bw'
+          ? 'bw_sharp'
+          : mode === 'camscanner_magic'
+            ? 'magic_color'
+            : 'magic_pro'; // Mặc định cho `camscanner_magic_grid` & `camscanner_magic_pro`!
+      filtered = scamCore.applyScannerFilter(work, scanFilterKey, { brightness: 4, contrast: 10 });
+      filtered._appliedCamScannerFilter = scanFilterKey;
+    }
+
+    // 5. Nghiêng cắt mép cực nhỏ tự nhiên (0.2°–0.45° cho bản CamScanner, hoặc theo pageSkewDeg)
+    const rawSkew = Math.max(0, Math.min(2.2, Number(cfg.pageSkewDeg) || 0));
+    const maxSkew = wantRealCamScanner ? Math.max(0.22, Math.min(0.48, rawSkew || 0.34)) : rawSkew;
     if (maxSkew > 0.04 || cfg.deskBorder) {
       const out = document.createElement('canvas');
       out.width = W;
@@ -3041,7 +3135,7 @@
       octx.fillStyle = cfg.deskBorder ? '#2b241d' : '#f4f4f5';
       octx.fillRect(0, 0, W, H);
       const angle = (signedRand(rng) * maxSkew * Math.PI) / 180;
-      const padScale = cfg.deskBorder ? 0.94 : 0.988;
+      const padScale = cfg.deskBorder ? 0.94 : 0.992;
       octx.save();
       octx.translate(W / 2, H / 2);
       octx.rotate(angle);
@@ -3051,6 +3145,8 @@
       }
       octx.drawImage(filtered, (-W * padScale) / 2, (-H * padScale) / 2, W * padScale, H * padScale);
       octx.restore();
+      out._appliedCamScannerFilter = filtered._appliedCamScannerFilter || '';
+      if (filtered !== work) { filtered.width = 0; filtered.height = 0; }
       return out;
     }
 
@@ -3442,35 +3538,69 @@
     if (!PDFLib) throw new Error('Chưa nạp PDFLib để xuất PDF.');
     const onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : () => {};
     const dpiScale = opts.dpi === 300 ? 2.0 : 1.0; // 150dpi=1.0 (1240x1754), 300dpi=2.0 (2480x3508)
+    const jpegQuality = Number(opts.quality || 0.86);
 
     onProgress(10, '✍️ Đang dàn trang vật lý 5 lượt...');
     const pages = renderDocumentPages(rawText, userCfg);
+    // v221 Hook RamGovernor: Khi xuất >= 5 trang PDF -> yêu cầu Mod 55 tự xả phiên ONNX rảnh giữ trần RAM <= 1/12!
+    if (pages.length >= 5) {
+      try { NS.ramGovernor?.requestBudget?.('pdf_batch_export', 72); } catch (_eRam) {}
+    }
+
     const pdfDoc = await PDFLib.PDFDocument.create();
     const ptW = 595.28, ptH = 841.89;
+    // Tái sử dụng duy nhất 1 Canvas nháp cho bước nâng DPI (tổng <= 2 Canvas hoạt động đồng thời!)
+    const reusableHiCv = dpiScale > 1.01 ? document.createElement('canvas') : null;
+
+    const canvasToJpegBytes = (cv, q) =>
+      new Promise((resolve) => {
+        if (typeof cv.toBlob === 'function') {
+          cv.toBlob(
+            async (blob) => {
+              if (blob) {
+                const ab = await blob.arrayBuffer();
+                resolve(new Uint8Array(ab));
+              } else {
+                resolve(null);
+              }
+            },
+            'image/jpeg',
+            q
+          );
+        } else {
+          resolve(null);
+        }
+      });
 
     for (let i = 0; i < pages.length; i++) {
       onProgress(20 + Math.round(((i + 1) / Math.max(1, pages.length)) * 75), `🖨️ Đang đóng gói trang ${i + 1}/${pages.length} (${opts.dpi === 300 ? '300 DPI' : '150 DPI'})...`);
       let srcCv = pages[i];
-      if (dpiScale > 1.01) {
-        const hi = document.createElement('canvas');
-        hi.width = Math.round(srcCv.width * dpiScale);
-        hi.height = Math.round(srcCv.height * dpiScale);
-        const hctx = hi.getContext('2d');
+      if (reusableHiCv && dpiScale > 1.01) {
+        reusableHiCv.width = Math.round(srcCv.width * dpiScale);
+        reusableHiCv.height = Math.round(srcCv.height * dpiScale);
+        const hctx = reusableHiCv.getContext('2d');
         hctx.imageSmoothingEnabled = true;
         hctx.imageSmoothingQuality = 'high';
-        hctx.drawImage(srcCv, 0, 0, hi.width, hi.height);
-        srcCv.width = 1; srcCv.height = 1;
-        srcCv = hi;
+        hctx.drawImage(srcCv, 0, 0, reusableHiCv.width, reusableHiCv.height);
+        srcCv.width = 0;
+        srcCv.height = 0;
+        srcCv = reusableHiCv;
       }
-      const dataUrl = srcCv.toDataURL('image/jpeg', opts.quality || 0.90);
-      // Giải phóng bộ nhớ pixel trang ngay lập tức (E10 Guard)!
-      srcCv.width = 1;
-      srcCv.height = 1;
 
-      const b64 = dataUrl.split(',')[1] || '';
-      const bin = atob(b64);
-      const u8 = new Uint8Array(bin.length);
-      for (let j = 0; j < bin.length; j++) u8[j] = bin.charCodeAt(j);
+      // v221: Dùng `toBlob('image/jpeg', 0.86)` đẩy thẳng luồng byte (tránh phình RAM chuỗi Base64) + giải phóng ngay `width=0; height=0`!
+      let u8 = await canvasToJpegBytes(srcCv, jpegQuality);
+      if (!u8) {
+        const dataUrl = srcCv.toDataURL('image/jpeg', jpegQuality);
+        const b64 = dataUrl.split(',')[1] || '';
+        const bin = atob(b64);
+        u8 = new Uint8Array(bin.length);
+        for (let j = 0; j < bin.length; j++) u8[j] = bin.charCodeAt(j);
+      }
+      // Thu hồi tức thì bộ nhớ pixel WebKit/Android WebView
+      srcCv.width = 0;
+      srcCv.height = 0;
+      pages[i] = null;
+
       const jpgEmbed = await pdfDoc.embedJpg(u8);
       const page = pdfDoc.addPage([ptW, ptH]);
       page.drawImage(jpgEmbed, { x: 0, y: 0, width: ptW, height: ptH });

@@ -306,6 +306,50 @@
       };
     }
 
+    /**
+     * v221: Cơ chế nhường RAM liên mô-đun (`requestBudget`):
+     * Khi Mod 54 xuất hàng loạt PDF >= 5 trang (`pdf_batch_export`), phát tín hiệu để Mod 55
+     * tự giải phóng phiên ONNX/Piper đang rảnh và thu hồi bộ đệm tạm giữ đỉnh RAM < 1/12!
+     */
+    requestBudget(taskName = 'heavy_task', requestedMB = 64) {
+      const snap = this.getSnapshot();
+      const released = [];
+      try {
+        global.dispatchEvent?.(
+          new CustomEvent('bi:ram-yield-request', {
+            detail: { taskName, requestedMB, usedMB: snap.usedMB, hardLimitMB: snap.hardLimitMB },
+          })
+        );
+      } catch (_eEv) {}
+
+      if (taskName === 'pdf_batch_export' || snap.pct >= 65) {
+        try {
+          if (NS.giongDangOrchestrator && !NS.giongDangOrchestrator.getState?.()?.isPlaying) {
+            if (typeof NS.giongDangOrchestrator.releaseIdleWorkers === 'function') {
+              NS.giongDangOrchestrator.releaseIdleWorkers();
+              released.push('giongdang_idle_workers');
+            }
+          }
+        } catch (_eW) {}
+        try {
+          if (NS.giongDangOpenVoiceOnnx && typeof NS.giongDangOpenVoiceOnnx.releaseIdleSession === 'function') {
+            NS.giongDangOpenVoiceOnnx.releaseIdleSession();
+            released.push('openvoice_idle_onnx');
+          }
+        } catch (_eOv) {}
+      }
+
+      const after = this.getSnapshot();
+      return {
+        granted: after.usedMB + requestedMB <= after.hardLimitMB * 1.15,
+        taskName,
+        requestedMB,
+        usedMB: after.usedMB,
+        hardLimitMB: after.hardLimitMB,
+        released,
+      };
+    }
+
     getHumanReadableLabel() {
       const s = this.getSnapshot();
       return `Bộ nhớ an toàn: ${s.usedMB} MB / ${s.hardLimitMB} MB (tối đa 1/12 RAM máy ${s.deviceRamGB} GB)`;

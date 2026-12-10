@@ -974,72 +974,88 @@
     };
     const validHex = (s, def) => (/^#[0-9a-f]{6}$/i.test(String(s || '').trim()) ? String(s).trim() : def);
 
+    const macro = parsed.macro && typeof parsed.macro === 'object' ? parsed.macro : {};
+    const lf = parsed.letterForms && typeof parsed.letterForms === 'object' ? parsed.letterForms : {};
+    const md = { ...(parsed.morphoDNA || {}), ...macro };
+    const rawWave = Number(md.baselineWave ?? md.baselineWaveAmp ?? parsed.baselineWaveAmp ?? 0.45);
+    const normWave = Number.isFinite(rawWave) ? (rawWave > 1.0 ? clampNum(rawWave / 6, 0, 1, 0.45) : clampNum(rawWave, 0, 1, 0.45)) : 0.45;
+    const q = md.glyphQuirks || parsed.glyphQuirks || {};
+    const validArch = ['print_sharp', 'semi_cursive_student', 'round_cursive', 'fast_slanted'];
+    const archVal = validArch.includes(String(md.archetype || parsed.archetype || ''))
+      ? String(md.archetype || parsed.archetype)
+      : undefined;
+    const slantVal = clampNum(md.slantDeg ?? parsed.slantDeg, -20, 30, 8);
+    const connVal = clampNum(md.connectionRate ?? md.cursiveConnectionProb ?? parsed.connectionRate ?? parsed.cursiveConnectionProb, 0, 0.98, 0.65);
+
     return {
       inkColorHex: validHex(parsed.inkColorHex, '#143a8c'),
       paperTintHex: validHex(parsed.paperTintHex, '#faf8f2'),
-      slantDeg: clampNum(parsed.slantDeg, -22, 18, -5),
-      cursiveConnectionProb: clampNum(parsed.cursiveConnectionProb, 0, 0.95, 0.72),
-      baselineWaveAmp: clampNum(parsed.baselineWaveAmp, 0, 8, 2.2),
+      slantDeg: slantVal,
+      cursiveConnectionProb: connVal,
+      baselineWaveAmp: normWave,
       mistakeRate: clampNum(parsed.mistakeRate, 0, 0.05, 0.015),
       nibSizeMm: clampNum(parsed.nibSizeMm, 0.25, 1.2, 0.5),
       paperType: [
         'grid_4_hoabinh', 'grid_4', 'grid_5', 'grid_caro', 'dot_grid',
-        'lined_notebook', 'exam_paper', 'plain_a4', 'vintage_cream',
+        'lined_notebook', 'exam_paper', 'plain_a4', 'vintage_cream', 'camscanner_magic_grid',
       ].includes(parsed.paperType)
         ? parsed.paperType
         : 'grid_4_hoabinh',
       penStyle: ['ballpoint', 'gel', 'fountain', 'pencil'].includes(parsed.penStyle) ? parsed.penStyle : 'ballpoint',
       penPressure: ['light', 'normal', 'heavy'].includes(parsed.penPressure) ? parsed.penPressure : 'normal',
-      // v208: 30+ thông số Hình Thái Học Chữ Viết Tay Tự Nhiên (HANDWRITING_DNA_V3) + danh sách lời đọc từng dòng
-      styleSummaryVi: String(parsed.styleSummaryVi || '').trim(),
-      morphoDNA: (() => {
-        const md = parsed.morphoDNA || {};
-        const rawWave = Number(md.baselineWaveAmp ?? parsed.baselineWaveAmp ?? 0.5);
-        const normWave = Number.isFinite(rawWave) ? (rawWave > 1.0 ? clampNum(rawWave / 6, 0, 1, 0.5) : clampNum(rawWave, 0, 1, 0.5)) : 0.5;
-        const q = md.glyphQuirks || parsed.glyphQuirks || {};
-        return {
-          styleSummaryVi: String(parsed.styleSummaryVi || md.styleSummaryVi || '').trim(),
-          xHeightRatio: clampNum(md.xHeightRatio ?? parsed.xHeightRatio, 0.72, 1.35, 0.98),
-          ascenderRatio: clampNum(md.ascenderRatio ?? parsed.ascenderRatio, 0.75, 1.48, 1.18),
-          descenderRatio: clampNum(md.descenderRatio ?? parsed.descenderRatio, 0.75, 1.48, 1.22),
-          bowlAspectRatio: clampNum(md.bowlAspectRatio ?? parsed.bowlAspectRatio, 0.68, 1.38, 1.04),
-          loopRoundness: clampNum(md.loopRoundness ?? parsed.loopRoundness, 0.15, 1.0, 0.62),
-          ascLoopStyle: ['open_loop', 'narrow_loop', 'collapsed_stick'].includes(md.ascLoopStyle ?? parsed.ascLoopStyle)
-            ? (md.ascLoopStyle ?? parsed.ascLoopStyle)
-            : 'open_loop',
-          descLoopStyle: ['open_loop', 'narrow_loop', 'straight_hook'].includes(md.descLoopStyle ?? parsed.descLoopStyle)
-            ? (md.descLoopStyle ?? parsed.descLoopStyle)
-            : 'open_loop',
-          angularity: clampNum(md.angularity ?? parsed.angularity, 0, 1, 0.42),
-          slantDeg: clampNum(md.slantDeg ?? parsed.slantDeg, -25, 25, 10),
-          slantJitterDeg: clampNum(md.slantJitterDeg ?? parsed.slantJitterDeg, 0, 10, 4.5),
-          messiness: clampNum(md.messiness ?? parsed.messiness, 0, 1, 0.52),
-          wordTiltDeg: clampNum(md.wordTiltDeg ?? parsed.wordTiltDeg, -4, 4, 1.4),
-          cursiveConnectionProb: clampNum(md.cursiveConnectionProb ?? parsed.cursiveConnectionProb, 0, 0.98, 0.84),
-          entryExitSlope: clampNum(md.entryExitSlope ?? parsed.entryExitSlope, -0.08, 0.08, 0.01),
-          exitFlourishLen: clampNum(md.exitFlourishLen ?? parsed.exitFlourishLen, 0, 0.3, 0.12),
-          tBarStyle: ['high_sweeping', 'centered', 'slashed'].includes(md.tBarStyle ?? parsed.tBarStyle)
-            ? (md.tBarStyle ?? parsed.tBarStyle)
-            : 'high_sweeping',
-          baselineWaveAmp: normWave,
-          diacriticOffsetX: clampNum(md.diacriticOffsetX ?? parsed.diacriticOffsetX, -0.06, 0.14, 0.06),
-          diacriticScale: clampNum(md.diacriticScale ?? parsed.diacriticScale, 0.75, 1.3, 1.0),
-          letterSpacingScale: clampNum(md.letterSpacingScale ?? parsed.letterSpacingScale, 0.72, 1.35, 0.93),
-          strokeWeightScale: clampNum(md.strokeWeightScale ?? parsed.strokeWeightScale, 0.7, 1.5, 1.02),
-          pressureContrast: clampNum(md.pressureContrast ?? parsed.pressureContrast, 0.1, 1.0, 0.58),
-          inkDryness: clampNum(md.inkDryness ?? parsed.inkDryness, 0, 0.65, 0.2),
-          nibSizeMm: clampNum(parsed.nibSizeMm, 0.35, 1.0, 0.5),
-          mistakeRate: clampNum(parsed.mistakeRate, 0, 0.08, 0.015),
-          glyphQuirks: {
-            aOpenTop: Boolean(q.aOpenTop),
-            oUnclosed: Boolean(q.oUnclosed),
-            fTallLoop: q.fTallLoop !== false,
-            gLongTail: q.gLongTail !== false,
-            rFlatArch: Boolean(q.rFlatArch),
-            capsCursive: q.capsCursive !== false,
-          },
-        };
-      })(),
+      _visualNotes: String(parsed._visualNotes || '').trim(),
+      styleSummaryVi: String(parsed._visualNotes || parsed.styleSummaryVi || '').trim(),
+      macro,
+      letterForms: lf,
+      morphoDNA: {
+        ...(archVal ? { archetype: archVal } : {}),
+        _visualNotes: String(parsed._visualNotes || '').trim(),
+        styleSummaryVi: String(parsed._visualNotes || parsed.styleSummaryVi || md.styleSummaryVi || '').trim(),
+        xHeightRatio: clampNum(md.xHeightRatio ?? parsed.xHeightRatio, 0.72, 1.35, 0.98),
+        ascenderRatio: clampNum(md.ascenderRatio ?? parsed.ascenderRatio, 0.75, 1.48, 1.15),
+        descenderRatio: clampNum(md.descenderRatio ?? parsed.descenderRatio, 0.75, 1.48, 1.18),
+        bowlAspectRatio: clampNum(md.widthToHeightRatio ?? md.bowlAspectRatio ?? parsed.bowlAspectRatio, 0.66, 1.42, 0.98),
+        widthToHeightRatio: clampNum(md.widthToHeightRatio ?? md.bowlAspectRatio ?? parsed.bowlAspectRatio, 0.66, 1.42, 0.98),
+        loopRoundness: clampNum(md.loopRoundness ?? parsed.loopRoundness, 0.15, 1.0, 0.55),
+        ascLoopStyle: ['open_loop', 'narrow_loop', 'collapsed_stick'].includes(md.ascLoopStyle ?? parsed.ascLoopStyle)
+          ? (md.ascLoopStyle ?? parsed.ascLoopStyle)
+          : (lf.b_h_k_l === 'single_stick' ? 'collapsed_stick' : lf.b_h_k_l === 'wide_loop' ? 'open_loop' : 'narrow_loop'),
+        descLoopStyle: ['open_loop', 'narrow_loop', 'straight_hook'].includes(md.descLoopStyle ?? parsed.descLoopStyle)
+          ? (md.descLoopStyle ?? parsed.descLoopStyle)
+          : (lf.g_y_p_q === 'straight_slash' ? 'straight_hook' : lf.g_y_p_q === 'closed_loop' ? 'open_loop' : 'narrow_loop'),
+        angularity: clampNum(md.angularity ?? parsed.angularity, 0, 1, 0.45),
+        slantDeg: slantVal,
+        slantJitterDeg: clampNum(md.slantJitterDeg ?? parsed.slantJitterDeg, 0, 2.5, Math.min(2.2, Math.abs(slantVal) * 0.15 + 0.6)),
+        messiness: clampNum(md.messiness ?? parsed.messiness, 0, 1, 0.45),
+        wordTiltDeg: clampNum(md.wordTiltDeg ?? parsed.wordTiltDeg, -4, 4, 1.1),
+        cursiveConnectionProb: connVal,
+        connectionRate: connVal,
+        entryExitSlope: clampNum(md.entryExitSlope ?? parsed.entryExitSlope, -0.08, 0.08, 0.01),
+        exitFlourishLen: clampNum(md.exitFlourishLen ?? parsed.exitFlourishLen, 0, 0.3, 0.10),
+        tBarStyle: ['high_sweeping', 'centered', 'slashed'].includes(md.tBarStyle ?? parsed.tBarStyle)
+          ? (md.tBarStyle ?? parsed.tBarStyle)
+          : (lf.t_d === 'short_center' ? 'centered' : lf.t_d === 'slashed' ? 'slashed' : 'high_sweeping'),
+        baselineWaveAmp: normWave,
+        diacriticOffsetX: clampNum(md.diacriticOffsetX ?? parsed.diacriticOffsetX, -0.06, 0.14, 0.05),
+        diacriticScale: clampNum(md.diacriticScale ?? parsed.diacriticScale, 0.75, 1.3, 1.0),
+        letterSpacingScale: clampNum(md.letterSpacing ?? md.letterSpacingScale ?? parsed.letterSpacingScale, 0.72, 1.35, 0.96),
+        wordSpacingScale: clampNum(md.wordSpacing ?? md.wordSpacingScale ?? parsed.wordSpacingScale, 0.75, 1.45, 1.0),
+        strokeWeightScale: clampNum(md.strokeWeightScale ?? parsed.strokeWeightScale, 0.7, 1.5, 1.0),
+        strokeTaper: clampNum(md.strokeTaper ?? parsed.strokeTaper, 0, 1, 0.5),
+        pressureContrast: clampNum(md.pressureContrast ?? parsed.pressureContrast, 0.1, 1.0, 0.55),
+        inkDryness: clampNum(md.inkDryness ?? parsed.inkDryness, 0, 0.65, 0.18),
+        nibSizeMm: clampNum(parsed.nibSizeMm, 0.35, 1.0, 0.5),
+        mistakeRate: clampNum(parsed.mistakeRate, 0, 0.08, 0.015),
+        letterForms: lf,
+        glyphQuirks: {
+          aOpenTop: lf.a === 'one_story_open' || Boolean(q.aOpenTop),
+          oUnclosed: lf.o === 'open_top_gap' || Boolean(q.oUnclosed),
+          fTallLoop: lf.f ? lf.f === 'tall_double_loop' : q.fTallLoop !== false,
+          gLongTail: lf.g_y_p_q ? lf.g_y_p_q === 'closed_loop' : q.gLongTail !== false,
+          rFlatArch: lf.r === 'flat_top_cursive' || Boolean(q.rFlatArch),
+          capsCursive: lf.capsStyle ? lf.capsStyle === 'cursive' : q.capsCursive !== false,
+        },
+      },
       lines: Array.isArray(parsed.lines)
         ? parsed.lines.map((s) => String(s || '').replace(/^\[?D\d+\]?:?\s*/i, '').trim()).filter(Boolean)
         : [],
@@ -1178,32 +1194,8 @@
       }
     }
 
-    // 4. Đo góc nghiêng thật (empSlantDeg) bằng Sobel Gradient trên ảnh mực sạch
-    let sinSum = 0;
-    let cosSum = 0;
-    let gradCount = 0;
-    for (let y = 2; y < H - 2; y += 2) {
-      for (let x = 2; x < W - 2; x += 2) {
-        if (!cleanBin[y * W + x]) continue;
-        const gx = cleanBin[y * W + (x + 1)] - cleanBin[y * W + (x - 1)];
-        const gy = cleanBin[(y + 1) * W + x] - cleanBin[(y - 1) * W + x];
-        if (gx === 0 && gy === 0) continue;
-        // Hướng tiếp tuyến của nét đứng
-        const ang = Math.atan2(gy, gx);
-        // Chỉ lấy các nét gần thẳng đứng (thân chữ l, h, t, d, n, m)
-        const devFromVert = Math.atan2(Math.sin(ang), Math.cos(ang));
-        if (Math.abs(devFromVert) < 0.65) {
-          sinSum += Math.sin(devFromVert * 2);
-          cosSum += Math.cos(devFromVert * 2);
-          gradCount += 1;
-        }
-      }
-    }
-    const empSlantDeg = gradCount > 30
-      ? Math.max(-18, Math.min(14, Number((-((Math.atan2(sinSum, cosSum) / 2) * 180) / Math.PI).toFixed(1))))
-      : -5;
-
-    // 5. Phát hiện các dòng chữ [D1]..[DN] bằng Horizontal Projection Profile
+    // 4. Phát hiện các dòng chữ [D1]..[DN] bằng Horizontal Projection Profile TRƯỚC
+    // để đo góc nghiêng Shear Projection THEO TỪNG DÒNG (tránh nhiễu chồng lấn giữa dòng trên & dòng dưới!)
     const rowInk = new Int32Array(H);
     for (let y = 0; y < H; y += 1) {
       let c = 0;
@@ -1224,7 +1216,6 @@
         inLine = false;
         const lH = y - lTop;
         if (lH >= Math.max(10, Math.round(H * 0.015))) {
-          // Tìm đường mật độ mực cực đại (thân chữ Core Zone) -> suy ra yBase & xH thật
           let peakY = lTop + Math.round(lH * 0.55);
           let peakV = -1;
           for (let ry = lTop; ry < y; ry += 1) {
@@ -1242,6 +1233,77 @@
         }
       }
     }
+
+    // 5. v221: Đo góc nghiêng thật (`empSlantDeg`) bằng PER-LINE SHEAR PROJECTION VARIANCE (-20°..+30°, bước 2°, tinh chỉnh 0.5°)
+    // Tính phương sai chiếu cột ĐỘC LẬP trên từng dòng chữ rồi cộng tổng -> loại bỏ 100% hiện tượng cộng hưởng chéo dòng!
+    const measureSlantByPerLineShear = (binArr, w, h, lines) => {
+      const bands = lines.length
+        ? lines.slice(0, 16).map((ln) => ({ y0: ln.yTop, y1: ln.yBot }))
+        : [{ y0: 2, y1: h - 3 }];
+      const bandPts = [];
+      let totalPts = 0;
+      for (const bd of bands) {
+        const xs = [];
+        const ys = [];
+        for (let y = Math.max(1, bd.y0); y <= Math.min(h - 2, bd.y1); y += 1) {
+          const rowOff = y * w;
+          for (let x = 1; x < w - 1; x += 1) {
+            if (binArr[rowOff + x]) {
+              xs.push(x);
+              ys.push(y);
+            }
+          }
+        }
+        if (xs.length >= 24) {
+          bandPts.push({ xs, ys, yMid: (bd.y0 + bd.y1) * 0.5 });
+          totalPts += xs.length;
+        }
+      }
+      if (totalPts < 40 || !bandPts.length) return 6.0;
+
+      const pad = Math.ceil(Math.max(48, h * 0.25)) + 8;
+      const histLen = w + pad * 2;
+      const hist = new Int32Array(histLen);
+
+      const evalAngleScore = (deg) => {
+        const k = Math.tan((deg * Math.PI) / 180);
+        let totalSumSq = 0;
+        for (let bi = 0; bi < bandPts.length; bi += 1) {
+          const b = bandPts[bi];
+          hist.fill(0);
+          let minBin = histLen - 1;
+          let maxBin = 0;
+          for (let i = 0; i < b.xs.length; i += 1) {
+            const sx = Math.round(b.xs[i] + (b.ys[i] - b.yMid) * k) + pad;
+            if (sx >= 0 && sx < histLen) {
+              hist[sx] += 1;
+              if (sx < minBin) minBin = sx;
+              if (sx > maxBin) maxBin = sx;
+            }
+          }
+          for (let i = minBin; i <= maxBin; i += 1) {
+            const v = hist[i];
+            if (v > 0) totalSumSq += v * v;
+          }
+        }
+        return totalSumSq;
+      };
+
+      let bestDeg = 0;
+      let bestSc = -1;
+      for (let deg = -20; deg <= 30; deg += 2) {
+        const sc = evalAngleScore(deg);
+        if (sc > bestSc) { bestSc = sc; bestDeg = deg; }
+      }
+      const centerDeg = bestDeg;
+      for (let d = centerDeg - 1.5; d <= centerDeg + 1.5; d += 0.5) {
+        const sc = evalAngleScore(d);
+        if (sc > bestSc) { bestSc = sc; bestDeg = d; }
+      }
+      return Number(Math.max(-20, Math.min(30, bestDeg)).toFixed(1));
+    };
+
+    const empSlantDeg = measureSlantByPerLineShear(cleanBin, W, H, linesMeta);
 
     // 6. Vẽ ảnh sạch có đánh số dòng [D1], [D2]... bên lề trái
     let numberedPreviewDataUrl = '';
@@ -1272,17 +1334,164 @@
       numberedPreviewDataUrl = pCv.toDataURL('image/png');
     } catch (_ePrev) {}
 
-    // Ước lượng độ dày nét & độ hẹp/bè thực nghiệm từ các dòng đã đo
+    // 7. v221: Đo thật `connectionRate` (CCL trung vị W/H), `angularity` (Moore-Neighbor + RDP ε=1.8px góc < 110°) & `bowlAspectRatio`!
     const avgLineH = linesMeta.length
       ? linesMeta.reduce((s, l) => s + (l.yBot - l.yTop), 0) / linesMeta.length
       : 32;
-    const xHeightRatio = Number(Math.max(0.78, Math.min(1.24, (avgLineH * 0.44) / 14)).toFixed(2));
+    const xHeightRatio = Number(Math.max(0.76, Math.min(1.26, (avgLineH * 0.44) / 14)).toFixed(2));
+
+    const visited = new Uint8Array(W * H);
+    const compRatios = [];
+    const compStartPixels = [];
+    const qX = new Int32Array(W * H);
+    const qY = new Int32Array(W * H);
+    const maxComps = 180;
+
+    for (let li = 0; li < linesMeta.length && compRatios.length < maxComps; li += 1) {
+      const ln = linesMeta[li];
+      for (let y = ln.yTop; y <= ln.yBot && compRatios.length < maxComps; y += 2) {
+        for (let x = 2; x < W - 2 && compRatios.length < maxComps; x += 2) {
+          const idx = y * W + x;
+          if (!cleanBin[idx] || visited[idx]) continue;
+          let head = 0;
+          let tail = 0;
+          qX[tail] = x; qY[tail] = y; tail += 1;
+          visited[idx] = 1;
+          let minX = x, maxX = x, minY = y, maxY = y, area = 0;
+          while (head < tail && area < 4500) {
+            const cx = qX[head];
+            const cy = qY[head];
+            head += 1;
+            area += 1;
+            if (cx < minX) minX = cx;
+            if (cx > maxX) maxX = cx;
+            if (cy < minY) minY = cy;
+            if (cy > maxY) maxY = cy;
+            for (let dy = -1; dy <= 1; dy += 1) {
+              const ny = cy + dy;
+              if (ny < ln.yTop || ny > ln.yBot) continue;
+              for (let dx = -1; dx <= 1; dx += 1) {
+                const nx = cx + dx;
+                if (nx < 1 || nx >= W - 1) continue;
+                const nIdx = ny * W + nx;
+                if (cleanBin[nIdx] && !visited[nIdx]) {
+                  visited[nIdx] = 1;
+                  qX[tail] = nx; qY[tail] = ny; tail += 1;
+                }
+              }
+            }
+          }
+          const cw = maxX - minX + 1;
+          const ch = maxY - minY + 1;
+          if (area >= 12 && ch >= 6 && cw >= 4 && cw < W * 0.45) {
+            compRatios.push(cw / Math.max(1, ch));
+            if (compStartPixels.length < 36 && area >= 22) {
+              compStartPixels.push({ x, y, minX, maxX, minY, maxY });
+            }
+          }
+        }
+      }
+    }
+
+    compRatios.sort((a, b) => a - b);
+    const medianWH = compRatios.length ? compRatios[Math.floor(compRatios.length / 2)] : 1.05;
+    // Trung vị W/H ~ 0.6–0.9 = chữ in tách rời (connectionRate ~ 0.14–0.32); >= 2.0 = chữ nối liên nét (~0.82–0.94)
+    const empConnectionRate = Number(Math.max(0.10, Math.min(0.95, (medianWH - 0.55) / 1.55)).toFixed(2));
+    const empBowlAspect = Number(Math.max(0.72, Math.min(1.30, 0.78 + Math.min(1.2, medianWH) * 0.24)).toFixed(2));
+
+    // Moore-Neighbor contour + Ramer-Douglas-Peucker (ε = 1.8px) đo tỷ lệ góc gấp sắc (< 110°)
+    const rdpSimplify = (ptsArr, eps) => {
+      if (ptsArr.length <= 2) return ptsArr;
+      let maxD = 0;
+      let maxI = 0;
+      const a = ptsArr[0];
+      const b = ptsArr[ptsArr.length - 1];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const lenSq = dx * dx + dy * dy;
+      for (let i = 1; i < ptsArr.length - 1; i += 1) {
+        const p = ptsArr[i];
+        const d = lenSq > 1e-6
+          ? Math.abs(dy * p.x - dx * p.y + b.x * a.y - b.y * a.x) / Math.sqrt(lenSq)
+          : Math.hypot(p.x - a.x, p.y - a.y);
+        if (d > maxD) { maxD = d; maxI = i; }
+      }
+      if (maxD > eps) {
+        const left = rdpSimplify(ptsArr.slice(0, maxI + 1), eps);
+        const right = rdpSimplify(ptsArr.slice(maxI), eps);
+        return left.slice(0, -1).concat(right);
+      }
+      return [a, b];
+    };
+
+    const mooreDirs = [[-1, 0], [-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1]];
+    let sharpCorners = 0;
+    let totalVertices = 0;
+    for (let ci = 0; ci < compStartPixels.length; ci += 1) {
+      const c = compStartPixels[ci];
+      // Tìm pixel biên trái nhất trên cùng của thành phần
+      let sx = -1, sy = -1;
+      for (let ry = c.minY; ry <= c.maxY && sx < 0; ry += 1) {
+        for (let rx = c.minX; rx <= c.maxX; rx += 1) {
+          if (cleanBin[ry * W + rx]) { sx = rx; sy = ry; break; }
+        }
+      }
+      if (sx < 0) continue;
+      const contour = [{ x: sx, y: sy }];
+      let cx = sx, cy = sy, backDir = 0;
+      for (let step = 0; step < 260; step += 1) {
+        let foundNext = false;
+        for (let k = 0; k < 8; k += 1) {
+          const dir = (backDir + k) & 7;
+          const nx = cx + mooreDirs[dir][0];
+          const ny = cy + mooreDirs[dir][1];
+          if (nx >= 0 && nx < W && ny >= 0 && ny < H && cleanBin[ny * W + nx]) {
+            cx = nx; cy = ny;
+            backDir = (dir + 5) & 7;
+            contour.push({ x: cx, y: cy });
+            foundNext = true;
+            break;
+          }
+        }
+        if (!foundNext || (cx === sx && cy === sy && contour.length > 4)) break;
+      }
+      if (contour.length < 8) continue;
+      const simp = rdpSimplify(contour, 1.8);
+      for (let vi = 1; vi < simp.length - 1; vi += 1) {
+        const p0 = simp[vi - 1], p1 = simp[vi], p2 = simp[vi + 1];
+        const v1x = p0.x - p1.x, v1y = p0.y - p1.y;
+        const v2x = p2.x - p1.x, v2y = p2.y - p1.y;
+        const l1 = Math.hypot(v1x, v1y);
+        const l2 = Math.hypot(v2x, v2y);
+        if (l1 < 2 || l2 < 2) continue;
+        const cosA = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (l1 * l2)));
+        const angleDeg = (Math.acos(cosA) * 180) / Math.PI;
+        totalVertices += 1;
+        if (angleDeg < 110) sharpCorners += 1;
+      }
+    }
+    const empAngularity = totalVertices >= 6
+      ? Number(Math.max(0.15, Math.min(0.92, sharpCorners / totalVertices)).toFixed(2))
+      : (empConnectionRate < 0.35 ? 0.72 : 0.36);
+
+    const empArchetype = empConnectionRate < 0.38 || (empAngularity >= 0.60 && empConnectionRate < 0.52)
+      ? 'print_sharp'
+      : (Math.abs(empSlantDeg) >= 16 && empConnectionRate >= 0.55)
+        ? 'fast_slanted'
+        : (empConnectionRate >= 0.68 && empAngularity <= 0.40)
+          ? 'round_cursive'
+          : 'semi_cursive_student';
+
     const empiricalDNA = {
+      archetype: empArchetype,
       slantDeg: empSlantDeg,
+      slantJitterDeg: Number(Math.min(2.4, Math.max(0.9, Math.abs(empSlantDeg) * 0.15 + 0.6)).toFixed(1)),
       xHeightRatio: Number.isFinite(xHeightRatio) ? xHeightRatio : 1.0,
-      bowlAspectRatio: 0.96,
-      angularity: 0.36,
-      cursiveConnectionProb: 0.75,
+      bowlAspectRatio: empBowlAspect,
+      widthToHeightRatio: empBowlAspect,
+      angularity: empAngularity,
+      cursiveConnectionProb: empConnectionRate,
+      connectionRate: empConnectionRate,
     };
 
     return {

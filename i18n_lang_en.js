@@ -11014,6 +11014,16 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v220)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v220)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v220)...": "⏳ Loading all assets & 55 Studio modules (v220)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v220)...": "Loading all resources & 55 Studio modules (v220)...",
+    "✨ Giả lập CamScanner Magic Pro (Mặc định · Sắc nét nhất)": "✨ CamScanner Magic Pro Simulation (Default · Sharpest)",
+    "🎨 Giả lập CamScanner Magic Color (Giữ màu mực đậm)": "🎨 CamScanner Magic Color Simulation (Vivid Ink)",
+    "Chữ in tách nét mảnh sắc cạnh (Mẫu 1)": "Detached Sharp Print Handwriting (Style 1)",
+    "Nửa in nửa nối thuận tay sinh viên": "Natural Student Semi-Cursive",
+    "Chữ vở ô ly bụng tròn vòng khuyết rõ (Mẫu 2)": "Round Looped Notebook Cursive (Style 2)",
+    "Tốc ký nghiêng mạnh phóng khoáng": "Fast Slanted Expressive Shorthand",
+    "✅ Đã chép siêu câu lệnh phân tích dáng chữ v4 (4 họ nét + 18 nhóm chữ)! Đang mở Gemini để bạn dán & gửi kèm ảnh...": "✅ Copied Handwriting DNA v4 prompt (4 archetypes + 18 letter forms)! Opening Gemini so you can paste & attach your photo...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v221)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v221)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v221)...": "⏳ Loading all assets & 55 Studio modules (v221)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v221)...": "Loading all resources & 55 Studio modules (v221)...",
   });
 
   const promptExact = Object.freeze({

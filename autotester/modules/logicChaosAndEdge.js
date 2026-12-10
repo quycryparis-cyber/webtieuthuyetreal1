@@ -833,6 +833,105 @@
       });
 
       this.registerUnitTest({
+        id: 'unit_v221_handwriting_4archetypes_shear_camscanner_ram',
+        moduleRef: 'handwritingParametricGlyphs + handwritingPhysicsAndArUco + handwritingEngine + perfectFreehandMini + ramGovernor',
+        label: 'v221 Đợt 3 QA Gate: 4 họ chữ (Mẫu 1 vs Mẫu 2 khác hẳn topo), perfect-freehand, đo góc nghiêng Shear Projection ±3°, CamScanner magic_pro thật & RamGovernor',
+        fn: async () => {
+          const ns = globalScope.NoirStudio;
+          const para = ns?.handwritingParametricGlyphs || globalScope.NoirHandwritingParametricGlyphs;
+          const phys = ns?.handwritingPhysics || globalScope.NoirHandwritingPhysics;
+          const eng = ns?.dangLuoiEngine || globalScope.NoirDangLuoiEngine;
+          const pf = ns?.perfectFreehand || globalScope.NoirPerfectFreehand;
+          if (!para || !phys || !eng || !pf) {
+            throw new Error('Thiếu 1 trong các module lõi v221 (para/phys/eng/perfectFreehand)');
+          }
+
+          // 1. Mẫu 1 (print_sharp tách nét) vs Mẫu 2 (round_cursive nối vòng khuyết) phải khác hẳn archetype & topo nét!
+          const dna1 = para.normalizeMorphoDNA({
+            macro: { archetype: 'print_sharp', slantDeg: 2, angularity: 0.82, connectionRate: 0.14, widthToHeightRatio: 0.88 },
+            letterForms: { a: 'two_story_print', b_h_k_l: 'single_stick', g_y_p_q: 'straight_slash', m_n_u: 'sharp_peak', r: 'print_hook' },
+          });
+          const dna2 = para.normalizeMorphoDNA({
+            macro: { archetype: 'round_cursive', slantDeg: 13, angularity: 0.22, connectionRate: 0.88, widthToHeightRatio: 1.14 },
+            letterForms: { a: 'one_story_round', b_h_k_l: 'wide_loop', g_y_p_q: 'closed_loop', m_n_u: 'rounded', r: 'flat_top_cursive' },
+          });
+          if (dna1.archetype === dna2.archetype) {
+            throw new Error(`Mẫu 1 và Mẫu 2 không phân tách được archetype: ${dna1.archetype}`);
+          }
+          const g1a = para.morphParametricSkeleton('a', dna1, 7);
+          const g2a = para.morphParametricSkeleton('a', dna2, 7);
+          const g1h = para.morphParametricSkeleton('h', dna1, 7);
+          const g2h = para.morphParametricSkeleton('h', dna2, 7);
+          if (g1a.strokes.length === g2a.strokes.length || g1a.entryAnchor !== null || g2a.entryAnchor === null) {
+            throw new Error(`Chữ 'a' Mẫu 1 (${g1a.strokes.length} nét) & Mẫu 2 (${g2a.strokes.length} nét) chưa khác cấu trúc topo!`);
+          }
+          if (g1h.strokes.length === g2h.strokes.length) {
+            throw new Error(`Chữ 'h' Mẫu 1 (${g1h.strokes.length} nét) & Mẫu 2 (${g2h.strokes.length} nét) chưa khác cấu trúc topo!`);
+          }
+
+          // 2. perfect-freehand dựng đa giác nét biến thiên độ dày
+          const poly = pf.getStroke([{ x: 0, y: 0 }, { x: 10, y: 20 }, { x: 24, y: 38 }], { size: 2.8 });
+          if (!Array.isArray(poly) || poly.length < 6) {
+            throw new Error('perfectFreehand.getStroke không sinh được đa giác viền nét');
+          }
+
+          // 3. Đo góc nghiêng ngoại tuyến bằng Shear Projection Variance trên ảnh nét nghiêng +14° (lệch <= ±3°)
+          const testCv = document.createElement('canvas');
+          testCv.width = 420;
+          testCv.height = 240;
+          const tctx = testCv.getContext('2d');
+          tctx.fillStyle = '#ffffff';
+          tctx.fillRect(0, 0, 420, 240);
+          tctx.strokeStyle = '#111827';
+          tctx.lineWidth = 3;
+          const tan14 = Math.tan((14 * Math.PI) / 180);
+          for (let row = 0; row < 3; row += 1) {
+            const y0 = 40 + row * 62;
+            const y1 = y0 + 38;
+            for (let col = 0; col < 14; col += 1) {
+              const xBase = 36 + col * 24;
+              // Đỉnh chữ (y0) ngả sang PHẢI so với chân chữ (y1) đúng 14°
+              const xTop = xBase + (y1 - y0) * tan14;
+              tctx.beginPath();
+              tctx.moveTo(xTop, y0);
+              tctx.lineTo(xBase, y1);
+              tctx.stroke();
+            }
+          }
+          const stats = await phys.extractPhotoMorphoDNAAndLines(testCv.toDataURL('image/png'));
+          testCv.width = 0; testCv.height = 0;
+          const measuredSlant = Number(stats?.slantDegEst);
+          if (!Number.isFinite(measuredSlant) || Math.abs(measuredSlant - 14) > 3.0) {
+            throw new Error(`Shear Projection đo lệch quá ±3° cho mẫu nghiêng +14°: đo được ${measuredSlant}°`);
+          }
+
+          // 4. Giả lập CamScanner `camscanner_magic_grid` phải đi qua lõi thật `magic_pro` của Mod 52
+          const pages = eng.renderDocumentPages('Kiểm thử CamScanner Magic Pro v221.', {
+            paperType: 'camscanner_magic_grid',
+            scanMode: 'camscanner_magic_pro',
+            useSampleProfile: true,
+            sampleProfile: { mode: 'v221_test', morphoDNA: dna1, skeletonMap: {} },
+            morphoDNA: dna1,
+          });
+          if (!pages.length || pages[0]._appliedCamScannerFilter !== 'magic_pro') {
+            throw new Error(`CamScanner chưa chạy qua lõi magic_pro thật (nhận: ${pages?.[0]?._appliedCamScannerFilter})`);
+          }
+          pages.forEach((p) => { p.width = 0; p.height = 0; });
+
+          // 5. Hook RamGovernor.requestBudget('pdf_batch_export')
+          const budget = ns?.ramGovernor?.requestBudget?.('pdf_batch_export', 64);
+          if (!budget || budget.taskName !== 'pdf_batch_export') {
+            throw new Error('Thiếu RamGovernor.requestBudget("pdf_batch_export")');
+          }
+
+          return {
+            ok: true,
+            detail: `arch1=${dna1.archetype} vs arch2=${dna2.archetype}, slant14=${measuredSlant}°, filter=magic_pro, pfPts=${poly.length}, ramBudget=${budget.hardLimitMB}MB`,
+          };
+        },
+      });
+
+      this.registerUnitTest({
         id: 'unit_v220_giongdang_instant_protocol_stop_ncc_wsola_zip_v3',
         moduleRef: 'mod55 + mod33 + giongDangPureDsp + giongDangVoicePackCodec + giongDangVoiceControlHub',
         label: 'v220 Đợt 2 QA Gate: NCC-WSOLA 1.25x (rút 20%±3%), 1-Pass Pitch+Tempo, Smooth Envelope, Dừng 1 chạm, .giongdang.zip Schema v3 & Pop-up vàng nhấp nháy',

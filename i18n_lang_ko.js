@@ -11014,6 +11014,16 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v220)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v220)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v220)...": "⏳ 모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v220)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v220)...": "모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v220)...",
+    "✨ Giả lập CamScanner Magic Pro (Mặc định · Sắc nét nhất)": "✨ CamScanner 매직 프로 스캔 시뮬레이션 (기본 · 가장 선명)",
+    "🎨 Giả lập CamScanner Magic Color (Giữ màu mực đậm)": "🎨 CamScanner 매직 컬러 스캔 시뮬레이션 (진한 잉크 유지)",
+    "Chữ in tách nét mảnh sắc cạnh (Mẫu 1)": "분리형 날카로운 정자 손글씨 (스타일 1)",
+    "Nửa in nửa nối thuận tay sinh viên": "자연스러운 대학생 반흘림체",
+    "Chữ vở ô ly bụng tròn vòng khuyết rõ (Mẫu 2)": "둥근 고리 공책 필기체 (스타일 2)",
+    "Tốc ký nghiêng mạnh phóng khoáng": "빠르게 기울어진 자유 필기체",
+    "✅ Đã chép siêu câu lệnh phân tích dáng chữ v4 (4 họ nét + 18 nhóm chữ)! Đang mở Gemini để bạn dán & gửi kèm ảnh...": "✅ 손글씨 형태 분석 v4 프롬프트(4대 서체 + 18개 글자 구조)를 복사했습니다! 사진을 첨부할 수 있도록 Gemini를 엽니다...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v221)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v221)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v221)...": "⏳ 모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v221)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v221)...": "모든 리소스 및 55개 스튜디오 모듈 불러오는 중 (v221)...",
   });
 
   const promptExact = Object.freeze({

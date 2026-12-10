@@ -357,9 +357,48 @@
         });
         if (ctrl?.signal?.aborted) return null;
 
+        // v221: Nạp ảnh mẫu mới -> Băm SHA-256 khóa phiên & XÓA TRẮNG hoàn toàn skeletonMap / morphoDNA cũ!
+        let sampleSha256 = `photo_${Date.now()}_${fileOrInput?.size || 0}`;
+        try {
+          if (typeof fileOrInput?.arrayBuffer === 'function' && global.crypto?.subtle?.digest) {
+            const ab = await fileOrInput.arrayBuffer();
+            const hashBuf = await global.crypto.subtle.digest('SHA-256', ab);
+            sampleSha256 = Array.from(new Uint8Array(hashBuf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+          }
+        } catch (_eH) {}
+
+        const paraLib = global.NoirHandwritingParametricGlyphs || NS.handwritingParametricGlyphs || null;
+        const physMod = global.NoirHandwritingPhysics || NS.handwritingPhysics || null;
+        let freshEmpiricalDNA = profile.morphoDNA || {};
+        if (useMode === 'style_transfer' && physMod?.extractPhotoMorphoDNAAndLines && profile.cleanWhitePreviewUrl) {
+          try {
+            const deepStats = await physMod.extractPhotoMorphoDNAAndLines(profile.cleanWhitePreviewUrl);
+            if (deepStats?.empiricalDNA) {
+              freshEmpiricalDNA = deepStats.empiricalDNA;
+              profile.slantDeg = deepStats.slantDegEst;
+            }
+          } catch (_eDeep) {}
+        }
+        const compiledDNA = paraLib?.fuseEmpiricalAndAiMorphoDNA
+          ? paraLib.fuseEmpiricalAndAiMorphoDNA(freshEmpiricalDNA, {
+              slantDeg: profile.slantDeg,
+              bowlAspectRatio: profile.scaleX || freshEmpiricalDNA.bowlAspectRatio,
+            })
+          : freshEmpiricalDNA;
+
         this.loadedSampleFileName = String(fileOrInput?.name || 'Mau_Chu_Viet_Tay');
-        cfg.sampleProfile = profile;
+        cfg.sampleProfile = {
+          ...profile,
+          sourceImageSha256: sampleSha256,
+          morphoDNA: compiledDNA,
+          skeletonMap: profile.skeletonMap || {},
+          altSkeletonMap: profile.altSkeletonMap || {},
+        };
+        cfg.morphoDNA = compiledDNA;
+        cfg.slantDeg = compiledDNA.slantDeg ?? profile.slantDeg ?? cfg.slantDeg;
+        cfg.cursiveConnectionProb = compiledDNA.cursiveConnectionProb ?? cfg.cursiveConnectionProb;
         cfg.useSampleProfile = true;
+        this.sampleProfile = cfg.sampleProfile;
         this.markDirty();
 
         // Chỉ tự chuyển fontFamily sang .TTF tự tổng hợp khi đủ >= 65 ký tự (từ Bảng Mẫu 72 Chữ Việt)
@@ -1083,73 +1122,62 @@
       document.body.appendChild(modal);
       let photoUrl = '';
       let photoStats = null;
+      let photoSha256 = '';
       let manualLinesText = '';
 
-      const HANDWRITING_DNA_V3_PROMPT = [
-        `Bạn là Chuyên gia Pháp y Chữ viết tay & Thư pháp học (Bi Novel Studio v208).`,
-        `Tôi đã đính kèm 1 ảnh chụp trang vở viết tay thật của tôi. Hãy quan sát THẬT KỸ hình dạng, độ nghiêng, độ bè ngang/hẹp dọc, cách uốn lượn vòng khuyết, độ ngoằn nghèo phóng khoáng, nét nối chữ, màu mực, độ đậm nhạt ngòi bút và thói quen viết từng chữ cái (a, o, e, l, h, g, y, f, t, r, s, chữ hoa...) rồi trả về DUY NHẤT 1 khối mã JSON chuẩn dưới đây (KHÔNG giải thích ngoài JSON):`,
+      // v221: HANDWRITING_DNA_V4_PROMPT — KHÔNG NEO SỐ VÍ DỤ, ÉP `_visualNotes` QUAN SÁT TRỰC QUAN TRƯỚC + 2 TẦNG (`macro` + 18 `letterForms`)!
+      const HANDWRITING_DNA_V4_PROMPT = [
+        `Bạn là Chuyên gia Pháp y Chữ viết tay & Hình thái học nét bút (Bi Novel Studio v221).`,
+        `Tôi đã đính kèm ảnh chụp trang chữ viết tay thật. TUYỆT ĐỐI KHÔNG đoán bừa hay dùng số mặc định: hãy quan sát thật kỹ từng nét chữ thật trong ảnh rồi trả về DUY NHẤT 1 khối mã JSON hợp lệ theo lược đồ kiểu dữ liệu bên dưới (KHÔNG viết chữ giải thích ngoài khối JSON):`,
         '```json',
         `{`,
-        `  "styleSummaryVi": "Mô tả ngắn bằng tiếng Việt cảm quan tổng thể nét chữ trong ảnh (VD: chữ nghiêng phải rõ, ngoằn nghèo phóng khoáng, vòng khuyết f/g/y thả dài, mực bút bi đen hơi xước)",`,
-        `  "lines": [`,
-        `    "Chép chính xác từng chữ của dòng 1 trong ảnh (giữ nguyên chữ hoa/thường & dấu)",`,
-        `    "Chép chính xác từng chữ của dòng 2 trong ảnh",`,
-        `    "Chép chính xác từng chữ của dòng 3 trong ảnh (nếu có)"`,
-        `  ],`,
-        `  "inkColorHex": "#1c2028",`,
-        `  "paperTintHex": "#fdfbf2",`,
-        `  "paperType": "grid_4_hoabinh",`,
-        `  "penStyle": "ballpoint",`,
-        `  "penPressure": "normal",`,
-        `  "slantDeg": 12,`,
-        `  "cursiveConnectionProb": 0.86,`,
-        `  "baselineWaveAmp": 0.58,`,
-        `  "mistakeRate": 0.015,`,
-        `  "nibSizeMm": 0.5,`,
-        `  "morphoDNA": {`,
-        `    "xHeightRatio": 0.96,`,
-        `    "ascenderRatio": 1.24,`,
-        `    "descenderRatio": 1.28,`,
-        `    "bowlAspectRatio": 1.08,`,
-        `    "loopRoundness": 0.62,`,
-        `    "ascLoopStyle": "open_loop",`,
-        `    "descLoopStyle": "open_loop",`,
-        `    "angularity": 0.44,`,
-        `    "slantDeg": 12,`,
-        `    "slantJitterDeg": 5.5,`,
-        `    "messiness": 0.62,`,
-        `    "wordTiltDeg": 1.8,`,
-        `    "cursiveConnectionProb": 0.86,`,
-        `    "entryExitSlope": 0.02,`,
-        `    "exitFlourishLen": 0.14,`,
-        `    "tBarStyle": "high_sweeping",`,
-        `    "baselineWaveAmp": 0.58,`,
-        `    "diacriticOffsetX": 0.07,`,
-        `    "diacriticScale": 1.0,`,
-        `    "letterSpacingScale": 0.92,`,
-        `    "strokeWeightScale": 1.04,`,
-        `    "pressureContrast": 0.62,`,
-        `    "inkDryness": 0.24,`,
-        `    "glyphQuirks": {`,
-        `      "aOpenTop": true,`,
-        `      "oUnclosed": false,`,
-        `      "fTallLoop": true,`,
-        `      "gLongTail": true,`,
-        `      "rFlatArch": true,`,
-        `      "capsCursive": true`,
-        `    }`,
+        `  "_visualNotes": "<BẮT BUỘC điền ĐẦU TIÊN: 3–4 câu mô tả trực quan nét chữ THẬT trong ảnh — nét l/h/b/k là sổ thẳng rời hay có vòng khuyết, các chữ trong cùng từ nối liền hay tách rời, đầu nét gãy góc hay tròn mềm, chữ nghiêng phải/thẳng/ngả trái, màu mực & kiểu giấy>",`,
+        `  "lines": ["<Chép nguyên văn dòng D1 trong ảnh>", "<Dòng D2 nếu có>", "<Dòng D3 nếu có>"],`,
+        `  "inkColorHex": "<mã màu mực #rrggbb đo thật từ ảnh>",`,
+        `  "paperTintHex": "<mã màu giấy #rrggbb đo thật từ ảnh>",`,
+        `  "paperType": "<chọn 1: grid_4_hoabinh | grid_4 | grid_5 | grid_caro | dot_grid | lined_notebook | exam_paper | plain_a4 | vintage_cream | camscanner_magic_grid>",`,
+        `  "penStyle": "<chọn 1: ballpoint | gel | fountain | pencil>",`,
+        `  "penPressure": "<chọn 1: light | normal | heavy>",`,
+        `  "nibSizeMm": "<số thực trong khoảng 0.35 đến 1.0>",`,
+        `  "macro": {`,
+        `    "archetype": "<BẮT BUỘC chọn 1 họ chuẩn nhất: print_sharp | semi_cursive_student | round_cursive | fast_slanted>",`,
+        `    "slantDeg": "<số thực từ -15 đến +30; DƯƠNG = ngả phải, 0 = thẳng đứng, ÂM = ngả trái>",`,
+        `    "widthToHeightRatio": "<số thực từ 0.68 đến 1.38; nhỏ = gầy hẹp, lớn = bè rộng>",`,
+        `    "angularity": "<số thực từ 0.0 đến 1.0; gần 1.0 = nét gãy sắc cạnh chữ in, gần 0.0 = lượn tròn mềm>",`,
+        `    "connectionRate": "<số thực từ 0.0 đến 0.98; < 0.35 = tách rời từng chữ, > 0.70 = nối nét liên tục>",`,
+        `    "letterSpacing": "<số thực từ 0.75 đến 1.30>",`,
+        `    "wordSpacing": "<số thực từ 0.80 đến 1.40>",`,
+        `    "baselineWave": "<số thực từ 0.0 đến 1.0>",`,
+        `    "strokeTaper": "<số thực từ 0.0 đến 1.0>",`,
+        `    "xHeightRatio": "<số thực từ 0.75 đến 1.30>",`,
+        `    "ascenderRatio": "<số thực từ 0.80 đến 1.45>",`,
+        `    "descenderRatio": "<số thực từ 0.80 đến 1.45>",`,
+        `    "messiness": "<số thực từ 0.05 đến 0.90>"`,
+        `  },`,
+        `  "letterForms": {`,
+        `    "a": "<chọn 1: one_story_round | one_story_open | two_story_print>",`,
+        `    "e": "<chọn 1: closed_loop | open_angular>",`,
+        `    "r": "<chọn 1: print_hook | flat_top_cursive | sharp_v>",`,
+        `    "b_h_k_l": "<chọn 1: single_stick | narrow_loop | wide_loop>",`,
+        `    "g_y_p_q": "<chọn 1: closed_loop | open_j_hook | straight_slash>",`,
+        `    "m_n_u": "<chọn 1: rounded | sharp_peak | flat_bridge>",`,
+        `    "t_d": "<chọn 1: short_center | long_right_flick | slashed>",`,
+        `    "o": "<chọn 1: closed_round | open_top_gap>",`,
+        `    "s": "<chọn 1: round_s | sharp_z_s>",`,
+        `    "f": "<chọn 1: tall_double_loop | simple_print_hook>",`,
+        `    "v_w": "<chọn 1: sharp_angle | rounded_cup>",`,
+        `    "capsStyle": "<chọn 1: sharp_print | round_print | cursive>",`,
+        `    "diacriticStyle": "<chọn 1: neat_short | wide_sweeping | sharp_slash>",`,
+        `    "digitStyle": "<chọn 1: sharp_print | round_cursive | slanted_fast>"`,
         `  }`,
         `}`,
         '```',
-        `Quy ước đo CHÍNH XÁC (hãy đo thật đúng theo ảnh mẫu, KHÔNG điền số mặc định):`,
-        `- slantDeg: DƯƠNG (+) là đỉnh chữ NGHIÊNG PHẢI (+6 đến +22 cho chữ nghiêng phải rõ), 0 là thẳng đứng, ÂM (-) là ngả trái (-4 đến -18).`,
-        `- messiness: 0.10 (rất nắn nót gọn gàng) → 0.45 (tự nhiên đời thường) → 0.85 (ngoằn nghèo phóng khoáng, chữ to nhỏ & xô lệch tự nhiên).`,
-        `- slantJitterDeg: 1.5 (nghiêng đều) → 7.0 (mỗi chữ nghiêng lệch khác nhau rõ rệt).`,
-        `- bowlAspectRatio: 0.72 (chữ gầy hẹp cao) → 1.0 (cân đối) → 1.32 (chữ bè ngang rộng).`,
-        `- ascenderRatio / descenderRatio: 0.85 (ngắn gọn) → 1.35 (vươn dài phóng khoáng, đuôi g/y/f chạm nhẹ dòng trên/dưới).`,
-        `- tBarStyle: "high_sweeping" (gạch t/đ vươn dài bay sang chữ kế bên) | "centered" (ngắn gọn) | "slashed" (gạch chéo mạnh).`,
-        `- ascLoopStyle (h, l, b, k, f): "open_loop" | "narrow_loop" | "collapsed_stick". descLoopStyle (g, y, j): "open_loop" | "narrow_loop" | "straight_hook".`,
-        `- paperType: "grid_4_hoabinh" | "grid_4" | "grid_5" | "grid_caro" | "dot_grid" | "lined_notebook" | "exam_paper" | "plain_a4" | "vintage_cream".`,
+        `Gợi ý phân biệt nhanh 4 họ archetype:`,
+        `- print_sharp: chữ in tách nét mảnh, gãy góc sắc cạnh, b/h/k/l sổ thẳng không vòng khuyết, g/y đuôi thẳng chéo.`,
+        `- semi_cursive_student: nửa in nửa nối theo cụm 2–3 chữ thuận tay sinh viên.`,
+        `- round_cursive: chữ vở ô ly bụng tròn rộng, vòng khuyết rõ ở b/g/h/k/l/y, nối nét mượt.`,
+        `- fast_slanted: tốc ký nghiêng mạnh, thân thuôn hẹp, vòng khuyết ép dẹt chéo.`,
+        `Lưu ý: Điền giá trị SỐ THẬT (number, không bọc nháy kép) cho các trường số trong JSON trả về.`,
       ].join('\n');
 
       const applyStyleAndShapeObj = (obj, typedLines = []) => {
@@ -1164,14 +1192,20 @@
         if (typeof obj.mistakeRate === 'number') { cfg.mistakeRate = obj.mistakeRate; cfg.autoMistakeStrike = obj.mistakeRate > 0.004; }
         if (obj.paperType) cfg.paperType = obj.paperType;
 
-        // Hợp nhất morphoDNA thực nghiệm từ ảnh + JSON Gemini Vision (v208: Gemini Vision luôn ưu tiên hơn hằng số dự phòng!)
+        // Hợp nhất morphoDNA 2 tầng (`macro` + `letterForms`) — JSON Gemini Vision v4 luôn ưu tiên ghi đè!
+        const aiPayload = {
+          ...(obj.morphoDNA || {}),
+          ...(obj.macro ? { macro: obj.macro } : {}),
+          ...(obj.letterForms ? { letterForms: obj.letterForms } : {}),
+          ...(obj._visualNotes ? { _visualNotes: obj._visualNotes } : {}),
+        };
         const fusedDNA = paraLib?.fuseEmpiricalAndAiMorphoDNA
-          ? paraLib.fuseEmpiricalAndAiMorphoDNA(photoStats?.empiricalDNA || {}, obj.morphoDNA || obj || {})
+          ? paraLib.fuseEmpiricalAndAiMorphoDNA(photoStats?.empiricalDNA || {}, aiPayload)
           : (obj.morphoDNA || photoStats?.empiricalDNA || {});
         if (typeof fusedDNA.slantDeg === 'number') cfg.slantDeg = fusedDNA.slantDeg;
         if (typeof fusedDNA.cursiveConnectionProb === 'number') cfg.cursiveConnectionProb = fusedDNA.cursiveConnectionProb;
 
-        // Cắt nét chữ thật trực tiếp từ ảnh sạch bằng De-Shear DP Forced Alignment + lọc sạch vạch dọc `||` lỗi!
+        // Cắt nét chữ thật trực tiếp từ ảnh sạch bằng De-Shear DP Forced Alignment
         const alignLines = typedLines.length ? typedLines : (Array.isArray(obj.lines) ? obj.lines : []);
         let realSkels = { skeletonMap: {}, altSkeletonMap: {}, extractedCount: 0 };
         if (photoStats?.cleanBin && photoStats?.linesMeta?.length && alignLines.length && phys.extractRealSkeletonsByForcedAlignment) {
@@ -1203,32 +1237,36 @@
           }
         }
 
-        // v208 FIX CHÍ MẠNG: Gắn TRỰC TIẾP vào `cfg.sampleProfile` + bật `cfg.useSampleProfile = true` để engine LUÔN vẽ nét bút thật (0% rơi về Patrick Hand!)
+        // v221 CHỐT CHỐNG RÒ RỈ MẪU CŨ: Dùng `sourceImageSha256` — Hễ đổi ảnh mới hoặc nạp JSON mới là XÓA TRẮNG skeletonMap/altSkeletonMap cũ (0% thừa kế nét mẫu trước!)
+        const newSessionSha = photoSha256 || `vision_json_${Date.now()}`;
+        const sameImageSession = Boolean(photoSha256 && cfg.sampleProfile?.sourceImageSha256 === photoSha256);
         const clonedProfile = {
-          ...(cfg.sampleProfile || {}),
-          mode: 'photo_shape_clone_v208',
-          styleSummaryVi: String(obj.styleSummaryVi || fusedDNA.styleSummaryVi || ''),
+          mode: 'photo_shape_clone_v221',
+          sourceImageSha256: newSessionSha,
+          archetype: fusedDNA.archetype || 'semi_cursive_student',
+          styleSummaryVi: String(obj._visualNotes || obj.styleSummaryVi || fusedDNA.styleSummaryVi || ''),
           inkHex: cfg.inkColor,
           slantDeg: fusedDNA.slantDeg ?? cfg.slantDeg,
-          scaleX: 1.0,
+          scaleX: fusedDNA.bowlAspectRatio ?? 1.0,
           morphoDNA: fusedDNA,
-          skeletonMap: realSkels.extractedCount > 0 ? realSkels.skeletonMap : (cfg.sampleProfile?.skeletonMap || {}),
-          altSkeletonMap: realSkels.extractedCount > 0 ? realSkels.altSkeletonMap : (cfg.sampleProfile?.altSkeletonMap || {}),
+          skeletonMap: realSkels.extractedCount > 0 ? realSkels.skeletonMap : (sameImageSession ? (cfg.sampleProfile?.skeletonMap || {}) : {}),
+          altSkeletonMap: realSkels.extractedCount > 0 ? realSkels.altSkeletonMap : (sameImageSession ? (cfg.sampleProfile?.altSkeletonMap || {}) : {}),
           extractedGlyphCount: realSkels.extractedCount,
           hasLabeledGlyphs: true,
-          cleanWhitePreviewUrl: photoStats?.numberedPreviewDataUrl || photoUrl || cfg.sampleProfile?.cleanWhitePreviewUrl || '',
+          cleanWhitePreviewUrl: photoStats?.numberedPreviewDataUrl || photoUrl || '',
           analyzedAt: Date.now(),
         };
         cfg.sampleProfile = clonedProfile;
         cfg.useSampleProfile = true;
         cfg.morphoDNA = fusedDNA;
         this.sampleProfile = clonedProfile;
+        const archBadge = paraLib?.ARCHETYPE_PRESETS?.[fusedDNA.archetype]?.label || fusedDNA.archetype || 'v221';
         this.loadedSampleFileName = realSkels.extractedCount > 0
-          ? `Chữ thật từ ảnh (${realSkels.extractedCount} chữ gốc + 30 gen hình thái)`
-          : `Chữ viết tay theo ảnh (${obj.styleSummaryVi ? obj.styleSummaryVi.slice(0, 42) : '30 gen hình thái tự nhiên'})`;
+          ? `${archBadge} (${realSkels.extractedCount} chữ gốc)`
+          : `${archBadge} (Nghiêng ${fusedDNA.slantDeg}°)`;
         this.markDirty();
         this.refreshPreviewNow();
-        return { extractedCount: realSkels.extractedCount, hasDna: true };
+        return { extractedCount: realSkels.extractedCount, hasDna: true, archetype: fusedDNA.archetype };
       };
 
       const render = () => {
@@ -1296,6 +1334,18 @@
         modal.querySelector('#m54-1p-file')?.addEventListener('change', async (ev) => {
           const f = ev.target.files?.[0];
           if (!f) return;
+          // v221: Tính SHA-256 của ảnh mới để tách biệt hoàn toàn với mọi mẫu trước đó!
+          try {
+            const ab = await f.arrayBuffer();
+            if (global.crypto?.subtle?.digest) {
+              const hBuf = await global.crypto.subtle.digest('SHA-256', ab);
+              photoSha256 = Array.from(new Uint8Array(hBuf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+            } else {
+              photoSha256 = `photo_${Date.now()}_${f.size}`;
+            }
+          } catch (_eSha) {
+            photoSha256 = `photo_${Date.now()}_${f.size}`;
+          }
           photoUrl = await this.scamCore.fileToDataUrl(f);
           photoStats = phys.extractPhotoMorphoDNAAndLines
             ? await phys.extractPhotoMorphoDNAAndLines(photoUrl)
@@ -1304,28 +1354,28 @@
         });
         modal.querySelector('#m54-1p-copy')?.addEventListener('click', async () => {
           if (NS.geminiBridge?.copyPromptAndOpenGemini) {
-            await NS.geminiBridge.copyPromptAndOpenGemini(HANDWRITING_DNA_V3_PROMPT, {
-              toastMsg: '✅ Đã chép siêu câu lệnh phân tích dáng chữ (30 đặc trưng)! Đang mở Gemini để bạn dán & gửi kèm ảnh...',
+            await NS.geminiBridge.copyPromptAndOpenGemini(HANDWRITING_DNA_V4_PROMPT, {
+              toastMsg: '✅ Đã chép siêu câu lệnh phân tích dáng chữ v4 (4 họ nét + 18 nhóm chữ)! Đang mở Gemini để bạn dán & gửi kèm ảnh...',
             });
             return;
           }
           let copied = false;
           try {
             if (global.navigator?.clipboard?.writeText) {
-              await global.navigator.clipboard.writeText(HANDWRITING_DNA_V3_PROMPT);
+              await global.navigator.clipboard.writeText(HANDWRITING_DNA_V4_PROMPT);
               copied = true;
             }
           } catch (_eC) {}
           if (!copied) {
             try {
               const ta = document.createElement('textarea');
-              ta.value = HANDWRITING_DNA_V3_PROMPT;
+              ta.value = HANDWRITING_DNA_V4_PROMPT;
               ta.setAttribute('readonly', '');
               ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
               document.body.appendChild(ta);
               ta.focus();
               ta.select();
-              ta.setSelectionRange(0, HANDWRITING_DNA_V3_PROMPT.length);
+              ta.setSelectionRange(0, HANDWRITING_DNA_V4_PROMPT.length);
               copied = document.execCommand('copy');
               ta.remove();
             } catch (_eFb) {}
@@ -2433,9 +2483,15 @@
         await this.handleSampleImageUpload(f, this.sampleMode);
       });
       body.querySelector('#btn-m54-clear-sample')?.addEventListener('click', () => {
+        // v221: Xóa sạch hoàn toàn sampleProfile, morphoDNA, skeletonMap & nhãn mẫu cũ (0% rò rỉ sang mẫu sau!)
         cfg.sampleProfile = null;
+        cfg.morphoDNA = null;
+        cfg.useSampleProfile = false;
         cfg.applySignatureStamp = false;
         cfg._cachedSigImg = null;
+        this.sampleProfile = null;
+        this.loadedSampleFileName = '';
+        this.markDirty();
         this.renderWorkspace();
       });
       body.querySelector('#chk-m54-use-sample')?.addEventListener('change', (ev) => {
@@ -2495,10 +2551,39 @@
         });
       };
       bindLiveRange('#rng-m54-fsize', '#lbl-m54-fsize', (v) => (cfg.fontSize = Number(v) || 30), (v) => `${v}px`);
-      bindLiveRange('#rng-m54-thick', '#lbl-m54-thick', (v) => (cfg.penThickness = (Number(v) || 10) / 10), (v) => `${v.toFixed(1)}x`);
-      bindLiveRange('#rng-m54-slant', '#lbl-m54-slant', (v) => (cfg.slantDeg = Number(v) || 0), (v) => `${v}°`);
-      bindLiveRange('#rng-m54-jitter', '#lbl-m54-jitter', (v) => (cfg.jitterIntensity = Number(v) || 0), (v) => `${v}%`);
-      bindLiveRange('#rng-m54-lspacing', '#lbl-m54-lspacing', (v) => (cfg.letterSpacing = Number(v) || 0), (v) => `${v}px`);
+      bindLiveRange('#rng-m54-thick', '#lbl-m54-thick', (v) => {
+        const val = (Number(v) || 10) / 10;
+        cfg.penThickness = val;
+        if (cfg.morphoDNA) cfg.morphoDNA.strokeWeightScale = val;
+        if (cfg.sampleProfile?.morphoDNA) cfg.sampleProfile.morphoDNA.strokeWeightScale = val;
+        return val;
+      }, (v) => `${v.toFixed(1)}x`);
+      bindLiveRange('#rng-m54-slant', '#lbl-m54-slant', (v) => {
+        const val = Number(v) || 0;
+        cfg.slantDeg = val;
+        if (cfg.morphoDNA) cfg.morphoDNA.slantDeg = val;
+        if (cfg.sampleProfile) {
+          cfg.sampleProfile.slantDeg = val;
+          if (cfg.sampleProfile.morphoDNA) cfg.sampleProfile.morphoDNA.slantDeg = val;
+        }
+        return val;
+      }, (v) => `${v}°`);
+      bindLiveRange('#rng-m54-jitter', '#lbl-m54-jitter', (v) => {
+        const val = Number(v) || 0;
+        cfg.jitterIntensity = val;
+        const mess = Math.max(0.05, Math.min(0.95, val / 100));
+        if (cfg.morphoDNA) cfg.morphoDNA.messiness = mess;
+        if (cfg.sampleProfile?.morphoDNA) cfg.sampleProfile.morphoDNA.messiness = mess;
+        return val;
+      }, (v) => `${v}%`);
+      bindLiveRange('#rng-m54-lspacing', '#lbl-m54-lspacing', (v) => {
+        const val = Number(v) || 0;
+        cfg.letterSpacing = val;
+        const sc = Math.max(0.72, Math.min(1.35, 0.96 + val * 0.04));
+        if (cfg.morphoDNA) cfg.morphoDNA.letterSpacingScale = sc;
+        if (cfg.sampleProfile?.morphoDNA) cfg.sampleProfile.morphoDNA.letterSpacingScale = sc;
+        return val;
+      }, (v) => `${v}px`);
       bindLiveRange('#rng-m54-lspace', '#lbl-m54-lspace', (v) => (cfg.lineSpacing = Number(v) || 46), (v) => `${v}px`);
       bindLiveRange('#rng-m54-base', '#lbl-m54-base', (v) => (cfg.baselineOffset = Number(v) || 0), (v) => `${v}px`);
 

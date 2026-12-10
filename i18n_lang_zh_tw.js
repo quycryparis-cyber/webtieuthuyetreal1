@@ -11014,6 +11014,16 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v220)": "✍️ Bi小說創作工作室 — 跨平台全能寫作套件 (v220)",
     "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v220)...": "⏳ 正在載入全部資源與 55 個工作室模組 (v220)...",
     "Đang tải toàn bộ tài nguyên & 55 module Studio (v220)...": "正在載入全部資源與 55 個工作室模組 (v220)...",
+    "✨ Giả lập CamScanner Magic Pro (Mặc định · Sắc nét nhất)": "✨ 模擬 CamScanner 增強增亮掃描（預設 · 最清晰）",
+    "🎨 Giả lập CamScanner Magic Color (Giữ màu mực đậm)": "🎨 模擬 CamScanner 彩色增強掃描（保留濃墨色）",
+    "Chữ in tách nét mảnh sắc cạnh (Mẫu 1)": "分離細鋒手寫印刷體（樣式 1）",
+    "Nửa in nửa nối thuận tay sinh viên": "自然學生半連筆手寫體",
+    "Chữ vở ô ly bụng tròn vòng khuyết rõ (Mẫu 2)": "圓潤帶環方格本連筆體（樣式 2）",
+    "Tốc ký nghiêng mạnh phóng khoáng": "大幅傾斜流暢速記體",
+    "✅ Đã chép siêu câu lệnh phân tích dáng chữ v4 (4 họ nét + 18 nhóm chữ)! Đang mở Gemini để bạn dán & gửi kèm ảnh...": "✅ 已複製筆跡形態分析 v4 提示詞（4 大字型 + 18 組字母結構）！正在開啟 Gemini 供您貼上並附上手寫照片...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v221)": "✍️ Bi小說創作工作室 — 跨平台全能寫作套件 (v221)",
+    "⏳ Đang tải toàn bộ tài nguyên & 55 module Studio (v221)...": "⏳ 正在載入全部資源與 55 個工作室模組 (v221)...",
+    "Đang tải toàn bộ tài nguyên & 55 module Studio (v221)...": "正在載入全部資源與 55 個工作室模組 (v221)...",
   });
 
   const promptExact = Object.freeze({
