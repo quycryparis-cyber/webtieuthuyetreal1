@@ -1,6 +1,6 @@
 {
   "name": "bi-novel-writing-studio",
-  "version": "228.0.0",
+  "version": "229.0.0",
   "description": "Sổ Tay Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (56 Module, ĐăngLovePDF & Autotester Nội Bộ)",
   "author": "Mai Hải Đăng (Bi)",
   "license": "MIT",
@@ -16,7 +16,8 @@
     "cap:sync:ios": "npm run prepare:dist && npx cap sync ios"
   },
   "dependencies": {
-    "@capacitor/core": "^6.1.2"
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/filesystem": "^6.0.0"
   },
   "devDependencies": {
     "@capacitor/android": "^6.1.2",

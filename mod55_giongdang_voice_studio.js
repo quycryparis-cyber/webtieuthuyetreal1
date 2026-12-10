@@ -1367,6 +1367,7 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
                   <button type="button" id="btn-mod55-open-colab-gpu" data-at-id="mod55-open-colab-gpu" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-zinc-950 text-xs font-bold cursor-pointer whitespace-nowrap shadow">☁️ Máy Chủ GPU Miễn Phí (Colab · Mobile &amp; PC)</button>
+                  <button type="button" id="btn-mod55-download-full-voice-27gb" data-at-id="mod55-download-full-voice-27gb" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer whitespace-nowrap shadow" title="Tùy chọn: Tải trọn bộ ~2,7 GB trình xử lý giọng nói chạy trực tiếp trên PC, luôn tự cập nhật bản mới nhất">📦 Tải Trình Giọng Nói (~2,7 GB · Mới nhất)</button>
                   <button type="button" id="btn-mod55-oneclick-bat" data-at-id="mod55-oneclick-bat" class="px-3 py-1.5 min-h-[34px] rounded-lg ${this.sidecarStatus?.ok ? 'bg-zinc-800 hover:bg-zinc-700 text-emerald-200 border border-emerald-500/45' : 'bg-amber-500 hover:bg-amber-400 text-zinc-950'} text-xs font-bold cursor-pointer whitespace-nowrap transition-transform">
                     ${this.sidecarStatus?.ok ? '🔄 Kiểm tra kết nối' : this.batDetectedOnMachine ? '🚀 Bật Bộ Đọc PC' : '📥 Tải Bộ Đọc PC'}
                   </button>
@@ -1659,6 +1660,9 @@
       });
       body.querySelector('#btn-mod55-open-colab-gpu')?.addEventListener('click', () => {
         this.openColabFreeGpuModal();
+      });
+      body.querySelector('#btn-mod55-download-full-voice-27gb')?.addEventListener('click', () => {
+        this.downloadLatestVoiceEngineFullBundle();
       });
       body.querySelector('#btn-mod55-oneclick-bat')?.addEventListener('click', () => {
         this.launchOrGenerateLocalBat(false);
@@ -4318,10 +4322,79 @@
       }
     }
 
+    async downloadLatestVoiceEngineFullBundle() {
+      let verTag = global.__BI_APP_VERSION__ || 'v229';
+      let dlUrl = './downloads/BiNovel-GiongDang-VoiceEngine-Full-Installer.zip';
+      let fileName = 'BiNovel-GiongDang-VoiceEngine-Full-Installer.zip';
+      try {
+        const res = await fetch(`./downloads/voice_engine_manifest.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const mf = await res.json();
+          if (mf?.version) verTag = String(mf.version);
+          if (mf?.downloadUrl) dlUrl = `${mf.downloadUrl}?v=${encodeURIComponent(verTag)}&h=${encodeURIComponent(mf.bundleHash || '')}`;
+          if (mf?.fileName) fileName = String(mf.fileName);
+        }
+      } catch (_eMf) {}
+      const a = document.createElement('a');
+      a.href = dlUrl;
+      a.download = fileName;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      this.toast(`📦 Đang tải Trọn Bộ Trình Xử Lý Giọng Nói bản mới nhất (${verTag} · ~2,7 GB khi cài). Giải nén & chạy tệp .bat/.sh để cài mới hoặc tự cập nhật!`, 'success');
+    }
+
     openColabFreeGpuModal() {
       if (typeof document === 'undefined') return;
       document.getElementById('modal-mod55-colab-gpu-free')?.remove();
       const COLAB_URL = 'https://colab.research.google.com/github/quycryparis-cyber/webtieuthuyetreal1/blob/main/scripts/giong-dang-server/GiongDang_Colab_GPU_Free.ipynb';
+      const COLAB_IPYNB_DL = './downloads/GiongDang_Colab_GPU_Free.ipynb';
+
+      const parseColabPairText = (rawText) => {
+        const s = String(rawText || '').trim();
+        if (!s || /^#@title|^#!/i.test(s)) return null;
+        // 1. JSON payload {"url":"...","pin":"..."}
+        if (s.startsWith('{') && s.endsWith('}')) {
+          try {
+            const j = JSON.parse(s);
+            if (j?.url && /^https?:\/\//i.test(String(j.url))) {
+              return { url: String(j.url).trim().replace(/\/+$/, ''), pin: String(j.pin || '').trim() };
+            }
+          } catch (_eJ) {}
+        }
+        // 2. Full App URL containing ?gd_cloud=...&gd_pin=...
+        const deepMatch = s.match(/https?:\/\/[^\s"'<>]+?[?&](?:gd_cloud|gd_bridge)=[^\s"'<>]+/i);
+        if (deepMatch) {
+          try {
+            const u = new URL(deepMatch[0]);
+            const brUrl = String(u.searchParams.get('gd_cloud') || u.searchParams.get('gd_bridge') || '').trim().replace(/\/+$/, '');
+            const brPin = String(u.searchParams.get('gd_pin') || '').trim();
+            if (/^https?:\/\//i.test(brUrl)) return { url: brUrl, pin: brPin };
+          } catch (_eU) {}
+        }
+        // 3. Short code gd://https://...#PIN
+        const gdMatch = s.match(/gd:\/\/(https?:\/\/[^\s"'<>#]+)(?:#([A-Za-z0-9_-]+))?/i);
+        if (gdMatch) {
+          return { url: gdMatch[1].trim().replace(/\/+$/, ''), pin: String(gdMatch[2] || '').trim() };
+        }
+        // 4. Direct https://*.trycloudflare.com or any https:// URL
+        const urlMatch = s.match(/https?:\/\/[^\s"'<>#]+(?:#([A-Za-z0-9_-]+))?/i);
+        if (urlMatch) {
+          const base = urlMatch[0].split('#')[0].trim().replace(/\/+$/, '');
+          if (!base.includes('colab.research.google.com') && !base.includes('github.com')) {
+            return { url: base, pin: String(urlMatch[1] || '').trim() };
+          }
+        }
+        return null;
+      };
+
+      const savedUrl = String(this.prefs?.sidecarUrl || '').trim().replace(/\/+$/, '');
+      const savedPin = String(this.prefs?.sidecarPin || this.prefs?.bridgePin || '').trim();
+      const isSavedCloud = /^https:\/\//i.test(savedUrl) && !/127\.0\.0\.1|localhost/i.test(savedUrl);
+      const prefilledPairCode = isSavedCloud ? `gd://${savedUrl}${savedPin ? `#${savedPin}` : ''}` : '';
+      const isConnectedNow = Boolean(this.sidecarStatus?.ok);
+
       const ov = document.createElement('div');
       ov.id = 'modal-mod55-colab-gpu-free';
       ov.setAttribute('role', 'dialog');
@@ -4329,17 +4402,27 @@
       ov.setAttribute('aria-label', 'Máy Chủ GPU Miễn Phí (Google Colab)');
       ov.setAttribute('data-at-id', 'modal-mod55-colab-gpu-free');
       ov.style.zIndex = 'var(--z-modal-top, 2147483300)';
-      ov.className = 'fixed inset-0 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4';
+      ov.className = 'fixed inset-0 flex items-center justify-center bg-black/80 backdrop-blur-sm p-2.5 sm:p-4';
       ov.innerHTML = `
-        <div class="w-full max-w-lg rounded-2xl border border-emerald-400/55 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
-          <div class="px-4 py-3 bg-gradient-to-r from-emerald-950/90 via-slate-900 to-teal-950/90 border-b border-emerald-500/35 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="text-sm sm:text-base font-bold text-emerald-200 truncate">☁️ Máy Chủ GPU Miễn Phí (Google Colab T4)</div>
-              <div class="text-[11px] text-zinc-300 truncate">0 MB cài đặt · Giọng thật 95% trên cả Điện thoại &amp; Máy tính!</div>
+        <div class="w-full max-w-lg rounded-2xl border-2 border-emerald-400/55 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]">
+          <div style="display:flex;flex-direction:row;flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;gap:8px;" class="px-4 py-3 bg-gradient-to-r from-emerald-950/90 via-slate-900 to-teal-950/90 border-b border-emerald-500/35 shrink-0">
+            <div class="flex-1 min-w-0">
+              <div class="text-sm sm:text-base font-bold text-emerald-200 leading-snug break-words">☁️ Máy Chủ GPU Miễn Phí (Google Colab T4)</div>
+              <div class="text-[11px] text-zinc-300 mt-0.5 leading-snug break-words">0 MB cài đặt · Giọng thật 95% trên cả Điện thoại &amp; Máy tính!</div>
             </div>
-            <button type="button" id="btn-mod55-colab-close" aria-label="Đóng" class="shrink-0 min-h-[38px] min-w-[38px] px-2.5 rounded-xl border border-zinc-600 bg-zinc-900 hover:bg-zinc-800 text-zinc-100 font-bold text-sm cursor-pointer">✕</button>
+            <button type="button" id="btn-mod55-colab-close" data-at-id="btn-mod55-colab-close" aria-label="Đóng" class="shrink-0 min-h-[38px] px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer">✕ Đóng</button>
           </div>
-          <div class="p-4 space-y-3 overflow-y-auto text-xs leading-relaxed">
+          <div class="p-3.5 sm:p-4 space-y-3 overflow-y-auto text-xs leading-relaxed">
+            ${isConnectedNow || isSavedCloud ? `
+              <div id="mod55-colab-ready-banner" class="p-3 rounded-xl border-2 ${isConnectedNow ? 'border-emerald-400 bg-emerald-950/35' : 'border-sky-400/60 bg-sky-950/25'} space-y-2">
+                <div class="font-extrabold ${isConnectedNow ? 'text-emerald-200' : 'text-sky-200'}">
+                  ${isConnectedNow ? '✅ Máy Chủ Giọng Thật Đã Nối Sẵn — Chỉ cần bấm mở giọng thật!' : '🔗 Đã lưu sẵn liên kết Máy Chủ GPU gần nhất'}
+                </div>
+                <div class="text-[11px] text-zinc-300 font-mono break-all">${escHtml(prefilledPairCode || savedUrl || 'http://127.0.0.1:7865')}</div>
+                <button type="button" id="btn-mod55-colab-open-voice-now" data-at-id="btn-mod55-colab-open-voice-now" class="w-full min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-zinc-950 font-extrabold text-xs sm:text-sm shadow-lg cursor-pointer">🎙️ Bấm Mở &amp; Đọc Giọng Thật Ngay</button>
+              </div>
+            ` : ''}
+
             <div class="p-3 rounded-xl border border-emerald-500/35 bg-emerald-950/20 space-y-1.5">
               <div class="font-bold text-emerald-300">⚡ Tại sao nên dùng Máy Chủ GPU Miễn Phí?</div>
               <ul class="list-disc pl-4 space-y-1 text-zinc-200 text-[11.5px]">
@@ -4349,19 +4432,29 @@
               </ul>
             </div>
 
-            <div class="space-y-2">
-              <div class="p-2.5 rounded-xl border border-zinc-800 bg-zinc-900/75">
-                <div class="font-bold text-cyan-200 mb-1">Bước 1 — Bật GPU miễn phí trên Google Colab (1 chạm)</div>
-                <p class="text-[11px] text-zinc-300 mb-2">Bấm nút dưới rồi bấm nút Play (▶) trên trang Colab. Muốn nhanh gấp 10 lần hãy chọn mục Runtime → Change runtime type → T4 GPU.</p>
-                <a href="${COLAB_URL}" target="_blank" rel="noopener noreferrer" id="btn-mod55-colab-launch" class="inline-flex items-center justify-center gap-1.5 w-full min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-zinc-950 font-bold text-xs shadow-lg">🚀 Mở Google Colab GPU Miễn Phí Ngay</a>
+            <div class="space-y-2.5">
+              <div class="p-3 rounded-xl border border-zinc-800 bg-zinc-900/75 space-y-2">
+                <div class="font-bold text-cyan-200">Bước 1 — Bật GPU miễn phí trên Google Colab (1 chạm)</div>
+                <p class="text-[11px] text-zinc-300">Bấm nút dưới → bấm nút Play (▶) trên Colab. Khi Colab chạy xong, bấm thẳng nút xanh trên Colab là App tự dán sẵn đường dẫn &amp; mã PIN — bạn chỉ việc bấm đọc giọng thật!</p>
+                <a href="${COLAB_URL}" target="_blank" rel="noopener noreferrer" id="btn-mod55-colab-launch" data-at-id="btn-mod55-colab-launch" class="inline-flex items-center justify-center gap-1.5 w-full min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-zinc-950 font-bold text-xs shadow-lg">🚀 Mở Google Colab GPU Miễn Phí Ngay</a>
               </div>
 
-              <div class="p-2.5 rounded-xl border border-zinc-800 bg-zinc-900/75 space-y-2">
-                <div class="font-bold text-amber-200">Bước 2 — Nối vào App (Tự động hoặc dán mã nhanh)</div>
-                <p class="text-[11px] text-zinc-300">Khi Colab chạy xong, chỉ cần bấm nút màu xanh trên Colab hoặc quét mã QR bằng điện thoại, hay dán mã nối nhanh vào ô dưới:</p>
+              <div class="p-3 rounded-xl border border-zinc-800 bg-zinc-900/75 space-y-2">
+                <div class="font-bold text-amber-200">Bước 2 — Nối tự động (Đã tự dán sẵn nếu có trong bộ nhớ tạm)</div>
+                <p class="text-[11px] text-zinc-300">Nếu bạn bấm nút xanh trên Colab hoặc chép mã nối nhanh, ô dưới sẽ tự nhận diện và dán sẵn:</p>
                 <div class="flex flex-wrap gap-1.5">
-                  <input type="text" id="inp-mod55-colab-pair" placeholder="Dán mã nối nhanh lấy từ Google Colab..." class="flex-1 min-w-[200px] px-3 py-2 min-h-[38px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-sky-200 font-mono" />
-                  <button type="button" id="btn-mod55-colab-connect" class="px-3.5 py-2 min-h-[38px] rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-bold text-xs cursor-pointer">🔗 Nối ngay</button>
+                  <input type="text" id="inp-mod55-colab-pair" value="${escHtml(prefilledPairCode)}" placeholder="Tự dán mã gd://...#PIN hoặc đường dẫn từ Colab..." class="flex-1 min-w-[180px] px-3 py-2 min-h-[38px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-sky-200 font-mono" />
+                  <button type="button" id="btn-mod55-colab-autopaste" data-at-id="btn-mod55-colab-autopaste" class="px-3 py-2 min-h-[38px] rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs cursor-pointer">📋 Tự dán &amp; Nối</button>
+                  <button type="button" id="btn-mod55-colab-connect" data-at-id="btn-mod55-colab-connect" class="px-3.5 py-2 min-h-[38px] rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-bold text-xs cursor-pointer">🔗 Nối ngay</button>
+                </div>
+              </div>
+
+              <div class="p-3 rounded-xl border-2 border-indigo-500/50 bg-indigo-950/25 space-y-2">
+                <div class="font-bold text-indigo-200">Bước 3 (Tùy chọn) — Tải Máy Chủ Giọng Nói (~2,7 GB) Về Máy Tính</div>
+                <p class="text-[11px] text-zinc-300">Muốn chạy 100% nội bộ trên máy tính không cần mở Google Colab? Tải trọn bộ Máy Chủ Giọng Nói bản mới nhất (tự giữ nguyên 2,7 GB khi cập nhật bản mới):</p>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" id="btn-colab-modal-download-27gb" data-at-id="btn-colab-modal-download-27gb" class="flex-1 min-w-[200px] min-h-[42px] px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-extrabold text-xs shadow-lg cursor-pointer">📦 Tải Máy Chủ Giọng Nói Về Máy (~2,7 GB · Mới nhất)</button>
+                  <a href="${COLAB_IPYNB_DL}" download="GiongDang_Colab_GPU_Free.ipynb" id="btn-colab-modal-download-ipynb" data-at-id="btn-colab-modal-download-ipynb" class="inline-flex items-center justify-center min-h-[42px] px-3 py-2 rounded-xl border border-indigo-400/50 bg-zinc-900 hover:bg-zinc-800 text-indigo-200 font-bold text-xs cursor-pointer">📓 Tải tệp Colab (.ipynb)</a>
                 </div>
               </div>
             </div>
@@ -4369,41 +4462,90 @@
         </div>
       `;
       document.body.appendChild(ov);
-      const closeFn = () => ov.remove();
-      ov.querySelector('#btn-mod55-colab-close')?.addEventListener('click', closeFn);
-      ov.addEventListener('click', (e) => { if (e.target === ov) closeFn(); });
-      ov.querySelector('#btn-mod55-colab-connect')?.addEventListener('click', async () => {
-        const raw = String(ov.querySelector('#inp-mod55-colab-pair')?.value || '').trim();
-        if (!raw) {
-          this.toast('⚠️ Hãy dán mã gd://...#PIN lấy từ Google Colab vào ô trước.', 'warn');
-          return;
-        }
-        let parsedUrl = raw;
-        let parsedPin = '';
-        if (raw.toLowerCase().startsWith('gd://')) {
-          const body = raw.slice(5);
-          const hashIdx = body.lastIndexOf('#');
-          if (hashIdx > 0) {
-            parsedUrl = body.slice(0, hashIdx).trim().replace(/\/+$/, '');
-            parsedPin = body.slice(hashIdx + 1).trim();
-          } else {
-            parsedUrl = body.trim().replace(/\/+$/, '');
-          }
-        }
-        if (!/^https?:\/\//i.test(parsedUrl)) {
-          this.toast('⚠️ Đường dẫn chưa đúng định dạng https://...!', 'warn');
-          return;
-        }
-        this.applyQuickPairData({ url: parsedUrl, pin: parsedPin }, true);
+
+      const connectWithParsed = async (parsed, silentFail = false) => {
+        if (!parsed || !parsed.url) return false;
+        this.applyQuickPairData({ url: parsed.url, pin: parsed.pin }, true);
         await this.refreshSidecarStatusQuietly();
         if (this.sidecarStatus?.ok) {
-          this.toast('✅ Đã kết nối thành công Máy Chủ GPU Miễn Phí (Google Colab)!', 'success');
+          this.toast('✅ Đã tự nối thành công Máy Chủ GPU Miễn Phí! Bạn chỉ việc bấm đọc giọng thật ngay.', 'success');
           closeFn();
           this.render();
-        } else {
+          return true;
+        }
+        if (!silentFail) {
           this.toast('⚠️ Đã lưu địa chỉ Colab nhưng chưa nhận phản hồi — hãy kiểm tra tab Colab vẫn đang chạy.', 'warn');
         }
+        return false;
+      };
+
+      const tryAutoPasteFromClipboard = async (interactive = false) => {
+        try {
+          if (!navigator.clipboard?.readText) return false;
+          const clip = await navigator.clipboard.readText();
+          const parsed = parseColabPairText(clip);
+          if (!parsed) {
+            if (interactive) {
+              this.toast('⚠️ Bộ nhớ tạm chưa có mã nối từ Colab (hãy bấm nút Sao chép mã màu xanh ở trang Colab trước).', 'warn');
+            }
+            return false;
+          }
+          const inp = ov.querySelector('#inp-mod55-colab-pair');
+          const code = `gd://${parsed.url}${parsed.pin ? `#${parsed.pin}` : ''}`;
+          if (inp) inp.value = code;
+          return await connectWithParsed(parsed, !interactive);
+        } catch (_eClip) {
+          if (interactive) {
+            this.toast('⚠️ Trình duyệt chặn đọc bộ nhớ tạm — hãy chạm vào ô trên rồi chọn Dán (Paste).', 'warn');
+          }
+          return false;
+        }
+      };
+
+      const onWindowFocus = () => {
+        if (document.body.contains(ov)) {
+          tryAutoPasteFromClipboard(false);
+        }
+      };
+      global.addEventListener?.('focus', onWindowFocus);
+
+      const closeFn = () => {
+        global.removeEventListener?.('focus', onWindowFocus);
+        ov.remove();
+      };
+
+      ov.querySelector('#btn-mod55-colab-close')?.addEventListener('click', closeFn);
+      ov.addEventListener('click', (e) => { if (e.target === ov) closeFn(); });
+      ov.querySelector('#btn-mod55-colab-open-voice-now')?.addEventListener('click', async () => {
+        closeFn();
+        if (!this.isOpen) this.open();
+        this.activeTab = 'studio';
+        this.render();
+        await this.refreshSidecarStatusQuietly();
+        const speakBtn = document.getElementById('btn-mod55-speak-now');
+        speakBtn?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
       });
+      ov.querySelector('#btn-colab-modal-download-27gb')?.addEventListener('click', () => {
+        this.downloadLatestVoiceEngineFullBundle();
+      });
+      ov.querySelector('#btn-mod55-colab-autopaste')?.addEventListener('click', () => {
+        tryAutoPasteFromClipboard(true);
+      });
+      ov.querySelector('#btn-mod55-colab-connect')?.addEventListener('click', async () => {
+        const raw = String(ov.querySelector('#inp-mod55-colab-pair')?.value || '').trim();
+        const parsed = parseColabPairText(raw);
+        if (!parsed) {
+          this.toast('⚠️ Ô đang chứa văn bản không phải mã nối Colab! Hãy bấm nút xanh trên Colab hoặc dán mã gd://...#PIN.', 'warn');
+          return;
+        }
+        await connectWithParsed(parsed, false);
+      });
+
+      // Tự thử đọc bộ nhớ tạm ngay khi mở khung (nếu người dùng vừa sao chép link từ Colab về)
+      if (!isConnectedNow) {
+        setTimeout(() => { if (document.body.contains(ov)) tryAutoPasteFromClipboard(false); }, 180);
+      }
+
       if (NS.i18n?.currentLang && NS.i18n.currentLang !== 'vi') {
         NS.i18n.translateElement(ov);
       }
@@ -4425,8 +4567,14 @@
           const newUrl = `${global.location.pathname}${cleanQs ? `?${cleanQs}` : ''}${global.location.hash || ''}`;
           global.history?.replaceState?.(null, '', newUrl);
           if (isCloud) {
-            setTimeout(() => {
-              this.toast?.('☁️ Đã tự động kết nối Máy Chủ GPU Miễn Phí (Google Colab)!', 'success');
+            setTimeout(async () => {
+              try {
+                if (typeof this.open === 'function') this.open();
+                this.activeTab = 'studio';
+                await this.refreshSidecarStatusQuietly();
+                this.render();
+              } catch (_eOpen) {}
+              this.toast?.('✅ Đã tự nối sẵn Máy Chủ GPU Miễn Phí (Google Colab)! Chỉ việc bấm «🎙️ Đọc Bằng Giọng Của Bạn» là chạy ngay.', 'success');
             }, 900);
           }
           return true;

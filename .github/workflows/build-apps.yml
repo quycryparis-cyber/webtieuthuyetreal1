@@ -36,11 +36,32 @@ jobs:
           if [ ! -d "android" ]; then npx cap add android; fi
           npx cap sync android
 
-      - name: Configure Android Permissions, Icons & Cleartext Support
+      - name: Configure Android SDK 34, Dynamic versionCode, Permissions & Icons
         run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          # v229 (Đợt B): Chuẩn hóa minSdk 24 / compileSdk 34 / targetSdk 34 & versionCode tự tăng liên tục
           node -e '
             const fs = require("fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const vName = String(pkg.version || "229.0.0");
+            const vCode = 100 + Number(process.env.GITHUB_RUN_NUMBER || 1);
+
+            const varsPath = "android/variables.gradle";
+            if (fs.existsSync(varsPath)) {
+              let v = fs.readFileSync(varsPath, "utf8");
+              v = v.replace(/minSdkVersion\s*=\s*\d+/, "minSdkVersion = 24");
+              v = v.replace(/compileSdkVersion\s*=\s*\d+/, "compileSdkVersion = 34");
+              v = v.replace(/targetSdkVersion\s*=\s*\d+/, "targetSdkVersion = 34");
+              fs.writeFileSync(varsPath, v, "utf8");
+            }
+
+            const appGradlePath = "android/app/build.gradle";
+            if (fs.existsSync(appGradlePath)) {
+              let g = fs.readFileSync(appGradlePath, "utf8");
+              g = g.replace(/versionCode\s+\d+/, `versionCode ${vCode}`);
+              g = g.replace(/versionName\s+"[^"]*"/, `versionName "${vName}"`);
+              fs.writeFileSync(appGradlePath, g, "utf8");
+            }
+
             let xml = fs.readFileSync("android/app/src/main/AndroidManifest.xml", "utf8");
             const perms = [
               "android.permission.INTERNET",
@@ -64,6 +85,7 @@ jobs:
               xml = xml.replace("<application", "<application android:usesCleartextTraffic=\"true\"");
             }
             fs.writeFileSync("android/app/src/main/AndroidManifest.xml", xml, "utf8");
+            console.log(`Configured Android SDK 24..34 | versionCode=${vCode} | versionName=${vName}`);
           '
           # Copy HD App Icons into all mipmap densities so Android Launcher displays the crisp Bi icon
           for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
@@ -74,24 +96,69 @@ jobs:
           done
           rm -rf android/app/src/main/res/mipmap-anydpi-v26 || true
 
-      - name: Generate Persistent Release Keystore & Build Signed APK
-        working-directory: android
+      - name: Verify Permanent Release Keystore (Fail-Fast on main)
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
         run: |
-          keytool -genkey -v -keystore bi-novel-release.keystore -alias binovel \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass binovel199 -keypass binovel199 \
-            -dname "CN=Mai Hai Dang, OU=Bi Novel Studio, O=Bi Studio, L=Da Nang, ST=VN, C=VN"
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "================================================================================"
+            echo "❌ [FAIL-FAST] Thiếu GitHub Secret KEYSTORE_B64 trên nhánh main!"
+            echo "   Tuyệt đối không ký bằng chứng chỉ ngẫu nhiên (sẽ gây lỗi 'Ứng dụng chưa được cài đặt' trên Android)."
+            echo "   Hãy chạy 1 lần duy nhất lệnh sau để tạo chứng chỉ cố định vĩnh viễn và dán vào Repo Settings -> Secrets -> Actions:"
+            echo ""
+            echo "   keytool -genkeypair -v -keystore bi-novel-release.keystore -alias binovel -keyalg RSA -keysize 2048 -validity 10000 -storepass YOUR_PASS -keypass YOUR_PASS -dname \"CN=Mai Hai Dang, OU=Bi Novel Studio, O=Bi Studio, L=Da Nang, ST=VN, C=VN\" && base64 -w0 bi-novel-release.keystore"
+            echo ""
+            echo "   Cần nạp 4 Secrets: KEYSTORE_B64, KEYSTORE_PASS, KEY_ALIAS (binovel), KEY_PASS"
+            echo "================================================================================"
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > android/bi-novel-release.keystore
+          ls -lh android/bi-novel-release.keystore
+
+      - name: Build, Zipalign, Sign (v1+v2+v3, no v4) & Verify Android APK
+        working-directory: android
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+        run: |
           chmod +x ./gradlew
           ./gradlew assembleRelease
           APKSIGNER=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner | sort -V | tail -n 1)
           ZIPALIGN=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name zipalign | sort -V | tail -n 1)
+          AAPT2=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name aapt2 | sort -V | tail -n 1)
           RAW_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
           mkdir -p ../mobile-out
           "$ZIPALIGN" -v -p 4 "$RAW_APK" ../mobile-out/aligned.apk
-          "$APKSIGNER" sign --ks bi-novel-release.keystore --ks-key-alias binovel \
-            --ks-pass pass:binovel199 --key-pass pass:binovel199 \
-            --out ../mobile-out/BiNovelStudio-Android-AutoSync.apk ../mobile-out/aligned.apk
-          rm -f ../mobile-out/aligned.apk
+          "$APKSIGNER" sign \
+            --ks bi-novel-release.keystore \
+            --ks-key-alias "${KEY_ALIAS:-binovel}" \
+            --ks-pass "pass:${KEYSTORE_PASS}" \
+            --key-pass "pass:${KEY_PASS:-$KEYSTORE_PASS}" \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --v4-signing-enabled false \
+            --out ../mobile-out/BiNovelStudio-Android-AutoSync.apk \
+            ../mobile-out/aligned.apk
+          rm -f ../mobile-out/aligned.apk ../mobile-out/*.idsig
+
+          # Cổng kiểm chứng CI #1: apksigner verify (xác nhận chữ ký v1/v2/v3 sạch)
+          "$APKSIGNER" verify --verbose --print-certs ../mobile-out/BiNovelStudio-Android-AutoSync.apk
+
+          # Cổng kiểm chứng CI #2: aapt2 dump badging (xác nhận minSdk<=24, targetSdk=34, versionCode>=101)
+          BADGING=$("$AAPT2" dump badging ../mobile-out/BiNovelStudio-Android-AutoSync.apk)
+          echo "$BADGING" | head -n 20
+          echo "$BADGING" | grep -E "targetSdkVersion:'34'"
+          echo "$BADGING" | grep -E "sdkVersion:'(2[1-4]|1[9])'"
+          VCODE=$(echo "$BADGING" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -n 1)
+          if [ -z "$VCODE" ] || [ "$VCODE" -lt 101 ]; then
+            echo "❌ Invalid versionCode: $VCODE"
+            exit 1
+          fi
           ls -lh ../mobile-out/BiNovelStudio-Android-AutoSync.apk
 
       - name: Generate iOS Auto-Sync .mobileconfig & Guide
@@ -123,6 +190,14 @@ jobs:
           npm run prepare:dist
           if [ ! -d "ios" ]; then npx cap add ios; fi
           npx cap sync ios
+          # v229 (Đợt B): Hiện thư mục thật Documents/00_App_Dang trong ứng dụng Tệp (Files) iOS
+          PLIST="ios/App/App/Info.plist"
+          if [ -f "$PLIST" ]; then
+            /usr/libexec/PlistBuddy -c "Delete :UIFileSharingEnabled" "$PLIST" 2>/dev/null || true
+            /usr/libexec/PlistBuddy -c "Add :UIFileSharingEnabled bool true" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Delete :LSSupportsOpeningDocumentsInPlace" "$PLIST" 2>/dev/null || true
+            /usr/libexec/PlistBuddy -c "Add :LSSupportsOpeningDocumentsInPlace bool true" "$PLIST"
+          fi
 
       - name: Build Unsigned iOS .ipa Bundle
         run: |

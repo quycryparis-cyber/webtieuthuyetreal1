@@ -1,0 +1,17 @@
+{
+  "version": "v229",
+  "serverVersion": "2.5.0-v228-turbo-inmemory-microrhythm-colab",
+  "bundleHash": "a4a3a0ebb3cf4b0d",
+  "totalOfflineSizeGb": 2.7,
+  "fileName": "BiNovel-GiongDang-VoiceEngine-Full-Installer.zip",
+  "downloadUrl": "./downloads/BiNovel-GiongDang-VoiceEngine-Full-Installer.zip",
+  "includedFiles": [
+    "server.py",
+    "engines.py",
+    "openvoice_cloner.py",
+    "audio_pipeline.py",
+    "config.py",
+    "ocr_icr_engine.py"
+  ],
+  "builtAt": "2026-12-10T15:35:08.692Z"
+}

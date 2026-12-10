@@ -27,6 +27,23 @@
 
   const LIVE_WEB_URL = 'https://quycryparis-cyber.github.io/webtieuthuyetreal1/';
   const ANDROID_APK_URL = 'https://github.com/quycryparis-cyber/webtieuthuyetreal1/releases/download/mobile-latest/BiNovelStudio-Android-AutoSync.apk';
+  const VOICE_ENGINE_BUNDLE_URL = './downloads/BiNovel-GiongDang-VoiceEngine-Full-Installer.zip';
+  const VOICE_ENGINE_MANIFEST_URL = './downloads/voice_engine_manifest.json';
+
+  function detectIosNonSafariBrowser() {
+    const ua = String(global.navigator?.userAgent || '');
+    const isIos = /iPhone|iPad|iPod/i.test(ua);
+    if (!isIos) return { isIos: false, isNonSafari: false, browserName: '' };
+    const isNonSafari = /CriOS|FxiOS|EdgiOS|Zalo|FBAN|FBAV|Brave|OPiOS/i.test(ua);
+    let browserName = 'trình duyệt ngoài Safari';
+    if (/CriOS/i.test(ua)) browserName = 'Chrome';
+    else if (/Brave/i.test(ua)) browserName = 'Brave';
+    else if (/Zalo/i.test(ua)) browserName = 'Zalo';
+    else if (/FBAN|FBAV/i.test(ua)) browserName = 'Facebook';
+    else if (/EdgiOS/i.test(ua)) browserName = 'Edge';
+    else if (/FxiOS/i.test(ua)) browserName = 'Firefox';
+    return { isIos, isNonSafari, browserName };
+  }
 
   const esc = (s) =>
     String(s ?? '')
@@ -81,8 +98,8 @@
           buildMockup: () => renderMockRow('📦 BiNovelStudio-Android-AutoSync.apk', tr('BẤM TẢI XUỐNG')),
         },
         {
-          title: 'Bước 2: Mở tệp .APK & chọn «Cài đặt»',
-          desc: 'Bấm vào thông báo tải xong trên thanh trạng thái (hoặc mở thư mục Tải xuống / Downloads) rồi bấm Cài đặt.',
+          title: 'Bước 2: Gỡ bản thử nghiệm cũ (chỉ 1 lần) → Mở tệp .APK & chọn «Cài đặt»',
+          desc: 'Nếu trước đây bạn từng cài bản APK thử nghiệm bị báo «Ứng dụng chưa được cài đặt», hãy gỡ bản cũ 1 lần duy nhất rồi mở tệp mới tải (từ v229 trở đi đã khóa chứng chỉ cố định vĩnh viễn và tự tạo thư mục Documents/00_App_Dang).',
           buildMockup: () => `
             <div aria-hidden="true" class="rounded-xl bg-[#131830] border border-zinc-700/80 p-3 space-y-2">
               <div class="text-[11px] text-zinc-300 break-words">${esc(tr('Bạn có muốn cài đặt ứng dụng Bi Novel Studio không?'))}</div>
@@ -157,59 +174,91 @@
     ios: {
       id: 'ios',
       icon: '🍎',
-      title: 'Bản iOS (iPhone / iPad)',
+      title: 'Bản iOS (iPhone / iPad — Safari PWA 2 Chạm)',
       fileName: 'BiNovelStudio-iOS-AutoSync.mobileconfig',
       downloadUrl: './downloads/BiNovelStudio-iOS-AutoSync.mobileconfig',
-      badge: 'iOS 14+ · Hồ sơ 1 chạm',
+      badge: 'iOS 14+ · Không bao giờ bị Apple chặn',
       accent: 'sky',
+      isIosSafariPrimary: true,
       steps: [
         {
-          title: 'Bước 1: Mở bằng Safari & bấm «Tải về ngay (1 chạm)»',
-          desc: 'Bấm tải hồ sơ cấu hình .mobileconfig (hoặc bấm nút Chia sẻ ở Safari → Thêm vào Màn hình chính).',
-          buildMockup: () => renderMockRow(`🌐 ${tr('Cho phép tải về hồ sơ cấu hình?')}`, `${tr('Cho phép')} · ${tr('BẤM ĐÂY')}`),
+          title: 'Bước 1: Mở đúng trang này bằng trình duyệt Safari trên iPhone / iPad',
+          desc: 'Chế độ chuẩn của Apple (Safari PWA Native) chạy toàn màn hình không thanh địa chỉ, không cảnh báo hồ sơ chưa ký và tự đồng bộ mọi bản cập nhật mới nhất!',
+          buildMockup: () => renderMockRow(`🧭 Safari → ${LIVE_WEB_URL}`, tr('MỞ BẰNG SAFARI'), 'emerald'),
         },
         {
-          title: 'Bước 2: Mở ⚙️ Cài đặt iPhone → bấm «Đã tải về hồ sơ»',
-          desc: 'Mở ứng dụng Cài đặt (Settings) trên iPhone/iPad, bấm dòng «Đã tải về hồ sơ» ngay trên đầu danh sách.',
-          buildMockup: () => renderMockRow(`⚙️ ${tr('Cài đặt')} → ${tr('Đã tải về hồ sơ')}`, tr('BẤM ĐÂY')),
+          title: 'Bước 2: Bấm nút Chia sẻ (↑) ở thanh dưới cùng Safari',
+          desc: 'Chạm vào biểu tượng hình vuông có mũi tên hướng lên (↑) nằm chính giữa thanh dưới của Safari.',
+          buildMockup: () => renderMockRow(`⬆️ ${tr('Nút Chia sẻ (Share)')}`, tr('BẤM ĐÂY')),
         },
         {
-          title: 'Bước 3: Bấm «Cài đặt» góc trên phải → Nhập mật mã → Xong!',
-          desc: 'Biểu tượng Bi Novel Studio xuất hiện trên màn hình chính iPhone/iPad như App gốc và tự động cập nhật bản mới!',
-          buildMockup: () => renderMockRow(`📱 ${tr('Hồ sơ Bi Novel Studio')}`, `${tr('Cài đặt')} ✓`, 'emerald'),
+          title: 'Bước 3: Cuộn xuống chọn «Thêm vào Màn hình chính» → Bấm «Thêm»',
+          desc: 'Biểu tượng Bi Novel Studio xuất hiện ngay ngoài Màn hình chính iPhone/iPad như App gốc, 0 bị thu hồi chứng chỉ vĩnh viễn!',
+          buildMockup: () => renderMockRow(`➕ ${tr('Thêm vào Màn hình chính')}`, `${tr('Thêm')} ✓`, 'emerald'),
         },
       ],
-      unblockTitle: '🛡️ Gặp cảnh báo «Hồ sơ chưa ký» hoặc cài bản .IPA trên iPhone?',
+      unblockTitle: '🔧 Tùy chọn kỹ thuật nâng cao (Sideload .mobileconfig / .IPA)',
       unblockTabs: [
         {
           id: 'ios_profile',
-          label: '🍎 Hồ sơ .mobileconfig (Khuyên dùng)',
+          label: '🍎 Hồ sơ .mobileconfig (Phụ)',
           steps: [
             {
-              title: 'Nếu iPhone hiện chữ đỏ «Chưa được ký» (Not Signed):',
-              desc: 'Hoàn toàn bình thường với Web App độc lập! Chỉ cần bấm «Cài đặt» góc trên phải → nhập mật mã mở khóa iPhone → bấm «Cài đặt» lần 2 → bấm «Xong».',
-              buildMockup: () => renderMockRow(`⚠️ ${tr('Chưa được ký')} → ${tr('Góc trên phải')}`, `${tr('Cài đặt')} · ${tr('BẤM ĐÂY')}`),
-            },
-            {
-              title: 'Nếu không thấy dòng «Đã tải về hồ sơ» ở đầu Cài đặt:',
-              desc: 'Vào Cài đặt → Cài đặt chung → Quản lý VPN & Thiết bị → bấm vào hồ sơ Bi Novel Studio để cài đặt.',
-              buildMockup: () => renderMockRow(`⚙️ ${tr('Cài đặt chung')} → ${tr('Quản lý VPN & Thiết bị')}`, tr('BẤM ĐÂY')),
+              title: 'Chỉ dùng nếu muốn cài qua hồ sơ cấu hình Apple:',
+              desc: 'Bấm nút tải .mobileconfig bên dưới → Mở Cài đặt → Đã tải về hồ sơ (hoặc Cài đặt chung → Quản lý VPN & Thiết bị) → Cài đặt → Nhập mật mã.',
+              buildMockup: () => renderMockRow(`⚙️ ${tr('Cài đặt chung')} → ${tr('Quản lý VPN & Thiết bị')}`, `${tr('Cài đặt')} · ${tr('BẤM ĐÂY')}`),
             },
           ],
         },
         {
           id: 'ios_ipa',
-          label: '📦 Nếu cài file .IPA (Sideload)',
+          label: '📦 File .IPA (AltStore / Sideloadly)',
           steps: [
             {
-              title: 'Nút 1: Tin cậy ứng dụng nhà phát triển',
-              desc: 'Khi mở file .IPA bị báo «Nhà phát triển không được tin cậy», hãy vào Cài đặt → Cài đặt chung → Quản lý VPN & Thiết bị → chọn chứng chỉ → bấm «Tin cậy».',
-              buildMockup: () => renderMockRow(`⚙️ ${tr('Quản lý VPN & Thiết bị')} → ${tr('Chứng chỉ')}`, `${tr('Tin cậy')} · ${tr('BẤM ĐÂY')}`),
-            },
-            {
-              title: 'Nút 2 (iOS 16+): Bật «Chế độ nhà phát triển»',
-              desc: 'Vào Cài đặt → Quyền riêng tư & Bảo mật → cuộn xuống cuối chọn «Chế độ nhà phát triển» → Gạt BẬT và khởi động lại máy theo yêu cầu.',
+              title: 'Tin cậy ứng dụng & bật Chế độ nhà phát triển (iOS 16+):',
+              desc: 'Vào Cài đặt → Cài đặt chung → Quản lý VPN & Thiết bị → chọn chứng chỉ → Tin cậy; sau đó bật Quyền riêng tư & Bảo mật → Chế độ nhà phát triển.',
               buildMockup: () => renderToggleMock(`${tr('Quyền riêng tư & Bảo mật')} → ${tr('Chế độ nhà phát triển')}`, tr('GẠT BẬT'), false),
+            },
+          ],
+        },
+      ],
+    },
+    pc_voice_engine: {
+      id: 'pc_voice_engine',
+      icon: '🎙️',
+      title: 'Trọn Bộ Trình Xử Lý Giọng Nói (~2,7 GB · Tự Cập Nhật)',
+      fileName: 'BiNovel-GiongDang-VoiceEngine-Full-Installer.zip',
+      downloadUrl: VOICE_ENGINE_BUNDLE_URL,
+      badge: 'Tùy chọn PC · Tự đồng bộ bản mới nhất',
+      accent: 'emerald',
+      parentPc: true,
+      steps: [
+        {
+          title: 'Bước 1: Bấm «Tải về ngay (1 chạm)» tải gói cài đặt bản mới nhất',
+          desc: 'Tệp .ZIP luôn chứa sẵn mã nguồn Trạm Đọc Giọng Đăng phiên bản mới nhất (kèm OpenVoice v2 In-Memory, Vi nhịp điệu người thật & cầu chì ngoại tuyến).',
+          buildMockup: () => renderMockRow('🎙️ BiNovel-GiongDang-VoiceEngine-Full-Installer.zip', tr('BẤM TẢI XUỐNG'), 'emerald'),
+        },
+        {
+          title: 'Bước 2: Giải nén & bấm chạy «CaiDat_va_CapNhat_GiongDang_2.7GB.bat»',
+          desc: 'Lần đầu tự tải đủ bộ AI mã nguồn mở (~2,7 GB) chạy 100% nội bộ trên máy tính. Những lần cập nhật phiên bản mới sau này tự giữ nguyên 2,7 GB cũ và chỉ nâng cấp mã lõi trong ~5 giây!',
+          buildMockup: () => renderMockRow('🚀 CaiDat_va_CapNhat_GiongDang_2.7GB.bat', tr('BẤM ĐÚP')),
+        },
+        {
+          title: 'Bước 3: Không muốn tải 2,7 GB? Dùng Máy Chủ GPU Miễn Phí Google Colab!',
+          desc: 'Gói này hoàn toàn tùy chọn — nếu dùng điện thoại hoặc máy ít dung lượng, bạn chỉ cần bật «☁️ Máy Chủ GPU Miễn Phí (Colab)» ngay trong Mod 55 (0 MB cài đặt).',
+          buildMockup: () => renderMockRow(`✅ ${tr('Trạm Đọc Giọng Đăng Siêu Tốc sẵn sàng')}`, tr('MỞ NGAY'), 'emerald'),
+        },
+      ],
+      unblockTitle: '🛡️ Gặp cảnh báo Windows SmartScreen khi chạy tệp .BAT?',
+      unblockTabs: [
+        {
+          id: 'win_voice_smartscreen',
+          label: '🪟 Mở khóa Windows SmartScreen',
+          steps: [
+            {
+              title: 'Bấm «More info» (Thông tin thêm) → «Run anyway» (Vẫn chạy)',
+              desc: 'Vì đây là bộ cài mã nguồn mở miễn phí, Windows hỏi xác nhận lần đầu — chỉ cần bấm More info rồi Run anyway.',
+              buildMockup: () => renderMockRow('🛡️ Windows protected your PC → More info', 'Run anyway · BẤM ĐÂY'),
             },
           ],
         },
@@ -410,9 +459,19 @@
         )
         .join('');
 
+      const iosUa = pf.isIosSafariPrimary ? detectIosNonSafariBrowser() : { isIos: false, isNonSafari: false, browserName: '' };
+      const iosNonSafariBanner = pf.isIosSafariPrimary && iosUa.isNonSafari
+        ? `
+          <div id="v229-ios-non-safari-banner" data-at-id="v229-ios-non-safari-banner" class="p-3.5 rounded-2xl border-2 border-amber-400 bg-amber-950/35 space-y-2">
+            <div class="text-xs sm:text-sm font-extrabold text-amber-200 leading-snug">⚠️ ${esc(tr('Bạn đang mở bằng trình duyệt ngoài Safari trên iPhone/iPad!'))}</div>
+            <p class="text-[11.5px] text-zinc-200 leading-relaxed">${esc(tr('Apple chỉ cho phép thêm App toàn màn hình từ Safari. Bấm nút dưới để sao chép liên kết rồi dán vào Safari mở lên là cài xong trong 2 chạm:'))}</p>
+            <button type="button" id="btn-v229-copy-safari-link" data-at-id="btn-v229-copy-safari-link" class="w-full px-3.5 py-2.5 min-h-[40px] rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-extrabold text-xs cursor-pointer">📋 ${esc(tr('Sao chép liên kết để mở bằng Safari'))}</button>
+          </div>`
+        : '';
+
       const uTabs = pf.unblockTabs || [];
       const curTab = uTabs.find((t) => t.id === activeUnblockId) || uTabs[0] || null;
-      const unblockHtml = curTab
+      const unblockInnerHtml = curTab
         ? `
           <div id="v212-unblock-guide-box" data-at-id="v212-unblock-guide-${pf.id}" class="p-3.5 rounded-2xl border-2 border-amber-400/55 bg-amber-950/20 space-y-3">
             <div class="text-xs sm:text-sm font-extrabold text-amber-200 leading-snug break-words">${esc(tr(pf.unblockTitle || '🛡️ Hướng dẫn mở khóa khi bị chặn cài đặt'))}</div>
@@ -434,6 +493,9 @@
             </div>
           </div>`
         : '';
+      const unblockHtml = pf.isIosSafariPrimary && unblockInnerHtml
+        ? `<details class="rounded-2xl border border-zinc-700 bg-zinc-900/60 p-2.5"><summary class="text-xs font-bold text-zinc-300 cursor-pointer select-none px-1 py-1">${esc(tr('🔧 Tùy chọn kỹ thuật nâng cao (Sideload .mobileconfig / .IPA)'))}</summary><div class="mt-2.5">${unblockInnerHtml}</div></details>`
+        : unblockInnerHtml;
 
       modal.innerHTML = `
         <div class="w-full max-w-xl max-h-[92dvh] rounded-2xl border-2 border-emerald-500/55 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
@@ -449,6 +511,7 @@
           </div>
 
           <div class="p-4 overflow-y-auto flex-1 min-h-0 space-y-3">
+            ${iosNonSafariBanner}
             ${stepsHtml}
             ${unblockHtml}
           </div>
@@ -458,7 +521,7 @@
             <div class="flex flex-wrap items-center gap-2 ml-auto">
               <button type="button" id="btn-v210-pf-close" class="px-3.5 py-2.5 min-h-[40px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer">✕ ${esc(tr('Đóng'))}</button>
               <button type="button" id="btn-v210-pf-download-now" data-at-id="btn-v210-download-${pf.id}" class="bi-ai-prompt-pulse px-4 py-2.5 min-h-[42px] rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-extrabold text-xs sm:text-sm shadow-xl cursor-pointer">
-                📥 ${esc(tr('Tải về ngay (1 chạm)'))}
+                ${pf.isIosSafariPrimary ? `📋 ${esc(tr('Sao chép link mở Safari (Khuyên dùng)'))}` : `📥 ${esc(tr('Tải về ngay (1 chạm)'))}`}
               </button>
             </div>
           </div>
@@ -467,13 +530,22 @@
 
       modal.querySelector('#btn-v210-pf-close-x')?.addEventListener('click', close);
       modal.querySelector('#btn-v210-pf-close')?.addEventListener('click', close);
+      modal.querySelector('#btn-v229-copy-safari-link')?.addEventListener('click', () => {
+        navigator.clipboard?.writeText?.(LIVE_WEB_URL).catch(() => {});
+        NS.utils?.showToast?.(tr('✅ Đã chép liên kết! Hãy mở Safari và dán vào thanh địa chỉ.'), 'success');
+      });
       modal.querySelector('#btn-v210-pf-back')?.addEventListener('click', () => {
         close();
         if (typeof backFn === 'function') backFn();
         else openHubModal(pf.parentPc ? 'pc' : 'root');
       });
       modal.querySelector('#btn-v210-pf-download-now')?.addEventListener('click', () => {
-        triggerOneTapDownload(pf.downloadUrl, pf.fileName);
+        if (pf.isIosSafariPrimary) {
+          navigator.clipboard?.writeText?.(LIVE_WEB_URL).catch(() => {});
+          NS.utils?.showToast?.(tr('✅ Đã chép liên kết Safari! Bấm nút Chia sẻ (↑) → Thêm vào Màn hình chính.'), 'success');
+        } else {
+          triggerOneTapDownload(pf.downloadUrl, pf.fileName);
+        }
       });
       modal.querySelectorAll('[data-v212-unblock-tab]').forEach((tb) => {
         tb.addEventListener('click', () => {
@@ -509,11 +581,12 @@
             { id: 'pc_windows', icon: '🪟', title: 'Windows (.ZIP)', badge: 'Win 10 / 11', desc: 'Mở cửa sổ ứng dụng độc lập, 1 chạm ghim biểu tượng ra Desktop & tự cập nhật bản mới nhất.', cls: 'border-indigo-400/70 bg-indigo-950/35 hover:border-indigo-300' },
             { id: 'pc_macos', icon: '🍏', title: 'macOS (.ZIP)', badge: 'M1/M2/M3 & Intel', desc: 'Bộ chạy ứng dụng riêng gọn đẹp cho MacBook / iMac, kéo thẳng vào thanh Dock.', cls: 'border-violet-400/70 bg-violet-950/35 hover:border-violet-300' },
             { id: 'pc_linux', icon: '🐧', title: 'Linux (.ZIP)', badge: 'Ubuntu · Fedora · Arch', desc: 'Kèm tệp chạy độc lập & lối tắt .desktop tích hợp thẳng vào menu ứng dụng.', cls: 'border-amber-400/70 bg-amber-950/35 hover:border-amber-300' },
+            { id: 'pc_voice_engine', icon: '🎙️', title: 'Trình Xử Lý Giọng Nói (~2,7 GB)', badge: 'Tùy chọn · Tự cập nhật', desc: 'Tải trọn bộ Trạm Đọc Giọng Đăng chạy 100% nội bộ trên máy tính, tự cập nhật mỗi khi có bản mới nhất.', cls: 'border-emerald-400/70 bg-emerald-950/35 hover:border-emerald-300' },
           ]
         : [
-            { id: 'android', icon: '🤖', title: 'Bản Android (.APK)', badge: '1 chạm cài đặt', desc: 'Tệp .APK cài trực tiếp trên điện thoại Android, kèm hướng dẫn mở khóa từng nút (Samsung, Xiaomi, Oppo...).', cls: 'border-emerald-400/70 bg-emerald-950/35 hover:border-emerald-300' },
-            { id: 'ios', icon: '🍎', title: 'Bản iOS (iPhone / iPad)', badge: '.mobileconfig / Safari', desc: 'Cài biểu tượng ra màn hình chính iPhone/iPad như App gốc, hỗ trợ toàn màn hình & tự cập nhật.', cls: 'border-sky-400/70 bg-sky-950/35 hover:border-sky-300' },
-            { id: 'pc', icon: '💻', title: 'Bản Máy Tính PC', badge: 'Windows · macOS · Linux', desc: 'Chọn đúng hệ điều hành máy tính của bạn (Windows, macOS hoặc Linux) để tải bản .ZIP 1 chạm.', cls: 'border-indigo-400/70 bg-indigo-950/35 hover:border-indigo-300' },
+            { id: 'android', icon: '🤖', title: 'Bản Android (.APK)', badge: '1 chạm · SDK 34', desc: 'Tệp .APK cài trực tiếp trên Android (khóa chứng chỉ cố định, tự tạo Documents/00_App_Dang) + hướng dẫn mở khóa từng nút.', cls: 'border-emerald-400/70 bg-emerald-950/35 hover:border-emerald-300' },
+            { id: 'ios', icon: '🍎', title: 'Bản iOS (Safari PWA 2 chạm)', badge: '0 bị Apple chặn', desc: 'Thêm ra Màn hình chính iPhone/iPad trực tiếp từ Safari — toàn màn hình, tự cập nhật bản mới, không cảnh báo hồ sơ.', cls: 'border-sky-400/70 bg-sky-950/35 hover:border-sky-300' },
+            { id: 'pc', icon: '💻', title: 'Bản Máy Tính PC & Giọng Nói', badge: 'Win · Mac · Linux · 2,7GB', desc: 'Tải App cho Windows, macOS, Linux và gói Trình Xử Lý Giọng Nói (~2,7 GB) tự động đồng bộ bản mới nhất.', cls: 'border-indigo-400/70 bg-indigo-950/35 hover:border-indigo-300' },
           ];
 
       modal.innerHTML = `
@@ -529,7 +602,7 @@
           </div>
 
           <div class="p-4 overflow-y-auto flex-1 min-h-0">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div class="grid grid-cols-1 ${isPc ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-3.5">
               ${cards
                 .map(
                   (c) => `
@@ -554,7 +627,7 @@
           <div class="px-4 py-3 border-t border-zinc-800 bg-zinc-950 flex flex-wrap items-center justify-between gap-2 shrink-0">
             ${
               isPc
-                ? `<button type="button" id="btn-v210-hub-back-root" class="px-3.5 py-2 min-h-[38px] rounded-xl border border-zinc-600 bg-zinc-900 hover:bg-zinc-800 text-zinc-100 font-bold text-xs cursor-pointer">← ${esc(tr('Quay lại 3 nền tảng'))}</button>`
+                ? `<button type="button" id="btn-v210-hub-back-root" class="px-3.5 py-2 min-h-[38px] rounded-xl border border-zinc-600 bg-zinc-900 hover:bg-zinc-800 text-zinc-100 font-bold text-xs cursor-pointer"><span>← </span><span>${esc(tr('Quay lại 3 nền tảng'))}</span></button>`
                 : `<button type="button" id="btn-v212-check-ota-now" data-at-id="btn-v212-check-ota-now" class="px-3 py-2 min-h-[38px] rounded-xl border border-emerald-500/50 bg-emerald-950/40 hover:bg-emerald-900/55 text-emerald-200 font-bold text-xs cursor-pointer">🔄 ${esc(tr('Kiểm tra cập nhật bản mới'))}</button>`
             }
             <button type="button" id="btn-v210-hub-close" class="px-4 py-2 min-h-[38px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer ml-auto">✕ ${esc(tr('Đóng'))}</button>

@@ -136,6 +136,16 @@
         this.status = 'UNSUPPORTED';
         return { registered: false, status: this.status };
       }
+      // v229 (Đợt B — Chặn bẫy SW nuốt Native Bridge trên Android/iOS Capacitor):
+      // Bỏ qua đăng ký SW & chủ động unregister mọi SW cũ để WebView luôn giữ sống window.Capacitor.Plugins.Filesystem!
+      if (typeof window !== 'undefined' && window.Capacitor?.isNativePlatform?.()) {
+        try {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all((regs || []).map((r) => r.unregister().catch(() => false)));
+        } catch (_eUnreg) {}
+        this.status = 'SKIPPED_CAPACITOR_NATIVE';
+        return { registered: false, status: this.status };
+      }
       const protocol = typeof location !== 'undefined' ? location.protocol : '';
       if (protocol !== 'https:' && protocol !== 'http:') {
         this.status = 'SKIPPED_LOCAL_FILE_PROTOCOL';

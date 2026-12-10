@@ -1280,6 +1280,33 @@
     async ensureDefaultAppDangFolder() {
       const DEFAULT_NAME = '00_App_Dang';
       this.rememberSavedDeviceFolderName(DEFAULT_NAME);
+      this.nativeDocumentsFolderReady = false;
+      this.storageModeLabel = 'OPFS';
+
+      // v229 (Đợt B): Trên Android/iOS Capacitor Native -> tạo thư mục thật Documents/00_App_Dang (không cần popup quyền Android 11–15!)
+      try {
+        const cap = typeof window !== 'undefined' ? window.Capacitor : null;
+        const capFs = cap?.Plugins?.Filesystem;
+        if (cap?.isNativePlatform?.() && capFs && typeof capFs.mkdir === 'function') {
+          await capFs
+            .mkdir({ path: DEFAULT_NAME, directory: 'DOCUMENTS', recursive: true })
+            .catch(() => {});
+          if (typeof capFs.writeFile === 'function') {
+            await capFs
+              .writeFile({
+                path: `${DEFAULT_NAME}/README.txt`,
+                data: `Bi Novel Studio — Thư mục lưu dữ liệu & bản thảo tự động (${DEFAULT_NAME})\nTạo tự động trên thiết bị.\n`,
+                directory: 'DOCUMENTS',
+                encoding: 'utf8',
+              })
+              .catch(() => {});
+          }
+          this.nativeDocumentsFolderReady = true;
+          this.storageModeLabel = 'CAPACITOR_DOCUMENTS';
+        }
+      } catch (_eCapFs) {}
+
+      // Web / PWA: Tạo OPFS 00_App_Dang bền vững cục bộ trình duyệt
       try {
         if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.getDirectory === 'function') {
           const root = await navigator.storage.getDirectory();
@@ -1289,9 +1316,27 @@
       try {
         if (typeof window !== 'undefined' && typeof window.NoirDesktopLocalEngine?.getDefaultWorkspaceFolder === 'function') {
           await window.NoirDesktopLocalEngine.getDefaultWorkspaceFolder();
+          this.storageModeLabel = 'DESKTOP_DISK';
         }
       } catch (_eElec) {}
       return DEFAULT_NAME;
+    }
+
+    async writeNativeAppDangFile(baseFileName, dataContent, isBase64 = false) {
+      const cap = typeof window !== 'undefined' ? window.Capacitor : null;
+      const capFs = cap?.Plugins?.Filesystem;
+      if (!cap?.isNativePlatform?.() || !capFs?.writeFile) return { ok: false, reason: 'NOT_NATIVE' };
+      await this.ensureDefaultAppDangFolder();
+      const safeRaw = String(baseFileName || 'export.txt').replace(/[^a-zA-Z0-9._-]+/g, '_');
+      const dotIdx = safeRaw.lastIndexOf('.');
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      // Gắn hậu tố timestamp chống đụng độ Scoped Storage Android 11–15
+      const uniqueName = dotIdx > 0 ? `${safeRaw.slice(0, dotIdx)}_${stamp}${safeRaw.slice(dotIdx)}` : `${safeRaw}_${stamp}`;
+      const relPath = `00_App_Dang/${uniqueName}`;
+      const writeOpts = { path: relPath, data: dataContent, directory: 'DOCUMENTS' };
+      if (!isBase64) writeOpts.encoding = 'utf8';
+      const res = await capFs.writeFile(writeOpts);
+      return { ok: true, path: relPath, uri: res?.uri || '' };
     }
 
     async listSavedDeviceFolders() {
@@ -1450,7 +1495,9 @@
                 ${esc(tr('1. Chọn nhanh thư mục có sẵn trên máy'))}
               </div>
               <div class="px-3 py-2 rounded-xl border border-emerald-500/35 bg-emerald-950/35 text-[11px] text-emerald-200 leading-relaxed">
-                ✨ ${esc(tr('Thư mục 00_App_Dang đã được tạo sẵn và ghim ngay đầu danh sách. Khi gỡ ứng dụng trên Điện thoại, toàn bộ dữ liệu & gói tiện ích trong kho ứng dụng sẽ tự động dọn sạch.'))}
+                ${this.nativeDocumentsFolderReady
+                  ? `✨ ${esc(tr('Thư mục thật Documents/00_App_Dang đã được tự tạo ngay trên thiết bị (xem trong ứng dụng Tệp / My Files).'))}`
+                  : `✨ ${esc(tr('Đang lưu tự động trong bộ nhớ cục bộ trình duyệt (OPFS · thư mục 00_App_Dang). Bạn có thể liên kết thêm thư mục ổ đĩa thật bất cứ lúc nào.'))}`}
               </div>
               <div class="grid grid-cols-1 gap-2 max-h-48 overflow-y-auto pr-0.5">
                 ${folderCardsHtml}
@@ -3003,6 +3050,7 @@
   const origInitMod05 = fsEngine.init.bind(fsEngine);
   fsEngine.init = async function initEnhancedMod05() {
     await origInitMod05();
+    fsEngine.ensureDefaultAppDangFolder().catch(() => {});
     fsEngine.busMirror.subscribeToStudioEvents();
     return fsEngine;
   };
@@ -3017,10 +3065,12 @@
       document.addEventListener('DOMContentLoaded', () => {
         fsEngine.bindHeaderButton();
         fsEngine.tab2Widget.injectFolderExplorerPanelIfNeeded();
+        fsEngine.ensureDefaultAppDangFolder().catch(() => {});
       });
     } else {
       fsEngine.bindHeaderButton();
       fsEngine.tab2Widget.injectFolderExplorerPanelIfNeeded();
+      fsEngine.ensureDefaultAppDangFolder().catch(() => {});
     }
   }
 
