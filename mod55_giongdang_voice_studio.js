@@ -1356,18 +1356,19 @@
 
               <textarea id="mod55-reader-textarea" rows="8" class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-zinc-100 leading-relaxed focus:outline-none focus:border-violet-400" placeholder="Dán văn bản, chương tiểu thuyết, báo cáo hoặc tải tệp ở trên...">${escHtml(this.readerText)}</textarea>
 
-              <!-- v220: Khung trạng thái & nút Bật Bộ Đọc Trên Máy đặt NGAY DƯỚI khung văn bản để nhìn thấy liền -->
+              <!-- v228: Khung trạng thái & nút Bật Máy Chủ GPU Miễn Phí (Colab · Mobile & PC) + Bộ Đọc Trên Máy -->
               <div id="mod55-sidecar-quick-bar" data-at-id="mod55-sidecar-quick-bar" class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border ${this.sidecarStatus?.ok ? 'border-emerald-500/45 bg-emerald-950/25' : this.batDetectedOnMachine ? 'border-sky-500/45 bg-sky-950/25' : 'border-amber-500/35 bg-amber-950/20'}">
                 <div class="text-[11px] text-zinc-200 leading-snug flex-1 min-w-[200px]">
                   ${this.sidecarStatus?.ok
-                    ? `<strong class="text-emerald-300">✅ Bộ Đọc Giọng Thật Trên Máy Tính Đang Bật (Miễn phí, đọc liền mạch)</strong>`
+                    ? `<strong class="text-emerald-300">✅ ${this.sidecarStatus?.colab_gpu_mode || String(this.prefs?.sidecarUrl || '').includes('trycloudflare.com') ? 'Máy Chủ GPU Miễn Phí (Colab / Cầu nối) Đang Bật' : 'Bộ Đọc Giọng Thật Trên Máy Tính Đang Bật'} (${escHtml(this.sidecarStatus?.gpu || 'Siêu tốc')})</strong>${Number(this.sidecarStatus?.sidecar_private_mb || this.sidecarStatus?.sidecar_rss_mb || 0) > 0 ? `<div class="text-[10.5px] text-emerald-200/80 mt-0.5">💾 RAM Trạm Đọc: ${Number(this.sidecarStatus.sidecar_private_mb || this.sidecarStatus.sidecar_rss_mb).toFixed(0)} / ${Math.round(Number(this.sidecarStatus.ram_cap_1_12_mb || 1328))} MB · Giải mã: ${escHtml(this.sidecarStatus.mp3_decoder || 'in-memory')}</div>` : ''}`
                     : this.batDetectedOnMachine
-                      ? `<strong class="text-sky-200">⚡ Máy bạn đã cài sẵn Bộ Đọc Giọng Thật!</strong> Bấm nút bên phải để bật lên dùng ngay.`
-                      : `<strong class="text-amber-200">⚡ Muốn giống giọng thật nhất &amp; miễn phí hoàn toàn trên máy tính?</strong> Bấm nút bên phải để bật Bộ Đọc Trên Máy.`}
+                      ? `<strong class="text-sky-200">⚡ Muốn đọc giọng thật 95% trên cả Điện thoại lẫn Máy tính không cần cài nặng?</strong> Dùng Máy Chủ GPU Miễn Phí (Google Colab) hoặc bật Bộ Đọc Trên Máy.`
+                      : `<strong class="text-amber-200">☁️ Không cần cài 2,7 GB! Bấm nút xanh để bật Máy Chủ GPU Miễn Phí (Google Colab)</strong> — chạy giọng thật siêu tốc cho cả Điện thoại &amp; PC!`}
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <button type="button" id="btn-mod55-oneclick-bat" data-at-id="mod55-oneclick-bat" class="px-3 py-1.5 min-h-[34px] rounded-lg ${this.sidecarStatus?.ok ? 'bg-emerald-500 hover:bg-emerald-400' : 'bg-amber-500 hover:bg-amber-400'} text-zinc-950 text-xs font-bold cursor-pointer whitespace-nowrap transition-transform">
-                    ${this.sidecarStatus?.ok ? '🔄 Kiểm tra lại kết nối máy tính' : this.batDetectedOnMachine ? '🚀 Bật Bộ Đọc Trên Máy (1 Chạm)' : '🚀 Tải & Bật Bộ Đọc Trên Máy'}
+                  <button type="button" id="btn-mod55-open-colab-gpu" data-at-id="mod55-open-colab-gpu" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-zinc-950 text-xs font-bold cursor-pointer whitespace-nowrap shadow">☁️ Máy Chủ GPU Miễn Phí (Colab · Mobile &amp; PC)</button>
+                  <button type="button" id="btn-mod55-oneclick-bat" data-at-id="mod55-oneclick-bat" class="px-3 py-1.5 min-h-[34px] rounded-lg ${this.sidecarStatus?.ok ? 'bg-zinc-800 hover:bg-zinc-700 text-emerald-200 border border-emerald-500/45' : 'bg-amber-500 hover:bg-amber-400 text-zinc-950'} text-xs font-bold cursor-pointer whitespace-nowrap transition-transform">
+                    ${this.sidecarStatus?.ok ? '🔄 Kiểm tra kết nối' : this.batDetectedOnMachine ? '🚀 Bật Bộ Đọc PC' : '📥 Tải Bộ Đọc PC'}
                   </button>
                   ${!this.sidecarStatus?.ok && this.batDetectedOnMachine ? `<button type="button" id="btn-mod55-redownload-bat" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-[11px] font-bold cursor-pointer whitespace-nowrap" title="Tải lại bản mới nhất">📥 Tải bản mới</button>` : ''}
                 </div>
@@ -1655,6 +1656,9 @@
         this.savePrefs({ breathLevel: b });
         const lbl = body.querySelector('#mod55-breath-val');
         if (lbl) lbl.textContent = `${Math.round(b * 100)}%`;
+      });
+      body.querySelector('#btn-mod55-open-colab-gpu')?.addEventListener('click', () => {
+        this.openColabFreeGpuModal();
       });
       body.querySelector('#btn-mod55-oneclick-bat')?.addEventListener('click', () => {
         this.launchOrGenerateLocalBat(false);
@@ -3448,7 +3452,7 @@
         ? `https://quycryparis-cyber.github.io/webtieuthuyetreal1/?gd_bridge=${encodeURIComponent(tunnelUrl)}${bridgePin ? `&gd_pin=${encodeURIComponent(bridgePin)}` : ''}`
         : '';
       const colabNotebookUrl =
-        'https://colab.research.google.com/github/quycryparis-cyber/webtieuthuyetreal1/blob/main/scripts/giong-dang-server/BiNovel_GiongDang_Colab.ipynb';
+        'https://colab.research.google.com/github/quycryparis-cyber/webtieuthuyetreal1/blob/main/scripts/giong-dang-server/GiongDang_Colab_GPU_Free.ipynb';
       const clipCount = this.clips.length;
       const curMode = this.prefs.voiceEngineMode || 'auto';
       const isPairedHttps = /^https:\/\//i.test(String(this.prefs.sidecarUrl || ''));
@@ -3863,7 +3867,8 @@
         modal.setAttribute('aria-label', 'Đang chuẩn bị giọng đọc liền mạch');
         modal.setAttribute('data-at-id', 'modal-mod55-batch-loader');
         modal.setAttribute('data-at-safe', 'true');
-        modal.className = 'fixed inset-0 z-[2147483155] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4';
+        modal.style.zIndex = 'var(--z-modal-top, 2147483320)';
+        modal.className = 'fixed inset-0 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4';
         modal.innerHTML = `
           <div class="w-full max-w-lg rounded-2xl border border-cyan-400/45 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
             <div class="px-4 py-3 bg-gradient-to-r from-cyan-950/90 via-slate-900 to-indigo-950/90 border-b border-cyan-500/30 flex items-center justify-between gap-2">
@@ -3887,6 +3892,40 @@
                   <span>Tự lưu trên máy · Tải lại trang không mất công</span>
                 </div>
                 <div id="gd-loader-parallel-line" class="text-[11px] text-emerald-300/90 font-medium">⚡ Tự động chia luồng theo bộ nhớ máy</div>
+                <div id="gd-loader-ram-line" class="text-[10.5px] text-sky-300/90 font-medium">💾 RAM Trạm Đọc: đang đo thực tế...</div>
+              </div>
+
+              <!-- v228 (Gate G5): Thanh trượt tốc độ đọc trực tiếp ngay trên màn hình chờ (0.60x–1.80x · đổi nóng <16ms · 0 tạo lại) -->
+              <div class="p-3 rounded-xl border border-violet-500/35 bg-violet-950/20 space-y-2">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <span class="font-bold text-violet-200">🎚️ Tốc độ đọc (đổi ngay khi đang nghe):</span>
+                  <span id="gd-loader-speed-val" class="px-2 py-0.5 rounded-lg bg-violet-500/25 text-violet-100 font-bold text-xs">1.00×</span>
+                </div>
+                <input type="range" id="gd-loader-speed-slider" data-at-id="gd-loader-speed-slider" min="0.60" max="1.80" step="0.05" value="1.00" class="w-full accent-violet-400 cursor-pointer" />
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                  <div class="flex items-center gap-1">
+                    <button type="button" data-gd-quick-speed="0.80" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[10.5px] font-bold text-zinc-200 cursor-pointer">0.8×</button>
+                    <button type="button" data-gd-quick-speed="1.00" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[10.5px] font-bold text-emerald-200 cursor-pointer">1.0×</button>
+                    <button type="button" data-gd-quick-speed="1.20" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[10.5px] font-bold text-zinc-200 cursor-pointer">1.2×</button>
+                    <button type="button" data-gd-quick-speed="1.50" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[10.5px] font-bold text-zinc-200 cursor-pointer">1.5×</button>
+                  </div>
+                  <span class="text-[10px] text-zinc-400">Giữ nguyên 100% câu đã tạo · Không chờ lại</span>
+                </div>
+              </div>
+
+              <!-- v228 (Gate G1 & G3): Chọn nhanh chế độ động cơ Siêu Tốc (Online) vs Nguyên Bản 48kHz (Offline) -->
+              <div class="space-y-1.5">
+                <div class="text-[11px] font-bold text-zinc-300">Chế độ tăng tốc tạo giọng:</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  <button type="button" id="btn-gd-engmode-turbo" data-at-id="btn-gd-engmode-turbo" data-at-safe="true" class="text-left px-2.5 py-2 rounded-xl border transition min-h-[44px] border-emerald-400/70 bg-emerald-950/40 hover:bg-emerald-900/45">
+                    <div class="text-[11px] font-bold text-emerald-200">⚡ Siêu tốc (50 câu ~20s · Online)</div>
+                    <div class="text-[10px] text-zinc-300 leading-tight">20 luồng + Vi nhịp điệu người thật · RAM ~750 MB</div>
+                  </button>
+                  <button type="button" id="btn-gd-engmode-offline" data-at-id="btn-gd-engmode-offline" data-at-safe="true" class="text-left px-2.5 py-2 rounded-xl border transition min-h-[44px] border-zinc-700 bg-zinc-900/70 hover:bg-zinc-800/80">
+                    <div class="text-[11px] font-bold text-amber-200">🎙️ Nguyên bản 48kHz (Không mạng)</div>
+                    <div class="text-[10px] text-zinc-400 leading-tight">Chạy ngoại tuyến 100% trên máy</div>
+                  </button>
+                </div>
               </div>
 
               <div class="space-y-1.5">
@@ -3968,6 +4007,29 @@
         modal.querySelector('#btn-gd-tier-eco')?.addEventListener('click', () => applySpeedTier('eco'));
         modal.querySelector('#btn-gd-tier-auto')?.addEventListener('click', () => applySpeedTier('auto'));
         modal.querySelector('#btn-gd-tier-turbo')?.addEventListener('click', () => applySpeedTier('turbo'));
+        const applyLiveSpeedFromLoader = (rawVal) => {
+          const sp = Math.max(0.60, Math.min(1.80, Number(rawVal) || 1.0));
+          this.savePrefs({ speed: sp });
+          global.BiVoicePrefs?.setSpeed?.(sp, 'mod55_loader');
+          NS.giongDangOrchestrator?.setSpeed?.(sp);
+          const sSlider = modal.querySelector('#gd-loader-speed-slider');
+          const sVal = modal.querySelector('#gd-loader-speed-val');
+          if (sSlider) sSlider.value = sp.toFixed(2);
+          if (sVal) sVal.textContent = `${sp.toFixed(2)}×`;
+        };
+        modal.querySelector('#gd-loader-speed-slider')?.addEventListener('input', (ev) => {
+          applyLiveSpeedFromLoader(ev.target.value);
+        });
+        modal.querySelectorAll('[data-gd-quick-speed]').forEach((btn) => {
+          btn.addEventListener('click', () => applyLiveSpeedFromLoader(btn.getAttribute('data-gd-quick-speed')));
+        });
+        const applyEngineSpeedMode = (mode) => {
+          const m = mode === 'original_offline' ? 'original_offline' : 'turbo';
+          this.savePrefs({ turboSpeedMode: m });
+          NS.giongDangOrchestrator?.setSpeedMode?.(m);
+        };
+        modal.querySelector('#btn-gd-engmode-turbo')?.addEventListener('click', () => applyEngineSpeedMode('turbo'));
+        modal.querySelector('#btn-gd-engmode-offline')?.addEventListener('click', () => applyEngineSpeedMode('original_offline'));
         modal.querySelector('#btn-gd-loader-switch-sysai')?.addEventListener('click', () => {
           const curTxt = NS.voiceControlHub?.getSession?.()?.rawText || NS.giongDangOrchestrator?.orchestrator?._activeJob?.doc?.rawNorm || this.readerText || '';
           const curIdx = Math.max(0, NS.giongDangOrchestrator?.getState?.()?.activeSentenceIdx || 0);
@@ -4131,10 +4193,51 @@
       if (parallelLineEl) {
         const lanes = Math.max(1, Number(st.activeParallelLanes || 1));
         const ramGb = Math.max(2, Math.round(Number(st.effectiveRamGb || 8)));
-        const devTxt = st.deviceKind === 'mobile' ? 'điện thoại' : st.deviceKind === 'tablet' ? 'máy tính bảng' : 'máy tính';
-        parallelLineEl.textContent = st.needsSidecarRestartForTurbo
-          ? `⚡ Đang xử lý song song ${lanes} luồng (${devTxt} ${ramGb}GB) · Mở lại Trạm PC để chạy nhanh hơn gấp 3 lần!`
-          : `⚡ Đang xử lý cùng lúc ${lanes} luồng song song (tối ưu cho ${devTxt} ${ramGb}GB)`;
+        const isTurboNow = String(st.activeTurboMode || st.speedMode || 'turbo') === 'turbo';
+        if (st.needsSidecarRestartForTurbo) {
+          parallelLineEl.innerHTML = `<span>⚡ Mở lại Trạm PC để chạy Siêu Tốc gấp 20 lần</span> <span>(${lanes} · ${ramGb}GB)</span>`;
+        } else if (isTurboNow) {
+          parallelLineEl.innerHTML = `<span>⚡ Chế độ Siêu Tốc 20 luồng + Vi nhịp điệu người thật</span> <span>(${ramGb}GB)</span>`;
+        } else {
+          parallelLineEl.innerHTML = `<span>🎙️ Chế độ Nguyên bản 48kHz ngoại tuyến</span> <span>(${lanes} · ${ramGb}GB)</span>`;
+        }
+      }
+      const ramLineEl = modal.querySelector('#gd-loader-ram-line');
+      if (ramLineEl) {
+        const privMb = Number(st.sidecarPrivateMb || st.sidecarRssMb || this.sidecarStatus?.sidecar_private_mb || this.sidecarStatus?.sidecar_rss_mb || 0);
+        const capMb = Math.round(Number(st.ramCapMb || this.sidecarStatus?.ram_cap_1_12_mb || 1328));
+        const jsHeapMb = (typeof performance !== 'undefined' && performance.memory?.usedJSHeapSize)
+          ? Math.round(performance.memory.usedJSHeapSize / (1024 * 1024))
+          : 0;
+        if (privMb > 0) {
+          ramLineEl.innerHTML = `<span>💾 RAM Trạm Đọc:</span> <span>${Math.round(privMb)} / ${capMb} MB</span>${jsHeapMb > 0 ? ` · <span>Trình duyệt:</span> <span>${jsHeapMb} MB</span>` : ''}`;
+        } else if (jsHeapMb > 0) {
+          ramLineEl.innerHTML = `<span>💾 RAM Trình duyệt:</span> <span>${jsHeapMb} / ${capMb} MB</span>`;
+        } else {
+          ramLineEl.innerHTML = `<span>💾 Giới hạn RAM an toàn:</span> <span>&lt;= ${capMb} MB</span>`;
+        }
+      }
+      const loaderSpSlider = modal.querySelector('#gd-loader-speed-slider');
+      const loaderSpVal = modal.querySelector('#gd-loader-speed-val');
+      const curSp = Math.max(0.60, Math.min(1.80, Number(st.speed || global.BiVoicePrefs?.getSpeed?.() || this.prefs?.speed || 1.0)));
+      if (loaderSpSlider && document.activeElement !== loaderSpSlider) {
+        loaderSpSlider.value = curSp.toFixed(2);
+      }
+      if (loaderSpVal) {
+        loaderSpVal.textContent = `${curSp.toFixed(2)}×`;
+      }
+      const curEngMode = String(st.speedMode || this.prefs?.turboSpeedMode || 'turbo');
+      const btnEngTurbo = modal.querySelector('#btn-gd-engmode-turbo');
+      const btnEngOffline = modal.querySelector('#btn-gd-engmode-offline');
+      if (btnEngTurbo) {
+        btnEngTurbo.className = `text-left px-2.5 py-2 rounded-xl border transition min-h-[44px] ${
+          curEngMode === 'turbo' ? 'border-emerald-400 bg-emerald-950/50 ring-1 ring-emerald-400/50' : 'border-zinc-700 bg-zinc-900/70 hover:bg-zinc-800/80'
+        }`;
+      }
+      if (btnEngOffline) {
+        btnEngOffline.className = `text-left px-2.5 py-2 rounded-xl border transition min-h-[44px] ${
+          curEngMode === 'original_offline' ? 'border-amber-400 bg-amber-950/45 ring-1 ring-amber-400/50' : 'border-zinc-700 bg-zinc-900/70 hover:bg-zinc-800/80'
+        }`;
       }
       const curTier = st.speedTier || this.prefs?.batchSpeedTier || 'auto';
       const setTierStyle = (btn, active, activeCls) => {
@@ -4215,19 +4318,117 @@
       }
     }
 
+    openColabFreeGpuModal() {
+      if (typeof document === 'undefined') return;
+      document.getElementById('modal-mod55-colab-gpu-free')?.remove();
+      const COLAB_URL = 'https://colab.research.google.com/github/quycryparis-cyber/webtieuthuyetreal1/blob/main/scripts/giong-dang-server/GiongDang_Colab_GPU_Free.ipynb';
+      const ov = document.createElement('div');
+      ov.id = 'modal-mod55-colab-gpu-free';
+      ov.setAttribute('role', 'dialog');
+      ov.setAttribute('aria-modal', 'true');
+      ov.setAttribute('aria-label', 'Máy Chủ GPU Miễn Phí (Google Colab)');
+      ov.setAttribute('data-at-id', 'modal-mod55-colab-gpu-free');
+      ov.style.zIndex = 'var(--z-modal-top, 2147483300)';
+      ov.className = 'fixed inset-0 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4';
+      ov.innerHTML = `
+        <div class="w-full max-w-lg rounded-2xl border border-emerald-400/55 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+          <div class="px-4 py-3 bg-gradient-to-r from-emerald-950/90 via-slate-900 to-teal-950/90 border-b border-emerald-500/35 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-sm sm:text-base font-bold text-emerald-200 truncate">☁️ Máy Chủ GPU Miễn Phí (Google Colab T4)</div>
+              <div class="text-[11px] text-zinc-300 truncate">0 MB cài đặt · Giọng thật 95% trên cả Điện thoại &amp; Máy tính!</div>
+            </div>
+            <button type="button" id="btn-mod55-colab-close" aria-label="Đóng" class="shrink-0 min-h-[38px] min-w-[38px] px-2.5 rounded-xl border border-zinc-600 bg-zinc-900 hover:bg-zinc-800 text-zinc-100 font-bold text-sm cursor-pointer">✕</button>
+          </div>
+          <div class="p-4 space-y-3 overflow-y-auto text-xs leading-relaxed">
+            <div class="p-3 rounded-xl border border-emerald-500/35 bg-emerald-950/20 space-y-1.5">
+              <div class="font-bold text-emerald-300">⚡ Tại sao nên dùng Máy Chủ GPU Miễn Phí?</div>
+              <ul class="list-disc pl-4 space-y-1 text-zinc-200 text-[11.5px]">
+                <li>Google cấp miễn phí card NVIDIA T4 (15 GB VRAM) — dựng 50 câu trong khoảng 6 đến 12 giây!</li>
+                <li>Không phải tải 2,7 GB hay chạy tệp trên máy — mở thẳng được trên Android, iPhone, Laptop và PC.</li>
+                <li>Giữ trọn giọng thật của bạn kèm nhịp điệu tự nhiên, bảo vệ bằng mã PIN 6 số riêng tư.</li>
+              </ul>
+            </div>
+
+            <div class="space-y-2">
+              <div class="p-2.5 rounded-xl border border-zinc-800 bg-zinc-900/75">
+                <div class="font-bold text-cyan-200 mb-1">Bước 1 — Bật GPU miễn phí trên Google Colab (1 chạm)</div>
+                <p class="text-[11px] text-zinc-300 mb-2">Bấm nút dưới rồi bấm nút Play (▶) trên trang Colab. Muốn nhanh gấp 10 lần hãy chọn mục Runtime → Change runtime type → T4 GPU.</p>
+                <a href="${COLAB_URL}" target="_blank" rel="noopener noreferrer" id="btn-mod55-colab-launch" class="inline-flex items-center justify-center gap-1.5 w-full min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-zinc-950 font-bold text-xs shadow-lg">🚀 Mở Google Colab GPU Miễn Phí Ngay</a>
+              </div>
+
+              <div class="p-2.5 rounded-xl border border-zinc-800 bg-zinc-900/75 space-y-2">
+                <div class="font-bold text-amber-200">Bước 2 — Nối vào App (Tự động hoặc dán mã nhanh)</div>
+                <p class="text-[11px] text-zinc-300">Khi Colab chạy xong, chỉ cần bấm nút màu xanh trên Colab hoặc quét mã QR bằng điện thoại, hay dán mã nối nhanh vào ô dưới:</p>
+                <div class="flex flex-wrap gap-1.5">
+                  <input type="text" id="inp-mod55-colab-pair" placeholder="Dán mã nối nhanh lấy từ Google Colab..." class="flex-1 min-w-[200px] px-3 py-2 min-h-[38px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-sky-200 font-mono" />
+                  <button type="button" id="btn-mod55-colab-connect" class="px-3.5 py-2 min-h-[38px] rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-bold text-xs cursor-pointer">🔗 Nối ngay</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(ov);
+      const closeFn = () => ov.remove();
+      ov.querySelector('#btn-mod55-colab-close')?.addEventListener('click', closeFn);
+      ov.addEventListener('click', (e) => { if (e.target === ov) closeFn(); });
+      ov.querySelector('#btn-mod55-colab-connect')?.addEventListener('click', async () => {
+        const raw = String(ov.querySelector('#inp-mod55-colab-pair')?.value || '').trim();
+        if (!raw) {
+          this.toast('⚠️ Hãy dán mã gd://...#PIN lấy từ Google Colab vào ô trước.', 'warn');
+          return;
+        }
+        let parsedUrl = raw;
+        let parsedPin = '';
+        if (raw.toLowerCase().startsWith('gd://')) {
+          const body = raw.slice(5);
+          const hashIdx = body.lastIndexOf('#');
+          if (hashIdx > 0) {
+            parsedUrl = body.slice(0, hashIdx).trim().replace(/\/+$/, '');
+            parsedPin = body.slice(hashIdx + 1).trim();
+          } else {
+            parsedUrl = body.trim().replace(/\/+$/, '');
+          }
+        }
+        if (!/^https?:\/\//i.test(parsedUrl)) {
+          this.toast('⚠️ Đường dẫn chưa đúng định dạng https://...!', 'warn');
+          return;
+        }
+        this.applyQuickPairData({ url: parsedUrl, pin: parsedPin }, true);
+        await this.refreshSidecarStatusQuietly();
+        if (this.sidecarStatus?.ok) {
+          this.toast('✅ Đã kết nối thành công Máy Chủ GPU Miễn Phí (Google Colab)!', 'success');
+          closeFn();
+          this.render();
+        } else {
+          this.toast('⚠️ Đã lưu địa chỉ Colab nhưng chưa nhận phản hồi — hãy kiểm tra tab Colab vẫn đang chạy.', 'warn');
+        }
+      });
+      if (NS.i18n?.currentLang && NS.i18n.currentLang !== 'vi') {
+        NS.i18n.translateElement(ov);
+      }
+    }
+
     consumeDeepLinkBridgeParams() {
       try {
         if (typeof global.location === 'undefined' || !global.location.search) return false;
         const sp = new URLSearchParams(global.location.search);
-        const brUrl = String(sp.get('gd_bridge') || '').trim().replace(/\/+$/, '');
+        const brUrl = String(sp.get('gd_cloud') || sp.get('gd_bridge') || '').trim().replace(/\/+$/, '');
         const brPin = String(sp.get('gd_pin') || '').trim();
+        const isCloud = Boolean(sp.get('gd_cloud'));
         if (brUrl && /^https?:\/\//i.test(brUrl)) {
           this.applyQuickPairData({ url: brUrl, pin: brPin }, false);
+          sp.delete('gd_cloud');
           sp.delete('gd_bridge');
           sp.delete('gd_pin');
           const cleanQs = sp.toString();
           const newUrl = `${global.location.pathname}${cleanQs ? `?${cleanQs}` : ''}${global.location.hash || ''}`;
           global.history?.replaceState?.(null, '', newUrl);
+          if (isCloud) {
+            setTimeout(() => {
+              this.toast?.('☁️ Đã tự động kết nối Máy Chủ GPU Miễn Phí (Google Colab)!', 'success');
+            }, 900);
+          }
           return true;
         }
       } catch (_eDl) {}

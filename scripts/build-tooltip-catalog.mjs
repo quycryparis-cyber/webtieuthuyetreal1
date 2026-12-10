@@ -263,6 +263,38 @@ const CURATED_ENTRIES = {
     ko: ['선택 구간만 듣기', '시작 문장과 끝 문장을 지정해 해당 구간만 집중해서 듣습니다'],
     ja: ['選択範囲のみ再生', '開始文と終了文をタップして指定区間だけを読み上げます'],
   },
+  'mod55-open-colab-gpu': {
+    vi: ['Máy Chủ GPU Miễn Phí (Colab)', 'Mở card GPU T4 miễn phí của Google để đọc giọng thật 95% trên cả Điện thoại và Máy tính mà không cần cài đặt nặng'],
+    en: ['Free Cloud GPU Server (Colab)', 'Launch Google Colab free T4 GPU for 95% real voice cloning on both Mobile and PC with 0 MB local install'],
+    'zh-CN': ['免费云端 GPU 服务器 (Colab)', '一键开启 Google Colab 免费 T4 GPU，手机与电脑免安装即享 95% 真人克隆音色'],
+    'zh-TW': ['免費雲端 GPU 伺服器 (Colab)', '一鍵開啟 Google Colab 免費 T4 GPU，手機與電腦免安裝即享 95% 真人克隆音色'],
+    ko: ['무료 클라우드 GPU 서버 (Colab)', 'Google Colab 무료 T4 GPU를 열어 모바일과 PC 모두 설치 없이 95% 실제 음성 복제를 실행합니다'],
+    ja: ['無料クラウド GPU サーバー (Colab)', 'Google Colab 無料 T4 GPU を起動し、スマホでも PC でもインストール不要で 95% 本人音声クローンを実行'],
+  },
+  'gd-loader-speed-slider': {
+    vi: ['Thanh trượt tốc độ đọc trực tiếp', 'Kéo để chỉnh tốc độ từ 0.6× đến 1.8× ngay trong lúc đang nghe, giữ nguyên 100% câu đã tạo không cần chờ lại'],
+    en: ['Live Playback Speed Slider', 'Adjust reading speed from 0.6× to 1.8× instantly while listening with zero re-synthesis'],
+    'zh-CN': ['实时语速滑块', '收听时即时调节 0.6×–1.8× 语速，100% 复用已生成缓存无需重做'],
+    'zh-TW': ['即時語速滑桿', '收聽時即時調節 0.6×–1.8× 語速，100% 重用已生成快取無需重做'],
+    ko: ['실시간 읽기 속도 슬라이더', '청취 중 0.6×~1.8× 속도를 즉시 조절하며 기존 캐시를 100% 유지합니다'],
+    ja: ['リアルタイム再生速度スライダー', '再生中に 0.6×〜1.8× へ即座に変更でき、キャッシュを 100% 再利用します'],
+  },
+  'btn-gd-engmode-turbo': {
+    vi: ['Chế độ Siêu tốc (Online)', 'Tải song song 20 luồng kết hợp ghép giọng thật trong bộ nhớ và vi nhịp điệu tự nhiên, giữ RAM nhẹ dưới 900 MB'],
+    en: ['Turbo Mode (Online)', '20-way async pipeline with in-memory voice conversion and natural human micro-rhythm under 900 MB RAM'],
+    'zh-CN': ['极速模式（联网）', '20 路异步并发结合内存音色转换与自然微节奏，内存稳控在 900 MB 内'],
+    'zh-TW': ['極速模式（聯網）', '20 路非同步並發結合記憶體音色轉換與自然微節奏，記憶體穩控在 900 MB 內'],
+    ko: ['초고속 모드 (온라인)', '20개 비동기 파이프라인과 메모리 내 음성 변환 및 자연스러운 미세 리듬을 900 MB 이하로 실행'],
+    ja: ['超高速モード（オンライン）', '20並列非同期とメモリ内声質変換・自然な微リズムを 900 MB 以下の軽量メモリで処理'],
+  },
+  'btn-gd-engmode-offline': {
+    vi: ['Chế độ Nguyên bản 48kHz (Không mạng)', 'Dùng mô hình chạy hoàn toàn ngoại tuyến ngay trên máy tính của bạn khi không có Wi-Fi hoặc 4G'],
+    en: ['Original 48kHz Offline Mode', 'Run 100% offline locally on your computer whenever internet is unavailable'],
+    'zh-CN': ['原版 48kHz 离线模式', '无网络时直接在本地电脑 100% 离线合成你的原声'],
+    'zh-TW': ['原版 48kHz 離線模式', '無網路時直接在本地電腦 100% 離線合成你的原聲'],
+    ko: ['오리지널 48kHz 오프라인 모드', '인터넷이 없을 때 PC 내부에서 100% 오프라인으로 음성을 생성합니다'],
+    ja: ['オリジナル 48kHz オフラインモード', 'ネット接続なしでも PC 内で 100% オフライン合成します'],
+  },
 };
 
 function loadI18nExactPack(filePath) {

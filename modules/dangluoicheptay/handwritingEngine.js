@@ -2571,7 +2571,7 @@
             if (pSkel?.strokes?.length) {
               skel = {
                 ...pSkel,
-                strokes: pSkel.strokes.map((arr) => ({ pts: arr.map((pt) => ({ x: pt.x, y: pt.y, r: 1.08 })) })),
+                strokes: pSkel.strokes.map((arr) => ({ pts: arr.map((pt) => ({ x: pt.x, y: pt.y, p: pt.p, r: 1.08 })) })),
               };
             }
           }
@@ -2628,28 +2628,34 @@
             }
           }
 
-          // v221: Dựng đa giác viền nét bút biến thiên độ dày mượt theo vận tốc bằng `perfect-freehand` (~3 KB MIT)
-          // kèm viền thấm mực 0.35px hòa trộn `multiply` -> xóa cảm giác cứng đơ của `ctx.lineWidth`!
-          const pfLib = global.NoirPerfectFreehand || NS.perfectFreehand || null;
-          const usePerfectFreehand = Boolean(pfLib?.getStroke && pfLib?.drawOutlinePolygon);
+          // v228 (Gate G8): Bật chuẩn perfect-freehand kể cả khi dùng perfectFreehandMini (export getStroke + drawStrokeOutline)
+          // kết hợp áp lực bút sinh cơ học `p(u)` trực tiếp (`simulatePressure: false`, `smoothing: 0.50`, `streamline: 0.38`)!
+          const pfLib = global.NoirPerfectFreehand || NS.perfectFreehand || global.PerfectFreehandMini || null;
+          const usePerfectFreehand = Boolean(pfLib?.getStroke);
           const strokeWeightMult = nibBaseScale * Number(penThickness) * Number(activeMorphoDNA?.strokeWeightScale || 1.0);
           const taperAmt = Number(activeMorphoDNA?.strokeTaper ?? 0.52);
+          const isGelOrFountain = /gel|fountain|muc|mực/i.test(String(opts.nibType || opts.penType || ''));
 
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
           for (const st of skel.strokes) {
             const rawPts = Array.isArray(st?.pts) ? st.pts : [];
             if (rawPts.length < 1) continue;
-            // v225 Guard: Lọc sạch mọi tọa độ NaN/Infinity; nếu nét chỉ có 1 điểm (dấu chấm i, dấu nặng) nhân bản lệch 0.15px!
+            // v228 Guard (Gate G6): Lọc sạch mọi tọa độ NaN/Infinity; ưu tiên áp lực sinh cơ học `pt.p` đã tính sẵn!
             const mapped = [];
             for (let pi = 0; pi < rawPts.length; pi++) {
               const pt = rawPts[pi];
               const px = sx + Number(pt?.x) * boxW;
               const py = gOffY + Number(pt?.y) * boxH * glyphScaleY;
               if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
-              const prev = pi > 0 ? rawPts[pi - 1] : pt;
-              const dyDir = Number.isFinite(Number(pt?.y) - Number(prev?.y)) ? Number(pt.y) - Number(prev.y) : 0;
-              const pDir = Math.max(0.22, Math.min(0.92, 0.52 + dyDir * 1.4 * pressureContrast));
+              let pDir;
+              if (Number.isFinite(Number(pt?.p))) {
+                pDir = Math.max(0.28, Math.min(0.90, Number(pt.p)));
+              } else {
+                const prev = pi > 0 ? rawPts[pi - 1] : pt;
+                const dyDir = Number.isFinite(Number(pt?.y) - Number(prev?.y)) ? Number(pt.y) - Number(prev.y) : 0;
+                pDir = Math.max(0.28, Math.min(0.90, 0.56 + dyDir * 1.2 * pressureContrast));
+              }
               mapped.push({
                 x: px,
                 y: py,
@@ -2658,21 +2664,21 @@
               });
             }
             if (mapped.length === 1) {
-              mapped.push({ x: mapped[0].x + 0.15, y: mapped[0].y + 0.15, pressure: mapped[0].pressure, r: mapped[0].r });
+              mapped.push({ x: mapped[0].x + 0.15, y: mapped[0].y + 0.15, pressure: 0.58, r: mapped[0].r });
             }
             if (mapped.length < 2) continue;
 
             if (usePerfectFreehand && mapped.length >= 2) {
               const strokeSize = Math.max(1.25, Math.min(4.6, 2.25 * strokeWeightMult));
-              // v222/v225: Hạ smoothing -> 0.22, streamline -> 0.18 để giữ trọn góc ngoáy & độ rung tay thật
+              // v228 (Gate G8): Áp lực sinh cơ học thật (`simulatePressure: false`) + làm mềm hữu cơ `smoothing: 0.50, streamline: 0.38`
               const outline = pfLib.getStroke(mapped, {
                 size: strokeSize,
-                thinning: 0.26 + pressureContrast * 0.36,
-                smoothing: opts.scrawlPreset === 'neat' ? 0.34 : 0.22,
-                streamline: opts.scrawlPreset === 'neat' ? 0.30 : 0.18,
-                taperStart: strokeSize * (0.55 + taperAmt * 1.1),
-                taperEnd: strokeSize * (0.75 + taperAmt * 1.4),
-                simulatePressure: true,
+                thinning: isGelOrFountain ? 0.36 : 0.30,
+                smoothing: 0.50,
+                streamline: 0.38,
+                taperStart: strokeSize * (0.45 + taperAmt * 0.9),
+                taperEnd: strokeSize * (0.65 + taperAmt * 1.2),
+                simulatePressure: false,
               });
               const safeDrawOutline = (c2d, poly) => {
                 if (typeof pfLib.drawOutlinePolygon === 'function') {

@@ -28,7 +28,7 @@ MODELS_CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 DEFAULT_HOST = os.environ.get("GIONGDANG_HOST", "0.0.0.0")
 DEFAULT_PORT = int(os.environ.get("GIONGDANG_PORT", "7865"))
-SERVER_VERSION = "2.4.0-v220-instant-boot-ncc-wsola"
+SERVER_VERSION = "2.5.0-v228-turbo-inmemory-microrhythm-colab"
 TARGET_SAMPLE_RATE = 24000
 TARGET_LUFS = -18.0
 
@@ -245,6 +245,69 @@ def detect_hardware_profile() -> HardwareProfile:
         max_turbo_slots=int(sys_mem["max_turbo_slots"]),
         gpu_batch_size=gpu_batch,
     )
+
+
+def get_process_memory_mb() -> Dict[str, float]:
+    """
+    v228 (Gate G2): Đo trung thực bộ nhớ tiến trình Sidecar Python trên cả Windows 64-bit & Linux (Google Colab).
+    - Windows: ctypes `PROCESS_MEMORY_COUNTERS_EX` với `ctypes.c_size_t` trả cả `rss_mb` (WorkingSetSize)
+      và `private_mb` (PrivateUsage / Commit thực tế của tiến trình).
+    - Linux: đọc `/proc/self/status` (`VmRSS` & `RssAnon`), dự phòng `resource.getrusage`.
+    """
+    rss_mb = 0.0
+    private_mb = 0.0
+    try:
+        if os.name == "nt":
+            import ctypes
+
+            class PROCESS_MEMORY_COUNTERS_EX(ctypes.Structure):
+                _fields_ = [
+                    ("cb", ctypes.c_ulong),
+                    ("PageFaultCount", ctypes.c_ulong),
+                    ("PeakWorkingSetSize", ctypes.c_size_t),
+                    ("WorkingSetSize", ctypes.c_size_t),
+                    ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                    ("PagefileUsage", ctypes.c_size_t),
+                    ("PeakPagefileUsage", ctypes.c_size_t),
+                    ("PrivateUsage", ctypes.c_size_t),
+                ]
+
+            pmc = PROCESS_MEMORY_COUNTERS_EX()
+            pmc.cb = ctypes.sizeof(PROCESS_MEMORY_COUNTERS_EX)
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            psapi = ctypes.WinDLL("psapi", use_last_error=True)
+            kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+            psapi.GetProcessMemoryInfo.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_ulong]
+            psapi.GetProcessMemoryInfo.restype = ctypes.c_bool
+            handle = kernel32.GetCurrentProcess()
+            if psapi.GetProcessMemoryInfo(handle, ctypes.byref(pmc), pmc.cb):
+                rss_mb = round(pmc.WorkingSetSize / (1024.0 * 1024.0), 1)
+                priv_bytes = pmc.PrivateUsage or pmc.PagefileUsage or pmc.WorkingSetSize
+                private_mb = round(priv_bytes / (1024.0 * 1024.0), 1)
+        else:
+            status_path = Path("/proc/self/status")
+            if status_path.exists():
+                txt = status_path.read_text(encoding="utf-8", errors="ignore")
+                m_rss = re.search(r"VmRSS:\s+(\d+)\s+kB", txt)
+                m_anon = re.search(r"RssAnon:\s+(\d+)\s+kB", txt)
+                if m_rss:
+                    rss_mb = round(int(m_rss.group(1)) / 1024.0, 1)
+                if m_anon:
+                    private_mb = round(int(m_anon.group(1)) / 1024.0, 1)
+            if rss_mb <= 0.0:
+                import resource
+                import sys
+
+                ru = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+                rss_mb = round((ru / (1024.0 * 1024.0)) if sys.platform == "darwin" else (ru / 1024.0), 1)
+            if private_mb <= 0.0:
+                private_mb = rss_mb
+    except Exception:
+        pass
+    return {"rss_mb": rss_mb, "private_mb": private_mb or rss_mb}
 
 
 def release_gpu_vram() -> None:

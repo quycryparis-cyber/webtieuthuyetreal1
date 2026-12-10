@@ -32,11 +32,16 @@
     const taperEnd = Number(options.taperEnd ?? size * 1.8);
     const simulatePressure = options.simulatePressure !== false;
 
-    const pts = rawPoints.map((p) =>
-      Array.isArray(p)
-        ? { x: Number(p[0]) || 0, y: Number(p[1]) || 0, pressure: Number(p[2] ?? 0.5) }
-        : { x: Number(p?.x) || 0, y: Number(p?.y) || 0, pressure: Number(p?.pressure ?? 0.5) }
-    );
+    const pts = [];
+    for (let i = 0; i < rawPoints.length; i += 1) {
+      const p = rawPoints[i];
+      const px = Array.isArray(p) ? Number(p[0]) : Number(p?.x);
+      const py = Array.isArray(p) ? Number(p[1]) : Number(p?.y);
+      if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
+      const prRaw = Array.isArray(p) ? Number(p[2] ?? 0.5) : Number(p?.pressure ?? p?.p ?? 0.5);
+      pts.push({ x: px, y: py, pressure: Number.isFinite(prRaw) ? prRaw : 0.5 });
+    }
+    if (pts.length === 0) return [];
 
     if (pts.length === 1) {
       const r = size * 0.45;

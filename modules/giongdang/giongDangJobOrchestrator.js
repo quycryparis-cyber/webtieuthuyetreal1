@@ -622,7 +622,9 @@
       this._sidecarSyncedKey = '';
       this._sidecarChunkEndpointMap = new Map();
       this._sidecarBatchEndpointMap = new Map();
+      this._sidecarTurboStreamMap = new Map();
       this._speedTier = 'auto';
+      this._speedMode = 'turbo'; // 'turbo' | 'original_offline'
       this._lastExportBlob = null;
       this._foregroundGraphicsActive = false;
       this._slotAvailableResolvers = [];
@@ -658,6 +660,11 @@
         playMode: DEFAULT_PLAY_MODE,
         speed: 1.0,
         speedTier: 'auto',
+        speedMode: 'turbo',
+        activeTurboMode: 'turbo',
+        sidecarPrivateMb: 0,
+        sidecarRssMb: 0,
+        ramCapMb: 1328,
         activeParallelLanes: 1,
         effectiveRamGb: 8,
         deviceKind: 'desktop',
@@ -750,10 +757,17 @@
       }
     }
 
+    setSpeedMode(mode) {
+      const m = mode === 'original_offline' ? 'original_offline' : 'turbo';
+      this._speedMode = m;
+      if (this._activeJob) this._activeJob.speedMode = m;
+      this._emitState({ speedMode: m });
+    }
+
     setSpeed(newSpeed) {
-      const sp = Math.max(0.75, Math.min(1.5, Number(newSpeed) || 1.0));
+      const sp = Math.max(0.60, Math.min(1.80, Number(newSpeed) || 1.0));
       if (this._activeJob) this._activeJob.speed = sp;
-      // Cập nhật tốc độ theo thời gian thực KHÔNG làm mất cache!
+      // v228 (Gate G5): Áp nóng tốc độ phát < 16 ms, giữ 100% cache WAV 1.0x (0 tổng hợp lại)!
       for (const src of this._activeSources) {
         try { src.playbackRate.value = sp; } catch (_e) {}
       }
@@ -761,6 +775,7 @@
         try {
           this._iosAudioEl.playbackRate = sp;
           this._iosAudioEl.preservesPitch = true;
+          this._iosAudioEl.webkitPreservesPitch = true;
         } catch (_e) {}
       }
       this._emitState({ speed: sp });
@@ -1308,8 +1323,10 @@
           const oa = await res.json().catch(() => null);
           const hasChunk = Boolean(oa?.paths && oa.paths['/api/v1/synthesize-chunk']);
           const hasBatch = Boolean(oa?.paths && oa.paths['/api/v1/synthesize-batch']);
+          const hasTurboStream = Boolean(oa?.paths && oa.paths['/api/v1/synthesize-turbo-stream']);
           this._sidecarChunkEndpointMap.set(cleanUrl, hasChunk);
           this._sidecarBatchEndpointMap.set(cleanUrl, hasBatch);
+          this._sidecarTurboStreamMap.set(cleanUrl, hasTurboStream);
           return hasChunk;
         }
       } catch (_eOa) {
@@ -1465,6 +1482,22 @@
       const cleanUrl = String(job.sidecarUrl || '').replace(/\/+$/, '');
       const foregroundGraphicsActive = Boolean(this._foregroundGraphicsActive);
       const effectiveWaveSize = foregroundGraphicsActive ? 1 : Math.max(2, Number(accel.sidecarBatchSize || 8));
+
+      // v228 (Gate G1–G5): Ưu tiên đường ống NDJSON Streaming Siêu Tốc (20-Async edge-tts -> 1 OpenVoice v2 In-Memory)!
+      const canTurboNdjson =
+        isSidecar &&
+        (Boolean(job.sidecarHealth?.turbo_stream_ready) || this._sidecarTurboStreamMap.get(cleanUrl) === true) &&
+        remainingToDo >= 1;
+      if (canTurboNdjson) {
+        const turboOk = await this._runSidecarTurboNdjsonStream(job, cleanUrl, String(job.profile?.id || 'voice_giongdang_primary'));
+        if (job.cancelled) return;
+        if (turboOk) {
+          this._onAllChunksRendered(job);
+          this._maybeStartPlayback(job, true);
+          return;
+        }
+      }
+
       const useFullWaveBatch =
         isSidecar &&
         this._sidecarBatchEndpointMap.get(cleanUrl) === true &&
@@ -1541,6 +1574,170 @@
       if (job.cancelled) return;
       this._onAllChunksRendered(job);
       this._maybeStartPlayback(job, true);
+    }
+
+    _decodeWavBase64ToPcm16(wavB64, fallbackSr = 22050) {
+      const binStr = global.atob ? global.atob(String(wavB64 || '')) : '';
+      const len = binStr.length;
+      if (len < 44) return { pcm16: new Int16Array(0), sampleRate: fallbackSr };
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i += 1) bytes[i] = binStr.charCodeAt(i);
+      const dv = new DataView(bytes.buffer);
+      let sr = fallbackSr;
+      let dataOff = 44;
+      let dataLen = Math.max(0, len - 44);
+      if (len >= 44 && dv.getUint32(0, false) === 0x52494646) {
+        sr = dv.getUint32(24, true) || fallbackSr;
+        let p = 12;
+        while (p + 8 <= len) {
+          const cid = String.fromCharCode(bytes[p], bytes[p + 1], bytes[p + 2], bytes[p + 3]);
+          const csz = dv.getUint32(p + 4, true);
+          if (cid === 'data') {
+            dataOff = p + 8;
+            dataLen = Math.min(csz, len - dataOff);
+            break;
+          }
+          p += 8 + csz + (csz % 2);
+        }
+      }
+      const evenLen = dataLen - (dataLen % 2);
+      const sliceBuf = bytes.buffer.slice(dataOff, dataOff + evenLen);
+      return { pcm16: new Int16Array(sliceBuf), sampleRate: sr };
+    }
+
+    async _runSidecarTurboNdjsonStream(job, baseUrl, profileIdStr) {
+      const vault = NS.giongDangJobVault || global.NoirGiongDangJobVault;
+      const passport = job.profile?.acousticPassport || job.timbreProfile || null;
+      const bvp = global.BiVoicePrefs || NS.biVoicePrefs;
+      const empIntensity = bvp ? Math.max(0.15, bvp.getEmphasisNormalized()) : 0.72;
+      const speedMode = String(job.speedMode || this._speedMode || 'turbo');
+      let anyStreamHandled = false;
+
+      while (!job.cancelled) {
+        const picked = [];
+        for (let k = 0; k < 50; k += 1) {
+          const idx = this._claimNextChunkIndex(job);
+          if (idx < 0) break;
+          picked.push(job.chunks[idx]);
+        }
+        if (!picked.length) break;
+
+        const fd = new FormData();
+        fd.append(
+          'items_json',
+          JSON.stringify(
+            picked.map((c) => ({
+              chunk_index: c.index,
+              text: c.speakText,
+              is_dialogue: Boolean(c.isDialogue),
+              is_exclamation: Boolean(c.isExclamation),
+              emphasis_spans: Array.isArray(c.emphasisSpans) ? c.emphasisSpans : [],
+            }))
+          )
+        );
+        fd.append('profile_id', profileIdStr);
+        fd.append('lang', job.lang || 'vi');
+        fd.append('voice_seed', String(job.lockedVoiceSeed || 101));
+        fd.append('require_real_clone', job.requireRealClone ? 'true' : 'false');
+        fd.append('speed_mode', speedMode);
+        fd.append('emphasis_intensity', String(empIntensity));
+        if (passport) fd.append('acoustic_passport_json', JSON.stringify(passport));
+        if (job.profile?.acousticPassport?.bestReferenceClipId || job.profile?.timbreProfile?.bestReferenceClipId) {
+          fd.append('preferred_anchor', String(job.profile.acousticPassport?.bestReferenceClipId || job.profile.timbreProfile?.bestReferenceClipId));
+        }
+        if (job.profile?.openVoiceEmbeddingB64) {
+          fd.append('embedding_b64', String(job.profile.openVoiceEmbeddingB64));
+        }
+
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        if (ctrl) job.abortControllers.add(ctrl);
+        try {
+          const headers = job.sidecarPin ? { 'X-GD-Bridge-Pin': job.sidecarPin } : undefined;
+          const res = await fetch(`${baseUrl}/api/v1/synthesize-turbo-stream`, {
+            method: 'POST',
+            headers,
+            body: fd,
+            signal: ctrl ? ctrl.signal : undefined,
+          });
+          if (!res.ok || !res.body?.getReader) {
+            for (const c of picked) {
+              if (job.statuses[c.index] === 'running') job.statuses[c.index] = 'pending';
+            }
+            return anyStreamHandled;
+          }
+
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder('utf-8');
+          let textBuf = '';
+          const handledInBatch = new Set();
+
+          const processLine = async (lineStr) => {
+            const trimmed = lineStr.trim();
+            if (!trimmed) return;
+            let rec = null;
+            try { rec = JSON.parse(trimmed); } catch (_eJ) { return; }
+            if (!rec || !rec.ok) return;
+            const cIdx = Number(rec.index);
+            const chunk = job.chunks[cIdx];
+            if (!chunk) return;
+            const { pcm16, sampleRate } = this._decodeWavBase64ToPcm16(rec.wav_b64, Number(rec.sample_rate) || 22050);
+            if (pcm16.length > 32) {
+              await vault.putChunk(job.jobHash, cIdx, {
+                pcm16Buffer: pcm16.buffer,
+                sampleRate,
+                durationMs: Math.round((pcm16.length / Math.max(1, sampleRate)) * 1000),
+                pauseAfterMs: chunk.pauseAfterMs,
+                isCuePause: false,
+                isCloned: Boolean(rec.is_cloned),
+                requireRealClone: job.requireRealClone,
+                engine: String(rec.engine || 'openvoice_v2_turbo_inmemory'),
+              });
+              job.statuses[cIdx] = 'done';
+              job.failedIndices.delete(cIdx);
+              job.doneCount += 1;
+              if (rec.is_cloned) job.anyClonedChunk = true;
+              job.synthTimesMs.push(Math.max(40, Number(rec.elapsed_ms) || 320));
+              if (job.synthTimesMs.length > 24) job.synthTimesMs.shift();
+              job.sidecarPrivateMb = Number(rec.sidecar_private_mb) || job.sidecarPrivateMb || 0;
+              job.sidecarRssMb = Number(rec.sidecar_rss_mb) || job.sidecarRssMb || 0;
+              job.activeTurboMode = String(rec.mode || speedMode);
+              handledInBatch.add(cIdx);
+              anyStreamHandled = true;
+              this._updateProgressAndEta(job, job.activeTurboMode === 'turbo' ? 20 : 1);
+              this._maybeStartPlayback(job);
+            }
+          };
+
+          while (!job.cancelled) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            textBuf += decoder.decode(value, { stream: true });
+            let nl = textBuf.indexOf('\n');
+            while (nl !== -1) {
+              const line = textBuf.slice(0, nl);
+              textBuf = textBuf.slice(nl + 1);
+              await processLine(line);
+              nl = textBuf.indexOf('\n');
+            }
+          }
+          if (textBuf.trim() && !job.cancelled) {
+            await processLine(textBuf);
+          }
+          for (const c of picked) {
+            if (!handledInBatch.has(c.index) && job.statuses[c.index] === 'running') {
+              job.statuses[c.index] = 'pending';
+            }
+          }
+        } catch (_eTurbo) {
+          for (const c of picked) {
+            if (job.statuses[c.index] === 'running') job.statuses[c.index] = 'pending';
+          }
+          return anyStreamHandled;
+        } finally {
+          if (ctrl) job.abortControllers.delete(ctrl);
+        }
+      }
+      return anyStreamHandled;
     }
 
     async _sendSidecarWaveSlice(job, sliceChunks, baseUrl, profileIdStr) {
@@ -2041,6 +2238,10 @@
           ? `✅ Đã xử lý xong 100% (${total}/${total} câu)!`
           : `Đã chuẩn bị ${done} / ${total} câu · ${etaText}`;
 
+      const ramCapMb = Math.round(Number(job.sidecarHealth?.ram_cap_1_12_mb || ((Number(job.sidecarHealth?.total_ram_gb || 16) * 1024) / 12)) || 1328);
+      const privMb = Number(job.sidecarPrivateMb || job.sidecarHealth?.sidecar_private_mb || job.sidecarHealth?.sidecar_rss_mb || 0);
+      const rssMb = Number(job.sidecarRssMb || job.sidecarHealth?.sidecar_rss_mb || privMb);
+
       this._emitState({
         doneCount: done,
         failedCount: job.failedIndices.size,
@@ -2049,6 +2250,12 @@
         etaSec,
         statusLine,
         hasExportableAudio: done > 0,
+        sidecarPrivateMb: privMb,
+        sidecarRssMb: rssMb,
+        ramCapMb,
+        activeTurboMode: job.activeTurboMode || this._speedMode || 'turbo',
+        speedMode: job.speedMode || this._speedMode || 'turbo',
+        speed: Number(job.speed || 1.0),
       });
       job.onProgress({ pct, label: statusLine, done, total, etaSec });
     }
@@ -2585,6 +2792,7 @@
     setPlayMode: (...args) => orchestrator.setPlayMode(...args),
     setSpeed: (...args) => orchestrator.setSpeed(...args),
     setSpeedTier: (...args) => orchestrator.setSpeedTier(...args),
+    setSpeedMode: (...args) => orchestrator.setSpeedMode(...args),
     setMinimized: (...args) => orchestrator.setMinimized(...args),
     openProgressModal: () => orchestrator.openProgressModal(),
     retryFailedChunks: () => orchestrator.retryFailedChunks(),

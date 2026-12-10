@@ -21,6 +21,7 @@ Nhiệm vụ cốt lõi:
 from __future__ import annotations
 
 import base64
+import gc
 import io
 import os
 import tempfile
@@ -32,6 +33,7 @@ import numpy as np
 from audio_pipeline import (
     decode_audio_bytes_to_mono_f32,
     encode_mono_f32_to_wav_bytes,
+    resample_linear,
 )
 from config import MODELS_CACHE_DIR, TARGET_SAMPLE_RATE, VOICE_BANK_DIR
 
@@ -40,6 +42,52 @@ OV2_CONFIG_PATH = OV2_DIR / "config.json"
 OV2_CKPT_PATH = OV2_DIR / "checkpoint.pth"
 OV2_SRC_SE_CACHE_DIR = OV2_DIR / "src_se_cache"
 HF_REPO_ID = "myshell-ai/OpenVoiceV2"
+
+# v228 (Gate G4): 8 bậc lượng tử hóa cao độ (4 Nam + 4 Nữ, ngưỡng tách 165 Hz) giữ sai lệch <= ±3 Hz
+VI_QUANTIZED_MALE_STEPS = (
+    (118.0, "-18Hz"),
+    (126.0, "-12Hz"),
+    (134.0, "-6Hz"),
+    (999.0, "+0Hz"),
+)
+VI_QUANTIZED_FEMALE_STEPS = (
+    (198.0, "-12Hz"),
+    (208.0, "-6Hz"),
+    (216.0, "+0Hz"),
+    (999.0, "+6Hz"),
+)
+EDGE_VOICE_TABLE_6LANG: Dict[str, Tuple[str, str]] = {
+    "vi": ("vi-VN-NamMinhNeural", "vi-VN-HoaiMyNeural"),
+    "en": ("en-US-AndrewMultilingualNeural", "en-US-EmmaMultilingualNeural"),
+    "zh-CN": ("zh-CN-YunxiNeural", "zh-CN-XiaoxiaoNeural"),
+    "zh-TW": ("zh-TW-YunJheNeural", "zh-TW-HsiaoChenNeural"),
+    "ko": ("ko-KR-InJoonNeural", "ko-KR-SunHiNeural"),
+    "ja": ("ja-JP-KeitaNeural", "ja-JP-NanamiNeural"),
+}
+
+
+def select_quantized_edge_voice_and_pitch(median_f0_hz: float, lang: str = "vi") -> Tuple[str, str, str]:
+    """
+    v228: Chọn giọng nền Edge-TTS + bậc cao độ lượng tử hóa 4 bậc Nam / 4 bậc Nữ (split @ 165 Hz)
+    và khóa cache `src_se.npy` (tổng 8 file = ~8 KB) để OpenVoice v2 bảo toàn trọn vẹn âm sắc trầm/bổng!
+    """
+    f0 = float(median_f0_hz or 0.0)
+    if f0 <= 50.0 or f0 >= 400.0:
+        f0 = 138.0
+    is_male = f0 <= 165.0
+    male_v, female_v = EDGE_VOICE_TABLE_6LANG.get(lang, EDGE_VOICE_TABLE_6LANG["vi"])
+    voice_name = male_v if is_male else female_v
+    if lang == "vi":
+        steps = VI_QUANTIZED_MALE_STEPS if is_male else VI_QUANTIZED_FEMALE_STEPS
+        pitch_str = steps[-1][1]
+        for upper_hz, p_lbl in steps:
+            if f0 < upper_hz:
+                pitch_str = p_lbl
+                break
+    else:
+        pitch_str = "+0Hz"
+    cache_key = f"edge_q_{lang}_{voice_name}_{pitch_str.replace('+', 'p').replace('-', 'm')}"
+    return voice_name, pitch_str, cache_key
 
 # Câu neo giàu nguyên âm 6–8 giây cho 6 ngôn ngữ để trích xuất & lưu cache tĩnh src_se (.npy ~1 KB)
 ANCHOR_SENTENCES_6LANG: Dict[str, str] = {
@@ -90,6 +138,25 @@ class OpenVoiceV2Cloner:
         self.device = device
         self._converter = None
         self._src_se_cache: Dict[str, object] = {}
+        self._src_se_tensor_cache: Dict[str, object] = {}
+        self._tgt_se_tensor_cache: Dict[str, Tuple[float, object]] = {}
+
+    def is_loaded(self) -> bool:
+        return self._converter is not None
+
+    def unload(self) -> None:
+        """v228 (Gate G2): Giải phóng sạch mô hình OpenVoice v2 & tensor khỏi RAM/VRAM trước khi chuyển sang VieNeu-TTS."""
+        self._converter = None
+        self._src_se_tensor_cache.clear()
+        self._tgt_se_tensor_cache.clear()
+        gc.collect()
+        try:
+            import torch  # type: ignore
+
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        except Exception:
+            pass
 
     def is_package_ready(self) -> bool:
         """Kiểm tra siêu nhẹ (< 1ms) bằng importlib.util.find_spec — KHÔNG import torch/librosa trong /health!"""
@@ -118,6 +185,12 @@ class OpenVoiceV2Cloner:
         import torch  # type: ignore
         from openvoice.api import OpenVoiceBaseClass, ToneColorConverter  # type: ignore
 
+        if str(self.device).startswith("cpu"):
+            try:
+                torch.set_num_threads(min(4, max(2, (os.cpu_count() or 4) // 2 or 2)))
+            except Exception:
+                pass
+
         class _NoWatermarkToneColorConverter(ToneColorConverter):
             def __init__(self, config_path, device="cpu"):
                 OpenVoiceBaseClass.__init__(self, config_path, device=device)
@@ -133,6 +206,7 @@ class OpenVoiceV2Cloner:
 
         conv = _NoWatermarkToneColorConverter(str(cfg_path), device=self.device)
         conv.load_ckpt(str(ckpt_path))
+        conv.model.eval()
         self._converter = conv
         return conv
 
@@ -245,27 +319,70 @@ class OpenVoiceV2Cloner:
         except Exception:
             return False
 
-    def convert_samples_to_user_voice(
+    def _load_target_se_cached(self, profile_id: str, fallback_wav_paths: Optional[List[str]] = None):
+        import torch  # type: ignore
+
+        se_path = self._profile_se_path(profile_id)
+        if not se_path.exists():
+            if fallback_wav_paths:
+                self.train_speaker_embedding(profile_id, fallback_wav_paths)
+            else:
+                raise RuntimeError("ERR_VOICE_PROFILE_EMPTY: Chưa có hồ sơ giọng đã tạo (speaker_embedding_ov2.pth).")
+        mtime = float(se_path.stat().st_mtime)
+        cached = self._tgt_se_tensor_cache.get(profile_id)
+        if cached is not None and cached[0] == mtime:
+            return cached[1]
+        try:
+            tgt_se = torch.load(str(se_path), map_location=self.device, weights_only=False)
+        except TypeError:
+            tgt_se = torch.load(str(se_path), map_location=self.device)
+        tgt_se = tgt_se.to(self.device)
+        self._tgt_se_tensor_cache[profile_id] = (mtime, tgt_se)
+        return tgt_se
+
+    def extract_se_in_memory(self, pcm_f32: np.ndarray, sr_in: int):
+        """v228: Trích xuất vector Speaker Embedding trực tiếp trong RAM (0 I/O đĩa WAV, 0 librosa.load)."""
+        import torch  # type: ignore
+        from openvoice.mel_processing import spectrogram_torch  # type: ignore
+
+        conv = self._ensure_loaded()
+        hps = conv.hps
+        target_sr = int(hps.data.sampling_rate)
+        wav_22k = resample_linear(np.asarray(pcm_f32, dtype=np.float32).reshape(-1), int(sr_in), target_sr)
+        with torch.inference_mode():
+            y = torch.from_numpy(np.ascontiguousarray(wav_22k, dtype=np.float32)).unsqueeze(0).to(self.device)
+            spec = spectrogram_torch(
+                y,
+                hps.data.filter_length,
+                hps.data.sampling_rate,
+                hps.data.hop_length,
+                hps.data.win_length,
+                center=False,
+            ).to(self.device)
+            se = conv.model.ref_enc(spec.transpose(1, 2)).unsqueeze(-1).detach()
+        return se
+
+    def convert_pcm_in_memory(
         self,
         source_samples: np.ndarray,
         source_sr: int,
         profile_id: str,
         fallback_wav_paths: Optional[List[str]] = None,
         source_cache_key: str = "",
-        tau: float = 0.27,
+        tau: float = 0.28,
         seed: int = 42,
         anchor_samples: Optional[np.ndarray] = None,
-        anchor_sr: int = 24000,
+        anchor_sr: int = 22050,
     ) -> Tuple[np.ndarray, int]:
         """
-        v224: Chuyển đổi âm thanh nguồn giàu ngữ khí (6 ngôn ngữ, gồm cả từ đơn Mod 51 < 1.8s)
-        sang GIỌNG THẬT người dùng bằng OpenVoice v2 ToneColorConverter + Cache tĩnh src_se `.npy`.
-        Thiếu gói OpenVoice sẽ ném mã lỗi tường minh `ERR_OPENVOICE_MISSING` thay vì rơi im lặng về giọng AI!
+        v228 (Gate G1/G4 — In-Memory OpenVoice v2, 0 I/O đĩa WAV, 220–380ms/câu):
+        Gọi thẳng `spectrogram_torch` + `model.voice_conversion` trong `torch.inference_mode()`.
         """
         if not self.is_package_ready():
             raise RuntimeError("ERR_OPENVOICE_MISSING: Chưa cài đặt gói OpenVoice v2 / torch / librosa trên Sidecar.")
 
         import torch  # type: ignore
+        from openvoice.mel_processing import spectrogram_torch  # type: ignore
 
         try:
             torch.manual_seed(int(seed) & 0x7FFFFFFF)
@@ -275,47 +392,83 @@ class OpenVoiceV2Cloner:
             pass
 
         conv = self._ensure_loaded()
-        se_path = self._profile_se_path(profile_id)
-        if not se_path.exists():
-            if fallback_wav_paths:
-                self.train_speaker_embedding(profile_id, fallback_wav_paths)
-            else:
-                raise RuntimeError("ERR_VOICE_PROFILE_EMPTY: Chưa có hồ sơ giọng đã tạo (speaker_embedding_ov2.pth).")
+        hps = conv.hps
+        ov_sr = int(hps.data.sampling_rate)  # 22050 Hz
+        tgt_se = self._load_target_se_cached(profile_id, fallback_wav_paths=fallback_wav_paths)
 
-        try:
-            tgt_se = torch.load(str(se_path), map_location=self.device, weights_only=False)
-        except TypeError:
-            tgt_se = torch.load(str(se_path), map_location=self.device)
+        wav_22k = resample_linear(np.asarray(source_samples, dtype=np.float32).reshape(-1), int(source_sr), ov_sr)
+        if wav_22k.size < 256:
+            return wav_22k, ov_sr
 
-        with tempfile.TemporaryDirectory(prefix="gd_ov2_") as tmpdir:
-            src_wav_path = str(Path(tmpdir) / "src.wav")
-            out_wav_path = str(Path(tmpdir) / "out.wav")
-            Path(src_wav_path).write_bytes(encode_mono_f32_to_wav_bytes(source_samples, source_sr))
-
-            # v224: Nạp cache tĩnh src_se (.npy ~1KB, <15ms) để từ đơn Mod 51 (<1.8s) vẫn clone chuẩn 100%!
-            seg_dur = len(source_samples) / float(max(1, source_sr))
-            src_se = None
-            cached_np = self.load_cached_src_se_np(source_cache_key) if source_cache_key else None
+        src_se = self._src_se_tensor_cache.get(source_cache_key) if source_cache_key else None
+        if src_se is None and source_cache_key:
+            cached_np = self.load_cached_src_se_np(source_cache_key)
             if cached_np is not None:
                 src_se = torch.from_numpy(cached_np).to(self.device)
-            elif source_cache_key and anchor_samples is not None and len(anchor_samples) >= int(anchor_sr * 1.5):
-                anchor_path = str(Path(tmpdir) / "anchor.wav")
-                Path(anchor_path).write_bytes(encode_mono_f32_to_wav_bytes(anchor_samples, anchor_sr))
-                src_se = conv.extract_se([anchor_path], se_save_path=None)
+                self._src_se_tensor_cache[source_cache_key] = src_se
+
+        seg_dur = wav_22k.size / float(max(1, ov_sr))
+        if src_se is None:
+            if source_cache_key and anchor_samples is not None and len(anchor_samples) >= int(anchor_sr * 1.5):
+                src_se = self.extract_se_in_memory(anchor_samples, anchor_sr)
                 self.save_cached_src_se_np(source_cache_key, src_se)
+                self._src_se_tensor_cache[source_cache_key] = src_se
             else:
-                src_se = conv.extract_se([src_wav_path], se_save_path=None)
+                src_se = self.extract_se_in_memory(wav_22k, ov_sr)
                 if source_cache_key and seg_dur >= 1.8:
                     self.save_cached_src_se_np(source_cache_key, src_se)
+                    self._src_se_tensor_cache[source_cache_key] = src_se
 
-            safe_tau = max(0.20, min(0.35, float(tau)))
-            conv.convert(
-                audio_src_path=src_wav_path,
-                src_se=src_se.to(self.device),
-                tgt_se=tgt_se.to(self.device),
-                output_path=out_wav_path,
+        safe_tau = max(0.20, min(0.35, float(tau)))
+        with torch.inference_mode():
+            y = torch.from_numpy(np.ascontiguousarray(wav_22k, dtype=np.float32)).unsqueeze(0).to(self.device)
+            spec = spectrogram_torch(
+                y,
+                hps.data.filter_length,
+                hps.data.sampling_rate,
+                hps.data.hop_length,
+                hps.data.win_length,
+                center=False,
+            ).to(self.device)
+            spec_lengths = torch.LongTensor([spec.size(-1)]).to(self.device)
+            out_wav = conv.model.voice_conversion(
+                spec,
+                spec_lengths,
+                sid_src=src_se.to(self.device),
+                sid_tgt=tgt_se,
                 tau=safe_tau,
-            )
-            converted_bytes = Path(out_wav_path).read_bytes()
-            out_samples, out_sr = decode_audio_bytes_to_mono_f32(converted_bytes, TARGET_SAMPLE_RATE)
-            return out_samples, out_sr
+            )[0][0, 0].data.cpu().float().numpy()
+
+        return np.asarray(out_wav, dtype=np.float32).reshape(-1), ov_sr
+
+    def convert_samples_to_user_voice(
+        self,
+        source_samples: np.ndarray,
+        source_sr: int,
+        profile_id: str,
+        fallback_wav_paths: Optional[List[str]] = None,
+        source_cache_key: str = "",
+        tau: float = 0.28,
+        seed: int = 42,
+        anchor_samples: Optional[np.ndarray] = None,
+        anchor_sr: int = 24000,
+    ) -> Tuple[np.ndarray, int]:
+        """
+        v228: Ưu tiên chạy thẳng In-Memory (`convert_pcm_in_memory`, 0 I/O đĩa WAV, nhanh gấp 3–4×!).
+        Trả về đúng TARGET_SAMPLE_RATE nếu caller cần.
+        """
+        out_samples, ov_sr = self.convert_pcm_in_memory(
+            source_samples=source_samples,
+            source_sr=source_sr,
+            profile_id=profile_id,
+            fallback_wav_paths=fallback_wav_paths,
+            source_cache_key=source_cache_key,
+            tau=tau,
+            seed=seed,
+            anchor_samples=anchor_samples,
+            anchor_sr=anchor_sr,
+        )
+        if ov_sr != TARGET_SAMPLE_RATE:
+            out_samples = resample_linear(out_samples, ov_sr, TARGET_SAMPLE_RATE)
+            return out_samples, TARGET_SAMPLE_RATE
+        return out_samples, ov_sr

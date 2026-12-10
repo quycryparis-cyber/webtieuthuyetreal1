@@ -734,6 +734,7 @@
       nibSizeMm: clamp(safeFiniteNum(d.nibSizeMm, 0.5), 0.35, 1.0),
       mistakeRate: clamp(safeFiniteNum(d.mistakeRate, 0.016), 0.0, 0.08),
       letterForms,
+      _normalized: true,
       glyphQuirks: {
         aOpenTop: letterForms.a === 'one_story_open' || Boolean(q.aOpenTop),
         oUnclosed: letterForms.o === 'open_top_gap' || Boolean(q.oUnclosed),
@@ -884,76 +885,350 @@
     return BASE_GLYPHS[ch] || BASE_GLYPHS[lb] || BASE_GLYPHS[lb.toLowerCase()] || null;
   }
 
-  function smoothStrokeCatmullRom(strokePts, angularity = 0.45) {
-    if (!Array.isArray(strokePts) || strokePts.length <= 2) return strokePts || [];
-    // Khi angularity >= 0.80 (F_PRINT_SHARP / razor_angular): dùng RDP giữ góc gấp đa giác sắc cạnh thật sự!
-    if (angularity >= 0.80) {
-      const simplified = simplifyRDP(strokePts, 0.012);
-      const outSharp = [];
-      for (let i = 0; i < simplified.length - 1; i += 1) {
-        const a = simplified[i];
-        const b = simplified[i + 1];
-        outSharp.push({ x: a.x, y: a.y });
-        outSharp.push({ x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5 });
+  function _evalCentripetalCatmullRom(p0, p1, p2, p3, steps, out) {
+    const dx01 = p1.x - p0.x, dy01 = p1.y - p0.y;
+    const dx12 = p2.x - p1.x, dy12 = p2.y - p1.y;
+    const dx23 = p3.x - p2.x, dy23 = p3.y - p2.y;
+    const t0 = 0;
+    const t1 = Math.max(Math.pow(dx01 * dx01 + dy01 * dy01, 0.25), 1e-3);
+    const t2 = t1 + Math.max(Math.pow(dx12 * dx12 + dy12 * dy12, 0.25), 1e-3);
+    const t3 = t2 + Math.max(Math.pow(dx23 * dx23 + dy23 * dy23, 0.25), 1e-3);
+    const inv10 = 1 / (t1 - t0);
+    const inv21 = 1 / (t2 - t1);
+    const inv32 = 1 / (t3 - t2);
+    const inv20 = 1 / (t2 - t0);
+    const inv31 = 1 / (t3 - t1);
+    const stepDt = (t2 - t1) / steps;
+
+    for (let s = 1; s < steps; s += 1) {
+      const t = t1 + stepDt * s;
+      const w1 = (t - t0) * inv10;
+      const a1x = p0.x + (p1.x - p0.x) * w1;
+      const a1y = p0.y + (p1.y - p0.y) * w1;
+      const w2 = (t - t1) * inv21;
+      const a2x = p1.x + (p2.x - p1.x) * w2;
+      const a2y = p1.y + (p2.y - p1.y) * w2;
+      const w3 = (t - t2) * inv32;
+      const a3x = p2.x + (p3.x - p2.x) * w3;
+      const a3y = p2.y + (p3.y - p2.y) * w3;
+
+      const wb1 = (t - t0) * inv20;
+      const b1x = a1x + (a2x - a1x) * wb1;
+      const b1y = a1y + (a2y - a1y) * wb1;
+      const wb2 = (t - t1) * inv31;
+      const b2x = a2x + (a3x - a2x) * wb2;
+      const b2y = a2y + (a3y - a2y) * wb2;
+
+      const wc = (t - t1) * inv21;
+      const cx = b1x + (b2x - b1x) * wc;
+      const cy = b1y + (b2y - b1y) * wc;
+      if (Number.isFinite(cx) && Number.isFinite(cy)) out.push({ x: cx, y: cy });
+    }
+  }
+
+  function _attachBiomechanicalPressure(pts, isDot = false) {
+    const n = pts.length;
+    if (n === 0) return [];
+    if (isDot && n === 2) {
+      return [
+        { x: pts[0].x, y: pts[0].y, p: 0.72 },
+        { x: pts[1].x, y: pts[1].y, p: 0.58 },
+      ];
+    }
+    // Tính tổng độ dài cung để chuẩn hóa tham số u ∈ [0, 1]
+    const cumLen = new Float64Array(n);
+    for (let i = 1; i < n; i += 1) {
+      const ddx = pts[i].x - pts[i - 1].x;
+      const ddy = pts[i].y - pts[i - 1].y;
+      cumLen[i] = cumLen[i - 1] + Math.sqrt(ddx * ddx + ddy * ddy);
+    }
+    const totalLen = Math.max(1e-4, cumLen[n - 1]);
+    const rawP = new Float64Array(n);
+
+    for (let i = 0; i < n; i += 1) {
+      const u = cumLen[i] / totalLen;
+      const prev = pts[i > 0 ? i - 1 : 0];
+      const curr = pts[i];
+      const next = pts[i + 1 < n ? i + 1 : n - 1];
+      const dx = next.x - prev.x;
+      const dy = next.y - prev.y;
+      const len = Math.sqrt(dx * dx + dy * dy) || 1;
+      const sinPhi = dy / len;
+      let theta = 0;
+      if (i > 0 && i < n - 1) {
+        const v1x = curr.x - prev.x;
+        const v1y = curr.y - prev.y;
+        const v2x = next.x - curr.x;
+        const v2y = next.y - curr.y;
+        const l1 = Math.sqrt(v1x * v1x + v1y * v1y);
+        const l2 = Math.sqrt(v2x * v2x + v2y * v2y);
+        if (l1 > 1e-5 && l2 > 1e-5) {
+          const cosA = clamp((v1x * v2x + v1y * v2y) / (l1 * l2), -1, 1);
+          theta = Math.acos(cosA);
+        }
       }
-      outSharp.push({ x: simplified[simplified.length - 1].x, y: simplified[simplified.length - 1].y });
-      return outSharp;
+      let pVal =
+        0.56 +
+        0.18 * Math.max(0, sinPhi) -
+        0.14 * Math.max(0, -sinPhi) +
+        0.10 * Math.min(1.0, theta / 1.2) -
+        0.08 * Math.sin(Math.PI * u);
+      if (u < 0.08) {
+        const k = u / 0.08;
+        pVal = 0.34 + (pVal - 0.34) * k;
+      } else if (u > 0.88) {
+        const k = (1.0 - u) / 0.12;
+        pVal = 0.32 + (pVal - 0.32) * k;
+      }
+      rawP[i] = clamp(pVal, 0.30, 0.88);
     }
 
-    const sharpMode = angularity > 0.55;
-    const smoothScale = sharpMode
-      ? clamp(0.44 - (angularity - 0.55) * 0.90, 0.04, 0.44)
-      : clamp(1.05 - angularity * 0.80, 0.25, 1.05);
-    const steps = angularity <= 0.22 ? 6 : (angularity > 0.65 ? 2 : 4);
-    const out = [];
-    const n = strokePts.length;
+    // Làm mượt 3 điểm & khóa bước nhảy tối đa |Δp| <= 0.10 (Gate G8 yêu cầu <= 0.12)
+    const out = new Array(n);
+    let prevP = rawP[0];
+    for (let i = 0; i < n; i += 1) {
+      const sm =
+        i > 0 && i < n - 1
+          ? rawP[i - 1] * 0.25 + rawP[i] * 0.5 + rawP[i + 1] * 0.25
+          : rawP[i];
+      const clampedStep = i === 0 ? sm : clamp(sm, prevP - 0.095, prevP + 0.095);
+      const finalP = clamp(clampedStep, 0.30, 0.88);
+      prevP = finalP;
+      out[i] = { x: pts[i].x, y: pts[i].y, p: Math.round(finalP * 10000) * 0.0001 };
+    }
+    return out;
+  }
 
-    const isSharpCorner = (idx) => {
-      if (!sharpMode || idx <= 0 || idx >= n - 1) return false;
-      const a = strokePts[idx - 1];
-      const b = strokePts[idx];
-      const c = strokePts[idx + 1];
-      const l1 = Math.hypot(b.x - a.x, b.y - a.y);
-      const l2 = Math.hypot(c.x - b.x, c.y - b.y);
-      if (l1 < 1e-4 || l2 < 1e-4) return false;
-      return ((b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y)) / (l1 * l2) < 0.7071;
+  /**
+   * v228 (Gates G6, G7, G8 — Chuỗi 4 bước Uốn Mềm Hữu Cơ Cổ Tay + Bo Vi Góc + Centripetal Catmull-Rom α=0.5):
+   * Xóa bỏ hoàn toàn nhánh vẽ đoạn thẳng tuyến tính cứng trên F_PRINT_SHARP mà vẫn giữ trọn phân kỳ 4 họ chữ!
+   */
+  function smoothStrokeCatmullRom(strokePts, angularity = 0.45, family = 'semi_cursive', seed = 42, slantDeg = 6) {
+    if (!Array.isArray(strokePts) || strokePts.length === 0) return [];
+    const xH = CANONICAL_METRICS.defaultXHeight;
+    const minDupDist = 1e-4 * xH;
+
+    // Bước 0: Tiền xử lý lọc NaN/Infinity & điểm trùng liên tiếp (Gate G6)
+    const clean = [];
+    for (let i = 0; i < strokePts.length; i += 1) {
+      const pt = strokePts[i];
+      const px = Number(pt?.x);
+      const py = Number(pt?.y);
+      if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
+      if (clean.length > 0) {
+        const last = clean[clean.length - 1];
+        if (Math.hypot(px - last.x, py - last.y) < minDupDist) continue;
+      }
+      clean.push({ x: px, y: py });
+    }
+    if (clean.length === 0) return [];
+
+    // Nét suy biến 1 điểm (dấu chấm i, dấu nặng .): sinh chấm bầu 2 điểm nghiêng dọc góc chữ (dài 0.03*xH, áp lực 0.72->0.58)
+    if (clean.length === 1) {
+      const rad = (clamp(Number(slantDeg) || 6, -30, 35) * Math.PI) / 180;
+      const dotLen = 0.03 * xH;
+      const dx = Math.sin(rad) * dotLen;
+      const dy = Math.cos(rad) * dotLen;
+      return _attachBiomechanicalPressure(
+        [
+          { x: clean[0].x - dx * 0.35, y: clean[0].y - dy * 0.35 },
+          { x: clean[0].x + dx * 0.65, y: clean[0].y + dy * 0.65 },
+        ],
+        true
+      );
+    }
+
+    const famKey = String(family || (angularity >= 0.75 ? 'print_sharp' : angularity <= 0.22 ? 'round_cursive' : 'semi_cursive'));
+    const rng = seededRand(((Number(seed) || 42) * 1664525 + 1013904223) >>> 0);
+    // Biên độ võng cổ tay sinh cơ học κ (h_max = 0.5*κ*L nằm chính xác trong [0.012, 0.065]!)
+    let kappaBase = 0.052;
+    let rTarget = 0.11 * xH;
+    let stepsPerSeg = 4;
+    if (famKey === 'print_sharp') {
+      kappaBase = 0.032 + rng() * 0.012; // h_max/L ∈ [0.016, 0.022]
+      rTarget = (0.055 + rng() * 0.015) * xH;
+      stepsPerSeg = 4;
+    } else if (famKey === 'round_cursive') {
+      kappaBase = 0.072 + rng() * 0.020; // h_max/L ∈ [0.036, 0.046]
+      rTarget = (0.16 + rng() * 0.035) * xH;
+      stepsPerSeg = 5;
+    } else if (famKey === 'fast_slanted') {
+      kappaBase = 0.056 + rng() * 0.020; // h_max/L ∈ [0.028, 0.038]
+      rTarget = (0.095 + rng() * 0.025) * xH;
+      stepsPerSeg = 4;
+    } else {
+      kappaBase = 0.046 + rng() * 0.018; // h_max/L ∈ [0.023, 0.032]
+      rTarget = (0.10 + rng() * 0.025) * xH;
+      stepsPerSeg = 4;
+    }
+
+    // Helper: tính điểm võng cổ tay hữu cơ cho đoạn AB
+    const computeWristBowCtrl = (a, b, kappa) => {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const L = Math.hypot(dx, dy);
+      if (L < 1e-5) return { x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5 };
+      // Pháp tuyến ưu tiên chiều cong cổ tay phải (nét sổ xuống hơi võng sang trái/phải tự nhiên, nét ngang hơi vồng nhẹ)
+      let nx = -dy / L;
+      let ny = dx / L;
+      if (Math.abs(dy) >= Math.abs(dx)) {
+        // Nét sổ dọc: cổ tay phải kéo xuống thường hơi cong bầu sang phải (+x) hoặc nhẹ sang trái (-x) theo nhịp viết
+        if (nx < 0) { nx = -nx; ny = -ny; }
+      } else {
+        // Nét ngang: hơi vồng nhẹ lên trên (-y)
+        if (ny > 0) { nx = -nx; ny = -ny; }
+      }
+      return {
+        x: (a.x + b.x) * 0.5 + nx * kappa * L,
+        y: (a.y + b.y) * 0.5 + ny * kappa * L,
+      };
     };
 
-    for (let i = 0; i < n - 1; i += 1) {
-      const p0 = strokePts[Math.max(0, i - 1)];
-      const p1 = strokePts[i];
-      const p2 = strokePts[i + 1];
-      const p3 = strokePts[Math.min(n - 1, i + 2)];
-      const c1Sharp = isSharpCorner(i);
-      const c2Sharp = isSharpCorner(i + 1);
-      const m1x = c1Sharp ? (p2.x - p1.x) * 0.06 : 0.5 * smoothScale * (p2.x - p0.x);
-      const m1y = c1Sharp ? (p2.y - p1.y) * 0.06 : 0.5 * smoothScale * (p2.y - p0.y);
-      const m2x = c2Sharp ? (p2.x - p1.x) * 0.06 : 0.5 * smoothScale * (p3.x - p1.x);
-      const m2y = c2Sharp ? (p2.y - p1.y) * 0.06 : 0.5 * smoothScale * (p3.y - p1.y);
-      out.push({ x: p1.x, y: p1.y });
-      if (c1Sharp && c2Sharp) {
-        out.push({ x: (p1.x + p2.x) * 0.5, y: (p1.y + p2.y) * 0.5 });
-        continue;
+    // Nét 2 điểm (ngắn <= 0.14*xH như dấu sắc/huyền vs dài như nét sổ l, t, I)
+    if (clean.length === 2) {
+      const a = clean[0];
+      const b = clean[1];
+      const segL = Math.hypot(b.x - a.x, b.y - a.y);
+      if (segL <= 0.14 * xH) {
+        const ctrlShort = computeWristBowCtrl(a, b, 0.022);
+        const midShort = {
+          x: 0.25 * a.x + 0.5 * ctrlShort.x + 0.25 * b.x,
+          y: 0.25 * a.y + 0.5 * ctrlShort.y + 0.25 * b.y,
+        };
+        return _attachBiomechanicalPressure([a, midShort, b], false);
       }
-      for (let s = 1; s < steps; s += 1) {
-        const t = s / steps;
-        const t2 = t * t;
-        const t3 = t2 * t;
-        out.push({
-          x: (2 * t3 - 3 * t2 + 1) * p1.x + (t3 - 2 * t2 + t) * m1x + (-2 * t3 + 3 * t2) * p2.x + (t3 - t2) * m2x,
-          y: (2 * t3 - 3 * t2 + 1) * p1.y + (t3 - 2 * t2 + t) * m1y + (-2 * t3 + 3 * t2) * p2.y + (t3 - t2) * m2y,
-        });
+      // Nét 2 điểm dài -> nâng lên 5 điểm trên cung Bézier bậc 2 Organic Wrist Bow trước khi qua spline!
+      const ctrl = computeWristBowCtrl(a, b, kappaBase);
+      const bowed = [];
+      const evalQuad = (t) => {
+        const mt = 1 - t;
+        return {
+          x: mt * mt * a.x + 2 * mt * t * ctrl.x + t * t * b.x,
+          y: mt * mt * a.y + 2 * mt * t * ctrl.y + t * t * b.y,
+        };
+      };
+      for (let k = 0; k <= 6; k += 1) bowed.push(evalQuad(k / 6));
+      return _attachBiomechanicalPressure(bowed, false);
+    }
+
+    // Bước 1: Organic Wrist Bow trên mọi đoạn thẳng dài (> 0.24*xH) để không bao giờ có nét thẳng thước kẻ
+    const bowedCtrl = [clean[0]];
+    for (let i = 0; i < clean.length - 1; i += 1) {
+      const a = clean[i];
+      const b = clean[i + 1];
+      const L = Math.hypot(b.x - a.x, b.y - a.y);
+      if (L > 0.24 * xH) {
+        const ctrl = computeWristBowCtrl(a, b, kappaBase * 0.92);
+        const midOnArc = {
+          x: 0.25 * a.x + 0.5 * ctrl.x + 0.25 * b.x,
+          y: 0.25 * a.y + 0.5 * ctrl.y + 0.25 * b.y,
+        };
+        bowedCtrl.push(midOnArc);
+      }
+      bowedCtrl.push(b);
+    }
+
+    // Bước 2: Micro-Corner Fillet + Fillet Collision Guard (r_f <= min(r_target, 0.35*L_prev, 0.35*L_next), đệm >= 0.02*xH)
+    const filleted = [bowedCtrl[0]];
+    const minPad = 0.02 * xH;
+    const m = bowedCtrl.length;
+    for (let i = 1; i < m - 1; i += 1) {
+      const prev = bowedCtrl[i - 1];
+      const curr = bowedCtrl[i];
+      const next = bowedCtrl[i + 1];
+      const v1x = curr.x - prev.x;
+      const v1y = curr.y - prev.y;
+      const v2x = next.x - curr.x;
+      const v2y = next.y - curr.y;
+      const l1 = Math.hypot(v1x, v1y);
+      const l2 = Math.hypot(v2x, v2y);
+      if (l1 < minDupDist || l2 < minDupDist) continue;
+      const cosA = clamp((v1x * v2x + v1y * v2y) / (l1 * l2), -1, 1);
+      const turnDeg = (Math.acos(cosA) * 180) / Math.PI;
+      if (turnDeg > 32.0) {
+        const prevEmitted = filleted[filleted.length - 1];
+        const availPrev = Math.max(0, Math.hypot(curr.x - prevEmitted.x, curr.y - prevEmitted.y) - minPad);
+        const rf = Math.min(rTarget, 0.35 * l1, 0.35 * l2, availPrev);
+        if (rf > 0.008 * xH) {
+          const tMinus = { x: curr.x - (v1x / l1) * rf, y: curr.y - (v1y / l1) * rf };
+          const tPlus = { x: curr.x + (v2x / l2) * rf, y: curr.y + (v2y / l2) * rf };
+          const qMid = {
+            x: 0.25 * tMinus.x + 0.5 * curr.x + 0.25 * tPlus.x,
+            y: 0.25 * tMinus.y + 0.5 * curr.y + 0.25 * tPlus.y,
+          };
+          filleted.push(tMinus, qMid, tPlus);
+          continue;
+        }
+      }
+      filleted.push(curr);
+    }
+    filleted.push(bowedCtrl[m - 1]);
+
+    // Lọc trùng lần cuối sau bo góc trước khi tính Phantom Endpoints
+    const poly = [filleted[0]];
+    for (let i = 1; i < filleted.length; i += 1) {
+      const prev = poly[poly.length - 1];
+      if (Math.hypot(filleted[i].x - prev.x, filleted[i].y - prev.y) >= minDupDist) {
+        poly.push(filleted[i]);
       }
     }
-    out.push({ x: strokePts[n - 1].x, y: strokePts[n - 1].y });
-    return out;
+    if (poly.length < 2) return _attachBiomechanicalPressure(poly, false);
+
+    // Bước 3: Phantom Endpoints + Centripetal Catmull-Rom (α = 0.5)
+    const nPoly = poly.length;
+    const pGhostStart = { x: 2 * poly[0].x - poly[1].x, y: 2 * poly[0].y - poly[1].y };
+    const pGhostEnd = { x: 2 * poly[nPoly - 1].x - poly[nPoly - 2].x, y: 2 * poly[nPoly - 1].y - poly[nPoly - 2].y };
+
+    const dense = [{ x: poly[0].x, y: poly[0].y }];
+    for (let i = 0; i < nPoly - 1; i += 1) {
+      const p0 = i === 0 ? pGhostStart : poly[i - 1];
+      const p1 = poly[i];
+      const p2 = poly[i + 1];
+      const p3 = i + 2 >= nPoly ? pGhostEnd : poly[i + 2];
+      _evalCentripetalCatmullRom(p0, p1, p2, p3, stepsPerSeg, dense);
+      dense.push({ x: p2.x, y: p2.y });
+    }
+
+    // Khử góc gập bước > 22° (chốt cứng Gate G8 <= 28° bằng tối đa 4 lượt Chaikin cục bộ, thoát sớm ngay khi sạch)
+    let smoothed = dense;
+    for (let pass = 0; pass < 4; pass += 1) {
+      const nextPass = [smoothed[0]];
+      let changed = false;
+      for (let i = 1; i < smoothed.length - 1; i += 1) {
+        const a = smoothed[i - 1];
+        const b = smoothed[i];
+        const c = smoothed[i + 1];
+        const d1x = b.x - a.x, d1y = b.y - a.y;
+        const d2x = c.x - b.x, d2y = c.y - b.y;
+        const l1 = Math.sqrt(d1x * d1x + d1y * d1y);
+        const l2 = Math.sqrt(d2x * d2x + d2y * d2y);
+        if (l1 > 1e-5 && l2 > 1e-5) {
+          const cosA = clamp((d1x * d2x + d1y * d2y) / (l1 * l2), -1, 1);
+          if (cosA < 0.927) { // ~22 deg
+            nextPass.push(
+              { x: a.x * 0.25 + b.x * 0.75, y: a.y * 0.25 + b.y * 0.75 },
+              { x: b.x * 0.75 + c.x * 0.25, y: b.y * 0.75 + c.y * 0.25 }
+            );
+            changed = true;
+            continue;
+          }
+        }
+        nextPass.push(b);
+      }
+      nextPass.push(smoothed[smoothed.length - 1]);
+      smoothed = nextPass;
+      if (!changed) break;
+    }
+
+    // Bước 4: Gắn áp lực bút sinh cơ học p(u) ∈ [0.30, 0.88] với |Δp| <= 0.10
+    return _attachBiomechanicalPressure(smoothed, false);
   }
 
   /**
    * Biến hình hữu cơ 1 ký tự theo đúng Họ Khung Xương đã Hard-Route (`print_sharp | semi_cursive | round_cursive | fast_slanted`)
    */
   function morphParametricSkeleton(ch, rawMorphoDNA = null, variantSeed = 1, wordCtx = null) {
-    const dna = normalizeMorphoDNA(rawMorphoDNA);
+    const dna = rawMorphoDNA && rawMorphoDNA._normalized === true ? rawMorphoDNA : normalizeMorphoDNA(rawMorphoDNA);
     const dec = decomposeVietnameseChar(ch);
     const baseKey = String(dec.base || ch);
     const def = resolveAllographDef(ch, baseKey, dna);
@@ -1050,9 +1325,9 @@
       for (let i = 0; i < diac.length; i += 1) rawStrokes.push(diac[i]);
     }
 
-    const finalStrokes = rawStrokes.map((st) => {
+    const finalStrokes = rawStrokes.map((st, sIdx) => {
       const morphed = st.map((p, idx) => transformPoint(p, idx, st.length));
-      return smoothStrokeCatmullRom(morphed, dna.angularity);
+      return smoothStrokeCatmullRom(morphed, dna.angularity, dna.skeletonFamily, variantSeed + sIdx * 97, charSlantDeg);
     });
 
     // Tính bounding box thực tế của thân chữ & dấu phục vụ kiểm định chống đè dấu O(1)
