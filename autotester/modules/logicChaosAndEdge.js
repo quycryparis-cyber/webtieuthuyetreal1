@@ -4940,7 +4940,7 @@
             if (mgr.activeChapterId !== target.id) {
               throw new Error(`chapterManager.activeChapterId lệch NS.state (${mgr.activeChapterId} ≠ ${target.id})`);
             }
-            const ws = NS.tab1WritingWorkspace || NS.tab1FocusWorkspace;
+            const ws = NS.focusWritingCtrl;
             const listEl = globalScope.document?.getElementById('focus-chapter-drawer-list');
             if (ws?.renderFocusChapterDrawerList && listEl) {
               ws.renderFocusChapterDrawerList();
@@ -4953,6 +4953,40 @@
             if (NS.state) NS.state.activeChapterId = original;
           }
           return { ok: true, detail: 'Highlight chương đang viết đồng bộ NS.state ↔ chapterManager' };
+        },
+      });
+
+      this.registerUnitTest({
+        id: 'unit_focus_chapter_drawer_rename_reorder_controls',
+        moduleRef: 'mod29_responsive_mobile_pwa_and_six_screens_nav.js',
+        label: 'Ngăn kéo chương Viết Tập Trung: có nút ▲/▼ sắp xếp + ✏️ Đổi tên dùng chung API chế độ Chi Tiết',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const mgr = NS.chapterManager;
+          if (!mgr || typeof mgr.renameChapter !== 'function' || typeof mgr.surgery?.moveChapter !== 'function') {
+            throw new Error('chapterManager thiếu renameChapter / surgery.moveChapter');
+          }
+          const listEl = globalScope.document?.getElementById('focus-chapter-drawer-list');
+          const ws = NS.focusWritingCtrl;
+          if (!listEl || !ws?.renderFocusChapterDrawerList || (mgr.chapters || []).length < 2) {
+            return { ok: true, detail: 'Bỏ qua: chưa đủ điều kiện render ngăn kéo' };
+          }
+          ws.renderFocusChapterDrawerList();
+          const rows = listEl.querySelectorAll('[data-focus-chap-row]');
+          if (rows.length !== mgr.chapters.length) throw new Error('Số dòng ngăn kéo lệch số chương');
+          if (!listEl.querySelector('[data-focus-rename-chap]')) throw new Error('Thiếu nút Đổi tên');
+          const ups = listEl.querySelectorAll('[data-focus-move-chap][data-dir="-1"]');
+          const downs = listEl.querySelectorAll('[data-focus-move-chap][data-dir="1"]');
+          if (!ups.length || !downs.length) throw new Error('Thiếu nút ▲/▼ sắp xếp');
+          if (!ups[0].disabled || !downs[downs.length - 1].disabled) {
+            throw new Error('Nút ▲ chương đầu / ▼ chương cuối phải bị khóa');
+          }
+          rows.forEach((r, i) => {
+            if (r.getAttribute('data-focus-chap-row') !== mgr.chapters[i].id) {
+              throw new Error('Thứ tự ngăn kéo lệch thứ tự chế độ Chi Tiết');
+            }
+          });
+          return { ok: true, detail: 'Ngăn kéo chương có ▲/▼ + Đổi tên, thứ tự khớp chapterManager' };
         },
       });
     }

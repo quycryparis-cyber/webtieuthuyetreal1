@@ -925,6 +925,18 @@
     "✕ Đóng — Về Bàn Viết": "✕ 닫기 — 집필 화면으로",
     "✅ Duyệt tất cả chương chưa duyệt": "✅ 미승인 챕터 전체 승인",
     "✅ Duyệt ngay": "✅ 지금 승인",
+    "📝 Về nháp": "📝 초안으로 되돌리기",
+    "📝 Chưa duyệt": "📝 미승인",
+    "Chạm bất kỳ chương nào để chuyển ngay sang viết, đổi tên, sắp xếp lại thứ tự hoặc duyệt nhanh tại chỗ.": "아무 챕터나 눌러 바로 집필하거나, 이름 변경, 순서 변경, 즉시 승인을 할 수 있어요.",
+    "Đổi tên chương": "챕터 이름 변경",
+    "Đưa chương lên trên": "챕터 위로 이동",
+    "Đưa chương xuống dưới": "챕터 아래로 이동",
+    "Kéo thả để sắp xếp lại thứ tự chương": "끌어다 놓아 챕터 순서 변경",
+    "✏️ Đổi Tên Chương": "✏️ 챕터 이름 변경",
+    "Tên mới được cập nhật ngay ở cả chế độ Viết Tập Trung lẫn chế độ Chi Tiết.": "새 이름은 집중 집필 모드와 상세 모드에 즉시 반영됩니다.",
+    "Đổi chỗ chương này với chương phía trên, thứ tự mới đồng bộ ngay sang chế độ Chi Tiết.": "이 챕터를 위 챕터와 바꿉니다. 새 순서는 상세 모드에 즉시 동기화됩니다.",
+    "Đổi chỗ chương này với chương phía dưới, thứ tự mới đồng bộ ngay sang chế độ Chi Tiết.": "이 챕터를 아래 챕터와 바꿉니다. 새 순서는 상세 모드에 즉시 동기화됩니다.",
+    "Đặt tên mới cho chương, tên được cập nhật ngay ở cả chế độ Viết Tập Trung lẫn chế độ Chi Tiết.": "챕터에 새 이름을 붙입니다. 집중 집필 모드와 상세 모드에 즉시 반영됩니다.",
     "📝 Chưa duyệt (Cần duyệt)": "📝 미승인 (승인 필요)",
     "🎧 Bật Phát Nhạc Nền & Video Mini": "🎧 백그라운드 재생 및 미니 창 켜기",
     "📺 Cửa sổ nổi & Phát nền: Tắt": "📺 플로팅 창 및 백그라운드: 꺼짐",
@@ -11382,6 +11394,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v231)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v231)",
     "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v231)...": "⏳ 모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v231)...",
     "Đang tải toàn bộ tài nguyên & 56 module Studio (v231)...": "모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v231)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v232)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v232)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v232)...": "⏳ 모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v232)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v232)...": "모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v232)...",
   });
 
   const promptExact = Object.freeze({

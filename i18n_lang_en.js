@@ -925,6 +925,18 @@
     "✕ Đóng — Về Bàn Viết": "✕ Close — Back to Desk",
     "✅ Duyệt tất cả chương chưa duyệt": "✅ Approve All Draft Chapters",
     "✅ Duyệt ngay": "✅ Approve Now",
+    "📝 Về nháp": "📝 Back to Draft",
+    "📝 Chưa duyệt": "📝 Not Approved",
+    "Chạm bất kỳ chương nào để chuyển ngay sang viết, đổi tên, sắp xếp lại thứ tự hoặc duyệt nhanh tại chỗ.": "Tap any chapter to jump into writing, rename it, reorder it or approve it on the spot.",
+    "Đổi tên chương": "Rename chapter",
+    "Đưa chương lên trên": "Move chapter up",
+    "Đưa chương xuống dưới": "Move chapter down",
+    "Kéo thả để sắp xếp lại thứ tự chương": "Drag and drop to reorder chapters",
+    "✏️ Đổi Tên Chương": "✏️ Rename Chapter",
+    "Tên mới được cập nhật ngay ở cả chế độ Viết Tập Trung lẫn chế độ Chi Tiết.": "The new name updates instantly in both Focus Writing mode and Detailed mode.",
+    "Đổi chỗ chương này với chương phía trên, thứ tự mới đồng bộ ngay sang chế độ Chi Tiết.": "Swap this chapter with the one above; the new order syncs instantly to Detailed mode.",
+    "Đổi chỗ chương này với chương phía dưới, thứ tự mới đồng bộ ngay sang chế độ Chi Tiết.": "Swap this chapter with the one below; the new order syncs instantly to Detailed mode.",
+    "Đặt tên mới cho chương, tên được cập nhật ngay ở cả chế độ Viết Tập Trung lẫn chế độ Chi Tiết.": "Give the chapter a new name; it updates instantly in both Focus Writing mode and Detailed mode.",
     "📝 Chưa duyệt (Cần duyệt)": "📝 Draft (Needs Approval)",
     "🎧 Bật Phát Nhạc Nền & Video Mini": "🎧 Enable Background Audio & Mini Video",
     "📺 Cửa sổ nổi & Phát nền: Tắt": "📺 Floating Window & Background: Off",
@@ -11382,6 +11394,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v231)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v231)",
     "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v231)...": "⏳ Loading all assets & 56 Studio modules (v231)...",
     "Đang tải toàn bộ tài nguyên & 56 module Studio (v231)...": "Loading all resources & 56 Studio modules (v231)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v232)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v232)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v232)...": "⏳ Loading all assets & 56 Studio modules (v232)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v232)...": "Loading all resources & 56 Studio modules (v232)...",
   });
 
   const promptExact = Object.freeze({

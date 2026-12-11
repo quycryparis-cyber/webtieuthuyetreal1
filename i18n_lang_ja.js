@@ -925,6 +925,18 @@
     "✕ Đóng — Về Bàn Viết": "✕ 閉じる — 執筆画面へ",
     "✅ Duyệt tất cả chương chưa duyệt": "✅ 未承認の章をすべて承認",
     "✅ Duyệt ngay": "✅ 今すぐ承認",
+    "📝 Về nháp": "📝 下書きに戻す",
+    "📝 Chưa duyệt": "📝 未承認",
+    "Chạm bất kỳ chương nào để chuyển ngay sang viết, đổi tên, sắp xếp lại thứ tự hoặc duyệt nhanh tại chỗ.": "章をタップしてすぐに執筆、名前変更、並べ替え、その場で承認ができます。",
+    "Đổi tên chương": "章の名前を変更",
+    "Đưa chương lên trên": "章を上へ移動",
+    "Đưa chương xuống dưới": "章を下へ移動",
+    "Kéo thả để sắp xếp lại thứ tự chương": "ドラッグ＆ドロップで章の順番を並べ替え",
+    "✏️ Đổi Tên Chương": "✏️ 章の名前を変更",
+    "Tên mới được cập nhật ngay ở cả chế độ Viết Tập Trung lẫn chế độ Chi Tiết.": "新しい名前は集中執筆モードと詳細モードの両方にすぐ反映されます。",
+    "Đổi chỗ chương này với chương phía trên, thứ tự mới đồng bộ ngay sang chế độ Chi Tiết.": "この章を一つ上の章と入れ替えます。新しい順番は詳細モードにすぐ同期されます。",
+    "Đổi chỗ chương này với chương phía dưới, thứ tự mới đồng bộ ngay sang chế độ Chi Tiết.": "この章を一つ下の章と入れ替えます。新しい順番は詳細モードにすぐ同期されます。",
+    "Đặt tên mới cho chương, tên được cập nhật ngay ở cả chế độ Viết Tập Trung lẫn chế độ Chi Tiết.": "章に新しい名前を付けます。集中執筆モードと詳細モードの両方にすぐ反映されます。",
     "📝 Chưa duyệt (Cần duyệt)": "📝 下書き（要承認）",
     "🎧 Bật Phát Nhạc Nền & Video Mini": "🎧 バックグラウンド再生＆ミニ窓を有効化",
     "📺 Cửa sổ nổi & Phát nền: Tắt": "📺 フローティング窓・背景再生：オフ",
@@ -11382,6 +11394,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v231)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v231)",
     "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v231)...": "⏳ 全リソースと56個のスタジオモジュールを読み込み中 (v231)...",
     "Đang tải toàn bộ tài nguyên & 56 module Studio (v231)...": "全リソースと56個のスタジオモジュールを読み込み中 (v231)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v232)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v232)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v232)...": "⏳ 全リソースと56個のスタジオモジュールを読み込み中 (v232)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v232)...": "全リソースと56個のスタジオモジュールを読み込み中 (v232)...",
   });
 
   const promptExact = Object.freeze({

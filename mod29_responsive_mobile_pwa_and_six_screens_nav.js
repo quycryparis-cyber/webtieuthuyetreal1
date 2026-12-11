@@ -4042,22 +4042,28 @@
         return;
       }
 
+      const total = chapters.length;
+      const btnCls =
+        'inline-flex items-center justify-center min-w-[32px] min-h-[32px] px-2 rounded-lg border border-zinc-700 bg-zinc-800/90 hover:bg-zinc-700 text-zinc-100 text-[11px] font-bold cursor-pointer shrink-0 disabled:opacity-30 disabled:cursor-not-allowed';
       listEl.innerHTML = chapters
         .map((ch, idx) => {
           const isApproved = ch.status === 'APPROVED';
           const isActive = ch.id === activeId;
           const words = String(ch.content || '').trim() ? String(ch.content).trim().split(/\s+/).length : 0;
+          const title = ch.displayTitle || ch.title || `Chương ${idx + 1}`;
+          const cid = esc(ch.id);
           return `
-            <div class="p-3 rounded-xl border transition flex flex-wrap items-center justify-between gap-2 ${
+            <div data-focus-chap-row="${cid}" draggable="true" class="p-3 rounded-xl border transition flex flex-wrap items-center justify-between gap-2 ${
               isActive
                 ? 'border-emerald-400 bg-emerald-950/45 shadow'
                 : isApproved
                   ? 'border-zinc-700 bg-zinc-950/80 hover:border-emerald-500/60'
                   : 'border-zinc-800 bg-zinc-950/50 opacity-70 hover:opacity-100'
             }">
-              <button type="button" data-focus-pick-chap="${esc(ch.id)}" class="flex-1 min-w-[180px] text-left cursor-pointer">
+              <span class="hidden sm:inline-flex items-center text-zinc-500 cursor-grab select-none shrink-0 px-0.5" title="Kéo thả để sắp xếp lại thứ tự chương" aria-hidden="true">⋮⋮</span>
+              <button type="button" data-focus-pick-chap="${cid}" class="flex-1 min-w-[160px] text-left cursor-pointer">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="font-bold ${isActive ? 'text-emerald-200' : isApproved ? 'text-zinc-100' : 'text-zinc-400'}">${esc(ch.title || `Chương ${idx + 1}`)}</span>
+                  <span class="font-bold break-words ${isActive ? 'text-emerald-200' : isApproved ? 'text-zinc-100' : 'text-zinc-400'}" data-i18n-ignore="1">${esc(title)}</span>
                   ${isActive ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold">Đang viết</span>' : ''}
                   <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${
                     isApproved
@@ -4067,14 +4073,58 @@
                 </div>
                 <div class="text-[10.5px] text-zinc-400 mt-0.5">${words.toLocaleString('vi-VN')} từ</div>
               </button>
-              <button type="button" data-focus-toggle-approve="${esc(ch.id)}" class="px-2.5 py-1.5 min-h-[32px] rounded-lg border text-[11px] font-bold cursor-pointer shrink-0 ${
-                isApproved
-                  ? 'border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-300'
-                  : 'border-emerald-500/60 bg-emerald-600/25 hover:bg-emerald-600/45 text-emerald-200'
-              }">${isApproved ? '📝 Về nháp' : '✅ Duyệt ngay'}</button>
+              <div class="flex items-center gap-1 flex-wrap justify-end shrink-0">
+                <button type="button" data-focus-move-chap="${cid}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} class="${btnCls}" title="Đưa chương lên trên" aria-label="Đưa chương lên trên" data-bi-tip-title="Đưa chương lên trên" data-bi-tip-desc="Đổi chỗ chương này với chương phía trên, thứ tự mới đồng bộ ngay sang chế độ Chi Tiết.">▲</button>
+                <button type="button" data-focus-move-chap="${cid}" data-dir="1" ${idx === total - 1 ? 'disabled' : ''} class="${btnCls}" title="Đưa chương xuống dưới" aria-label="Đưa chương xuống dưới" data-bi-tip-title="Đưa chương xuống dưới" data-bi-tip-desc="Đổi chỗ chương này với chương phía dưới, thứ tự mới đồng bộ ngay sang chế độ Chi Tiết.">▼</button>
+                <button type="button" data-focus-rename-chap="${cid}" class="${btnCls} whitespace-nowrap" title="Đổi tên chương" data-bi-tip-title="Đổi tên chương" data-bi-tip-desc="Đặt tên mới cho chương, tên được cập nhật ngay ở cả chế độ Viết Tập Trung lẫn chế độ Chi Tiết.">✏️ Đổi tên</button>
+                <button type="button" data-focus-toggle-approve="${cid}" class="px-2.5 py-1.5 min-h-[32px] rounded-lg border text-[11px] font-bold cursor-pointer shrink-0 whitespace-nowrap ${
+                  isApproved
+                    ? 'border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-300'
+                    : 'border-emerald-500/60 bg-emerald-600/25 hover:bg-emerald-600/45 text-emerald-200'
+                }">${isApproved ? '📝 Về nháp' : '✅ Duyệt ngay'}</button>
+              </div>
             </div>`;
         })
         .join('');
+
+      // Mọi thao tác đi qua API chuẩn của chapterManager (mod08) → tự lưu IndexedDB,
+      // vẽ lại cây chương + bộ chuyển nhanh của chế độ Chi Tiết và đồng bộ tên file trên đĩa.
+      const refresh = () => {
+        this.renderFocusChapterDrawerList();
+        NS.eventBus?.emit?.('chapters:changed', { source: 'focus-drawer' });
+      };
+      const fallbackReorder = (fromIdx, toIdx) => {
+        if (fromIdx < 0 || toIdx < 0 || fromIdx >= chapters.length || toIdx >= chapters.length) return false;
+        chapMgr?.syncEditorToActiveChapter?.();
+        const [moved] = chapters.splice(fromIdx, 1);
+        chapters.splice(toIdx, 0, moved);
+        chapters.forEach((c, i) => { c.chapterNumber = i + 1; });
+        chapMgr?.persistChapters?.();
+        chapMgr?.renderChapterTreeAndQuickSwitcher?.();
+        return true;
+      };
+      const moveBy = async (cid, dir) => {
+        const fromIdx = chapters.findIndex((c) => c.id === cid);
+        if (fromIdx === -1) return;
+        if (typeof chapMgr?.surgery?.moveChapter === 'function') {
+          await chapMgr.surgery.moveChapter(cid, dir);
+        } else {
+          fallbackReorder(fromIdx, fromIdx + dir);
+        }
+        refresh();
+      };
+      const reorderTo = async (srcId, dstId) => {
+        if (!srcId || !dstId || srcId === dstId) return;
+        if (typeof chapMgr?.surgery?.reorderChapterByDrop === 'function') {
+          await chapMgr.surgery.reorderChapterByDrop(srcId, dstId);
+        } else {
+          fallbackReorder(
+            chapters.findIndex((c) => c.id === srcId),
+            chapters.findIndex((c) => c.id === dstId)
+          );
+        }
+        refresh();
+      };
 
       listEl.querySelectorAll('[data-focus-pick-chap]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -4089,23 +4139,98 @@
         });
       });
 
+      listEl.querySelectorAll('[data-focus-move-chap]').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          moveBy(btn.getAttribute('data-focus-move-chap'), Number(btn.getAttribute('data-dir')) || 0);
+        });
+      });
+
+      listEl.querySelectorAll('[data-focus-rename-chap]').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const cid = btn.getAttribute('data-focus-rename-chap');
+          const chap = chapters.find((c) => c.id === cid);
+          if (!chap) return;
+          const current = chap.displayTitle || chap.title || '';
+          const doRename = (nextVal) => {
+            if (typeof chapMgr?.renameChapter === 'function') {
+              chapMgr.renameChapter(cid, nextVal);
+            } else {
+              chap.title = nextVal;
+              chap.displayTitle = nextVal;
+              chap.updatedAt = Date.now();
+              chapMgr?.persistChapters?.();
+              chapMgr?.renderChapterTreeAndQuickSwitcher?.();
+            }
+            refresh();
+          };
+          if (typeof chapMgr?.openInAppRenameModal === 'function') {
+            chapMgr.openInAppRenameModal({
+              title: '✏️ Đổi Tên Chương',
+              subtitle: 'Tên mới được cập nhật ngay ở cả chế độ Viết Tập Trung lẫn chế độ Chi Tiết.',
+              initialValue: current,
+              onConfirm: doRename,
+            });
+            const renameModal = document.getElementById('modal-mod08-inline-rename');
+            if (renameModal && NS.i18n?.currentLang && NS.i18n.currentLang !== 'vi') {
+              NS.i18n.translateElement?.(renameModal);
+            }
+          } else {
+            const nextVal = String(window.prompt('Đổi tên chương', current) || '').trim();
+            if (nextVal && nextVal !== current) doRename(nextVal);
+          }
+        });
+      });
+
+      // Kéo thả sắp xếp thứ tự (Desktop / Tablet có chuột)
+      let dragSrcId = '';
+      listEl.querySelectorAll('[data-focus-chap-row]').forEach((row) => {
+        row.addEventListener('dragstart', (ev) => {
+          dragSrcId = row.getAttribute('data-focus-chap-row') || '';
+          try { ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', dragSrcId); } catch (_e) {}
+          row.classList.add('opacity-40');
+        });
+        row.addEventListener('dragend', () => row.classList.remove('opacity-40'));
+        row.addEventListener('dragover', (ev) => {
+          if (!dragSrcId) return;
+          ev.preventDefault();
+          row.classList.add('ring-2', 'ring-teal-400/70');
+        });
+        row.addEventListener('dragleave', () => row.classList.remove('ring-2', 'ring-teal-400/70'));
+        row.addEventListener('drop', (ev) => {
+          ev.preventDefault();
+          row.classList.remove('ring-2', 'ring-teal-400/70');
+          const dst = row.getAttribute('data-focus-chap-row');
+          const src = dragSrcId;
+          dragSrcId = '';
+          reorderTo(src, dst);
+        });
+      });
+
       listEl.querySelectorAll('[data-focus-toggle-approve]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const cid = btn.getAttribute('data-focus-toggle-approve');
           if (!cid) return;
-          if (typeof chapMgr?.toggleChapterApproval === 'function') {
+          if (typeof chapMgr?.toggleChapterApprovalStatus === 'function') {
+            chapMgr.toggleChapterApprovalStatus(cid);
+          } else if (typeof chapMgr?.toggleChapterApproval === 'function') {
             chapMgr.toggleChapterApproval(cid);
           } else {
             const target = chapters.find((c) => c.id === cid);
             if (target) {
               target.status = target.status === 'APPROVED' ? 'DRAFT' : 'APPROVED';
-              chapMgr?.renderChapterList?.();
-              NS.eventBus?.emit?.('chapters:changed', { chapterId: cid });
+              chapMgr?.persistChapters?.();
+              chapMgr?.renderChapterTreeAndQuickSwitcher?.();
             }
           }
-          this.renderFocusChapterDrawerList();
+          refresh();
         });
       });
+
+      if (NS.i18n?.currentLang && NS.i18n.currentLang !== 'vi') {
+        NS.i18n.translateElement?.(listEl);
+      }
     }
 
     setFocusBibleOverlay(open) {

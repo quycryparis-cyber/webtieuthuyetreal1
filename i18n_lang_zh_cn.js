@@ -925,6 +925,18 @@
     "✕ Đóng — Về Bàn Viết": "✕ 关闭 — 返回写作台",
     "✅ Duyệt tất cả chương chưa duyệt": "✅ 一键审批全部草稿章节",
     "✅ Duyệt ngay": "✅ 立即审批",
+    "📝 Về nháp": "📝 退回草稿",
+    "📝 Chưa duyệt": "📝 未审核",
+    "Chạm bất kỳ chương nào để chuyển ngay sang viết, đổi tên, sắp xếp lại thứ tự hoặc duyệt nhanh tại chỗ.": "点击任意章节即可立即开始写作、重命名、调整顺序或原地快速审核。",
+    "Đổi tên chương": "重命名章节",
+    "Đưa chương lên trên": "章节上移",
+    "Đưa chương xuống dưới": "章节下移",
+    "Kéo thả để sắp xếp lại thứ tự chương": "拖放以调整章节顺序",
+    "✏️ Đổi Tên Chương": "✏️ 重命名章节",
+    "Tên mới được cập nhật ngay ở cả chế độ Viết Tập Trung lẫn chế độ Chi Tiết.": "新名称会立即同步到专注写作模式和详细模式。",
+    "Đổi chỗ chương này với chương phía trên, thứ tự mới đồng bộ ngay sang chế độ Chi Tiết.": "将本章与上一章交换位置，新顺序立即同步到详细模式。",
+    "Đổi chỗ chương này với chương phía dưới, thứ tự mới đồng bộ ngay sang chế độ Chi Tiết.": "将本章与下一章交换位置，新顺序立即同步到详细模式。",
+    "Đặt tên mới cho chương, tên được cập nhật ngay ở cả chế độ Viết Tập Trung lẫn chế độ Chi Tiết.": "为章节设置新名称，专注写作模式和详细模式会立即同步更新。",
     "📝 Chưa duyệt (Cần duyệt)": "📝 未审批（需审批）",
     "🎧 Bật Phát Nhạc Nền & Video Mini": "🎧 开启后台播放与悬浮小窗",
     "📺 Cửa sổ nổi & Phát nền: Tắt": "📺 悬浮小窗与后台播放：关",
@@ -11382,6 +11394,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v231)": "✍️ Bi小说创作工作室 — 跨平台全能写作套件 (v231)",
     "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v231)...": "⏳ 正在加载全部资源与 56 个工作室模块 (v231)...",
     "Đang tải toàn bộ tài nguyên & 56 module Studio (v231)...": "正在加载全部资源与 56 个工作室模块 (v231)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v232)": "✍️ Bi小说创作工作室 — 跨平台全能写作套件 (v232)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v232)...": "⏳ 正在加载全部资源与 56 个工作室模块 (v232)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v232)...": "正在加载全部资源与 56 个工作室模块 (v232)...",
   });
 
   const promptExact = Object.freeze({
