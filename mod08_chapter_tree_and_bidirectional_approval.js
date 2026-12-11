@@ -1406,6 +1406,20 @@
       this._suppressSyncOnce = false;
     }
 
+    /**
+     * Nguồn sự thật duy nhất cho chương đang viết là `NS.state.activeChapterId`.
+     * Accessor này giúp mọi chỗ đọc/ghi `chapterManager.activeChapterId`
+     * (Ngăn kéo chương Viết Tập Trung, Tách/Gộp chương, mod30, mod37…) luôn khớp,
+     * tránh khung xanh "Đang viết" kẹt ở Chương 1 sau khi đã chuyển chương.
+     */
+    get activeChapterId() {
+      return this.NS?.state?.activeChapterId || null;
+    }
+
+    set activeChapterId(id) {
+      if (this.NS?.state) this.NS.state.activeChapterId = id || null;
+    }
+
     get utils() {
       return (
         this.NS.utils || {

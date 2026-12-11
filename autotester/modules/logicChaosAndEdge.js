@@ -4923,6 +4923,38 @@
           };
         },
       });
+
+      this.registerUnitTest({
+        id: 'unit_focus_chapter_drawer_active_highlight_sync',
+        moduleRef: 'mod08_chapter_tree_and_bidirectional_approval.js',
+        label: 'Ngăn kéo chương Viết Tập Trung: khung xanh "Đang viết" phải theo đúng chương vừa chọn',
+        fn: async () => {
+          const NS = globalScope.NoirStudio || {};
+          const mgr = NS.chapterManager;
+          const chapters = Array.isArray(mgr?.chapters) ? mgr.chapters : [];
+          if (!mgr || chapters.length < 2) return { ok: true, detail: 'Bỏ qua: cần >= 2 chương' };
+          const original = NS.state?.activeChapterId;
+          const target = chapters.find((c) => c.id !== original) || chapters[1];
+          try {
+            NS.state.activeChapterId = target.id;
+            if (mgr.activeChapterId !== target.id) {
+              throw new Error(`chapterManager.activeChapterId lệch NS.state (${mgr.activeChapterId} ≠ ${target.id})`);
+            }
+            const ws = NS.tab1WritingWorkspace || NS.tab1FocusWorkspace;
+            const listEl = globalScope.document?.getElementById('focus-chapter-drawer-list');
+            if (ws?.renderFocusChapterDrawerList && listEl) {
+              ws.renderFocusChapterDrawerList();
+              const activeRow = listEl.querySelector('.border-emerald-400 [data-focus-pick-chap]');
+              if (activeRow && activeRow.getAttribute('data-focus-pick-chap') !== target.id) {
+                throw new Error('Khung xanh vẫn kẹt ở chương cũ trong ngăn kéo chương');
+              }
+            }
+          } finally {
+            if (NS.state) NS.state.activeChapterId = original;
+          }
+          return { ok: true, detail: 'Highlight chương đang viết đồng bộ NS.state ↔ chapterManager' };
+        },
+      });
     }
 
     async runAll() {

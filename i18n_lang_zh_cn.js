@@ -11379,6 +11379,9 @@
     "Tự tách tên người nói cuối thoại để chuyển giọng Nam/Nữ và chọn đúng mẫu cảm xúc trong 9 bản ghi âm của bạn": "自动识别对话末尾角色名以切换男女声，并从 9 段录音中匹配最佳语气",
     "Tự kiểm lỗi nuốt chữ & khoảng trống": "自动质检防吞字与防长停顿",
     "Tự đo tốc độ âm tiết và khoảng lặng bất thường trước khi lưu; nếu lỗi sẽ tự đọc lại tối đa 2 lần": "保存前自动检测音节时长与异常句内停顿，发现问题自动重读最多 2 次",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v231)": "✍️ Bi小说创作工作室 — 跨平台全能写作套件 (v231)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v231)...": "⏳ 正在加载全部资源与 56 个工作室模块 (v231)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v231)...": "正在加载全部资源与 56 个工作室模块 (v231)...",
   });
 
   const promptExact = Object.freeze({

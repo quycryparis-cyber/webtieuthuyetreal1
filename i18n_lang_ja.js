@@ -11379,6 +11379,9 @@
     "Tự tách tên người nói cuối thoại để chuyển giọng Nam/Nữ và chọn đúng mẫu cảm xúc trong 9 bản ghi âm của bạn": "セリフ末尾の話者タグから男女役を自動切替し、9つの録音から最適な感情サンプルを選びます",
     "Tự kiểm lỗi nuốt chữ & khoảng trống": "音抜け・空白自動チェック",
     "Tự đo tốc độ âm tiết và khoảng lặng bất thường trước khi lưu; nếu lỗi sẽ tự đọc lại tối đa 2 lần": "保存前に音節速度と不自然な無音を自動検査し、異常時は最大2回まで自動で再生成します",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v231)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v231)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v231)...": "⏳ 全リソースと56個のスタジオモジュールを読み込み中 (v231)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v231)...": "全リソースと56個のスタジオモジュールを読み込み中 (v231)...",
   });
 
   const promptExact = Object.freeze({

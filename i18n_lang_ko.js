@@ -11379,6 +11379,9 @@
     "Tự tách tên người nói cuối thoại để chuyển giọng Nam/Nữ và chọn đúng mẫu cảm xúc trong 9 bản ghi âm của bạn": "대화 끝 화자 표기를 감지해 남녀 음성을 전환하고 9개 녹음에서 알맞은 감정을 선택합니다",
     "Tự kiểm lỗi nuốt chữ & khoảng trống": "발음 누락 및 긴 공백 자동 검사",
     "Tự đo tốc độ âm tiết và khoảng lặng bất thường trước khi lưu; nếu lỗi sẽ tự đọc lại tối đa 2 lần": "저장 전 음절 속도와 비정상적인 문장 내 공백을 검사해 오류 시 최대 2회 자동 재합성합니다",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v231)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v231)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v231)...": "⏳ 모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v231)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v231)...": "모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v231)...",
   });
 
   const promptExact = Object.freeze({

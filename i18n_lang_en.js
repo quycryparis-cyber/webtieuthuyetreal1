@@ -11379,6 +11379,9 @@
     "Tự tách tên người nói cuối thoại để chuyển giọng Nam/Nữ và chọn đúng mẫu cảm xúc trong 9 bản ghi âm của bạn": "Detect trailing dialogue speaker tags to switch male/female roles and match the best mood from your 9 recordings",
     "Tự kiểm lỗi nuốt chữ & khoảng trống": "Auto-QA Guard (No Swallowed Words)",
     "Tự đo tốc độ âm tiết và khoảng lặng bất thường trước khi lưu; nếu lỗi sẽ tự đọc lại tối đa 2 lần": "Checks syllable timing and long internal pauses before saving; automatically retries faulty sentences up to twice",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v231)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v231)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v231)...": "⏳ Loading all assets & 56 Studio modules (v231)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v231)...": "Loading all resources & 56 Studio modules (v231)...",
   });
 
   const promptExact = Object.freeze({

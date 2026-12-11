@@ -4028,7 +4028,8 @@
       if (!listEl) return;
       const chapMgr = NS.chapterManager || NS.chapterTree || NS.chapters;
       const chapters = Array.isArray(chapMgr?.chapters) ? chapMgr.chapters : [];
-      const activeId = chapMgr?.activeChapterId || NS.state?.activeChapterId || '';
+      // Ưu tiên nguồn sự thật NS.state (được selectChapter cập nhật) để khung xanh "Đang viết" luôn đúng chương.
+      const activeId = NS.state?.activeChapterId || chapMgr?.activeChapterId || '';
       const esc = (s) =>
         String(s || '')
           .replace(/&/g, '&amp;')
