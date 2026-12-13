@@ -2121,16 +2121,30 @@
           <div class="space-y-2">
             <label class="flex items-start gap-2 p-2 rounded-xl border border-zinc-700 bg-zinc-950 cursor-pointer">
               <input type="radio" name="opt-compress-lvl" value="light" class="mt-0.5 accent-emerald-400" />
-              <span><strong>Nén nhẹ (Đẹp rõ nét)</strong><br/><span class="text-zinc-400">Giữ hình sắc nét, giảm dung lượng vừa phải.</span></span>
+              <span><strong>Nén nhẹ (Đẹp rõ nét · Chuẩn in/đọc)</strong><br/><span class="text-zinc-400">Giữ 100% chữ gốc &amp; tái nén ảnh quá khổ tại chỗ, không làm mờ chữ hay phình file.</span></span>
             </label>
             <label class="flex items-start gap-2 p-2 rounded-xl border border-emerald-500/50 bg-zinc-950 cursor-pointer">
               <input type="radio" name="opt-compress-lvl" value="medium" checked class="mt-0.5 accent-emerald-400" />
-              <span><strong>Nén vừa (Khuyên dùng)</strong><br/><span class="text-zinc-400">Cân bằng tốt giữa độ rõ chữ và dung lượng nhẹ.</span></span>
+              <span><strong>Nén vừa (Khuyên dùng · Chuẩn iLovePDF)</strong><br/><span class="text-zinc-400">Giữ 100% chữ gốc copy/tìm kiếm được, tối ưu mạnh ảnh nhúng (~40–70% nhẹ hơn).</span></span>
             </label>
             <label class="flex items-start gap-2 p-2 rounded-xl border border-zinc-700 bg-zinc-950 cursor-pointer">
               <input type="radio" name="opt-compress-lvl" value="strong" class="mt-0.5 accent-emerald-400" />
-              <span><strong>Nén cực đại (Nhẹ nhất)</strong><br/><span class="text-zinc-400">Giảm dung lượng tối đa để dễ gửi Zalo/Email.</span></span>
+              <span><strong>Nén cực đại (Nhẹ nhất gửi Zalo/Email)</strong><br/><span class="text-zinc-400">Giảm dung lượng tối đa ảnh bên trong PDF, cam kết không bao giờ lớn hơn file gốc.</span></span>
             </label>
+            <div class="pt-1.5 border-t border-zinc-800 space-y-1.5 text-[11.5px]">
+              <label class="flex items-center gap-2 cursor-pointer text-emerald-200">
+                <input id="opt-compress-keep-vector" type="checkbox" checked class="accent-emerald-400" />
+                <span>Giữ nguyên chữ gốc (bôi đen copy &amp; Ctrl+F tìm kiếm được — Khuyên dùng)</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer text-zinc-300">
+                <input id="opt-compress-deep-raster" type="checkbox" class="accent-cyan-400" />
+                <span>Ép nén sâu thêm cho PDF scan / bản vẽ quá nặng (chỉ chạy ở mức Vừa/Mạnh nếu cần)</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer text-zinc-300">
+                <input id="opt-compress-gray" type="checkbox" class="accent-amber-400" />
+                <span>Chuyển ảnh tài liệu sang đen trắng xám để giảm thêm dung lượng</span>
+              </label>
+            </div>
           </div>`;
       }
       if (id === 'page_numbers') {
@@ -4414,6 +4428,9 @@
         cropT: Number(document.getElementById('opt-crop-t')?.value || 5),
         cropB: Number(document.getElementById('opt-crop-b')?.value || 5),
         compressLvl: document.querySelector('input[name="opt-compress-lvl"]:checked')?.value || 'medium',
+        compressKeepVector: document.getElementById('opt-compress-keep-vector')?.checked !== false,
+        compressDeepRaster: Boolean(document.getElementById('opt-compress-deep-raster')?.checked),
+        compressGray: Boolean(document.getElementById('opt-compress-gray')?.checked),
         pnPos: document.getElementById('opt-pn-pos')?.value || 'bottom-center',
         pnFmt: document.getElementById('opt-pn-fmt')?.value || 'Trang {n}/{total}',
         pnFrom: Math.max(1, Number(document.getElementById('opt-pn-from')?.value || 1)),
@@ -4571,50 +4588,53 @@
           });
           outputs.push({ name: `${baseName}_DaCatVien.pdf`, blob: new Blob([await doc.save()], { type: 'application/pdf' }) });
         } else if (tool.id === 'compress') {
-          const pdfjsLib = await ensurePdfJs();
-          const { PDFDocument } = await ensurePdfLib();
-          const c2Pdf = global.NoirOssCluster2Pdf || NS.ossCluster2Pdf;
-          const scaleMap = { light: 1.5, medium: 1.12, strong: 0.78 };
-          const qualMap = { light: 0.78, medium: 0.58, strong: 0.38 };
-          const maxDimMap = { light: 1950, medium: 1500, strong: 1120 };
-          const pngColorsMap = { light: 256, medium: 128, strong: 64 };
-          const scale = scaleMap[opts.compressLvl] || 1.12;
-          const quality = qualMap[opts.compressLvl] || 0.58;
-          const maxDim = maxDimMap[opts.compressLvl] || 1500;
-          const pngColors = pngColorsMap[opts.compressLvl] || 128;
-          const pdf = await pdfjsLib.getDocument({ data: this.files[0].bytes.slice() }).promise;
-          const outDoc = await PDFDocument.create();
-          for (let i = 1; i <= pdf.numPages; i++) {
-            if (this.cancelled) return;
-            prog(12 + (i / pdf.numPages) * 80, `🗜️ Đang nén sắc nét trang ${i}/${pdf.numPages}...`);
-            const page = await pdf.getPage(i);
-            const baseVp = page.getViewport({ scale: 1 });
-            const renderVp = page.getViewport({ scale });
-            const c = document.createElement('canvas');
-            c.width = renderVp.width;
-            c.height = renderVp.height;
-            await page.render({ canvasContext: c.getContext('2d'), viewport: renderVp }).promise;
-            let emb;
-            if (c2Pdf?.compressCanvasSharp) {
-              const comp = await c2Pdf.compressCanvasSharp(c, {
-                maxDim,
-                jpegQuality: quality,
-                pngColors,
-                preferPng: false,
-                signal: this._jobAbortCtrl?.signal,
-              });
-              emb = comp.mime === 'image/png' ? await outDoc.embedPng(comp.bytes) : await outDoc.embedJpg(comp.bytes);
-            } else {
-              const jpgUrl = c.toDataURL('image/jpeg', quality);
-              const bin = atob(jpgUrl.split(',')[1]);
-              const jpgBytes = new Uint8Array(bin.length);
-              for (let k = 0; k < bin.length; k++) jpgBytes[k] = bin.charCodeAt(k);
-              emb = await outDoc.embedJpg(jpgBytes);
-            }
-            const p = outDoc.addPage([baseVp.width, baseVp.height]);
-            p.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+          const pdfLib = await ensurePdfLib();
+          const pdfjsLib = (opts.compressDeepRaster || !opts.compressKeepVector) ? await ensurePdfJs() : null;
+          const smartComp = NS.smartPdfCompressor || global.BiSmartPdfCompressor;
+          const origBytes = this.files[0].bytes instanceof Uint8Array
+            ? this.files[0].bytes
+            : new Uint8Array(this.files[0].bytes || []);
+          let res;
+          if (smartComp?.compressPdf) {
+            res = await smartComp.compressPdf(origBytes, {
+              level: opts.compressLvl || 'medium',
+              preserveVectorText: opts.compressKeepVector !== false,
+              allowRasterFallback: Boolean(opts.compressDeepRaster),
+              forceGrayscale: Boolean(opts.compressGray),
+              pdfLib,
+              pdfjsLib,
+              onProgress: (p, msg) => prog(10 + Math.round(p * 0.85), msg),
+              isCancelled: () => Boolean(this.cancelled),
+            });
+          } else {
+            const doc = await pdfLib.PDFDocument.load(origBytes, { ignoreEncryption: true, updateMetadata: false });
+            const saved = await doc.save({ useObjectStreams: true, addDefaultPage: false });
+            const outBytes = saved.length < origBytes.length ? saved : origBytes;
+            res = {
+              bytes: outBytes,
+              origBytes: origBytes.length,
+              outBytes: outBytes.length,
+              savedPct: Number((((origBytes.length - outBytes.length) / Math.max(1, origBytes.length)) * 100).toFixed(1)),
+              alreadyOptimal: outBytes.length >= origBytes.length,
+              preservedVectorText: true,
+              imagesRecompressed: 0,
+            };
           }
-          outputs.push({ name: `${baseName}_DaNen.pdf`, blob: new Blob([await outDoc.save()], { type: 'application/pdf' }) });
+          if (this.cancelled) return;
+          if (res.alreadyOptimal) {
+            this.toast(
+              `✅ File gốc (${formatBytes(res.origBytes)}) đã tối ưu tối đa — giữ nguyên bản gốc để không làm phình dung lượng!`,
+              'info',
+              5200
+            );
+          } else {
+            this.toast(
+              `🗜️ Nén thành công: ${formatBytes(res.origBytes)} → ${formatBytes(res.outBytes)} (Giảm ${res.savedPct}%${res.preservedVectorText ? ' · Giữ nguyên 100% chữ gốc' : ''})!`,
+              'success',
+              5500
+            );
+          }
+          outputs.push({ name: `${baseName}_DaNen.pdf`, blob: new Blob([res.bytes], { type: 'application/pdf' }) });
         } else if (tool.id === 'page_numbers') {
           const { PDFDocument, rgb } = await ensurePdfLib();
           const doc = await PDFDocument.load(this.files[0].bytes);

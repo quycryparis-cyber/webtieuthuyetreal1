@@ -10,6 +10,15 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "Nén nhẹ (Đẹp rõ nét · Chuẩn in/đọc)": "軽度圧縮（高画質 · 印刷・閲覧向け）",
+    "Giữ 100% chữ gốc & tái nén ảnh quá khổ tại chỗ, không làm mờ chữ hay phình file.": "元のベクター文字を100%保持しつつ大きすぎる画像のみを最適に再圧縮し、文字ボケや容量増加を防ぎます。",
+    "Nén vừa (Khuyên dùng · Chuẩn iLovePDF)": "推奨圧縮（画質と容量のバランス · iLovePDF基準）",
+    "Giữ 100% chữ gốc copy/tìm kiếm được, tối ưu mạnh ảnh nhúng (~40–70% nhẹ hơn).": "コピー・検索可能な元テキストを100%保持しつつ埋め込み画像を大幅圧縮（約40〜70%軽量化）。",
+    "Nén cực đại (Nhẹ nhất gửi Zalo/Email)": "最大圧縮（チャット・メール送信向け最軽量）",
+    "Giảm dung lượng tối đa ảnh bên trong PDF, cam kết không bao giờ lớn hơn file gốc.": "PDF内の画像を最大限に圧縮し、元のファイルより大きくならないことを保証します。",
+    "Giữ nguyên chữ gốc (bôi đen copy & Ctrl+F tìm kiếm được — Khuyên dùng)": "元のテキストを保持（コピー＆Ctrl+F検索可能 — 推奨）",
+    "Ép nén sâu thêm cho PDF scan / bản vẽ quá nặng (chỉ chạy ở mức Vừa/Mạnh nếu cần)": "重いスキャン/図面PDF向けの追加深層圧縮を許可（中・最大レベルで必要時のみ）",
+    "Chuyển ảnh tài liệu sang đen trắng xám để giảm thêm dung lượng": "文書画像をグレースケールに変換してさらに容量削減",
     "Không tạo cửa sổ Gemini mới": "新しいGeminiウィンドウを開かない",
     "Chỉ sao chép câu lệnh vào bộ nhớ tạm, không tự mở thêm cửa sổ hay tab Gemini mới.": "新しいGeminiタブやウィンドウを開かず、プロンプトをクリップボードにコピーするだけです。",
     "Bạn có thể tiếp tục làm nốt từ Phần": "続きから再開できます：パート",
@@ -11526,6 +11535,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v238)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v238)",
     "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v238)...": "⏳ 全リソースと56個のスタジオモジュールを読み込み中 (v238)...",
     "Đang tải toàn bộ tài nguyên & 56 module Studio (v238)...": "全リソースと56個のスタジオモジュールを読み込み中 (v238)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v239)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v239)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v239)...": "⏳ 全リソースと56個のスタジオモジュールを読み込み中 (v239)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v239)...": "全リソースと56個のスタジオモジュールを読み込み中 (v239)...",
   });
 
   const promptExact = Object.freeze({

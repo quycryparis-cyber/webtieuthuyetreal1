@@ -10,6 +10,15 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "Nén nhẹ (Đẹp rõ nét · Chuẩn in/đọc)": "가벼운 압축 (선명 · 인쇄/열람용)",
+    "Giữ 100% chữ gốc & tái nén ảnh quá khổ tại chỗ, không làm mờ chữ hay phình file.": "원본 벡터 텍스트를 100% 유지하며 과도한 이미지만 제자리에서 최적화하여 글자 번짐이나 용량 증가를 방지합니다.",
+    "Nén vừa (Khuyên dùng · Chuẩn iLovePDF)": "권장 압축 (iLovePDF 표준 균형)",
+    "Giữ 100% chữ gốc copy/tìm kiếm được, tối ưu mạnh ảnh nhúng (~40–70% nhẹ hơn).": "복사·검색 가능한 원본 텍스트를 100% 유지하면서 내장 이미지를 강력 압축합니다(약 40–70% 경량화).",
+    "Nén cực đại (Nhẹ nhất gửi Zalo/Email)": "최대 압축 (메신저/이메일 전송용 최소 용량)",
+    "Giảm dung lượng tối đa ảnh bên trong PDF, cam kết không bao giờ lớn hơn file gốc.": "PDF 내장 이미지를 최대한 압축하며 원본보다 용량이 절대 커지지 않음을 보장합니다.",
+    "Giữ nguyên chữ gốc (bôi đen copy & Ctrl+F tìm kiếm được — Khuyên dùng)": "원본 텍스트 유지 (드래그 복사 & Ctrl+F 검색 가능 — 권장)",
+    "Ép nén sâu thêm cho PDF scan / bản vẽ quá nặng (chỉ chạy ở mức Vừa/Mạnh nếu cần)": "대용량 스캔/도면 PDF 추가 심층 압축 허용 (보통/최대 단계에서 필요 시에만 실행)",
+    "Chuyển ảnh tài liệu sang đen trắng xám để giảm thêm dung lượng": "문서 이미지를 흑백(그레이스케일)으로 변환하여 용량 추가 절감",
     "Không tạo cửa sổ Gemini mới": "새 Gemini 창 열지 않기",
     "Chỉ sao chép câu lệnh vào bộ nhớ tạm, không tự mở thêm cửa sổ hay tab Gemini mới.": "새 Gemini 창이나 탭을 열지 않고 프롬프트만 클립보드에 복사합니다.",
     "Bạn có thể tiếp tục làm nốt từ Phần": "이어서 다음 파트부터 진행할 수 있습니다: 파트",
@@ -11526,6 +11535,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v238)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v238)",
     "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v238)...": "⏳ 모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v238)...",
     "Đang tải toàn bộ tài nguyên & 56 module Studio (v238)...": "모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v238)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v239)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v239)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v239)...": "⏳ 모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v239)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v239)...": "모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v239)...",
   });
 
   const promptExact = Object.freeze({

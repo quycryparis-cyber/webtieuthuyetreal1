@@ -10,6 +10,15 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "Nén nhẹ (Đẹp rõ nét · Chuẩn in/đọc)": "轻度压缩（高清锐利 · 适合阅读打印）",
+    "Giữ 100% chữ gốc & tái nén ảnh quá khổ tại chỗ, không làm mờ chữ hay phình file.": "100% 保留原始矢量文字并原地优化超大图片，绝不模糊文字或导致文件变大。",
+    "Nén vừa (Khuyên dùng · Chuẩn iLovePDF)": "推荐压缩（平衡画质与体积 · iLovePDF 标准）",
+    "Giữ 100% chữ gốc copy/tìm kiếm được, tối ưu mạnh ảnh nhúng (~40–70% nhẹ hơn).": "100% 保留可复制/搜索的原始文字，同时深度压缩内嵌图片（体积减少约 40–70%）。",
+    "Nén cực đại (Nhẹ nhất gửi Zalo/Email)": "极限压缩（最小体积 · 便于聊天/邮件发送）",
+    "Giảm dung lượng tối đa ảnh bên trong PDF, cam kết không bao giờ lớn hơn file gốc.": "最大限度压缩 PDF 内部图片体积，保证输出文件绝不大于原文件。",
+    "Giữ nguyên chữ gốc (bôi đen copy & Ctrl+F tìm kiếm được — Khuyên dùng)": "保留原始文字（可划选复制与 Ctrl+F 搜索 — 推荐）",
+    "Ép nén sâu thêm cho PDF scan / bản vẽ quá nặng (chỉ chạy ở mức Vừa/Mạnh nếu cần)": "对超重扫描件/图纸 PDF 启用深度自适应压缩（仅在中/强档位需要时运行）",
+    "Chuyển ảnh tài liệu sang đen trắng xám để giảm thêm dung lượng": "将文档图片转为灰度黑白以进一步减小体积",
     "Không tạo cửa sổ Gemini mới": "不打开新的 Gemini 窗口",
     "Chỉ sao chép câu lệnh vào bộ nhớ tạm, không tự mở thêm cửa sổ hay tab Gemini mới.": "仅将提示词复制到剪贴板，不自动打开新的 Gemini 窗口或标签页。",
     "Bạn có thể tiếp tục làm nốt từ Phần": "您可以继续完成第",
@@ -11526,6 +11535,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v238)": "✍️ Bi小说创作工作室 — 跨平台全能写作套件 (v238)",
     "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v238)...": "⏳ 正在加载全部资源与 56 个工作室模块 (v238)...",
     "Đang tải toàn bộ tài nguyên & 56 module Studio (v238)...": "正在加载全部资源与 56 个工作室模块 (v238)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v239)": "✍️ Bi小说创作工作室 — 跨平台全能写作套件 (v239)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v239)...": "⏳ 正在加载全部资源与 56 个工作室模块 (v239)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v239)...": "正在加载全部资源与 56 个工作室模块 (v239)...",
   });
 
   const promptExact = Object.freeze({

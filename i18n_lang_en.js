@@ -10,6 +10,15 @@
   NS.i18nPacks = NS.i18nPacks || {};
 
   const exact = Object.freeze({
+    "Nén nhẹ (Đẹp rõ nét · Chuẩn in/đọc)": "Light Compression (Sharp · Print/Read Ready)",
+    "Giữ 100% chữ gốc & tái nén ảnh quá khổ tại chỗ, không làm mờ chữ hay phình file.": "Keeps 100% original vector text & optimizes oversized images in-place without blurring text or inflating size.",
+    "Nén vừa (Khuyên dùng · Chuẩn iLovePDF)": "Recommended Compression (iLovePDF Standard)",
+    "Giữ 100% chữ gốc copy/tìm kiếm được, tối ưu mạnh ảnh nhúng (~40–70% nhẹ hơn).": "Keeps 100% selectable/searchable text while shrinking embedded images (~40–70% lighter).",
+    "Nén cực đại (Nhẹ nhất gửi Zalo/Email)": "Extreme Compression (Lightest for Chat/Email)",
+    "Giảm dung lượng tối đa ảnh bên trong PDF, cam kết không bao giờ lớn hơn file gốc.": "Maximizes compression of embedded PDF images and guarantees output is never larger than original.",
+    "Giữ nguyên chữ gốc (bôi đen copy & Ctrl+F tìm kiếm được — Khuyên dùng)": "Preserve original vector text (selectable & Ctrl+F searchable — Recommended)",
+    "Ép nén sâu thêm cho PDF scan / bản vẽ quá nặng (chỉ chạy ở mức Vừa/Mạnh nếu cần)": "Allow deeper adaptive pass for heavy scanned/CAD PDFs (Medium/Extreme only when needed)",
+    "Chuyển ảnh tài liệu sang đen trắng xám để giảm thêm dung lượng": "Convert document images to grayscale for extra size reduction",
     "Không tạo cửa sổ Gemini mới": "Do not open a new Gemini window",
     "Chỉ sao chép câu lệnh vào bộ nhớ tạm, không tự mở thêm cửa sổ hay tab Gemini mới.": "Copy the prompt to clipboard only, without opening a new Gemini tab or window.",
     "Bạn có thể tiếp tục làm nốt từ Phần": "You can resume from Part",
@@ -11526,6 +11535,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v238)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v238)",
     "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v238)...": "⏳ Loading all assets & 56 Studio modules (v238)...",
     "Đang tải toàn bộ tài nguyên & 56 module Studio (v238)...": "Loading all resources & 56 Studio modules (v238)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v239)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v239)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v239)...": "⏳ Loading all assets & 56 Studio modules (v239)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v239)...": "Loading all resources & 56 Studio modules (v239)...",
   });
 
   const promptExact = Object.freeze({

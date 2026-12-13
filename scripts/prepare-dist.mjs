@@ -173,10 +173,9 @@ function writeVersionManifest() {
     files,
     fileSizes,
     changelogVi: [
-      'Vá triệt để lỗi kết nối Trạm Giọng Thật .BAT trên máy tính: gỡ bỏ hành vi Service Worker chặn loopback http://127.0.0.1:7865 gây xung đột Chrome Local Network Access, tắt Windows Console QuickEdit tránh treo server và bổ sung tự dọn tiến trình treo cổng 7865 trong tệp .BAT.',
-      'Khóa nổi toàn màn hình căn giữa tuyệt đối cho cụm cửa sổ Chuẩn Bị Đọc Giọng Đăng, Trợ Lý Đạo Diễn AI & Bảng Tiến Độ Tác Vụ (không còn bị cắt ngang giao diện ở Chế độ Tập Trung).',
-      'Mở khóa nút Hoàn tất & Đọc Giọng Đăng ngay (có pop-up xác nhận khi còn thiếu phần để máy tự xử lý tiếp), mặc định chia ~2.000 từ/phần kèm tùy chỉnh số từ hoặc số phần N bất kỳ (cắt chuẩn cuối câu), cuộn gọn thanh chọn phần và thêm tùy chọn toàn cục "Không tạo cửa sổ Gemini mới" ở mọi nút copy prompt thủ công.',
-      'Nâng cấp Bộ Quy Tắc & Động Cơ Ngữ Điệu NỘI CÂU v2.1: hỗ trợ ngắt nhịp vi mô [nghi_nhe], luyến láy <len>/<ha>/<cham>/<nhanh>/<ngan>, lấy hơi [hit] giữa câu dài sau dấu phẩy và nối crossfade 18 ms siêu mượt.',
+      'Tái cấu trúc hoàn toàn bộ Nén PDF trong Mod 46 (ĐăngLovePDF) chuẩn iLovePDF 3 tầng (modules/pdf/smartPdfCompressor.js): tái nén ảnh XObject tại chỗ giữ 100% chữ vector (copy & Ctrl+F được), dọn rác XMP/Thumb/PieceInfo, bật Object Streams và khóa Chốt Chặn Zero-Bloat (cam kết tuyệt đối không bao giờ làm file 20 MB phình thành 80 MB).',
+      'Vá toàn diện Trọn Bộ Cài Đặt Trình Xử Lý Giọng Nói ~2,7 GB (BiNovel-GiongDang-VoiceEngine-Full-Installer.zip): đóng gói đủ setup_env.py, requirements-base.txt, shared/*.json; tự dò/cài Python 3.12 (lọc stub Microsoft Store); cài PyTorch + OpenVoice v2 trực tiếp từ URL ZIP (0 cần Git!) + VieNeu-TTS v3 Turbo + gTTS + kiểm chứng Self-Verify 100% trước khi bật trạm.',
+      'Chỉnh ngưỡng chọn PNG trong compressCanvasSharp để tránh phình dung lượng stream PDF, đồng bộ 5 ngôn ngữ (0 khóa thiếu), Tooltips 6 ngôn ngữ và Mod 51.',
     ],
   };
   fs.writeFileSync(path.join(ROOT_DIR, 'version.json'), JSON.stringify(payload, null, 2) + '\n', 'utf8');

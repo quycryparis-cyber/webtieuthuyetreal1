@@ -1462,7 +1462,7 @@
         const pngBuf = globalScope.UPNG.encode([imgData.data.buffer], tw, th, pngColors);
         if (pngBuf && pngBuf.byteLength > 64) {
           const pngBytes = new Uint8Array(pngBuf);
-          if (preferPng || pngBytes.byteLength < jpgBytes.byteLength * 1.05) {
+          if (preferPng || pngBytes.byteLength < jpgBytes.byteLength * 0.88) {
             bestBytes = pngBytes;
             bestMime = 'image/png';
             encodeEngine = `UPNG.js (${pngColors} colors)`;

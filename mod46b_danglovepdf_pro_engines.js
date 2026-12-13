@@ -4928,7 +4928,22 @@ ${visualOverlayHtml ? `<h2>2. Chồng lớp hình ảnh soi từng pixel (Visual
           doc.setCreator('ĐăngLovePDF Batch');
           doc.setProducer('ĐăngLovePDF Batch');
         }
-        outputs.push({ name: `${fBase}_Batch.pdf`, blob: new Blob([await doc.save()], { type: 'application/pdf' }) });
+        let outBatchBytes = await doc.save({ useObjectStreams: true, addDefaultPage: false });
+        if (NS.smartPdfCompressor?.compressPdf) {
+          try {
+            const pdfLib = await ensurePdfLib();
+            const cRes = await NS.smartPdfCompressor.compressPdf(outBatchBytes, {
+              level: 'medium',
+              preserveVectorText: true,
+              allowRasterFallback: false,
+              pdfLib,
+            });
+            if (cRes?.bytes && cRes.bytes.byteLength < outBatchBytes.byteLength) {
+              outBatchBytes = cRes.bytes;
+            }
+          } catch (_eBc) {}
+        }
+        outputs.push({ name: `${fBase}_Batch.pdf`, blob: new Blob([outBatchBytes], { type: 'application/pdf' }) });
       }
       return outputs;
     }
