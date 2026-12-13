@@ -11473,6 +11473,23 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v236)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v236)",
     "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v236)...": "⏳ 모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v236)...",
     "Đang tải toàn bộ tài nguyên & 56 module Studio (v236)...": "모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v236)...",
+    // === Wave 4 (v237) BiBackgroundRunner ===
+    "Android Native · Chạy nền chuẩn (Foreground Service)": "Android 네이티브 · 표준 백그라운드 (포그라운드 서비스)",
+    "Ứng dụng đang dùng dịch vụ chạy nền gốc của Android (hiển thị tiến độ trên thanh thông báo).": "앱이 Android 네이티브 포그라운드 서비스를 사용 중입니다(알림 표시줄에 진행률 표시).",
+    "iOS Safari/PWA · Tự lưu Checkpoint từng bước": "iOS Safari/PWA · 단계별 자동 체크포인트 저장",
+    "iOS giới hạn tác vụ chạy ngầm trên trình duyệt; hãy giữ sáng màn hình khi xuất nặng — app tự lưu Checkpoint để tiếp tục nếu bị tạm ngưng.": "iOS는 브라우저 백그라운드 작업을 제한합니다. 대용량 내보내기 시 화면을 켜 두세요 — 중단되어도 자동 체크포인트로 이어집니다.",
+    "Android Web · Worker + WakeLock": "Android 웹 · Worker + WakeLock",
+    "Đang bật giữ tiến độ bằng Worker & WakeLock. Cài bản APK để giữ CPU chạy nền khi tắt màn hình.": "Worker 및 WakeLock으로 진행률을 유지 중입니다. 화면이 꺼져도 CPU를 유지하려면 APK를 설치하세요.",
+    "PC / Desktop · Chạy nền 4 lớp (Trạm PC + Worker + WakeLock)": "PC / 데스크톱 · 4계층 백그라운드 (PC 스테이션 + Worker + WakeLock)",
+    "Giữ nhịp xử lý mượt ngay cả khi chuyển tab hoặc thu nhỏ cửa sổ.": "탭을 전환하거나 창을 최소화해도 부드럽게 처리를 유지합니다.",
+    "Sổ Tay Tiểu Thuyết Bi — Đang xử lý nền": "Bi 소설 스튜디오 — 백그라운드 작업 중",
+    "Đang xử lý tác vụ, vui lòng chờ...": "작업을 처리하는 중입니다. 잠시만 기다려 주세요...",
+    "Đang xử lý tác vụ nền": "백그라운드 작업 실행 중",
+    "Đang khởi chạy...": "시작하는 중...",
+    "Đang chạy nền": "백그라운드 실행 중",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v237)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v237)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v237)...": "⏳ 모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v237)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v237)...": "모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v237)...",
   });
 
   const promptExact = Object.freeze({

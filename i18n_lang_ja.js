@@ -11473,6 +11473,23 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v236)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v236)",
     "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v236)...": "⏳ 全リソースと56個のスタジオモジュールを読み込み中 (v236)...",
     "Đang tải toàn bộ tài nguyên & 56 module Studio (v236)...": "全リソースと56個のスタジオモジュールを読み込み中 (v236)...",
+    // === Wave 4 (v237) BiBackgroundRunner ===
+    "Android Native · Chạy nền chuẩn (Foreground Service)": "Androidネイティブ · 標準バックグラウンド（フォアグラウンドサービス）",
+    "Ứng dụng đang dùng dịch vụ chạy nền gốc của Android (hiển thị tiến độ trên thanh thông báo).": "Androidネイティブのフォアグラウンドサービスを使用中です（通知バーに進捗を表示）。",
+    "iOS Safari/PWA · Tự lưu Checkpoint từng bước": "iOS Safari/PWA · ステップ毎の自動チェックポイント保存",
+    "iOS giới hạn tác vụ chạy ngầm trên trình duyệt; hãy giữ sáng màn hình khi xuất nặng — app tự lưu Checkpoint để tiếp tục nếu bị tạm ngưng.": "iOSはブラウザのバックグラウンド処理を制限します。重い書き出し中は画面をオンに保ってください（中断時もチェックポイントから再開可能）。",
+    "Android Web · Worker + WakeLock": "Android Web · Worker + WakeLock",
+    "Đang bật giữ tiến độ bằng Worker & WakeLock. Cài bản APK để giữ CPU chạy nền khi tắt màn hình.": "WorkerとWakeLockで処理を継続中です。画面オフでもCPUを維持するにはAPK版をインストールしてください。",
+    "PC / Desktop · Chạy nền 4 lớp (Trạm PC + Worker + WakeLock)": "PC / デスクトップ · 4層バックグラウンド（PCステーション + Worker + WakeLock）",
+    "Giữ nhịp xử lý mượt ngay cả khi chuyển tab hoặc thu nhỏ cửa sổ.": "タブを切り替えてもウィンドウを最小化してもスムーズに処理を維持します。",
+    "Sổ Tay Tiểu Thuyết Bi — Đang xử lý nền": "Bi小説スタジオ — バックグラウンド処理中",
+    "Đang xử lý tác vụ, vui lòng chờ...": "タスクを処理中です。しばらくお待ちください...",
+    "Đang xử lý tác vụ nền": "バックグラウンドタスク実行中",
+    "Đang khởi chạy...": "起動中...",
+    "Đang chạy nền": "バックグラウンド実行中",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v237)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v237)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v237)...": "⏳ 全リソースと56個のスタジオモジュールを読み込み中 (v237)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v237)...": "全リソースと56個のスタジオモジュールを読み込み中 (v237)...",
   });
 
   const promptExact = Object.freeze({

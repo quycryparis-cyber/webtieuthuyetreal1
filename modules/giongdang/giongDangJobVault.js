@@ -503,69 +503,84 @@
    * Xuất file `.WAV` theo cơ chế Chunked Blob (KHÔNG cấp phát 1 Float32Array khổng lồ -> Peak RAM < 15 MB!)
    */
   async function exportJobWavStream(jobHash, totalChunks, defaultSampleRate = 22050, opts = {}) {
-    const dsp = NS.giongDangPureDsp || global.NoirGiongDangPureDsp;
-    const parts = [];
-    let sampleRate = Number(defaultSampleRate) || 22050;
-    let totalSamples = 0;
-    const onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : null;
+    const bg = NS.biBackgroundRunner || global.BiBackgroundRunner;
+    const bgTask = bg?.beginTask?.({
+      id: `wav_export_${jobHash}_${Date.now()}`,
+      moduleId: 'mod55_vault_wav',
+      title: 'Xuất tệp âm thanh .WAV',
+      totalSteps: Math.max(1, totalChunks),
+      keepAudioAlive: false,
+    });
+    try {
+      const dsp = NS.giongDangPureDsp || global.NoirGiongDangPureDsp;
+      const parts = [];
+      let sampleRate = Number(defaultSampleRate) || 22050;
+      let totalSamples = 0;
+      const onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : null;
 
-    // Quét nhẹ lấy sampleRate chuẩn từ chunk đầu tiên có âm thanh
-    for (let i = 0; i < totalChunks; i += 1) {
-      const ch = await getChunk(jobHash, i);
-      if (ch && ch.pcm16.length > 0 && ch.sampleRate > 0) {
-        sampleRate = ch.sampleRate;
-        break;
-      }
-    }
-
-    // Chèn placeholder header 44 bytes (cập nhật lại ở cuối sau khi đếm đủ totalSamples)
-    parts.push(new Uint8Array(44));
-
-    for (let i = 0; i < totalChunks; i += 1) {
-      const ch = await getChunk(jobHash, i);
-      if (ch && ch.pcm16 && ch.pcm16.length > 0) {
-        let pcm = ch.pcm16;
-        if (dsp && ch.sampleRate && Math.abs(ch.sampleRate - sampleRate) >= 100) {
-          const f32 = dsp.int16ToFloat32(pcm);
-          const resampled = dsp.resampleLinear(f32, ch.sampleRate, sampleRate);
-          pcm = dsp.float32ToInt16(resampled);
-        }
-        parts.push(new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength));
-        totalSamples += pcm.length;
-      }
-
-      const pauseMs = Number(ch?.pauseAfterMs || 0);
-      if (pauseMs > 20 && i < totalChunks - 1) {
-        if (dsp?.generateRoomTonePause) {
-          const roomF32 = dsp.generateRoomTonePause(pauseMs, sampleRate, { seed: 9001 + i });
-          const roomI16 = dsp.float32ToInt16(roomF32);
-          parts.push(new Uint8Array(roomI16.buffer, roomI16.byteOffset, roomI16.byteLength));
-          totalSamples += roomI16.length;
-        } else {
-          const zLen = Math.round((pauseMs / 1000) * sampleRate);
-          parts.push(new Uint8Array(zLen * 2));
-          totalSamples += zLen;
+      // Quét nhẹ lấy sampleRate chuẩn từ chunk đầu tiên có âm thanh
+      for (let i = 0; i < totalChunks; i += 1) {
+        const ch = await getChunk(jobHash, i);
+        if (ch && ch.pcm16.length > 0 && ch.sampleRate > 0) {
+          sampleRate = ch.sampleRate;
+          break;
         }
       }
 
-      if (onProgress && (i % 15 === 0 || i === totalChunks - 1)) {
-        onProgress({ done: i + 1, total: totalChunks, pct: Math.round(((i + 1) / Math.max(1, totalChunks)) * 100) });
+      // Chèn placeholder header 44 bytes (cập nhật lại ở cuối sau khi đếm đủ totalSamples)
+      parts.push(new Uint8Array(44));
+
+      for (let i = 0; i < totalChunks; i += 1) {
+        const ch = await getChunk(jobHash, i);
+        if (ch && ch.pcm16 && ch.pcm16.length > 0) {
+          let pcm = ch.pcm16;
+          if (dsp && ch.sampleRate && Math.abs(ch.sampleRate - sampleRate) >= 100) {
+            const f32 = dsp.int16ToFloat32(pcm);
+            const resampled = dsp.resampleLinear(f32, ch.sampleRate, sampleRate);
+            pcm = dsp.float32ToInt16(resampled);
+          }
+          parts.push(new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength));
+          totalSamples += pcm.length;
+        }
+
+        const pauseMs = Number(ch?.pauseAfterMs || 0);
+        if (pauseMs > 20 && i < totalChunks - 1) {
+          if (dsp?.generateRoomTonePause) {
+            const roomF32 = dsp.generateRoomTonePause(pauseMs, sampleRate, { seed: 9001 + i });
+            const roomI16 = dsp.float32ToInt16(roomF32);
+            parts.push(new Uint8Array(roomI16.buffer, roomI16.byteOffset, roomI16.byteLength));
+            totalSamples += roomI16.length;
+          } else {
+            const zLen = Math.round((pauseMs / 1000) * sampleRate);
+            parts.push(new Uint8Array(zLen * 2));
+            totalSamples += zLen;
+          }
+        }
+
+        if (i % 15 === 0 || i === totalChunks - 1) {
+          const pct = Math.round(((i + 1) / Math.max(1, totalChunks)) * 100);
+          if (onProgress) onProgress({ done: i + 1, total: totalChunks, pct });
+          if (bgTask) bg.updateTask(bgTask.id, { doneSteps: i + 1, totalSteps: totalChunks, progressPct: pct, statusText: `${i + 1}/${totalChunks}` });
+          if (bg?.yieldTick) await bg.yieldTick();
+        }
       }
+
+      parts[0] = dsp?.buildWavHeader44
+        ? dsp.buildWavHeader44(totalSamples, sampleRate, 1)
+        : new Uint8Array(44);
+
+      const blob = new Blob(parts, { type: 'audio/wav' });
+      return {
+        blob,
+        mimeType: 'audio/wav',
+        ext: 'wav',
+        sampleRate,
+        totalSamples,
+        durationSec: Number((totalSamples / Math.max(1, sampleRate)).toFixed(2)),
+      };
+    } finally {
+      if (bgTask) bg.endTask(bgTask.id, { status: 'completed', clearCheckpoint: true });
     }
-
-    parts[0] = dsp?.buildWavHeader44
-      ? dsp.buildWavHeader44(totalSamples, sampleRate, 1)
-      : new Uint8Array(44);
-
-    const blob = new Blob(parts, { type: 'audio/wav' });
-    return {
-      blob,
-      mimeType: 'audio/wav',
-      ext: 'wav',
-      sampleRate,
-      totalSamples,
-      durationSec: Number((totalSamples / Math.max(1, sampleRate)).toFixed(2)),
-    };
   }
 
   /**
@@ -580,66 +595,81 @@
       return exportJobWavStream(jobHash, totalChunks, defaultSampleRate, opts);
     }
 
-    const dsp = NS.giongDangPureDsp || global.NoirGiongDangPureDsp;
-    let sampleRate = Number(defaultSampleRate) || 22050;
-    for (let i = 0; i < totalChunks; i += 1) {
-      const ch = await getChunk(jobHash, i);
-      if (ch && ch.pcm16.length > 0 && ch.sampleRate > 0) {
-        sampleRate = ch.sampleRate;
-        break;
-      }
-    }
-
-    const kbps = Number(opts.kbps) || 96;
-    const encoder = new global.lamejs.Mp3Encoder(1, sampleRate, kbps);
-    const mp3Parts = [];
-    const blockSize = 1152;
-    let totalSamples = 0;
-    const onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : null;
-
-    const encodePcm = (pcm16) => {
-      for (let off = 0; off < pcm16.length; off += blockSize) {
-        const slice = pcm16.subarray(off, Math.min(pcm16.length, off + blockSize));
-        const enc = encoder.encodeBuffer(slice);
-        if (enc && enc.length > 0) mp3Parts.push(new Uint8Array(enc));
-      }
-      totalSamples += pcm16.length;
-    };
-
-    for (let i = 0; i < totalChunks; i += 1) {
-      const ch = await getChunk(jobHash, i);
-      if (ch && ch.pcm16 && ch.pcm16.length > 0) {
-        let pcm = ch.pcm16;
-        if (dsp && ch.sampleRate && Math.abs(ch.sampleRate - sampleRate) >= 100) {
-          pcm = dsp.float32ToInt16(dsp.resampleLinear(dsp.int16ToFloat32(pcm), ch.sampleRate, sampleRate));
+    const bg = NS.biBackgroundRunner || global.BiBackgroundRunner;
+    const bgTask = bg?.beginTask?.({
+      id: `mp3_export_${jobHash}_${Date.now()}`,
+      moduleId: 'mod55_vault_mp3',
+      title: 'Nén & xuất tệp âm thanh .MP3',
+      totalSteps: Math.max(1, totalChunks),
+      keepAudioAlive: false,
+    });
+    try {
+      const dsp = NS.giongDangPureDsp || global.NoirGiongDangPureDsp;
+      let sampleRate = Number(defaultSampleRate) || 22050;
+      for (let i = 0; i < totalChunks; i += 1) {
+        const ch = await getChunk(jobHash, i);
+        if (ch && ch.pcm16.length > 0 && ch.sampleRate > 0) {
+          sampleRate = ch.sampleRate;
+          break;
         }
-        encodePcm(pcm);
       }
-      const pauseMs = Number(ch?.pauseAfterMs || 0);
-      if (pauseMs > 20 && i < totalChunks - 1) {
-        const roomI16 = dsp?.generateRoomTonePause
-          ? dsp.float32ToInt16(dsp.generateRoomTonePause(pauseMs, sampleRate, { seed: 7001 + i }))
-          : new Int16Array(Math.round((pauseMs / 1000) * sampleRate));
-        encodePcm(roomI16);
+
+      const kbps = Number(opts.kbps) || 96;
+      const encoder = new global.lamejs.Mp3Encoder(1, sampleRate, kbps);
+      const mp3Parts = [];
+      const blockSize = 1152;
+      let totalSamples = 0;
+      const onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : null;
+
+      const encodePcm = (pcm16) => {
+        for (let off = 0; off < pcm16.length; off += blockSize) {
+          const slice = pcm16.subarray(off, Math.min(pcm16.length, off + blockSize));
+          const enc = encoder.encodeBuffer(slice);
+          if (enc && enc.length > 0) mp3Parts.push(new Uint8Array(enc));
+        }
+        totalSamples += pcm16.length;
+      };
+
+      for (let i = 0; i < totalChunks; i += 1) {
+        const ch = await getChunk(jobHash, i);
+        if (ch && ch.pcm16 && ch.pcm16.length > 0) {
+          let pcm = ch.pcm16;
+          if (dsp && ch.sampleRate && Math.abs(ch.sampleRate - sampleRate) >= 100) {
+            pcm = dsp.float32ToInt16(dsp.resampleLinear(dsp.int16ToFloat32(pcm), ch.sampleRate, sampleRate));
+          }
+          encodePcm(pcm);
+        }
+        const pauseMs = Number(ch?.pauseAfterMs || 0);
+        if (pauseMs > 20 && i < totalChunks - 1) {
+          const roomI16 = dsp?.generateRoomTonePause
+            ? dsp.float32ToInt16(dsp.generateRoomTonePause(pauseMs, sampleRate, { seed: 7001 + i }))
+            : new Int16Array(Math.round((pauseMs / 1000) * sampleRate));
+          encodePcm(roomI16);
+        }
+        if (i % 10 === 0 || i === totalChunks - 1) {
+          const pct = Math.round(((i + 1) / Math.max(1, totalChunks)) * 100);
+          if (onProgress) onProgress({ done: i + 1, total: totalChunks, pct });
+          if (bgTask) bg.updateTask(bgTask.id, { doneSteps: i + 1, totalSteps: totalChunks, progressPct: pct, statusText: `${i + 1}/${totalChunks}` });
+          if (bg?.yieldTick) await bg.yieldTick();
+          else await new Promise((r) => setTimeout(r, 0));
+        }
       }
-      if (onProgress && (i % 10 === 0 || i === totalChunks - 1)) {
-        onProgress({ done: i + 1, total: totalChunks, pct: Math.round(((i + 1) / Math.max(1, totalChunks)) * 100) });
-        await new Promise((r) => setTimeout(r, 0));
-      }
+
+      const flush = encoder.flush();
+      if (flush && flush.length > 0) mp3Parts.push(new Uint8Array(flush));
+
+      const blob = new Blob(mp3Parts, { type: 'audio/mpeg' });
+      return {
+        blob,
+        mimeType: 'audio/mpeg',
+        ext: 'mp3',
+        sampleRate,
+        totalSamples,
+        durationSec: Number((totalSamples / Math.max(1, sampleRate)).toFixed(2)),
+      };
+    } finally {
+      if (bgTask) bg.endTask(bgTask.id, { status: 'completed', clearCheckpoint: true });
     }
-
-    const flush = encoder.flush();
-    if (flush && flush.length > 0) mp3Parts.push(new Uint8Array(flush));
-
-    const blob = new Blob(mp3Parts, { type: 'audio/mpeg' });
-    return {
-      blob,
-      mimeType: 'audio/mpeg',
-      ext: 'mp3',
-      sampleRate,
-      totalSamples,
-      durationSec: Number((totalSamples / Math.max(1, sampleRate)).toFixed(2)),
-    };
   }
 
   // ==========================================================================

@@ -919,6 +919,14 @@
     const pdfDoc = await PDFLib.PDFDocument.create();
     const cards = Array.isArray(deck?.cards) ? deck.cards : [];
     const onProgress = typeof options?.onProgress === 'function' ? options.onProgress : null;
+    const bg = NS.biBackgroundRunner || global.BiBackgroundRunner;
+    const bgTask = bg?.beginTask?.({
+      id: `mod51_flashcard_pdf_${Date.now()}`,
+      moduleId: 'mod51_flashcards_pdf',
+      title: `Xuất PDF Flashcard (${cards.length} thẻ)`,
+      totalSteps: Math.max(1, cards.length),
+      keepAudioAlive: false,
+    });
     const fontCjk = '"Be Vietnam Pro", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", sans-serif';
     const c = document.createElement('canvas');
     c.width = 1240;
@@ -980,22 +988,29 @@
       });
     };
 
-    for (let i = 0; i < cards.length; i += 8) {
-      const slice = cards.slice(i, i + 8);
-      drawGridSide(slice, false);
-      await flush();
-      drawGridSide(slice, true);
-      await flush();
-      if (onProgress) onProgress(Math.min(cards.length, i + slice.length), cards.length);
-      if ((i / 8) % 4 === 3) {
-        await new Promise((r) => setTimeout(r, 0));
+    try {
+      for (let i = 0; i < cards.length; i += 8) {
+        const slice = cards.slice(i, i + 8);
+        drawGridSide(slice, false);
+        await flush();
+        drawGridSide(slice, true);
+        await flush();
+        const done = Math.min(cards.length, i + slice.length);
+        if (onProgress) onProgress(done, cards.length);
+        if (bgTask) bg.updateTask(bgTask.id, { doneSteps: done, totalSteps: Math.max(1, cards.length), statusText: `${done}/${cards.length}` });
+        if ((i / 8) % 4 === 3) {
+          if (bg?.yieldTick) await bg.yieldTick();
+          else await new Promise((r) => setTimeout(r, 0));
+        }
       }
+      c.width = 0;
+      c.height = 0;
+      const pdfBytes = await pdfDoc.save();
+      triggerDownload(new Blob([pdfBytes], { type: 'application/pdf' }), `Flashcard_In_Cat_${cards.length}The_${Date.now()}.pdf`);
+      return { ok: true, count: cards.length, pages: pdfDoc.getPageCount(), size: pdfBytes.byteLength };
+    } finally {
+      if (bgTask) bg.endTask(bgTask.id, { status: 'completed', clearCheckpoint: true });
     }
-    c.width = 0;
-    c.height = 0;
-    const pdfBytes = await pdfDoc.save();
-    triggerDownload(new Blob([pdfBytes], { type: 'application/pdf' }), `Flashcard_In_Cat_${cards.length}The_${Date.now()}.pdf`);
-    return { ok: true, count: cards.length, pages: pdfDoc.getPageCount(), size: pdfBytes.byteLength };
   }
 
   /**

@@ -2625,6 +2625,15 @@
       if (progMsg) progMsg.textContent = '⏳ Đang tạo sách PDF Nghệ Thuật...';
       if (progBar) progBar.style.width = '10%';
 
+      const bg = window.NoirStudio?.biBackgroundRunner || window.BiBackgroundRunner;
+      const bgTask = bg?.beginTask?.({
+        id: `mod26_pdf_${Date.now()}`,
+        moduleId: 'mod26_book_pdf',
+        title: `Xuất PDF Nghệ Thuật (${chapters.length} chương)`,
+        totalSteps: 100,
+        keepAudioAlive: false,
+      });
+
       try {
         const res = await c2.buildArtisticNovelPdfBlob(chapters, {
           frameId,
@@ -2645,6 +2654,7 @@
           onProgress: (pct, msg) => {
             if (progBar) progBar.style.width = `${Math.max(5, Math.min(100, Number(pct) || 0))}%`;
             if (progMsg && msg) progMsg.textContent = msg;
+            if (bgTask) bg.updateTask(bgTask.id, { doneSteps: Math.round(Number(pct) || 0), totalSteps: 100, progressPct: pct, statusText: msg || '' });
           },
         });
         if (ctrl?.signal?.aborted) return null;
@@ -2667,6 +2677,7 @@
         utils.showToast(`❌ Lỗi xuất PDF Nghệ Thuật: ${err?.message || err}`, 'error', 4200);
         return null;
       } finally {
+        if (bgTask) bg.endTask(bgTask.id, { status: 'completed', clearCheckpoint: true });
         this._artisticPdfAbortCtrl = null;
         if (progBox) progBox.classList.add('hidden');
       }

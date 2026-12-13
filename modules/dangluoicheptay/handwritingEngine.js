@@ -3658,79 +3658,90 @@
     const core = global.NoirDangScammerCore || NS.dangScammerCore;
     const PDFLib = global.PDFLib || (core?.ensurePdfLibLocal ? await core.ensurePdfLibLocal() : null);
     if (!PDFLib) throw new Error('Chưa nạp PDFLib để xuất PDF.');
+    const bg = NS.biBackgroundRunner || global.BiBackgroundRunner;
     const onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : () => {};
     const dpiScale = opts.dpi === 300 ? 2.0 : 1.0; // 150dpi=1.0 (1240x1754), 300dpi=2.0 (2480x3508)
     const jpegQuality = Number(opts.quality || 0.86);
 
-    onProgress(10, '✍️ Đang dàn trang vật lý 5 lượt...');
-    const pages = renderDocumentPages(rawText, userCfg);
-    // v221 Hook RamGovernor: Khi xuất >= 5 trang PDF -> yêu cầu Mod 55 tự xả phiên ONNX rảnh giữ trần RAM <= 1/12!
-    if (pages.length >= 5) {
-      try { NS.ramGovernor?.requestBudget?.('pdf_batch_export', 72); } catch (_eRam) {}
-    }
+    const runExport = async (bgCtx) => {
+      onProgress(10, '✍️ Đang dàn trang vật lý 5 lượt...');
+      const pages = renderDocumentPages(rawText, userCfg);
+      // v221 Hook RamGovernor: Khi xuất >= 5 trang PDF -> yêu cầu Mod 55 tự xả phiên ONNX rảnh giữ trần RAM <= 1/12!
+      if (pages.length >= 5) {
+        try { NS.ramGovernor?.requestBudget?.('pdf_batch_export', 72); } catch (_eRam) {}
+      }
 
-    const pdfDoc = await PDFLib.PDFDocument.create();
-    const ptW = 595.28, ptH = 841.89;
-    // Tái sử dụng duy nhất 1 Canvas nháp cho bước nâng DPI (tổng <= 2 Canvas hoạt động đồng thời!)
-    const reusableHiCv = dpiScale > 1.01 ? document.createElement('canvas') : null;
+      const pdfDoc = await PDFLib.PDFDocument.create();
+      const ptW = 595.28, ptH = 841.89;
+      // Tái sử dụng duy nhất 1 Canvas nháp cho bước nâng DPI (tổng <= 2 Canvas hoạt động đồng thời!)
+      const reusableHiCv = dpiScale > 1.01 ? document.createElement('canvas') : null;
 
-    const canvasToJpegBytes = (cv, q) =>
-      new Promise((resolve) => {
-        if (typeof cv.toBlob === 'function') {
-          cv.toBlob(
-            async (blob) => {
-              if (blob) {
-                const ab = await blob.arrayBuffer();
-                resolve(new Uint8Array(ab));
-              } else {
-                resolve(null);
-              }
-            },
-            'image/jpeg',
-            q
-          );
-        } else {
-          resolve(null);
+      const canvasToJpegBytes = (cv, q) =>
+        new Promise((resolve) => {
+          if (typeof cv.toBlob === 'function') {
+            cv.toBlob(
+              async (blob) => {
+                if (blob) {
+                  const ab = await blob.arrayBuffer();
+                  resolve(new Uint8Array(ab));
+                } else {
+                  resolve(null);
+                }
+              },
+              'image/jpeg',
+              q
+            );
+          } else {
+            resolve(null);
+          }
+        });
+
+      for (let i = 0; i < pages.length; i++) {
+        const msg = `🖨️ Đang đóng gói trang ${i + 1}/${pages.length} (${opts.dpi === 300 ? '300 DPI' : '150 DPI'})...`;
+        onProgress(20 + Math.round(((i + 1) / Math.max(1, pages.length)) * 75), msg);
+        bgCtx?.update?.(i + 1, pages.length, msg, { pageIndex: i + 1, totalPages: pages.length, dpi: opts.dpi || 150 });
+        let srcCv = pages[i];
+        if (reusableHiCv && dpiScale > 1.01) {
+          reusableHiCv.width = Math.round(srcCv.width * dpiScale);
+          reusableHiCv.height = Math.round(srcCv.height * dpiScale);
+          const hctx = reusableHiCv.getContext('2d');
+          hctx.imageSmoothingEnabled = true;
+          hctx.imageSmoothingQuality = 'high';
+          hctx.drawImage(srcCv, 0, 0, reusableHiCv.width, reusableHiCv.height);
+          srcCv.width = 0;
+          srcCv.height = 0;
+          srcCv = reusableHiCv;
         }
-      });
 
-    for (let i = 0; i < pages.length; i++) {
-      onProgress(20 + Math.round(((i + 1) / Math.max(1, pages.length)) * 75), `🖨️ Đang đóng gói trang ${i + 1}/${pages.length} (${opts.dpi === 300 ? '300 DPI' : '150 DPI'})...`);
-      let srcCv = pages[i];
-      if (reusableHiCv && dpiScale > 1.01) {
-        reusableHiCv.width = Math.round(srcCv.width * dpiScale);
-        reusableHiCv.height = Math.round(srcCv.height * dpiScale);
-        const hctx = reusableHiCv.getContext('2d');
-        hctx.imageSmoothingEnabled = true;
-        hctx.imageSmoothingQuality = 'high';
-        hctx.drawImage(srcCv, 0, 0, reusableHiCv.width, reusableHiCv.height);
+        // v221: Dùng `toBlob('image/jpeg', 0.86)` đẩy thẳng luồng byte (tránh phình RAM chuỗi Base64) + giải phóng ngay `width=0; height=0`!
+        let u8 = await canvasToJpegBytes(srcCv, jpegQuality);
+        if (!u8) {
+          const dataUrl = srcCv.toDataURL('image/jpeg', jpegQuality);
+          const b64 = dataUrl.split(',')[1] || '';
+          const bin = atob(b64);
+          u8 = new Uint8Array(bin.length);
+          for (let j = 0; j < bin.length; j++) u8[j] = bin.charCodeAt(j);
+        }
+        // Thu hồi tức thì bộ nhớ pixel WebKit/Android WebView
         srcCv.width = 0;
         srcCv.height = 0;
-        srcCv = reusableHiCv;
-      }
+        pages[i] = null;
 
-      // v221: Dùng `toBlob('image/jpeg', 0.86)` đẩy thẳng luồng byte (tránh phình RAM chuỗi Base64) + giải phóng ngay `width=0; height=0`!
-      let u8 = await canvasToJpegBytes(srcCv, jpegQuality);
-      if (!u8) {
-        const dataUrl = srcCv.toDataURL('image/jpeg', jpegQuality);
-        const b64 = dataUrl.split(',')[1] || '';
-        const bin = atob(b64);
-        u8 = new Uint8Array(bin.length);
-        for (let j = 0; j < bin.length; j++) u8[j] = bin.charCodeAt(j);
+        const jpgEmbed = await pdfDoc.embedJpg(u8);
+        const page = pdfDoc.addPage([ptW, ptH]);
+        page.drawImage(jpgEmbed, { x: 0, y: 0, width: ptW, height: ptH });
+        if (bgCtx?.yieldTick) await bgCtx.yieldTick();
+        else await new Promise((r) => setTimeout(r, 0));
       }
-      // Thu hồi tức thì bộ nhớ pixel WebKit/Android WebView
-      srcCv.width = 0;
-      srcCv.height = 0;
-      pages[i] = null;
+      onProgress(100, '✅ Xuất PDF viết tay hoàn tất!');
+      const bytes = await pdfDoc.save();
+      return new Blob([bytes], { type: 'application/pdf' });
+    };
 
-      const jpgEmbed = await pdfDoc.embedJpg(u8);
-      const page = pdfDoc.addPage([ptW, ptH]);
-      page.drawImage(jpgEmbed, { x: 0, y: 0, width: ptW, height: ptH });
-      await new Promise((r) => setTimeout(r, 0));
+    if (bg?.runTask) {
+      return bg.runTask({ moduleId: 'mod54_handwriting_pdf', title: 'Xuất PDF ĐăngLườiChépTay', totalSteps: 10 }, runExport);
     }
-    onProgress(100, '✅ Xuất PDF viết tay hoàn tất!');
-    const bytes = await pdfDoc.save();
-    return new Blob([bytes], { type: 'application/pdf' });
+    return runExport(null);
   }
 
   const engineApi = Object.freeze({

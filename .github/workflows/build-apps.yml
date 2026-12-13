@@ -35,6 +35,7 @@ jobs:
           npm run prepare:dist
           if [ ! -d "android" ]; then npx cap add android; fi
           npx cap sync android
+          node scripts/patch-android-bg-service.mjs android
 
       - name: Configure Android SDK 34, Dynamic versionCode, Permissions & Icons
         run: |

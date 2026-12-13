@@ -1,5 +1,5 @@
 {
-  "version": "v236",
+  "version": "v237",
   "serverVersion": "2.8.0-v236-autonomous-sqlite-multijob",
   "bundleHash": "0e5e30066b5b76e3",
   "totalOfflineSizeGb": 2.7,
@@ -21,5 +21,5 @@
     "giongdang_prosody_spec.json",
     "foreign_phonetic_lexicon_6lang.json"
   ],
-  "builtAt": "2026-12-13T07:11:47.735Z"
+  "builtAt": "2026-12-13T07:25:13.678Z"
 }

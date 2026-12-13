@@ -173,9 +173,9 @@ function writeVersionManifest() {
     files,
     fileSizes,
     changelogVi: [
-      'Đợt 3 SPEC v2.0 cho Giọng Đăng (Mod 55): Nâng cấp Kho lưu trữ IndexedDB lên v3 an toàn (0% mất âm thanh cũ, thêm ai_script_drafts & app_bg_checkpoints, dọn sạch chunk_meta khi xóa bài).',
-      'Xây dựng Hàng đợi chạy nền tự trị phía Python (job_queue_sqlite.py — SQLite WAL + 6 API /api/v1/jobs/*): tiếp tục tạo giọng nền ngay cả khi bạn đóng tab trình duyệt, hỗ trợ tạm dừng/ưu tiên xen ngang/phục hồi sau restart và kéo bù 100% câu < 3s.',
-      'Ra mắt Đa tác vụ Multi-Job & Ngăn kéo Quản lý 2 Tab (Đang chạy & Hàng đợi | Kho Audio Vault) kèm Floating Task Pill hiển thị xuyên suốt 56 module cùng chỉ số RAM Trạm Đọc (Python) và RAM Tab trình duyệt minh bạch.',
+      'Đợt 4 (Hoàn tất 12/12 Cổng QA SPEC v2.0): Ra mắt Bộ chạy nền 4 lớp BiBackgroundRunner (Dedicated Timer Worker không bị bóp 1000 ms khi ẩn tab + Web Lock + Wake Lock + Silent Web Audio + Auto-Checkpoint IndexedDB v3), kỷ luật nhả sạch 100% tài nguyên < 500 ms.',
+      'Bổ sung Plugin Native Android Foreground Service nội bộ (0 phụ thuộc bên thứ 3, 148 dòng Java, Android 12–15 SDK 34 dataSync|mediaPlayback + PARTIAL_WAKE_LOCK) tích hợp thẳng vào quy trình đóng gói APK tự động.',
+      'Đấu nối chạy nền & hiển thị tiến độ cho toàn bộ tác vụ nặng toàn app (Xuất MP3/WAV, ĐăngLườiChépTay PDF/ZIP, ĐăngLovePDF 41 công cụ & OCR, PDF Nghệ Thuật Mod 26, PDF Flashcard Mod 51, Đồng bộ Google Drive Mod 37, Paint Timelapse Mod 56) kèm Huy hiệu năng lực nền tảng trung thực.',
     ],
   };
   fs.writeFileSync(path.join(ROOT_DIR, 'version.json'), JSON.stringify(payload, null, 2) + '\n', 'utf8');

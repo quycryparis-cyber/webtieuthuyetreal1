@@ -1,0 +1,37 @@
+===============================================================================
+📱 HƯỚNG DẪN CÀI APP "SỔ TAY TIỂU THUYẾT CỦA BI" LÊN ĐIỆN THOẠI (TỰ ĐỒNG BỘ)
+===============================================================================
+Địa chỉ máy chủ đồng bộ tự động:
+  https://quycryparis-cyber.github.io/webtieuthuyetreal1/
+
+MỌI BẢN CẬP NHẬT MỚI TRÊN WEB (v199, v200, v201...) SẼ TỰ ĐỘNG ĐỒNG BỘ NGAY
+TRONG ỨNG DỤNG MÀ KHÔNG CẦN TẢI HAY CÀI ĐẶT LẠI!
+
+-------------------------------------------------------------------------------
+1. ĐIỆN THOẠI ANDROID (.APK)
+-------------------------------------------------------------------------------
+  • Tệp cài đặt: BiNovelStudio-Android-AutoSync.apk
+  • Cách cài (3 bước):
+    1) Mở Google Drive trên điện thoại Android → tải tệp BiNovelStudio-Android-AutoSync.apk.
+    2) Chạm mở tệp → nếu máy hỏi quyền "Cài đặt ứng dụng không rõ nguồn gốc"
+       thì gạt Cho phép → bấm Cài đặt (Install).
+    3) Mở ứng dụng "Sổ Tay Tiểu Thuyết Bi" ngay trên màn hình chính!
+  • Tích hợp sẵn quyền Camera (ĐăngScammer), Micro (Giọng Đăng), Lưu file (PDF/DOCX)
+    và tự cập nhật mỗi khi web có bản mới.
+
+-------------------------------------------------------------------------------
+2. ĐIỆN THOẠI iPHONE / iPAD (iOS)
+-------------------------------------------------------------------------------
+  ★ CÁCH DỄ NHẤT — KHUYÊN DÙNG (2 chạm, KHÔNG bao giờ hết hạn, KHÔNG cần máy tính):
+    • Tệp cài đặt: BiNovelStudio-iOS-AutoSync.mobileconfig
+    • Cách cài:
+      1) Mở tệp BiNovelStudio-iOS-AutoSync.mobileconfig bằng Safari trên iPhone/iPad
+         (nếu mở từ Google Drive hãy bấm nút Chia sẻ / Mở trong Safari) → bấm Cho phép (Allow).
+      2) Vào Cài đặt (Settings) → chọn mục "Đã tải về hồ sơ" (Profile Downloaded) ngay trên cùng
+         → bấm Cài đặt (Install) → nhập mật mã máy → Xong!
+      3) Biểu tượng "Tiểu Thuyết Bi" xuất hiện ngay trên Màn hình chính, mở toàn màn hình
+         như app gốc (không thanh Safari) và TỰ ĐỒNG BỘ MỌI BẢN CẬP NHẬT MÃI MÃI!
+
+  • Tùy chọn nâng cao (tệp .IPA thuần cho AltStore / Sideloadly / Xcode):
+    • Tệp: BiNovelStudio-iOS-Unsigned.ipa (dành cho người dùng có AltStore/Sideloadly).
+===============================================================================

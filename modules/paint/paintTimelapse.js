@@ -66,6 +66,14 @@
     if (!frames?.length || typeof global.MediaRecorder !== 'function') {
       return { ok: false, reason: 'Trình duyệt hiện tại chưa hỗ trợ xuất video WebM trực tiếp.' };
     }
+    const bg = NS.biBackgroundRunner || global.BiBackgroundRunner;
+    const bgTask = bg?.beginTask?.({
+      id: `mod56_timelapse_${Date.now()}`,
+      moduleId: 'mod56_paint_timelapse',
+      title: `Xuất video Paint Timelapse (${frames.length} khung hình)`,
+      totalSteps: frames.length,
+      keepAudioAlive: false,
+    });
     try {
       const firstBmp = await createImageBitmap(frames[0].blob);
       const cv = document.createElement('canvas');
@@ -84,12 +92,15 @@
       rec.start();
 
       const frameMs = Math.max(40, Math.round(1000 / Math.max(1, fps)));
-      for (const fr of frames) {
+      for (let i = 0; i < frames.length; i++) {
+        const fr = frames[i];
         const bmp = await createImageBitmap(fr.blob);
         ctx.clearRect(0, 0, cv.width, cv.height);
         ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
         bmp.close();
-        await new Promise((r) => setTimeout(r, frameMs));
+        if (bgTask) bg.updateTask(bgTask.id, { doneSteps: i + 1, totalSteps: frames.length, statusText: `${i + 1}/${frames.length}` });
+        if (bg?.sleep) await bg.sleep(frameMs);
+        else await new Promise((r) => setTimeout(r, frameMs));
       }
       rec.stop();
       const blob = await donePromise;
@@ -98,6 +109,8 @@
       return { ok: true, blob };
     } catch (err) {
       return { ok: false, reason: err?.message || String(err) };
+    } finally {
+      if (bgTask) bg.endTask(bgTask.id, { status: 'completed', clearCheckpoint: true });
     }
   }
 

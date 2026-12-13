@@ -1964,11 +1964,22 @@
      * Tải trọn bộ thư mục công việc + file .ZIP dự phòng lên Google Drive và bật quyền chia sẻ link công khai.
      */
     async uploadWorkspacePackageAndShare({ exportPackage, zipBlob, makePublicLink = true, onProgress }) {
+      const bg = window.NoirStudio?.biBackgroundRunner || window.BiBackgroundRunner;
+      const bgTask = bg?.beginTask?.({
+        id: `mod37_drive_upload_${Date.now()}`,
+        moduleId: 'mod37_gdrive_upload',
+        title: 'Đồng bộ gói làm việc lên Google Drive',
+        totalSteps: 100,
+        keepAudioAlive: false,
+      });
       const emit = (pct, msg) => {
+        const clamped = Math.min(100, Math.max(0, Math.round(pct)));
         if (typeof onProgress === 'function') {
-          onProgress(Math.min(100, Math.max(0, Math.round(pct))), msg);
+          onProgress(clamped, msg);
         }
+        if (bgTask) bg.updateTask(bgTask.id, { doneSteps: clamped, totalSteps: 100, progressPct: clamped, statusText: msg || '' });
       };
+      try {
 
       const { folderMeta, files } = exportPackage;
       emit(5, `Đang tạo thư mục gốc "${folderMeta.displayFolderName}" trên Google Drive...`);
@@ -2043,6 +2054,9 @@
         uploadedCount: uploadedFiles.length,
         uploadedAtIso: new Date().toISOString(),
       };
+      } finally {
+        if (bgTask) bg.endTask(bgTask.id, { status: 'completed', clearCheckpoint: true });
+      }
     }
   }
 

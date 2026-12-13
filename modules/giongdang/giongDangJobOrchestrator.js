@@ -3256,6 +3256,41 @@
     _notifyRegistryListeners() {
       const list = this.listManagedJobs();
       const mem = this.getRealMemoryTelemetry();
+      const bg = NS.biBackgroundRunner || global.BiBackgroundRunner;
+      if (bg) {
+        const runningVoice = list.find((j) => j.status === 'running');
+        if (runningVoice) {
+          const done = Number(runningVoice.doneChunks || 0);
+          const total = Math.max(1, Number(runningVoice.totalChunks || 1));
+          const pct = Math.min(100, Math.round((done / total) * 100));
+          const statusText = `${done}/${total} câu (${pct}%)`;
+          if (!this._bgVoiceTaskHeld) {
+            this._bgVoiceTaskHeld = true;
+            bg.beginTask({
+              id: 'voice_orchestrator_active',
+              moduleId: 'mod55_voice_synthesis',
+              title: runningVoice.title || 'Giọng Đăng — Đang tạo giọng',
+              totalSteps: total,
+              doneSteps: done,
+              progressPct: pct,
+              statusText,
+              keepAudioAlive: true,
+              persistCheckpoint: false,
+            });
+          } else {
+            bg.updateTask('voice_orchestrator_active', {
+              title: runningVoice.title || 'Giọng Đăng — Đang tạo giọng',
+              doneSteps: done,
+              totalSteps: total,
+              progressPct: pct,
+              statusText,
+            });
+          }
+        } else if (this._bgVoiceTaskHeld) {
+          this._bgVoiceTaskHeld = false;
+          bg.endTask('voice_orchestrator_active', { status: 'completed', clearCheckpoint: true });
+        }
+      }
       this._registryListeners.forEach((fn) => {
         try { fn(list, mem); } catch (_e) {}
       });

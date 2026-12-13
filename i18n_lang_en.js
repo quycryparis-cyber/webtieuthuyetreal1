@@ -11473,6 +11473,23 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v236)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v236)",
     "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v236)...": "⏳ Loading all assets & 56 Studio modules (v236)...",
     "Đang tải toàn bộ tài nguyên & 56 module Studio (v236)...": "Loading all resources & 56 Studio modules (v236)...",
+    // === Wave 4 (v237) BiBackgroundRunner ===
+    "Android Native · Chạy nền chuẩn (Foreground Service)": "Android Native · Standard Background (Foreground Service)",
+    "Ứng dụng đang dùng dịch vụ chạy nền gốc của Android (hiển thị tiến độ trên thanh thông báo).": "The app is using Android native foreground service (showing progress in the notification bar).",
+    "iOS Safari/PWA · Tự lưu Checkpoint từng bước": "iOS Safari/PWA · Step-by-Step Auto Checkpoint",
+    "iOS giới hạn tác vụ chạy ngầm trên trình duyệt; hãy giữ sáng màn hình khi xuất nặng — app tự lưu Checkpoint để tiếp tục nếu bị tạm ngưng.": "iOS limits browser background tasks; keep the screen on during heavy exports — the app auto-saves checkpoints to resume if paused.",
+    "Android Web · Worker + WakeLock": "Android Web · Worker + WakeLock",
+    "Đang bật giữ tiến độ bằng Worker & WakeLock. Cài bản APK để giữ CPU chạy nền khi tắt màn hình.": "Keeping progress active via Worker & WakeLock. Install the APK to keep CPU running in the background with screen off.",
+    "PC / Desktop · Chạy nền 4 lớp (Trạm PC + Worker + WakeLock)": "PC / Desktop · 4-Layer Background (PC Station + Worker + WakeLock)",
+    "Giữ nhịp xử lý mượt ngay cả khi chuyển tab hoặc thu nhỏ cửa sổ.": "Keeps processing smooth even when switching tabs or minimizing the window.",
+    "Sổ Tay Tiểu Thuyết Bi — Đang xử lý nền": "Bi Novel Studio — Running Background Task",
+    "Đang xử lý tác vụ, vui lòng chờ...": "Processing task, please wait...",
+    "Đang xử lý tác vụ nền": "Running background task",
+    "Đang khởi chạy...": "Starting...",
+    "Đang chạy nền": "Running in background",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v237)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v237)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v237)...": "⏳ Loading all assets & 56 Studio modules (v237)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v237)...": "Loading all resources & 56 Studio modules (v237)...",
   });
 
   const promptExact = Object.freeze({

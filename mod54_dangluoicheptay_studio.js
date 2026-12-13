@@ -2688,13 +2688,21 @@
       });
       body.querySelector('#btn-m54-exp-zip')?.addEventListener('click', async () => {
         if (!this.renderedCanvases.length || !this.scamCore?.ensureJsZipLocal) return;
-        const JSZip = await this.scamCore.ensureJsZipLocal();
-        const z = new JSZip();
-        this.renderedCanvases.forEach((cv, i) => {
-          z.file(`${this.docTitle}_Trang_${i + 1}.jpg`, this.scamCore.dataUrlToUint8(cv.toDataURL('image/jpeg', 0.92)));
-        });
-        this.downloadBlob(await z.generateAsync({ type: 'blob' }), `${this.docTitle}_VietTay.zip`);
-        this.toast(`✅ Đã nén ${this.renderedCanvases.length} trang ảnh viết tay (.ZIP)!`, 'success', 2800);
+        const bg = NS.biBackgroundRunner || global.BiBackgroundRunner;
+        const doZip = async (bgCtx) => {
+          const JSZip = await this.scamCore.ensureJsZipLocal();
+          const z = new JSZip();
+          for (let i = 0; i < this.renderedCanvases.length; i++) {
+            const cv = this.renderedCanvases[i];
+            z.file(`${this.docTitle}_Trang_${i + 1}.jpg`, this.scamCore.dataUrlToUint8(cv.toDataURL('image/jpeg', 0.92)));
+            bgCtx?.update?.(i + 1, this.renderedCanvases.length, `Đang nén trang ${i + 1}/${this.renderedCanvases.length}...`);
+            if (bgCtx?.yieldTick) await bgCtx.yieldTick();
+          }
+          this.downloadBlob(await z.generateAsync({ type: 'blob' }), `${this.docTitle}_VietTay.zip`);
+          this.toast(`✅ Đã nén ${this.renderedCanvases.length} trang ảnh viết tay (.ZIP)!`, 'success', 2800);
+        };
+        if (bg?.runTask) await bg.runTask({ moduleId: 'mod54_handwriting_zip', title: 'Nén ảnh viết tay (.ZIP)', totalSteps: this.renderedCanvases.length }, doZip);
+        else await doZip(null);
       });
       body.querySelector('#btn-m54-exp-long')?.addEventListener('click', () => {
         if (!this.renderedCanvases.length || !this.scamCore?.stitchCanvasesToLongImage) return;

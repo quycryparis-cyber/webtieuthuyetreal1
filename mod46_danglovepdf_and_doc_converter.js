@@ -4446,7 +4446,18 @@
 
       const inputTotalSize = this.files.reduce((s, f) => s + f.size, 0);
       const baseName = String(this.files[0]?.name || 'DangLovePDF').replace(/\.[^.]+$/, '');
-      const prog = (pct, msg) => this.showProcessingView(pct, msg);
+      const bg = NS.biBackgroundRunner || global.BiBackgroundRunner;
+      const bgTask = bg?.beginTask?.({
+        id: `mod46_${tool.id}_${Date.now()}`,
+        moduleId: `mod46_${tool.id}`,
+        title: `ĐăngLovePDF · ${tool.name || tool.id}`,
+        totalSteps: 100,
+        keepAudioAlive: false,
+      });
+      const prog = (pct, msg) => {
+        this.showProcessingView(pct, msg);
+        if (bgTask) bg.updateTask(bgTask.id, { doneSteps: Math.round(Number(pct) || 0), totalSteps: 100, progressPct: pct, statusText: msg || '' });
+      };
       prog(8, 'Đang nạp công cụ xử lý...');
 
       try {
@@ -5241,6 +5252,8 @@
         }
         this.toast(`❌ Có lỗi khi xử lý: ${msg}`, 'error', 4500);
         this.renderUploadOrWorkspaceScreen();
+      } finally {
+        if (bgTask) bg.endTask(bgTask.id, { status: 'completed', clearCheckpoint: true });
       }
     }
 

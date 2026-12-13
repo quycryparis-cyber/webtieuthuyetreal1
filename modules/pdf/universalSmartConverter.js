@@ -645,6 +645,14 @@
       this.statusMsg = '⏳ Đang chuyển đổi tệp ngay trên máy của bạn...';
       const modal = document.getElementById('modal-universal-smart-converter');
       if (modal) this.render(modal);
+      const bg = NS.biBackgroundRunner || global.BiBackgroundRunner;
+      const bgTask = bg?.beginTask?.({
+        id: `usc_convert_${Date.now()}`,
+        moduleId: 'mod46_smart_converter',
+        title: 'Chuyển đổi định dạng thông minh',
+        totalSteps: Math.max(1, this.items.length),
+        keepAudioAlive: false,
+      });
 
       try {
         // Nếu có >= 2 ảnh cùng chọn đích PDF & bật gộp -> gộp thành 1 PDF duy nhất gọn gàng
@@ -665,6 +673,7 @@
           it.status = 'working';
           it.error = '';
           this.statusMsg = `⏳ Đang chuyển đổi (${i + 1}/${this.items.length}): ${it.file.name} → .${it.targetFmt.toUpperCase()}...`;
+          if (bgTask) bg.updateTask(bgTask.id, { doneSteps: i + 1, totalSteps: this.items.length, statusText: this.statusMsg, checkpointPayload: { file: it.file.name, index: i + 1 } });
           if (modal) this.render(modal);
           try {
             const resList = await convertSingleItem(it);
@@ -681,6 +690,7 @@
           ? `✅ Hoàn tất! Đã tạo ${this.outputs.length} tệp kết quả sẵn sàng tải về.`
           : '⚠️ Chưa tạo được tệp nào. Kiểm tra thông báo lỗi ở từng tệp.';
       } finally {
+        if (bgTask) bg.endTask(bgTask.id, { status: 'completed', clearCheckpoint: true });
         this.isConverting = false;
         if (modal) this.render(modal);
       }

@@ -73,11 +73,14 @@
   function updateFloatingTaskPill(jobsListOpt = null, memOpt = null) {
     if (typeof document === 'undefined') return;
     const orch = NS.giongDangOrchestrator;
+    const bgRunner = NS.biBackgroundRunner || global.BiBackgroundRunner;
     const jobs = Array.isArray(jobsListOpt) ? jobsListOpt : (orch?.listManagedJobs?.() || []);
+    const bgTasks = bgRunner?.listActiveTasks?.() || [];
     const mem = memOpt || orch?.getRealMemoryTelemetry?.() || { sidecarPrivateMb: 0, sidecarCapMb: 1300, tabHeapMb: 0 };
 
     const activeJobs = jobs.filter((j) => j.status === 'running' || j.status === 'queued' || j.status === 'paused');
-    if (!activeJobs.length) {
+    const totalActiveCount = activeJobs.length + bgTasks.length;
+    if (!totalActiveCount) {
       if (_pillEl) _pillEl.classList.add('hidden');
       return;
     }
@@ -92,15 +95,22 @@
       document.body.appendChild(_pillEl);
     }
 
-    const head = activeJobs[0];
-    const pct = head.totalChunks > 0 ? Math.min(100, Math.round((head.doneChunks / head.totalChunks) * 100)) : 0;
-    const dotCls = head.status === 'running' ? 'bg-emerald-400 animate-pulse' : head.status === 'paused' ? 'bg-amber-400' : 'bg-sky-400';
+    const headVoice = activeJobs[0];
+    const headBg = !headVoice ? bgTasks[0] : null;
+    const title = headVoice ? (headVoice.title || tr('Tác vụ giọng đọc')) : (headBg?.title || tr('Đang xử lý tác vụ nền'));
+    const icon = headVoice ? '🎙️' : '⚙️';
+    const pct = headVoice
+      ? (headVoice.totalChunks > 0 ? Math.min(100, Math.round((headVoice.doneChunks / headVoice.totalChunks) * 100)) : 0)
+      : Math.max(0, Math.min(100, Math.round(Number(headBg?.progressPct || 0))));
+    const dotCls = headVoice
+      ? (headVoice.status === 'running' ? 'bg-emerald-400 animate-pulse' : headVoice.status === 'paused' ? 'bg-amber-400' : 'bg-sky-400')
+      : 'bg-cyan-400 animate-pulse';
     const ramStr = mem.sidecarPrivateMb > 0 ? ` · ${Math.round(mem.sidecarPrivateMb)}/${mem.sidecarCapMb}MB` : '';
     _pillEl.classList.remove('hidden');
     _pillEl.innerHTML = `
       <span class="w-2.5 h-2.5 rounded-full shrink-0 ${dotCls}"></span>
-      <span class="max-w-[140px] sm:max-w-[200px] truncate">🎙️ ${esc(head.title || tr('Tác vụ giọng đọc'))}</span>
-      <span class="px-1.5 py-0.5 rounded-md bg-cyan-950 border border-cyan-400/50 text-cyan-200 text-[10.5px] font-extrabold whitespace-nowrap">${pct}%${activeJobs.length > 1 ? ` (+${activeJobs.length - 1})` : ''}</span>
+      <span class="max-w-[140px] sm:max-w-[200px] truncate">${icon} ${esc(title)}</span>
+      <span class="px-1.5 py-0.5 rounded-md bg-cyan-950 border border-cyan-400/50 text-cyan-200 text-[10.5px] font-extrabold whitespace-nowrap">${pct}%${totalActiveCount > 1 ? ` (+${totalActiveCount - 1})` : ''}</span>
       ${ramStr ? `<span class="hidden sm:inline text-[10.5px] text-zinc-400 font-mono">${esc(ramStr)}</span>` : ''}
     `;
   }
@@ -108,15 +118,40 @@
   async function _renderDrawerBody() {
     if (!_drawerEl) return;
     const orch = NS.giongDangOrchestrator;
+    const bgRunner = NS.biBackgroundRunner || global.BiBackgroundRunner;
     const vault = NS.giongDangJobVault || global.NoirGiongDangJobVault;
     const mem = orch?.getRealMemoryTelemetry?.() || { sidecarPrivateMb: 0, sidecarCapMb: 1300, tabHeapMb: 0 };
     const managed = orch?.listManagedJobs?.() || [];
+    const bgTasks = bgRunner?.listActiveTasks?.() || [];
+    const plat = bgRunner?.getPlatformProfile?.() || null;
     const vaultJobs = (await vault?.listAllJobs?.().catch(() => [])) || [];
 
     const activeJobs = managed.filter((j) => j.status !== 'completed' && j.status !== 'cancelled');
     const savedJobs = vaultJobs
       .filter((j) => Number(j.doneChunks || j.totalChunks || 0) > 0 || j.status === 'completed')
       .sort((a, b) => Number(b.updatedAt || b.lastAccessAt || 0) - Number(a.updatedAt || a.lastAccessAt || 0));
+
+    const bgTasksHtml = bgTasks.map((t) => `
+      <div class="p-3 rounded-xl border border-cyan-500/40 bg-cyan-950/25 space-y-1.5" data-bg-task-row="${esc(t.id)}">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="text-xs sm:text-sm font-extrabold text-cyan-100 truncate">⚙️ ${esc(t.title)}</div>
+            <div class="text-[11px] text-zinc-300 mt-0.5">${esc(t.statusText)} · ${t.doneSteps}/${t.totalSteps} (${t.progressPct}%)</div>
+          </div>
+          <span class="px-2 py-0.5 rounded-md border border-cyan-400/60 bg-cyan-500/20 text-cyan-200 text-[10.5px] font-bold whitespace-nowrap">${esc(tr('Đang chạy nền'))}</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+          <div class="h-full bg-gradient-to-r from-cyan-400 to-teal-300 transition-all" style="width:${t.progressPct}%"></div>
+        </div>
+      </div>
+    `).join('');
+
+    const platformBadgeHtml = plat
+      ? `<div class="px-3 py-2 rounded-xl border ${plat.badgeTone === 'amber' ? 'border-amber-400/50 bg-amber-950/35 text-amber-100' : plat.badgeTone === 'emerald' ? 'border-emerald-400/50 bg-emerald-950/35 text-emerald-100' : 'border-cyan-400/45 bg-cyan-950/25 text-cyan-100'} text-[11px] leading-snug" data-at-id="bg-runner-platform-badge">
+          <div class="font-extrabold">${esc(plat.badgeLabel)}</div>
+          <div class="text-zinc-300 mt-0.5">${esc(plat.noticeText)}</div>
+        </div>`
+      : '';
 
     const listHtml = _activeTab === 'active'
       ? (activeJobs.length
@@ -200,6 +235,8 @@
 
         <!-- Body -->
         <div class="p-3.5 sm:p-4 overflow-y-auto flex-1 min-h-0 space-y-2.5">
+          ${platformBadgeHtml}
+          ${_activeTab === 'active' ? bgTasksHtml : ''}
           ${listHtml}
         </div>
       </div>
@@ -290,10 +327,18 @@
     }
   }
 
-  // Tự động đăng ký lắng nghe Multi-Job Registry để cập nhật Floating Task Pill xuyên suốt 56 module!
+  // Tự động đăng ký lắng nghe Multi-Job Registry & BiBackgroundRunner để cập nhật Floating Task Pill xuyên suốt 56 module!
   if (NS.giongDangOrchestrator?.subscribeRegistry) {
     NS.giongDangOrchestrator.subscribeRegistry((jobs, mem) => {
       updateFloatingTaskPill(jobs, mem);
+      if (_drawerEl && _activeTab === 'active') {
+        _renderDrawerBody();
+      }
+    });
+  }
+  if (NS.biBackgroundRunner?.subscribe) {
+    NS.biBackgroundRunner.subscribe(() => {
+      updateFloatingTaskPill();
       if (_drawerEl && _activeTab === 'active') {
         _renderDrawerBody();
       }

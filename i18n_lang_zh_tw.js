@@ -11473,6 +11473,23 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v236)": "✍️ Bi小說創作工作室 — 跨平台全能寫作套件 (v236)",
     "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v236)...": "⏳ 正在載入全部資源與 56 個工作室模組 (v236)...",
     "Đang tải toàn bộ tài nguyên & 56 module Studio (v236)...": "正在載入全部資源與 56 個工作室模組 (v236)...",
+    // === Wave 4 (v237) BiBackgroundRunner ===
+    "Android Native · Chạy nền chuẩn (Foreground Service)": "Android 原生 · 標準背景執行（前景服務）",
+    "Ứng dụng đang dùng dịch vụ chạy nền gốc của Android (hiển thị tiến độ trên thanh thông báo).": "應用程式正使用 Android 原生前景服務（於通知列顯示進度）。",
+    "iOS Safari/PWA · Tự lưu Checkpoint từng bước": "iOS Safari/PWA · 逐步自動儲存檢查點",
+    "iOS giới hạn tác vụ chạy ngầm trên trình duyệt; hãy giữ sáng màn hình khi xuất nặng — app tự lưu Checkpoint để tiếp tục nếu bị tạm ngưng.": "iOS 限制瀏覽器背景任務；大型匯出時請保持螢幕常亮 — 應用會自動儲存檢查點，暫停後可接續。",
+    "Android Web · Worker + WakeLock": "Android 網頁版 · Worker + 螢幕常亮鎖",
+    "Đang bật giữ tiến độ bằng Worker & WakeLock. Cài bản APK để giữ CPU chạy nền khi tắt màn hình.": "已啟用 Worker 與 WakeLock 維持進度。安裝 APK 可於關閉螢幕時保持 CPU 背景執行。",
+    "PC / Desktop · Chạy nền 4 lớp (Trạm PC + Worker + WakeLock)": "PC / 桌面端 · 4 層背景引擎（PC 站點 + Worker + WakeLock）",
+    "Giữ nhịp xử lý mượt ngay cả khi chuyển tab hoặc thu nhỏ cửa sổ.": "即使切換分頁或最小化視窗也能保持流暢處理。",
+    "Sổ Tay Tiểu Thuyết Bi — Đang xử lý nền": "Bi 小說工作室 — 背景處理中",
+    "Đang xử lý tác vụ, vui lòng chờ...": "正在處理任務，請稍候...",
+    "Đang xử lý tác vụ nền": "正在執行背景任務",
+    "Đang khởi chạy...": "正在啟動...",
+    "Đang chạy nền": "背景執行中",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v237)": "✍️ Bi小說創作工作室 — 跨平台全能寫作套件 (v237)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v237)...": "⏳ 正在載入全部資源與 56 個工作室模組 (v237)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v237)...": "正在載入全部資源與 56 個工作室模組 (v237)...",
   });
 
   const promptExact = Object.freeze({
