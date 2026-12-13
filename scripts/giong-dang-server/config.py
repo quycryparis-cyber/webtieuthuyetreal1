@@ -28,7 +28,7 @@ MODELS_CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 DEFAULT_HOST = os.environ.get("GIONGDANG_HOST", "0.0.0.0")
 DEFAULT_PORT = int(os.environ.get("GIONGDANG_PORT", "7865"))
-SERVER_VERSION = "2.7.0-v233-spec-director-biocues-backoff"
+SERVER_VERSION = "2.8.0-v236-autonomous-sqlite-multijob"
 TARGET_SAMPLE_RATE = 24000
 TARGET_LUFS = -18.0
 

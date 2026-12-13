@@ -688,6 +688,7 @@
           </div>
           <div class="flex items-center gap-1 shrink-0">
             ${NS.giongDangLangPicker?.renderHtml ? NS.giongDangLangPicker.renderHtml({ id: 'gd-dock-lang-picker', sourceModule: s.sourceId || 'voice_hub', value: s.lang, compact: true, atId: 'gd-dock-lang-picker' }) : ''}
+            <button type="button" id="btn-gd-dock-jobs-drawer" data-at-id="btn-gd-dock-jobs-drawer" class="px-2 py-1 min-h-[30px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-emerald-500/40 text-emerald-200 text-[11px] font-bold cursor-pointer" title="${esc(tr('Mở Quản lý Đa tác vụ & Kho Audio'))}">📋</button>
             ${!isSys ? `<button type="button" id="btn-gd-dock-progress" class="px-2 py-1 min-h-[30px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-cyan-500/40 text-cyan-200 text-[11px] font-bold cursor-pointer" title="${esc(tr('Mở bảng tiến độ giọng đọc'))}">📊</button>` : ''}
             <button type="button" id="btn-gd-dock-close" aria-label="${esc(tr('Dừng & đóng thanh đọc'))}" class="px-2 py-1 min-h-[30px] rounded-lg bg-rose-600/85 hover:bg-rose-500 text-white text-[11px] font-bold cursor-pointer">✕</button>
           </div>
@@ -710,6 +711,7 @@
       dock.querySelector('#btn-gd-dock-restart')?.addEventListener('click', () => this.playFromStart());
       dock.querySelector('#btn-gd-dock-pick-pos')?.addEventListener('click', () => this.openPositionPicker());
       dock.querySelector('#btn-gd-dock-swap-mode')?.addEventListener('click', () => this.switchVoiceMode(isSys ? 'giongdang' : 'system_ai'));
+      dock.querySelector('#btn-gd-dock-jobs-drawer')?.addEventListener('click', () => NS.giongDangJobsDrawer?.openDrawer?.('active'));
       dock.querySelector('#btn-gd-dock-progress')?.addEventListener('click', () => NS.giongDangOrchestrator?.openProgressModal?.());
       dock.querySelector('#btn-gd-dock-close')?.addEventListener('click', () => this.stop(true));
       dock.querySelector('#btn-gd-dock-refresh-text')?.addEventListener('click', () => this.refreshFromLiveText());

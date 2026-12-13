@@ -1,7 +1,7 @@
 {
-  "version": "v235",
-  "serverVersion": "2.7.0-v233-spec-director-biocues-backoff",
-  "bundleHash": "0a3e0d9dba43c6f5",
+  "version": "v236",
+  "serverVersion": "2.8.0-v236-autonomous-sqlite-multijob",
+  "bundleHash": "0e5e30066b5b76e3",
   "totalOfflineSizeGb": 2.7,
   "fileName": "BiNovel-GiongDang-VoiceEngine-Full-Installer.zip",
   "downloadUrl": "./downloads/BiNovel-GiongDang-VoiceEngine-Full-Installer.zip",
@@ -14,11 +14,12 @@
     "director_runtime.py",
     "bio_cue_extractor.py",
     "memory_telemetry.py",
+    "job_queue_sqlite.py",
     "vi_loanword_phonetics.json",
     "config.py",
     "ocr_icr_engine.py",
     "giongdang_prosody_spec.json",
     "foreign_phonetic_lexicon_6lang.json"
   ],
-  "builtAt": "2026-12-13T07:00:57.366Z"
+  "builtAt": "2026-12-13T07:11:47.735Z"
 }

@@ -510,6 +510,9 @@
       updatedAt: Date.now(),
     };
     _memDrafts.set(rec.draftKey, rec);
+    if (NS.giongDangJobVault?.saveAiScriptDraft) {
+      try { await NS.giongDangJobVault.saveAiScriptDraft(rec); return rec; } catch (_eV3) {}
+    }
     try {
       const db = await _openDraftDb();
       if (db) {
@@ -527,6 +530,15 @@
   async function loadDraft(draftKey) {
     if (!draftKey) return null;
     if (_memDrafts.has(draftKey)) return _memDrafts.get(draftKey);
+    if (NS.giongDangJobVault?.getAiScriptDraft) {
+      try {
+        const v3Found = await NS.giongDangJobVault.getAiScriptDraft(draftKey);
+        if (v3Found) {
+          _memDrafts.set(draftKey, v3Found);
+          return v3Found;
+        }
+      } catch (_eV3) {}
+    }
     try {
       const db = await _openDraftDb();
       if (db) {
@@ -548,6 +560,9 @@
   async function deleteDraft(draftKey) {
     if (!draftKey) return;
     _memDrafts.delete(draftKey);
+    if (NS.giongDangJobVault?.deleteAiScriptDraft) {
+      try { await NS.giongDangJobVault.deleteAiScriptDraft(draftKey); } catch (_eV3) {}
+    }
     try {
       const db = await _openDraftDb();
       if (db) {

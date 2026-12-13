@@ -11446,6 +11446,33 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v235)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v235)",
     "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v235)...": "⏳ 모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v235)...",
     "Đang tải toàn bộ tài nguyên & 56 module Studio (v235)...": "모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v235)...",
+  
+    // === v236 Wave 3 (Multi-Job Registry, VoiceJobsDrawer & Autonomous Queue) ===
+    "📋 Đa tác vụ & Kho Audio": "📋 멀티 작업 & 오디오 보관함",
+    "Mở Quản lý Đa tác vụ & Kho Audio": "멀티 작업 관리자 및 오디오 보관함 열기",
+    "Quản Lý Đa Tác Vụ & Kho Audio Giọng Đăng": "당 보이스 멀티 작업 및 오디오 보관함",
+    "RAM Trạm Đọc (Python)": "음성 스테이션 RAM (Python)",
+    "RAM Tab trình duyệt": "브라우저 탭 RAM",
+    "Đang chạy & Hàng đợi": "실행 중 및 대기열",
+    "Đã lưu trên máy (Audio Vault)": "기기에 저장됨 (오디오 보관함)",
+    "Đồng bộ Trạm PC": "PC 스테이션 동기화",
+    "Trong hàng đợi": "대기 중",
+    "Ưu tiên chạy ngay": "지금 우선 실행",
+    "Kéo về máy": "기기로 가져오기",
+    "Phát lại ngay": "지금 다시 재생",
+    "Kịch bản AI": "AI 대본",
+    "Tác vụ giọng đọc": "음성 작업",
+    "Hiện không có tác vụ tạo giọng nào đang chờ. Khi bạn bấm đọc chương truyện, tác vụ sẽ hiện tại đây!": "현재 대기 중인 음성 작업이 없습니다. 챕터 읽기를 시작하면 여기에 표시됩니다!",
+    "Kho âm thanh trên máy đang trống. Các chương đã đọc bằng Giọng Đăng sẽ tự lưu tại đây để phát lại 0 giây chờ!": "로컬 오디오 보관함이 비어 있습니다. 당 보이스로 생성된 챕터가 여기에 저장되어 대기 없이 바로 재생됩니다!",
+    "tác vụ từ Trạm Đọc PC!": "개 작업을 PC 음성 스테이션에서 동기화했습니다!",
+    "câu từ Trạm Đọc PC về máy!": "개 문장을 PC 스테이션에서 기기로 가져왔습니다!",
+    "Đang xuất tệp âm thanh từ Kho lưu trữ...": "보관함에서 오디오 파일 내보내는 중...",
+    "Đang nạp âm thanh từ Kho lưu trữ...": "보관함에서 오디오 불러오는 중...",
+    "Đã tải xong tệp âm thanh!": "오디오 파일 다운로드 완료!",
+    "Đã kéo bù": "동기화 완료:",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v236)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v236)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v236)...": "⏳ 모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v236)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v236)...": "모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v236)...",
   });
 
   const promptExact = Object.freeze({

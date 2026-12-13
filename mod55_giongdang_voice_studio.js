@@ -1403,6 +1403,7 @@
                 <div class="flex flex-wrap items-center gap-2" style="flex-wrap:wrap!important;overflow-x:visible!important;">
                   <button type="button" id="btn-mod55-speak-now" data-at-id="mod55-speak-now" class="flex-1 sm:flex-initial px-4 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-lg">🎙️ Đọc Bằng Giọng Của Bạn</button>
                   <button type="button" id="btn-mod55-ai-script-assistant" data-ai-prompt-cta="true" data-at-id="btn-mod55-ai-script-assistant" class="px-3 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-xs font-extrabold cursor-pointer shadow">🎬 Biên tập kịch bản AI (6 ngôn ngữ)</button>
+                  <button type="button" id="btn-mod55-open-jobs-drawer" data-at-id="btn-mod55-open-jobs-drawer" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-cyan-500/50 text-cyan-200 text-xs font-bold cursor-pointer">📋 Đa tác vụ &amp; Kho Audio</button>
                   <button type="button" id="btn-mod55-speak-system-ai" data-at-id="mod55-speak-system-ai" class="px-3 py-2 min-h-[40px] rounded-xl bg-amber-600/25 hover:bg-amber-600/40 border border-amber-400/60 text-amber-100 text-xs font-bold cursor-pointer" title="Đọc liền lập tức bằng giọng AI hệ thống không cần chờ xử lý">🤖 Giọng AI Hệ Thống (Đọc ngay)</button>
                   <button type="button" id="btn-mod55-preview-plan" data-at-id="mod55-analyze-prosody" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer">🎬 Xem cách ngắt nghỉ từng câu</button>
                   <button type="button" id="btn-mod55-speak-temp-ai" data-at-id="mod55-speak-temp-ai" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-amber-500/45 text-amber-200 text-xs font-bold cursor-pointer" title="Nghe tạm bằng giọng có sẵn khi chưa kết nối bộ đọc trên máy">🔊 Nghe giọng mẫu</button>
@@ -1781,6 +1782,9 @@
         setTimeout(() => URL.revokeObjectURL(url), 3000);
         this.toast(`✅ Đã tải xong file giọng chuẩn (${pack.masterDurationSec} giây · ghép từ ${pack.includedAnchors.length} đoạn sạch nhất)!`, 'success', 7000);
         this.renderActiveTab();
+      });
+      body.querySelector('#btn-mod55-open-jobs-drawer')?.addEventListener('click', () => {
+        NS.giongDangJobsDrawer?.openDrawer?.('active');
       });
       body.querySelector('#btn-mod55-ai-script-assistant')?.addEventListener('click', async () => {
         const text = String(this.readerText || '').trim();

@@ -17,12 +17,14 @@
   const NS = (global.NoirStudio = global.NoirStudio || {});
 
   const DB_NAME = 'BiNovelGiongDangVault_v1';
-  const DB_VERSION = 2;
+  const DB_VERSION = 3;
   const SCHEMA_VERSION = 'gd_job_v205';
   const STORE_JOBS = 'jobs';
   const STORE_CHUNKS = 'chunks';
   const STORE_CHUNK_META = 'chunk_meta';
-  const MAX_RETAINED_JOBS = 3;
+  const STORE_AI_DRAFTS = 'ai_script_drafts';
+  const STORE_BG_CHECKPOINTS = 'app_bg_checkpoints';
+  const MAX_RETAINED_JOBS = 12;
   const MAX_VAULT_BYTES_HARD = 650 * 1024 * 1024; // 650 MB
 
   let _dbPromise = null;
@@ -30,6 +32,9 @@
   let _purgedLegacyOnce = false;
   const _memJobs = new Map();
   const _memChunks = new Map();
+  const _memChunkMeta = new Map();
+  const _memAiDrafts = new Map();
+  const _memBgCheckpoints = new Map();
 
   function isSimulatedOrNonCloneEngine(engineName) {
     const e = String(engineName || '').toLowerCase();
@@ -101,10 +106,18 @@
         const req = global.indexedDB.open(DB_NAME, DB_VERSION);
         req.onupgradeneeded = () => {
           const db = req.result;
+          const tx = req.transaction;
+          let jobStore;
           if (!db.objectStoreNames.contains(STORE_JOBS)) {
-            const jobStore = db.createObjectStore(STORE_JOBS, { keyPath: 'jobHash' });
-            jobStore.createIndex('by_lastAccess', 'lastAccessAt', { unique: false });
+            jobStore = db.createObjectStore(STORE_JOBS, { keyPath: 'jobHash' });
+          } else {
+            jobStore = tx.objectStore(STORE_JOBS);
           }
+          if (!jobStore.indexNames.contains('by_lastAccess')) jobStore.createIndex('by_lastAccess', 'lastAccessAt', { unique: false });
+          if (!jobStore.indexNames.contains('by_status')) jobStore.createIndex('by_status', 'status', { unique: false });
+          if (!jobStore.indexNames.contains('by_doc')) jobStore.createIndex('by_doc', ['sourceModule', 'docId', 'lang'], { unique: false });
+          if (!jobStore.indexNames.contains('by_updated')) jobStore.createIndex('by_updated', 'updatedAt', { unique: false });
+
           if (!db.objectStoreNames.contains(STORE_CHUNKS)) {
             const chunkStore = db.createObjectStore(STORE_CHUNKS, { keyPath: 'id' });
             chunkStore.createIndex('by_job', 'jobHash', { unique: false });
@@ -113,9 +126,26 @@
             const metaStore = db.createObjectStore(STORE_CHUNK_META, { keyPath: 'id' });
             metaStore.createIndex('by_job', 'jobHash', { unique: false });
           }
+          if (!db.objectStoreNames.contains(STORE_AI_DRAFTS)) {
+            const draftStore = db.createObjectStore(STORE_AI_DRAFTS, { keyPath: 'draftKey' });
+            draftStore.createIndex('by_doc', 'docId', { unique: false });
+            draftStore.createIndex('by_updated', 'updatedAt', { unique: false });
+          }
+          if (!db.objectStoreNames.contains(STORE_BG_CHECKPOINTS)) {
+            const bgStore = db.createObjectStore(STORE_BG_CHECKPOINTS, { keyPath: 'taskId' });
+            bgStore.createIndex('by_module', 'moduleId', { unique: false });
+            bgStore.createIndex('by_status', 'status', { unique: false });
+          }
+        };
+        req.onblocked = () => {
+          // Chờ tab khác đóng kết nối DB cũ qua onversionchange thay vì treo cứng
         };
         req.onsuccess = () => {
           const db = req.result;
+          db.onversionchange = () => {
+            try { db.close(); } catch (_eCl) {}
+            _dbPromise = null;
+          };
           resolve(db);
           if (!_purgedLegacyOnce) {
             _purgedLegacyOnce = true;
@@ -164,10 +194,19 @@
 
   async function saveJobMeta(meta) {
     if (!meta || !meta.jobHash) return;
+    const now = Date.now();
     const record = {
+      sourceModule: 'voice_studio',
+      docId: String(meta.docId || meta.jobHash),
+      title: String(meta.title || 'Bản ghi Giọng Đăng'),
+      status: String(meta.status || 'completed'),
+      priority: Number(meta.priority || 0),
       ...meta,
+      jobId: String(meta.jobId || meta.jobHash),
       schema: SCHEMA_VERSION,
-      lastAccessAt: Date.now(),
+      createdAt: Number(meta.createdAt || now),
+      updatedAt: now,
+      lastAccessAt: now,
     };
     const db = await openDb();
     if (!db) {
@@ -180,6 +219,15 @@
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
+  }
+
+  async function updateJobMeta(jobHash, patch = {}) {
+    if (!jobHash) return null;
+    const cur = await getJobMeta(jobHash);
+    if (!cur) return null;
+    const next = { ...cur, ...patch, jobHash, updatedAt: Date.now(), lastAccessAt: Date.now() };
+    await saveJobMeta(next);
+    return next;
   }
 
   async function getJobMeta(jobHash) {
@@ -207,20 +255,32 @@
       for (const k of Array.from(_memChunks.keys())) {
         if (k.startsWith(`${jobHash}::`)) _memChunks.delete(k);
       }
+      for (const k of Array.from(_memChunkMeta.keys())) {
+        if (k.startsWith(`${jobHash}::`)) _memChunkMeta.delete(k);
+      }
       return;
     }
-    const tx = db.transaction([STORE_JOBS, STORE_CHUNKS], 'readwrite');
+    const hasMeta = db.objectStoreNames.contains(STORE_CHUNK_META);
+    const stores = hasMeta ? [STORE_JOBS, STORE_CHUNKS, STORE_CHUNK_META] : [STORE_JOBS, STORE_CHUNKS];
+    const tx = db.transaction(stores, 'readwrite');
     tx.objectStore(STORE_JOBS).delete(jobHash);
-    const idx = tx.objectStore(STORE_CHUNKS).index('by_job');
+    const range = global.IDBKeyRange.only(jobHash);
+    const deleteByIndex = (storeName) => {
+      try {
+        const st = tx.objectStore(storeName);
+        const curReq = st.index('by_job').openKeyCursor(range);
+        curReq.onsuccess = () => {
+          const cursor = curReq.result;
+          if (cursor) {
+            st.delete(cursor.primaryKey);
+            cursor.continue();
+          }
+        };
+      } catch (_eIdx) {}
+    };
+    deleteByIndex(STORE_CHUNKS);
+    if (hasMeta) deleteByIndex(STORE_CHUNK_META);
     await new Promise((resolve, reject) => {
-      const curReq = idx.openKeyCursor(global.IDBKeyRange.only(jobHash));
-      curReq.onsuccess = () => {
-        const cursor = curReq.result;
-        if (cursor) {
-          tx.objectStore(STORE_CHUNKS).delete(cursor.primaryKey);
-          cursor.continue();
-        }
-      };
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
@@ -297,6 +357,7 @@
     const db = await openDb();
     if (!db) {
       _memChunks.set(id, rec);
+      _memChunkMeta.set(id, { id, jobHash, chunkIdx: rec.chunkIdx, byteSize: buf.byteLength, schema: SCHEMA_VERSION });
       return;
     }
 
@@ -581,14 +642,122 @@
     };
   }
 
+  // ==========================================================================
+  // STORE v3: AI SCRIPT DRAFTS & APP BACKGROUND CHECKPOINTS
+  // ==========================================================================
+  async function saveAiScriptDraft(draft) {
+    if (!draft || !draft.draftKey) return null;
+    const rec = { ...draft, updatedAt: Date.now() };
+    _memAiDrafts.set(rec.draftKey, rec);
+    const db = await openDb();
+    if (!db || !db.objectStoreNames.contains(STORE_AI_DRAFTS)) return rec;
+    const tx = db.transaction(STORE_AI_DRAFTS, 'readwrite');
+    tx.objectStore(STORE_AI_DRAFTS).put(rec);
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    return rec;
+  }
+
+  async function getAiScriptDraft(draftKey) {
+    if (!draftKey) return null;
+    const db = await openDb();
+    if (!db || !db.objectStoreNames.contains(STORE_AI_DRAFTS)) return _memAiDrafts.get(draftKey) || null;
+    const tx = db.transaction(STORE_AI_DRAFTS, 'readonly');
+    const found = await idbReq(tx.objectStore(STORE_AI_DRAFTS).get(draftKey));
+    return found || _memAiDrafts.get(draftKey) || null;
+  }
+
+  async function deleteAiScriptDraft(draftKey) {
+    if (!draftKey) return;
+    _memAiDrafts.delete(draftKey);
+    const db = await openDb();
+    if (!db || !db.objectStoreNames.contains(STORE_AI_DRAFTS)) return;
+    const tx = db.transaction(STORE_AI_DRAFTS, 'readwrite');
+    tx.objectStore(STORE_AI_DRAFTS).delete(draftKey);
+    await new Promise((resolve) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  }
+
+  async function listAiScriptDrafts() {
+    const db = await openDb();
+    if (!db || !db.objectStoreNames.contains(STORE_AI_DRAFTS)) return Array.from(_memAiDrafts.values());
+    const tx = db.transaction(STORE_AI_DRAFTS, 'readonly');
+    const all = await idbReq(tx.objectStore(STORE_AI_DRAFTS).getAll());
+    return Array.isArray(all) ? all : [];
+  }
+
+  async function saveBgCheckpoint(checkpoint) {
+    if (!checkpoint || !checkpoint.taskId) return null;
+    const rec = {
+      moduleId: String(checkpoint.moduleId || 'generic'),
+      title: String(checkpoint.title || 'Tác vụ nền'),
+      status: String(checkpoint.status || 'running'),
+      totalSteps: Number(checkpoint.totalSteps || 1),
+      doneSteps: Number(checkpoint.doneSteps || 0),
+      payloadJson: checkpoint.payloadJson || '',
+      ...checkpoint,
+      updatedAt: Date.now(),
+    };
+    _memBgCheckpoints.set(rec.taskId, rec);
+    const db = await openDb();
+    if (!db || !db.objectStoreNames.contains(STORE_BG_CHECKPOINTS)) return rec;
+    const tx = db.transaction(STORE_BG_CHECKPOINTS, 'readwrite');
+    tx.objectStore(STORE_BG_CHECKPOINTS).put(rec);
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    return rec;
+  }
+
+  async function getBgCheckpoint(taskId) {
+    if (!taskId) return null;
+    const db = await openDb();
+    if (!db || !db.objectStoreNames.contains(STORE_BG_CHECKPOINTS)) return _memBgCheckpoints.get(taskId) || null;
+    const tx = db.transaction(STORE_BG_CHECKPOINTS, 'readonly');
+    return (await idbReq(tx.objectStore(STORE_BG_CHECKPOINTS).get(taskId))) || null;
+  }
+
+  async function deleteBgCheckpoint(taskId) {
+    if (!taskId) return;
+    _memBgCheckpoints.delete(taskId);
+    const db = await openDb();
+    if (!db || !db.objectStoreNames.contains(STORE_BG_CHECKPOINTS)) return;
+    const tx = db.transaction(STORE_BG_CHECKPOINTS, 'readwrite');
+    tx.objectStore(STORE_BG_CHECKPOINTS).delete(taskId);
+    await new Promise((resolve) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  }
+
+  async function listBgCheckpoints(moduleId = '') {
+    const db = await openDb();
+    let list;
+    if (!db || !db.objectStoreNames.contains(STORE_BG_CHECKPOINTS)) {
+      list = Array.from(_memBgCheckpoints.values());
+    } else {
+      const tx = db.transaction(STORE_BG_CHECKPOINTS, 'readonly');
+      list = (await idbReq(tx.objectStore(STORE_BG_CHECKPOINTS).getAll())) || [];
+    }
+    return moduleId ? list.filter((x) => x.moduleId === moduleId) : list;
+  }
+
   const api = Object.freeze({
     DB_NAME,
+    DB_VERSION,
     SCHEMA_VERSION,
     MAX_RETAINED_JOBS,
+    STORE_NAMES: Object.freeze([STORE_JOBS, STORE_CHUNKS, STORE_CHUNK_META, STORE_AI_DRAFTS, STORE_BG_CHECKPOINTS]),
     isSimulatedOrNonCloneEngine,
     purgeLegacyOrPoisonedJobs,
     computeJobHash,
     saveJobMeta,
+    updateJobMeta,
     getJobMeta,
     listAllJobs,
     deleteJob,
@@ -598,6 +767,15 @@
     getCompletedChunkIndices,
     exportJobWavStream,
     exportJobMp3Stream,
+    saveAiScriptDraft,
+    getAiScriptDraft,
+    deleteAiScriptDraft,
+    listAiScriptDrafts,
+    saveBgCheckpoint,
+    getBgCheckpoint,
+    deleteBgCheckpoint,
+    listBgCheckpoints,
+    _debugGetMemChunkMetaSize: () => _memChunkMeta.size,
   });
 
   NS.giongDangJobVault = api;

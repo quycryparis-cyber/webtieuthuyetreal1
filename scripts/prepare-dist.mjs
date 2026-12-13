@@ -173,9 +173,9 @@ function writeVersionManifest() {
     files,
     fileSizes,
     changelogVi: [
-      'Đợt 2 SPEC v2.0 cho Giọng Đăng (Mod 55): Gắn Bộ chọn 6 ngôn ngữ đọc (Việt, Trung Giản, Trung Phồn Đài Loan, Anh, Nhật, Hàn) kèm nhận diện lệch ngôn ngữ < 1 ms trên toàn bộ điểm chạm đọc truyện, Podcast, Học ngoại ngữ, Đầu tư, Tin tức và Chat Bi.',
-      'Ra mắt Cửa sổ Xác nhận Trước Khi Đọc (3 trạng thái cache kịch bản AI) & Trợ lý Đạo diễn AI 6 Ngôn ngữ miễn phí: tự chia chương tới 70.000 chữ an toàn ranh giới câu & ngoặc thoại (kèm 2 câu neo), kiểm duyệt vẹn nguyên [-10%, +18%], dọn lời chào 1 chạm và tự chép sẵn phần tiếp theo.',
-      'Đấu nối đồng bộ chế độ phiên âm Chế độ A/B, cờ has_ai_script và cơ chế dừng rõ ràng khi rớt mạng Turbo (cấm rơi im lặng về VieNeu CPU) xuyên suốt toàn ứng dụng.',
+      'Đợt 3 SPEC v2.0 cho Giọng Đăng (Mod 55): Nâng cấp Kho lưu trữ IndexedDB lên v3 an toàn (0% mất âm thanh cũ, thêm ai_script_drafts & app_bg_checkpoints, dọn sạch chunk_meta khi xóa bài).',
+      'Xây dựng Hàng đợi chạy nền tự trị phía Python (job_queue_sqlite.py — SQLite WAL + 6 API /api/v1/jobs/*): tiếp tục tạo giọng nền ngay cả khi bạn đóng tab trình duyệt, hỗ trợ tạm dừng/ưu tiên xen ngang/phục hồi sau restart và kéo bù 100% câu < 3s.',
+      'Ra mắt Đa tác vụ Multi-Job & Ngăn kéo Quản lý 2 Tab (Đang chạy & Hàng đợi | Kho Audio Vault) kèm Floating Task Pill hiển thị xuyên suốt 56 module cùng chỉ số RAM Trạm Đọc (Python) và RAM Tab trình duyệt minh bạch.',
     ],
   };
   fs.writeFileSync(path.join(ROOT_DIR, 'version.json'), JSON.stringify(payload, null, 2) + '\n', 'utf8');

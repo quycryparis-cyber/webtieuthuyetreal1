@@ -11446,6 +11446,33 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v235)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v235)",
     "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v235)...": "⏳ Loading all assets & 56 Studio modules (v235)...",
     "Đang tải toàn bộ tài nguyên & 56 module Studio (v235)...": "Loading all resources & 56 Studio modules (v235)...",
+  
+    // === v236 Wave 3 (Multi-Job Registry, VoiceJobsDrawer & Autonomous Queue) ===
+    "📋 Đa tác vụ & Kho Audio": "📋 Multi-Job & Audio Vault",
+    "Mở Quản lý Đa tác vụ & Kho Audio": "Open Multi-Job Manager & Audio Vault",
+    "Quản Lý Đa Tác Vụ & Kho Audio Giọng Đăng": "Dang Voice Multi-Job Manager & Audio Vault",
+    "RAM Trạm Đọc (Python)": "Voice Station RAM (Python)",
+    "RAM Tab trình duyệt": "Browser Tab RAM",
+    "Đang chạy & Hàng đợi": "Running & Queue",
+    "Đã lưu trên máy (Audio Vault)": "Saved on Device (Audio Vault)",
+    "Đồng bộ Trạm PC": "Sync PC Station",
+    "Trong hàng đợi": "Queued",
+    "Ưu tiên chạy ngay": "Prioritize Now",
+    "Kéo về máy": "Pull to Device",
+    "Phát lại ngay": "Play Again Now",
+    "Kịch bản AI": "AI Script",
+    "Tác vụ giọng đọc": "Voice Task",
+    "Hiện không có tác vụ tạo giọng nào đang chờ. Khi bạn bấm đọc chương truyện, tác vụ sẽ hiện tại đây!": "No voice tasks queued right now. Start reading a chapter and your tasks will appear here!",
+    "Kho âm thanh trên máy đang trống. Các chương đã đọc bằng Giọng Đăng sẽ tự lưu tại đây để phát lại 0 giây chờ!": "Local Audio Vault is empty. Chapters synthesized with Dang Voice are saved here for 0s instant replay!",
+    "tác vụ từ Trạm Đọc PC!": "tasks from PC Voice Station!",
+    "câu từ Trạm Đọc PC về máy!": "chunks synced from PC Station!",
+    "Đang xuất tệp âm thanh từ Kho lưu trữ...": "Exporting audio file from Vault...",
+    "Đang nạp âm thanh từ Kho lưu trữ...": "Loading audio from Vault...",
+    "Đã tải xong tệp âm thanh!": "Audio file downloaded!",
+    "Đã kéo bù": "Synced",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v236)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v236)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v236)...": "⏳ Loading all assets & 56 Studio modules (v236)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v236)...": "Loading all resources & 56 Studio modules (v236)...",
   });
 
   const promptExact = Object.freeze({

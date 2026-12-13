@@ -11446,6 +11446,33 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v235)": "✍️ Bi小說創作工作室 — 跨平台全能寫作套件 (v235)",
     "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v235)...": "⏳ 正在載入全部資源與 56 個工作室模組 (v235)...",
     "Đang tải toàn bộ tài nguyên & 56 module Studio (v235)...": "正在載入全部資源與 56 個工作室模組 (v235)...",
+  
+    // === v236 Wave 3 (Multi-Job Registry, VoiceJobsDrawer & Autonomous Queue) ===
+    "📋 Đa tác vụ & Kho Audio": "📋 多工任務與音訊庫",
+    "Mở Quản lý Đa tác vụ & Kho Audio": "開啟多工管理與音訊庫",
+    "Quản Lý Đa Tác Vụ & Kho Audio Giọng Đăng": "阿登語音多工管理與音訊庫",
+    "RAM Trạm Đọc (Python)": "語音工作站記憶體 (Python)",
+    "RAM Tab trình duyệt": "瀏覽器分頁記憶體",
+    "Đang chạy & Hàng đợi": "執行中與佇列",
+    "Đã lưu trên máy (Audio Vault)": "本機已儲存（音訊庫）",
+    "Đồng bộ Trạm PC": "同步電腦工作站",
+    "Trong hàng đợi": "排隊中",
+    "Ưu tiên chạy ngay": "立即優先執行",
+    "Kéo về máy": "同步到本機",
+    "Phát lại ngay": "立即重播",
+    "Kịch bản AI": "AI 劇本",
+    "Tác vụ giọng đọc": "語音任務",
+    "Hiện không có tác vụ tạo giọng nào đang chờ. Khi bạn bấm đọc chương truyện, tác vụ sẽ hiện tại đây!": "目前沒有等待中的語音任務。開始朗讀章節後，任務會顯示在這裡！",
+    "Kho âm thanh trên máy đang trống. Các chương đã đọc bằng Giọng Đăng sẽ tự lưu tại đây để phát lại 0 giây chờ!": "本機音訊庫為空。使用阿登語音產生的章節會自動儲存在此，實現 0 秒即點即播！",
+    "tác vụ từ Trạm Đọc PC!": "項電腦語音工作站任務！",
+    "câu từ Trạm Đọc PC về máy!": "句音訊已從電腦工作站同步到本機！",
+    "Đang xuất tệp âm thanh từ Kho lưu trữ...": "正在從音訊庫匯出音訊檔案...",
+    "Đang nạp âm thanh từ Kho lưu trữ...": "正在從音訊庫載入音訊...",
+    "Đã tải xong tệp âm thanh!": "音訊檔案下載完成！",
+    "Đã kéo bù": "已同步拉取",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v236)": "✍️ Bi小說創作工作室 — 跨平台全能寫作套件 (v236)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v236)...": "⏳ 正在載入全部資源與 56 個工作室模組 (v236)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v236)...": "正在載入全部資源與 56 個工作室模組 (v236)...",
   });
 
   const promptExact = Object.freeze({

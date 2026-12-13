@@ -929,6 +929,10 @@
       this._speedTier = 'auto';
       this._speedMode = 'turbo'; // 'turbo' | 'original_offline'
       this._lastExportBlob = null;
+      this._managedJobs = new Map();
+      this._viewingJobId = '';
+      this._runningJobId = '';
+      this._registryListeners = new Set();
       this._foregroundGraphicsActive = false;
       this._slotAvailableResolvers = [];
       if (typeof global.addEventListener === 'function') {
@@ -1442,6 +1446,11 @@
       const resumedCount = completedSet.size;
       const job = {
         jobHash,
+        jobId: jobHash,
+        serverJobId: String(options.serverJobId || ''),
+        sourceModule: String(options.sourceModule || options.sourceId || 'voice_studio'),
+        docId: String(options.docId || jobHash),
+        title: String(options.title || options.sourceLabel || (doc.chunks[0]?.text || 'Đọc văn bản').slice(0, 56)),
         lang,
         doc,
         chunks: doc.chunks,
@@ -1495,6 +1504,25 @@
       };
 
       this._activeJob = job;
+      this._runningJobId = jobHash;
+      this._viewingJobId = jobHash;
+      this.registerManagedJob({
+        jobId: jobHash,
+        jobHash,
+        serverJobId: job.serverJobId || '',
+        sourceModule: job.sourceModule,
+        docId: job.docId,
+        title: job.title,
+        lang: job.lang,
+        speedMode: job.speedMode || this._speedMode || 'turbo',
+        hasAiScript: job.hasAiScript,
+        status: 'running',
+        priority: 1,
+        totalChunks: job.totalCount,
+        doneChunks: job.doneCount,
+        engineActual: job.engineLabel || job.backendTier,
+        sidecarPrivateMb: job.sidecarPrivateMb || 0,
+      });
       await vault.saveJobMeta({
         jobHash,
         totalChunks: doc.chunks.length,
@@ -3139,6 +3167,23 @@
         isPaused: false,
         pct: Math.round((job.doneCount / Math.max(1, job.totalCount)) * 100),
       });
+      this.registerManagedJob({
+        jobId: job.jobHash,
+        jobHash: job.jobHash,
+        serverJobId: job.serverJobId || '',
+        sourceModule: job.sourceModule || 'voice_studio',
+        docId: job.docId || job.jobHash,
+        title: job.title || 'Bản ghi Giọng Đăng',
+        lang: job.lang || 'vi',
+        speedMode: job.speedMode || this._speedMode || 'turbo',
+        hasAiScript: Boolean(job.hasAiScript),
+        status: 'completed',
+        totalChunks: job.totalCount,
+        doneChunks: job.doneCount,
+        engineActual: job.engineLabel || job.backendTier,
+        sidecarPrivateMb: job.sidecarPrivateMb || 0,
+      });
+      if (this._runningJobId === job.jobHash) this._runningJobId = '';
       const result = {
         ok: true,
         engine: job.backendTier,
@@ -3155,14 +3200,323 @@
 
     async exportCurrentJobAudio(format = 'wav', onProgress = null) {
       const job = this._activeJob;
+      if (!job) return null;
+      return this.exportJobByHash(job.jobHash, format, onProgress, job.totalCount, job.targetSampleRate);
+    }
+
+    async exportJobByHash(jobHash, format = 'wav', onProgress = null, totalChunksOpt = 0, sampleRateOpt = 22050) {
       const vault = NS.giongDangJobVault || global.NoirGiongDangJobVault;
-      if (!job || !vault) return null;
+      if (!jobHash || !vault) return null;
+      let totalChunks = Number(totalChunksOpt || 0);
+      let sr = Number(sampleRateOpt || 22050);
+      if (totalChunks <= 0) {
+        const meta = await vault.getJobMeta(jobHash).catch(() => null);
+        totalChunks = Number(meta?.totalChunks || meta?.doneChunks || 0);
+        if (meta?.sampleRate) sr = Number(meta.sampleRate);
+      }
+      if (totalChunks <= 0) {
+        const doneSet = await vault.getCompletedChunkIndices(jobHash).catch(() => new Set());
+        totalChunks = doneSet.size;
+      }
+      if (totalChunks <= 0) return null;
       const res =
         format === 'mp3'
-          ? await vault.exportJobMp3Stream(job.jobHash, job.totalCount, job.targetSampleRate, { onProgress })
-          : await vault.exportJobWavStream(job.jobHash, job.totalCount, job.targetSampleRate, { onProgress });
+          ? await vault.exportJobMp3Stream(jobHash, totalChunks, sr, { onProgress })
+          : await vault.exportJobWavStream(jobHash, totalChunks, sr, { onProgress });
       if (res?.blob) this._lastExportBlob = res.blob;
       return res;
+    }
+
+    // ========================================================================
+    // v236 (SPEC Gates G10 & G11): MULTI-JOB REGISTRY & AUTONOMOUS SERVER SYNC
+    // ========================================================================
+    getRealMemoryTelemetry() {
+      let tabHeapMb = 0;
+      try {
+        const mem = global.performance?.memory;
+        if (mem && Number(mem.usedJSHeapSize) > 0) {
+          tabHeapMb = Number((mem.usedJSHeapSize / (1024 * 1024)).toFixed(1));
+        }
+      } catch (_eMem) {}
+      return {
+        sidecarPrivateMb: Number(this._activeJob?.sidecarPrivateMb || this._state?.sidecarPrivateMb || 0),
+        sidecarRssMb: Number(this._activeJob?.sidecarRssMb || this._state?.sidecarRssMb || 0),
+        sidecarCapMb: 1300,
+        tabHeapMb,
+      };
+    }
+
+    subscribeRegistry(fn) {
+      if (typeof fn !== 'function') return () => {};
+      this._registryListeners.add(fn);
+      try { fn(this.listManagedJobs(), this.getRealMemoryTelemetry()); } catch (_e) {}
+      return () => this._registryListeners.delete(fn);
+    }
+
+    _notifyRegistryListeners() {
+      const list = this.listManagedJobs();
+      const mem = this.getRealMemoryTelemetry();
+      this._registryListeners.forEach((fn) => {
+        try { fn(list, mem); } catch (_e) {}
+      });
+    }
+
+    registerManagedJob(meta = {}) {
+      const id = String(meta.jobId || meta.jobHash || meta.serverJobId || '').trim();
+      if (!id) return null;
+      const prev = this._managedJobs.get(id) || {};
+      const now = Date.now();
+      const rec = {
+        jobId: id,
+        jobHash: String(meta.jobHash || prev.jobHash || id),
+        serverJobId: String(meta.serverJobId !== undefined ? meta.serverJobId : (prev.serverJobId || '')),
+        sourceModule: String(meta.sourceModule || prev.sourceModule || 'voice_studio'),
+        docId: String(meta.docId || prev.docId || id),
+        title: String(meta.title || prev.title || 'Tác vụ Giọng Đăng'),
+        lang: String(meta.lang || prev.lang || 'vi'),
+        speedMode: String(meta.speedMode || prev.speedMode || 'turbo'),
+        hasAiScript: meta.hasAiScript !== undefined ? Boolean(meta.hasAiScript) : Boolean(prev.hasAiScript),
+        status: String(meta.status || prev.status || 'queued'),
+        priority: Number(meta.priority !== undefined ? meta.priority : (prev.priority || 0)),
+        totalChunks: Number(meta.totalChunks !== undefined ? meta.totalChunks : (prev.totalChunks || 0)),
+        doneChunks: Number(meta.doneChunks !== undefined ? meta.doneChunks : (prev.doneChunks || 0)),
+        engineActual: String(meta.engineActual || prev.engineActual || ''),
+        errorMessage: String(meta.errorMessage !== undefined ? meta.errorMessage : (prev.errorMessage || '')),
+        sidecarPrivateMb: Number(meta.sidecarPrivateMb || prev.sidecarPrivateMb || 0),
+        createdAt: Number(prev.createdAt || meta.createdAt || now),
+        updatedAt: now,
+      };
+      this._managedJobs.set(id, rec);
+      if (rec.status === 'running') this._runningJobId = id;
+      const vault = NS.giongDangJobVault || global.NoirGiongDangJobVault;
+      vault?.saveJobMeta?.(rec).catch(() => {});
+      this._notifyRegistryListeners();
+      return rec;
+    }
+
+    listManagedJobs() {
+      const arr = Array.from(this._managedJobs.values());
+      const rank = { running: 0, queued: 1, paused: 2, error: 3, completed: 4, cancelled: 5 };
+      arr.sort((a, b) => {
+        const ra = rank[a.status] ?? 9;
+        const rb = rank[b.status] ?? 9;
+        if (ra !== rb) return ra - rb;
+        if (b.priority !== a.priority) return b.priority - a.priority;
+        return Number(b.updatedAt || 0) - Number(a.updatedAt || 0);
+      });
+      return arr;
+    }
+
+    setViewingJob(jobId) {
+      this._viewingJobId = String(jobId || '');
+      this._notifyRegistryListeners();
+      return this._viewingJobId;
+    }
+
+    getViewingJobId() {
+      return this._viewingJobId;
+    }
+
+    getRunningJobId() {
+      return this._runningJobId;
+    }
+
+    async _sendServerJobControl(rec, action, sidecarUrlOpt = '', sidecarPinOpt = '') {
+      const baseUrl = String(sidecarUrlOpt || NS.giongDang?.prefs?.sidecarUrl || 'http://127.0.0.1:7865').trim().replace(/\/+$/, '');
+      if (!rec?.serverJobId || !baseUrl || typeof fetch !== 'function') return null;
+      const pin = String(sidecarPinOpt || NS.giongDang?.prefs?.sidecarPin || '').trim();
+      try {
+        const res = await fetch(`${baseUrl}/api/v1/jobs/${encodeURIComponent(rec.serverJobId)}/${encodeURIComponent(action)}`, {
+          method: 'POST',
+          headers: pin ? { 'X-GD-Bridge-Pin': pin } : undefined,
+        });
+        return res.ok ? await res.json().catch(() => null) : null;
+      } catch (_e) {
+        return null;
+      }
+    }
+
+    async pauseManagedJob(jobId) {
+      const rec = this._managedJobs.get(String(jobId || ''));
+      if (!rec) return null;
+      if (this._activeJob && this._activeJob.jobHash === rec.jobHash) {
+        this.pause();
+      }
+      rec.status = 'paused';
+      rec.updatedAt = Date.now();
+      if (this._runningJobId === rec.jobId) this._runningJobId = '';
+      await this._sendServerJobControl(rec, 'pause');
+      return this.registerManagedJob(rec);
+    }
+
+    async resumeManagedJob(jobId) {
+      const rec = this._managedJobs.get(String(jobId || ''));
+      if (!rec) return null;
+      if (this._activeJob && this._activeJob.jobHash === rec.jobHash) {
+        this.resume();
+        rec.status = 'running';
+        this._runningJobId = rec.jobId;
+      } else {
+        rec.status = this._runningJobId && this._runningJobId !== rec.jobId ? 'queued' : 'running';
+        if (rec.status === 'running') this._runningJobId = rec.jobId;
+      }
+      rec.errorMessage = '';
+      rec.updatedAt = Date.now();
+      await this._sendServerJobControl(rec, 'resume');
+      return this.registerManagedJob(rec);
+    }
+
+    async prioritizeManagedJob(jobId) {
+      const rec = this._managedJobs.get(String(jobId || ''));
+      if (!rec) return null;
+      let maxPrio = 0;
+      for (const j of this._managedJobs.values()) {
+        if (Number(j.priority || 0) > maxPrio) maxPrio = Number(j.priority || 0);
+      }
+      if (this._runningJobId && this._runningJobId !== rec.jobId) {
+        const prevRun = this._managedJobs.get(this._runningJobId);
+        if (prevRun && prevRun.status === 'running') {
+          prevRun.status = 'queued';
+          prevRun.updatedAt = Date.now();
+          this._managedJobs.set(prevRun.jobId, prevRun);
+        }
+      }
+      rec.priority = maxPrio + 1;
+      rec.status = 'running';
+      rec.updatedAt = Date.now();
+      this._runningJobId = rec.jobId;
+      await this._sendServerJobControl(rec, 'prioritize');
+      return this.registerManagedJob(rec);
+    }
+
+    async cancelManagedJob(jobId) {
+      const rec = this._managedJobs.get(String(jobId || ''));
+      if (!rec) return null;
+      if (this._activeJob && this._activeJob.jobHash === rec.jobHash) {
+        this.stop(true);
+      }
+      rec.status = 'cancelled';
+      rec.updatedAt = Date.now();
+      if (this._runningJobId === rec.jobId) this._runningJobId = '';
+      await this._sendServerJobControl(rec, 'cancel');
+      return this.registerManagedJob(rec);
+    }
+
+    async deleteManagedJob(jobId) {
+      const id = String(jobId || '');
+      const rec = this._managedJobs.get(id);
+      if (this._activeJob && this._activeJob.jobHash === (rec?.jobHash || id)) {
+        this.stop(true);
+      }
+      this._managedJobs.delete(id);
+      if (this._runningJobId === id) this._runningJobId = '';
+      if (this._viewingJobId === id) this._viewingJobId = '';
+      const vault = NS.giongDangJobVault || global.NoirGiongDangJobVault;
+      await vault?.deleteJob?.(rec?.jobHash || id).catch(() => {});
+      if (rec?.serverJobId && typeof fetch === 'function') {
+        const baseUrl = String(NS.giongDang?.prefs?.sidecarUrl || 'http://127.0.0.1:7865').trim().replace(/\/+$/, '');
+        const pin = String(NS.giongDang?.prefs?.sidecarPin || '').trim();
+        fetch(`${baseUrl}/api/v1/jobs/${encodeURIComponent(rec.serverJobId)}/artifacts`, {
+          method: 'DELETE',
+          headers: pin ? { 'X-GD-Bridge-Pin': pin } : undefined,
+        }).catch(() => {});
+      }
+      this._notifyRegistryListeners();
+      return true;
+    }
+
+    async syncServerJobs(sidecarUrlOpt = '', sidecarPinOpt = '') {
+      const baseUrl = String(sidecarUrlOpt || NS.giongDang?.prefs?.sidecarUrl || 'http://127.0.0.1:7865').trim().replace(/\/+$/, '');
+      if (!baseUrl || typeof fetch !== 'function') return [];
+      const pin = String(sidecarPinOpt || NS.giongDang?.prefs?.sidecarPin || '').trim();
+      try {
+        const res = await fetch(`${baseUrl}/api/v1/jobs`, {
+          method: 'GET',
+          headers: pin ? { 'X-GD-Bridge-Pin': pin } : undefined,
+        });
+        if (!res.ok) return [];
+        const data = await res.json();
+        const jobs = Array.isArray(data?.jobs) ? data.jobs : [];
+        const privMb = Number(data?.sidecar_private_mb || 0);
+        for (const sj of jobs) {
+          const id = String(sj.clientJobId || sj.serverJobId);
+          this.registerManagedJob({
+            jobId: id,
+            jobHash: id,
+            serverJobId: sj.serverJobId,
+            sourceModule: sj.sourceModule || 'voice_studio',
+            title: sj.title || id,
+            lang: sj.lang || 'vi',
+            speedMode: sj.speedMode || 'turbo',
+            hasAiScript: Boolean(sj.hasAiScript),
+            status: sj.status || 'queued',
+            priority: Number(sj.priority || 0),
+            totalChunks: Number(sj.totalChunks || 0),
+            doneChunks: Number(sj.doneChunks || 0),
+            engineActual: sj.engineActual || '',
+            errorMessage: sj.errorMessage || '',
+            sidecarPrivateMb: privMb,
+          });
+        }
+        return jobs;
+      } catch (_eSync) {
+        return [];
+      }
+    }
+
+    async pullServerJobChunks(serverJobId, targetJobHash = '', fromChunk = 0, sidecarUrlOpt = '', sidecarPinOpt = '') {
+      const baseUrl = String(sidecarUrlOpt || NS.giongDang?.prefs?.sidecarUrl || 'http://127.0.0.1:7865').trim().replace(/\/+$/, '');
+      const vault = NS.giongDangJobVault || global.NoirGiongDangJobVault;
+      if (!baseUrl || !serverJobId || !vault || typeof fetch !== 'function') return { ok: false, pulled: 0 };
+      const pin = String(sidecarPinOpt || NS.giongDang?.prefs?.sidecarPin || '').trim();
+      try {
+        const res = await fetch(
+          `${baseUrl}/api/v1/jobs/${encodeURIComponent(serverJobId)}/sync?from_chunk=${Math.max(0, Number(fromChunk) || 0)}`,
+          { method: 'GET', headers: pin ? { 'X-GD-Bridge-Pin': pin } : undefined }
+        );
+        if (!res.ok) return { ok: false, pulled: 0 };
+        const data = await res.json();
+        const sj = data?.job || {};
+        const jobHash = String(targetJobHash || sj.clientJobId || serverJobId);
+        const chunks = Array.isArray(data?.chunks) ? data.chunks : [];
+        let pulled = 0;
+        for (const ch of chunks) {
+          if (!ch?.wav_b64) continue;
+          const dec = this._decodeWavBase64ToPcm16(ch.wav_b64, Number(ch.sampleRate) || 22050);
+          await vault.putChunk(jobHash, Number(ch.chunkIdx), {
+            pcm16Buffer: dec.pcm16.buffer,
+            sampleRate: dec.sampleRate,
+            durationMs: Number(ch.durationMs || 0),
+            pauseAfterMs: 260,
+            isCuePause: false,
+            isCloned: Boolean(ch.isCloned),
+            requireRealClone: false,
+            engine: String(ch.engineActual || 'openvoice_v2_turbo_inmemory'),
+          });
+          pulled += 1;
+        }
+        this.registerManagedJob({
+          jobId: jobHash,
+          jobHash,
+          serverJobId,
+          title: sj.title || jobHash,
+          lang: sj.lang || 'vi',
+          status: sj.status || 'completed',
+          totalChunks: Number(sj.totalChunks || chunks.length),
+          doneChunks: Number(sj.doneChunks || pulled),
+          engineActual: sj.engineActual || '',
+          sidecarPrivateMb: Number(data?.sidecar_private_mb || 0),
+        });
+        if (sj.status === 'completed' && pulled >= Number(sj.totalChunks || 0) && pulled > 0) {
+          fetch(`${baseUrl}/api/v1/jobs/${encodeURIComponent(serverJobId)}/artifacts`, {
+            method: 'DELETE',
+            headers: pin ? { 'X-GD-Bridge-Pin': pin } : undefined,
+          }).catch(() => {});
+        }
+        return { ok: true, pulled, job: sj };
+      } catch (_ePull) {
+        return { ok: false, pulled: 0 };
+      }
     }
   }
 
@@ -3187,6 +3541,21 @@
     openProgressModal: () => orchestrator.openProgressModal(),
     retryFailedChunks: () => orchestrator.retryFailedChunks(),
     exportCurrentJobAudio: (...args) => orchestrator.exportCurrentJobAudio(...args),
+    exportJobByHash: (...args) => orchestrator.exportJobByHash(...args),
+    registerManagedJob: (...args) => orchestrator.registerManagedJob(...args),
+    listManagedJobs: () => orchestrator.listManagedJobs(),
+    setViewingJob: (...args) => orchestrator.setViewingJob(...args),
+    getViewingJobId: () => orchestrator.getViewingJobId(),
+    getRunningJobId: () => orchestrator.getRunningJobId(),
+    pauseManagedJob: (...args) => orchestrator.pauseManagedJob(...args),
+    resumeManagedJob: (...args) => orchestrator.resumeManagedJob(...args),
+    prioritizeManagedJob: (...args) => orchestrator.prioritizeManagedJob(...args),
+    cancelManagedJob: (...args) => orchestrator.cancelManagedJob(...args),
+    deleteManagedJob: (...args) => orchestrator.deleteManagedJob(...args),
+    syncServerJobs: (...args) => orchestrator.syncServerJobs(...args),
+    pullServerJobChunks: (...args) => orchestrator.pullServerJobChunks(...args),
+    getRealMemoryTelemetry: () => orchestrator.getRealMemoryTelemetry(),
+    subscribeRegistry: (...args) => orchestrator.subscribeRegistry(...args),
     extractDialogueSpeakerMeta,
     applyViLoanwordPhoneticsClient,
     auditSynthesizedChunkPcm16,

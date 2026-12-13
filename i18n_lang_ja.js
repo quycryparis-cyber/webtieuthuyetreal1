@@ -11446,6 +11446,33 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v235)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v235)",
     "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v235)...": "⏳ 全リソースと56個のスタジオモジュールを読み込み中 (v235)...",
     "Đang tải toàn bộ tài nguyên & 56 module Studio (v235)...": "全リソースと56個のスタジオモジュールを読み込み中 (v235)...",
+  
+    // === v236 Wave 3 (Multi-Job Registry, VoiceJobsDrawer & Autonomous Queue) ===
+    "📋 Đa tác vụ & Kho Audio": "📋 マルチタスク＆音声庫",
+    "Mở Quản lý Đa tác vụ & Kho Audio": "マルチタスク管理＆音声庫を開く",
+    "Quản Lý Đa Tác Vụ & Kho Audio Giọng Đăng": "ダンボイス マルチタスク管理＆音声庫",
+    "RAM Trạm Đọc (Python)": "音声ステーションRAM (Python)",
+    "RAM Tab trình duyệt": "ブラウザタブRAM",
+    "Đang chạy & Hàng đợi": "実行中＆キュー",
+    "Đã lưu trên máy (Audio Vault)": "端末に保存済み（音声庫）",
+    "Đồng bộ Trạm PC": "PCステーション同期",
+    "Trong hàng đợi": "待機中",
+    "Ưu tiên chạy ngay": "今すぐ優先実行",
+    "Kéo về máy": "端末へ同期",
+    "Phát lại ngay": "今すぐ再生",
+    "Kịch bản AI": "AI台本",
+    "Tác vụ giọng đọc": "音声タスク",
+    "Hiện không có tác vụ tạo giọng nào đang chờ. Khi bạn bấm đọc chương truyện, tác vụ sẽ hiện tại đây!": "現在待機中の音声タスクはありません。章の読み上げを開始するとここに表示されます！",
+    "Kho âm thanh trên máy đang trống. Các chương đã đọc bằng Giọng Đăng sẽ tự lưu tại đây để phát lại 0 giây chờ!": "端末の音声庫は空です。ダンボイスで生成した章はここに保存され、待ち時間0秒で再生できます！",
+    "tác vụ từ Trạm Đọc PC!": "件のタスクをPC音声ステーションから同期しました！",
+    "câu từ Trạm Đọc PC về máy!": "件の文をPCステーションから端末へ同期しました！",
+    "Đang xuất tệp âm thanh từ Kho lưu trữ...": "音声庫から音声ファイルを書き出し中...",
+    "Đang nạp âm thanh từ Kho lưu trữ...": "音声庫から音声を読み込み中...",
+    "Đã tải xong tệp âm thanh!": "音声ファイルのダウンロードが完了しました！",
+    "Đã kéo bù": "同期完了:",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v236)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v236)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v236)...": "⏳ 全リソースと56個のスタジオモジュールを読み込み中 (v236)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v236)...": "全リソースと56個のスタジオモジュールを読み込み中 (v236)...",
   });
 
   const promptExact = Object.freeze({

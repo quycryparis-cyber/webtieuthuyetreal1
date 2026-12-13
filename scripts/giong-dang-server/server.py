@@ -115,8 +115,13 @@ def _init_subsystems_sync() -> None:
     orchestrator = orch
     ocr_icr_engine = icr
 
+    from job_queue_sqlite import AutonomousJobQueue
+
     _boot_state["stage"] = "loading_models"
     _boot_state["progress"] = 78
+    global job_queue
+    job_queue = AutonomousJobQueue(orchestrator_getter=lambda: orchestrator)
+    job_queue.recover_on_startup(max_age_days=7.0)
     _boot_state["ready"] = True
     print(f"[HW] GPU: {hw_profile.gpu_name} | VRAM: {hw_profile.vram_total_mb} MB | Device: {hw_profile.device.upper()}", flush=True)
     for ip in hw_profile.lan_ips:
@@ -130,6 +135,8 @@ async def _background_boot_pipeline() -> None:
             _boot_ready_event.set()
         if orchestrator is not None:
             await asyncio.to_thread(orchestrator.warmup_default_models)
+        if job_queue is not None and job_queue.get_active_job_count() > 0:
+            job_queue._ensure_runner_started()
         _boot_state["stage"] = "ready"
         _boot_state["progress"] = 100
     except Exception as exc:
@@ -353,6 +360,8 @@ async def health_check():
             "ram_cap_mb": 1300.0,
             "prosody_spec_version": "2.0.0",
             "bio_cues_ready": True,
+            "autonomous_queue_ready": job_queue is not None,
+            "active_server_jobs": job_queue.get_active_job_count() if job_queue is not None else 0,
             "mp3_decoder": get_active_mp3_decoder_name(),
             "turbo_stream_ready": True,
             "colab_gpu_mode": bool(str(os.environ.get("GD_COLAB_GPU_MODE", "")).strip().lower() in ("1", "true", "yes")),
@@ -1064,6 +1073,148 @@ async def synthesize_turbo_stream_ndjson(
             "Cache-Control": "no-store",
         },
     )
+
+
+# =============================================================================
+# v236 (Gate G11): 6 ENDPOINT HÀNG ĐỢI TỰ TRỊ SQLITE WAL (/api/v1/jobs/*)
+# Độc lập hoàn toàn khỏi tab trình duyệt — ngắt socket stream KHÔNG hủy tác vụ!
+# =============================================================================
+job_queue = None
+
+
+async def _ensure_job_queue():
+    global job_queue
+    await _ensure_subsystems_ready()
+    if job_queue is None:
+        from job_queue_sqlite import AutonomousJobQueue
+
+        job_queue = AutonomousJobQueue(orchestrator_getter=lambda: orchestrator)
+        job_queue.recover_on_startup(max_age_days=7.0)
+    return job_queue
+
+
+@app.post("/api/v1/jobs/submit")
+async def api_jobs_submit(request: Request):
+    jq = await _ensure_job_queue()
+    try:
+        body = await request.json()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"JSON không hợp lệ: {exc}")
+
+    emb_b64 = str(body.get("embeddingB64") or body.get("embedding_b64") or "").strip()
+    profile_id = str(body.get("profileId") or body.get("profile_id") or "default").strip()
+    if emb_b64 and orchestrator is not None:
+        try:
+            orchestrator.openvoice.save_embedding_from_base64(profile_id, emb_b64)
+        except Exception:
+            pass
+
+    instructions = body.get("instructions")
+    if not isinstance(instructions, list) or not instructions:
+        compiled = str(body.get("compiledScript") or body.get("rawText") or "").strip()
+        if compiled:
+            lines = [ln.strip() for ln in compiled.splitlines() if ln.strip()]
+            instructions = [{"chunk_index": i, "text": ln} for i, ln in enumerate(lines)]
+    if not isinstance(instructions, list) or not instructions:
+        raise HTTPException(status_code=400, detail="Thiếu instructions hoặc compiledScript.")
+
+    try:
+        res = jq.submit_job(
+            client_job_id=str(body.get("clientJobId") or body.get("client_job_id") or ""),
+            profile_id=profile_id,
+            lang=str(body.get("lang") or "vi"),
+            speed_mode=str(body.get("speedMode") or body.get("speed_mode") or "turbo"),
+            has_ai_script=bool(body.get("hasAiScript") or body.get("has_ai_script")),
+            instructions=instructions,
+            options=body.get("options") if isinstance(body.get("options"), dict) else {},
+            priority=int(body.get("priority") or 0),
+        )
+        return JSONResponse(res)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/api/v1/jobs")
+async def api_jobs_list(limit: int = 50):
+    jq = await _ensure_job_queue()
+    mem = get_process_memory_mb()
+    return JSONResponse(
+        {
+            "ok": True,
+            "jobs": jq.list_jobs(limit=limit),
+            "sidecar_rss_mb": mem["rss_mb"],
+            "sidecar_private_mb": mem["private_mb"],
+            "ram_cap_mb": 1300.0,
+        }
+    )
+
+
+@app.get("/api/v1/jobs/{server_job_id}/stream")
+async def api_jobs_stream(server_job_id: str, request: Request):
+    jq = await _ensure_job_queue()
+    job = jq.get_job(server_job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Không tìm thấy tác vụ.")
+    sub_q = jq.subscribe(server_job_id)
+
+    async def _sse_ndjson_gen():
+        try:
+            yield (json.dumps({"type": "status", "ok": True, "job": job}, ensure_ascii=False) + "\n").encode("utf-8")
+            if job["status"] in ("completed", "cancelled", "error"):
+                return
+            while True:
+                if await request.is_disconnected():
+                    # Gate G11: Chỉ đóng socket stream, TUYỆT ĐỐI không hủy asyncio.Task chạy nền!
+                    break
+                try:
+                    evt = await asyncio.wait_for(sub_q.get(), timeout=1.5)
+                except asyncio.TimeoutError:
+                    cur = jq.get_job(server_job_id)
+                    if not cur or cur["status"] in ("completed", "cancelled", "error"):
+                        yield (json.dumps({"type": "done", "ok": True, "job": cur}, ensure_ascii=False) + "\n").encode("utf-8")
+                        break
+                    yield (json.dumps({"type": "heartbeat", "ok": True, "job": cur}, ensure_ascii=False) + "\n").encode("utf-8")
+                    continue
+                yield (json.dumps(evt, ensure_ascii=False) + "\n").encode("utf-8")
+                if evt.get("type") in ("done", "error", "paused_network"):
+                    break
+        except asyncio.CancelledError:
+            # Ngắt kết nối từ trình duyệt — tác vụ Python vẫn tiếp tục chạy nền!
+            return
+        finally:
+            jq.unsubscribe(server_job_id, sub_q)
+
+    return StreamingResponse(
+        _sse_ndjson_gen(),
+        media_type="application/x-ndjson",
+        headers={"X-GiongDang-Autonomous-Queue": "sqlite-wal-v236", "Cache-Control": "no-store"},
+    )
+
+
+@app.get("/api/v1/jobs/{server_job_id}/sync")
+async def api_jobs_sync(server_job_id: str, from_chunk: int = 0):
+    jq = await _ensure_job_queue()
+    try:
+        return JSONResponse(jq.sync_chunks(server_job_id, from_chunk=from_chunk))
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.post("/api/v1/jobs/{server_job_id}/{action}")
+async def api_jobs_control(server_job_id: str, action: str):
+    jq = await _ensure_job_queue()
+    try:
+        return JSONResponse(jq.control_job(server_job_id, action))
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.delete("/api/v1/jobs/{server_job_id}/artifacts")
+async def api_jobs_delete_artifacts(server_job_id: str):
+    jq = await _ensure_job_queue()
+    return JSONResponse(jq.delete_artifacts(server_job_id))
 
 
 @app.post("/api/v1/ocr/vietnamese-icr")

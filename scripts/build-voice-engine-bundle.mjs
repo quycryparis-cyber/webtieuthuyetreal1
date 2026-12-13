@@ -77,6 +77,7 @@ const SERVER_FILES = [
   'director_runtime.py',
   'bio_cue_extractor.py',
   'memory_telemetry.py',
+  'job_queue_sqlite.py',
   'vi_loanword_phonetics.json',
   'config.py',
   'ocr_icr_engine.py',
