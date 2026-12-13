@@ -321,8 +321,21 @@ async def broadcast_progress(payload: Dict) -> None:
 # v220: Startup warmup & shutdown tunnel được chuyển vào FastAPI lifespan (_app_lifespan) ở trên!
 
 
+_mem_cache: Dict[str, object] = {"ts": 0.0, "data": {"rss_mb": 0.0, "private_mb": 0.0}}
+
+
+def _get_cached_process_memory_mb() -> Dict[str, float]:
+    now = time.monotonic()
+    if now - float(_mem_cache.get("ts") or 0.0) < 1.5:
+        return dict(_mem_cache.get("data") or {"rss_mb": 0.0, "private_mb": 0.0})
+    data = get_process_memory_mb()
+    _mem_cache["ts"] = now
+    _mem_cache["data"] = data
+    return data
+
+
 def _get_process_rss_mb() -> float:
-    return float(get_process_memory_mb().get("rss_mb") or 0.0)
+    return float(_get_cached_process_memory_mb().get("rss_mb") or 0.0)
 
 
 @app.get("/health")
@@ -331,7 +344,7 @@ async def health_check():
     engines = orchestrator.get_available_engines() if orchestrator is not None else []
     ocr_st = ocr_icr_engine.get_status() if ocr_icr_engine is not None else {"ready": False}
     lan_urls = [f"http://{ip}:{DEFAULT_PORT}" for ip in hw_profile.lan_ips]
-    mem_info = get_process_memory_mb()
+    mem_info = _get_cached_process_memory_mb()
     rss_mb = float(mem_info.get("rss_mb") or 0.0)
     private_mb = float(mem_info.get("private_mb") or rss_mb)
     ram_cap_1_12_mb = round((float(hw_profile.total_ram_gb or 8.0) * 1024.0) / 12.0, 1)
@@ -358,7 +371,7 @@ async def health_check():
             "sidecar_private_mb": private_mb,
             "ram_cap_1_12_mb": ram_cap_1_12_mb,
             "ram_cap_mb": 1300.0,
-            "prosody_spec_version": "2.0.0",
+            "prosody_spec_version": "2.1.0",
             "bio_cues_ready": True,
             "autonomous_queue_ready": job_queue is not None,
             "active_server_jobs": job_queue.get_active_job_count() if job_queue is not None else 0,
@@ -1502,9 +1515,31 @@ async def websocket_progress(ws: WebSocket):
         _active_ws_clients.discard(ws)
 
 
+def _disable_windows_console_quickedit() -> None:
+    """v238: Tat Windows Console QuickEdit Mode de click nham vao cua so .bat KHONG lam treo stdout/uvicorn."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        STD_INPUT_HANDLE = -10
+        ENABLE_QUICK_EDIT_MODE = 0x0040
+        ENABLE_EXTENDED_FLAGS = 0x0080
+        handle = kernel32.GetStdHandle(STD_INPUT_HANDLE)
+        if handle and handle != -1:
+            mode = ctypes.c_uint32(0)
+            if kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+                new_mode = (mode.value & ~ENABLE_QUICK_EDIT_MODE) | ENABLE_EXTENDED_FLAGS
+                kernel32.SetConsoleMode(handle, new_mode)
+    except Exception:
+        pass
+
+
 if __name__ == "__main__":
     import sys
     import uvicorn
+
+    _disable_windows_console_quickedit()
 
     try:
         if hasattr(sys.stdout, "reconfigure"):

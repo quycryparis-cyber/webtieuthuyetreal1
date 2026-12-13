@@ -1703,6 +1703,10 @@ class VoiceEngineOrchestrator:
                     if bc.bank_key == "ngap_ngung":
                         applied_tags.append(bc.tag)
                         continue
+                    # Mid-sentence [hit] đã được trộn trực tiếp đúng ranh giới sub-segment
+                    if bc.bank_key == "hit" and bc.position in ("comma", "mid_punct"):
+                        applied_tags.append(bc.tag)
+                        continue
                     sel_clip = bio_selector.select(bc.bank_key, gender_variant=inst_obj.gender_variant)
                     if sel_clip is not None and sel_clip.size > 32:
                         if bio_selector.sr != sr_val:
@@ -1920,22 +1924,88 @@ class VoiceEngineOrchestrator:
             except Exception:
                 pass
 
+        def _parse_signed_int(val_str: str, suffix: str) -> int:
+            try:
+                return int(str(val_str or "0").replace(suffix, "").replace("+", "").strip() or "0")
+            except Exception:
+                return 0
+
+        def _compute_subsegment_edge_params(
+            it: Dict,
+            inst_obj,
+            base_v_name: str,
+            base_p_str: str,
+            base_skey: str,
+            base_rate_str: str,
+            sub,
+        ) -> Tuple[str, str, str]:
+            """v238: Áp biến thiên ngữ điệu nội câu `<len>/<ha>/<cham>/<nhanh>/<ngan>` theo từng SubSegmentSpec."""
+            r_delta = int(getattr(sub, "rate_delta_pct", 0) or 0)
+            p_delta = int(getattr(sub, "pitch_delta_hz", 0) or 0)
+            if r_delta == 0 and p_delta == 0:
+                return base_p_str, base_skey, base_rate_str
+
+            base_r_val = _parse_signed_int(base_rate_str, "%")
+            eff_r_val = max(-22, min(22, base_r_val + r_delta))
+            eff_rate_str = f"+{eff_r_val}%" if eff_r_val >= 0 else f"{eff_r_val}%"
+
+            if p_delta == 0:
+                return base_p_str, base_skey, eff_rate_str
+
+            total_p_delta = max(-20, min(10, int(inst_obj.pitch_delta_hz or 0) + p_delta))
+            role_g = str(it.get("speaker_gender") or it.get("speakerGender") or "").strip().lower()
+            if inst_obj.gender_variant == "nu" or role_g == "female":
+                _vn, eff_p_str, eff_skey = select_quantized_edge_voice_and_pitch(
+                    205.0, norm_lang, pitch_delta_hz=total_p_delta, gender_override="nu"
+                )
+            elif role_g == "male":
+                _vn, eff_p_str, eff_skey = select_quantized_edge_voice_and_pitch(
+                    128.0, norm_lang, pitch_delta_hz=total_p_delta, gender_override="nam"
+                )
+            else:
+                _vn, eff_p_str, eff_skey = select_quantized_edge_voice_and_pitch(
+                    median_f0, norm_lang, pitch_delta_hz=total_p_delta
+                )
+            return eff_p_str, eff_skey, eff_rate_str
+
+        def _stitch_with_equal_power_xfade(parts_with_flags: List[Tuple[np.ndarray, bool]], sr_val: int) -> np.ndarray:
+            """Nối các mảnh nội câu liên tiếp bằng equal-power crossfade 18 ms để triệt tiêu 100% tiếng lách tách."""
+            if not parts_with_flags:
+                return np.zeros(0, dtype=np.float32)
+            out = parts_with_flags[0][0].astype(np.float32, copy=False)
+            xf_n = max(16, int(sr_val * 0.018))
+            for nxt_arr, allow_xfade in parts_with_flags[1:]:
+                nxt = nxt_arr.astype(np.float32, copy=False)
+                if nxt.size == 0:
+                    continue
+                if allow_xfade and out.size > xf_n * 2 and nxt.size > xf_n * 2:
+                    t = np.linspace(0.0, 0.5 * np.pi, xf_n, dtype=np.float32)
+                    fade_out = np.cos(t)
+                    fade_in = np.sin(t)
+                    overlap = out[-xf_n:] * fade_out + nxt[:xf_n] * fade_in
+                    out = np.concatenate([out[:-xf_n], overlap, nxt[xf_n:]]).astype(np.float32)
+                else:
+                    out = np.concatenate([out, nxt]).astype(np.float32)
+            return out
+
         def _render_subsegments_sync(
-            sub_pkgs: List[Tuple[bytes, List[Dict], str, float, float]],
+            sub_pkgs: List[Tuple[bytes, List[Dict], str, float, float, object]],
             inst_obj,
             c_idx: int,
             se_style: str,
             convert_to_owner: bool,
             seed_offset: int = 0,
         ) -> Tuple[np.ndarray, int, float, bool, List[str]]:
-            rendered_parts: List[np.ndarray] = []
+            rendered_parts: List[Tuple[np.ndarray, bool]] = []
             sr_out = 22050
             any_cloned = False
             cv_val = 0.0
             all_wbs: List[Dict] = []
             cur_time_s = 0.0
 
-            for s_i, (mp3_b, wbs_l, item_skey, pause_ms, room_ms) in enumerate(sub_pkgs):
+            for s_i, pkg_tuple in enumerate(sub_pkgs):
+                mp3_b, wbs_l, item_skey, pause_ms, room_ms = pkg_tuple[:5]
+                bio_after = pkg_tuple[5] if len(pkg_tuple) > 5 else None
                 pcm_22k, sr_dec = decode_mp3_bytes_fast(mp3_b, 22050)
                 if convert_to_owner and (self.openvoice.has_trained_embedding(profile_id) or fallback_wavs):
                     conv_pcm, sr_out = self.openvoice.convert_pcm_in_memory(
@@ -1972,19 +2042,47 @@ class VoiceEngineOrchestrator:
                         "offset_sec": float(wb.get("offset_sec", 0.0)) + cur_time_s,
                         "duration_sec": float(wb.get("duration_sec", 0.0)),
                     })
-                rendered_parts.append(rhythm_pcm)
+                # Chỉ crossfade 18 ms khi mảnh liền trước là giọng nói trực tiếp không bị ngăn bởi khoảng lặng
+                allow_xf = bool(rendered_parts and rendered_parts[-1][1])
+                rendered_parts.append((rhythm_pcm, True if allow_xf or len(rendered_parts) == 0 else False))
                 cur_time_s += rhythm_pcm.size / float(max(1, sr_out))
 
+                # Nếu có [hit] giữa câu ngay tại dấu phẩy -> trộn clip hít hơi thật vào đúng ranh giới này!
+                if enable_bio_cues and bio_after is not None:
+                    sel_clip = bio_selector.select(bio_after.bank_key, gender_variant=inst_obj.gender_variant)
+                    if sel_clip is not None and sel_clip.size > 32:
+                        if bio_selector.sr != sr_out:
+                            from audio_pipeline import resample_linear
+                            sel_clip = resample_linear(sel_clip, bio_selector.sr, sr_out)
+                        sp_rms = float(np.sqrt(np.mean(rhythm_pcm * rhythm_pcm) + 1e-12))
+                        c_rms = float(np.sqrt(np.mean(sel_clip * sel_clip) + 1e-12))
+                        target_rms = sp_rms * float(10.0 ** (float(bio_after.rel_db) / 20.0))
+                        gain = min(2.2, target_rms / max(1e-6, c_rms))
+                        scaled_bio = (sel_clip * gain).astype(np.float32)
+                        gap_n = int(sr_out * float(bio_after.gap_ms) / 1000.0)
+                        gap_rt = generate_room_tone_np(sr_out, duration_ms=max(12.0, float(bio_after.gap_ms)), level_dbfs=-58.0, seed=locked_seed + c_idx + s_i) if gap_n > 0 else np.zeros(0, dtype=np.float32)
+                        if gap_rt.size > 0:
+                            rendered_parts.append((gap_rt, False))
+                            cur_time_s += gap_rt.size / float(max(1, sr_out))
+                        rendered_parts.append((scaled_bio, True))
+                        cur_time_s += scaled_bio.size / float(max(1, sr_out))
+                        continue
+
                 if room_ms > 0:
-                    rt = generate_room_tone_np(sr_out, duration_ms=room_ms, level_dbfs=-58.0, seed=locked_seed + c_idx)
-                    rendered_parts.append(rt)
+                    rt = generate_room_tone_np(sr_out, duration_ms=room_ms, level_dbfs=-58.0, seed=locked_seed + c_idx + s_i)
+                    rendered_parts.append((rt, False))
                     cur_time_s += rt.size / float(max(1, sr_out))
                 elif pause_ms > 0:
-                    sil = np.zeros(int(sr_out * pause_ms / 1000.0), dtype=np.float32)
-                    rendered_parts.append(sil)
-                    cur_time_s += sil.size / float(max(1, sr_out))
+                    if pause_ms <= 220.0:
+                        rt = generate_room_tone_np(sr_out, duration_ms=pause_ms, level_dbfs=-58.0, seed=locked_seed + c_idx + s_i)
+                        rendered_parts.append((rt, False))
+                        cur_time_s += rt.size / float(max(1, sr_out))
+                    else:
+                        sil = np.zeros(int(sr_out * pause_ms / 1000.0), dtype=np.float32)
+                        rendered_parts.append((sil, False))
+                        cur_time_s += sil.size / float(max(1, sr_out))
 
-            combined = np.concatenate(rendered_parts).astype(np.float32) if len(rendered_parts) > 1 else rendered_parts[0]
+            combined = _stitch_with_equal_power_xfade(rendered_parts, sr_out) if len(rendered_parts) > 1 else rendered_parts[0][0]
             combined, applied_cues = _apply_instruction_bio_and_emphasis(combined, sr_out, inst_obj, all_wbs, c_idx)
             final_pcm = apply_clean_turbo_master_np(
                 combined,
@@ -2020,14 +2118,17 @@ class VoiceEngineOrchestrator:
                     if cancel_producers.is_set():
                         return
                     try:
-                        sub_pkgs: List[Tuple[bytes, List[Dict], str, float, float]] = []
+                        sub_pkgs: List[Tuple[bytes, List[Dict], str, float, float, object]] = []
                         engine_act = "edge_openvoice"
                         for sub in inst_obj.sub_segments:
+                            sub_p_str, sub_skey, sub_rate_str = _compute_subsegment_edge_params(
+                                it, inst_obj, v_name, p_str, s_key, rate_str, sub
+                            )
                             mp3_b, wbs_l, eff_sk, eng_act = await _fetch_subsegment_with_backoff(
-                                sub.text, v_name, p_str, s_key, rate_str
+                                sub.text, v_name, sub_p_str, sub_skey, sub_rate_str
                             )
                             engine_act = eng_act
-                            sub_pkgs.append((mp3_b, wbs_l, eff_sk, sub.pause_after_ms, sub.room_tone_ms))
+                            sub_pkgs.append((mp3_b, wbs_l, eff_sk, sub.pause_after_ms, sub.room_tone_ms, getattr(sub, "bio_cue_after", None)))
                         await queue.put((pos, it, inst_obj, sub_pkgs, clone_owner, engine_act, None))
                     except Exception as exc:
                         await queue.put((pos, it, inst_obj, [], clone_owner, "edge_openvoice", exc))
@@ -2113,12 +2214,12 @@ class VoiceEngineOrchestrator:
                     qa_retries += 1
                     try:
                         v_n, _p_s, s_k, _r_s, _cl_o = _pick_edge_voice_for_pair(it_obj, inst_obj)
-                        retry_pkgs: List[Tuple[bytes, List[Dict], str, float, float]] = []
+                        retry_pkgs: List[Tuple[bytes, List[Dict], str, float, float, object]] = []
                         for sub in inst_obj.sub_segments:
                             mp3_b, wbs_l, eff_sk, eng_act = await _fetch_subsegment_with_backoff(
                                 sub.text, v_n, "+0Hz", s_k, "+0%", force_gtts=(attempt == qa_max_retries - 1)
                             )
-                            retry_pkgs.append((mp3_b, wbs_l, eff_sk, sub.pause_after_ms, sub.room_tone_ms))
+                            retry_pkgs.append((mp3_b, wbs_l, eff_sk, sub.pause_after_ms, sub.room_tone_ms, getattr(sub, "bio_cue_after", None)))
                         cur_sub_pkgs = retry_pkgs
                     except Exception:
                         break

@@ -6,7 +6,7 @@
  * (Windows / macOS / Linux) ngay cả khi mất kết nối mạng.
  * ============================================================================
  */
-const CACHE_NAME = 'bi-novel-studio-pwa-v237';
+const CACHE_NAME = 'bi-novel-studio-pwa-v238';
 const OSS_LIB_CACHE_NAME = 'noir-oss-libs-v1';
 const OFFLINE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -548,7 +548,28 @@ self.addEventListener('fetch', (event) => {
   } catch (_eUrl) {
     return;
   }
-  if (url.hostname.includes('generativelanguage.googleapis.com')) {
+  // v238 ROOT FIX: TUYỆT ĐỐI KHÔNG chặn (intercept) localhost / 127.0.0.1 / LAN / Tunnel hoặc API cross-origin!
+  // Chrome 130+ Private Network Access / Local Network Access CHẶN fetch(http://127.0.0.1:7865/health) nếu đi qua Service Worker!
+  const hostLower = String(url.hostname || '').toLowerCase();
+  const isLoopbackOrLan =
+    hostLower === '127.0.0.1' ||
+    hostLower === 'localhost' ||
+    hostLower === '[::1]' ||
+    hostLower === '0.0.0.0' ||
+    /^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(hostLower) ||
+    hostLower.endsWith('.trycloudflare.com') ||
+    hostLower.endsWith('.ngrok-free.app') ||
+    hostLower.endsWith('.ngrok.io') ||
+    hostLower.endsWith('.loca.lt');
+  if (isLoopbackOrLan) {
+    return;
+  }
+  if (hostLower.includes('generativelanguage.googleapis.com')) {
+    return;
+  }
+  // Chỉ xử lý same-origin hoặc CDN thư viện OSS tĩnh; mọi API bên ngoài khác để trình duyệt fetch trực tiếp!
+  const isSameOriginEarly = url.origin === self.location.origin;
+  if (!isSameOriginEarly && !OFFLINE_CDN_HOSTS.includes(hostLower)) {
     return;
   }
   // v212: version.json luôn Network-Only (no-store) để kiểm tra bản cập nhật OTA tức thì 100%!

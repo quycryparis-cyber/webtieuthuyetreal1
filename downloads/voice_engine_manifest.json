@@ -1,7 +1,7 @@
 {
-  "version": "v237",
-  "serverVersion": "2.8.0-v236-autonomous-sqlite-multijob",
-  "bundleHash": "0e5e30066b5b76e3",
+  "version": "v238",
+  "serverVersion": "2.9.0-v238-intra-prosody-pna-fix",
+  "bundleHash": "bc92aa19f4451401",
   "totalOfflineSizeGb": 2.7,
   "fileName": "BiNovel-GiongDang-VoiceEngine-Full-Installer.zip",
   "downloadUrl": "./downloads/BiNovel-GiongDang-VoiceEngine-Full-Installer.zip",
@@ -21,5 +21,5 @@
     "giongdang_prosody_spec.json",
     "foreign_phonetic_lexicon_6lang.json"
   ],
-  "builtAt": "2026-12-13T07:25:13.678Z"
+  "builtAt": "2026-12-13T09:51:27.616Z"
 }

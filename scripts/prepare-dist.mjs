@@ -173,9 +173,10 @@ function writeVersionManifest() {
     files,
     fileSizes,
     changelogVi: [
-      'Đợt 4 (Hoàn tất 12/12 Cổng QA SPEC v2.0): Ra mắt Bộ chạy nền 4 lớp BiBackgroundRunner (Dedicated Timer Worker không bị bóp 1000 ms khi ẩn tab + Web Lock + Wake Lock + Silent Web Audio + Auto-Checkpoint IndexedDB v3), kỷ luật nhả sạch 100% tài nguyên < 500 ms.',
-      'Bổ sung Plugin Native Android Foreground Service nội bộ (0 phụ thuộc bên thứ 3, 148 dòng Java, Android 12–15 SDK 34 dataSync|mediaPlayback + PARTIAL_WAKE_LOCK) tích hợp thẳng vào quy trình đóng gói APK tự động.',
-      'Đấu nối chạy nền & hiển thị tiến độ cho toàn bộ tác vụ nặng toàn app (Xuất MP3/WAV, ĐăngLườiChépTay PDF/ZIP, ĐăngLovePDF 41 công cụ & OCR, PDF Nghệ Thuật Mod 26, PDF Flashcard Mod 51, Đồng bộ Google Drive Mod 37, Paint Timelapse Mod 56) kèm Huy hiệu năng lực nền tảng trung thực.',
+      'Vá triệt để lỗi kết nối Trạm Giọng Thật .BAT trên máy tính: gỡ bỏ hành vi Service Worker chặn loopback http://127.0.0.1:7865 gây xung đột Chrome Local Network Access, tắt Windows Console QuickEdit tránh treo server và bổ sung tự dọn tiến trình treo cổng 7865 trong tệp .BAT.',
+      'Khóa nổi toàn màn hình căn giữa tuyệt đối cho cụm cửa sổ Chuẩn Bị Đọc Giọng Đăng, Trợ Lý Đạo Diễn AI & Bảng Tiến Độ Tác Vụ (không còn bị cắt ngang giao diện ở Chế độ Tập Trung).',
+      'Mở khóa nút Hoàn tất & Đọc Giọng Đăng ngay (có pop-up xác nhận khi còn thiếu phần để máy tự xử lý tiếp), mặc định chia ~2.000 từ/phần kèm tùy chỉnh số từ hoặc số phần N bất kỳ (cắt chuẩn cuối câu), cuộn gọn thanh chọn phần và thêm tùy chọn toàn cục "Không tạo cửa sổ Gemini mới" ở mọi nút copy prompt thủ công.',
+      'Nâng cấp Bộ Quy Tắc & Động Cơ Ngữ Điệu NỘI CÂU v2.1: hỗ trợ ngắt nhịp vi mô [nghi_nhe], luyến láy <len>/<ha>/<cham>/<nhanh>/<ngan>, lấy hơi [hit] giữa câu dài sau dấu phẩy và nối crossfade 18 ms siêu mượt.',
     ],
   };
   fs.writeFileSync(path.join(ROOT_DIR, 'version.json'), JSON.stringify(payload, null, 2) + '\n', 'utf8');

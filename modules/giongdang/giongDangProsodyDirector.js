@@ -1034,13 +1034,28 @@
       }
 
       if (isHttpsPage && !isMobileUa) {
+        let lnaState = '';
+        try {
+          if (global.navigator?.permissions?.query) {
+            const st = await global.navigator.permissions.query({ name: 'local-network-access' });
+            lnaState = String(st?.state || '');
+          }
+        } catch (_ePerm) {}
+        if (lnaState === 'denied') {
+          return {
+            ok: false,
+            errorCode: 'LNA_PERMISSION_DENIED',
+            reason:
+              'Trình duyệt đang chặn quyền kết nối máy chủ cục bộ (Local Network Access). Hãy bấm biểu tượng ổ khóa / cài đặt cạnh thanh địa chỉ → bật "Truy cập mạng cục bộ (Local Network Access)" → tải lại trang!',
+          };
+        }
         return {
           ok: false,
           errorCode: 'PNA_OR_SERVER_OFFLINE',
           reason:
             lastErrName === 'AbortError'
               ? 'Máy chủ Local 7865 phản hồi quá chậm (timeout 3.8s).'
-              : 'Không nối được tới http://127.0.0.1:7865 (nếu cửa sổ .BAT đã bật xanh, hãy tắt & mở lại .BAT mới để nhận bản vá CORS/PNA hoặc bấm biểu tượng ổ khóa trên thanh địa chỉ Chrome → Cho phép "Truy cập mạng cục bộ / Local Network Access").',
+              : 'Không nối được tới http://127.0.0.1:7865 (nếu cửa sổ .BAT đã bật xanh, hãy bấm F5 tải lại trang để nhận bản vá kết nối mới hoặc bấm biểu tượng ổ khóa trên thanh địa chỉ Chrome → Cho phép "Truy cập mạng cục bộ / Local Network Access").',
         };
       }
       return {

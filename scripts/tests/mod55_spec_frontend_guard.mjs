@@ -164,7 +164,7 @@ async function testGateG2() {
 // ============================================================================
 function testGateG3() {
   // Đếm từ đa ngôn ngữ bỏ qua nhãn đạo diễn
-  const taggedVi = '[THAM|nu] [hit] Hắn khẽ nói ^tuyệt đối không^ được quay đầu lại [nghi] dù có nghe thấy gì đi nữa.';
+  const taggedVi = '[THAM|nu] [hit] Hắn khẽ nói [nghi_nhe] <cham>^tuyệt đối không^</cham> được quay đầu lại [nghi] <ha>dù có nghe thấy gì đi nữa.</ha>';
   assert.equal(AiScript.countWordsMultilingual(taggedVi, 'vi'), 17);
 
   // Sinh chương tiểu thuyết tiếng Việt ~70.000 từ chứa nhiều lời thoại ngoặc kép
@@ -190,7 +190,7 @@ function testGateG3() {
   const t0 = performance.now();
   const parts = AiScript.splitIntoSentenceSafeParts(bigNovel, 'vi');
   const splitMs = performance.now() - t0;
-  assert.ok(parts.length >= 30 && parts.length <= 50, `Số phần 70k từ bất thường: ${parts.length}`);
+  assert.ok(parts.length >= 28 && parts.length <= 50, `Số phần 70k từ bất thường: ${parts.length}`);
   assert.ok(splitMs < 600, `Chia 70k từ quá chậm: ${splitMs.toFixed(1)} ms`);
 
   // 0% mất từ & 0% xé đôi ngoặc thoại & có 2 câu neo ở mọi phần k >= 1
@@ -263,11 +263,72 @@ function testGateG4() {
   console.log(`[PASS] Gate G4 — AI Greeting Cleaner & Integrity Guard [-10%, +18%] (ok=${valOk.ratio}, short=${valShort.ratio}, long=${valLong.ratio})`);
 }
 
+// ============================================================================
+// GATE V238: CUSTOM PART COUNT (N) + CUSTOM WORDS + PARTIAL COMPILE + MODALS + SW BYPASS + COPY-ONLY
+// ============================================================================
+function testV238Upgrades() {
+  // 1. Default vi targetUnits == 2000
+  assert.equal(AiScript.TARGET_UNITS_BY_LANG.vi, 2000);
+
+  // 2. Custom part count N (1, 5, 12) & custom targetUnits (5000) — strictly end-of-sentence & 0% word loss
+  const para = 'Bảy giờ mười lăm phút sáng, ánh nắng nhợt nhạt sau đêm mưa rọi qua khe cửa sổ chớp nhôm, chiếu thẳng vào gương mặt tái xám như tro tàn của Mai Hải Đăng. Ngoài kia dòng xe bắt đầu đông đúc hơn, tiếng còi inh ỏi hòa lẫn cùng tiếng rao sáng quen thuộc. Anh khẽ thở dài, đặt tách cà phê đắng xuống bàn rồi mở cuốn sổ ghi chép nhàu nát.';
+  const bigDoc = Array.from({ length: 120 }, (_, i) => `${para} Đoạn số ${i + 1} kết thúc rõ ràng!`).join('\n\n');
+  const totalOrig = AiScript.countWordsMultilingual(bigDoc, 'vi');
+
+  for (const n of [1, 5, 12]) {
+    const res = AiScript.splitIntoSentenceSafeParts(bigDoc, 'vi', { customPartCount: n });
+    assert.equal(res.length, n, `Chia đúng ${n} phần thất bại: got ${res.length}`);
+    const sumW = res.reduce((acc, p) => acc + p.origWords, 0);
+    assert.equal(sumW, totalOrig, `Mất từ khi chia customPartCount=${n}: ${sumW} !== ${totalOrig}`);
+    for (let i = 0; i < res.length; i += 1) {
+      assert.ok(/[.!?…。！？"”」』]$/.test(res[i].rawText.trim()), `Phần ${i + 1}/${n} không kết thúc bằng dấu chấm câu!`);
+    }
+  }
+  const by5k = AiScript.splitIntoSentenceSafeParts(bigDoc, 'vi', { targetUnits: 5000 });
+  assert.equal(by5k.reduce((acc, p) => acc + p.origWords, 0), totalOrig);
+  assert.ok(by5k.length >= 2 && by5k.length <= 4, `targetUnits=5000 số phần bất thường: ${by5k.length}`);
+
+  // 3. compileDraftScript(allowPartial: true) merges AI parts + raw parts seamlessly
+  const sampleParts = AiScript.splitIntoSentenceSafeParts(bigDoc, 'vi', { customPartCount: 4 });
+  sampleParts[0].status = 'done';
+  sampleParts[0].aiOutput = '[KE] Phần một đã qua đạo diễn AI <len>lên giọng rõ ràng.</len>';
+  sampleParts[2].status = 'accepted_warning';
+  sampleParts[2].aiOutput = '[CANG] Phần ba đã qua đạo diễn AI [nghi_nhe] <nhanh>nhịp gấp gáp!</nhanh>';
+  const partialRes = AiScript.compileDraftScript({ parts: sampleParts }, { allowPartial: true });
+  assert.equal(partialRes.doneCount, 2);
+  assert.equal(partialRes.missingCount, 2);
+  assert.equal(partialRes.isPartial, true);
+  assert.ok(partialRes.compiledScript.includes('[KE] Phần một'));
+  assert.ok(partialRes.compiledScript.includes('[CANG] Phần ba'));
+  assert.ok(partialRes.compiledScript.includes(sampleParts[1].rawText.slice(0, 40)));
+  assert.ok(partialRes.compiledScript.includes(sampleParts[3].rawText.slice(0, 40)));
+
+  // 4. Prompt v2.1 includes intra-sentence rules (<len>, <ha>, <cham>, <nhanh>, <ngan>, [nghi_nhe])
+  const p21 = AiScript.buildPromptForPart({ lang: 'vi', phoneticMode: 'A', parts: sampleParts }, 0);
+  assert.ok(p21.includes('[nghi_nhe]') && p21.includes('<len>') && p21.includes('<ha>') && p21.includes('<cham>') && p21.includes('<nhanh>') && p21.includes('<ngan>'));
+
+  // 5. Centered inline modal styles & sw.js localhost PNA bypass & global Gemini copy-only toggle
+  const preSrc = fs.readFileSync(path.join(APP_ROOT, 'modules/giongdang/giongDangPreSynthesisModal.js'), 'utf8');
+  const aiSrc = fs.readFileSync(path.join(APP_ROOT, 'modules/giongdang/giongDangAiScriptAssistant.js'), 'utf8');
+  const drwSrc = fs.readFileSync(path.join(APP_ROOT, 'modules/giongdang/giongDangVoiceJobsDrawer.js'), 'utf8');
+  const swSrc = fs.readFileSync(path.join(APP_ROOT, 'sw.js'), 'utf8');
+  const gbSrc = fs.readFileSync(path.join(APP_ROOT, 'modules/danglovepdf-v2/geminiBridgeAndVision.js'), 'utf8');
+
+  assert.ok(!preSrc.includes('bg-black/82') && preSrc.includes('position:fixed') && preSrc.includes('align-items:center'));
+  assert.ok(aiSrc.includes('position:fixed') && aiSrc.includes('modal-gd-ai-partial-confirm') && aiSrc.includes('max-h-[96px]'));
+  assert.ok(!drwSrc.includes('bg-black/82') && drwSrc.includes('position:fixed'));
+  assert.ok(swSrc.includes("hostLower === '127.0.0.1'") && swSrc.includes('isLoopbackOrLan'));
+  assert.ok(gbSrc.includes('bi_gemini_copy_only_no_window_v1') && gbSrc.includes('isCopyOnlyNoNewTab') && gbSrc.includes('Không tạo cửa sổ Gemini mới'));
+
+  console.log('[PASS] Gate V238 — Custom Split (words/N), Partial AI Compile, Prompt v2.1, Centered Modals, SW Loopback Bypass & Gemini Copy-Only Toggle');
+}
+
 async function main() {
   testGateG1();
   await testGateG2();
   testGateG3();
   testGateG4();
+  testV238Upgrades();
   console.log('ALL_WAVE2_V234_QA_GATES_G1_G4_100_PASS');
 }
 

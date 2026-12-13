@@ -83,7 +83,10 @@ def _write_temp_wav(path: Path, samples: np.ndarray, sr: int = 24000) -> None:
 
 def test_shared_specs_and_lexicon() -> None:
     spec = load_prosody_spec()
-    assert spec["spec_version"] == "2.0.0"
+    assert spec["spec_version"] == "2.1.0"
+    assert spec["chunking"]["target_units_by_lang"]["vi"] == 2000
+    assert spec["inline_rules"]["pauses"]["[nghi_nhe]"] == 185
+    assert set(spec["inline_rules"]["inflection_tags"].keys()) == {"len", "ha", "cham", "nhanh", "ngan"}
     assert spec["languages"] == ["vi", "zh-CN", "zh-TW", "en", "ja", "ko"], "Must be exact 6 languages (no fr)"
     assert "fr" not in spec["languages"]
     assert len(spec["styles"]) == 9
@@ -347,6 +350,44 @@ def test_gate_g9_server_auto_qa() -> None:
     print("[PASS] Gate G9 — Server Auto-QA (Pass, Silent, Swallowed, Dragged, Internal Silence)")
 
 
+def test_v238_intra_sentence_prosody_and_auto_phrasing() -> None:
+    script_v21 = (
+        "[THO] Sau một đêm thức trắng trong quán in tơ nét, [nghi_nhe] "
+        "<cham>cộng với hai tiếng chập chờn trên tấm nệm lạnh,</cham> [hit] "
+        "cơ thể chàng thanh niên dường như đã bị ^vắt kiệt^ <ha>đến giọt năng lượng cuối cùng.</ha>\n"
+        "[CANG] <nhanh>Hắn lao nhanh ra hành lang tối mịt,</nhanh> / <len>nghe tiếng bước chân đuổi sát phía sau</len> rồi <ngan>nín thở đứng im.</ngan>"
+    )
+    insts = compile_script_to_instructions(script_v21, lang="vi", has_ai_script=True)
+    assert len(insts) == 2
+
+    segs0 = insts[0].sub_segments
+    assert len(segs0) >= 4, f"Expected >=4 sub-segments for v2.1 sentence, got {len(segs0)}"
+    assert any(s.room_tone_ms == 185.0 for s in segs0), "Missing [nghi_nhe] 185ms room-tone!"
+    assert any(s.rate_delta_pct == -10 for s in segs0), "Missing <cham> rate_delta_pct=-10!"
+    assert any(s.pitch_delta_hz == -3 and s.rate_delta_pct == -5 for s in segs0), "Missing <ha> pitch/rate deltas!"
+    assert any(s.bio_cue_after is not None and s.bio_cue_after.tag == "[hit]" for s in segs0), "Missing mid-sentence [hit]!"
+    assert "<" not in insts[0].clean_text and ">" not in insts[0].clean_text and "[" not in insts[0].clean_text
+
+    segs1 = insts[1].sub_segments
+    assert any(s.rate_delta_pct == 9 for s in segs1), "Missing <nhanh>!"
+    assert any(s.pitch_delta_hz == 3 for s in segs1), "Missing <len>!"
+    assert any(s.rate_delta_pct == -12 for s in segs1), "Missing <ngan>!"
+    assert any(s.room_tone_ms == 185.0 for s in segs1), "Standalone `/` must map to 185ms [nghi_nhe]!"
+    assert "<" not in insts[1].clean_text and ">" not in insts[1].clean_text
+
+    raw_long = (
+        "Sau một đêm thức trắng đến tận hơn ba giờ sáng trong bầu không khí đặc quánh khói thuốc, "
+        "cộng với hai tiếng đồng hồ chập chờn nửa tỉnh nửa mê trên tấm nệm lạnh, "
+        "cơ thể chàng thanh niên dường như đã bị vắt kiệt sức lực hoàn toàn."
+    )
+    insts_auto = compile_script_to_instructions(raw_long, lang="vi", has_ai_script=False)
+    assert len(insts_auto) == 1
+    assert len(insts_auto[0].sub_segments) >= 2, "Auto Intra-Sentence Phrasing must split long raw sentence at comma!"
+    assert any(s.room_tone_ms == 185.0 for s in insts_auto[0].sub_segments), "Auto phrasing must insert 185ms [nghi_nhe]!"
+    assert "<" not in insts_auto[0].clean_text and "[" not in insts_auto[0].clean_text
+    print("[PASS] Gate V238 — Intra-Sentence Prosody v2.1 (<len>/<ha>/<cham>/<nhanh>/<ngan>, [nghi_nhe], mid [hit], Auto-Phrasing, 0% leak)")
+
+
 if __name__ == "__main__":
     test_shared_specs_and_lexicon()
     test_gate_g5_bio_cues_and_anti_asthma()
@@ -354,4 +395,5 @@ if __name__ == "__main__":
     test_gate_g7_clean_se_and_9emotion_6lang()
     test_gate_g8_ram_telemetry_backoff_and_no_silent_fallback()
     test_gate_g9_server_auto_qa()
+    test_v238_intra_sentence_prosody_and_auto_phrasing()
     print("ALL_WAVE1_V233_QA_GATES_G5_G9_100_PASS")

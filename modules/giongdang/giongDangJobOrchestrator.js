@@ -2349,11 +2349,21 @@
           }
           return this._callSidecarChunk(job, chunk.index, textToSpeak);
         }
-        // Nhánh 2: Piper WASM Worker cô lập (chỉ khi người dùng CHỦ ĐỘNG chạy chế độ trên máy/trình duyệt!)
+        // Nhánh 2 & 3 (trình duyệt / ngoại tuyến): tước sạch thẻ đạo diễn v2.1 trước khi đưa vào Piper/WASM
+        const browserSpeakText = String(textToSpeak || '')
+          .replace(/\[[A-Za-z0-9_|]{2,24}\]/g, ' ')
+          .replace(/<\/?(?:len|ha|cham|nhanh|ngan|break|prosody|emphasis|voice|speak)[^>]*>/gi, ' ')
+          .replace(/\s+\/\s+/g, ', ')
+          .replace(/\^/g, '')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
+        if (!browserSpeakText || !hasSpeakableLetters(browserSpeakText)) {
+          return { ok: true, pcm16: new Int16Array(0), sampleRate: job.targetSampleRate, durationMs: 0, engine: 'empty', isCloned: false };
+        }
         if (workerSlot) {
           const wRes = await workerSlot.synthChunk({
             chunkIdx: chunk.index,
-            text: textToSpeak,
+            text: browserSpeakText,
             lang: job.lang,
             timbreProfile: job.timbreProfile,
             acousticPassport: job.profile?.acousticPassport || job.timbreProfile || null,
@@ -2379,7 +2389,7 @@
           };
         }
         // Nhánh 3: Serialized Main-Thread Queue Fallback (cho file:// hoặc WebView không hỗ trợ Module Worker)
-        return this._synthOnMainThreadSerialized(job, textToSpeak, chunk.pitchOffsetSt || 0);
+        return this._synthOnMainThreadSerialized(job, browserSpeakText, chunk.pitchOffsetSt || 0);
       };
 
       // TẦNG 1: Thử trực tiếp (2 nhịp; nếu bị từ chối NOT_REAL_CLONE thì dừng ngay không lặp vô ích)

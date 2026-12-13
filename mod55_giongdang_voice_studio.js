@@ -1829,8 +1829,17 @@
           return;
         }
         const copied = Boolean(await NS.geminiBridge?.copyTextToClipboard?.(promptTxt));
-        this.toast(copied ? '✅ Đã chép Hồ sơ phân tích giọng!' : 'ℹ️ Hãy dán hồ sơ giọng sang Gemini.', copied ? 'success' : 'info', 3600);
-        try { global.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer'); } catch (_eOp) {}
+        const skipOpen = Boolean(NS.geminiBridge?.isCopyOnlyNoNewTab?.());
+        this.toast(
+          copied
+            ? (skipOpen ? '✅ Đã chép Hồ sơ phân tích giọng (không mở cửa sổ Gemini mới)!' : '✅ Đã chép Hồ sơ phân tích giọng!')
+            : 'ℹ️ Hãy dán hồ sơ giọng sang Gemini.',
+          copied ? 'success' : 'info',
+          3600
+        );
+        if (!skipOpen) {
+          try { global.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer'); } catch (_eOp) {}
+        }
       });
       body.querySelector('#btn-mod55-ab-play-orig')?.addEventListener('click', () => {
         const bestId = this.getActiveProfile()?.bestReferenceClipId || 'neutral_warm';
@@ -2550,20 +2559,26 @@
         'echo title Giong Dang Local AI - VieNeu-TTS 48kHz + OpenVoice v2',
         'echo set "GD_HOME=%%LOCALAPPDATA%%\\GiongDangLocalAI"',
         'echo set "VENV_PY=%%GD_HOME%%\\.venv\\Scripts\\python.exe"',
-        'echo curl.exe -sf --max-time 1 http://127.0.0.1:7865/health ^>nul 2^>^&1',
-        'echo if not errorlevel 1 exit /b 0',
+        'echo curl.exe -sf --max-time 2 http://127.0.0.1:7865/health ^>nul 2^>^&1',
+        'echo if not errorlevel 1 (',
+        'echo   echo [OK] Tram Giong That http://127.0.0.1:7865 dang chay san sang!',
+        'echo   timeout /t 2 ^>nul',
+        'echo   exit /b 0',
+        'echo ^)',
+        'echo for /f "tokens=5" %%%%P in (\'netstat -ano ^^^| findstr ":7865 " ^^^| findstr "LISTENING"\') do taskkill /F /PID %%%%P ^>nul 2^>^&1',
         'echo "%%VENV_PY%%" -u -c "import os, pathlib, subprocess, sys; d=pathlib.Path(os.environ[\'GD_HOME\'])/\'server_dir.txt\'; sd=d.read_text(\'utf-8\').strip(); os.chdir(sd); sys.exit(subprocess.call([sys.executable, \'-u\', str(pathlib.Path(sd)/\'server.py\')]))"',
         'echo pause',
         ') > "%ASCII_BAT%"',
         'reg add "HKCU\\Software\\Classes\\giongdang" /ve /d "URL:Giong Dang Local AI Launcher" /f >nul 2>&1',
         'reg add "HKCU\\Software\\Classes\\giongdang" /v "URL Protocol" /d "" /f >nul 2>&1',
         'reg add "HKCU\\Software\\Classes\\giongdang\\shell\\open\\command" /ve /d "\\"%ASCII_BAT%\\" \\"%%1\\"" /f >nul 2>&1',
-        'curl.exe -sf --max-time 1 http://127.0.0.1:7865/health >nul 2>&1',
+        'curl.exe -sf --max-time 2 http://127.0.0.1:7865/health >nul 2>&1',
         'if not errorlevel 1 (',
         '  echo [OK] Tram Giong That 48kHz dang chay san sang tai http://127.0.0.1:7865 !',
         '  timeout /t 2 >nul',
         '  exit /b 0',
         ')',
+        'for /f "tokens=5" %%P in (\'netstat -ano ^| findstr ":7865 " ^| findstr "LISTENING"\') do taskkill /F /PID %%P >nul 2>&1',
         'if not exist "%VENV_PY%" (',
         '  echo [1/2] Dang cai moi truong Python OSS lan dau...',
         '  python -u "%SERVER_DIR%\\setup_env.py" --install-base',
@@ -2828,6 +2843,11 @@
       if (this.sidecarStatus?.ok) {
         return this._recheckSidecarConnectedAsync(sidecarUrl);
       }
+
+      // 2b. v238: Tự làm mới Service Worker ngầm để bảo đảm sw.js mới không chặn localhost/127.0.0.1
+      try {
+        global.navigator?.serviceWorker?.getRegistration?.().then((reg) => reg?.update?.()).catch(() => {});
+      } catch (_eSwUp) {}
 
       // 3. v220 CHỐT KỸ THUẬT: Gọi <a href="giongdang://start">.click() ĐỒNG BỘ 100% (0 await trước đó!)
       // để giữ trọn quyền cử chỉ người dùng (transient user activation) trên Chrome/Edge HTTPS!

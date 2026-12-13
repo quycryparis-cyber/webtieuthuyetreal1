@@ -85,7 +85,8 @@
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
       modal.setAttribute('data-at-id', 'modal-gd-pre-synthesis-gate');
-      modal.className = 'fixed inset-0 z-[2147483200] bg-black/82 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto';
+      modal.className = 'fixed inset-0 z-[2147483200] bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto';
+      modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;inset:0;width:100vw;height:100dvh;z-index:2147483200;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(5,6,11,0.84);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow-y:auto;box-sizing:border-box;';
 
       let settled = false;
       const finish = (payload) => {
@@ -130,13 +131,15 @@
             </div>
           `;
         } else if (cacheInfo.state === 'partial') {
+          const missingCount = Math.max(0, cacheInfo.totalParts - cacheInfo.doneCount);
           ctaBlockHtml = `
             <div class="p-3 rounded-xl border border-amber-400/55 bg-amber-950/30 text-xs text-amber-100 space-y-1">
               <div class="font-extrabold text-amber-300">⏳ ${esc(tr('Đang có bản nháp kịch bản AI làm dở'))}: ${cacheInfo.doneCount}/${cacheInfo.totalParts} ${esc(tr('phần'))}</div>
-              <div class="text-[11px] text-amber-100/85">${esc(tr('Bấm Tiếp tục để làm nốt từ Phần'))} ${cacheInfo.doneCount + 1}/${cacheInfo.totalParts} ${esc(tr('(dữ liệu cũ vẫn nguyên vẹn 100%).'))}</div>
+              <div class="text-[11px] text-amber-100/85">${esc(tr('Bạn có thể tiếp tục làm nốt từ Phần'))} ${Math.min(cacheInfo.totalParts, cacheInfo.doneCount + 1)}/${cacheInfo.totalParts} ${esc(tr('hoặc đọc ngay (các phần chưa dán máy sẽ tự động xử lý tiếp).'))}</div>
             </div>
             <div class="flex flex-col gap-2">
-              <button type="button" id="btn-gd-ps-open-ai" data-ai-prompt-cta="true" data-at-id="btn-gd-ps-open-ai" class="w-full px-4 py-3 min-h-[44px] rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white font-extrabold text-xs sm:text-sm cursor-pointer shadow-lg">▶️ ${esc(tr('Tiếp tục biên tập AI'))} (${esc(tr('Phần'))} ${cacheInfo.doneCount + 1}/${cacheInfo.totalParts})</button>
+              <button type="button" id="btn-gd-ps-open-ai" data-at-id="btn-gd-ps-open-ai" class="w-full px-4 py-3 min-h-[44px] rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white font-extrabold text-xs sm:text-sm cursor-pointer shadow-lg">▶️ ${esc(tr('Tiếp tục biên tập AI'))} (${esc(tr('Phần'))} ${Math.min(cacheInfo.totalParts, cacheInfo.doneCount + 1)}/${cacheInfo.totalParts})</button>
+              <button type="button" id="btn-gd-ps-use-partial-ai" data-at-id="btn-gd-ps-use-partial-ai" class="w-full px-4 py-2.5 min-h-[42px] rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-xs cursor-pointer shadow">🎙️ ${esc(tr('Đọc ngay với'))} ${cacheInfo.doneCount}/${cacheInfo.totalParts} ${esc(tr('phần đã biên tập'))} (${esc(tr('máy tự xử lý'))} ${missingCount} ${esc(tr('phần còn lại'))})</button>
               <button type="button" id="btn-gd-ps-skip-ai" data-at-id="btn-gd-ps-skip-ai" class="w-full px-4 py-2.5 min-h-[40px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 font-bold text-xs cursor-pointer">⚡ ${esc(tr('Bỏ qua AI — Tạo giọng ngay (Dùng từ điển 6 ngôn ngữ)'))}</button>
             </div>
           `;
@@ -145,13 +148,13 @@
             <div class="p-3 rounded-xl border border-violet-400/45 bg-gradient-to-br from-violet-950/45 via-zinc-900/90 to-cyan-950/35 text-xs text-zinc-200 space-y-1.5">
               <div class="font-extrabold text-cyan-200">✨ ${esc(tr('Tại sao nên nhờ AI gắn kịch bản đạo diễn trước khi đọc?'))}</div>
               <ul class="text-[11.5px] text-zinc-300 space-y-1 list-disc pl-4 leading-snug">
-                <li><strong>${esc(tr('Đọc có hồn & chuẩn sắc thái'))}:</strong> ${esc(tr('Tự chia 9 ngữ khí (kể, căng thẳng, thì thầm, mỉa mai...) và đổi giọng nữ (|nu) đúng thoại nhân vật.'))}</li>
-                <li><strong>${esc(tr('Nhấn từ & lấy hơi tự nhiên'))}:</strong> ${esc(tr('Đặt đúng từ nhấn ^...^ và hơi thở sinh học nhẹ không bao giờ bị hen suyễn.'))}</li>
-                <li><strong>${esc(tr('Phiên âm chuẩn 6 ngôn ngữ'))}:</strong> ${esc(tr('Không bị đọc vấp từ mượn/viết tắt/đơn vị đo. Miễn phí 100%, chia tự động'))} (${estParts} ${esc(tr('phần'))}).</li>
+                <li><strong>${esc(tr('Đọc có hồn & luyến láy nội câu'))}:</strong> ${esc(tr('Tự chia 9 ngữ khí, đổi giọng nữ (|nu) và luyến láy lên/hạ/chậm/nhanh/ngân ngay giữa các vế câu dài.'))}</li>
+                <li><strong>${esc(tr('Nhấn từ & lấy hơi tự nhiên'))}:</strong> ${esc(tr('Đặt đúng từ nhấn ^...^, ngắt nhịp vi mô [nghi_nhe] và hơi thở sinh học nhẹ không bao giờ bị hen suyễn.'))}</li>
+                <li><strong>${esc(tr('Phiên âm chuẩn 6 ngôn ngữ'))}:</strong> ${esc(tr('Mặc định chia ~2.000 từ/phần (có thể tùy chỉnh số từ hoặc số phần bất kỳ, miễn phí 100%)'))} (${estParts} ${esc(tr('phần'))}).</li>
               </ul>
             </div>
             <div class="flex flex-col gap-2">
-              <button type="button" id="btn-gd-ps-open-ai" data-ai-prompt-cta="true" data-at-id="btn-gd-ps-open-ai" class="w-full px-4 py-3 min-h-[44px] rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white font-extrabold text-xs sm:text-sm cursor-pointer shadow-lg">✨ ${esc(tr('Dùng AI biên tập kịch bản cảm xúc (Nên dùng · Miễn phí)'))}</button>
+              <button type="button" id="btn-gd-ps-open-ai" data-at-id="btn-gd-ps-open-ai" class="w-full px-4 py-3 min-h-[44px] rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white font-extrabold text-xs sm:text-sm cursor-pointer shadow-lg">✨ ${esc(tr('Dùng AI biên tập kịch bản cảm xúc (Nên dùng · Miễn phí)'))}</button>
               <button type="button" id="btn-gd-ps-skip-ai" data-at-id="btn-gd-ps-skip-ai" class="w-full px-4 py-2.5 min-h-[40px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-bold text-xs cursor-pointer">⚡ ${esc(tr('Bỏ qua AI — Tạo giọng ngay (Dùng từ điển phiên âm 6 ngôn ngữ)'))}</button>
             </div>
           `;
@@ -217,6 +220,22 @@
             hasAiScript: true,
             textToSpeak: existingDraft.compiledScript,
             compiledScript: existingDraft.compiledScript,
+            lang: curLang,
+            phoneticMode: existingDraft.phoneticMode || phoneticMode,
+            draft: existingDraft,
+          });
+        });
+
+        modal.querySelector('#btn-gd-ps-use-partial-ai')?.addEventListener('click', () => {
+          const merged = aiTool?.compileDraftScript
+            ? aiTool.compileDraftScript(existingDraft, { allowPartial: true })
+            : { compiledScript: rawText, doneCount: 0, missingCount: 0 };
+          finish({
+            cancelled: false,
+            hasAiScript: merged.doneCount > 0,
+            isPartialAi: merged.missingCount > 0,
+            textToSpeak: merged.compiledScript || rawText,
+            compiledScript: merged.compiledScript || rawText,
             lang: curLang,
             phoneticMode: existingDraft.phoneticMode || phoneticMode,
             draft: existingDraft,

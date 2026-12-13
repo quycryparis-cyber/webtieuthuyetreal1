@@ -313,7 +313,8 @@
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('data-at-id', 'modal-gd-voice-jobs-drawer');
-    modal.className = 'fixed inset-0 z-[2147483210] bg-black/82 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto';
+    modal.className = 'fixed inset-0 z-[2147483210] bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto';
+    modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;inset:0;width:100vw;height:100dvh;z-index:2147483210;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(5,6,11,0.84);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow-y:auto;box-sizing:border-box;';
     document.body.appendChild(modal);
     _drawerEl = modal;
     _renderDrawerBody();

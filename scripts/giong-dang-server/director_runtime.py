@@ -156,8 +156,11 @@ class BioCuePlacement:
 class SubSegmentSpec:
     text: str
     pause_after_ms: float = 0.0
-    room_tone_ms: float = 0.0  # Dùng cho [ngap_ngung] (-58 dBFS)
+    room_tone_ms: float = 0.0  # Dùng cho [ngap_ngung] / [nghi_nhe] (-58 dBFS)
     emphasis_spans: List[Tuple[int, int, str]] = field(default_factory=list)
+    rate_delta_pct: int = 0
+    pitch_delta_hz: int = 0
+    bio_cue_after: Optional[BioCuePlacement] = None
 
 
 @dataclass
@@ -185,8 +188,121 @@ _STYLE_PREFIX_RE = re.compile(
 )
 _ANY_BRACKET_TAG_RE = re.compile(r"\[([a-zA-Z0-9_|]+)\]")
 _EMPHASIS_RE = re.compile(r"\^([^^\n]{1,64})\^")
-_PAUSE_SPLIT_RE = re.compile(r"(\[nghi_dai\]|\[nghi\]|\[ngap_ngung\])", re.IGNORECASE)
+_PAUSE_SPLIT_RE = re.compile(r"(\[nghi_dai\]|\[nghi_nhe\]|\[nghi\]|\[ngap_ngung\]|\[hit_mid\])", re.IGNORECASE)
+_STANDALONE_SLASH_RE = re.compile(r"(?<=\S)\s+/\s+(?=\S)")
+_INFLECTION_TAG_RE = re.compile(r"<(len|ha|cham|nhanh|ngan)>(.*?)</\1>", re.IGNORECASE | re.DOTALL)
+_STRAY_ANGLE_TAG_RE = re.compile(r"</?(?:len|ha|cham|nhanh|ngan|break|prosody|emphasis|voice|speak)[^>]*>", re.IGNORECASE)
 _PUNCT_BEFORE_RE = re.compile(r"[,.;:!?…—–\-)\"”’。，！？、；：]\s*$")
+
+
+def _strip_all_stray_tags(text: str) -> str:
+    """v238: Đảm bảo 0% thẻ `<len>`, `[...]`, `^` bị lọt sang bộ đọc TTS."""
+    s = _STRAY_ANGLE_TAG_RE.sub(" ", str(text or ""))
+    s = _ANY_BRACKET_TAG_RE.sub(" ", s)
+    s = s.replace("^", "")
+    return re.sub(r"\s{2,}", " ", s).strip()
+
+
+def _auto_phrase_long_raw_line(line: str, lang: str = "vi") -> str:
+    """
+    v238 Auto Intra-Sentence Phrasing:
+    Khi văn bản gốc (hoặc các phần chưa biên tập AI trong chế độ partial-AI) có câu dài >= 26 đơn vị
+    chứa dấu phẩy/chấm phẩy, tự động chèn `[nghi_nhe]` (185 ms) tại vế giữa cân đối và `<ha>` nhẹ ở vế chốt cuối
+    để câu dài nghe có nhịp thở & ngữ điệu tự nhiên thay vì đọc đều 1 mạch!
+    """
+    s = str(line or "").strip()
+    if not s:
+        return s
+    if _INFLECTION_TAG_RE.search(s) or "[nghi_nhe]" in s.lower() or "[nghi]" in s.lower():
+        return s
+    total_u = count_speech_units(s, lang)
+    if total_u < 26:
+        return s
+
+    # Tìm tất cả vị trí dấu `,` hoặc `;` (hoặc `，` / `；` cho CJK) để chọn điểm tách vế gần giữa câu nhất
+    comma_positions = [m.end() for m in re.finditer(r"[,;，；](?=\s+\S|[\u4e00-\u9fff\u3040-\u30ff])", s)]
+    if not comma_positions:
+        return s
+
+    mid_char = len(s) * 0.5
+    best_pos = min(comma_positions, key=lambda p: abs(p - mid_char))
+    left = s[:best_pos].strip()
+    right = s[best_pos:].strip()
+    if count_speech_units(left, lang) < 6 or count_speech_units(right, lang) < 6:
+        return s
+
+    # Nếu vế phải dài >= 12 đơn vị và có thêm dấu phẩy, hạ giọng nhẹ vế chốt cuối (4..12 đơn vị)
+    r_commas = [m.end() for m in re.finditer(r"[,;，；](?=\s+\S|[\u4e00-\u9fff\u3040-\u30ff])", right)]
+    if r_commas:
+        last_c = r_commas[-1]
+        r_head = right[:last_c].strip()
+        r_tail = right[last_c:].strip()
+        tail_u = count_speech_units(r_tail, lang)
+        if 4 <= tail_u <= 14:
+            right = f"{r_head} <ha>{r_tail}</ha>"
+    return f"{left} [nghi_nhe] {right}"
+
+
+def _parse_inflection_subsegments(
+    clause_text: str,
+    inflection_specs: Dict,
+    norm_lang: str,
+    apply_lexicon: bool,
+    phonetic_mode: str,
+) -> List[SubSegmentSpec]:
+    """Tách 1 vế câu thành chuỗi SubSegmentSpec theo các thẻ nội câu `<len>/<ha>/<cham>/<nhanh>/<ngan>`."""
+    raw = str(clause_text or "").strip()
+    if not raw:
+        return []
+
+    pieces: List[Tuple[str, int, int]] = []
+    cursor = 0
+    for m in _INFLECTION_TAG_RE.finditer(raw):
+        before = raw[cursor:m.start()].strip()
+        if before:
+            pieces.append((before, 0, 0))
+        tag_name = m.group(1).lower()
+        inner = m.group(2).strip()
+        cfg = inflection_specs.get(tag_name) or {}
+        if inner:
+            pieces.append((inner, int(cfg.get("rate_delta_pct", 0)), int(cfg.get("pitch_delta_hz", 0))))
+        cursor = m.end()
+    tail = raw[cursor:].strip()
+    if tail:
+        pieces.append((tail, 0, 0))
+
+    if not pieces:
+        pieces.append((raw, 0, 0))
+
+    out: List[SubSegmentSpec] = []
+    for txt, r_delta, p_delta in pieces:
+        seg_clean, seg_spans = _extract_emphasis_spans(_STRAY_ANGLE_TAG_RE.sub(" ", txt))
+        seg_clean = _strip_all_stray_tags(seg_clean)
+        if apply_lexicon and seg_clean:
+            seg_clean = apply_lexicon_6lang(seg_clean, norm_lang, phonetic_mode)
+        if not seg_clean:
+            continue
+        # Chống băm nhỏ từ ghép: nếu mảnh < 2 đơn vị nằm liền kề mảnh trước (không có ngắt nghỉ) -> gộp gọn
+        if out and count_speech_units(seg_clean, norm_lang) < 2:
+            prev = out[-1]
+            shift = len(prev.text) + 1
+            for s0, s1, ph in seg_spans:
+                prev.emphasis_spans.append((shift + s0, shift + s1, ph))
+            prev.text = f"{prev.text} {seg_clean}".strip()
+            if r_delta != 0 and prev.rate_delta_pct == 0:
+                prev.rate_delta_pct = r_delta
+            if p_delta != 0 and prev.pitch_delta_hz == 0:
+                prev.pitch_delta_hz = p_delta
+            continue
+        out.append(SubSegmentSpec(
+            text=seg_clean,
+            pause_after_ms=0.0,
+            room_tone_ms=0.0,
+            emphasis_spans=seg_spans,
+            rate_delta_pct=r_delta,
+            pitch_delta_hz=p_delta,
+        ))
+    return out
 
 
 def _extract_emphasis_spans(text: str) -> Tuple[str, List[Tuple[int, int, str]]]:
@@ -248,11 +364,25 @@ def compile_script_to_instructions(
     inline_rules: Dict = spec["inline_rules"]
     bio_specs: Dict = inline_rules["bio_cues"]
     pause_specs: Dict = inline_rules["pauses"]
+    inflection_specs: Dict = inline_rules.get("inflection_tags") or {}
     bio_priority: List[str] = list(inline_rules.get("bio_cue_priority") or bio_specs.keys())
     max_bio_per_sent = int(inline_rules.get("max_bio_cues_per_sentence", 1))
     priority_rank = {tag.lower(): idx for idx, tag in enumerate(bio_priority)}
 
-    lines = _split_input_units(raw_text, has_ai_script=has_ai_script)
+    # Nếu là kịch bản lai (partial-AI: một số phần có [MÃ], phần còn lại là văn bản thô) -> tách thông minh từng dòng
+    lines: List[str] = []
+    if has_ai_script:
+        raw_lines = [ln.strip() for ln in str(raw_text or "").replace("\r\n", "\n").replace("\r", "\n").split("\n") if ln.strip()]
+        sent_re = re.compile(r"(?<=[.!?…。！？])\s+(?=\S)")
+        for ln in raw_lines:
+            if _STYLE_PREFIX_RE.match(ln):
+                lines.append(ln)
+            else:
+                parts = [p.strip() for p in sent_re.split(ln) if p.strip()]
+                lines.extend(parts or [ln])
+    else:
+        lines = _split_input_units(raw_text, has_ai_script=False)
+
     instructions: List[VoiceInstruction] = []
 
     current_style = default_style if default_style in styles_map else "KE"
@@ -265,12 +395,14 @@ def compile_script_to_instructions(
         if not work:
             continue
 
-        # 1. Đọc nhãn [MÃ] hoặc [MÃ|nu]/[MÃ|nam] ở đầu câu; tự kế thừa nếu AI bỏ sót
+        # 1. Đọc nhãn [MÃ] hoặc [MÃ|nu]/[MÃ|nam] ở đầu câu; nhận biết dòng AI vs dòng thô (partial-AI)
+        line_has_ai_tag = False
         m_style = _STYLE_PREFIX_RE.match(work)
         if m_style:
             code = m_style.group(1).upper()
             g_raw = (m_style.group(2) or "").lower()
             if code in styles_map:
+                line_has_ai_tag = True
                 current_style = code
                 if g_raw in ("nu", "female"):
                     current_gender = "nu"
@@ -280,9 +412,17 @@ def compile_script_to_instructions(
                     current_gender = "nam"
                 work = work[m_style.end():].strip()
 
+        # Cho phép dùng ký hiệu gạch chéo độc lập ` / ` tương đương `[nghi_nhe]`
+        work = _STANDALONE_SLASH_RE.sub(" [nghi_nhe] ", work)
+
+        # Nếu dòng chưa có nhãn đạo diễn AI -> áp Auto Intra-Sentence Phrasing cho câu dài >= 26 từ!
+        line_is_raw_auto = (not has_ai_script) or (not line_has_ai_tag and not _INFLECTION_TAG_RE.search(work))
+        if line_is_raw_auto:
+            work = _auto_phrase_long_raw_line(work, norm_lang)
+
         style_cfg = styles_map.get(current_style, styles_map["KE"])
 
-        # 2. Quét mọi nhãn sinh học (không bao gồm [nghi], [nghi_dai]) và kiểm tra vị trí hợp lệ
+        # 2. Quét mọi nhãn sinh học (không bao gồm [nghi], [nghi_nhe], [nghi_dai]) và kiểm tra vị trí hợp lệ
         candidate_cues: List[Tuple[int, BioCuePlacement, Tuple[int, int]]] = []
         stripped_count = 0
 
@@ -291,14 +431,13 @@ def compile_script_to_instructions(
             if full_tag in pause_specs:
                 continue
             if full_tag not in bio_specs:
-                # Thẻ lạ -> sẽ bị tước bỏ ở bước làm sạch
                 continue
 
             cue_cfg = bio_specs[full_tag]
             before_raw = work[:m.start()]
             after_raw = work[m.end():]
-            before = _ANY_BRACKET_TAG_RE.sub("", before_raw).strip()
-            after = _ANY_BRACKET_TAG_RE.sub("", after_raw).strip()
+            before = _STRAY_ANGLE_TAG_RE.sub("", _ANY_BRACKET_TAG_RE.sub("", before_raw)).strip()
+            after = _STRAY_ANGLE_TAG_RE.sub("", _ANY_BRACKET_TAG_RE.sub("", after_raw)).strip()
             allow_pos = list(cue_cfg.get("allow_positions") or [])
 
             detected_pos: Optional[str] = None
@@ -309,7 +448,6 @@ def compile_script_to_instructions(
             elif _PUNCT_BEFORE_RE.search(before):
                 detected_pos = "mid_punct" if full_tag == "[ngap_ngung]" else "comma"
             else:
-                # Đặt giữa cụm từ không có dấu câu liền trước -> CẤM chèn giữa từ ghép!
                 stripped_count += 1
                 continue
 
@@ -317,7 +455,6 @@ def compile_script_to_instructions(
                 stripped_count += 1
                 continue
 
-            # Kiểm tra giãn cách chống hen suyễn (cả theo loại nhãn lẫn toàn cục >= 2 câu)
             min_gap = int(cue_cfg.get("min_gap_sentences", 2))
             prev_same = last_bio_by_tag.get(full_tag, -999)
             global_min_gap = 2
@@ -340,21 +477,31 @@ def compile_script_to_instructions(
         # Áp trần cứng max_bio_cues_per_sentence = 1 theo bảng ưu tiên
         chosen_cues: List[BioCuePlacement] = []
         keep_ngap_ngung = False
+        mid_hit_span: Optional[Tuple[int, int]] = None
+        mid_hit_cue: Optional[BioCuePlacement] = None
         if candidate_cues:
             candidate_cues.sort(key=lambda item: item[0])
-            best = candidate_cues[0][1]
+            best_rank, best, best_span = candidate_cues[0]
             chosen_cues.append(best)
             stripped_count += max(0, len(candidate_cues) - max_bio_per_sent)
             last_bio_any_idx = sent_idx
             last_bio_by_tag[best.tag] = sent_idx
             if best.tag == "[ngap_ngung]":
                 keep_ngap_ngung = True
+            elif best.tag == "[hit]" and best.position in ("comma", "mid_punct"):
+                mid_hit_span = best_span
+                mid_hit_cue = best
 
-        # 3. Tách sub-segment CHỈ tại [nghi], [nghi_dai] (và [ngap_ngung] nếu được giữ lại)
+        # 3. Đánh dấu [hit] giữa câu (nếu có) thành [hit_mid] trước khi xóa thẻ thừa
+        work_marked = work
+        if mid_hit_span is not None:
+            s0, s1 = mid_hit_span
+            work_marked = work[:s0] + " [hit_mid] " + work[s1:]
+
         def _clean_non_pause_tags(s: str) -> str:
             def _repl(match: re.Match) -> str:
                 ft = f"[{match.group(1).lower()}]"
-                if ft in pause_specs:
+                if ft in pause_specs or ft == "[hit_mid]":
                     return ft
                 if ft == "[ngap_ngung]" and keep_ngap_ngung:
                     return ft
@@ -362,57 +509,56 @@ def compile_script_to_instructions(
 
             return re.sub(r"\s{2,}", " ", _ANY_BRACKET_TAG_RE.sub(_repl, s)).strip()
 
-        work_with_pauses = _clean_non_pause_tags(work)
+        work_with_pauses = _clean_non_pause_tags(work_marked)
         tokens = _PAUSE_SPLIT_RE.split(work_with_pauses)
 
         sub_segments: List[SubSegmentSpec] = []
         pending_text = ""
+
+        def _flush_pending(pause_ms: float = 0.0, room_ms: float = 0.0, bio_after: Optional[BioCuePlacement] = None) -> None:
+            nonlocal pending_text
+            if pending_text.strip():
+                segs = _parse_inflection_subsegments(
+                    pending_text.strip(),
+                    inflection_specs=inflection_specs,
+                    norm_lang=norm_lang,
+                    apply_lexicon=line_is_raw_auto,
+                    phonetic_mode=phonetic_mode,
+                )
+                if segs:
+                    if pause_ms > 0:
+                        segs[-1].pause_after_ms = max(segs[-1].pause_after_ms, pause_ms)
+                    if room_ms > 0:
+                        segs[-1].room_tone_ms = max(segs[-1].room_tone_ms, room_ms)
+                    if bio_after is not None:
+                        segs[-1].bio_cue_after = bio_after
+                    sub_segments.extend(segs)
+                pending_text = ""
+            elif sub_segments:
+                if pause_ms > 0:
+                    sub_segments[-1].pause_after_ms = max(sub_segments[-1].pause_after_ms, pause_ms)
+                if room_ms > 0:
+                    sub_segments[-1].room_tone_ms = max(sub_segments[-1].room_tone_ms, room_ms)
+                if bio_after is not None and sub_segments[-1].bio_cue_after is None:
+                    sub_segments[-1].bio_cue_after = bio_after
+
         for tok in tokens:
             t_low = tok.strip().lower()
             if not t_low:
                 continue
-            if t_low in pause_specs:
-                if pending_text.strip():
-                    seg_clean, seg_spans = _extract_emphasis_spans(pending_text.strip())
-                    if not has_ai_script:
-                        seg_clean = apply_lexicon_6lang(seg_clean, norm_lang, phonetic_mode)
-                    if seg_clean:
-                        sub_segments.append(SubSegmentSpec(
-                            text=seg_clean,
-                            pause_after_ms=float(pause_specs[t_low]),
-                            emphasis_spans=seg_spans,
-                        ))
-                    pending_text = ""
-                elif sub_segments:
-                    sub_segments[-1].pause_after_ms = max(sub_segments[-1].pause_after_ms, float(pause_specs[t_low]))
+            if t_low == "[nghi_nhe]":
+                _flush_pending(room_ms=float(pause_specs.get("[nghi_nhe]", 185.0)))
+            elif t_low in pause_specs:
+                _flush_pending(pause_ms=float(pause_specs[t_low]))
             elif t_low == "[ngap_ngung]":
                 room_ms = float(bio_specs["[ngap_ngung]"].get("duration_ms", 290.0))
-                if pending_text.strip():
-                    seg_clean, seg_spans = _extract_emphasis_spans(pending_text.strip())
-                    if not has_ai_script:
-                        seg_clean = apply_lexicon_6lang(seg_clean, norm_lang, phonetic_mode)
-                    if seg_clean:
-                        sub_segments.append(SubSegmentSpec(
-                            text=seg_clean,
-                            room_tone_ms=room_ms,
-                            emphasis_spans=seg_spans,
-                        ))
-                    pending_text = ""
-                elif sub_segments:
-                    sub_segments[-1].room_tone_ms = max(sub_segments[-1].room_tone_ms, room_ms)
+                _flush_pending(room_ms=room_ms)
+            elif t_low == "[hit_mid]" and mid_hit_cue is not None:
+                _flush_pending(bio_after=mid_hit_cue)
             else:
                 pending_text += (" " + tok.strip()) if pending_text else tok.strip()
 
-        if pending_text.strip():
-            seg_clean, seg_spans = _extract_emphasis_spans(pending_text.strip())
-            if not has_ai_script:
-                seg_clean = apply_lexicon_6lang(seg_clean, norm_lang, phonetic_mode)
-            if seg_clean:
-                sub_segments.append(SubSegmentSpec(
-                    text=seg_clean,
-                    pause_after_ms=0.0,
-                    emphasis_spans=seg_spans,
-                ))
+        _flush_pending()
 
         if not sub_segments:
             continue

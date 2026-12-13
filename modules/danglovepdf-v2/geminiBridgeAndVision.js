@@ -1515,16 +1515,21 @@
               `📋 Chép câu lệnh & Mở Gemini ngay (Miễn phí)${fileTip}`,
               'linear-gradient(90deg,#10b981,#0284c7)',
               async () => {
+                const skipOpen = isCopyOnlyNoNewTab();
                 await copyTextToClipboard(mf.promptText);
-                try {
-                  if (NS.geminiSplitBridge?.launchExternalSplitWindow) {
-                    NS.geminiSplitBridge.launchExternalSplitWindow('GEMINI', false);
-                  } else {
-                    global.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer');
-                  }
-                } catch (_eOpen) {}
+                if (!skipOpen) {
+                  try {
+                    if (NS.geminiSplitBridge?.launchExternalSplitWindow) {
+                      NS.geminiSplitBridge.launchExternalSplitWindow('GEMINI', false);
+                    } else {
+                      global.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer');
+                    }
+                  } catch (_eOpen) {}
+                } else {
+                  NS.utils?.showToast?.('✅ Đã sao chép câu lệnh (không mở cửa sổ Gemini mới)!', 'success', 3200);
+                }
                 overlay.remove();
-                openManualPasteResultModal(mf);
+                openManualPasteResultModal({ ...mf, alreadyCopied: true });
               },
               true,
               true
@@ -3172,6 +3177,7 @@
               <button type="button" id="noir-mp-copy-and-go" data-ai-prompt-cta="true" class="noir-ai-blink-btn" style="width:100%;padding:12px 16px;border-radius:12px;border:none;background:linear-gradient(90deg,#0284c7,#7c3aed);color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;">
                 🚀 Copy sẵn câu lệnh &amp; Điều hướng sang Gemini ngay
               </button>
+              ${renderCopyOnlyToggleHtml({ id: 'noir-mp-copy-only-cb', compact: true })}
               <button type="button" id="noir-mp-toggle-prompt-view" style="align-self:flex-start;padding:5px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.35);background:#1e293b;color:#cbd5e1;font-size:11.5px;font-weight:700;cursor:pointer;">👁️ Xem khung câu lệnh chuẩn sẽ gửi</button>
               <textarea id="noir-mp-prompt-preview" readonly rows="5" style="display:none;width:100%;padding:9px;border-radius:10px;border:1px solid rgba(148,163,184,0.3);background:#090d16;color:#94a3b8;font-size:11px;font-family:ui-monospace,Consolas,monospace;box-sizing:border-box;"></textarea>
             </div>
@@ -3307,13 +3313,137 @@
     return { close: closeModal };
   }
 
+  const COPY_ONLY_NO_NEW_TAB_KEY = 'bi_gemini_copy_only_no_window_v1';
+
+  function isCopyOnlyNoNewTab() {
+    try {
+      return global.localStorage?.getItem(COPY_ONLY_NO_NEW_TAB_KEY) === '1';
+    } catch (_eLs) {
+      return false;
+    }
+  }
+
+  function _syncAllCopyOnlyCheckboxes(checked) {
+    if (typeof document === 'undefined') return;
+    try {
+      document.querySelectorAll('input[data-bi-gemini-copy-only-cb="true"]').forEach((el) => {
+        if (el.checked !== checked) el.checked = checked;
+      });
+    } catch (_eSyncCb) {}
+  }
+
+  function setCopyOnlyNoNewTab(enabled) {
+    const val = Boolean(enabled);
+    try {
+      if (val) global.localStorage?.setItem(COPY_ONLY_NO_NEW_TAB_KEY, '1');
+      else global.localStorage?.removeItem(COPY_ONLY_NO_NEW_TAB_KEY);
+    } catch (_eLs) {}
+    _syncAllCopyOnlyCheckboxes(val);
+    return val;
+  }
+
+  function renderCopyOnlyToggleHtml(opts = {}) {
+    const tr = (s) => (NS.i18n?.translateText ? NS.i18n.translateText(String(s || '')) : String(s || ''));
+    const checked = isCopyOnlyNoNewTab() ? 'checked' : '';
+    const idAttr = opts.id ? `id="${String(opts.id).replace(/"/g, '&quot;')}"` : '';
+    const extraCls = opts.className ? String(opts.className) : '';
+    const labelText = tr('Không tạo cửa sổ Gemini mới');
+    const titleText = tr('Chỉ sao chép câu lệnh vào bộ nhớ tạm, không tự mở thêm cửa sổ hay tab Gemini mới.');
+    return `<label data-bi-gemini-copy-only-wrap="true" title="${titleText.replace(/"/g, '&quot;')}" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-zinc-300 hover:text-white cursor-pointer select-none px-2 py-1 rounded-lg bg-zinc-900/80 border border-zinc-700/70 ${extraCls}"><input type="checkbox" ${idAttr} data-bi-gemini-copy-only-cb="true" ${checked} class="w-3.5 h-3.5 rounded accent-cyan-400 cursor-pointer" /><span>${labelText}</span></label>`;
+  }
+
+  function _installCopyOnlyGlobalObserver() {
+    if (typeof document === 'undefined' || global.__biGeminiCopyOnlyObserverInstalled) return;
+    global.__biGeminiCopyOnlyObserverInstalled = true;
+
+    const injectNearCtas = (root) => {
+      if (!root || typeof root.querySelectorAll !== 'function') return;
+      const ctas = root.querySelectorAll('[data-ai-prompt-cta="true"]');
+      ctas.forEach((btn) => {
+        if (!btn || btn.dataset.biCopyOnlyBound === '1') return;
+        const container = btn.closest('[role="dialog"], .noir-card, section, form, div') || btn.parentElement;
+        if (!container) return;
+        // Tránh chèn trùng nếu vùng cha trực tiếp hoặc modal cùng khu vực đã có checkbox đồng bộ
+        const localWrap = btn.parentElement;
+        if (localWrap?.querySelector?.('[data-bi-gemini-copy-only-wrap="true"]')) {
+          btn.dataset.biCopyOnlyBound = '1';
+          return;
+        }
+        // Không gắn thêm vào nút chuyển tab hoặc nút thuần Mở lại / Chép lại khi cùng vùng đã có checkbox đồng bộ
+        const skipIds = new Set([
+          'noir-mp-recopy',
+          'noir-mp-reopen-gemini',
+          'noir-std-prompt-copy',
+          'btn-mod53-jump-manual',
+          'btn-mod53-copy-only',
+          'btn-mod55-ai-script-assistant',
+          'btn-v106-copy-nlm-short-cmd',
+          'gd-ai-btn-copy-open',
+        ]);
+        if (skipIds.has(btn.id) || btn.hasAttribute('data-tr-mode')) {
+          btn.dataset.biCopyOnlyBound = '1';
+          return;
+        }
+        btn.dataset.biCopyOnlyBound = '1';
+        const holder = document.createElement('span');
+        holder.innerHTML = renderCopyOnlyToggleHtml();
+        const labelEl = holder.firstElementChild;
+        if (labelEl && btn.parentNode) {
+          btn.insertAdjacentElement('afterend', labelEl);
+        }
+      });
+    };
+
+    document.addEventListener('change', (ev) => {
+      const target = ev.target;
+      if (target && target.matches && target.matches('input[data-bi-gemini-copy-only-cb="true"]')) {
+        const nextVal = Boolean(target.checked);
+        setCopyOnlyNoNewTab(nextVal);
+        NS.utils?.showToast?.(
+          nextVal
+            ? '📋 Đã bật "Không tạo cửa sổ Gemini mới": chỉ sao chép câu lệnh, không tự mở tab mới.'
+            : '🚀 Đã tắt "Không tạo cửa sổ Gemini mới": sẽ sao chép và tự mở Gemini như bình thường.',
+          'info',
+          2600
+        );
+      }
+    });
+
+    let rafPending = false;
+    const scheduleScan = () => {
+      if (rafPending) return;
+      rafPending = true;
+      setTimeout(() => {
+        rafPending = false;
+        try { injectNearCtas(document); } catch (_eScan) {}
+      }, 120);
+    };
+
+    try {
+      const mo = new MutationObserver(scheduleScan);
+      if (document.body) {
+        mo.observe(document.body, { childList: true, subtree: true });
+        scheduleScan();
+      } else {
+        document.addEventListener('DOMContentLoaded', () => {
+          if (document.body) {
+            mo.observe(document.body, { childList: true, subtree: true });
+            scheduleScan();
+          }
+        }, { once: true });
+      }
+    } catch (_eMo) {}
+  }
+
   /**
    * v207: Hàm dùng chung cho toàn bộ Mod 45–55 — Copy Prompt chuẩn Mobile/iOS (có setSelectionRange + execCommand)
    * và mở thẳng Gemini NGAY trong cùng user-gesture (KHÔNG await trước window.open gây chặn popup trên Safari/Mobile!).
+   * v238: Tự động tôn trọng tùy chọn toàn cục "Không tạo cửa sổ Gemini mới" (chỉ copy, không mở tab/cửa sổ mới).
    */
   function copyPromptAndOpenGemini(promptText, opts = {}) {
     const text = String(promptText || '');
     const url = String(opts.url || 'https://gemini.google.com/app');
+    const skipOpenWindow = opts.forceOpenWindow === true ? false : (opts.copyOnly === true || isCopyOnlyNoNewTab());
     let syncCopied = false;
     try {
       if (typeof document !== 'undefined' && text) {
@@ -3335,24 +3465,35 @@
       global.navigator.clipboard.writeText(text).catch(() => {});
     }
 
-    // Mở Gemini NGAY trong cử chỉ click (an toàn 100% trên iOS Safari & Android!)
-    try {
-      if (opts.useSplit !== false && NS.geminiSplitBridge?.launchExternalSplitWindow) {
-        NS.geminiSplitBridge.launchExternalSplitWindow('GEMINI', false);
-      } else {
-        global.open(url, '_blank', 'noopener,noreferrer');
-      }
-    } catch (_eOpen) {}
+    // Chỉ mở Gemini khi người dùng KHÔNG bật "Không tạo cửa sổ Gemini mới"
+    let openedWindow = false;
+    if (!skipOpenWindow) {
+      try {
+        if (opts.useSplit !== false && NS.geminiSplitBridge?.launchExternalSplitWindow) {
+          NS.geminiSplitBridge.launchExternalSplitWindow('GEMINI', false);
+        } else {
+          global.open(url, '_blank', 'noopener,noreferrer');
+        }
+        openedWindow = true;
+      } catch (_eOpen) {}
+    }
 
-    const msg =
-      opts.toastMsg ||
-      '✅ Đã sao chép sẵn toàn bộ câu lệnh! Đang mở Gemini để bạn dán (Ctrl+V hoặc chạm giữ → Dán trên điện thoại)...';
+    const msg = skipOpenWindow
+      ? (opts.copyOnlyToastMsg || '✅ Đã sao chép câu lệnh vào bộ nhớ tạm (không mở cửa sổ Gemini mới). Hãy dán trực tiếp vào tab Gemini bạn đang mở!')
+      : (opts.toastMsg ||
+        '✅ Đã sao chép sẵn toàn bộ câu lệnh! Đang mở Gemini để bạn dán (Ctrl+V hoặc chạm giữ → Dán trên điện thoại)...');
     NS.utils?.showToast?.(msg, 'success', 3800);
-    return Promise.resolve({ ok: true, syncCopied });
+    return Promise.resolve({ ok: true, syncCopied, openedWindow, copyOnly: skipOpenWindow });
   }
+
+  _installCopyOnlyGlobalObserver();
 
   const exported = Object.freeze({
     API_STORAGE_KEY,
+    COPY_ONLY_NO_NEW_TAB_KEY,
+    isCopyOnlyNoNewTab,
+    setCopyOnlyNoNewTab,
+    renderCopyOnlyToggleHtml,
     PROMPT_CHINH_TIEU_DE_CHUAN,
     TASK_MODEL_PROFILES,
     RESPONSE_SCHEMAS,
