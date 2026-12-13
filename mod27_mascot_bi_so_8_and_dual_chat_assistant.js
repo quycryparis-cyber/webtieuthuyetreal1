@@ -955,6 +955,7 @@
               </div>
             </div>
 
+            ${window.NoirStudio?.giongDangLangPicker?.renderHtml ? window.NoirStudio.giongDangLangPicker.renderHtml({ id: 'mod27-gd-lang-picker', sourceModule: 'mod27_chat_bi', compact: true, atId: 'mod27-gd-lang-picker' }) : ''}
             <button type="button" id="btn-chat-toggle-tts" class="px-2.5 py-1 rounded-lg border ${
               this.prefs.autoSpeakTTS
                 ? 'border-pink-500/60 bg-pink-500/20 text-pink-200'
@@ -978,6 +979,7 @@
 
       messagesBox.parentNode.insertBefore(toolbar, messagesBox);
       this.isToolbarInjected = true;
+      try { window.NoirStudio?.giongDangLangPicker?.bindWithin?.(toolbar, { sourceModule: 'mod27_chat_bi' }); } catch (_eM27Lp) {}
       if (window.NoirNovel?.i18n?.translateElement) {
         window.NoirNovel.i18n.translateElement(toolbar);
       }

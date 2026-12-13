@@ -1949,12 +1949,15 @@
     host.querySelector('#inv-btn-podcast-giongdang')?.addEventListener('click', () => {
       const txt = String(host.innerText || '').trim();
       const gd = global.NoirStudio?.giongDang || global.NoirGiongDang;
+      const pickedLang = global.NoirStudio?.giongDangLangPicker?.getModuleLang?.('mod49_invest_report', 'vi') || 'vi';
+      if (gd) gd.podcastLang = pickedLang;
       if (gd?.openPodcastFromExternal) {
         gd.openPodcastFromExternal(txt, 'morning_brief', true);
       } else {
         gd?.openStudio?.('podcast', txt);
       }
     });
+    try { global.NoirStudio?.giongDangLangPicker?.bindWithin?.(host, { sourceModule: 'mod49_invest_report', getTextFn: () => String(host.innerText || '') }); } catch (_eInvLp) {}
   }
 
   function openInvestPdfExportModal() {
@@ -2142,6 +2145,7 @@
             <button type="button" id="inv-btn-open-pdf-export-modal" class="inv-gemini-copy-demo-btn px-4 py-2.5 rounded-xl font-black text-sm text-white cursor-pointer shadow-xl border-2 border-amber-300 ${uiState.highlightExportPdfCta ? 'animate-pulse ring-4 ring-amber-400/95 shadow-[0_0_28px_rgba(251,191,36,0.85)]' : ''}" style="background:linear-gradient(135deg,#059669 0%,#0d9488 50%,#0284c7 100%);">
               📄 Xuất Báo Cáo PDF (4 Chế Độ)${uiState.highlightExportPdfCta ? ' 👇 Bấm ngay!' : ''}
             </button>
+            ${global.NoirStudio?.giongDangLangPicker?.renderHtml ? global.NoirStudio.giongDangLangPicker.renderHtml({ id: 'inv-gd-lang-picker', sourceModule: 'mod49_invest_report', compact: true, atId: 'inv-gd-lang-picker' }) : ''}
             <button type="button" id="inv-btn-podcast-giongdang" data-at-id="mod49-podcast-giongdang" class="px-3.5 py-2 min-h-[36px] rounded-xl font-bold text-xs text-white cursor-pointer shadow-lg border border-violet-300/70 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500">
               🎧 Nghe Podcast Giọng Đăng
             </button>

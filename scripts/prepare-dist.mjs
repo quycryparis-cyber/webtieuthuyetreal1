@@ -173,9 +173,9 @@ function writeVersionManifest() {
     files,
     fileSizes,
     changelogVi: [
-      'Đợt 1 SPEC v2.0 cho Giọng Đăng (Mod 55): Ra mắt bộ quy chuẩn dùng chung 6 ngôn ngữ (Việt, Trung Giản, Trung Phồn Đài Loan, Anh, Nhật, Hàn), 9 phong cách biểu cảm, phân vai nhân vật nữ (|nu) và nhấn từ mượt 0-cắt sóng (^từ nhấn^ +1.6 dB / 30 ms).',
-      'Hệ thống Âm Thanh Sinh Học tự nhiên & Chống Hen Suyễn: Tự trích xuất hít/thở dài/cười khẽ/tách môi (< 400 KB) từ mẫu ghi âm của bạn, trộn êm không tiếng click, khóa tối đa 1 nhãn/câu và giãn cách >= 2 câu.',
-      'Ổn định Turbo & Tự kiểm Auto-QA Server: Hạ đồng thời Edge-TTS về 6–8 luồng kèm Exponential Backoff 3 lần, đo RAM PrivateUsage thực tế (trần 1.300 MB), cấm rơi im lặng về VieNeu CPU khi rớt mạng và nâng cấp quy trình kiểm duyệt /LanguageGraphicBi Delta.',
+      'Đợt 2 SPEC v2.0 cho Giọng Đăng (Mod 55): Gắn Bộ chọn 6 ngôn ngữ đọc (Việt, Trung Giản, Trung Phồn Đài Loan, Anh, Nhật, Hàn) kèm nhận diện lệch ngôn ngữ < 1 ms trên toàn bộ điểm chạm đọc truyện, Podcast, Học ngoại ngữ, Đầu tư, Tin tức và Chat Bi.',
+      'Ra mắt Cửa sổ Xác nhận Trước Khi Đọc (3 trạng thái cache kịch bản AI) & Trợ lý Đạo diễn AI 6 Ngôn ngữ miễn phí: tự chia chương tới 70.000 chữ an toàn ranh giới câu & ngoặc thoại (kèm 2 câu neo), kiểm duyệt vẹn nguyên [-10%, +18%], dọn lời chào 1 chạm và tự chép sẵn phần tiếp theo.',
+      'Đấu nối đồng bộ chế độ phiên âm Chế độ A/B, cờ has_ai_script và cơ chế dừng rõ ràng khi rớt mạng Turbo (cấm rơi im lặng về VieNeu CPU) xuyên suốt toàn ứng dụng.',
     ],
   };
   fs.writeFileSync(path.join(ROOT_DIR, 'version.json'), JSON.stringify(payload, null, 2) + '\n', 'utf8');

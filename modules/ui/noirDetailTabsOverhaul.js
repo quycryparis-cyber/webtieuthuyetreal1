@@ -282,6 +282,25 @@
         }
       );
       this.openAnchoredMenu(anchorBtn, items, 'noir-v186-proofread-menu');
+      // v234 (SPEC Gate G1): Gắn Bộ chọn 6 ngôn ngữ ngay đầu trình đơn Đọc soát lỗi (Tab 1 & Viết tập trung)
+      const popMenu = document.getElementById('noir-v186-proofread-menu');
+      if (popMenu && NS.giongDangLangPicker?.renderHtml && !popMenu.querySelector('#tab1-proofread-lang-picker')) {
+        const langWrap = document.createElement('div');
+        langWrap.className = 'px-2.5 py-2 border-b border-zinc-800 bg-zinc-900/70';
+        langWrap.innerHTML = NS.giongDangLangPicker.renderHtml({
+          id: 'tab1-proofread-lang-picker',
+          sourceModule: 'tab1_editor',
+          compact: true,
+          showLabel: true,
+          atId: 'tab1-proofread-lang-picker',
+          extraClass: 'w-full',
+        });
+        popMenu.insertBefore(langWrap, popMenu.firstChild);
+        NS.giongDangLangPicker.bindWithin(langWrap, {
+          sourceModule: 'tab1_editor',
+          getTextFn: () => String(document.getElementById('textarea-chapter-content')?.value || ''),
+        });
+      }
     }
 
     /* ===================================================================== */

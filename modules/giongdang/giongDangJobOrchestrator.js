@@ -1471,6 +1471,8 @@
         engineLabel,
         lockedVoiceSeed,
         requireRealClone,
+        hasAiScript: Boolean(options.hasAiScript),
+        phoneticMode: String(options.phoneticMode || 'A').toUpperCase() === 'B' ? 'B' : 'A',
         needsRefAudioUpload: clips.length > 0,
         anyClonedChunk: backendTier === 'local_7865' && resumedCount > 0,
         lastErrorCode: '',
@@ -1950,6 +1952,9 @@
         fd.append('emphasis_intensity', String(empIntensity));
         fd.append('use_emotion_anchors', qPrefsRun.enableRoleAndEmotionAnchors ? 'true' : 'false');
         fd.append('enable_speaker_role_routing', qPrefsRun.enableRoleAndEmotionAnchors ? 'true' : 'false');
+        fd.append('has_ai_script', job.hasAiScript ? 'true' : 'false');
+        fd.append('phonetic_mode', job.phoneticMode || 'A');
+        fd.append('speed', String(job.speed || 1.0));
         if (passport) fd.append('acoustic_passport_json', JSON.stringify(passport));
         if (job.profile?.acousticPassport?.bestReferenceClipId || job.profile?.timbreProfile?.bestReferenceClipId) {
           fd.append('preferred_anchor', String(job.profile.acousticPassport?.bestReferenceClipId || job.profile.timbreProfile?.bestReferenceClipId));
@@ -1985,7 +1990,24 @@
             if (!trimmed) return;
             let rec = null;
             try { rec = JSON.parse(trimmed); } catch (_eJ) { return; }
-            if (!rec || !rec.ok) return;
+            if (!rec) return;
+            if (!rec.ok && rec.paused_network) {
+              job.paused = true;
+              job.networkPaused = true;
+              this._emitState({
+                phase: 'paused',
+                isPaused: true,
+                isPlaying: false,
+                statusLine: `⚠️ ${String(rec.message || 'Mất kết nối mạng · Bấm [Thử lại khi có mạng] hoặc [Chuyển sang Offline]')}`,
+              });
+              NS.utils?.showToast?.(
+                `⚠️ ${String(rec.message || 'Mất kết nối mạng khi tải âm thanh Turbo · Hãy thử lại khi có mạng hoặc chuyển sang chế độ Offline.')}`,
+                'warning',
+                6500
+              );
+              return;
+            }
+            if (!rec.ok) return;
             const cIdx = Number(rec.index);
             const chunk = job.chunks[cIdx];
             if (!chunk) return;

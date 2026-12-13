@@ -252,6 +252,7 @@
               <button type="button" data-ll51-vmode="ai" class="ll51-voice-seg-btn ${voiceMode !== 'giongdang' ? 'is-active' : ''}">🤖 AI Hệ thống</button>
               <button type="button" data-ll51-vmode="giongdang" class="ll51-voice-seg-btn ${voiceMode === 'giongdang' ? 'is-active' : ''}">🎙️ Giọng Đăng</button>
             </div>
+            ${NS.giongDangLangPicker?.renderHtml ? NS.giongDangLangPicker.renderHtml({ id: 'll51-gd-lang-picker', sourceModule: 'mod51_lang_learning', compact: true, atId: 'll51-gd-lang-picker' }) : ''}
             <select id="ll51-voice-engine-sel" class="ll51-select text-xs py-1 ${voiceMode === 'giongdang' ? 'hidden' : ''}">
               <option value="auto" ${engineMode === 'auto' ? 'selected' : ''}>🤖 Tự động AI 6 Ngôn Ngữ</option>
               <option value="cloud_ai" ${engineMode === 'cloud_ai' ? 'selected' : ''}>🌐 Giọng Mây 6 Ngôn Ngữ</option>
@@ -962,6 +963,7 @@
     root.querySelector('#ll51-mob-audio-close')?.addEventListener('click', () => {
       root.querySelector('#ll51-mobile-audio-panel')?.classList.add('hidden');
     });
+    try { NS.giongDangLangPicker?.bindWithin?.(root, { sourceModule: 'mod51_lang_learning' }); } catch (_eLlLp) {}
     root.querySelectorAll('[data-ll51-test-voice]').forEach((b) => {
       b.addEventListener('click', () => {
         const lc = b.getAttribute('data-ll51-test-voice') || 'vi';

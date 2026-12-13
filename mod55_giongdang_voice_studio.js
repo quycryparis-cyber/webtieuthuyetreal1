@@ -1402,6 +1402,7 @@
                 <!-- v220: Gọn nút phát — chỉ hiện 2 nút chọn loại giọng; bấm vào mới mở khung chọn Nghe từ đầu / Chọn câu #n khóa cứng đúng giọng đã chọn -->
                 <div class="flex flex-wrap items-center gap-2" style="flex-wrap:wrap!important;overflow-x:visible!important;">
                   <button type="button" id="btn-mod55-speak-now" data-at-id="mod55-speak-now" class="flex-1 sm:flex-initial px-4 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-lg">🎙️ Đọc Bằng Giọng Của Bạn</button>
+                  <button type="button" id="btn-mod55-ai-script-assistant" data-ai-prompt-cta="true" data-at-id="btn-mod55-ai-script-assistant" class="px-3 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-xs font-extrabold cursor-pointer shadow">🎬 Biên tập kịch bản AI (6 ngôn ngữ)</button>
                   <button type="button" id="btn-mod55-speak-system-ai" data-at-id="mod55-speak-system-ai" class="px-3 py-2 min-h-[40px] rounded-xl bg-amber-600/25 hover:bg-amber-600/40 border border-amber-400/60 text-amber-100 text-xs font-bold cursor-pointer" title="Đọc liền lập tức bằng giọng AI hệ thống không cần chờ xử lý">🤖 Giọng AI Hệ Thống (Đọc ngay)</button>
                   <button type="button" id="btn-mod55-preview-plan" data-at-id="mod55-analyze-prosody" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer">🎬 Xem cách ngắt nghỉ từng câu</button>
                   <button type="button" id="btn-mod55-speak-temp-ai" data-at-id="mod55-speak-temp-ai" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-amber-500/45 text-amber-200 text-xs font-bold cursor-pointer" title="Nghe tạm bằng giọng có sẵn khi chưa kết nối bộ đọc trên máy">🔊 Nghe giọng mẫu</button>
@@ -1418,9 +1419,10 @@
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div>
                   <label class="block text-[11px] font-bold text-zinc-400 mb-1">Ngôn ngữ phát âm (6 ngôn ngữ)</label>
-                  <select id="mod55-reader-lang" class="w-full px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
+                  <select id="mod55-reader-lang" data-gd-lang-picker="true" data-gd-source-module="mod55_reader" data-at-id="mod55-reader-lang" class="w-full px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
                     ${langs.map((l) => `<option value="${escHtml(l.code)}" ${l.code === this.readerLang ? 'selected' : ''}>${l.flag} ${escHtml(l.label)}</option>`).join('')}
                   </select>
+                  <div id="mod55-reader-lang-mismatch" data-gd-lang-mismatch-banner="true" class="hidden mt-1 items-center justify-between gap-1.5 px-2 py-1 rounded-lg bg-amber-950/70 border border-amber-400/60 text-[10.5px] text-amber-100 font-semibold"></div>
                 </div>
                 <div>
                   <label class="block text-[11px] font-bold text-zinc-400 mb-1">Sắc thái giọng đọc</label>
@@ -1662,6 +1664,18 @@
         NS.giongDangBrowserTransfer?.clearGuideCache?.();
         this.toast('✅ Đã khóa cứng vùng miền giọng đọc!', 'success');
       });
+      try {
+        NS.giongDangLangPicker?.bindWithin?.(body, {
+          sourceModule: 'mod55_reader',
+          getTextFn: () => String(this.readerText || ''),
+          onChange: (nextLang) => {
+            this.readerLang = nextLang;
+          },
+        });
+        body.querySelector('#mod55-reader-textarea')?.addEventListener('input', () => {
+          body.querySelector('#mod55-reader-lang')?._refreshMismatch?.();
+        });
+      } catch (_eM55Lp) {}
       body.querySelector('#mod55-breath-slider')?.addEventListener('input', (ev) => {
         const b = Math.max(0, Math.min(1, Number(ev.target.value)));
         this.savePrefs({ breathLevel: b });
@@ -1768,6 +1782,32 @@
         this.toast(`✅ Đã tải xong file giọng chuẩn (${pack.masterDurationSec} giây · ghép từ ${pack.includedAnchors.length} đoạn sạch nhất)!`, 'success', 7000);
         this.renderActiveTab();
       });
+      body.querySelector('#btn-mod55-ai-script-assistant')?.addEventListener('click', async () => {
+        const text = String(this.readerText || '').trim();
+        if (!text) {
+          this.toast('⚠️ Vui lòng nhập hoặc nạp văn bản trước khi mở Trợ lý Đạo diễn AI.', 'warning');
+          return;
+        }
+        await NS.giongDangAiScript?.openAssistantModal?.({
+          sourceModule: 'mod55_reader',
+          docId: 'mod55_reader_doc',
+          title: 'Phòng Đọc Giọng Đăng (Mod 55)',
+          rawText: text,
+          lang: this.readerLang || 'vi',
+          contextType: 'voice_studio',
+          phoneticMode: 'A',
+          onComplete: (res) => {
+            this.readerLang = res.lang || this.readerLang;
+            this.runReaderPlayback(false, {
+              overrideText: res.compiledScript,
+              hasAiScript: true,
+              phoneticMode: res.phoneticMode || 'A',
+              skipPreSynthesisGate: true,
+            });
+          },
+        });
+      });
+
       body.querySelector('#btn-mod55-copy-voice-prompt')?.addEventListener('click', async () => {
         const prof = this.getActiveProfile();
         const pass = prof?.acousticPassport;
@@ -1784,34 +1824,8 @@
           });
           return;
         }
-        let copied = false;
-        try {
-          if (global.navigator?.clipboard?.writeText) {
-            await global.navigator.clipboard.writeText(promptTxt);
-            copied = true;
-          }
-        } catch (_eCp) {}
-        if (!copied) {
-          try {
-            const ta = document.createElement('textarea');
-            ta.value = promptTxt;
-            ta.setAttribute('readonly', '');
-            ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
-            document.body.appendChild(ta);
-            ta.focus();
-            ta.select();
-            ta.setSelectionRange(0, promptTxt.length);
-            copied = document.execCommand('copy');
-            ta.remove();
-          } catch (_eFb) {}
-        }
-        this.toast(
-          copied
-            ? '✅ Đã chép Hồ sơ phân tích giọng! Đang mở Gemini để bạn dán (Ctrl+V / Chạm giữ Dán)...'
-            : 'ℹ️ Hãy dán hồ sơ giọng sang Gemini.',
-          copied ? 'success' : 'info',
-          4200
-        );
+        const copied = Boolean(await NS.geminiBridge?.copyTextToClipboard?.(promptTxt));
+        this.toast(copied ? '✅ Đã chép Hồ sơ phân tích giọng!' : 'ℹ️ Hãy dán hồ sơ giọng sang Gemini.', copied ? 'success' : 'info', 3600);
         try { global.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer'); } catch (_eOp) {}
       });
       body.querySelector('#btn-mod55-ab-play-orig')?.addEventListener('click', () => {
@@ -2349,11 +2363,30 @@
       } catch (_eDom) {}
     }
 
-    async runReaderPlayback(forceTempAi = false) {
-      const text = String(this.readerText || '').trim();
+    async runReaderPlayback(forceTempAi = false, runOpts = {}) {
+      let text = String(runOpts.overrideText || this.readerText || '').trim();
       if (!text) {
         this.toast('⚠️ Vui lòng nhập hoặc nạp văn bản trước khi đọc.', 'warning');
         return;
+      }
+
+      let hasAiScript = Boolean(runOpts.hasAiScript);
+      let phoneticMode = String(runOpts.phoneticMode || 'A').toUpperCase() === 'B' ? 'B' : 'A';
+      if (!forceTempAi && !runOpts.skipPreSynthesisGate && NS.giongDangPreSynthModal?.open) {
+        const gateRes = await NS.giongDangPreSynthModal.open({
+          sourceModule: 'mod55_reader',
+          docId: 'mod55_reader_doc',
+          title: 'Phòng Đọc Giọng Đăng (Mod 55)',
+          rawText: text,
+          lang: this.readerLang || 'vi',
+          contextType: 'voice_studio',
+          phoneticMode,
+        });
+        if (!gateRes || gateRes.cancelled) return;
+        this.readerLang = gateRes.lang || this.readerLang;
+        text = gateRes.textToSpeak || text;
+        hasAiScript = Boolean(gateRes.hasAiScript);
+        phoneticMode = gateRes.phoneticMode || phoneticMode;
       }
       // Mở khóa WebAudio & Persistent Audio NGAY trong cử chỉ click trước mọi thao tác async!
       NS.giongDangDirector?.synth?._unlockPlaybackAudio?.();
@@ -2395,6 +2428,8 @@
         lang: this.readerLang,
         rawText: text,
         precomputedDoc,
+        hasAiScript,
+        phoneticMode,
         playMode: this.prefs.batchPlayMode || 'stream_when_ready',
         speedTier: this.prefs.batchSpeedTier || 'auto',
         showLoadingModal: true,
@@ -3770,6 +3805,8 @@
         lang: cleanLang,
         rawText: String(rawText || ''),
         precomputedDoc: options.precomputedDoc || null,
+        hasAiScript: Boolean(options.hasAiScript),
+        phoneticMode: String(options.phoneticMode || 'A').toUpperCase() === 'B' ? 'B' : 'A',
         startIndex: options.startIndex,
         endIndex: options.endIndex,
         rangeOnly: Boolean(options.rangeOnly),

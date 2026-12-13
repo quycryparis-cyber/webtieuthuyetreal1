@@ -1796,6 +1796,12 @@
           return NS.voiceControlHub.openSessionAndPlay(rawText, {
             lang: targetLang,
             voiceMode: 'giongdang',
+            sourceId: options.sourceId || options.source || 'mod33_router',
+            docId: options.docId || options.sourceId || options.source || 'mod33_doc',
+            contextType: options.contextType || (options.source === 'mod51_lang_learning' ? 'language_learning' : 'voice_studio'),
+            phoneticMode: options.phoneticMode || (options.source === 'mod51_lang_learning' ? 'B' : 'A'),
+            hasAiScript: Boolean(options.hasAiScript),
+            skipPreSynthesisGate: Boolean(options.skipPreSynthesisGate || options.source === 'mod51_lang_learning'),
             rate: options.rate,
             volume: options.volume,
             onComplete: () => {

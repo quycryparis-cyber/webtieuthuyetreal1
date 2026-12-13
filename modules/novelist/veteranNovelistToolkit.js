@@ -533,13 +533,16 @@
       voiceSpeaking = true;
       syncProofreadButtonLabels();
       NS.voiceControlHub.openSessionAndPlay(speakText, {
-        lang: NS.giongDang?.getCurrentUiLang6?.() || NS.i18n?.getCurrentLang?.() || 'vi',
+        lang: NS.giongDangLangPicker?.getModuleLang?.('tab1_editor', NS.giongDang?.getCurrentUiLang6?.() || 'vi') || NS.giongDang?.getCurrentUiLang6?.() || NS.i18n?.getCurrentLang?.() || 'vi',
         voiceMode: wantMode,
         startIndex: Number.isFinite(Number(opts.startIndex)) ? Number(opts.startIndex) : 0,
         endIndex: opts.endIndex,
         rangeOnly: Boolean(opts.rangeOnly),
         sourceId: 'tab1_editor',
+        docId: String(NS.state?.activeChapterId || 'tab1_chapter'),
         sourceLabel: 'Tab 1 · Bản thảo',
+        contextType: 'novel',
+        phoneticMode: 'A',
         getLiveTextFn: () => String(document.getElementById('textarea-chapter-content')?.value || '').trim(),
         rate: wantMode === 'system_ai' ? 1.04 : (NS.giongDang?.prefs?.speed || 1.0),
         onComplete: () => {

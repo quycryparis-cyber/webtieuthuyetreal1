@@ -338,11 +338,58 @@
         return false;
       }
 
-      const lang = normalizeLang6(opts.lang || NS.giongDang?.getCurrentUiLang6?.() || NS.i18n?.getCurrentLang?.() || 'vi');
+      const sourceId = opts.sourceId || 'generic';
+      const lang = normalizeLang6(
+        opts.lang ||
+          NS.giongDangLangPicker?.getModuleLang?.(sourceId, NS.giongDang?.getCurrentUiLang6?.() || 'vi') ||
+          NS.giongDang?.getCurrentUiLang6?.() ||
+          NS.i18n?.getCurrentLang?.() ||
+          'vi'
+      );
       const voiceMode = opts.voiceMode === 'system_ai' || opts.voiceMode === 'giongdang'
         ? opts.voiceMode
         : this._preferredVoiceMode;
       this._savePreferredMode(voiceMode);
+
+      // v234 (SPEC Gate G2): Mở Pop-up Xác nhận AI (3 trạng thái cache) trước khi tạo Giọng Đăng cho văn bản dài (>= 8 đơn vị)
+      if (
+        voiceMode === 'giongdang' &&
+        !opts.skipPreSynthesisGate &&
+        !opts.ephemeral &&
+        !opts.hasAiScript &&
+        NS.giongDangPreSynthModal?.open
+      ) {
+        const unitCount = NS.giongDangAiScript?.countWordsMultilingual
+          ? NS.giongDangAiScript.countWordsMultilingual(text, lang)
+          : text.split(/\s+/).filter(Boolean).length;
+        if (unitCount >= 8) {
+          NS.giongDangPreSynthModal.open({
+            sourceModule: sourceId,
+            docId: opts.docId || sourceId,
+            title: opts.sourceLabel || tr('Đọc văn bản'),
+            rawText: text,
+            lang,
+            contextType: opts.contextType || 'novel',
+            phoneticMode: opts.phoneticMode || (opts.contextType === 'language_learning' ? 'B' : 'A'),
+          }).then((gateRes) => {
+            if (!gateRes || gateRes.cancelled) {
+              if (typeof opts.onComplete === 'function') {
+                try { opts.onComplete({ cancelled: true }); } catch (_eC) {}
+              }
+              return;
+            }
+            this.openSessionAndPlay(gateRes.textToSpeak || text, {
+              ...opts,
+              lang: gateRes.lang || lang,
+              hasAiScript: Boolean(gateRes.hasAiScript),
+              phoneticMode: gateRes.phoneticMode || opts.phoneticMode || 'A',
+              precomputedDoc: gateRes.hasAiScript ? null : opts.precomputedDoc,
+              skipPreSynthesisGate: true,
+            });
+          });
+          return true;
+        }
+      }
 
       const doc = opts.precomputedDoc?.chunks?.length
         ? opts.precomputedDoc
@@ -440,6 +487,8 @@
           startIndex: startIdx,
           endIndex: endIdx,
           rangeOnly,
+          hasAiScript: Boolean(opts.hasAiScript),
+          phoneticMode: opts.phoneticMode || 'A',
           rate: this._activeSession.rate,
           modePreset: this._activeSession.modePreset,
           showLoadingModal: opts.showLoadingModal !== undefined ? Boolean(opts.showLoadingModal) : true,
@@ -638,6 +687,7 @@
             ${!isSys && s.pct < 100 && s.phase === 'rendering' ? `<span class="px-1.5 py-0.5 rounded-md bg-cyan-950 border border-cyan-500/45 text-[10px] font-bold text-cyan-200 whitespace-nowrap shrink-0">${s.pct}%</span>` : ''}
           </div>
           <div class="flex items-center gap-1 shrink-0">
+            ${NS.giongDangLangPicker?.renderHtml ? NS.giongDangLangPicker.renderHtml({ id: 'gd-dock-lang-picker', sourceModule: s.sourceId || 'voice_hub', value: s.lang, compact: true, atId: 'gd-dock-lang-picker' }) : ''}
             ${!isSys ? `<button type="button" id="btn-gd-dock-progress" class="px-2 py-1 min-h-[30px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-cyan-500/40 text-cyan-200 text-[11px] font-bold cursor-pointer" title="${esc(tr('Mở bảng tiến độ giọng đọc'))}">📊</button>` : ''}
             <button type="button" id="btn-gd-dock-close" aria-label="${esc(tr('Dừng & đóng thanh đọc'))}" class="px-2 py-1 min-h-[30px] rounded-lg bg-rose-600/85 hover:bg-rose-500 text-white text-[11px] font-bold cursor-pointer">✕</button>
           </div>
@@ -663,6 +713,14 @@
       dock.querySelector('#btn-gd-dock-progress')?.addEventListener('click', () => NS.giongDangOrchestrator?.openProgressModal?.());
       dock.querySelector('#btn-gd-dock-close')?.addEventListener('click', () => this.stop(true));
       dock.querySelector('#btn-gd-dock-refresh-text')?.addEventListener('click', () => this.refreshFromLiveText());
+      try {
+        NS.giongDangLangPicker?.bindWithin?.(dock, {
+          sourceModule: s.sourceId || 'voice_hub',
+          onChange: (nextLang) => {
+            if (this._activeSession) this._activeSession.lang = nextLang;
+          },
+        });
+      } catch (_eLP) {}
     }
 
     // ========================================================================
@@ -735,6 +793,7 @@
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" id="btn-gd-pk-voice-real" data-at-id="btn-gd-pk-voice-real" class="px-3 py-1.5 min-h-[34px] rounded-xl border text-xs font-bold cursor-pointer transition">🎙️ ${esc(tr('Giọng Đăng (Giọng của bạn)'))}</button>
               <button type="button" id="btn-gd-pk-voice-sys" data-at-id="btn-gd-pk-voice-sys" class="px-3 py-1.5 min-h-[34px] rounded-xl border text-xs font-bold cursor-pointer transition">🤖 ${esc(tr('Giọng AI Hệ Thống (Đọc ngay)'))}</button>
+              ${NS.giongDangLangPicker?.renderHtml ? NS.giongDangLangPicker.renderHtml({ id: 'gd-pk-lang-picker', sourceModule: opts.sourceId || s?.sourceId || 'voice_hub', value: lang, compact: true, atId: 'gd-pk-lang-picker', wrapClass: 'ml-auto' }) : ''}
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" id="btn-gd-pk-mode-from" data-at-id="btn-gd-pk-mode-from" class="px-3 py-1.5 min-h-[34px] rounded-xl border text-xs font-bold cursor-pointer transition">🎯 ${esc(tr('Nghe từ câu chọn trở đi'))}</button>
@@ -764,6 +823,15 @@
       document.body.appendChild(modal);
       this._pickerEl = modal;
       try { global.BiVoicePrefs?.bindControls?.(modal); } catch (_eBvp) {}
+      try {
+        NS.giongDangLangPicker?.bindWithin?.(modal, {
+          sourceModule: opts.sourceId || s?.sourceId || 'voice_hub',
+          getTextFn: () => rawText,
+          onChange: (nextLang) => {
+            pickerState.lang = nextLang;
+          },
+        });
+      } catch (_eLP2) {}
 
       const readerEl = modal.querySelector('#gd-inline-reader');
       const summaryEl = modal.querySelector('#gd-pk-summary');

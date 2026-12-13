@@ -1,5 +1,5 @@
 {
-  "version": "v233",
+  "version": "v235",
   "serverVersion": "2.7.0-v233-spec-director-biocues-backoff",
   "bundleHash": "0a3e0d9dba43c6f5",
   "totalOfflineSizeGb": 2.7,
@@ -20,5 +20,5 @@
     "giongdang_prosody_spec.json",
     "foreign_phonetic_lexicon_6lang.json"
   ],
-  "builtAt": "2026-12-13T06:42:13.953Z"
+  "builtAt": "2026-12-13T07:00:57.366Z"
 }
