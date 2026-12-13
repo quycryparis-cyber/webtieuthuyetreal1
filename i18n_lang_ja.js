@@ -11397,6 +11397,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v232)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v232)",
     "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v232)...": "⏳ 全リソースと56個のスタジオモジュールを読み込み中 (v232)...",
     "Đang tải toàn bộ tài nguyên & 56 module Studio (v232)...": "全リソースと56個のスタジオモジュールを読み込み中 (v232)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v233)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v233)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v233)...": "⏳ 全リソースと56個のスタジオモジュールを読み込み中 (v233)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v233)...": "全リソースと56個のスタジオモジュールを読み込み中 (v233)...",
   });
 
   const promptExact = Object.freeze({

@@ -74,11 +74,19 @@ const SERVER_FILES = [
   'openvoice_cloner.py',
   'audio_pipeline.py',
   'code_switch_splitter.py',
+  'director_runtime.py',
+  'bio_cue_extractor.py',
+  'memory_telemetry.py',
   'vi_loanword_phonetics.json',
   'config.py',
   'ocr_icr_engine.py',
   'requirements.txt',
 ];
+const SHARED_JSON_FILES = [
+  'giongdang_prosody_spec.json',
+  'foreign_phonetic_lexicon_6lang.json',
+];
+const SHARED_DIR = path.join(APP_ROOT, 'shared');
 
 const hasher = crypto.createHash('sha256');
 const includedFiles = [];
@@ -96,6 +104,15 @@ try {
     hasher.update(raw);
     fs.writeFileSync(path.join(serverCopyDir, fname), raw);
     includedFiles.push(fname);
+  }
+  for (const jname of SHARED_JSON_FILES) {
+    const srcPath = path.join(SHARED_DIR, jname);
+    if (!fs.existsSync(srcPath)) continue;
+    const raw = fs.readFileSync(srcPath);
+    hasher.update(jname);
+    hasher.update(raw);
+    fs.writeFileSync(path.join(serverCopyDir, jname), raw);
+    includedFiles.push(jname);
   }
   const bundleHash = hasher.digest('hex').slice(0, 16);
 

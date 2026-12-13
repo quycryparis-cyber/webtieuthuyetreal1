@@ -350,6 +350,9 @@ async def health_check():
             "sidecar_rss_mb": rss_mb,
             "sidecar_private_mb": private_mb,
             "ram_cap_1_12_mb": ram_cap_1_12_mb,
+            "ram_cap_mb": 1300.0,
+            "prosody_spec_version": "2.0.0",
+            "bio_cues_ready": True,
             "mp3_decoder": get_active_mp3_decoder_name(),
             "turbo_stream_ready": True,
             "colab_gpu_mode": bool(str(os.environ.get("GD_COLAB_GPU_MODE", "")).strip().lower() in ("1", "true", "yes")),
@@ -422,7 +425,26 @@ async def sync_reference_bank(
         rec = ingest_reference_clip(profile_id, lang, anchor_id, prompt_text, raw)
         saved.append(rec)
 
-    return JSONResponse({"ok": True, "profile_id": profile_id, "saved_count": len(saved), "clips": saved})
+    bio_manifest = None
+    try:
+        from bio_cue_extractor import extract_bio_cue_bank
+
+        bank = load_profile_reference_bank(profile_id, "vi")
+        bank_paths = {str(aid): Path(str(v["wav_path"])) for aid, v in bank.items() if v.get("wav_path")}
+        if bank_paths:
+            bio_manifest = await asyncio.to_thread(
+                extract_bio_cue_bank, profile_id, bank_paths, VOICE_BANK_DIR / _safe_id(profile_id)
+            )
+    except Exception:
+        bio_manifest = None
+
+    return JSONResponse({
+        "ok": True,
+        "profile_id": profile_id,
+        "saved_count": len(saved),
+        "clips": saved,
+        "bio_cues_bytes": (bio_manifest or {}).get("total_bytes", 0),
+    })
 
 
 @app.post("/api/v1/profiles/{profile_id}/train-voice")
@@ -485,11 +507,23 @@ async def train_user_voice(
         train_res = orchestrator.openvoice.train_speaker_embedding(
             profile_id, wav_paths, anchor_wav_map=anchor_wav_map
         )
+        bio_manifest = None
+        try:
+            from bio_cue_extractor import extract_bio_cue_bank
+
+            bank_paths = {str(aid): Path(str(wp)) for aid, wp in anchor_wav_map.items() if wp}
+            bio_manifest = await asyncio.to_thread(
+                extract_bio_cue_bank, profile_id, bank_paths, VOICE_BANK_DIR / _safe_id(profile_id)
+            )
+        except Exception:
+            bio_manifest = None
         return JSONResponse(
             {
                 **train_res,
                 "saved_clips": len(saved),
                 "total_bank_clips": len(wav_paths),
+                "bio_cues_ready": bool(bio_manifest),
+                "bio_cues_bytes": (bio_manifest or {}).get("total_bytes", 0),
             }
         )
     except Exception as exc:
@@ -964,12 +998,15 @@ async def synthesize_turbo_stream_ndjson(
     emphasis_intensity: float = Form(default=0.72),
     use_emotion_anchors: str = Form(default="true"),
     enable_speaker_role_routing: str = Form(default="true"),
+    has_ai_script: str = Form(default="false"),
+    phonetic_mode: str = Form(default="A"),
+    enable_bio_cues: str = Form(default="true"),
+    speed: float = Form(default=1.0),
 ):
     """
-    v228 (Gates G1–G5): Endpoint NDJSON Streaming Producer–Consumer Siêu Tốc:
-    - Trả ngay câu #0 < 1.2s, 50 câu trong 18–25s (CPU) hoặc 5–10s (Colab T4 GPU).
-    - Tích hợp sẵn Vi Nhịp Điệu Người Thật, Low-Shelf +2 dB @ 160 Hz, đo RAM PrivateUsage thật
-      và cầu chì tự động chuyển sang VieNeu-TTS Offline khi mất mạng!
+    v233 (SPEC-BNS-MOD55-BG-v230 · Gates G5–G9): Endpoint NDJSON Streaming Producer–Consumer Siêu Tốc:
+    - Tích hợp `director_runtime` (9 phong cách + `|nu` + `^nhấn^` + `[nghi]`/`[nghi_dai]` + 6 nhãn sinh học chống hen suyễn).
+    - Concurrency Edge-TTS 6–8 luồng + Exponential Backoff 3 lần + Auto-QA Retry tối đa 2 lần + Cấm rơi im lặng về VieNeu CPU.
     """
     try:
         items = json.loads(items_json)
@@ -1011,6 +1048,10 @@ async def synthesize_turbo_stream_ndjson(
             emphasis_intensity=max(0.0, min(1.0, float(emphasis_intensity))),
             use_emotion_anchors=str(use_emotion_anchors).lower() not in ("0", "false", "no"),
             enable_speaker_role_routing=str(enable_speaker_role_routing).lower() not in ("0", "false", "no"),
+            has_ai_script=str(has_ai_script).lower() in ("1", "true", "yes"),
+            phonetic_mode=str(phonetic_mode or "A").strip().upper(),
+            enable_bio_cues=str(enable_bio_cues).lower() not in ("0", "false", "no"),
+            speed=max(0.65, min(1.55, float(speed or 1.0))),
         ):
             yield (json.dumps(rec, ensure_ascii=False) + "\n").encode("utf-8")
 
@@ -1018,7 +1059,7 @@ async def synthesize_turbo_stream_ndjson(
         _ndjson_gen(),
         media_type="application/x-ndjson",
         headers={
-            "X-GiongDang-Stream": "ndjson-v230",
+            "X-GiongDang-Stream": "ndjson-v233",
             "X-GiongDang-Device": hw_profile.device,
             "Cache-Control": "no-store",
         },

@@ -1,0 +1,307 @@
+{
+  "spec_version": "2.0.0",
+  "schema_id": "SPEC-BNS-MOD55-BG-v230",
+  "updated_for_release": "v233",
+  "languages": ["vi", "zh-CN", "zh-TW", "en", "ja", "ko"],
+  "language_profiles": {
+    "vi": {
+      "label": "Tiếng Việt",
+      "native_label": "Tiếng Việt",
+      "flag": "🇻🇳",
+      "unit_type": "word",
+      "edge_voice_male": "vi-VN-NamMinhNeural",
+      "edge_voice_female": "vi-VN-HoaiMyNeural",
+      "gtts_lang": "vi",
+      "gtts_tld": "com",
+      "pitch_buckets_hz": [-18, -12, -6, 0, 6],
+      "qa_sec_per_unit": [0.14, 0.42],
+      "max_internal_silence_s": 0.75
+    },
+    "zh-CN": {
+      "label": "Tiếng Trung Giản Thể",
+      "native_label": "简体中文",
+      "flag": "🇨🇳",
+      "unit_type": "char",
+      "edge_voice_male": "zh-CN-YunxiNeural",
+      "edge_voice_female": "zh-CN-XiaoxiaoNeural",
+      "gtts_lang": "zh-CN",
+      "gtts_tld": "com",
+      "pitch_buckets_hz": [-16, -10, -4, 0, 6],
+      "qa_sec_per_unit": [0.14, 0.42],
+      "max_internal_silence_s": 0.75
+    },
+    "zh-TW": {
+      "label": "Tiếng Trung Phồn Thể (Đài Loan)",
+      "native_label": "繁體中文（台灣）",
+      "flag": "🇹🇼",
+      "unit_type": "char",
+      "edge_voice_male": "zh-TW-YunJheNeural",
+      "edge_voice_female": "zh-TW-HsiaoChenNeural",
+      "gtts_lang": "zh-TW",
+      "gtts_tld": "com",
+      "pitch_buckets_hz": [-16, -10, -4, 0, 6],
+      "qa_sec_per_unit": [0.14, 0.42],
+      "max_internal_silence_s": 0.75
+    },
+    "en": {
+      "label": "Tiếng Anh",
+      "native_label": "English",
+      "flag": "🇺🇸",
+      "unit_type": "word",
+      "edge_voice_male": "en-US-AndrewNeural",
+      "edge_voice_female": "en-US-AriaNeural",
+      "gtts_lang": "en",
+      "gtts_tld": "com",
+      "pitch_buckets_hz": [-16, -10, -4, 0, 6],
+      "qa_sec_per_unit": [0.18, 0.55],
+      "max_internal_silence_s": 0.75
+    },
+    "ja": {
+      "label": "Tiếng Nhật",
+      "native_label": "日本語",
+      "flag": "🇯🇵",
+      "unit_type": "char",
+      "edge_voice_male": "ja-JP-KeitaNeural",
+      "edge_voice_female": "ja-JP-NanamiNeural",
+      "gtts_lang": "ja",
+      "gtts_tld": "com",
+      "pitch_buckets_hz": [-16, -10, -4, 0, 6],
+      "qa_sec_per_unit": [0.14, 0.42],
+      "max_internal_silence_s": 0.75
+    },
+    "ko": {
+      "label": "Tiếng Hàn",
+      "native_label": "한국어",
+      "flag": "🇰🇷",
+      "unit_type": "word",
+      "edge_voice_male": "ko-KR-InJoonNeural",
+      "edge_voice_female": "ko-KR-SunHiNeural",
+      "gtts_lang": "ko",
+      "gtts_tld": "com",
+      "pitch_buckets_hz": [-16, -10, -4, 0, 6],
+      "qa_sec_per_unit": [0.14, 0.42],
+      "max_internal_silence_s": 0.75
+    }
+  },
+  "chunking": {
+    "elasticity_ratio": 0.12,
+    "integrity_tolerance": {
+      "min_ratio": 0.90,
+      "max_ratio": 1.18
+    },
+    "overlap_anchor_sentences": 2,
+    "target_units_by_lang": {
+      "vi": 1800,
+      "en": 1500,
+      "zh-CN": 2500,
+      "zh-TW": 2500,
+      "ja": 2500,
+      "ko": 1600
+    }
+  },
+  "styles": {
+    "KE": {
+      "label_vi": "Kể chuyện điềm tĩnh",
+      "ref_clip": "narrative_baseline",
+      "se_group": "narrative",
+      "edge_rate": "-2%",
+      "pitch_delta_hz": 0,
+      "pause_after_ms": 280
+    },
+    "HOI": {
+      "label_vi": "Hỏi / Ngạc nhiên",
+      "ref_clip": "question_rising",
+      "se_group": "narrative",
+      "edge_rate": "+0%",
+      "pitch_delta_hz": 4,
+      "pause_after_ms": 340
+    },
+    "MIA": {
+      "label_vi": "Mỉa mai / Lạnh lùng",
+      "ref_clip": "sarcastic_deadpan",
+      "se_group": "narrative",
+      "edge_rate": "-5%",
+      "pitch_delta_hz": -3,
+      "pause_after_ms": 360
+    },
+    "CANG": {
+      "label_vi": "Căng thẳng / Gấp gáp",
+      "ref_clip": "urgent_tense",
+      "se_group": "intense",
+      "edge_rate": "+5%",
+      "pitch_delta_hz": 2,
+      "pause_after_ms": 190
+    },
+    "THAM": {
+      "label_vi": "Thì thầm / Nội tâm",
+      "ref_clip": "whisper_inner",
+      "se_group": "soft",
+      "edge_rate": "-8%",
+      "pitch_delta_hz": -4,
+      "pause_after_ms": 400
+    },
+    "HAO": {
+      "label_vi": "Hào hứng / Rực rỡ",
+      "ref_clip": "excited_vivid",
+      "se_group": "intense",
+      "edge_rate": "+7%",
+      "pitch_delta_hz": 5,
+      "pause_after_ms": 210
+    },
+    "LIET": {
+      "label_vi": "Liệt kê / Nhịp đều",
+      "ref_clip": "list_cadence",
+      "se_group": "narrative",
+      "edge_rate": "+1%",
+      "pitch_delta_hz": 0,
+      "pause_after_ms": 240
+    },
+    "CHAC": {
+      "label_vi": "Chắc nịch / Dứt khoát",
+      "ref_clip": "firm_decisive",
+      "se_group": "intense",
+      "edge_rate": "-1%",
+      "pitch_delta_hz": -2,
+      "pause_after_ms": 310
+    },
+    "THO": {
+      "label_vi": "Trầm lắng / Thở dài",
+      "ref_clip": "natural_breath",
+      "se_group": "soft",
+      "edge_rate": "-7%",
+      "pitch_delta_hz": -3,
+      "pause_after_ms": 450
+    }
+  },
+  "inline_rules": {
+    "emphasis_wrapper": "^",
+    "emphasis_boost_db": 1.6,
+    "emphasis_ramp_ms": 30,
+    "pauses": {
+      "[nghi]": 480,
+      "[nghi_dai]": 850
+    },
+    "max_bio_cues_per_sentence": 1,
+    "bio_cue_priority": [
+      "[tho_dai]",
+      "[cuoi_nhe]",
+      "[hit_sau]",
+      "[hit]",
+      "[moi_nhe]",
+      "[ngap_ngung]"
+    ],
+    "bio_cues": {
+      "[hit]": {
+        "bank_key": "hit",
+        "rel_db": -15.0,
+        "min_gap_sentences": 2,
+        "allow_positions": ["start", "comma"],
+        "gap_ms": 18,
+        "xfade_ms": 14,
+        "duration_ms_range": [160, 320]
+      },
+      "[hit_sau]": {
+        "bank_key": "hit_sau",
+        "rel_db": -12.0,
+        "min_gap_sentences": 4,
+        "allow_positions": ["start"],
+        "gap_ms": 24,
+        "xfade_ms": 16,
+        "duration_ms_range": [300, 520]
+      },
+      "[tho_dai]": {
+        "bank_key": "tho_dai",
+        "rel_db": -11.0,
+        "min_gap_sentences": 5,
+        "allow_positions": ["start", "end"],
+        "gap_ms": 26,
+        "xfade_ms": 18,
+        "duration_ms_range": [450, 820]
+      },
+      "[cuoi_nhe]": {
+        "bank_key": "cuoi_nhe",
+        "rel_db": -13.0,
+        "min_gap_sentences": 5,
+        "allow_positions": ["start", "end"],
+        "gap_ms": 22,
+        "xfade_ms": 16,
+        "duration_ms_range": [240, 480]
+      },
+      "[moi_nhe]": {
+        "bank_key": "moi_nhe",
+        "rel_db": -17.0,
+        "min_gap_sentences": 4,
+        "allow_positions": ["start"],
+        "gap_ms": 14,
+        "xfade_ms": 12,
+        "duration_ms_range": [45, 95]
+      },
+      "[ngap_ngung]": {
+        "bank_key": "ngap_ngung",
+        "rel_db": -58.0,
+        "min_gap_sentences": 3,
+        "allow_positions": ["mid_punct"],
+        "gap_ms": 0,
+        "xfade_ms": 14,
+        "duration_ms": 290,
+        "duration_ms_range": [240, 340]
+      }
+    }
+  },
+  "phonetic_rules_by_lang": {
+    "vi": {
+      "mode_a_desc": "Việt hóa tự nhiên từ mượn/viết tắt/đơn vị (Wave Alpha -> Uây An pha, decal -> đề can, 11h30 -> mười một giờ ba mươi, km/h -> ki lô mét trên giờ).",
+      "mode_b_desc": "Giữ nguyên từ tiếng Anh/tên thương hiệu nước ngoài, chỉ chuẩn hóa số giờ, viết tắt và đơn vị đo."
+    },
+    "zh-CN": {
+      "mode_a_desc": "Đọc mượt văn bản tiếng Trung Giản thể; chuyển tên/thương hiệu ngoại lai sang phiên âm Hán tự phổ thông Đại lục (iPhone -> 爱疯/苹果手机, Wi-Fi -> 无线网, km/h -> 公里每小时).",
+      "mode_b_desc": "Giữ nguyên từ tiếng Anh xen trong câu tiếng Trung Giản thể, chỉ chuẩn hóa số liệu và ký hiệu viết tắt."
+    },
+    "zh-TW": {
+      "mode_a_desc": "Đọc mượt tiếng Trung Phồn thể chuẩn Đài Loan (臺灣華語); dùng cách gọi địa phương Đài Loan (軟體, 網路, 公車, 影片, 公里每小時).",
+      "mode_b_desc": "Giữ nguyên từ tiếng Anh xen trong câu tiếng Trung Phồn thể Đài Loan, chỉ chuẩn hóa số liệu và đơn vị."
+    },
+    "en": {
+      "mode_a_desc": "Chuẩn hóa viết tắt, tiền tệ, đơn vị và từ mượn sang cách đọc tiếng Anh tự nhiên (e.g. -> for example, km/h -> kilometers per hour, Dr. -> Doctor, VND -> Vietnamese dong).",
+      "mode_b_desc": "Giữ nguyên tên riêng nước ngoài, chỉ mở rộng ký hiệu viết tắt và đơn vị đo lường."
+    },
+    "ja": {
+      "mode_a_desc": "Chuyển từ mượn Latinh sang Katakana tự nhiên theo chuẩn Nhật (Wi-Fi -> ワイファイ, cafe -> カフェ, laptop -> ノートパソコン, km/h -> キロメートル毎時).",
+      "mode_b_desc": "Giữ nguyên từ tiếng Anh thông dụng trong câu tiếng Nhật, chỉ chuyển đơn vị đo và viết tắt."
+    },
+    "ko": {
+      "mode_a_desc": "Chuyển từ mượn ngoại lai sang Hangul (외래어 표기법) tự nhiên (Wi-Fi -> 와이파이, cafe -> 카페, smartphone -> 스마트폰, km/h -> 킬로미터 퍼 아워).",
+      "mode_b_desc": "Giữ nguyên từ tiếng Anh thông dụng trong câu tiếng Hàn, chỉ chuẩn hóa đơn vị và viết tắt."
+    }
+  },
+  "runtime_guardrails": {
+    "ram_cap_mb": 1300.0,
+    "ram_throttle_mb": 1100.0,
+    "edge_tts_concurrency_normal": 6,
+    "edge_tts_concurrency_max": 8,
+    "edge_tts_concurrency_throttled": 4,
+    "edge_tts_stagger_ms": [80, 120],
+    "edge_tts_backoff_s": [0.6, 1.5, 3.0],
+    "forbid_silent_vieneu_cpu_fallback": true,
+    "disable_empty_working_set": true,
+    "gc_every_chunks": 6,
+    "auto_qa_max_retries": 2,
+    "pitch_delta_clamp_hz": [-20, 10],
+    "audio_master": {
+      "hpf_hz": 80.0,
+      "hpf_order": 4,
+      "warmth_hz": 150.0,
+      "warmth_gain_db": 1.1,
+      "clarity_hz": 3600.0,
+      "clarity_gain_db": 0.8,
+      "clarity_q": 1.1,
+      "active_rms_threshold_dbfs": -35.0,
+      "max_rms_gain": 1.8,
+      "expander_threshold_dbfs": -45.0,
+      "expander_attenuation_db": -10.0,
+      "silence_floor_max_dbfs": -52.0,
+      "peak_ceiling_dbfs": -1.0,
+      "enable_random_lip_click": false
+    }
+  }
+}

@@ -11,6 +11,7 @@
  * ============================================================================
  */
 import http from 'node:http';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -19,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const APP_ROOT = path.resolve(__dirname, '..');
+const MANIFEST_PATH = path.join(APP_ROOT, 'autotester', 'generated', 'visionReviewedManifest.json');
 
 function parseArgs(argv) {
   const out = {
@@ -26,6 +28,8 @@ function parseArgs(argv) {
     viewports: ['desktop', 'mobile'],
     outDir: path.resolve(APP_ROOT, '.vision_stepper_out'),
     onlySteps: null,
+    delta: false,
+    markReviewed: false,
   };
   for (let i = 2; i < argv.length; i += 1) {
     const a = argv[i];
@@ -33,8 +37,26 @@ function parseArgs(argv) {
     else if (a === '--viewports' && argv[i + 1]) out.viewports = argv[++i].split(',').map((s) => s.trim()).filter(Boolean);
     else if (a === '--out' && argv[i + 1]) out.outDir = path.resolve(argv[++i]);
     else if (a === '--steps' && argv[i + 1]) out.onlySteps = new Set(argv[++i].split(',').map((s) => s.trim()).filter(Boolean));
+    else if (a === '--delta') out.delta = true;
+    else if (a === '--mark-reviewed') out.markReviewed = true;
   }
   return out;
+}
+
+function loadReviewedManifest() {
+  try {
+    if (fs.existsSync(MANIFEST_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf-8'));
+      if (parsed && typeof parsed.surfaces === 'object') return parsed;
+    }
+  } catch (_eM) {}
+  return { version: 'v233', updatedAt: '', surfaces: {} };
+}
+
+function saveReviewedManifest(mf) {
+  fs.mkdirSync(path.dirname(MANIFEST_PATH), { recursive: true });
+  mf.updatedAt = new Date().toISOString();
+  fs.writeFileSync(MANIFEST_PATH, JSON.stringify(mf, null, 2), 'utf-8');
 }
 
 const MIME = {
@@ -290,9 +312,13 @@ async function run() {
       await new Promise((r) => setTimeout(r, 300));
     }
 
+    const reviewedManifest = loadReviewedManifest();
+    let skippedUnchanged = 0;
+
     const report = {
       generatedAt: new Date().toISOString(),
       lang: args.lang,
+      deltaMode: args.delta,
       viewports: args.viewports,
       results: [],
     };
@@ -309,7 +335,7 @@ async function run() {
 
       const initInfo = await cdp.evalJson(`window.__AUTOTESTER__.visionStepper.initSession(${JSON.stringify({ lang: args.lang })})`);
       const total = initInfo?.totalSteps || 0;
-      console.log(`👁️ [Vision-Stepper] Viewport=${vpName} (${vp.width}x${vp.height}) · Lang=${args.lang} · Steps=${total}`);
+      console.log(`👁️ [Vision-Stepper${args.delta ? ' DELTA' : ''}] Viewport=${vpName} (${vp.width}x${vp.height}) · Lang=${args.lang} · Steps=${total}`);
 
       for (let s = 0; s < total; s += 1) {
         const st = await cdp.evalJson('window.__AUTOTESTER__.visionStepper.nextStep()');
@@ -317,6 +343,24 @@ async function run() {
         if (args.onlySteps && !args.onlySteps.has(st.stepId)) continue;
 
         const domProbe = await cdp.evalJson(PROBE_DOM_FN);
+        const surfaceKey = `${vpName}::${st.stepId}`;
+        const sigInput = JSON.stringify({
+          scope: domProbe.scope,
+          openDialogs: st.openDialogs,
+          tooltipTotal: domProbe.tooltipTotal,
+          tooltipCovered: domProbe.tooltipCovered,
+          viLeaks: domProbe.viLeaks,
+          clipped: domProbe.clippedButtons,
+          overflow: domProbe.docOverflowPx,
+        });
+        const surfaceHash = crypto.createHash('sha256').update(sigInput).digest('hex').slice(0, 16);
+        const isClean = domProbe.viLeakCount === 0 && domProbe.docOverflowPx <= 2 && domProbe.clippedButtons.length === 0 && domProbe.dialogCloseOk && domProbe.jargonCount === 0 && domProbe.tooltipMissingCount === 0;
+
+        if (args.delta && isClean && reviewedManifest.surfaces[surfaceKey] === surfaceHash) {
+          skippedUnchanged += 1;
+          continue;
+        }
+
         const shotFile = `${String(s + 1).padStart(2, '0')}_${vpName}_${st.stepId}.png`;
         const shotPath = path.join(args.outDir, shotFile);
         const shot = await cdp.send('Page.captureScreenshot', { format: 'png' });
@@ -327,21 +371,27 @@ async function run() {
           stepIndex: st.stepIndex,
           stepId: st.stepId,
           label: st.label,
+          surfaceHash,
           screenshot: shotPath,
           openDialogs: st.openDialogs,
           error: st.error,
           ...domProbe,
         };
         report.results.push(entry);
-        const flag = (entry.viLeakCount > 0 || entry.docOverflowPx > 2 || entry.clippedButtons.length > 0 || !entry.dialogCloseOk || entry.jargonCount > 0) ? '⚠️' : '✅';
+        if (args.markReviewed && isClean) {
+          reviewedManifest.surfaces[surfaceKey] = surfaceHash;
+        }
+        const flag = !isClean ? '⚠️' : '✅';
         console.log(`  ${flag} [${vpName} #${s + 1}/${total}] ${st.stepId} | viLeaks=${entry.viLeakCount} | overflow=${entry.docOverflowPx}px | clipped=${entry.clippedButtons.length} | jargon=${entry.jargonCount}`);
       }
       await cdp.evalJson('window.__AUTOTESTER__.visionStepper.finishSession()');
     }
 
+    if (args.markReviewed) saveReviewedManifest(reviewedManifest);
+    report.skippedUnchanged = skippedUnchanged;
     const summaryPath = path.join(args.outDir, 'vision_stepper_report.json');
     fs.writeFileSync(summaryPath, JSON.stringify(report, null, 2), 'utf-8');
-    console.log(`\n📄 Đã lưu báo cáo thị giác: ${summaryPath}`);
+    console.log(`\n📄 Đã lưu báo cáo thị giác (bỏ qua ${skippedUnchanged} bề mặt cũ không đổi): ${summaryPath}`);
   } finally {
     if (cdp) cdp.close();
     try { chrome.kill(); } catch (_eK) {}

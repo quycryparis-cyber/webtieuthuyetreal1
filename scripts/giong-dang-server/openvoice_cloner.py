@@ -66,27 +66,57 @@ EDGE_VOICE_TABLE_6LANG: Dict[str, Tuple[str, str]] = {
 }
 
 
-def select_quantized_edge_voice_and_pitch(median_f0_hz: float, lang: str = "vi") -> Tuple[str, str, str]:
+def select_quantized_edge_voice_and_pitch(
+    median_f0_hz: float,
+    lang: str = "vi",
+    pitch_delta_hz: int = 0,
+    gender_override: str = "",
+) -> Tuple[str, str, str]:
     """
-    v228: Chọn giọng nền Edge-TTS + bậc cao độ lượng tử hóa 4 bậc Nam / 4 bậc Nữ (split @ 165 Hz)
-    và khóa cache `src_se.npy` (tổng 8 file = ~8 KB) để OpenVoice v2 bảo toàn trọn vẹn âm sắc trầm/bổng!
+    v233 (Gate G7): Chọn giọng nền Edge-TTS + lượng tử hóa cao độ cho CẢ 6 ngôn ngữ
+    (`vi`, `zh-CN`, `zh-TW`, `en`, `ja`, `ko`), hỗ trợ phân vai `|nu` / `|nam` và
+    kẹp biên cứng `[-20Hz, +10Hz]` để tạo khóa cache `src_se_{lang}_{voice}_{pitchBucket}.npy`!
     """
     f0 = float(median_f0_hz or 0.0)
     if f0 <= 50.0 or f0 >= 400.0:
         f0 = 138.0
-    is_male = f0 <= 165.0
+    g_ov = str(gender_override or "").strip().lower()
+    if g_ov in ("nu", "female"):
+        is_male = False
+    elif g_ov in ("nam", "male"):
+        is_male = True
+    else:
+        is_male = f0 <= 165.0
+
     male_v, female_v = EDGE_VOICE_TABLE_6LANG.get(lang, EDGE_VOICE_TABLE_6LANG["vi"])
     voice_name = male_v if is_male else female_v
+
+    base_hz = 0
     if lang == "vi":
         steps = VI_QUANTIZED_MALE_STEPS if is_male else VI_QUANTIZED_FEMALE_STEPS
-        pitch_str = steps[-1][1]
+        base_str = steps[-1][1]
         for upper_hz, p_lbl in steps:
             if f0 < upper_hz:
-                pitch_str = p_lbl
+                base_str = p_lbl
                 break
+        try:
+            base_hz = int(base_str.replace("Hz", "").replace("+", ""))
+        except Exception:
+            base_hz = 0
     else:
-        pitch_str = "+0Hz"
-    cache_key = f"edge_q_{lang}_{voice_name}_{pitch_str.replace('+', 'p').replace('-', 'm')}"
+        # Lượng tử hóa 5 bậc cho 5 ngôn ngữ còn lại theo F0 người dùng
+        if is_male:
+            base_hz = -12 if f0 < 118.0 else (-6 if f0 < 132.0 else 0)
+        else:
+            base_hz = -6 if f0 < 200.0 else (0 if f0 < 220.0 else 6)
+
+    # Cộng thêm pitch_delta_hz từ đạo diễn phong cách & kẹp biên cứng [-20, +10] Hz
+    raw_hz = max(-20, min(10, int(base_hz) + int(pitch_delta_hz or 0)))
+    # Lượng tử hóa về bước 6 Hz (VD: -18, -12, -6, 0, +6) để tái sử dụng cache src_se.npy tối đa
+    buckets = (-18, -12, -6, 0, 6)
+    q_hz = min(buckets, key=lambda b: abs(b - raw_hz))
+    pitch_str = f"{q_hz:+d}Hz"
+    cache_key = f"src_se_{lang}_{voice_name}_{pitch_str.replace('+', 'p').replace('-', 'm')}"
     return voice_name, pitch_str, cache_key
 
 # Câu neo giàu nguyên âm 6–8 giây cho 6 ngôn ngữ để trích xuất & lưu cache tĩnh src_se (.npy ~1 KB)
@@ -234,13 +264,39 @@ class OpenVoiceV2Cloner:
             return ""
         return base64.b64encode(p.read_bytes()).decode("ascii")
 
+    @staticmethod
+    def preprocess_reference_wav_for_se(wav_path: str, target_sr: int = 22050) -> Optional[np.ndarray]:
+        """
+        v233 (Gate G7): Tiền xử lý mẫu ghi âm gốc TRƯỚC khi trích Speaker Embedding:
+        - Lọc HPF 80 Hz cắt ù điện / tiếng gió micro.
+        - Cắt khoảng lặng đầu/cuối bằng `vad_trim_silence` để không làm loãng đặc trưng âm sắc.
+        """
+        from audio_pipeline import simple_highpass_75hz, vad_trim_silence
+
+        p = Path(wav_path)
+        if not p.exists():
+            return None
+        try:
+            raw_bytes = p.read_bytes()
+            pcm, sr = decode_audio_bytes_to_mono_f32(raw_bytes, target_sr=int(target_sr))
+            if pcm is None or pcm.size < 512:
+                return None
+            pcm = simple_highpass_75hz(pcm, int(sr))
+            pcm = vad_trim_silence(pcm, int(sr))
+            if pcm.size < 512:
+                return None
+            return pcm.astype(np.float32)
+        except Exception:
+            return None
+
     def _extract_anchor_se_map(
         self,
         wav_paths: List[str],
         anchor_wav_map: Optional[Dict[str, str]] = None,
     ) -> Dict[str, object]:
-        """v230: Trích xuất riêng vector SE cho từng anchor để tách sạch 3 phong cách (narrative / intense / soft)."""
+        """v233: Tiền xử lý HPF 80Hz + cắt khoảng lặng rồi trích riêng vector SE từng anchor."""
         conv = self._ensure_loaded()
+        target_sr = int(conv.hps.data.sampling_rate)
         items: List[Tuple[str, str]] = []
         if isinstance(anchor_wav_map, dict) and anchor_wav_map:
             for aid, wp in anchor_wav_map.items():
@@ -251,7 +307,6 @@ class OpenVoiceV2Cloner:
                 if not wp or not Path(wp).exists():
                     continue
                 stem = Path(wp).stem.lower()
-                # Tách hậu tố ngôn ngữ nếu tên tệp dạng `vi_neutral_warm`
                 clean_aid = stem
                 for pref in ("vi_", "en_", "zh_cn_", "zh_tw_", "ko_", "ja_"):
                     if clean_aid.startswith(pref):
@@ -262,7 +317,11 @@ class OpenVoiceV2Cloner:
         se_by_anchor: Dict[str, object] = {}
         for aid, wp in items:
             try:
-                se = conv.extract_se([wp], se_save_path=None)
+                cleaned_pcm = self.preprocess_reference_wav_for_se(wp, target_sr=target_sr)
+                if cleaned_pcm is not None and cleaned_pcm.size >= 512:
+                    se = self.extract_se_in_memory(cleaned_pcm, target_sr)
+                else:
+                    se = conv.extract_se([wp], se_save_path=None)
                 if se is not None:
                     se_by_anchor[aid] = se.detach().cpu()
             except Exception:
@@ -274,16 +333,23 @@ class OpenVoiceV2Cloner:
     @staticmethod
     def build_clean_style_se_bundle(se_by_anchor: Dict[str, object]) -> Dict[str, object]:
         """
-        v230: Tách 3 vector target_se sạch — LOẠI HẲN `whisper_intimate` & `natural_breath` khỏi giọng kể chính!
-          - narrative: neutral_warm + report_authority + list_contrast (fallback: mọi clip trừ whisper/breath)
-          - intense:   dramatic_urgent + podcast_excited (fallback: narrative)
-          - soft:      0.70 * neutral_warm + 0.30 * whisper_intimate (fallback: narrative)
+        v233 (Gate G7): Tách 3 vector target_se sạch — LOẠI HẲN `whisper_intimate`/`whisper_inner` & `natural_breath`
+        khỏi giọng kể chính (hỗ trợ cả khóa SPEC v2.0 và khóa cũ):
+          - narrative: narrative_baseline/neutral_warm + firm_decisive/report_authority + list_cadence/list_contrast
+          - intense:   urgent_tense/dramatic_urgent + excited_vivid/podcast_excited
+          - soft:      0.70 * narrative + 0.30 * whisper_inner/whisper_intimate
         """
         import torch  # type: ignore
 
-        dirty_for_narrative = {"whisper_intimate", "natural_breath"}
-        narrative_keys = ("neutral_warm", "report_authority", "list_contrast")
-        intense_keys = ("dramatic_urgent", "podcast_excited")
+        dirty_for_narrative = {"whisper_intimate", "whisper_inner", "natural_breath"}
+        narrative_keys = (
+            "narrative_baseline", "neutral_warm",
+            "firm_decisive", "report_authority",
+            "list_cadence", "list_contrast",
+            "question_rising", "question_open",
+        )
+        intense_keys = ("urgent_tense", "dramatic_urgent", "excited_vivid", "podcast_excited")
+        whisper_keys = ("whisper_inner", "whisper_intimate")
 
         narr_list = [se_by_anchor[k] for k in narrative_keys if k in se_by_anchor]
         if not narr_list:
@@ -295,15 +361,19 @@ class OpenVoiceV2Cloner:
         int_list = [se_by_anchor[k] for k in intense_keys if k in se_by_anchor]
         se_intense = torch.stack(int_list, dim=0).mean(dim=0) if int_list else se_narrative.clone()
 
-        if "neutral_warm" in se_by_anchor and "whisper_intimate" in se_by_anchor:
-            se_soft = se_by_anchor["neutral_warm"] * 0.70 + se_by_anchor["whisper_intimate"] * 0.30
-        elif "whisper_intimate" in se_by_anchor:
-            se_soft = se_narrative * 0.70 + se_by_anchor["whisper_intimate"] * 0.30
+        base_narr = se_by_anchor.get("narrative_baseline")
+        if base_narr is None:
+            base_narr = se_by_anchor.get("neutral_warm")
+        if base_narr is None:
+            base_narr = se_narrative
+        whisper_se = next((se_by_anchor[k] for k in whisper_keys if k in se_by_anchor), None)
+        if whisper_se is not None:
+            se_soft = base_narr * 0.70 + whisper_se * 0.30
         else:
             se_soft = se_narrative.clone()
 
         return {
-            "format": "bi_ov2_styles_v230",
+            "format": "bi_ov2_styles_v233",
             "narrative": se_narrative,
             "intense": se_intense,
             "soft": se_soft,
@@ -319,8 +389,8 @@ class OpenVoiceV2Cloner:
         anchor_wav_map: Optional[Dict[str, str]] = None,
     ) -> Dict:
         """
-        v230 — Bước '✨ Lưu và Tạo Giọng': Trích xuất & lưu 3 vector target_se sạch
-        (narrative / intense / soft — loại bỏ tiếng gió/thở whisper_intimate & natural_breath khỏi giọng kể chính).
+        v233 (Gate G7) — Bước '✨ Lưu và Tạo Giọng': Trích xuất & lưu 3 vector target_se sạch
+        dưới cả định dạng `speaker_embedding_ov2.pth` lẫn 3 tệp rời `se_narrative.npy`, `se_intense.npy`, `se_soft.npy`.
         """
         import torch  # type: ignore
 
@@ -328,6 +398,17 @@ class OpenVoiceV2Cloner:
         bundle = self.build_clean_style_se_bundle(se_by_anchor)
         out_path = self._profile_se_path(profile_id)
         torch.save(bundle, str(out_path))
+        # Lưu kèm 3 file .npy rời theo SPEC v2.0 (Gate G7)
+        prof_dir = out_path.parent
+        npy_files: Dict[str, str] = {}
+        for skey in ("narrative", "intense", "soft"):
+            t_val = bundle.get(skey)
+            if t_val is not None:
+                arr = t_val.detach().cpu().numpy().astype(np.float32) if hasattr(t_val, "detach") else np.asarray(t_val, dtype=np.float32)
+                np_path = prof_dir / f"se_{skey}.npy"
+                np.save(str(np_path), arr)
+                npy_files[skey] = str(np_path)
+
         # Xóa cache RAM cũ để lần gọi tiếp theo nạp ngay gói 3 vector mới
         self._tgt_se_tensor_cache.pop(profile_id, None)
 
@@ -339,10 +420,11 @@ class OpenVoiceV2Cloner:
             "engine": "openvoice_v2_clone",
             "profile_id": profile_id,
             "samples_used": len(se_by_anchor),
-            "style_bundle": "v230_3styles_clean",
+            "style_bundle": "v233_3styles_clean_npy",
             "anchors_narrative": bundle.get("anchors_narrative", []),
             "anchors_intense": bundle.get("anchors_intense", []),
             "excluded_from_narrative": bundle.get("excluded_from_narrative", []),
+            "se_npy_files": npy_files,
             "embedding_path": str(out_path),
             "embedding_bytes": len(buf.getvalue()),
             "embedding_b64": b64,

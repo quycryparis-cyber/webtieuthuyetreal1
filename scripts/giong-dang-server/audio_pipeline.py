@@ -1301,16 +1301,16 @@ def apply_clean_turbo_master_np(
     low_shelf_db: float = 1.1,
     low_shelf_hz: float = 150.0,
     clarity_db: float = 0.8,
-    clarity_hz: float = 3800.0,
+    clarity_hz: float = 3600.0,
     ceiling: float = 0.891,
     apply_bass_shelf: bool = True,
 ) -> np.ndarray:
     """
-    v230 (Chuỗi EQ sạch + Active-Speech RMS + Diệt ù nền khoảng nghỉ):
-      1. High-Pass Filter 80 Hz ngay đầu chuỗi sau OpenVoice v2 (cắt sạch hạ âm ù rền VITS).
-      2. Chỉ giữ ĐÚNG 1 tầng Low-Shelf +1.1 dB @ 150 Hz + mở thoáng nhẹ +0.8 dB @ 3.8 kHz (0 cộng dồn bass!).
+    v233 (Gate G6 — Chuỗi EQ sạch + Active-Speech RMS + Diệt ù nền khoảng nghỉ <= -52 dBFS):
+      1. High-Pass Filter 80 Hz bậc 4 (-24 dB/oct) ngay đầu chuỗi sau OpenVoice v2 (cắt sạch hạ âm ù rền).
+      2. ĐÚNG 1 tầng EQ: Low-Shelf +1.1 dB @ 150 Hz + Peaking +0.8 dB @ 3.6 kHz (Q=1.1, 0 cộng dồn bass!).
       3. Chuẩn hóa Active-Speech RMS: chỉ đo trên khung vượt -35 dBFS (0.01778), kẹp trần gain <= 1.8×!
-      4. Soft Downward Expander: hạ êm nền âm thanh dưới -45 dBFS đi -10 dB với chuyển tiếp mượt 25 ms.
+      4. Soft Downward Expander: hạ êm nền âm thanh dưới -45 dBFS đi -10 dB (đẩy nền lặng <= -52 dBFS).
       5. Soft Limiter tanh ở -1.0 dBTP (0.891).
     """
     arr = np.asarray(samples, dtype=np.float32).reshape(-1)
@@ -1328,7 +1328,7 @@ def apply_clean_turbo_master_np(
         if ls is not None:
             sos_list.append(ls)
     if abs(float(clarity_db)) >= 0.05 and float(clarity_hz) < sr * 0.44:
-        cl = _biquad_sos_peaking(sr, freq_hz=float(clarity_hz), gain_db=max(-0.5, min(1.0, float(clarity_db))), q=0.85)
+        cl = _biquad_sos_peaking(sr, freq_hz=float(clarity_hz), gain_db=max(-0.5, min(1.0, float(clarity_db))), q=1.1)
         if cl is not None:
             sos_list.append(cl)
     out = _apply_sos_safe(arr, np.vstack(sos_list))
@@ -1350,10 +1350,10 @@ def apply_clean_turbo_master_np(
         out = (out * scale).astype(np.float32)
         fr_rms = fr_rms * scale
 
-    # 4. Soft Downward Expander (-10 dB) cho vùng khoảng lặng dưới -45 dBFS (chuyển tiếp mượt 25 ms)
-    quiet_lo = 10.0 ** (-45.0 / 20.0)  # ~0.00562
-    quiet_hi = 10.0 ** (-37.0 / 20.0)  # ~0.01413
-    floor_gain = 10.0 ** (-10.0 / 20.0)  # ~0.31623 (-10 dB)
+    # 4. Soft Downward Expander (-12 dB) cho vùng khoảng lặng dưới -43 dBFS (đẩy nền lặng <= -52 dBFS, chuyển tiếp mượt 25 ms)
+    quiet_lo = 10.0 ** (-43.0 / 20.0)  # ~0.00708
+    quiet_hi = 10.0 ** (-35.0 / 20.0)  # ~0.01778
+    floor_gain = 10.0 ** (-12.0 / 20.0)  # ~0.25119 (-12 dB)
     if n_fr >= 2:
         ratio = np.clip((fr_rms - quiet_lo) / max(1e-6, quiet_hi - quiet_lo), 0.0, 1.0)
         fr_gate = (floor_gain + (1.0 - floor_gain) * ratio).astype(np.float32)
@@ -1694,3 +1694,186 @@ def apply_human_micro_rhythm_np(
         "used_word_boundary": 1.0,
         "zero_cut_envelope": 1.0,
     }
+
+
+# =============================================================================
+# v233 (Gates G5 & G6): NHẤN TỪ MƯỢT `^...^` (0-CẮT) & TRỘN ÂM SINH HỌC KHÔNG CLICK
+# =============================================================================
+def apply_smooth_emphasis_np(
+    samples: np.ndarray,
+    sr: int,
+    emphasis_spans: Optional[List],
+    word_boundaries: Optional[List[Dict]] = None,
+    clean_text: str = "",
+    boost_db: float = 1.6,
+    ramp_ms: float = 30.0,
+) -> np.ndarray:
+    """
+    v233 (Gate G6): Nhấn từ `^...^` bằng đường bao Hann mượt (boost_db=+1.6 dB, ramp=30 ms)
+    KHÔNG cắt sóng (`len(out) == len(samples)`), không WSOLA, bảo toàn 100% độ nối chữ!
+    """
+    arr = np.asarray(samples, dtype=np.float32).reshape(-1)
+    n = arr.size
+    if n < 64 or not emphasis_spans:
+        return arr
+
+    gain_vec = np.ones(n, dtype=np.float32)
+    boost_lin = float(10.0 ** (max(0.0, min(3.0, float(boost_db))) / 20.0))
+    ramp_n = max(16, int(sr * max(10.0, float(ramp_ms)) / 1000.0))
+
+    # Xác định vùng nói thật để chiếu tỉ lệ ký tự khi không có WordBoundary
+    hop = max(64, int(sr * 0.020))
+    n_fr = max(1, n // hop)
+    blocks = arr[: n_fr * hop].reshape(n_fr, hop)
+    fr_rms = np.sqrt(np.mean(blocks * blocks, axis=1) + 1e-12)
+    active = np.where(fr_rms >= 0.008)[0]
+    a0 = int(active[0] * hop) if active.size > 0 else 0
+    a1 = int(min(n, (active[-1] + 1) * hop)) if active.size > 0 else n
+    active_len = max(64, a1 - a0)
+    text_len = max(1, len(clean_text or ""))
+
+    wb_list = word_boundaries if isinstance(word_boundaries, list) else []
+
+    for sp in emphasis_spans:
+        phrase = ""
+        s_char = 0
+        e_char = 0
+        if isinstance(sp, (tuple, list)) and len(sp) >= 3:
+            s_char, e_char, phrase = int(sp[0]), int(sp[1]), str(sp[2] or "").strip()
+        elif isinstance(sp, dict):
+            s_char = int(sp.get("start_char", sp.get("start", 0)) or 0)
+            e_char = int(sp.get("end_char", sp.get("end", 0)) or 0)
+            phrase = str(sp.get("phrase") or sp.get("text") or "").strip()
+        else:
+            continue
+
+        seg_s0 = -1
+        seg_s1 = -1
+
+        # Ưu tiên khớp trực tiếp trên mốc WordBoundary nếu có
+        if wb_list and phrase:
+            p_words = [w.lower() for w in re.findall(r"[^\s,.;:!?…\"'()]+", phrase) if w]
+            if p_words:
+                wb_clean = [re.sub(r"[^\wÀ-ỹà-ỹ]", "", str(w.get("text") or ""), flags=re.UNICODE).lower() for w in wb_list]
+                p_clean = [re.sub(r"[^\wÀ-ỹà-ỹ]", "", w, flags=re.UNICODE).lower() for w in p_words]
+                m_len = len(p_clean)
+                for i in range(0, max(0, len(wb_clean) - m_len + 1)):
+                    if wb_clean[i : i + m_len] == p_clean:
+                        first_wb = wb_list[i]
+                        last_wb = wb_list[i + m_len - 1]
+                        seg_s0 = max(0, min(n, int(round(float(first_wb.get("offset_sec", 0.0)) * sr))))
+                        seg_s1 = max(seg_s0, min(n, int(round((float(last_wb.get("offset_sec", 0.0)) + float(last_wb.get("duration_sec", 0.0))) * sr))))
+                        break
+
+        # Dự phòng theo tỉ lệ ký tự trên vùng active-speech (cho Offline VieNeu hoặc khi thiếu WordBoundary)
+        if seg_s1 <= seg_s0 + 32:
+            r0 = max(0.0, min(0.95, s_char / float(text_len)))
+            r1 = max(r0 + 0.04, min(1.0, (e_char if e_char > s_char else s_char + len(phrase)) / float(text_len)))
+            seg_s0 = int(a0 + r0 * active_len)
+            seg_s1 = int(min(n, a0 + r1 * active_len))
+
+        slen = seg_s1 - seg_s0
+        if slen < 32:
+            continue
+        lr = min(ramp_n, slen // 3)
+        if lr < 4:
+            continue
+        win = np.ones(slen, dtype=np.float32)
+        t_r = np.linspace(0.0, math.pi, lr, dtype=np.float32)
+        win[:lr] = 0.5 - 0.5 * np.cos(t_r)
+        win[-lr:] = 0.5 + 0.5 * np.cos(t_r)
+        seg_gain = 1.0 + (boost_lin - 1.0) * win
+        gain_vec[seg_s0:seg_s1] = np.maximum(gain_vec[seg_s0:seg_s1], seg_gain)
+
+    out = np.clip(arr * gain_vec, -0.96, 0.96).astype(np.float32)
+    return out
+
+
+def generate_room_tone_np(sr: int, duration_ms: float = 290.0, level_dbfs: float = -58.0, seed: int = 42) -> np.ndarray:
+    """Tạo khoảng lặng phòng tự nhiên cực êm (-58 dBFS) cho nhãn `[ngap_ngung]`."""
+    n = max(64, int(sr * max(40.0, float(duration_ms)) / 1000.0))
+    rng = np.random.default_rng(int(seed) & 0x7FFFFFFF)
+    noise = rng.standard_normal(n).astype(np.float32)
+    sos_lp = _biquad_sos_lowshelf(sr, freq_hz=400.0, gain_db=2.0, s=0.7)
+    if sos_lp is not None:
+        noise = _apply_sos_safe(noise, sos_lp)
+    rms = float(np.sqrt(np.mean(noise * noise)) + 1e-9)
+    target = float(10.0 ** (float(level_dbfs) / 20.0))
+    out = (noise * (target / rms)).astype(np.float32)
+    fade_n = min(n // 4, max(16, int(sr * 0.010)))
+    if fade_n > 2:
+        t = np.linspace(0.0, math.pi, fade_n, dtype=np.float32)
+        ramp = 0.5 * (1.0 - np.cos(t))
+        out[:fade_n] *= ramp
+        out[-fade_n:] *= ramp[::-1]
+    return out
+
+
+def blend_bio_cue_np(
+    sentence_pcm: np.ndarray,
+    cue_pcm: Optional[np.ndarray],
+    sr: int,
+    rel_db: float = -14.0,
+    position: str = "start",
+    gap_ms: float = 20.0,
+    xfade_ms: float = 14.0,
+) -> np.ndarray:
+    """
+    v233 (Gate G5): Trộn âm thanh sinh học (hít/thở dài/cười khẽ/tách môi) vào đầu hoặc cuối câu:
+      1. Lọc HPF 110 Hz cho cue (0 ù nền).
+      2. Scale biên độ cue theo đúng Active-Speech RMS của câu (rel_db: -11..-17 dB).
+      3. Chèn đệm gap_ms (14..26 ms) + Overlap-Add Hann crossfade 12..18 ms (0 tiếng click!).
+    """
+    sent = np.asarray(sentence_pcm, dtype=np.float32).reshape(-1)
+    if cue_pcm is None:
+        return sent
+    cue = np.asarray(cue_pcm, dtype=np.float32).reshape(-1).copy()
+    if sent.size < 64 or cue.size < 32:
+        return sent
+
+    # 1. Lọc HPF 110 Hz cho âm sinh học
+    sos_hp = np.vstack([
+        _biquad_sos_highpass(sr, 110.0, q=0.5412),
+        _biquad_sos_highpass(sr, 110.0, q=1.3066),
+    ])
+    cue = _apply_sos_safe(cue, sos_hp)
+
+    # 2. Tính Active-Speech RMS của câu (>= -35 dBFS) và cân chỉnh biên độ cue theo rel_db
+    hop = max(64, int(sr * 0.020))
+    n_fr = max(1, sent.size // hop)
+    blocks = sent[: n_fr * hop].reshape(n_fr, hop)
+    fr_rms = np.sqrt(np.mean(blocks * blocks, axis=1) + 1e-12)
+    act = fr_rms[fr_rms >= (10.0 ** (-35.0 / 20.0))]
+    sent_active_rms = float(np.sqrt(np.mean(act * act) + 1e-12)) if act.size >= 1 else float(np.sqrt(np.mean(sent * sent) + 1e-12))
+    cue_rms = float(np.sqrt(np.mean(cue * cue) + 1e-12))
+    if sent_active_rms > 1e-5 and cue_rms > 1e-6:
+        target_cue_rms = sent_active_rms * float(10.0 ** (float(rel_db) / 20.0))
+        scale = min(4.0, max(0.02, target_cue_rms / cue_rms))
+        cue = np.clip(cue * scale, -0.45, 0.45).astype(np.float32)
+
+    # Làm mềm đầu/cuối cue bằng Hann 12 ms
+    xf_n = max(32, min(cue.size // 3, sent.size // 3, int(sr * max(12.0, min(20.0, float(xfade_ms))) / 1000.0)))
+    t_h = np.linspace(0.0, math.pi, xf_n, dtype=np.float32)
+    fade_in = 0.5 * (1.0 - np.cos(t_h))
+    fade_out = 0.5 * (1.0 + np.cos(t_h))
+    cue[:xf_n] *= fade_in
+    cue[-xf_n:] *= fade_out
+
+    gap_n = max(0, int(sr * max(0.0, float(gap_ms)) / 1000.0))
+    pos = str(position or "start").strip().lower()
+
+    if pos == "end":
+        pad = np.zeros(gap_n, dtype=np.float32)
+        first = np.concatenate([sent, pad]) if gap_n > 0 else sent
+        if xf_n > 8 and first.size > xf_n and cue.size > xf_n:
+            ov = first[-xf_n:] * fade_out + cue[:xf_n] * fade_in
+            return np.concatenate([first[:-xf_n], ov, cue[xf_n:]]).astype(np.float32)
+        return np.concatenate([first, cue]).astype(np.float32)
+
+    # Mặc định: chèn ở đầu câu ("start" / "comma")
+    pad = np.zeros(gap_n, dtype=np.float32)
+    prefix = np.concatenate([cue, pad]) if gap_n > 0 else cue
+    if xf_n > 8 and prefix.size > xf_n and sent.size > xf_n:
+        ov = prefix[-xf_n:] * fade_out + sent[:xf_n] * fade_in
+        return np.concatenate([prefix[:-xf_n], ov, sent[xf_n:]]).astype(np.float32)
+    return np.concatenate([prefix, sent]).astype(np.float32)

@@ -173,9 +173,9 @@ function writeVersionManifest() {
     files,
     fileSizes,
     changelogVi: [
-      'Nâng cấp Cập nhật Delta OTA 1 chạm qua Wi-Fi bằng mã băm SHA-256: chỉ tải đúng các tệp thay đổi (không phải tải lại bộ cài APK/ZIP), chuyển đổi cache nguyên tử và bảo vệ an toàn kho 75+ gói tiện ích ngoại tuyến.',
-      'Tự tạo thư mục làm việc 00_App_Dang đứng đầu danh sách trên mọi nền tảng, chấm dứt lỗi bấm vào thư mục bị chui vào bên trong ép chọn tệp, kèm kịch bản gỡ cài đặt dọn sạch trên PC và màn hình hướng dẫn 5 bước nền đặc sắc nét.',
-      'Sửa triệt để gói BudouX (không còn lỗi 404) và mở rộng Máy tính Casio/CalES (Mod 45) lên hơn 340 công thức Toán (kèm 40 công thức Toán Tài Chính) · Vật Lý · Hóa Học từ Tiểu học đến Đại học.',
+      'Đợt 1 SPEC v2.0 cho Giọng Đăng (Mod 55): Ra mắt bộ quy chuẩn dùng chung 6 ngôn ngữ (Việt, Trung Giản, Trung Phồn Đài Loan, Anh, Nhật, Hàn), 9 phong cách biểu cảm, phân vai nhân vật nữ (|nu) và nhấn từ mượt 0-cắt sóng (^từ nhấn^ +1.6 dB / 30 ms).',
+      'Hệ thống Âm Thanh Sinh Học tự nhiên & Chống Hen Suyễn: Tự trích xuất hít/thở dài/cười khẽ/tách môi (< 400 KB) từ mẫu ghi âm của bạn, trộn êm không tiếng click, khóa tối đa 1 nhãn/câu và giãn cách >= 2 câu.',
+      'Ổn định Turbo & Tự kiểm Auto-QA Server: Hạ đồng thời Edge-TTS về 6–8 luồng kèm Exponential Backoff 3 lần, đo RAM PrivateUsage thực tế (trần 1.300 MB), cấm rơi im lặng về VieNeu CPU khi rớt mạng và nâng cấp quy trình kiểm duyệt /LanguageGraphicBi Delta.',
     ],
   };
   fs.writeFileSync(path.join(ROOT_DIR, 'version.json'), JSON.stringify(payload, null, 2) + '\n', 'utf8');

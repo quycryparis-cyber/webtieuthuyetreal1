@@ -43,14 +43,26 @@ from audio_pipeline import (
     apply_human_micro_rhythm_np,
     apply_openvoice_warmth_shelf_np,
     apply_presence_and_soft_limiter_np,
+    apply_smooth_emphasis_np,
+    blend_bio_cue_np,
     clean_reference_transcript,
     decode_audio_bytes_to_mono_f32,
     decode_mp3_bytes_fast,
     encode_mono_f32_to_wav_bytes,
+    generate_room_tone_np,
     stitch_and_master_podcast,
 )
+from bio_cue_extractor import BioCueSelector
 from code_switch_splitter import apply_vi_loanword_phonetics
-from config import HardwareProfile, MODELS_CACHE_DIR, TARGET_SAMPLE_RATE, get_process_memory_mb, release_gpu_vram
+from config import HardwareProfile, MODELS_CACHE_DIR, TARGET_SAMPLE_RATE, VOICE_BANK_DIR, get_process_memory_mb, release_gpu_vram
+from director_runtime import (
+    apply_lexicon_6lang,
+    compile_script_to_instructions,
+    evaluate_audio_qa,
+    load_prosody_spec,
+    normalize_lang_code,
+)
+from memory_telemetry import periodic_gc_cleanup, recommend_edge_concurrency
 from openvoice_cloner import ANCHOR_SENTENCES_6LANG, OpenVoiceV2Cloner, select_quantized_edge_voice_and_pitch
 
 
@@ -117,16 +129,35 @@ def pick_canonical_reference_clip(bank: Dict[str, Dict], preferred_anchor: str =
 
 
 _EMOTION_ANCHOR_ALIASES: Dict[str, Tuple[str, ...]] = {
-    "neutral_warm": ("neutral_warm", "report_authority", "story_narrative"),
-    "question_open": ("question_open", "natural_breath", "neutral_warm"),
-    "rhetorical_witty": ("rhetorical_witty", "podcast_excited", "neutral_warm"),
-    "dramatic_urgent": ("dramatic_urgent", "podcast_excited", "neutral_warm"),
-    "whisper_intimate": ("whisper_intimate", "sad_soft", "neutral_warm"),
-    "sad_soft": ("whisper_intimate", "sad_soft", "neutral_warm"),
-    "podcast_excited": ("podcast_excited", "dramatic_urgent", "neutral_warm"),
-    "list_contrast": ("list_contrast", "report_authority", "neutral_warm"),
-    "report_authority": ("report_authority", "neutral_warm", "list_contrast"),
-    "natural_breath": ("natural_breath", "neutral_warm"),
+    # Legacy anchor IDs
+    "neutral_warm": ("neutral_warm", "narrative_baseline", "report_authority", "story_narrative"),
+    "question_open": ("question_open", "question_rising", "natural_breath", "neutral_warm"),
+    "rhetorical_witty": ("rhetorical_witty", "sarcastic_deadpan", "podcast_excited", "neutral_warm"),
+    "dramatic_urgent": ("dramatic_urgent", "urgent_tense", "podcast_excited", "neutral_warm"),
+    "whisper_intimate": ("whisper_intimate", "whisper_inner", "sad_soft", "neutral_warm"),
+    "sad_soft": ("whisper_intimate", "whisper_inner", "sad_soft", "neutral_warm"),
+    "podcast_excited": ("podcast_excited", "excited_vivid", "dramatic_urgent", "neutral_warm"),
+    "list_contrast": ("list_contrast", "list_cadence", "report_authority", "neutral_warm"),
+    "report_authority": ("report_authority", "firm_decisive", "neutral_warm", "list_contrast"),
+    "natural_breath": ("natural_breath", "neutral_warm", "narrative_baseline"),
+    # SPEC v2.0 9 ref_clip names & 9 style codes (KE, HOI, MIA, CANG, THAM, HAO, LIET, CHAC, THO)
+    "narrative_baseline": ("narrative_baseline", "neutral_warm", "report_authority"),
+    "question_rising": ("question_rising", "question_open", "neutral_warm"),
+    "sarcastic_deadpan": ("sarcastic_deadpan", "rhetorical_witty", "neutral_warm"),
+    "urgent_tense": ("urgent_tense", "dramatic_urgent", "podcast_excited", "neutral_warm"),
+    "whisper_inner": ("whisper_inner", "whisper_intimate", "sad_soft", "neutral_warm"),
+    "excited_vivid": ("excited_vivid", "podcast_excited", "dramatic_urgent", "neutral_warm"),
+    "list_cadence": ("list_cadence", "list_contrast", "report_authority", "neutral_warm"),
+    "firm_decisive": ("firm_decisive", "report_authority", "neutral_warm"),
+    "ke": ("narrative_baseline", "neutral_warm", "report_authority"),
+    "hoi": ("question_rising", "question_open", "neutral_warm"),
+    "mia": ("sarcastic_deadpan", "rhetorical_witty", "neutral_warm"),
+    "cang": ("urgent_tense", "dramatic_urgent", "podcast_excited", "neutral_warm"),
+    "tham": ("whisper_inner", "whisper_intimate", "sad_soft", "neutral_warm"),
+    "hao": ("excited_vivid", "podcast_excited", "dramatic_urgent", "neutral_warm"),
+    "liet": ("list_cadence", "list_contrast", "report_authority", "neutral_warm"),
+    "chac": ("firm_decisive", "report_authority", "neutral_warm"),
+    "tho": ("natural_breath", "whisper_inner", "whisper_intimate", "neutral_warm"),
 }
 
 
@@ -333,16 +364,10 @@ class VoiceEngineOrchestrator:
             return dict(raw_kw)
 
     def _trim_working_set_periodic(self) -> None:
-        """v228: Xóa hoàn toàn EmptyWorkingSet (gây page-fault đọc lại trọng số từ đĩa); chỉ chạy gc.collect() mỗi 6 câu."""
+        """v233 (Gate G8): CẤM EmptyWorkingSet; chỉ gọi gc.collect() mỗi 6 chunk qua memory_telemetry."""
         self._chunks_since_gc += 1
-        if self._chunks_since_gc < 6:
-            return
-        self._chunks_since_gc = 0
-        try:
-            import gc
-            gc.collect()
-        except Exception:
-            pass
+        if periodic_gc_cleanup(self._chunks_since_gc, every_n_chunks=6):
+            self._chunks_since_gc = 0
 
     def _spawn_one_vieneu_instance(self, target_device: str, threads_per_slot: int):
         from vieneu import Vieneu  # type: ignore
@@ -1518,24 +1543,27 @@ class VoiceEngineOrchestrator:
         voice_name: str,
         pitch_str: str,
         timeout_sec: float = 4.0,
+        rate_str: str = "+0%",
     ) -> Tuple[bytes, List[Dict]]:
         """
-        v228 (Gates G1 & G3): Gọi `edge-tts` với `boundary="WordBoundary"` tường minh (edge-tts 7.x mặc định SentenceBoundary!),
+        v233 (Gates G1, G3, G8): Gọi `edge-tts` với `boundary="WordBoundary"` tường minh + `rate_str` từ SPEC v2.0,
         thu đồng thời MP3 bytes + danh sách mốc thời gian từng từ (giây) có kiểm soát timeout.
         """
         import edge_tts  # type: ignore
+
+        eff_rate = str(rate_str or "+0%").strip() or "+0%"
 
         async def _run_once() -> Tuple[bytes, List[Dict]]:
             try:
                 comm = edge_tts.Communicate(
                     text,
                     voice=voice_name,
-                    rate="+0%",
+                    rate=eff_rate,
                     pitch=pitch_str,
                     boundary="WordBoundary",
                 )
             except TypeError:
-                comm = edge_tts.Communicate(text, voice=voice_name, rate="+0%", pitch=pitch_str)
+                comm = edge_tts.Communicate(text, voice=voice_name, rate=eff_rate, pitch=pitch_str)
             buf = bytearray()
             wbs: List[Dict] = []
             async for chunk in comm.stream():
@@ -1574,14 +1602,20 @@ class VoiceEngineOrchestrator:
         emphasis_intensity: float = 0.72,
         use_emotion_anchors: bool = True,
         enable_speaker_role_routing: bool = True,
+        has_ai_script: bool = False,
+        phonetic_mode: str = "A",
+        enable_bio_cues: bool = True,
+        speed: float = 1.0,
     ):
         """
-        v230: Đường ống Producer–Consumer NDJSON Siêu Tốc & Offline 9 Ngữ Khí:
-        - Turbo (Có mạng, trần 83–86%): Edge-TTS phân vai Nam/Nữ tự động + từ điển từ mượn JSON
-          + OpenVoice v2 In-Memory với 3 vector target_se sạch (narrative / intense / soft)
-          + Điều biên mượt 0-cắt + HPF 80 Hz + 1 tầng EQ + Active-Speech RMS <= 1.8x + Giảm ù -10 dB.
-        - Offline (VieNeu-TTS, mục tiêu 88–91%): Tắt hẳn micro-rhythm & lip-click nhân tạo,
-          chọn đúng mẫu tham chiếu theo ngữ khí từng câu từ bộ 9 file ghi âm sẵn có!
+        v233 (SPEC-BNS-MOD55-BG-v230 · Gates G5–G9):
+        - Biên dịch kịch bản qua `director_runtime` (9 mã phong cách + `|nu` + `^nhấn^` + `[nghi]`/`[nghi_dai]` +
+          6 nhãn sinh học có bộ lọc chống hen suyễn Anti-Asthma Hard Cap + từ điển phiên âm 6 ngôn ngữ).
+        - Concurrency Edge-TTS chuẩn 6 luồng (tự hạ về 4 khi RAM >= 1100 MB), stagger 80–120 ms,
+          Exponential Backoff 3 lần (0.6s, 1.5s, 3.0s).
+        - CẤM fallback âm thầm sang VieNeu CPU khi rớt mạng ở chế độ Turbo: dừng mượt & báo rõ
+          `NETWORK_OFFLINE_PAUSED` để UI hiện `[Thử lại khi có mạng]` / `[Chuyển sang Offline]`.
+        - Tự kiểm Auto-QA Server (tối đa 2 lần thử lại) bắt câu nuốt chữ, kéo lê, im lặng > 0.75s, bị câm.
         """
         import base64
 
@@ -1589,72 +1623,177 @@ class VoiceEngineOrchestrator:
             return
 
         t_stream_start = time.perf_counter()
+        norm_lang = normalize_lang_code(lang)
+        spec = load_prosody_spec()
+        guard = spec.get("runtime_guardrails") or {}
+        backoff_delays = list(guard.get("edge_tts_backoff_s") or [0.6, 1.5, 3.0])
+        stagger_lo_ms, stagger_hi_ms = guard.get("edge_tts_stagger_ms") or [80, 120]
+        qa_max_retries = int(guard.get("auto_qa_max_retries", 2))
+        emp_boost_db = float((spec.get("inline_rules") or {}).get("emphasis_boost_db", 1.6))
+        emp_ramp_ms = float((spec.get("inline_rules") or {}).get("emphasis_ramp_ms", 30.0))
+
         locked_seed = _derive_profile_seed(profile_id, voice_seed)
         anchor_wav_map = {str(aid): str(v["wav_path"]) for aid, v in ref_bank.items() if v.get("wav_path")}
         fallback_wavs = list(anchor_wav_map.values())
-        eff_mode = str(speed_mode or "turbo").strip().lower()
-        now_ts = time.time()
-        ov2_can_run = self.openvoice.is_package_ready() and has_pkg("edge_tts")
-        use_offline_directly = (
-            eff_mode in ("original_offline", "offline", "vieneu_offline")
-            or (not ov2_can_run)
-            or (now_ts < self._edge_unavailable_until)
-        )
+        safe_prof = "".join(c if c.isalnum() or c in "-_" else "_" for c in (profile_id or "default"))
+        bio_selector = BioCueSelector(VOICE_BANK_DIR / safe_prof, sr=22050, seed=locked_seed)
 
-        async def _yield_offline_remaining(rem_items: List[Dict], fallback_flag: bool):
+        # Biên dịch toàn bộ danh sách câu qua director_runtime để bảo đảm Anti-Asthma Hard Cap xuyên suốt phiên!
+        raw_lines = [str(it.get("text") or "").replace("\n", " ").strip() for it in items]
+        compiled_all = compile_script_to_instructions(
+            "\n".join(raw_lines),
+            lang=norm_lang,
+            has_ai_script=bool(has_ai_script),
+            phonetic_mode=str(phonetic_mode or "A"),
+        )
+        # Ánh xạ từng VoiceInstruction với metadata gốc của item
+        enriched_items: List[Tuple[Dict, object]] = []
+        for idx_i, it in enumerate(items):
+            if idx_i < len(compiled_all):
+                inst = compiled_all[idx_i]
+            else:
+                one = compile_script_to_instructions(
+                    str(it.get("text") or "").strip(),
+                    lang=norm_lang,
+                    has_ai_script=bool(has_ai_script),
+                    phonetic_mode=str(phonetic_mode or "A"),
+                )
+                if not one:
+                    continue
+                inst = one[0]
+            enriched_items.append((it, inst))
+
+        if not enriched_items:
+            return
+
+        eff_mode = str(speed_mode or "turbo").strip().lower()
+        ov2_can_run = self.openvoice.is_package_ready() and has_pkg("edge_tts")
+        explicit_offline = eff_mode in ("original_offline", "offline", "vieneu_offline")
+
+        def _combine_rate_str(style_rate: str, user_speed: float) -> str:
+            try:
+                base_pct = int(str(style_rate or "+0%").replace("%", "").replace("+", "").strip() or "0")
+            except Exception:
+                base_pct = 0
+            speed_pct = int(round((max(0.65, min(1.55, float(user_speed or 1.0))) - 1.0) * 100.0))
+            tot = max(-30, min(35, base_pct + speed_pct))
+            return f"{tot:+d}%"
+
+        def _apply_instruction_bio_and_emphasis(
+            pcm_arr: np.ndarray,
+            sr_val: int,
+            inst_obj,
+            wbs_list: List[Dict],
+            c_idx: int,
+        ) -> Tuple[np.ndarray, List[str]]:
+            out = pcm_arr
+            applied_tags: List[str] = []
+            if inst_obj.emphasis_spans:
+                out = apply_smooth_emphasis_np(
+                    out,
+                    sr_val,
+                    emphasis_spans=inst_obj.emphasis_spans,
+                    word_boundaries=wbs_list,
+                    clean_text=inst_obj.clean_text,
+                    boost_db=emp_boost_db,
+                    ramp_ms=emp_ramp_ms,
+                )
+            if enable_bio_cues and inst_obj.bio_cues:
+                for bc in inst_obj.bio_cues:
+                    if bc.bank_key == "ngap_ngung":
+                        applied_tags.append(bc.tag)
+                        continue
+                    sel_clip = bio_selector.select(bc.bank_key, gender_variant=inst_obj.gender_variant)
+                    if sel_clip is not None and sel_clip.size > 32:
+                        if bio_selector.sr != sr_val:
+                            from audio_pipeline import resample_linear
+                            sel_clip = resample_linear(sel_clip, bio_selector.sr, sr_val)
+                        out = blend_bio_cue_np(
+                            out,
+                            sel_clip,
+                            sr_val,
+                            rel_db=bc.rel_db,
+                            position=bc.position,
+                            gap_ms=bc.gap_ms,
+                            xfade_ms=bc.xfade_ms,
+                        )
+                        applied_tags.append(bc.tag)
+            return out, applied_tags
+
+        async def _yield_offline_remaining(rem_pairs: List[Tuple[Dict, object]]):
             self.ensure_exclusive_engine("vieneu")
-            for idx_r, it in enumerate(rem_items):
+            for idx_r, (it, inst_obj) in enumerate(rem_pairs):
                 t_c = time.perf_counter()
                 c_idx = int(it.get("chunk_index", idx_r))
-                txt = str(it.get("text") or "").strip()
-                if not txt:
+                emo_tag = str(it.get("emotion_tag") or it.get("emotionTag") or inst_obj.ref_clip or inst_obj.style_code).strip()
+                seg_wavs: List[np.ndarray] = []
+                sr_v = 48000
+                eng = "vieneu_tts_vi_parallel"
+                is_cl = True
+                for seg_i, sub in enumerate(inst_obj.sub_segments):
+                    arr_s, sr_s, eng_s, cl_s = await self.synthesize_single_chunk(
+                        text=sub.text,
+                        lang=norm_lang,
+                        speed=float(speed or 1.0),
+                        ref_bank=ref_bank,
+                        profile_id=profile_id,
+                        voice_seed=voice_seed + seg_i * 7,
+                        require_real_clone=require_real_clone,
+                        preferred_anchor=preferred_anchor,
+                        acoustic_passport=acoustic_passport,
+                        emphasis_spans=None,
+                        is_dialogue=bool(it.get("is_dialogue") or inst_obj.gender_variant == "nu"),
+                        is_exclamation=bool(it.get("is_exclamation") or inst_obj.style_code in ("CANG", "HAO")),
+                        speed_tier="auto",
+                        emphasis_intensity=emphasis_intensity,
+                        emotion_tag=emo_tag,
+                        use_emotion_anchors=use_emotion_anchors,
+                    )
+                    sr_v = int(sr_s)
+                    eng = str(eng_s)
+                    is_cl = bool(cl_s)
+                    if arr_s is not None and arr_s.size > 0:
+                        seg_wavs.append(arr_s)
+                        if sub.room_tone_ms > 0:
+                            seg_wavs.append(generate_room_tone_np(sr_v, duration_ms=sub.room_tone_ms, level_dbfs=-58.0, seed=locked_seed + c_idx))
+                        elif sub.pause_after_ms > 0:
+                            seg_wavs.append(np.zeros(int(sr_v * sub.pause_after_ms / 1000.0), dtype=np.float32))
+                if not seg_wavs:
                     continue
-                emo_tag = str(it.get("emotion_tag") or it.get("emotionTag") or "").strip()
-                arr, sr_v, eng, is_cl = await self.synthesize_single_chunk(
-                    text=txt,
-                    lang=lang,
-                    speed=1.0,
-                    ref_bank=ref_bank,
-                    profile_id=profile_id,
-                    voice_seed=voice_seed,
-                    require_real_clone=require_real_clone,
-                    preferred_anchor=preferred_anchor,
-                    acoustic_passport=acoustic_passport,
-                    emphasis_spans=it.get("emphasis_spans") if isinstance(it.get("emphasis_spans"), list) else None,
-                    is_dialogue=bool(it.get("is_dialogue")),
-                    is_exclamation=bool(it.get("is_exclamation")),
-                    speed_tier="auto",
-                    emphasis_intensity=emphasis_intensity,
-                    emotion_tag=emo_tag,
-                    use_emotion_anchors=use_emotion_anchors,
-                )
-                # v230: TẮT hoàn toàn apply_human_micro_rhythm_np & lip-click trên VieNeu Offline;
-                # chỉ giữ lọc sạch hạ âm 80 Hz + Active-Speech RMS <= 1.8x + giảm ù nền -10 dB!
-                if arr is not None and arr.size > int(sr_v * 0.15):
+                arr = np.concatenate(seg_wavs).astype(np.float32) if len(seg_wavs) > 1 else seg_wavs[0]
+                arr, applied_cues = await asyncio.to_thread(_apply_instruction_bio_and_emphasis, arr, sr_v, inst_obj, [], c_idx)
+                if arr.size > int(sr_v * 0.15):
                     arr = await asyncio.to_thread(
                         apply_clean_turbo_master_np,
                         arr,
-                        int(sr_v),
+                        sr_v,
                         0.0,
                         150.0,
                         0.4,
-                        3800.0,
+                        3600.0,
                         0.891,
                         False,
                     )
+                qa_res = evaluate_audio_qa(arr, sr_v, inst_obj.clean_text, lang=norm_lang, speed=speed)
                 self._trim_working_set_periodic()
-                wav_b = encode_mono_f32_to_wav_bytes(arr, int(sr_v))
+                wav_b = encode_mono_f32_to_wav_bytes(arr, sr_v)
                 mem = get_process_memory_mb()
                 yield {
                     "ok": True,
                     "index": c_idx,
-                    "sample_rate": int(sr_v),
+                    "sample_rate": sr_v,
                     "duration_s": round(arr.size / float(max(1, sr_v)), 3),
-                    "engine": str(eng),
+                    "engine": eng,
+                    "engine_actual": "vieneu_offline",
                     "mode": "original_offline",
-                    "emotion_anchor_used": emo_tag or preferred_anchor or "neutral_warm",
-                    "is_cloned": bool(is_cl),
-                    "fallback_triggered": bool(fallback_flag),
+                    "style_code": inst_obj.style_code,
+                    "gender_variant": inst_obj.gender_variant,
+                    "emotion_anchor_used": emo_tag or preferred_anchor or "narrative_baseline",
+                    "bio_cues_applied": applied_cues,
+                    "qa_status": qa_res.get("reason", "pass"),
+                    "qa_retries": 0,
+                    "is_cloned": is_cl,
+                    "fallback_triggered": False,
                     "syllable_duration_cv": 0.0,
                     "sidecar_rss_mb": mem["rss_mb"],
                     "sidecar_private_mb": mem["private_mb"],
@@ -1663,12 +1802,24 @@ class VoiceEngineOrchestrator:
                     "wav_b64": base64.b64encode(wav_b).decode("ascii"),
                 }
 
-        if use_offline_directly:
-            async for rec in _yield_offline_remaining(items, fallback_flag=(now_ts < self._edge_unavailable_until)):
+        if explicit_offline:
+            async for rec in _yield_offline_remaining(enriched_items):
                 yield rec
             return
 
-        # --- CHẾ ĐỘ SIÊU TỐC (TURBO v230): Phân vai Nam/Nữ + 3 target_se sạch + 0-cắt sóng + EQ sạch ---
+        if not ov2_can_run:
+            # CẤM im lặng chuyển sang VieNeu CPU nếu người dùng đang chạy Turbo -> trả thông báo rõ ràng!
+            yield {
+                "ok": False,
+                "paused_network": True,
+                "code": "OPENVOICE_OR_EDGE_NOT_READY",
+                "engine_actual": "edge_openvoice",
+                "resume_from_index": 0,
+                "message": "Chưa sẵn sàng OpenVoice v2 / Edge-TTS cho chế độ Turbo · Hãy chọn [Chuyển sang Offline] hoặc cập nhật bộ công cụ.",
+            }
+            return
+
+        # --- CHẾ ĐỘ SIÊU TỐC (TURBO v233): 6–8 luồng + Exponential Backoff + 0-Silent-VieNeu-Fallback ---
         self.ensure_exclusive_engine("openvoice")
         if self._ov2_consumer_lock is None:
             self._ov2_consumer_lock = asyncio.Lock()
@@ -1688,211 +1839,216 @@ class VoiceEngineOrchestrator:
         if median_f0 <= 50.0:
             median_f0 = compute_bank_median_f0(ref_bank)
 
-        base_voice_name, base_pitch_str, base_src_key = select_quantized_edge_voice_and_pitch(median_f0, lang)
-        female_voice_name, female_pitch_str, female_src_key = select_quantized_edge_voice_and_pitch(205.0, lang)
-        male_voice_name, male_pitch_str, male_src_key = select_quantized_edge_voice_and_pitch(128.0, lang)
+        owner_is_male = median_f0 <= 165.0
 
-        def _pick_edge_voice_for_item(it: Dict) -> Tuple[str, str, str, bool]:
-            role_g = str(it.get("speaker_gender") or it.get("speakerGender") or "narrator").strip().lower()
-            if enable_speaker_role_routing and lang == "vi" and role_g == "female":
-                owner_is_male = median_f0 <= 165.0
-                return female_voice_name, female_pitch_str, female_src_key, (not owner_is_male)
-            if enable_speaker_role_routing and lang == "vi" and role_g == "male":
-                owner_is_female = median_f0 > 165.0
-                return male_voice_name, male_pitch_str, male_src_key, (not owner_is_female)
-            return base_voice_name, base_pitch_str, base_src_key, True
+        def _pick_edge_voice_for_pair(it: Dict, inst_obj) -> Tuple[str, str, str, str, bool]:
+            role_g = str(it.get("speaker_gender") or it.get("speakerGender") or "").strip().lower()
+            if inst_obj.gender_variant == "nu" or role_g == "female":
+                v_n, p_s, sk = select_quantized_edge_voice_and_pitch(
+                    205.0, norm_lang, pitch_delta_hz=inst_obj.pitch_delta_hz, gender_override="nu"
+                )
+                clone_owner = not owner_is_male if enable_speaker_role_routing else True
+            elif role_g == "male":
+                v_n, p_s, sk = select_quantized_edge_voice_and_pitch(
+                    128.0, norm_lang, pitch_delta_hz=inst_obj.pitch_delta_hz, gender_override="nam"
+                )
+                clone_owner = owner_is_male if enable_speaker_role_routing else True
+            else:
+                v_n, p_s, sk = select_quantized_edge_voice_and_pitch(
+                    median_f0, norm_lang, pitch_delta_hz=inst_obj.pitch_delta_hz
+                )
+                clone_owner = True
+            rate_s = _combine_rate_str(inst_obj.edge_rate, speed)
+            return v_n, p_s, sk, rate_s, clone_owner
 
-        def _prep_txt(it: Dict) -> str:
-            t_raw = str(it.get("text") or "").strip()
-            return apply_vi_loanword_phonetics(t_raw) if (lang == "vi" and t_raw) else t_raw
-
-        first_item = items[0]
-        first_txt = _prep_txt(first_item)
-        first_v, first_p, first_skey, first_clone_owner = _pick_edge_voice_for_item(first_item)
-        first_mp3: Optional[bytes] = None
-        first_wbs: List[Dict] = []
-        edge_failed = False
-        use_gtts_guide = False
-
-        if first_txt:
-            if time.time() >= self._edge_ws_blocked_until:
-                for p_try in (first_p, "+0Hz"):
+        async def _fetch_subsegment_with_backoff(
+            seg_text: str,
+            v_name: str,
+            p_str: str,
+            s_key: str,
+            rate_str: str,
+            force_gtts: bool = False,
+        ) -> Tuple[bytes, List[Dict], str, str]:
+            """
+            Tải MP3 bằng Edge-TTS với Exponential Backoff 3 lần (0.6s, 1.5s, 3.0s).
+            Nếu Edge-TTS lỗi WS/rate-limit nhưng máy VẪN có mạng -> fallback nhanh gTTS + OpenVoice v2!
+            Nếu cả Edge-TTS lẫn gTTS đều lỗi -> ném lỗi mạng để PAUSE (KHÔNG rơi im lặng về VieNeu CPU!).
+            """
+            last_err: Optional[Exception] = None
+            if not force_gtts and time.time() >= self._edge_ws_blocked_until:
+                for attempt in range(len(backoff_delays)):
                     try:
-                        first_mp3, first_wbs = await self._fetch_edge_mp3_with_word_boundaries(
-                            first_txt, first_v, p_try, timeout_sec=3.5
+                        p_try = p_str if attempt < 2 else "+0Hz"
+                        r_try = rate_str if attempt < 2 else "+0%"
+                        mp3_b, wbs_l = await self._fetch_edge_mp3_with_word_boundaries(
+                            seg_text, v_name, p_try, timeout_sec=5.5, rate_str=r_try
                         )
-                        if p_try != first_p:
-                            first_p = p_try
-                            if first_v == base_voice_name:
-                                base_pitch_str = p_try
-                                base_src_key = f"edge_q_{lang}_{base_voice_name}_p0Hz"
-                            first_skey = f"edge_q_{lang}_{first_v}_p0Hz"
+                        eff_skey = s_key if p_try == p_str else f"src_se_{norm_lang}_{v_name}_p0Hz"
                         self._edge_consec_failures = 0
-                        break
-                    except Exception as exc_edge:
+                        return mp3_b, wbs_l, eff_skey, "edge_openvoice"
+                    except Exception as exc_e:
+                        last_err = exc_e
                         self._edge_consec_failures += 1
-                        if "1006" in str(exc_edge) or "ConnectionClosed" in type(exc_edge).__name__:
-                            self._edge_ws_blocked_until = time.time() + 300.0
+                        if "1006" in str(exc_e) or "ConnectionClosed" in type(exc_e).__name__:
+                            self._edge_ws_blocked_until = time.time() + 180.0
                             break
-            if first_mp3 is None and (self.openvoice.has_trained_embedding(profile_id) or fallback_wavs):
+                        if attempt < len(backoff_delays) - 1:
+                            await asyncio.sleep(float(backoff_delays[attempt]))
+
+            # Dự phòng nhanh gTTS + OpenVoice v2 khi Edge-TTS tạm nghẽn nhưng vẫn còn kết nối mạng
+            for g_try in range(2):
                 try:
-                    first_mp3 = await self._fetch_gtts_mp3_fast(first_txt, lang=lang, timeout_sec=3.5)
-                    first_wbs = []
-                    use_gtts_guide = True
-                    first_skey = f"gtts_q_{lang}"
-                    base_src_key = first_skey
-                    self._edge_consec_failures = 0
-                except Exception:
-                    edge_failed = True
-                    self._edge_unavailable_until = time.time() + 120.0
-            elif first_mp3 is None:
-                edge_failed = True
-                self._edge_unavailable_until = time.time() + 120.0
+                    mp3_b = await self._fetch_gtts_mp3_fast(seg_text, lang=norm_lang, timeout_sec=5.0)
+                    return mp3_b, [], f"gtts_q_{norm_lang}", "gtts_openvoice"
+                except Exception as exc_g:
+                    last_err = exc_g
+                    if g_try == 0:
+                        await asyncio.sleep(0.6)
 
-        if edge_failed:
-            self.openvoice.unload()
-            async for rec in _yield_offline_remaining(items, fallback_flag=True):
-                yield rec
-            return
+            raise RuntimeError(f"NETWORK_OFFLINE_PAUSED: {last_err}")
 
+        # Khởi tạo anchor_pcm cho src_se cache nếu chưa có trên đĩa
         anchor_pcm_by_key: Dict[str, np.ndarray] = {}
-        if self.openvoice.load_cached_src_se_np(base_src_key) is None:
+        first_it, first_inst = enriched_items[0]
+        first_v, first_p, first_skey, _first_rate, _first_cl = _pick_edge_voice_for_pair(first_it, first_inst)
+        if self.openvoice.load_cached_src_se_np(first_skey) is None:
             try:
-                anchor_txt = ANCHOR_SENTENCES_6LANG.get(lang, ANCHOR_SENTENCES_6LANG["vi"])
-                if use_gtts_guide:
-                    a_mp3 = await self._fetch_gtts_mp3_fast(anchor_txt, lang=lang, timeout_sec=4.5)
-                else:
-                    a_mp3, _ = await self._fetch_edge_mp3_with_word_boundaries(
-                        anchor_txt, base_voice_name, base_pitch_str, timeout_sec=4.5
-                    )
+                anchor_txt = ANCHOR_SENTENCES_6LANG.get(norm_lang, ANCHOR_SENTENCES_6LANG["vi"])
+                a_mp3, _, _, _ = await _fetch_subsegment_with_backoff(anchor_txt, first_v, first_p, first_skey, "+0%")
                 a_pcm_dec, _ = await asyncio.to_thread(decode_mp3_bytes_fast, a_mp3, 22050)
-                anchor_pcm_by_key[base_src_key] = a_pcm_dec
+                anchor_pcm_by_key[first_skey] = a_pcm_dec
             except Exception:
                 pass
 
-        def _process_one_turbo_sync(
-            mp3_bytes: bytes,
-            wbs: List[Dict],
-            txt: str,
+        def _render_subsegments_sync(
+            sub_pkgs: List[Tuple[bytes, List[Dict], str, float, float]],
+            inst_obj,
             c_idx: int,
-            item_skey: str,
             se_style: str,
             convert_to_owner: bool,
-            a_pcm: Optional[np.ndarray],
-        ) -> Tuple[np.ndarray, int, float, bool]:
-            pcm_22k, sr_dec = decode_mp3_bytes_fast(mp3_bytes, 22050)
-            is_cloned = False
-            if convert_to_owner and (self.openvoice.has_trained_embedding(profile_id) or fallback_wavs):
-                conv_pcm, sr_out = self.openvoice.convert_pcm_in_memory(
-                    source_samples=pcm_22k,
-                    source_sr=sr_dec,
-                    profile_id=profile_id,
-                    fallback_wav_paths=fallback_wavs,
-                    source_cache_key=item_skey,
-                    tau=0.28,
-                    seed=locked_seed + c_idx * 13,
-                    anchor_samples=a_pcm,
-                    anchor_sr=22050,
-                    se_style=se_style,
-                    anchor_wav_map=anchor_wav_map,
-                )
-                is_cloned = True
-            else:
-                conv_pcm, sr_out = pcm_22k, sr_dec
-                is_cloned = not convert_to_owner
+            seed_offset: int = 0,
+        ) -> Tuple[np.ndarray, int, float, bool, List[str]]:
+            rendered_parts: List[np.ndarray] = []
+            sr_out = 22050
+            any_cloned = False
+            cv_val = 0.0
+            all_wbs: List[Dict] = []
+            cur_time_s = 0.0
 
-            rhythm_pcm, r_meta = apply_human_micro_rhythm_np(
-                conv_pcm,
-                sr_out,
-                txt,
-                word_boundaries=wbs,
-                is_offline_fallback=False,
-                intensity=emphasis_intensity,
-                seed=locked_seed + c_idx * 29,
-            )
+            for s_i, (mp3_b, wbs_l, item_skey, pause_ms, room_ms) in enumerate(sub_pkgs):
+                pcm_22k, sr_dec = decode_mp3_bytes_fast(mp3_b, 22050)
+                if convert_to_owner and (self.openvoice.has_trained_embedding(profile_id) or fallback_wavs):
+                    conv_pcm, sr_out = self.openvoice.convert_pcm_in_memory(
+                        source_samples=pcm_22k,
+                        source_sr=sr_dec,
+                        profile_id=profile_id,
+                        fallback_wav_paths=fallback_wavs,
+                        source_cache_key=item_skey,
+                        tau=0.28,
+                        seed=locked_seed + c_idx * 13 + s_i * 5 + seed_offset,
+                        anchor_samples=anchor_pcm_by_key.get(item_skey),
+                        anchor_sr=22050,
+                        se_style=se_style,
+                        anchor_wav_map=anchor_wav_map,
+                    )
+                    any_cloned = True
+                else:
+                    conv_pcm, sr_out = pcm_22k, sr_dec
+                    any_cloned = not convert_to_owner
+
+                rhythm_pcm, r_meta = apply_human_micro_rhythm_np(
+                    conv_pcm,
+                    sr_out,
+                    inst_obj.clean_text,
+                    word_boundaries=wbs_l,
+                    is_offline_fallback=False,
+                    intensity=emphasis_intensity,
+                    seed=locked_seed + c_idx * 29 + s_i,
+                )
+                cv_val = max(cv_val, float(r_meta.get("syllable_duration_cv") or 0.0))
+                for wb in wbs_l:
+                    all_wbs.append({
+                        "text": wb.get("text", ""),
+                        "offset_sec": float(wb.get("offset_sec", 0.0)) + cur_time_s,
+                        "duration_sec": float(wb.get("duration_sec", 0.0)),
+                    })
+                rendered_parts.append(rhythm_pcm)
+                cur_time_s += rhythm_pcm.size / float(max(1, sr_out))
+
+                if room_ms > 0:
+                    rt = generate_room_tone_np(sr_out, duration_ms=room_ms, level_dbfs=-58.0, seed=locked_seed + c_idx)
+                    rendered_parts.append(rt)
+                    cur_time_s += rt.size / float(max(1, sr_out))
+                elif pause_ms > 0:
+                    sil = np.zeros(int(sr_out * pause_ms / 1000.0), dtype=np.float32)
+                    rendered_parts.append(sil)
+                    cur_time_s += sil.size / float(max(1, sr_out))
+
+            combined = np.concatenate(rendered_parts).astype(np.float32) if len(rendered_parts) > 1 else rendered_parts[0]
+            combined, applied_cues = _apply_instruction_bio_and_emphasis(combined, sr_out, inst_obj, all_wbs, c_idx)
             final_pcm = apply_clean_turbo_master_np(
-                rhythm_pcm,
+                combined,
                 sr_out,
                 low_shelf_db=1.1,
                 low_shelf_hz=150.0,
                 clarity_db=0.8,
-                clarity_hz=3800.0,
+                clarity_hz=3600.0,
                 ceiling=0.891,
                 apply_bass_shelf=True,
             )
             self._trim_working_set_periodic()
-            return final_pcm, sr_out, float(r_meta.get("syllable_duration_cv") or 0.0), is_cloned
+            return final_pcm, sr_out, cv_val, any_cloned, applied_cues
 
-        queue: asyncio.Queue = asyncio.Queue(maxsize=24)
-        total_n = len(items)
+        # Producer–Consumer với Concurrency chuẩn 6 (tự hạ 4 khi RAM >= 1100 MB) + Stagger 80–120 ms
+        rec_conc = recommend_edge_concurrency(normal_concurrency=6, max_concurrency=8, throttled_concurrency=4, requested=6)
+        conc_normal = int(rec_conc["concurrency"])
+        queue: asyncio.Queue = asyncio.Queue(maxsize=16)
+        total_n = len(enriched_items)
         cancel_producers = asyncio.Event()
-        producer_limit = 20
 
         async def _producer_worker():
-            if first_mp3 is not None:
-                await queue.put((0, first_item, first_txt, first_mp3, first_wbs, first_skey, first_clone_owner, None))
-            else:
-                await queue.put((0, first_item, first_txt, b"", [], first_skey, first_clone_owner, None))
-
-            if total_n <= 1:
-                await queue.put(None)
-                return
-
+            sem_hi = asyncio.Semaphore(conc_normal)
+            sem_lo = asyncio.Semaphore(4)
             active_tasks: Set[asyncio.Task] = set()
-            sem_hi = asyncio.Semaphore(20)
-            sem_lo = asyncio.Semaphore(8)
 
-            async def _fetch_one(pos: int, it: Dict):
+            async def _fetch_item(pos: int, it: Dict, inst_obj):
                 if cancel_producers.is_set():
                     return
-                txt = _prep_txt(it)
-                v_name, p_str, s_key, clone_owner = _pick_edge_voice_for_item(it)
-                if not txt:
-                    await queue.put((pos, it, "", b"", [], s_key, clone_owner, None))
-                    return
-                use_sem = sem_lo if (pos % 5 == 0 and get_process_memory_mb()["private_mb"] >= 1100.0) else sem_hi
+                v_name, p_str, s_key, rate_str, clone_owner = _pick_edge_voice_for_pair(it, inst_obj)
+                use_sem = sem_lo if (pos % 4 == 0 and get_process_memory_mb().get("throttle_recommended")) else sem_hi
                 async with use_sem:
                     if cancel_producers.is_set():
                         return
-                    last_err = None
-                    for attempt in range(2):
-                        try:
-                            if use_gtts_guide:
-                                mp3_b = await self._fetch_gtts_mp3_fast(txt, lang=lang, timeout_sec=5.0)
-                                wbs_list = []
-                                eff_skey = f"gtts_q_{lang}"
-                            else:
-                                mp3_b, wbs_list = await self._fetch_edge_mp3_with_word_boundaries(
-                                    txt, v_name, p_str, timeout_sec=6.0 if pos > 1 else 4.5
-                                )
-                                eff_skey = s_key
-                            await queue.put((pos, it, txt, mp3_b, wbs_list, eff_skey, clone_owner, None))
-                            return
-                        except Exception as exc:
-                            last_err = exc
-                            if attempt == 0:
-                                await asyncio.sleep(0.15)
-                    await queue.put((pos, it, txt, b"", [], s_key, clone_owner, last_err))
+                    try:
+                        sub_pkgs: List[Tuple[bytes, List[Dict], str, float, float]] = []
+                        engine_act = "edge_openvoice"
+                        for sub in inst_obj.sub_segments:
+                            mp3_b, wbs_l, eff_sk, eng_act = await _fetch_subsegment_with_backoff(
+                                sub.text, v_name, p_str, s_key, rate_str
+                            )
+                            engine_act = eng_act
+                            sub_pkgs.append((mp3_b, wbs_l, eff_sk, sub.pause_after_ms, sub.room_tone_ms))
+                        await queue.put((pos, it, inst_obj, sub_pkgs, clone_owner, engine_act, None))
+                    except Exception as exc:
+                        await queue.put((pos, it, inst_obj, [], clone_owner, "edge_openvoice", exc))
 
-            t1 = asyncio.create_task(_fetch_one(1, items[1]))
-            active_tasks.add(t1)
-            for pos in range(2, total_n):
+            for pos, (it, inst_obj) in enumerate(enriched_items):
                 if cancel_producers.is_set():
                     break
-                t = asyncio.create_task(_fetch_one(pos, items[pos]))
+                if pos > 0:
+                    # Stagger 80–120 ms giữa các lần khởi chạy để không chạm ngưỡng rate-limit Edge-TTS
+                    await asyncio.sleep(random.uniform(stagger_lo_ms, stagger_hi_ms) / 1000.0)
+                t = asyncio.create_task(_fetch_item(pos, it, inst_obj))
                 active_tasks.add(t)
-                if len(active_tasks) >= producer_limit * 2:
-                    done, active_tasks = await asyncio.wait(active_tasks, return_when=asyncio.FIRST_COMPLETED)
-                    _ = done
+                if len(active_tasks) >= conc_normal * 2:
+                    _done, active_tasks = await asyncio.wait(active_tasks, return_when=asyncio.FIRST_COMPLETED)
             if active_tasks:
                 await asyncio.gather(*active_tasks, return_exceptions=True)
             await queue.put(None)
 
         prod_task = asyncio.create_task(_producer_worker())
-        reorder_buf: Dict[int, Tuple[Dict, str, bytes, List[Dict], str, bool, Optional[Exception]]] = {}
+        reorder_buf: Dict[int, Tuple[Dict, object, List, bool, str, Optional[Exception]]] = {}
         next_emit_pos = 0
-        consec_mid_fail = 0
-        switched_offline = False
 
         try:
             while next_emit_pos < total_n:
@@ -1900,45 +2056,73 @@ class VoiceEngineOrchestrator:
                     pkg = await queue.get()
                     if pkg is None:
                         break
-                    pos, it_obj, prep_t, mp3_b, wbs_l, item_skey, clone_owner, err_obj = pkg
-                    reorder_buf[pos] = (it_obj, prep_t, mp3_b, wbs_l, item_skey, clone_owner, err_obj)
+                    pos, it_obj, inst_obj, sub_pkgs, clone_owner, eng_act, err_obj = pkg
+                    reorder_buf[pos] = (it_obj, inst_obj, sub_pkgs, clone_owner, eng_act, err_obj)
 
                 if next_emit_pos not in reorder_buf:
                     break
 
-                it_obj, prep_t, mp3_b, wbs_l, item_skey, clone_owner, err_obj = reorder_buf.pop(next_emit_pos)
+                it_obj, inst_obj, sub_pkgs, clone_owner, eng_act, err_obj = reorder_buf.pop(next_emit_pos)
                 c_idx = int(it_obj.get("chunk_index", next_emit_pos))
                 t_c = time.perf_counter()
 
-                if err_obj is not None or not mp3_b:
-                    if not prep_t:
-                        next_emit_pos += 1
-                        continue
-                    consec_mid_fail += 1
-                    if consec_mid_fail >= 2:
-                        self._edge_unavailable_until = time.time() + 120.0
-                        cancel_producers.set()
-                        switched_offline = True
-                        break
-                    next_emit_pos += 1
-                    continue
+                if err_obj is not None or not sub_pkgs:
+                    # Gate G8: TUYỆT ĐỐI KHÔNG im lặng rơi sang VieNeu CPU! Dừng rõ ràng báo UI.
+                    cancel_producers.set()
+                    mem = get_process_memory_mb()
+                    yield {
+                        "ok": False,
+                        "paused_network": True,
+                        "code": "NETWORK_OFFLINE_PAUSED",
+                        "engine_actual": eng_act,
+                        "resume_from_index": c_idx,
+                        "sidecar_rss_mb": mem["rss_mb"],
+                        "sidecar_private_mb": mem["private_mb"],
+                        "message": "Mất kết nối mạng khi tải âm thanh Turbo · Hãy bấm [Thử lại khi có mạng] hoặc [Chuyển sang Offline].",
+                        "detail": str(err_obj or "EMPTY_AUDIO"),
+                    }
+                    return
 
-                consec_mid_fail = 0
-                se_style = _resolve_se_style_from_item(it_obj)
+                se_style = str(inst_obj.se_group or _resolve_se_style_from_item(it_obj))
                 loop = asyncio.get_running_loop()
-                async with self._ov2_consumer_lock:
-                    final_pcm, sr_out, cv_val, is_cl = await loop.run_in_executor(
-                        self._ov2_executor,
-                        _process_one_turbo_sync,
-                        mp3_b,
-                        wbs_l,
-                        prep_t,
-                        c_idx,
-                        item_skey,
-                        se_style,
-                        clone_owner,
-                        anchor_pcm_by_key.get(item_skey),
-                    )
+                qa_retries = 0
+                qa_res: Dict[str, object] = {"ok": True, "reason": "pass"}
+                final_pcm = np.zeros(0, dtype=np.float32)
+                sr_out = 22050
+                cv_val = 0.0
+                is_cl = False
+                applied_cues: List[str] = []
+
+                cur_sub_pkgs = sub_pkgs
+                for attempt in range(qa_max_retries + 1):
+                    async with self._ov2_consumer_lock:
+                        final_pcm, sr_out, cv_val, is_cl, applied_cues = await loop.run_in_executor(
+                            self._ov2_executor,
+                            _render_subsegments_sync,
+                            cur_sub_pkgs,
+                            inst_obj,
+                            c_idx,
+                            se_style,
+                            clone_owner,
+                            attempt * 37,
+                        )
+                    qa_res = evaluate_audio_qa(final_pcm, sr_out, inst_obj.clean_text, lang=norm_lang, speed=speed)
+                    if qa_res.get("ok") or attempt >= qa_max_retries:
+                        break
+                    # Gate G9: Tự động thử lại tối đa 2 lần với tốc độ chuẩn +0% nếu Auto-QA phát hiện nuốt chữ / im lặng > 0.75s
+                    qa_retries += 1
+                    try:
+                        v_n, _p_s, s_k, _r_s, _cl_o = _pick_edge_voice_for_pair(it_obj, inst_obj)
+                        retry_pkgs: List[Tuple[bytes, List[Dict], str, float, float]] = []
+                        for sub in inst_obj.sub_segments:
+                            mp3_b, wbs_l, eff_sk, eng_act = await _fetch_subsegment_with_backoff(
+                                sub.text, v_n, "+0Hz", s_k, "+0%", force_gtts=(attempt == qa_max_retries - 1)
+                            )
+                            retry_pkgs.append((mp3_b, wbs_l, eff_sk, sub.pause_after_ms, sub.room_tone_ms))
+                        cur_sub_pkgs = retry_pkgs
+                    except Exception:
+                        break
+
                 wav_b = encode_mono_f32_to_wav_bytes(final_pcm, int(sr_out))
                 mem = get_process_memory_mb()
                 yield {
@@ -1947,9 +2131,15 @@ class VoiceEngineOrchestrator:
                     "sample_rate": int(sr_out),
                     "duration_s": round(final_pcm.size / float(max(1, sr_out)), 3),
                     "engine": "openvoice_v2_turbo_inmemory",
+                    "engine_actual": eng_act,
                     "mode": "turbo",
+                    "style_code": inst_obj.style_code,
+                    "gender_variant": inst_obj.gender_variant,
                     "se_style": se_style,
-                    "speaker_gender": str(it_obj.get("speaker_gender") or it_obj.get("speakerGender") or "narrator"),
+                    "bio_cues_applied": applied_cues,
+                    "qa_status": qa_res.get("reason", "pass"),
+                    "qa_retries": qa_retries,
+                    "speaker_gender": str(it_obj.get("speaker_gender") or it_obj.get("speakerGender") or inst_obj.gender_variant),
                     "is_cloned": bool(is_cl),
                     "fallback_triggered": False,
                     "syllable_duration_cv": cv_val,
@@ -1968,11 +2158,6 @@ class VoiceEngineOrchestrator:
                     await prod_task
                 except BaseException:
                     pass
-
-        if switched_offline and next_emit_pos < total_n:
-            self.openvoice.unload()
-            async for rec in _yield_offline_remaining(items[next_emit_pos:], fallback_flag=True):
-                yield rec
 
     async def _run_vieneu_tts(
         self,

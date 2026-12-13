@@ -1,7 +1,7 @@
 {
-  "version": "v230",
-  "serverVersion": "2.6.0-v230-seamless-turbo-9emotion-offline",
-  "bundleHash": "974441fe7cd11f1b",
+  "version": "v233",
+  "serverVersion": "2.7.0-v233-spec-director-biocues-backoff",
+  "bundleHash": "0a3e0d9dba43c6f5",
   "totalOfflineSizeGb": 2.7,
   "fileName": "BiNovel-GiongDang-VoiceEngine-Full-Installer.zip",
   "downloadUrl": "./downloads/BiNovel-GiongDang-VoiceEngine-Full-Installer.zip",
@@ -11,9 +11,14 @@
     "openvoice_cloner.py",
     "audio_pipeline.py",
     "code_switch_splitter.py",
+    "director_runtime.py",
+    "bio_cue_extractor.py",
+    "memory_telemetry.py",
     "vi_loanword_phonetics.json",
     "config.py",
-    "ocr_icr_engine.py"
+    "ocr_icr_engine.py",
+    "giongdang_prosody_spec.json",
+    "foreign_phonetic_lexicon_6lang.json"
   ],
-  "builtAt": "2026-12-10T17:22:57.239Z"
+  "builtAt": "2026-12-13T06:42:13.953Z"
 }

@@ -11397,6 +11397,9 @@
     "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v232)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v232)",
     "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v232)...": "⏳ Loading all assets & 56 Studio modules (v232)...",
     "Đang tải toàn bộ tài nguyên & 56 module Studio (v232)...": "Loading all resources & 56 Studio modules (v232)...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v233)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v233)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v233)...": "⏳ Loading all assets & 56 Studio modules (v233)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v233)...": "Loading all resources & 56 Studio modules (v233)...",
   });
 
   const promptExact = Object.freeze({
