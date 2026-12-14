@@ -173,9 +173,9 @@ function writeVersionManifest() {
     files,
     fileSizes,
     changelogVi: [
-      'Tái cấu trúc hoàn toàn bộ Nén PDF trong Mod 46 (ĐăngLovePDF) chuẩn iLovePDF 3 tầng (modules/pdf/smartPdfCompressor.js): tái nén ảnh XObject tại chỗ giữ 100% chữ vector (copy & Ctrl+F được), dọn rác XMP/Thumb/PieceInfo, bật Object Streams và khóa Chốt Chặn Zero-Bloat (cam kết tuyệt đối không bao giờ làm file 20 MB phình thành 80 MB).',
-      'Vá toàn diện Trọn Bộ Cài Đặt Trình Xử Lý Giọng Nói ~2,7 GB (BiNovel-GiongDang-VoiceEngine-Full-Installer.zip): đóng gói đủ setup_env.py, requirements-base.txt, shared/*.json; tự dò/cài Python 3.12 (lọc stub Microsoft Store); cài PyTorch + OpenVoice v2 trực tiếp từ URL ZIP (0 cần Git!) + VieNeu-TTS v3 Turbo + gTTS + kiểm chứng Self-Verify 100% trước khi bật trạm.',
-      'Chỉnh ngưỡng chọn PNG trong compressCanvasSharp để tránh phình dung lượng stream PDF, đồng bộ 5 ngôn ngữ (0 khóa thiếu), Tooltips 6 ngôn ngữ và Mod 51.',
+      'Tổng kiểm định & vá bản chất toàn bộ 41+ công cụ ĐăngLovePDF (Mod 46 · 46b · 46c) với thư viện lõi mới modules/pdf/pdfToolkitCoreHelpers.js: trích xuất đúng ảnh nhúng gốc (/DCTDecode JPEG 0 suy hao + /FlateDecode RGB/Gray/CMYK -> PNG) tách riêng khỏi pdf_to_img.',
+      'Khóa mật khẩu PDF (protect_unlock_pdf) kiểm chứng ngược 100% — cấm tuyệt đối xuất file giả không có mật khẩu khi mã hóa lỗi; triệt tiêu hoàn toàn lỗi phình file PNG 60–150 MB ở Đen trắng, Dark Mode, Làm sạch Scan, Deep Sanitize (mặc định giữ 100% chữ vector) và Repair PDF.',
+      'Nâng cấp clean_meta & metadata_editor xóa sạch XMP /Metadata + /PieceInfo + /Thumb mà không phá Form; crop chuẩn hóa gốc MediaBox; img_to_pdf tô nền trắng PNG & nhúng thẳng JPEG gốc; split max_mb đo byte thực; PDF→Word/EPUB/Excel khôi phục thứ tự đọc & phân cụm cột chuẩn + cảnh báo PDF scan; Compare PDF dùng LCS thật; True Redaction bắt trọn cụm từ/SĐT tách mảnh; PDF/A-1b gắn XMP ISO 19005-1 chuẩn; bật Object Streams toàn hệ thống.',
     ],
   };
   fs.writeFileSync(path.join(ROOT_DIR, 'version.json'), JSON.stringify(payload, null, 2) + '\n', 'utf8');

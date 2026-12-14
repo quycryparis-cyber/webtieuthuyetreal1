@@ -1036,52 +1036,49 @@
   }
 
   /**
-   * Tính tỷ lệ render siêu nét (~216-300 DPI) giữ chữ vector sắc cạnh tuyệt đối trên
-   * Dark Mode, Đen trắng, Làm sạch Scan & Batch mà vẫn bảo toàn RAM trên Mobile.
+   * Tính tỷ lệ render sắc nét cân đối (~145–180 DPI chuẩn, ~200 DPI khi chọn siêu nét)
+   * tránh lỗi phình dung lượng 60–150 MB trên Dark Mode, Đen trắng & Làm sạch Scan.
    */
-  function computeSharpScale(baseVp, totalPages = 1, highDpi = true) {
+  function computeSharpScale(baseVp, totalPages = 1, highDpi = false) {
     const maxDim = Math.max(1, baseVp?.width || 595, baseVp?.height || 842);
-    const targetScale = highDpi ? (totalPages > 45 ? 2.4 : 3.0) : 2.2;
-    const maxPxCap = totalPages > 45 ? 2400 : 3200;
-    return Math.max(1.8, Math.min(targetScale, maxPxCap / maxDim));
+    const targetScale = highDpi ? (totalPages > 25 ? 2.1 : 2.45) : (totalPages > 45 ? 1.65 : 1.95);
+    const maxPxCap = highDpi ? (totalPages > 25 ? 2200 : 2600) : (totalPages > 45 ? 1750 : 2100);
+    return Math.max(1.35, Math.min(targetScale, maxPxCap / maxDim));
   }
 
-  async function embedCrispCanvasPage(pdfDoc, canvasEl, useLosslessPng = true, jpgQuality = 0.96) {
+  async function embedCrispCanvasPage(pdfDoc, canvasEl, useLosslessPng = false, jpgQuality = 0.86) {
     if (useLosslessPng) {
       return pdfDoc.embedPng(dataUrlToUint8(canvasEl.toDataURL('image/png')));
     }
-    return pdfDoc.embedJpg(dataUrlToUint8(canvasEl.toDataURL('image/jpeg', jpgQuality)));
+    const q = Math.max(0.55, Math.min(0.92, Number(jpgQuality) || 0.86));
+    return pdfDoc.embedJpg(dataUrlToUint8(canvasEl.toDataURL('image/jpeg', q)));
   }
 
-  // So sánh dòng LCS gọn cho Compare PDF (Semantic Text Diff)
+  // So sánh dòng bằng LCS Dynamic Programming thật cho Compare PDF (Semantic Text Diff)
   function computeLineDiff(linesA, linesB) {
-    const setA = new Set(linesA.map((x) => x.trim()).filter(Boolean));
-    const setB = new Set(linesB.map((x) => x.trim()).filter(Boolean));
+    const helpers = NS.pdfToolkitHelpers || global.BiPdfToolkitHelpers;
+    if (helpers?.computeTrueLcsLineDiff) {
+      const res = helpers.computeTrueLcsLineDiff(linesA, linesB);
+      return { diffs: res.ops, added: res.added, removed: res.removed, unchanged: res.unchanged };
+    }
+    const a = (linesA || []).map((x) => String(x || '').trim()).filter(Boolean);
+    const b = (linesB || []).map((x) => String(x || '').trim()).filter(Boolean);
+    const setA = new Set(a);
+    const setB = new Set(b);
     const diffs = [];
-    const maxLen = Math.max(linesA.length, linesB.length);
+    const maxLen = Math.max(a.length, b.length);
     let added = 0;
     let removed = 0;
     let unchanged = 0;
     for (let i = 0; i < maxLen; i++) {
-      const a = (linesA[i] || '').trim();
-      const b = (linesB[i] || '').trim();
-      if (a === b) {
-        if (a) {
-          unchanged += 1;
-          diffs.push({ type: 'same', text: a });
-        }
+      const la = a[i] || '';
+      const lb = b[i] || '';
+      if (la === lb) {
+        if (la) { unchanged += 1; diffs.push({ type: 'same', text: la }); }
       } else {
-        if (a && !setB.has(a)) {
-          removed += 1;
-          diffs.push({ type: 'del', text: a });
-        } else if (a) {
-          unchanged += 1;
-          diffs.push({ type: 'same', text: a });
-        }
-        if (b && !setA.has(b)) {
-          added += 1;
-          diffs.push({ type: 'add', text: b });
-        }
+        if (la && !setB.has(la)) { removed += 1; diffs.push({ type: 'del', text: la }); }
+        else if (la) { unchanged += 1; diffs.push({ type: 'same', text: la }); }
+        if (lb && !setA.has(lb)) { added += 1; diffs.push({ type: 'add', text: lb }); }
       }
     }
     return { diffs, added, removed, unchanged };
@@ -1460,13 +1457,13 @@
             <option value="bw">Đen trắng độ tương phản cao (B&amp;W siêu sắc nét)</option>
           </select>
         </label>
-        <label class="flex items-center gap-2 pt-1"><input id="opt-pro-hd-lossless" type="checkbox" checked class="accent-emerald-400" /><span>💎 Xuất siêu nét chuẩn bản gốc (300 DPI PNG không nén — không mờ chữ)</span></label>`;
+        <label class="flex items-center gap-2 pt-1"><input id="opt-pro-hd-lossless" type="checkbox" class="accent-emerald-400" /><span>💎 Xuất siêu nét không nén PNG (file nặng — chỉ nên bật dưới 15 trang)</span></label>`;
     }
 
     if (toolId === 'invert_dark_pdf') {
       return `
-        <p class="text-zinc-300">Đảo ngược nền trắng thành nền tối than chì dịu mắt, giữ nguyên độ sắc nét cực cao của từng nét chữ để đọc ban đêm không mỏi mắt.</p>
-        <label class="flex items-center gap-2 pt-1"><input id="opt-pro-hd-lossless" type="checkbox" checked class="accent-emerald-400" /><span>💎 Xuất siêu nét chuẩn bản gốc (300 DPI PNG không nén — không mờ chữ)</span></label>`;
+        <p class="text-zinc-300">Đảo ngược nền trắng thành nền tối than chì dịu mắt, giữ nguyên độ sắc nét cao của từng nét chữ để đọc ban đêm không mỏi mắt mà dung lượng vẫn gọn nhẹ.</p>
+        <label class="flex items-center gap-2 pt-1"><input id="opt-pro-hd-lossless" type="checkbox" class="accent-emerald-400" /><span>💎 Xuất siêu nét không nén PNG (file nặng — chỉ nên bật dưới 15 trang)</span></label>`;
     }
 
     if (toolId === 'repair_pdf') {
@@ -1554,11 +1551,11 @@ XacNhan=true</textarea>
       return `
         <p class="text-rose-200 font-bold">🧼 Làm sạch tận gốc chuẩn Forensics:</p>
         <ul class="text-[11px] text-zinc-300 list-disc pl-4 space-y-1">
-          <li>Xóa sạch siêu dữ liệu XMP &amp; Document Info.</li>
-          <li>Loại bỏ lịch sử lưu tăng dần (Incremental Updates) bằng cách dựng cây đối tượng mới hoàn toàn.</li>
-          <li>Cắt hủy vĩnh viễn nội dung nằm ngoài vùng hiển thị CropBox.</li>
-          <li>Gỡ bỏ JavaScript nhúng, OpenAction &amp; làm phẳng ghi chú ẩn.</li>
-        </ul>`;
+          <li>Xóa sạch siêu dữ liệu XMP nhị phân, Document Info, ảnh thu nhỏ (/Thumb) &amp; /PieceInfo.</li>
+          <li>Loại bỏ lịch sử lưu tăng dần (Incremental Updates) bằng cách dựng cây đối tượng mới mà vẫn giữ nguyên chữ vector.</li>
+          <li>Gỡ bỏ JavaScript nhúng, OpenAction, /AA, tệp đính kèm ẩn &amp; làm phẳng biểu mẫu.</li>
+        </ul>
+        <label class="flex items-center gap-2 pt-1"><input id="opt-pro-sanitize-raster" type="checkbox" class="accent-rose-400" /><span>🔒 Chế độ an ninh tối đa (hủy luôn lớp chữ &amp; đối tượng ngoài lề thành ảnh)</span></label>`;
     }
 
     if (toolId === 'header_footer') {
@@ -1840,7 +1837,8 @@ Chương 3: Tổng kết | 12</textarea>
       blankSpacing: Math.max(10, Math.min(48, Number(document.getElementById('opt-pro-blank-spacing')?.value || 20))),
       blankColor: document.getElementById('opt-pro-blank-color')?.value || 'blue',
       grayMode: document.getElementById('opt-pro-gray-mode')?.value || 'gray',
-      hdLossless: document.getElementById('opt-pro-hd-lossless') ? Boolean(document.getElementById('opt-pro-hd-lossless').checked) : true,
+      hdLossless: Boolean(document.getElementById('opt-pro-hd-lossless')?.checked),
+      sanitizeRaster: Boolean(document.getElementById('opt-pro-sanitize-raster')?.checked),
       icrPreprocess: document.getElementById('opt-pro-icr-preprocess') ? Boolean(document.getElementById('opt-pro-icr-preprocess').checked) : true,
       pdfaTitle: document.getElementById('opt-pro-pdfa-title')?.value?.trim() || '',
       annPage: Math.max(1, Number(document.getElementById('opt-pro-ann-page')?.value || 1)),
@@ -3258,7 +3256,7 @@ Chương 3: Tổng kết | 12</textarea>
         const cv = finalCanvases[i];
         attachPdfPageLinks(outPdf, PDFLibPkg, addedPages[i], cv.__pdfGotoLinks, cv.__pdfUriLinks, cv.__pageW || W, cv.__pageH || H);
       }
-      let finalPdfBytes = await outPdf.save();
+      let finalPdfBytes = await outPdf.save({ useObjectStreams: true });
       const c2Pdf = global.NoirOssCluster2Pdf || NS.ossCluster2Pdf;
       if (pro.magicFrameId && c2Pdf?.applyMagicFrameToPdfBlob) {
         try {
@@ -3306,7 +3304,7 @@ Chương 3: Tổng kết | 12</textarea>
       const out = await PDFDocument.create();
       const copied = await out.copyPages(src, indices);
       copied.forEach((p) => out.addPage(p));
-      outputs.push({ name: `${baseName}_${pro.extractMode === 'reverse' ? 'DaoTrang' : 'TrichXuat'}.pdf`, blob: new Blob([await out.save()], { type: 'application/pdf' }) });
+      outputs.push({ name: `${baseName}_${pro.extractMode === 'reverse' ? 'DaoTrang' : 'TrichXuat'}.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
       return outputs;
     }
 
@@ -3330,7 +3328,7 @@ Chương 3: Tổng kết | 12</textarea>
         const dh = emb.height * sc;
         newPg.drawPage(emb, { x: (targetW - dw) / 2, y: (targetH - dh) / 2, width: dw, height: dh });
       }
-      outputs.push({ name: `${baseName}_${pro.paper.toUpperCase()}.pdf`, blob: new Blob([await out.save()], { type: 'application/pdf' }) });
+      outputs.push({ name: `${baseName}_${pro.paper.toUpperCase()}.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
       return outputs;
     }
 
@@ -3378,7 +3376,7 @@ Chương 3: Tổng kết | 12</textarea>
           drawBookletSide(padded[leftIdx], true);
           drawBookletSide(padded[rightIdx], false);
         }
-        outputs.push({ name: `${baseName}_Booklet_DongGay.pdf`, blob: new Blob([await out.save()], { type: 'application/pdf' }) });
+        outputs.push({ name: `${baseName}_Booklet_DongGay.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
         return outputs;
       }
 
@@ -3413,7 +3411,7 @@ Chương 3: Tổng kết | 12</textarea>
           pg.drawPage(emb, { x, y, width: dw, height: dh });
         }
       }
-      outputs.push({ name: `${baseName}_${n}TrangTren1To.pdf`, blob: new Blob([await out.save()], { type: 'application/pdf' }) });
+      outputs.push({ name: `${baseName}_${n}TrangTren1To.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
       return outputs;
     }
 
@@ -3437,7 +3435,7 @@ Chương 3: Tổng kết | 12</textarea>
           out.addPage(p2);
         }
       }
-      outputs.push({ name: `${baseName}_TronXenKe.pdf`, blob: new Blob([await out.save()], { type: 'application/pdf' }) });
+      outputs.push({ name: `${baseName}_TronXenKe.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
       return outputs;
     }
 
@@ -3495,7 +3493,7 @@ Chương 3: Tổng kết | 12</textarea>
           prog(15 + ((i + 1) / Math.max(1, pages.length)) * 75, `Đang phủ lưới ${pro.blankStyle} (đậm ${Math.round(opacity * 100)}%) lên trang ${i + 1}/${pages.length}...`);
           drawGridOnPage(pages[i]);
         }
-        outputs.push({ name: `${baseName}_Phu_${pro.blankStyle}_${Math.round(opacity * 100)}pct.pdf`, blob: new Blob([await doc.save()], { type: 'application/pdf' }) });
+        outputs.push({ name: `${baseName}_Phu_${pro.blankStyle}_${Math.round(opacity * 100)}pct.pdf`, blob: new Blob([await doc.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
         return outputs;
       }
 
@@ -3506,7 +3504,7 @@ Chương 3: Tổng kết | 12</textarea>
         const pg = out.addPage([w, h]);
         drawGridOnPage(pg);
       }
-      outputs.push({ name: `SoGhiChu_${pro.blankStyle}_${Math.round(opacity * 100)}pct_${pro.blankCount}Trang.pdf`, blob: new Blob([await out.save()], { type: 'application/pdf' }) });
+      outputs.push({ name: `SoGhiChu_${pro.blankStyle}_${Math.round(opacity * 100)}pct_${pro.blankCount}Trang.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
       return outputs;
     }
 
@@ -3528,37 +3526,41 @@ Chương 3: Tổng kết | 12</textarea>
         const pdf = await pdfjsLib.getDocument({ data: ctrl.files[0].bytes.slice() }).promise;
         const rebuilt = await PDFDocument.create();
         for (let i = 1; i <= pdf.numPages; i++) {
-          prog(30 + (i / pdf.numPages) * 60, `Đang phục hồi hình ảnh siêu nét trang ${i}/${pdf.numPages}...`);
+          prog(30 + (i / pdf.numPages) * 60, `Đang phục hồi trang ${i}/${pdf.numPages}...`);
           const page = await pdf.getPage(i);
           const baseVp = page.getViewport({ scale: 1 });
-          const sc = computeSharpScale(baseVp, pdf.numPages, true);
+          const sc = computeSharpScale(baseVp, pdf.numPages, false);
           const vp = page.getViewport({ scale: sc });
           const c = document.createElement('canvas');
           c.width = Math.round(vp.width);
           c.height = Math.round(vp.height);
           const ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, c.width, c.height);
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = 'high';
           await page.render({ canvasContext: ctx, viewport: vp, intent: 'print' }).promise;
-          const emb = await embedCrispCanvasPage(rebuilt, c, pdf.numPages <= 30, 0.96);
+          const emb = await embedCrispCanvasPage(rebuilt, c, false, 0.86);
+          c.width = 0;
+          c.height = 0;
           const p = rebuilt.addPage([baseVp.width, baseVp.height]);
           p.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
         }
-        outputs.push({ name: `${baseName}_DaPhucHoi.pdf`, blob: new Blob([await rebuilt.save()], { type: 'application/pdf' }) });
+        outputs.push({ name: `${baseName}_DaPhucHoi.pdf`, blob: new Blob([await rebuilt.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
         return outputs;
       }
     }
 
-    // 7 & 8. ĐEN TRẮNG (GRAYSCALE) & ĐẢO MÀU BAN ĐÊM (DARK MODE) — SIÊU NÉT 300 DPI PNG KHÔNG MỜ CHỮ!
+    // 7 & 8. ĐEN TRẮNG (GRAYSCALE) & ĐẢO MÀU BAN ĐÊM (DARK MODE) — SẮC NÉT & GỌN NHẸ KHÔNG PHÌNH FILE
     if (tool.id === 'grayscale_pdf' || tool.id === 'invert_dark_pdf') {
       const pdfjsLib = await ensurePdfJs();
       const { PDFDocument } = await ensurePdfLib();
       const pdf = await pdfjsLib.getDocument({ data: ctrl.files[0].bytes.slice() }).promise;
       const out = await PDFDocument.create();
-      const useLossless = pro.hdLossless !== false;
+      const useLossless = Boolean(pro.hdLossless) && pdf.numPages <= 15;
       for (let i = 1; i <= pdf.numPages; i++) {
         if (ctrl.cancelled) return [];
-        prog(12 + (i / pdf.numPages) * 80, `Đang xử lý màu siêu nét trang ${i}/${pdf.numPages}...`);
+        prog(12 + (i / pdf.numPages) * 80, `Đang xử lý màu sắc nét trang ${i}/${pdf.numPages}...`);
         const page = await pdf.getPage(i);
         const baseVp = page.getViewport({ scale: 1 });
         const sc = computeSharpScale(baseVp, pdf.numPages, useLossless);
@@ -3604,30 +3606,41 @@ Chương 3: Tổng kết | 12</textarea>
           }
         }
         ctx.putImageData(imgData, 0, 0);
-        const emb = await embedCrispCanvasPage(out, c, useLossless, 0.97);
+        const emb = await embedCrispCanvasPage(out, c, useLossless, 0.86);
+        c.width = 0;
+        c.height = 0;
         const pg = out.addPage([baseVp.width, baseVp.height]);
         pg.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
       }
       const suffix = tool.id === 'grayscale_pdf' ? 'DenTrang_HD' : 'DarkMode_HD';
-      outputs.push({ name: `${baseName}_${suffix}.pdf`, blob: new Blob([await out.save()], { type: 'application/pdf' }) });
+      outputs.push({ name: `${baseName}_${suffix}.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
       return outputs;
     }
 
-    // 9. CHUẨN HÓA LƯU TRỮ PDF/A & FAST WEB VIEW
+    // 9. CHUẨN HÓA LƯU TRỮ PDF/A-1b (XMP ISO 19005-1 THẬT + GỠ SCRIPT CẤM)
     if (tool.id === 'pdf_a_archive') {
-      const { PDFDocument } = await ensurePdfLib();
+      const PDFLib = await ensurePdfLib();
+      const { PDFDocument } = PDFLib;
       const src = await PDFDocument.load(ctrl.files[0].bytes, { ignoreEncryption: true });
-      prog(45, 'Đang làm phẳng thành phần động & chuẩn hóa lưu trữ ISO...');
+      prog(40, 'Đang làm phẳng biểu mẫu, gỡ mã lệnh cấm & gắn XMP chuẩn ISO PDF/A-1b...');
       try { src.getForm().flatten(); } catch (_e) {}
-      src.setTitle(pro.pdfaTitle || baseName);
-      src.setCreator('ĐăngLovePDF Archival ISO Engine');
-      src.setProducer('ĐăngLovePDF PDF/A Normalizer');
-      src.setModificationDate(new Date());
       const out = await PDFDocument.create();
       const copied = await out.copyPages(src, src.getPageIndices());
       copied.forEach((p) => out.addPage(p));
-      out.setTitle(pro.pdfaTitle || baseName);
-      out.setProducer('ĐăngLovePDF PDF/A Archival');
+      const docTitle = pro.pdfaTitle || baseName;
+      out.setTitle(docTitle);
+      const pdfHelpers = NS.pdfToolkitHelpers || global.BiPdfToolkitHelpers;
+      if (pdfHelpers?.injectPdfA1bXmpMetadata) {
+        pdfHelpers.injectPdfA1bXmpMetadata(out, PDFLib, {
+          title: docTitle,
+          creator: 'ĐăngLovePDF Archival ISO Engine',
+          producer: 'ĐăngLovePDF Archive Engine (ISO 19005-1 PDF/A-1b)',
+        });
+      } else {
+        out.setCreator('ĐăngLovePDF Archival ISO Engine');
+        out.setProducer('ĐăngLovePDF PDF/A-1b Normalizer');
+        out.setModificationDate(new Date());
+      }
       outputs.push({ name: `${baseName}_PDFA.pdf`, blob: new Blob([await out.save({ useObjectStreams: false })], { type: 'application/pdf' }) });
       return outputs;
     }
@@ -3674,7 +3687,7 @@ Chương 3: Tổng kết | 12</textarea>
             p.drawPage(emb, { x: side === 0 ? 0 : -halfW, y: 0, width, height });
           }
         }
-        outputs.push({ name: `${baseName}_CatDoiTrang.pdf`, blob: new Blob([await out.save()], { type: 'application/pdf' }) });
+        outputs.push({ name: `${baseName}_CatDoiTrang.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
         return outputs;
       }
 
@@ -3693,7 +3706,7 @@ Chương 3: Tổng kết | 12</textarea>
             p.drawPage(emb, { x: ox, y: oy, width, height });
           }
         }
-        outputs.push({ name: `${baseName}_Posterize_2x2.pdf`, blob: new Blob([await out.save()], { type: 'application/pdf' }) });
+        outputs.push({ name: `${baseName}_Posterize_2x2.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
         return outputs;
       }
 
@@ -3728,7 +3741,7 @@ Chương 3: Tổng kết | 12</textarea>
       for (let g = 0; g < groups.length; g++) {
         const part = await PDFDocument.create();
         (await part.copyPages(src, groups[g])).forEach((p) => part.addPage(p));
-        outputs.push({ name: `${baseName}_PhanThongMinh_${g + 1}.pdf`, blob: new Blob([await part.save()], { type: 'application/pdf' }) });
+        outputs.push({ name: `${baseName}_PhanThongMinh_${g + 1}.pdf`, blob: new Blob([await part.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
       }
       return outputs;
     }
@@ -3754,7 +3767,7 @@ Chương 3: Tổng kết | 12</textarea>
         const emb = await out.embedPng(dataUrlToUint8(c.toDataURL('image/png')));
         const pg = out.addPage([c.width * 0.75, c.height * 0.75]);
         pg.drawImage(emb, { x: 0, y: 0, width: c.width * 0.75, height: c.height * 0.75 });
-        outputs.push({ name: `${baseName}.pdf`, blob: new Blob([await out.save()], { type: 'application/pdf' }) });
+        outputs.push({ name: `${baseName}.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
         return outputs;
       }
       if (/\.cbz$/i.test(f.name)) {
@@ -3776,7 +3789,7 @@ Chương 3: Tổng kết | 12</textarea>
           const pg = out.addPage([c.width, c.height]);
           pg.drawImage(emb, { x: 0, y: 0, width: c.width, height: c.height });
         }
-        outputs.push({ name: `${baseName}_Comic.pdf`, blob: new Blob([await out.save()], { type: 'application/pdf' }) });
+        outputs.push({ name: `${baseName}_Comic.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
         return outputs;
       }
       // .EML Email -> PDF
@@ -3813,12 +3826,29 @@ Chương 3: Tổng kết | 12</textarea>
         return outputs;
       }
 
+      const safeFillTextField = (tf, valStr) => {
+        const s = String(valStr ?? '');
+        try {
+          tf.setText(s);
+          return true;
+        } catch (_eUni) {
+          // WinAnsi mặc định không chứa 1 số dấu tiếng Việt -> chuyển ASCII không dấu thay vì crash
+          try {
+            const ascii = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, (m) => (m === 'đ' ? 'd' : 'D'));
+            tf.setText(ascii);
+            return true;
+          } catch (_e2) {
+            return false;
+          }
+        }
+      };
+
       if (pro.formMode === 'fill_json') {
         prog(60, 'Đang điền dữ liệu vào các trường AcroForm...');
         for (const e of entries) {
           try {
             const tf = form.getTextField(e.key);
-            tf.setText(e.val);
+            safeFillTextField(tf, e.val);
           } catch (_e1) {
             try {
               const cb = form.getCheckBox(e.key);
@@ -3827,7 +3857,7 @@ Chương 3: Tổng kết | 12</textarea>
             } catch (_e2) {}
           }
         }
-        outputs.push({ name: `${baseName}_DaDienForm.pdf`, blob: new Blob([await doc.save()], { type: 'application/pdf' }) });
+        outputs.push({ name: `${baseName}_DaDienForm.pdf`, blob: new Blob([await doc.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
         return outputs;
       }
 
@@ -3843,13 +3873,13 @@ Chương 3: Tổng kết | 12</textarea>
           if (/true/i.test(e.val)) cb.check();
         } else {
           const tf = form.createTextField(e.key);
-          tf.setText(e.val);
+          safeFillTextField(tf, e.val);
           tf.addToPage(pg, { x: 48, y: curY, width: 240, height: 22 });
         }
         curY -= 32;
         if (curY < 48) break;
       }
-      outputs.push({ name: `${baseName}_FormTuongTac.pdf`, blob: new Blob([await doc.save()], { type: 'application/pdf' }) });
+      outputs.push({ name: `${baseName}_FormTuongTac.pdf`, blob: new Blob([await doc.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
       return outputs;
     }
 
@@ -3875,7 +3905,13 @@ Chương 3: Tổng kết | 12</textarea>
         let filledFormAny = false;
         for (const [k, v] of Object.entries(row)) {
           try {
-            form.getTextField(k).setText(String(v ?? ''));
+            const tf = form.getTextField(k);
+            const valStr = String(v ?? '');
+            try {
+              tf.setText(valStr);
+            } catch (_eUniM) {
+              tf.setText(valStr.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, (m) => (m === 'đ' ? 'd' : 'D')));
+            }
             filledFormAny = true;
           } catch (_e) {}
         }
@@ -3889,7 +3925,7 @@ Chương 3: Tổng kết | 12</textarea>
           pg.drawImage(emb, { x: 36, y: height - 56, width: Math.min(520, png.widthPt), height: png.heightPt });
         }
         const safeTag = String(Object.values(row)[0] || `Ban_${i + 1}`).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32);
-        outputs.push({ name: `${baseName}_${i + 1}_${safeTag}.pdf`, blob: new Blob([await doc.save()], { type: 'application/pdf' }) });
+        outputs.push({ name: `${baseName}_${i + 1}_${safeTag}.pdf`, blob: new Blob([await doc.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
       }
       return outputs;
     }
@@ -3934,39 +3970,76 @@ Chương 3: Tổng kết | 12</textarea>
           });
         }
       }
-      outputs.push({ name: `${baseName}_Prepress_PrintReady.pdf`, blob: new Blob([await out.save()], { type: 'application/pdf' }) });
+      outputs.push({ name: `${baseName}_Prepress_PrintReady.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
       return outputs;
     }
 
-    // 10H. LÀM SẠCH DỮ LIỆU ẨN TOÀN DIỆN (DEEP FORENSICS SANITIZATION)
+    // 10H. LÀM SẠCH DỮ LIỆU ẨN TOÀN DIỆN (DEEP FORENSICS SANITIZATION — GIỮ CHỮ VECTOR MẶC ĐỊNH)
     if (tool.id === 'deep_sanitize') {
+      const { PDFDocument, PDFName } = await ensurePdfLib();
+      const pdfHelpers = NS.pdfToolkitHelpers || global.BiPdfToolkitHelpers;
+      if (!pro.sanitizeRaster) {
+        // Tầng 1 (Mặc định): Dựng cây đối tượng sạch 100% — xóa lịch sử Incremental, XMP, Info, /Thumb, /PieceInfo, JS, OpenAction, /AA, EmbeddedFiles, flatten form — GIỮ NGUYÊN CHỮ VECTOR & KHÔNG PHÌNH FILE!
+        prog(25, 'Đang dựng lại cây đối tượng sạch & loại bỏ dữ liệu ẩn (giữ 100% chữ gốc)...');
+        const src = await PDFDocument.load(ctrl.files[0].bytes, { ignoreEncryption: true, updateMetadata: false });
+        try { src.getForm().flatten(); } catch (_eF) {}
+        const cleanDoc = await PDFDocument.create();
+        const copied = await cleanDoc.copyPages(src, src.getPageIndices());
+        copied.forEach((p) => cleanDoc.addPage(p));
+        prog(70, 'Đang xóa sạch XMP nhị phân, mã lệnh JavaScript, tệp đính kèm ẩn & /PieceInfo...');
+        if (pdfHelpers?.scrubPdfMetadataAndPrivacy) {
+          pdfHelpers.scrubPdfMetadataAndPrivacy(cleanDoc, PDFName, {
+            flattenForms: true,
+            removeEmbeddedFiles: true,
+            removeAnnotationsJs: true,
+          });
+        } else {
+          cleanDoc.setTitle('');
+          cleanDoc.setAuthor('');
+          cleanDoc.setSubject('');
+          cleanDoc.setKeywords([]);
+          cleanDoc.setCreator('');
+          cleanDoc.setProducer('');
+        }
+        outputs.push({ name: `${baseName}_Sanitized_Clean.pdf`, blob: new Blob([await cleanDoc.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
+        return outputs;
+      }
+
+      // Tầng 2 (Khi người dùng chủ động chọn Chế độ an ninh tối đa): Hủy lớp chữ & đối tượng ngoài lề thành ảnh JPEG tối ưu (không dùng PNG phình 100 MB)
       const pdfjsLib = await ensurePdfJs();
-      const { PDFDocument } = await ensurePdfLib();
       const pdf = await pdfjsLib.getDocument({ data: ctrl.files[0].bytes.slice() }).promise;
       const cleanDoc = await PDFDocument.create();
       for (let i = 1; i <= pdf.numPages; i++) {
         if (ctrl.cancelled) return [];
-        prog(15 + (i / pdf.numPages) * 75, `Đang loại bỏ dữ liệu ẩn & lịch sử trang ${i}/${pdf.numPages}...`);
+        prog(15 + (i / pdf.numPages) * 75, `Đang hủy dữ liệu ngoài lề & dữ liệu ẩn trang ${i}/${pdf.numPages}...`);
         const page = await pdf.getPage(i);
-        // Render đúng khung CropBox -> hủy vĩnh viễn mọi đối tượng nằm ngoài lề cắt, JS, lớp ẩn & lịch sử Incremental!
         const baseVp = page.getViewport({ scale: 1 });
-        const sc = computeSharpScale(baseVp, pdf.numPages, true);
+        const sc = computeSharpScale(baseVp, pdf.numPages, false);
         const vp = page.getViewport({ scale: sc });
         const c = document.createElement('canvas');
         c.width = Math.round(vp.width);
         c.height = Math.round(vp.height);
-        await page.render({ canvasContext: c.getContext('2d'), viewport: vp, intent: 'print' }).promise;
-        const emb = await embedCrispCanvasPage(cleanDoc, c, pdf.numPages <= 30, 0.96);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        await page.render({ canvasContext: ctx, viewport: vp, intent: 'print' }).promise;
+        const emb = await embedCrispCanvasPage(cleanDoc, c, false, 0.86);
+        c.width = 0;
+        c.height = 0;
         const pg = cleanDoc.addPage([baseVp.width, baseVp.height]);
         pg.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
       }
-      cleanDoc.setTitle('');
-      cleanDoc.setAuthor('');
-      cleanDoc.setSubject('');
-      cleanDoc.setKeywords([]);
-      cleanDoc.setCreator('');
-      cleanDoc.setProducer('');
-      outputs.push({ name: `${baseName}_Sanitized_Clean.pdf`, blob: new Blob([await cleanDoc.save()], { type: 'application/pdf' }) });
+      if (pdfHelpers?.scrubPdfMetadataAndPrivacy) {
+        pdfHelpers.scrubPdfMetadataAndPrivacy(cleanDoc, PDFName, { flattenForms: false });
+      } else {
+        cleanDoc.setTitle('');
+        cleanDoc.setAuthor('');
+        cleanDoc.setSubject('');
+        cleanDoc.setKeywords([]);
+        cleanDoc.setCreator('');
+        cleanDoc.setProducer('');
+      }
+      outputs.push({ name: `${baseName}_Sanitized_Clean.pdf`, blob: new Blob([await cleanDoc.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
       return outputs;
     }
 
@@ -4050,7 +4123,7 @@ Chương 3: Tổng kết | 12</textarea>
           }
         }
       }
-      outputs.push({ name: `${baseName}_HeaderFooter.pdf`, blob: new Blob([await doc.save()], { type: 'application/pdf' }) });
+      outputs.push({ name: `${baseName}_HeaderFooter.pdf`, blob: new Blob([await doc.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
       return outputs;
     }
 
@@ -4162,7 +4235,7 @@ Chương 3: Tổng kết | 12</textarea>
         for (let i = 0; i < tocCanvases.length; i++) {
           attachPdfPageLinks(out, PDFLibPkg, tocPagesAdded[i], tocCanvases[i].__pdfGotoLinks, null, W, H);
         }
-        outputs.push({ name: `${baseName}_CoMucLuc.pdf`, blob: new Blob([await out.save()], { type: 'application/pdf' }) });
+        outputs.push({ name: `${baseName}_CoMucLuc.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
         return outputs;
       }
 
@@ -4191,7 +4264,7 @@ Chương 3: Tổng kết | 12</textarea>
       const out = await PDFDocument.create();
       (await out.copyPages(tocDoc, tocDoc.getPageIndices())).forEach((p) => out.addPage(p));
       (await out.copyPages(src, src.getPageIndices())).forEach((p) => out.addPage(p));
-      outputs.push({ name: `${baseName}_CoMucLuc.pdf`, blob: new Blob([await out.save()], { type: 'application/pdf' }) });
+      outputs.push({ name: `${baseName}_CoMucLuc.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
       return outputs;
     }
 
@@ -4224,32 +4297,47 @@ Chương 3: Tổng kết | 12</textarea>
       return outputs;
     }
 
-    // 14. PDF → EPUB
+    // 14. PDF → EPUB (KHÔI PHỤC ĐÚNG THỨ TỰ ĐỌC Y-GIẢM, X-TĂNG + CẢNH BÁO PDF SCAN)
     if (tool.id === 'pdf_to_epub') {
       const pdfjsLib = await ensurePdfJs();
       const JSZip = await ensureJsZip();
+      const pdfHelpers = NS.pdfToolkitHelpers || global.BiPdfToolkitHelpers;
       const pdf = await pdfjsLib.getDocument({ data: ctrl.files[0].bytes.slice() }).promise;
       const chapters = [];
+      let totalExtractedChars = 0;
       for (let i = 1; i <= pdf.numPages; i++) {
         if (ctrl.cancelled) return [];
         prog(15 + (i / pdf.numPages) * 70, `Đang đọc chữ trang ${i}/${pdf.numPages}...`);
         const page = await pdf.getPage(i);
         const tc = await page.getTextContent();
-        const lines = [];
-        let lastY = null;
-        let cur = '';
-        for (const it of tc.items) {
-          const y = Math.round(it.transform?.[5] || 0);
-          if (lastY !== null && Math.abs(y - lastY) > 6) {
-            if (cur.trim()) lines.push(cur.trim());
-            cur = it.str;
-          } else {
-            cur += (cur && !cur.endsWith(' ') && !it.str.startsWith(' ') ? ' ' : '') + it.str;
+        let lines = [];
+        if (pdfHelpers?.reconstructReadingOrderLines) {
+          const ordered = pdfHelpers.reconstructReadingOrderLines(tc.items);
+          totalExtractedChars += ordered.totalChars;
+          lines = ordered.lines.map((l) => l.text);
+        } else {
+          let lastY = null;
+          let cur = '';
+          for (const it of tc.items) {
+            const y = Math.round(it.transform?.[5] || 0);
+            if (lastY !== null && Math.abs(y - lastY) > 6) {
+              if (cur.trim()) { lines.push(cur.trim()); totalExtractedChars += cur.trim().length; }
+              cur = it.str;
+            } else {
+              cur += (cur && !cur.endsWith(' ') && !it.str.startsWith(' ') ? ' ' : '') + it.str;
+            }
+            lastY = y;
           }
-          lastY = y;
+          if (cur.trim()) { lines.push(cur.trim()); totalExtractedChars += cur.trim().length; }
         }
-        if (cur.trim()) lines.push(cur.trim());
         chapters.push({ title: `Trang ${i}`, lines });
+      }
+      if (totalExtractedChars < 20) {
+        ctrl.toast?.(
+          '⚠️ PDF này gần như không có lớp chữ (có thể là PDF ảnh chụp/scan) — hãy dùng công cụ OCR PDF trước khi xuất EPUB!',
+          'warn',
+          6500
+        );
       }
       prog(90, 'Đang đóng gói chuẩn sách .EPUB...');
       const epubBlob = await buildEpubBlobFromChapters(pro.epubTitle || baseName, chapters, JSZip);
@@ -4257,45 +4345,62 @@ Chương 3: Tổng kết | 12</textarea>
       return outputs;
     }
 
-    // 15. PDF → EXCEL (.XLSX) / CSV (QUÉT TỌA ĐỘ X/Y HÀNG & CỘT THÔNG MINH)
+    // 15. PDF → EXCEL (.XLSX) / CSV (PHÂN CỤM CỘT THEO ĐỘ RỘNG IT.WIDTH THẬT + CẢNH BÁO PDF SCAN)
     if (tool.id === 'pdf_to_excel') {
       const pdfjsLib = await ensurePdfJs();
       const XLSX = await ensureXlsx();
+      const pdfHelpers = NS.pdfToolkitHelpers || global.BiPdfToolkitHelpers;
       const pdf = await pdfjsLib.getDocument({ data: ctrl.files[0].bytes.slice() }).promise;
       const wb = XLSX.utils.book_new();
       const allRows = [];
+      let totalExtractedChars = 0;
       for (let i = 1; i <= pdf.numPages; i++) {
         if (ctrl.cancelled) return [];
         prog(15 + (i / pdf.numPages) * 75, `Đang quét hàng & cột bảng trang ${i}/${pdf.numPages}...`);
         const page = await pdf.getPage(i);
         const tc = await page.getTextContent();
-        const rowMap = new Map();
-        for (const it of tc.items) {
-          const text = String(it.str || '').trim();
-          if (!text) continue;
-          const x = Math.round(it.transform?.[4] || 0);
-          const yBucket = Math.round((it.transform?.[5] || 0) / 8) * 8;
-          if (!rowMap.has(yBucket)) rowMap.set(yBucket, []);
-          rowMap.get(yBucket).push({ x, text });
-        }
-        const sortedYs = Array.from(rowMap.keys()).sort((a, b) => b - a);
-        const pageRows = sortedYs.map((yb) => {
-          const cells = rowMap.get(yb).sort((a, b) => a.x - b.x);
-          const mergedCols = [];
-          for (const c of cells) {
-            const prev = mergedCols[mergedCols.length - 1];
-            if (prev && c.x - prev.endX < 18) {
-              prev.text += ' ' + c.text;
-              prev.endX = c.x + c.text.length * 5;
-            } else {
-              mergedCols.push({ text: c.text, endX: c.x + c.text.length * 5 });
-            }
+        let pageRows = [];
+        if (pdfHelpers?.reconstructTableRowsByXClusters) {
+          const tbl = pdfHelpers.reconstructTableRowsByXClusters(tc.items);
+          pageRows = tbl.rows;
+          totalExtractedChars += tbl.totalChars;
+        } else {
+          const rowMap = new Map();
+          for (const it of tc.items) {
+            const text = String(it.str || '').trim();
+            if (!text) continue;
+            totalExtractedChars += text.length;
+            const x = Math.round(it.transform?.[4] || 0);
+            const yBucket = Math.round((it.transform?.[5] || 0) / 8) * 8;
+            if (!rowMap.has(yBucket)) rowMap.set(yBucket, []);
+            rowMap.get(yBucket).push({ x, w: Number(it.width) || text.length * 5.5, text });
           }
-          return mergedCols.map((m) => m.text);
-        });
+          const sortedYs = Array.from(rowMap.keys()).sort((a, b) => b - a);
+          pageRows = sortedYs.map((yb) => {
+            const cells = rowMap.get(yb).sort((a, b) => a.x - b.x);
+            const mergedCols = [];
+            for (const c of cells) {
+              const prev = mergedCols[mergedCols.length - 1];
+              if (prev && c.x - prev.endX < 18) {
+                prev.text += ' ' + c.text;
+                prev.endX = Math.max(prev.endX, c.x + c.w);
+              } else {
+                mergedCols.push({ text: c.text, endX: c.x + c.w });
+              }
+            }
+            return mergedCols.map((m) => m.text);
+          });
+        }
         const ws = XLSX.utils.aoa_to_sheet(pageRows.length ? pageRows : [['(Trang không có dữ liệu bảng)']]);
         XLSX.utils.book_append_sheet(wb, ws, `Trang_${i}`);
         allRows.push(...pageRows);
+      }
+      if (totalExtractedChars < 20) {
+        ctrl.toast?.(
+          '⚠️ PDF này gần như không có lớp chữ bảng tính (PDF ảnh chụp/scan) — hãy dùng OCR PDF hoặc ICR Chữ viết tay để xuất bảng!',
+          'warn',
+          6500
+        );
       }
       if (pro.p2xAiClean && (global.NoirGeminiBridge || NS.geminiBridge)?.hasApiKey?.() && allRows.length > 1) {
         try {
@@ -4425,7 +4530,7 @@ Chương 3: Tổng kết | 12</textarea>
       return outputs;
     }
 
-    // 16. LÀM THẲNG & KHỬ NHIỄU TRANG SCAN (DESKEW & DENOISE)
+    // 16. LÀM THẲNG & KHỬ NHIỄU TRANG SCAN (DESKEW & DENOISE — GỌN NHẸ KHÔNG PHÌNH PNG)
     if (tool.id === 'deskew_denoise') {
       const pdfjsLib = await ensurePdfJs();
       const { PDFDocument } = await ensurePdfLib();
@@ -4437,12 +4542,12 @@ Chương 3: Tổng kết | 12</textarea>
         prog(12 + (i / pdf.numPages) * 80, `Đang nắn thẳng & lọc nhiễu trang ${i}/${pdf.numPages}...`);
         const page = await pdf.getPage(i);
         const baseVp = page.getViewport({ scale: 1 });
-        const sc = computeSharpScale(baseVp, pdf.numPages, true);
+        const sc = computeSharpScale(baseVp, pdf.numPages, false);
         const vp = page.getViewport({ scale: sc });
         const c = document.createElement('canvas');
         c.width = Math.round(vp.width);
         c.height = Math.round(vp.height);
-        const ctx = c.getContext('2d');
+        const ctx = c.getContext('2d', { willReadFrequently: Boolean(pro.denoiseWhite) });
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, c.width, c.height);
         if (Math.abs(rad) > 0.001) {
@@ -4466,36 +4571,43 @@ Chương 3: Tổng kết | 12</textarea>
           }
           ctx.putImageData(imgData, 0, 0);
         }
-        const emb = await embedCrispCanvasPage(out, c, pdf.numPages <= 30, 0.96);
+        const emb = await embedCrispCanvasPage(out, c, false, 0.86);
+        c.width = 0;
+        c.height = 0;
         const pg = out.addPage([baseVp.width, baseVp.height]);
         pg.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
       }
-      outputs.push({ name: `${baseName}_DaLamSachScan.pdf`, blob: new Blob([await out.save()], { type: 'application/pdf' }) });
+      outputs.push({ name: `${baseName}_DaLamSachScan.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
       return outputs;
     }
 
-    // 17. XEM, SỬA & XÓA SẠCH SIÊU DỮ LIỆU (METADATA EDITOR & SCRUBBER)
+    // 17. XEM, SỬA & XÓA SẠCH SIÊU DỮ LIỆU (METADATA EDITOR & XMP SCRUBBER)
     if (tool.id === 'metadata_editor') {
-      const { PDFDocument } = await ensurePdfLib();
-      const doc = await PDFDocument.load(ctrl.files[0].bytes, { ignoreEncryption: true });
-      prog(55, pro.metaScrub ? 'Đang xóa trắng 100% siêu dữ liệu ẩn...' : 'Đang cập nhật siêu dữ liệu PDF...');
+      const { PDFDocument, PDFName } = await ensurePdfLib();
+      const pdfHelpers = NS.pdfToolkitHelpers || global.BiPdfToolkitHelpers;
+      const doc = await PDFDocument.load(ctrl.files[0].bytes, { ignoreEncryption: true, updateMetadata: false });
+      prog(55, pro.metaScrub ? 'Đang xóa trắng 100% siêu dữ liệu Info, XMP, /PieceInfo & /Thumb...' : 'Đang cập nhật siêu dữ liệu PDF...');
       if (pro.metaScrub) {
-        doc.setTitle('');
-        doc.setAuthor('');
-        doc.setSubject('');
-        doc.setKeywords([]);
-        doc.setCreator('');
-        doc.setProducer('');
+        if (pdfHelpers?.scrubPdfMetadataAndPrivacy) {
+          pdfHelpers.scrubPdfMetadataAndPrivacy(doc, PDFName, { flattenForms: false });
+        } else {
+          doc.setTitle('');
+          doc.setAuthor('');
+          doc.setSubject('');
+          doc.setKeywords([]);
+          doc.setCreator('');
+          doc.setProducer('');
+        }
       } else {
         if (pro.metaTitle) doc.setTitle(pro.metaTitle);
         if (pro.metaAuthor) doc.setAuthor(pro.metaAuthor);
         if (pro.metaKeywords) doc.setKeywords(pro.metaKeywords.split(',').map((k) => k.trim()).filter(Boolean));
       }
-      outputs.push({ name: `${baseName}_${pro.metaScrub ? 'DaXoaMeta' : 'DaCapNhatMeta'}.pdf`, blob: new Blob([await doc.save()], { type: 'application/pdf' }) });
+      outputs.push({ name: `${baseName}_${pro.metaScrub ? 'DaXoaMeta' : 'DaCapNhatMeta'}.pdf`, blob: new Blob([await doc.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
       return outputs;
     }
 
-    // 18. ĐẶT MẬT KHẨU / MỞ KHÓA PDF (PROTECT & UNLOCK + ELECTRON QPDF AES-256)
+    // 18. ĐẶT MẬT KHẨU / MỞ KHÓA PDF (KHÓA THẬT 100% CÓ KIỂM CHỨNG NGƯỢC, CẤM XUẤT FILE GIẢ!)
     if (tool.id === 'protect_unlock_pdf') {
       // Nếu chạy App Desktop có qpdf -> chạy mã hóa/giải mã AES-256 gốc bằng phần cứng máy!
       if (global.NoirDesktopLocalEngine?.runLocalTool) {
@@ -4528,63 +4640,94 @@ Chương 3: Tổng kết | 12</textarea>
               password: pro.secPass,
               ignoreEncryption: false,
             });
-            const cleanBytes = await unlockedDoc.save();
+            const cleanBytes = await unlockedDoc.save({ useObjectStreams: true });
             outputs.push({ name: `${baseName}_DaMoKhoa.pdf`, blob: new Blob([cleanBytes], { type: 'application/pdf' }) });
             return outputs;
-          } catch (_eVecUnlock) {}
+          } catch (eVecUnlock) {
+            const msg = String(eVecUnlock?.message || eVecUnlock || '');
+            if (/password|incorrect|wrong/i.test(msg)) {
+              throw new Error('Mật khẩu mở khóa không đúng — vui lòng kiểm tra lại.');
+            }
+          }
         }
         const pdfjsLib = await ensurePdfJs();
         prog(38, 'Đang mở khóa bằng mật khẩu & tái tạo PDF tự do...');
-        const pdf = await pdfjsLib.getDocument({ data: ctrl.files[0].bytes.slice(), password: pro.secPass || undefined }).promise;
+        let pdf;
+        try {
+          pdf = await pdfjsLib.getDocument({ data: ctrl.files[0].bytes.slice(), password: pro.secPass || undefined }).promise;
+        } catch (eUnlockPdfJs) {
+          if (eUnlockPdfJs?.name === 'PasswordException' || /password/i.test(String(eUnlockPdfJs?.message || ''))) {
+            throw new Error(pro.secPass ? 'Mật khẩu mở khóa không đúng — vui lòng kiểm tra lại.' : 'Tệp PDF này đang được khóa mật khẩu — vui lòng nhập mật khẩu mở khóa.');
+          }
+          throw eUnlockPdfJs;
+        }
         const out = await PDFDocument.create();
         for (let i = 1; i <= pdf.numPages; i++) {
           prog(38 + (i / pdf.numPages) * 55, `Đang giải mã trang ${i}/${pdf.numPages}...`);
           const page = await pdf.getPage(i);
           const baseVp = page.getViewport({ scale: 1 });
-          const vp = page.getViewport({ scale: 2.0 });
+          const sc = computeSharpScale(baseVp, pdf.numPages, false);
+          const vp = page.getViewport({ scale: sc });
           const c = document.createElement('canvas');
-          c.width = vp.width;
-          c.height = vp.height;
-          await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-          const emb = await out.embedJpg(dataUrlToUint8(c.toDataURL('image/jpeg', 0.94)));
+          c.width = Math.round(vp.width);
+          c.height = Math.round(vp.height);
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, c.width, c.height);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          const emb = await embedCrispCanvasPage(out, c, false, 0.86);
+          c.width = 0;
+          c.height = 0;
           const pg = out.addPage([baseVp.width, baseVp.height]);
           pg.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
         }
-        outputs.push({ name: `${baseName}_DaMoKhoa.pdf`, blob: new Blob([await out.save()], { type: 'application/pdf' }) });
+        outputs.push({ name: `${baseName}_DaMoKhoa.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
         return outputs;
       } else {
         const { PDFDocument } = await ensurePdfLib();
-        // Tầng 1: Mã hóa mật khẩu PDF chuẩn AES-256 thật trực tiếp trên trình duyệt (@cantoo/pdf-lib)
-        if (pro.secPass && String(pro.secPass).trim()) {
+        const trimmedPass = String(pro.secPass || '').trim();
+        // Tầng 1 (KHI CÓ NHẬP MẬT KHẨU): Mã hóa mật khẩu thật & TỰ KIỂM CHỨNG NGƯỢC, tuyệt đối không xuất file giả!
+        if (trimmedPass) {
+          prog(35, 'Đang mã hóa khóa mật khẩu PDF bảo mật chuẩn...');
+          const doc = await PDFDocument.load(ctrl.files[0].bytes.slice(), { ignoreEncryption: true });
+          if (typeof doc.encrypt !== 'function') {
+            throw new Error('Thư viện mã hóa mật khẩu PDF (@cantoo/pdf-lib) chưa được nạp đủ — hãy kết nối mạng và tải lại trang 1 lần.');
+          }
+          doc.encrypt({
+            userPassword: trimmedPass,
+            ownerPassword: `${trimmedPass}_owner`,
+            permissions: {
+              printing: pro.secNoPrint ? undefined : 'highResolution',
+              modifying: false,
+              copying: false,
+              annotating: false,
+              fillingForms: false,
+              contentAccessibility: true,
+              documentAssembly: false,
+            },
+          });
+          doc.setCreator('ĐăngLovePDF — Khóa mật khẩu chuẩn');
+          prog(75, 'Đang đóng gói & tự kiểm chứng lại lớp mã hóa mật khẩu...');
+          const encBytes = await doc.save({ useObjectStreams: false });
+
+          // Tự kiểm chứng ngược: PDF xuất ra BẮT BUỘC phải từ chối khi mở không có mật khẩu!
+          let rejectedWithoutPass = false;
           try {
-            prog(35, 'Đang mã hóa khóa mật khẩu PDF bảo mật cao...');
-            const doc = await PDFDocument.load(ctrl.files[0].bytes.slice(), { ignoreEncryption: true });
-            if (typeof doc.encrypt === 'function') {
-              doc.encrypt({
-                userPassword: String(pro.secPass),
-                ownerPassword: `${String(pro.secPass)}_owner`,
-                permissions: {
-                  printing: pro.secNoPrint ? undefined : 'highResolution',
-                  modifying: false,
-                  copying: false,
-                  annotating: false,
-                  fillingForms: false,
-                  contentAccessibility: true,
-                  documentAssembly: false,
-                },
-              });
-              doc.setCreator('ĐăngLovePDF — Khóa mật khẩu chuẩn');
-              prog(85, 'Đang đóng gói tệp PDF đã khóa mật khẩu...');
-              const encBytes = await doc.save();
-              outputs.push({
-                name: `${baseName}_DaKhoaMatKhau.pdf`,
-                blob: new Blob([encBytes], { type: 'application/pdf' }),
-              });
-              return outputs;
-            }
-          } catch (_eEnc) {}
+            await PDFDocument.load(encBytes, { ignoreEncryption: false });
+          } catch (_eVerifyEnc) {
+            rejectedWithoutPass = true;
+          }
+          if (!rejectedWithoutPass) {
+            throw new Error('Kiểm chứng mã hóa thất bại: tệp xuất ra chưa kích hoạt khóa mật khẩu. Vui lòng thử lại.');
+          }
+
+          outputs.push({
+            name: `${baseName}_DaKhoaMatKhau.pdf`,
+            blob: new Blob([encBytes], { type: 'application/pdf' }),
+          });
+          return outputs;
         }
-        // Tầng 2 (khi không nhập mật khẩu): Khóa lớp chống copy & chỉnh sửa
+        // Tầng 2 (CHỈ khi người dùng cố tình để trống ô mật khẩu): Khóa lớp chống copy & chỉnh sửa
         const pdfjsLib = await ensurePdfJs();
         const pdf = await pdfjsLib.getDocument({ data: ctrl.files[0].bytes.slice() }).promise;
         const out = await PDFDocument.create();
@@ -4592,26 +4735,32 @@ Chương 3: Tổng kết | 12</textarea>
           prog(20 + (i / pdf.numPages) * 70, `Đang khóa lớp chống sao chép & sửa trang ${i}/${pdf.numPages}...`);
           const page = await pdf.getPage(i);
           const baseVp = page.getViewport({ scale: 1 });
-          const sc = computeSharpScale(baseVp, pdf.numPages, true);
+          const sc = computeSharpScale(baseVp, pdf.numPages, false);
           const vp = page.getViewport({ scale: sc });
           const c = document.createElement('canvas');
           c.width = Math.round(vp.width);
           c.height = Math.round(vp.height);
-          await page.render({ canvasContext: c.getContext('2d'), viewport: vp, intent: 'print' }).promise;
-          const emb = await embedCrispCanvasPage(out, c, pdf.numPages <= 30, 0.96);
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, c.width, c.height);
+          await page.render({ canvasContext: ctx, viewport: vp, intent: 'print' }).promise;
+          const emb = await embedCrispCanvasPage(out, c, false, 0.86);
+          c.width = 0;
+          c.height = 0;
           const pg = out.addPage([baseVp.width, baseVp.height]);
           pg.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
         }
         out.setCreator('ĐăngLovePDF Protected Copy');
-        outputs.push({ name: `${baseName}_DaKhoaChongCopy.pdf`, blob: new Blob([await out.save()], { type: 'application/pdf' }) });
+        outputs.push({ name: `${baseName}_DaKhoaChongCopy.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
         return outputs;
       }
     }
 
-    // 19. CHE ĐEN BẢO MẬT VĨNH VIỄN (TRUE REDACTION — HỦY HOÀN TOÀN CHỮ GỐC)
+    // 19. CHE ĐEN BẢO MẬT VĨNH VIỄN (TRUE REDACTION — HỦY HOÀN TOÀN CHỮ GỐC, BẮT ĐỦ CỤM TỪ TÁCH MẢNH)
     if (tool.id === 'true_redaction') {
       const pdfjsLib = await ensurePdfJs();
       const { PDFDocument } = await ensurePdfLib();
+      const pdfHelpers = NS.pdfToolkitHelpers || global.BiPdfToolkitHelpers;
       const pdf = await pdfjsLib.getDocument({ data: ctrl.files[0].bytes.slice() }).promise;
       const out = await PDFDocument.create();
       const keywords = pro.redactWords
@@ -4627,31 +4776,54 @@ Chương 3: Tổng kết | 12</textarea>
         const baseVp = page.getViewport({ scale: 1 });
         const vp = page.getViewport({ scale });
         const c = document.createElement('canvas');
-        c.width = vp.width;
-        c.height = vp.height;
+        c.width = Math.round(vp.width);
+        c.height = Math.round(vp.height);
         const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
         await page.render({ canvasContext: ctx, viewport: vp }).promise;
 
-        // Tự động tìm và xóa sạch từng từ khóa nhạy cảm + Regex SĐT/CCCD/Email theo tọa độ hộp văn bản
+        // Tự động tìm & bôi đen theo CẢ DÒNG GHÉP (bắt 100% cụm từ / SĐT / CCCD bị PDF.js tách nhiều item)
         const regexList = [];
-        if (pro.redactPhone) regexList.push(/(?:\+84|0)(?:3|5|7|8|9)[0-9\s.-]{8,11}/);
-        if (pro.redactCccd) regexList.push(/\b\d{9,12}\b/);
-        if (pro.redactEmail) regexList.push(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i);
+        if (pro.redactPhone) regexList.push(/(?:\+84|0)(?:3|5|7|8|9)[0-9\s.-]{8,11}/g);
+        if (pro.redactCccd) regexList.push(/\b\d{9,12}\b/g);
+        if (pro.redactEmail) regexList.push(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi);
         if (keywords.length || regexList.length) {
           const tc = await page.getTextContent();
           ctx.fillStyle = '#000000';
-          for (const it of tc.items) {
-            const rawStr = String(it.str || '');
-            const s = rawStr.toLowerCase();
-            if (!s) continue;
-            const hitKw = keywords.some((kw) => s.includes(kw));
-            const hitRe = regexList.some((re) => re.test(rawStr));
-            if (hitKw || hitRe) {
-              const tx = it.transform[4] * scale;
-              const ty = vp.height - it.transform[5] * scale;
-              const h = Math.max(14, Math.abs(it.height || 12) * scale * 1.25);
-              const w = Math.max(24, (it.width || s.length * 7) * scale + 6);
-              ctx.fillRect(tx - 3, ty - h + 3, w, h + 4);
+          if (pdfHelpers?.reconstructReadingOrderLines && pdfHelpers?.findRedactionBoxesOnLine) {
+            const ordered = pdfHelpers.reconstructReadingOrderLines(tc.items);
+            for (const ln of ordered.lines) {
+              const boxes = pdfHelpers.findRedactionBoxesOnLine(ln.items, keywords, regexList);
+              for (const box of boxes) {
+                if (typeof vp.convertToViewportRectangle === 'function') {
+                  const r = vp.convertToViewportRectangle([box.x, box.y, box.x + box.width, box.y + box.height]);
+                  const rx = Math.min(r[0], r[2]) - 2;
+                  const ry = Math.min(r[1], r[3]) - 2;
+                  const rw = Math.abs(r[2] - r[0]) + 4;
+                  const rh = Math.abs(r[3] - r[1]) + 4;
+                  ctx.fillRect(rx, ry, rw, rh);
+                } else {
+                  const rx = box.x * scale - 2;
+                  const ry = vp.height - (box.y + box.height) * scale - 2;
+                  ctx.fillRect(rx, ry, box.width * scale + 4, box.height * scale + 4);
+                }
+              }
+            }
+          } else {
+            for (const it of tc.items) {
+              const rawStr = String(it.str || '');
+              const s = rawStr.toLowerCase();
+              if (!s) continue;
+              const hitKw = keywords.some((kw) => s.includes(kw));
+              const hitRe = regexList.some((re) => { re.lastIndex = 0; return re.test(rawStr); });
+              if (hitKw || hitRe) {
+                const tx = it.transform[4] * scale;
+                const ty = vp.height - it.transform[5] * scale;
+                const h = Math.max(14, Math.abs(it.height || 12) * scale * 1.25);
+                const w = Math.max(24, (it.width || s.length * 7) * scale + 6);
+                ctx.fillRect(tx - 3, ty - h + 3, w, h + 4);
+              }
             }
           }
         }
@@ -4662,17 +4834,20 @@ Chương 3: Tổng kết | 12</textarea>
           ctx.fillRect((pro.redactX / 100) * c.width, (pro.redactY / 100) * c.height, (pro.redactW / 100) * c.width, (pro.redactH / 100) * c.height);
         }
 
-        const emb = await out.embedJpg(dataUrlToUint8(c.toDataURL('image/jpeg', 0.92)));
+        const emb = await embedCrispCanvasPage(out, c, false, 0.88);
+        c.width = 0;
+        c.height = 0;
         const pg = out.addPage([baseVp.width, baseVp.height]);
         pg.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
       }
-      outputs.push({ name: `${baseName}_TrueRedacted.pdf`, blob: new Blob([await out.save()], { type: 'application/pdf' }) });
+      outputs.push({ name: `${baseName}_TrueRedacted.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
       return outputs;
     }
 
-    // 20. SO SÁNH 2 TỆP PDF (SEMANTIC TEXT DIFF + CHỒNG PIXEL VISUAL OVERLAY)
+    // 20. SO SÁNH 2 TỆP PDF (TRUE LCS TEXT DIFF + CHỒNG PIXEL VISUAL OVERLAY CHUẨN HÓA KÍCH THƯỚC)
     if (tool.id === 'compare_pdf') {
       const pdfjsLib = await ensurePdfJs();
+      const pdfHelpers = NS.pdfToolkitHelpers || global.BiPdfToolkitHelpers;
       const pdf1 = await pdfjsLib.getDocument({ data: ctrl.files[0].bytes.slice() }).promise;
       const pdf2 = await pdfjsLib.getDocument({ data: ctrl.files[1].bytes.slice() }).promise;
 
@@ -4681,13 +4856,18 @@ Chương 3: Tổng kết | 12</textarea>
         for (let i = 1; i <= pdf.numPages; i++) {
           const pg = await pdf.getPage(i);
           const tc = await pg.getTextContent();
-          const lineStr = tc.items.map((x) => x.str).join(' ').replace(/\s{2,}/g, '\n');
-          outLines.push(`=== TRANG ${i} ===`, ...lineStr.split('\n'));
+          if (pdfHelpers?.reconstructReadingOrderLines) {
+            const ordered = pdfHelpers.reconstructReadingOrderLines(tc.items);
+            outLines.push(`=== TRANG ${i} ===`, ...ordered.lines.map((l) => l.text));
+          } else {
+            const lineStr = tc.items.map((x) => x.str).join(' ').replace(/\s{2,}/g, '\n');
+            outLines.push(`=== TRANG ${i} ===`, ...lineStr.split('\n'));
+          }
         }
         return outLines;
       };
 
-      prog(30, 'Đang đọc & đối chiếu văn bản 2 tệp PDF...');
+      prog(30, 'Đang đọc & đối chiếu văn bản 2 tệp PDF bằng thuật toán LCS...');
       const lines1 = await extractLines(pdf1);
       const lines2 = await extractLines(pdf2);
       const diffRes = computeLineDiff(lines1, lines2);
@@ -4699,20 +4879,29 @@ Chương 3: Tổng kết | 12</textarea>
           prog(45 + (i / Math.max(1, cmpPages)) * 45, `Đang chồng lớp soi sai lệch từng pixel trang ${i}/${cmpPages}...`);
           const p1 = await pdf1.getPage(i);
           const p2 = await pdf2.getPage(i);
-          const vp = p1.getViewport({ scale: 1.25 });
+          const vp1 = p1.getViewport({ scale: 1.25 });
+          const baseVp2 = p2.getViewport({ scale: 1 });
+          const scale2 = Math.min(vp1.width / Math.max(1, baseVp2.width), vp1.height / Math.max(1, baseVp2.height));
+          const vp2 = p2.getViewport({ scale: scale2 });
+          const cw = Math.round(vp1.width);
+          const ch = Math.round(vp1.height);
           const c1 = document.createElement('canvas');
           const c2 = document.createElement('canvas');
-          c1.width = c2.width = vp.width;
-          c1.height = c2.height = vp.height;
-          await p1.render({ canvasContext: c1.getContext('2d'), viewport: vp }).promise;
-          await p2.render({ canvasContext: c2.getContext('2d'), viewport: vp }).promise;
-          const d1 = c1.getContext('2d').getImageData(0, 0, c1.width, c1.height);
-          const d2 = c2.getContext('2d').getImageData(0, 0, c2.width, c2.height);
+          c1.width = c2.width = cw;
+          c1.height = c2.height = ch;
+          const ctx1 = c1.getContext('2d', { willReadFrequently: true });
+          const ctx2 = c2.getContext('2d', { willReadFrequently: true });
+          ctx1.fillStyle = '#ffffff'; ctx1.fillRect(0, 0, cw, ch);
+          ctx2.fillStyle = '#ffffff'; ctx2.fillRect(0, 0, cw, ch);
+          await p1.render({ canvasContext: ctx1, viewport: vp1 }).promise;
+          await p2.render({ canvasContext: ctx2, viewport: vp2 }).promise;
+          const d1 = ctx1.getImageData(0, 0, cw, ch);
+          const d2 = ctx2.getImageData(0, 0, cw, ch);
           const outC = document.createElement('canvas');
-          outC.width = c1.width;
-          outC.height = c1.height;
+          outC.width = cw;
+          outC.height = ch;
           const oCtx = outC.getContext('2d');
-          const oImg = oCtx.createImageData(c1.width, c1.height);
+          const oImg = oCtx.createImageData(cw, ch);
           let diffPx = 0;
           for (let k = 0; k < d1.data.length; k += 4) {
             const delta = Math.abs(d1.data[k] - d2.data[k]) + Math.abs(d1.data[k + 1] - d2.data[k + 1]) + Math.abs(d1.data[k + 2] - d2.data[k + 2]);
@@ -4729,9 +4918,12 @@ Chương 3: Tổng kết | 12</textarea>
             }
           }
           oCtx.putImageData(oImg, 0, 0);
+          const overlayUrl = outC.toDataURL('image/jpeg', 0.85);
+          c1.width = c2.width = outC.width = 0;
+          c1.height = c2.height = outC.height = 0;
           visualOverlayHtml += `<div style="margin:14px 0;padding:12px;border:1px solid #334155;border-radius:12px;">
             <div style="font-weight: 700;margin-bottom:8px;">Trang ${i} — Phát hiện <span style="color:#fb7185;">${diffPx.toLocaleString('vi-VN')} điểm ảnh khác biệt</span> (tô màu đỏ hồng)</div>
-            <img src="${outC.toDataURL('image/jpeg', 0.85)}" style="max-width:100%;border:1px solid #475569;border-radius:8px;" />
+            <img src="${overlayUrl}" style="max-width:100%;border:1px solid #475569;border-radius:8px;" />
           </div>`;
         }
       }

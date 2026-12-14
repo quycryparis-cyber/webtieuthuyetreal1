@@ -468,7 +468,7 @@
       ctx.font = '400 20px "Be Vietnam Pro", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", system-ui, sans-serif';
       ctx.fillText(`Trang ${p + 1} / ${totalPages}`, pxW - marginX - 130, pxH - 52);
 
-      const jpegUrl = canvas.toDataURL('image/jpeg', 0.9);
+      const jpegUrl = canvas.toDataURL('image/jpeg', 0.84);
       const bin = atob(jpegUrl.split(',')[1]);
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -476,8 +476,10 @@
       const pg = outDoc.addPage([pageW, pageH]);
       pg.drawImage(jpg, { x: 0, y: 0, width: pageW, height: pageH });
     }
+    canvas.width = 0;
+    canvas.height = 0;
 
-    const pdfBytes = await outDoc.save();
+    const pdfBytes = await outDoc.save({ useObjectStreams: true });
     return new Blob([pdfBytes], { type: 'application/pdf' });
   }
 
@@ -4508,46 +4510,77 @@
             const copied = await merged.copyPages(src, src.getPageIndices());
             copied.forEach((p) => merged.addPage(p));
           }
-          const bytes = await merged.save();
+          const bytes = await merged.save({ useObjectStreams: true });
           const finalName = opts.outName ? (opts.outName.endsWith('.pdf') ? opts.outName : `${opts.outName}.pdf`) : `${baseName}_DaGop.pdf`;
           outputs.push({ name: finalName, blob: new Blob([bytes], { type: 'application/pdf' }) });
         } else if (tool.id === 'split') {
           const { PDFDocument } = await ensurePdfLib();
           const src = await PDFDocument.load(this.files[0].bytes);
           const total = src.getPageCount();
-          let groups = [];
-          if (opts.splitMode === 'single') {
-            groups = Array.from({ length: total }, (_, i) => [i]);
-          } else if (opts.splitMode === 'every_n') {
-            const step = Math.max(1, pro.splitEveryN || 2);
-            for (let i = 0; i < total; i += step) {
-              const g = [];
-              for (let k = i; k < Math.min(total, i + step); k++) g.push(k);
-              groups.push(g);
-            }
-          } else if (opts.splitMode === 'max_mb') {
+          if (opts.splitMode === 'max_mb') {
+            // Đo dung lượng byte thực tế khi đóng gói từng phần để tuân thủ chính xác ngưỡng MB
             const maxBytes = Math.max(200 * 1024, (pro.splitMaxMb || 5) * 1024 * 1024);
-            const avgPerPage = Math.max(1024, this.files[0].size / Math.max(1, total));
-            const step = Math.max(1, Math.floor((maxBytes * 0.9) / avgPerPage));
-            for (let i = 0; i < total; i += step) {
-              const g = [];
-              for (let k = i; k < Math.min(total, i + step); k++) g.push(k);
-              groups.push(g);
+            let currentIndices = [];
+            let lastValidBytes = null;
+            let partNo = 0;
+            for (let i = 0; i < total; i++) {
+              if (this.cancelled) return;
+              prog(15 + ((i + 1) / Math.max(1, total)) * 78, `Đang đo dung lượng thực trang ${i + 1}/${total}...`);
+              const trialIndices = [...currentIndices, i];
+              const trialDoc = await PDFDocument.create();
+              const copied = await trialDoc.copyPages(src, trialIndices);
+              copied.forEach((p) => trialDoc.addPage(p));
+              const trialBytes = await trialDoc.save({ useObjectStreams: true });
+
+              if (trialBytes.length > maxBytes && currentIndices.length > 0 && lastValidBytes) {
+                partNo += 1;
+                outputs.push({
+                  name: `${baseName}_Phan_${partNo}.pdf`,
+                  blob: new Blob([lastValidBytes], { type: 'application/pdf' }),
+                });
+                const soloDoc = await PDFDocument.create();
+                const [soloPg] = await soloDoc.copyPages(src, [i]);
+                soloDoc.addPage(soloPg);
+                currentIndices = [i];
+                lastValidBytes = await soloDoc.save({ useObjectStreams: true });
+              } else {
+                currentIndices = trialIndices;
+                lastValidBytes = trialBytes;
+              }
+            }
+            if (currentIndices.length > 0 && lastValidBytes) {
+              partNo += 1;
+              outputs.push({
+                name: `${baseName}_Phan_${partNo}.pdf`,
+                blob: new Blob([lastValidBytes], { type: 'application/pdf' }),
+              });
             }
           } else {
-            groups = parsePageRanges(opts.splitRanges, total);
-          }
-          for (let g = 0; g < groups.length; g++) {
-            if (this.cancelled) return;
-            prog(15 + ((g + 1) / groups.length) * 75, `Đang tách phần ${g + 1}/${groups.length}...`);
-            const partDoc = await PDFDocument.create();
-            const copied = await partDoc.copyPages(src, groups[g]);
-            copied.forEach((p) => partDoc.addPage(p));
-            const bytes = await partDoc.save();
-            outputs.push({
-              name: `${baseName}_Phan_${g + 1}.pdf`,
-              blob: new Blob([bytes], { type: 'application/pdf' })
-            });
+            let groups = [];
+            if (opts.splitMode === 'single') {
+              groups = Array.from({ length: total }, (_, i) => [i]);
+            } else if (opts.splitMode === 'every_n') {
+              const step = Math.max(1, pro.splitEveryN || 2);
+              for (let i = 0; i < total; i += step) {
+                const g = [];
+                for (let k = i; k < Math.min(total, i + step); k++) g.push(k);
+                groups.push(g);
+              }
+            } else {
+              groups = parsePageRanges(opts.splitRanges, total);
+            }
+            for (let g = 0; g < groups.length; g++) {
+              if (this.cancelled) return;
+              prog(15 + ((g + 1) / groups.length) * 75, `Đang tách phần ${g + 1}/${groups.length}...`);
+              const partDoc = await PDFDocument.create();
+              const copied = await partDoc.copyPages(src, groups[g]);
+              copied.forEach((p) => partDoc.addPage(p));
+              const bytes = await partDoc.save({ useObjectStreams: true });
+              outputs.push({
+                name: `${baseName}_Phan_${g + 1}.pdf`,
+                blob: new Blob([bytes], { type: 'application/pdf' })
+              });
+            }
           }
         } else if (tool.id === 'organize') {
           const { PDFDocument, degrees } = await ensurePdfLib();
@@ -4569,7 +4602,7 @@
               out.addPage(copied);
             }
           }
-          outputs.push({ name: `${baseName}_DaSapXep.pdf`, blob: new Blob([await out.save()], { type: 'application/pdf' }) });
+          outputs.push({ name: `${baseName}_DaSapXep.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
         } else if (tool.id === 'crop') {
           const { PDFDocument } = await ensurePdfLib();
           const doc = await PDFDocument.load(this.files[0].bytes);
@@ -4579,14 +4612,20 @@
             if (pro.cropScope === 'odd' && pageNo % 2 === 0) return;
             if (pro.cropScope === 'even' && pageNo % 2 === 1) return;
             prog(20 + ((idx + 1) / pages.length) * 70, `Đang cắt viền trang ${pageNo}/${pages.length}...`);
-            const { width, height } = pg.getSize();
-            const x = width * (opts.cropL / 100);
-            const y = height * (opts.cropB / 100);
-            const w = Math.max(20, width * (1 - (opts.cropL + opts.cropR) / 100));
-            const h = Math.max(20, height * (1 - (opts.cropT + opts.cropB) / 100));
-            pg.setCropBox(x, y, w, h);
+            const baseBox = pg.getCropBox?.() || pg.getMediaBox?.() || { x: 0, y: 0, ...pg.getSize() };
+            const bx = Number(baseBox.x) || 0;
+            const by = Number(baseBox.y) || 0;
+            const bw = Math.max(1, Number(baseBox.width) || pg.getSize().width);
+            const bh = Math.max(1, Number(baseBox.height) || pg.getSize().height);
+            const nx = bx + bw * (opts.cropL / 100);
+            const ny = by + bh * (opts.cropB / 100);
+            const nw = Math.max(20, bw * (1 - (opts.cropL + opts.cropR) / 100));
+            const nh = Math.max(20, bh * (1 - (opts.cropT + opts.cropB) / 100));
+            pg.setCropBox(nx, ny, nw, nh);
+            try { pg.setTrimBox?.(nx, ny, nw, nh); } catch (_eTrim) {}
+            try { pg.setMediaBox(nx, ny, nw, nh); } catch (_eMedia) {}
           });
-          outputs.push({ name: `${baseName}_DaCatVien.pdf`, blob: new Blob([await doc.save()], { type: 'application/pdf' }) });
+          outputs.push({ name: `${baseName}_DaCatVien.pdf`, blob: new Blob([await doc.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
         } else if (tool.id === 'compress') {
           const pdfLib = await ensurePdfLib();
           const pdfjsLib = (opts.compressDeepRaster || !opts.compressKeepVector) ? await ensurePdfJs() : null;
@@ -4685,7 +4724,7 @@
             }
             pg.drawImage(img, { x, y, width: rendered.widthPt, height: rendered.heightPt });
           }
-          outputs.push({ name: `${baseName}_DaDanhSo.pdf`, blob: new Blob([await doc.save()], { type: 'application/pdf' }) });
+          outputs.push({ name: `${baseName}_DaDanhSo.pdf`, blob: new Blob([await doc.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
         } else if (tool.id === 'watermark') {
           const { PDFDocument, degrees, rgb } = await ensurePdfLib();
           const doc = await PDFDocument.load(this.files[0].bytes);
@@ -4761,7 +4800,7 @@
               });
             }
           });
-          outputs.push({ name: `${baseName}_DaDongDau.pdf`, blob: new Blob([await doc.save()], { type: 'application/pdf' }) });
+          outputs.push({ name: `${baseName}_DaDongDau.pdf`, blob: new Blob([await doc.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
         } else if (tool.id === 'sign_edit') {
           const { PDFDocument } = await ensurePdfLib();
           const doc = await PDFDocument.load(this.files[0].bytes);
@@ -4810,39 +4849,102 @@
             const nImg = await doc.embedPng(notePng.bytes);
             pg.drawImage(nImg, { x, y: Math.max(14, y - notePng.heightPt - 4), width: notePng.widthPt, height: notePng.heightPt });
           }
-          outputs.push({ name: `${baseName}_DaKyTen.pdf`, blob: new Blob([await doc.save()], { type: 'application/pdf' }) });
-        } else if (tool.id === 'flatten' || tool.id === 'clean_meta') {
+          outputs.push({ name: `${baseName}_DaKyTen.pdf`, blob: new Blob([await doc.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
+        } else if (tool.id === 'flatten') {
           const { PDFDocument } = await ensurePdfLib();
           const doc = await PDFDocument.load(this.files[0].bytes);
-          prog(50, tool.id === 'flatten' ? 'Đang khóa cố định ô nhập liệu...' : 'Đang xóa thông tin ẩn & dựng lại PDF sạch...');
+          prog(50, 'Đang khóa cố định ô nhập liệu...');
           try { doc.getForm().flatten(); } catch (_eFlat) {}
-          if (tool.id === 'clean_meta') {
+          outputs.push({
+            name: `${baseName}_DaKhoaForm.pdf`,
+            blob: new Blob([await doc.save({ useObjectStreams: true })], { type: 'application/pdf' })
+          });
+        } else if (tool.id === 'clean_meta') {
+          const { PDFDocument, PDFName } = await ensurePdfLib();
+          const doc = await PDFDocument.load(this.files[0].bytes, { updateMetadata: false });
+          prog(45, 'Đang xóa sạch siêu dữ liệu Info, XMP, ảnh thu nhỏ & dữ liệu ẩn...');
+          const helpers = NS.pdfToolkitHelpers || global.BiPdfToolkitHelpers;
+          if (helpers?.scrubPdfMetadataAndPrivacy) {
+            helpers.scrubPdfMetadataAndPrivacy(doc, PDFName, { flattenForms: false });
+          } else {
             doc.setTitle('');
             doc.setAuthor('');
             doc.setSubject('');
-            doc.setCreator('ĐăngLovePDF');
-            doc.setProducer('ĐăngLovePDF');
+            doc.setKeywords([]);
+            doc.setCreator('');
+            doc.setProducer('');
           }
           outputs.push({
-            name: `${baseName}_${tool.id === 'flatten' ? 'DaKhoaForm' : 'DaLamSach'}.pdf`,
-            blob: new Blob([await doc.save()], { type: 'application/pdf' })
+            name: `${baseName}_DaLamSach.pdf`,
+            blob: new Blob([await doc.save({ useObjectStreams: true })], { type: 'application/pdf' })
           });
-        } else if (tool.id === 'pdf_to_img' || tool.id === 'extract_images') {
+        } else if (tool.id === 'extract_images') {
+          const PDFLib = await ensurePdfLib();
+          const helpers = NS.pdfToolkitHelpers || global.BiPdfToolkitHelpers;
+          prog(22, 'Đang quét và trích xuất ảnh gốc nhúng bên trong PDF...');
+          const res = helpers?.extractEmbeddedImagesFromPdf
+            ? await helpers.extractEmbeddedImagesFromPdf(this.files[0].bytes, {
+                PDFLib,
+                baseName,
+                onProgress: (done, scanned) => prog(25 + Math.min(60, done * 4), `Đã trích xuất ${done} ảnh gốc (${scanned} đối tượng)...`),
+              })
+            : { images: [], extractedCount: 0 };
+          if (res.extractedCount > 0) {
+            for (const img of res.images) {
+              outputs.push({ name: img.name, blob: img.blob || new Blob([img.bytes], { type: img.mime }) });
+            }
+            this.toast(
+              `🖼️ Đã trích xuất ${res.extractedCount} ảnh nhúng gốc bên trong PDF (giữ nguyên độ phân giải gốc)!`,
+              'success',
+              5200
+            );
+          } else {
+            this.toast(
+              'ℹ️ PDF này không có ảnh nhúng riêng lẻ (chỉ có chữ/đồ họa) — tự động chuyển sang xuất ảnh từng trang!',
+              'info',
+              5500
+            );
+            const pdfjsLib = await ensurePdfJs();
+            const pdf = await pdfjsLib.getDocument({ data: this.files[0].bytes.slice() }).promise;
+            for (let i = 1; i <= pdf.numPages; i++) {
+              if (this.cancelled) return;
+              prog(20 + (i / pdf.numPages) * 72, `Đang xuất ảnh trang ${i}/${pdf.numPages}...`);
+              const page = await pdf.getPage(i);
+              const vp = page.getViewport({ scale: 2.0 });
+              const c = document.createElement('canvas');
+              c.width = Math.round(vp.width);
+              c.height = Math.round(vp.height);
+              const ctx = c.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, c.width, c.height);
+              await page.render({ canvasContext: ctx, viewport: vp }).promise;
+              const blob = await new Promise((resolve) => c.toBlob(resolve, 'image/png'));
+              c.width = 0;
+              c.height = 0;
+              outputs.push({ name: `${baseName}_Trang_${i}.png`, blob });
+            }
+          }
+        } else if (tool.id === 'pdf_to_img') {
           const pdfjsLib = await ensurePdfJs();
           const pdf = await pdfjsLib.getDocument({ data: this.files[0].bytes.slice() }).promise;
-          const mime = tool.id === 'extract_images' ? 'image/png' : opts.imgFmt;
+          const mime = opts.imgFmt;
           const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
-          const scale = tool.id === 'extract_images' ? 2.2 : opts.imgDpi;
+          const scale = opts.imgDpi;
           for (let i = 1; i <= pdf.numPages; i++) {
             if (this.cancelled) return;
             prog(10 + (i / pdf.numPages) * 82, `Đang xuất ảnh trang ${i}/${pdf.numPages}...`);
             const page = await pdf.getPage(i);
             const vp = page.getViewport({ scale });
             const c = document.createElement('canvas');
-            c.width = vp.width;
-            c.height = vp.height;
-            await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-            const blob = await new Promise((res) => c.toBlob(res, mime, 0.92));
+            c.width = Math.round(vp.width);
+            c.height = Math.round(vp.height);
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, c.width, c.height);
+            await page.render({ canvasContext: ctx, viewport: vp }).promise;
+            const blob = await new Promise((resolve) => c.toBlob(resolve, mime, 0.90));
+            c.width = 0;
+            c.height = 0;
             outputs.push({ name: `${baseName}_Trang_${i}.${ext}`, blob });
           }
         } else if (tool.id === 'img_to_pdf') {
@@ -4852,36 +4954,70 @@
             if (this.cancelled) return;
             prog(15 + ((i + 1) / this.files.length) * 75, `Đang ghép ảnh ${i + 1}/${this.files.length}...`);
             const f = this.files[i];
-            const imgEl = await new Promise((res, rej) => {
-              const im = new Image();
-              im.onload = () => res(im);
-              im.onerror = rej;
-              im.src = this.trackUrl(f.file);
-            });
-            const c = document.createElement('canvas');
-            c.width = imgEl.naturalWidth || imgEl.width;
-            c.height = imgEl.naturalHeight || imgEl.height;
-            c.getContext('2d').drawImage(imgEl, 0, 0);
-            const jpgUrl = c.toDataURL('image/jpeg', 0.92);
-            const bin = atob(jpgUrl.split(',')[1]);
-            const jpgBytes = new Uint8Array(bin.length);
-            for (let k = 0; k < bin.length; k++) jpgBytes[k] = bin.charCodeAt(k);
-            const emb = await outDoc.embedJpg(jpgBytes);
+            const rawBytes = f.bytes instanceof Uint8Array ? f.bytes : new Uint8Array(f.bytes || []);
+            const isNativeJpeg = rawBytes.length > 4 && rawBytes[0] === 0xff && rawBytes[1] === 0xd8;
+            let emb = null;
+            let imgW = 0;
+            let imgH = 0;
+            if (isNativeJpeg) {
+              try {
+                // Nhúng thẳng JPEG gốc: 0 tái nén thừa, 0 phình dung lượng!
+                emb = await outDoc.embedJpg(rawBytes);
+                imgW = emb.width;
+                imgH = emb.height;
+              } catch (_eNativeJpg) {
+                emb = null;
+              }
+            }
+            if (!emb) {
+              const imgEl = await new Promise((res, rej) => {
+                const im = new Image();
+                im.onload = () => res(im);
+                im.onerror = rej;
+                im.src = this.trackUrl(f.file);
+              });
+              const c = document.createElement('canvas');
+              imgW = imgEl.naturalWidth || imgEl.width || 800;
+              imgH = imgEl.naturalHeight || imgEl.height || 600;
+              c.width = imgW;
+              c.height = imgH;
+              const ctx = c.getContext('2d');
+              // Tô nền trắng trước khi vẽ để ảnh PNG trong suốt không bị biến nền ĐEN XÌ
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, imgW, imgH);
+              ctx.drawImage(imgEl, 0, 0);
+              const jpgUrl = c.toDataURL('image/jpeg', 0.88);
+              c.width = 0;
+              c.height = 0;
+              const bin = atob(jpgUrl.split(',')[1]);
+              const jpgBytes = new Uint8Array(bin.length);
+              for (let k = 0; k < bin.length; k++) jpgBytes[k] = bin.charCodeAt(k);
+              emb = await outDoc.embedJpg(jpgBytes);
+            }
             if (opts.i2pSize === 'fit') {
-              const pg = outDoc.addPage([c.width, c.height]);
-              pg.drawImage(emb, { x: 0, y: 0, width: c.width, height: c.height });
+              // Quy đổi pixel -> PDF point (96 DPI -> 72 pt) và khóa cạnh dài <= 1190 pt (A3)
+              let ptW = imgW * 0.75;
+              let ptH = imgH * 0.75;
+              const maxPt = 1190.55;
+              if (Math.max(ptW, ptH) > maxPt) {
+                const scFit = maxPt / Math.max(ptW, ptH);
+                ptW *= scFit;
+                ptH *= scFit;
+              }
+              const pg = outDoc.addPage([Math.max(72, ptW), Math.max(72, ptH)]);
+              pg.drawImage(emb, { x: 0, y: 0, width: pg.getWidth(), height: pg.getHeight() });
             } else {
               const pg = outDoc.addPage([595.28, 841.89]);
               const m = opts.i2pMargin;
               const availW = 595.28 - m * 2;
               const availH = 841.89 - m * 2;
-              const sc = Math.min(availW / c.width, availH / c.height);
-              const dw = c.width * sc;
-              const dh = c.height * sc;
+              const sc = Math.min(availW / imgW, availH / imgH);
+              const dw = imgW * sc;
+              const dh = imgH * sc;
               pg.drawImage(emb, { x: (595.28 - dw) / 2, y: (841.89 - dh) / 2, width: dw, height: dh });
             }
           }
-          outputs.push({ name: `${baseName}_TuAnh.pdf`, blob: new Blob([await outDoc.save()], { type: 'application/pdf' }) });
+          outputs.push({ name: `${baseName}_TuAnh.pdf`, blob: new Blob([await outDoc.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
         } else if (tool.id === 'pdf_pptx') {
           if (/\.pptx$/i.test(this.files[0].name)) {
             const JSZip = await ensureJsZip();
@@ -4912,11 +5048,17 @@
               const page = await pdf.getPage(i);
               const vp = page.getViewport({ scale: 1.6 });
               const c = document.createElement('canvas');
-              c.width = vp.width;
-              c.height = vp.height;
-              await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+              c.width = Math.round(vp.width);
+              c.height = Math.round(vp.height);
+              const ctx = c.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, c.width, c.height);
+              await page.render({ canvasContext: ctx, viewport: vp }).promise;
+              const slideData = c.toDataURL('image/jpeg', 0.86);
+              c.width = 0;
+              c.height = 0;
               const slide = pptx.addSlide();
-              slide.addImage({ data: c.toDataURL('image/jpeg', 0.88), x: 0, y: 0, w: '100%', h: '100%', sizing: { type: 'contain', w: 10, h: 5.625 } });
+              slide.addImage({ data: slideData, x: 0, y: 0, w: '100%', h: '100%', sizing: { type: 'contain', w: 10, h: 5.625 } });
             }
             const blob = await pptx.write({ outputType: 'blob' });
             outputs.push({ name: `${baseName}.pptx`, blob });
@@ -4944,44 +5086,66 @@
           }
         } else if (tool.id === 'pdf_to_docx') {
           const pdfjsLib = await ensurePdfJs();
+          const helpers = NS.pdfToolkitHelpers || global.BiPdfToolkitHelpers;
           const pdf = await pdfjsLib.getDocument({ data: this.files[0].bytes.slice() }).promise;
           const paragraphs = [];
           const mdLines = [];
           const jsonPages = [];
+          let totalExtractedChars = 0;
           for (let i = 1; i <= pdf.numPages; i++) {
             if (this.cancelled) return;
             prog(12 + (i / pdf.numPages) * 75, `Đang trích chữ trang ${i}/${pdf.numPages}...`);
             const page = await pdf.getPage(i);
             const tc = await page.getTextContent();
             const pageItems = [];
-            let lastY = null;
-            let curLine = '';
-            let curFontSize = 12;
-            const flushLine = () => {
-              const t = curLine.trim();
-              if (!t) return;
-              paragraphs.push(t);
-              mdLines.push(curFontSize >= 18 ? `# ${t}` : curFontSize >= 14.5 ? `## ${t}` : t);
-            };
-            for (const item of tc.items) {
-              const y = Math.round(item.transform?.[5] || 0);
-              const x = Math.round(item.transform?.[4] || 0);
-              const fSize = Math.round(Math.hypot(item.transform?.[0] || 12, item.transform?.[1] || 0));
-              if (item.str.trim()) pageItems.push({ text: item.str, x, y, fontSize: fSize });
-              if (lastY !== null && Math.abs(y - lastY) > 6) {
-                flushLine();
-                curLine = item.str;
-                curFontSize = fSize;
-              } else {
-                curLine += (curLine && !curLine.endsWith(' ') && !item.str.startsWith(' ') ? ' ' : '') + item.str;
-                curFontSize = Math.max(curFontSize, fSize);
+            if (helpers?.reconstructReadingOrderLines) {
+              const ordered = helpers.reconstructReadingOrderLines(tc.items);
+              totalExtractedChars += ordered.totalChars;
+              for (const ln of ordered.lines) {
+                paragraphs.push(ln.text);
+                mdLines.push(ln.avgH >= 18 ? `# ${ln.text}` : ln.avgH >= 14.5 ? `## ${ln.text}` : ln.text);
+                for (const it of ln.items) {
+                  pageItems.push({ text: it.str, x: Math.round(it.x), y: Math.round(it.y), fontSize: Math.round(it.h) });
+                }
               }
-              lastY = y;
+            } else {
+              let lastY = null;
+              let curLine = '';
+              let curFontSize = 12;
+              const flushLine = () => {
+                const t = curLine.trim();
+                if (!t) return;
+                totalExtractedChars += t.length;
+                paragraphs.push(t);
+                mdLines.push(curFontSize >= 18 ? `# ${t}` : curFontSize >= 14.5 ? `## ${t}` : t);
+              };
+              for (const item of tc.items) {
+                const y = Math.round(item.transform?.[5] || 0);
+                const x = Math.round(item.transform?.[4] || 0);
+                const fSize = Math.round(Math.hypot(item.transform?.[0] || 12, item.transform?.[1] || 0));
+                if (item.str.trim()) pageItems.push({ text: item.str, x, y, fontSize: fSize });
+                if (lastY !== null && Math.abs(y - lastY) > 6) {
+                  flushLine();
+                  curLine = item.str;
+                  curFontSize = fSize;
+                } else {
+                  curLine += (curLine && !curLine.endsWith(' ') && !item.str.startsWith(' ') ? ' ' : '') + item.str;
+                  curFontSize = Math.max(curFontSize, fSize);
+                }
+                lastY = y;
+              }
+              flushLine();
             }
-            flushLine();
             paragraphs.push('');
             mdLines.push('');
             jsonPages.push({ page: i, items: pageItems });
+          }
+          if (totalExtractedChars < 20) {
+            this.toast(
+              '⚠️ PDF này gần như không có lớp chữ (có thể là PDF ảnh chụp/scan) — hãy dùng công cụ OCR PDF để nhận dạng chữ trước khi xuất Word!',
+              'warn',
+              6500
+            );
           }
           if (opts.p2dAiPolish && (global.NoirGeminiBridge || NS.geminiBridge)?.hasApiKey?.() && paragraphs.length) {
             try {

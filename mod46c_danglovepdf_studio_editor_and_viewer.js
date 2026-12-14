@@ -2769,7 +2769,7 @@
         }
       }
 
-      return new Blob([await doc.save()], { type: 'application/pdf' });
+      return new Blob([await doc.save({ useObjectStreams: true })], { type: 'application/pdf' });
     }
   }
 
