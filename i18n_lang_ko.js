@@ -11562,6 +11562,23 @@
     "Đang làm phẳng biểu mẫu, gỡ mã lệnh cấm & gắn XMP chuẩn ISO PDF/A-1b...": "폼을 병합하고 금지 스크립트를 제거하며 ISO PDF/A-1b XMP를 삽입하는 중...",
     "Đang đọc & đối chiếu văn bản 2 tệp PDF bằng thuật toán LCS...": "정밀 LCS 알고리즘으로 두 PDF의 텍스트를 읽고 비교하는 중...",
     "Đang đóng gói & tự kiểm chứng lại lớp mã hóa mật khẩu...": "PDF 비밀번호 암호화 레이어를 패키징하고 자체 검증하는 중...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v241)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v241)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v241)...": "⏳ 모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v241)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v241)...": "모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v241)...",
+    "Điện thoại dùng Máy Chủ GPU Miễn Phí (0 cần tệp .bat)": "모바일은 무료 클라우드 GPU 서버를 사용합니다(.bat 불필요)",
+    "Trạm Giọng Thật (Máy Chủ GPU Miễn Phí hoặc Ứng dụng nền PC .exe)": "실제 음성 엔진 (무료 클라우드 GPU 또는 PC 백그라운드 앱 .exe)",
+    "Máy Chủ GPU Miễn Phí (Mobile & PC)": "무료 클라우드 GPU 서버 (모바일 및 PC)",
+    "Tải Trình Giọng Nói PC (~2,7 GB)": "PC 음성 엔진 다운로드 (~2.7 GB)",
+    "Bật Trạm PC (.exe)": "PC 엔진 실행 (.exe)",
+    "Tải Trình Chạy Nền PC (.exe)": "PC 백그라운드 런처 다운로드 (.exe)",
+    "Chưa cài trình chạy nền BiNovelVoiceEngine.exe": "BiNovelVoiceEngine.exe 백그라운드 런처가 아직 설치되지 않았습니다",
+    "Tải BiNovelVoiceEngine.exe (1 chạm · 0 cửa sổ đen)": "BiNovelVoiceEngine.exe 다운로드 (원클릭 · 콘솔 창 없음)",
+    "Chọn Hoặc Tạo Thư Mục Thật Trong Documents": "Documents에서 실제 폴더 선택 또는 만들기",
+    "Chọn Nơi Lưu Dữ Liệu Thật": "실제 데이터 저장 위치 선택",
+    "Kết nối thư mục Google Drive thật": "실제 Google Drive 폴더 연결",
+    "Tải ứng dụng Android / iOS / PC để mở ổ đĩa thật": "기기 실제 저장소 접근을 위해 Android / iOS / PC 앱 다운로드",
+    "Tải hồ sơ iOS (.mobileconfig)": "iOS 프로필 다운로드 (.mobileconfig)",
+    "Đang tải hồ sơ iOS (.mobileconfig) — bấm Cho phép rồi mở Cài đặt → Đã tải về hồ sơ!": "iOS 프로필(.mobileconfig) 다운로드 중 — 허용을 누른 뒤 설정 → 프로파일이 다운로드됨을 여세요!",
   });
 
   const promptExact = Object.freeze({

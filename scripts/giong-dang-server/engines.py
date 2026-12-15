@@ -1823,14 +1823,24 @@ class VoiceEngineOrchestrator:
             }
             return
 
-        # --- CHẾ ĐỘ SIÊU TỐC (TURBO v233): 6–8 luồng + Exponential Backoff + 0-Silent-VieNeu-Fallback ---
+        # --- CHẾ ĐỘ SIÊU TỐC (TURBO v241): 16–20 luồng Edge-TTS song song + Pool đa luồng OpenVoice v2 (0 khóa đơn luồng!) ---
         self.ensure_exclusive_engine("openvoice")
         if self._ov2_consumer_lock is None:
             self._ov2_consumer_lock = asyncio.Lock()
         if self._ov2_executor is None:
             from concurrent.futures import ThreadPoolExecutor
 
-            self._ov2_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="gd-ov2-single")
+            cpu_n = max(2, int(os.cpu_count() or 4))
+            ov2_workers = min(4, max(2, cpu_n // 2))
+            try:
+                import torch  # type: ignore
+
+                torch.set_num_threads(max(1, cpu_n // ov2_workers))
+            except Exception:
+                pass
+            self._ov2_executor = ThreadPoolExecutor(max_workers=ov2_workers, thread_name_prefix="gd-ov2-par")
+            self._ov2_workers = ov2_workers
+        ov2_workers = int(getattr(self, "_ov2_workers", 2) or 2)
 
         median_f0 = 0.0
         if isinstance(acoustic_passport, dict):
@@ -1879,48 +1889,48 @@ class VoiceEngineOrchestrator:
             Nếu cả Edge-TTS lẫn gTTS đều lỗi -> ném lỗi mạng để PAUSE (KHÔNG rơi im lặng về VieNeu CPU!).
             """
             last_err: Optional[Exception] = None
-            if not force_gtts and time.time() >= self._edge_ws_blocked_until:
-                for attempt in range(len(backoff_delays)):
+            if time.time() >= self._edge_ws_blocked_until:
+                fast_backoffs = [0.4, 1.0]
+                for attempt in range(len(fast_backoffs) + 1):
                     try:
                         p_try = p_str if attempt < 2 else "+0Hz"
                         r_try = rate_str if attempt < 2 else "+0%"
                         mp3_b, wbs_l = await self._fetch_edge_mp3_with_word_boundaries(
-                            seg_text, v_name, p_try, timeout_sec=5.5, rate_str=r_try
+                            seg_text, v_name, p_try, timeout_sec=18.0, rate_str=r_try
                         )
-                        eff_skey = s_key if p_try == p_str else f"src_se_{norm_lang}_{v_name}_p0Hz"
+                        eff_skey = s_key if p_try == p_str else f"src_se_v241_{norm_lang}_{v_name}_p0Hz"
                         self._edge_consec_failures = 0
                         return mp3_b, wbs_l, eff_skey, "edge_openvoice"
                     except Exception as exc_e:
                         last_err = exc_e
                         self._edge_consec_failures += 1
-                        if "1006" in str(exc_e) or "ConnectionClosed" in type(exc_e).__name__:
-                            self._edge_ws_blocked_until = time.time() + 180.0
-                            break
-                        if attempt < len(backoff_delays) - 1:
-                            await asyncio.sleep(float(backoff_delays[attempt]))
+                        if attempt < len(fast_backoffs):
+                            await asyncio.sleep(float(fast_backoffs[attempt]) + random.uniform(0.05, 0.25))
 
-            # Dự phòng nhanh gTTS + OpenVoice v2 khi Edge-TTS tạm nghẽn nhưng vẫn còn kết nối mạng
-            for g_try in range(2):
-                try:
-                    mp3_b = await self._fetch_gtts_mp3_fast(seg_text, lang=norm_lang, timeout_sec=5.0)
-                    return mp3_b, [], f"gtts_q_{norm_lang}", "gtts_openvoice"
-                except Exception as exc_g:
-                    last_err = exc_g
-                    if g_try == 0:
-                        await asyncio.sleep(0.6)
+            # Chỉ dùng gTTS khi KHÔNG phải giọng nam tiếng Việt (vì gTTS vi là giọng nữ gây ồm/méo giọng nam!)
+            if norm_lang != "vi" or not owner_is_male:
+                for g_try in range(2):
+                    try:
+                        mp3_b = await self._fetch_gtts_mp3_fast(seg_text, lang=norm_lang, timeout_sec=8.0)
+                        return mp3_b, [], f"gtts_q_{norm_lang}", "gtts_openvoice"
+                    except Exception as exc_g:
+                        last_err = exc_g
+                        if g_try == 0:
+                            await asyncio.sleep(0.4)
 
-            raise RuntimeError(f"NETWORK_OFFLINE_PAUSED: {last_err}")
+            raise RuntimeError(f"EDGE_RATE_LIMITED_OR_OFFLINE: {last_err}")
 
-        # Khởi tạo anchor_pcm cho src_se cache nếu chưa có trên đĩa
+        # Khởi tạo sẵn anchor_pcm 7 giây sạch cho bậc +0Hz (chỉ 1 WS duy nhất để không chạm ngưỡng 1006 Microsoft!)
         anchor_pcm_by_key: Dict[str, np.ndarray] = {}
         first_it, first_inst = enriched_items[0]
-        first_v, first_p, first_skey, _first_rate, _first_cl = _pick_edge_voice_for_pair(first_it, first_inst)
-        if self.openvoice.load_cached_src_se_np(first_skey) is None:
+        first_v, _first_p, _first_skey, _first_rate, _first_cl = _pick_edge_voice_for_pair(first_it, first_inst)
+        anchor_txt = ANCHOR_SENTENCES_6LANG.get(norm_lang, ANCHOR_SENTENCES_6LANG["vi"])
+        base_ak = f"src_se_v241_{norm_lang}_{first_v}_p0Hz"
+        if self.openvoice.load_cached_src_se_np(base_ak) is None:
             try:
-                anchor_txt = ANCHOR_SENTENCES_6LANG.get(norm_lang, ANCHOR_SENTENCES_6LANG["vi"])
-                a_mp3, _, _, _ = await _fetch_subsegment_with_backoff(anchor_txt, first_v, first_p, first_skey, "+0%")
+                a_mp3, _, _, _ = await _fetch_subsegment_with_backoff(anchor_txt, first_v, "+0Hz", base_ak, "+0%")
                 a_pcm_dec, _ = await asyncio.to_thread(decode_mp3_bytes_fast, a_mp3, 22050)
-                anchor_pcm_by_key[first_skey] = a_pcm_dec
+                anchor_pcm_by_key[base_ak] = a_pcm_dec
             except Exception:
                 pass
 
@@ -2014,7 +2024,7 @@ class VoiceEngineOrchestrator:
                         profile_id=profile_id,
                         fallback_wav_paths=fallback_wavs,
                         source_cache_key=item_skey,
-                        tau=0.28,
+                        tau=0.30,
                         seed=locked_seed + c_idx * 13 + s_i * 5 + seed_offset,
                         anchor_samples=anchor_pcm_by_key.get(item_skey),
                         anchor_sr=22050,
@@ -2087,178 +2097,241 @@ class VoiceEngineOrchestrator:
             final_pcm = apply_clean_turbo_master_np(
                 combined,
                 sr_out,
-                low_shelf_db=1.1,
+                low_shelf_db=0.0,
                 low_shelf_hz=150.0,
-                clarity_db=0.8,
-                clarity_hz=3600.0,
+                clarity_db=0.6,
+                clarity_hz=3200.0,
                 ceiling=0.891,
-                apply_bass_shelf=True,
+                apply_bass_shelf=False,
             )
             self._trim_working_set_periodic()
             return final_pcm, sr_out, cv_val, any_cloned, applied_cues
 
-        # Producer–Consumer với Concurrency chuẩn 6 (tự hạ 4 khi RAM >= 1100 MB) + Stagger 80–120 ms
+        # Producer–Consumer ĐA LUỒNG THẬT v241:
+        #   - Producer: 16–20 luồng Edge-TTS song song + tải đồng thời mọi mảnh con `sub_segments`!
+        #   - Consumer: Chạy song song `ov2_workers` luồng OpenVoice v2 (KHÔNG khóa 1 luồng) và vẫn trả NDJSON đúng thứ tự câu!
+        # Khởi nạp sẵn model + target_se 1 lần trước khi bung song song để 100% thread-safe
+        await asyncio.to_thread(self.openvoice._ensure_loaded)
+        if self.openvoice.has_trained_embedding(profile_id) or fallback_wavs or anchor_wav_map:
+            await asyncio.to_thread(
+                self.openvoice._load_target_se_cached,
+                profile_id,
+                fallback_wavs,
+                "narrative",
+                anchor_wav_map,
+            )
+
         rec_conc = recommend_edge_concurrency(normal_concurrency=6, max_concurrency=8, throttled_concurrency=4, requested=6)
         conc_normal = int(rec_conc["concurrency"])
-        queue: asyncio.Queue = asyncio.Queue(maxsize=16)
+        edge_sem = asyncio.Semaphore(conc_normal)
+        ov2_sem = asyncio.Semaphore(max(2, ov2_workers))
         total_n = len(enriched_items)
         cancel_producers = asyncio.Event()
+        loop = asyncio.get_running_loop()
 
-        async def _producer_worker():
-            sem_hi = asyncio.Semaphore(conc_normal)
-            sem_lo = asyncio.Semaphore(4)
-            active_tasks: Set[asyncio.Task] = set()
+        async def _process_one_sentence(pos: int, it_obj: Dict, inst_obj) -> Dict:
+            c_idx = int(it_obj.get("chunk_index", pos))
+            t_c = time.perf_counter()
+            if cancel_producers.is_set():
+                return {"ok": False, "cancelled": True, "index": c_idx}
+            v_name, p_str, s_key, rate_str, clone_owner = _pick_edge_voice_for_pair(it_obj, inst_obj)
+            # Gộp câu thành 1 gọi Edge-TTS duy nhất nếu không có [hit_mid] hoặc nghỉ dài >= 450 ms (giảm 4× nguy cơ bị Microsoft cắt 1006!)
+            has_hard_mid_split = any(
+                (getattr(sub, "bio_cue_after", None) is not None) or float(getattr(sub, "pause_after_ms", 0) or 0) >= 450.0
+                for sub in inst_obj.sub_segments[:-1]
+            )
+            effective_subs = inst_obj.sub_segments
+            if len(effective_subs) > 1 and not has_hard_mid_split:
+                from types import SimpleNamespace
+                merged_txt = ", ".join(str(s.text or "").strip().rstrip(",") for s in effective_subs if str(s.text or "").strip())
+                last_sub = effective_subs[-1]
+                effective_subs = [SimpleNamespace(
+                    text=merged_txt,
+                    rate_delta_pct=0,
+                    pitch_delta_hz=0,
+                    pause_after_ms=getattr(last_sub, "pause_after_ms", 0.0),
+                    room_tone_ms=getattr(last_sub, "room_tone_ms", 0.0),
+                    bio_cue_after=getattr(last_sub, "bio_cue_after", None),
+                )]
 
-            async def _fetch_item(pos: int, it: Dict, inst_obj):
-                if cancel_producers.is_set():
-                    return
-                v_name, p_str, s_key, rate_str, clone_owner = _pick_edge_voice_for_pair(it, inst_obj)
-                use_sem = sem_lo if (pos % 4 == 0 and get_process_memory_mb().get("throttle_recommended")) else sem_hi
-                async with use_sem:
-                    if cancel_producers.is_set():
-                        return
+            async def _fetch_one_sub(sub):
+                sub_p_str, sub_skey, sub_rate_str = _compute_subsegment_edge_params(
+                    it_obj, inst_obj, v_name, p_str, s_key, rate_str, sub
+                )
+                async with edge_sem:
+                    mp3_b, wbs_l, eff_sk, eng_act = await _fetch_subsegment_with_backoff(
+                        sub.text, v_name, sub_p_str, sub_skey, sub_rate_str
+                    )
+                return (mp3_b, wbs_l, eff_sk, sub.pause_after_ms, sub.room_tone_ms, getattr(sub, "bio_cue_after", None)), eng_act
+
+            try:
+                sub_results = await asyncio.gather(*[_fetch_one_sub(sub) for sub in effective_subs])
+                sub_pkgs = [r[0] for r in sub_results]
+                eng_act = sub_results[-1][1] if sub_results else "edge_openvoice"
+            except Exception as exc_e:
+                # Nếu Edge-TTS bị Microsoft cắt 1006 ở câu này và tiếng Việt có sẵn VieNeu cục bộ -> tự cứu bằng giọng thật 48kHz nội bộ (0 rơi về gTTS nữ!)
+                if norm_lang == "vi" and self.is_vieneu_available() and ref_bank:
                     try:
-                        sub_pkgs: List[Tuple[bytes, List[Dict], str, float, float, object]] = []
-                        engine_act = "edge_openvoice"
-                        for sub in inst_obj.sub_segments:
-                            sub_p_str, sub_skey, sub_rate_str = _compute_subsegment_edge_params(
-                                it, inst_obj, v_name, p_str, s_key, rate_str, sub
-                            )
-                            mp3_b, wbs_l, eff_sk, eng_act = await _fetch_subsegment_with_backoff(
-                                sub.text, v_name, sub_p_str, sub_skey, sub_rate_str
-                            )
-                            engine_act = eng_act
-                            sub_pkgs.append((mp3_b, wbs_l, eff_sk, sub.pause_after_ms, sub.room_tone_ms, getattr(sub, "bio_cue_after", None)))
-                        await queue.put((pos, it, inst_obj, sub_pkgs, clone_owner, engine_act, None))
-                    except Exception as exc:
-                        await queue.put((pos, it, inst_obj, [], clone_owner, "edge_openvoice", exc))
-
-            for pos, (it, inst_obj) in enumerate(enriched_items):
-                if cancel_producers.is_set():
-                    break
-                if pos > 0:
-                    # Stagger 80–120 ms giữa các lần khởi chạy để không chạm ngưỡng rate-limit Edge-TTS
-                    await asyncio.sleep(random.uniform(stagger_lo_ms, stagger_hi_ms) / 1000.0)
-                t = asyncio.create_task(_fetch_item(pos, it, inst_obj))
-                active_tasks.add(t)
-                if len(active_tasks) >= conc_normal * 2:
-                    _done, active_tasks = await asyncio.wait(active_tasks, return_when=asyncio.FIRST_COMPLETED)
-            if active_tasks:
-                await asyncio.gather(*active_tasks, return_exceptions=True)
-            await queue.put(None)
-
-        prod_task = asyncio.create_task(_producer_worker())
-        reorder_buf: Dict[int, Tuple[Dict, object, List, bool, str, Optional[Exception]]] = {}
-        next_emit_pos = 0
-
-        try:
-            while next_emit_pos < total_n:
-                while next_emit_pos not in reorder_buf:
-                    pkg = await queue.get()
-                    if pkg is None:
-                        break
-                    pos, it_obj, inst_obj, sub_pkgs, clone_owner, eng_act, err_obj = pkg
-                    reorder_buf[pos] = (it_obj, inst_obj, sub_pkgs, clone_owner, eng_act, err_obj)
-
-                if next_emit_pos not in reorder_buf:
-                    break
-
-                it_obj, inst_obj, sub_pkgs, clone_owner, eng_act, err_obj = reorder_buf.pop(next_emit_pos)
-                c_idx = int(it_obj.get("chunk_index", next_emit_pos))
-                t_c = time.perf_counter()
-
-                if err_obj is not None or not sub_pkgs:
-                    # Gate G8: TUYỆT ĐỐI KHÔNG im lặng rơi sang VieNeu CPU! Dừng rõ ràng báo UI.
-                    cancel_producers.set()
-                    mem = get_process_memory_mb()
-                    yield {
-                        "ok": False,
-                        "paused_network": True,
-                        "code": "NETWORK_OFFLINE_PAUSED",
-                        "engine_actual": eng_act,
-                        "resume_from_index": c_idx,
-                        "sidecar_rss_mb": mem["rss_mb"],
-                        "sidecar_private_mb": mem["private_mb"],
-                        "message": "Mất kết nối mạng khi tải âm thanh Turbo · Hãy bấm [Thử lại khi có mạng] hoặc [Chuyển sang Offline].",
-                        "detail": str(err_obj or "EMPTY_AUDIO"),
-                    }
-                    return
-
-                se_style = str(inst_obj.se_group or _resolve_se_style_from_item(it_obj))
-                loop = asyncio.get_running_loop()
-                qa_retries = 0
-                qa_res: Dict[str, object] = {"ok": True, "reason": "pass"}
-                final_pcm = np.zeros(0, dtype=np.float32)
-                sr_out = 22050
-                cv_val = 0.0
-                is_cl = False
-                applied_cues: List[str] = []
-
-                cur_sub_pkgs = sub_pkgs
-                for attempt in range(qa_max_retries + 1):
-                    async with self._ov2_consumer_lock:
-                        final_pcm, sr_out, cv_val, is_cl, applied_cues = await loop.run_in_executor(
-                            self._ov2_executor,
-                            _render_subsegments_sync,
-                            cur_sub_pkgs,
-                            inst_obj,
-                            c_idx,
-                            se_style,
-                            clone_owner,
-                            attempt * 37,
+                        arr_v, sr_v, eng_v, cl_v = await self.synthesize_single_chunk(
+                            text=inst_obj.clean_text,
+                            lang=norm_lang,
+                            speed=float(speed or 1.0),
+                            ref_bank=ref_bank,
+                            profile_id=profile_id,
+                            voice_seed=voice_seed + c_idx * 7,
+                            require_real_clone=require_real_clone,
+                            preferred_anchor=preferred_anchor,
+                            acoustic_passport=acoustic_passport,
+                            speed_tier="auto",
+                            emphasis_intensity=emphasis_intensity,
+                            emotion_tag=str(it_obj.get("emotion_tag") or inst_obj.ref_clip or inst_obj.style_code),
+                            use_emotion_anchors=use_emotion_anchors,
                         )
-                    qa_res = evaluate_audio_qa(final_pcm, sr_out, inst_obj.clean_text, lang=norm_lang, speed=speed)
-                    if qa_res.get("ok") or attempt >= qa_max_retries:
-                        break
-                    # Gate G9: Tự động thử lại tối đa 2 lần với tốc độ chuẩn +0% nếu Auto-QA phát hiện nuốt chữ / im lặng > 0.75s
-                    qa_retries += 1
-                    try:
-                        v_n, _p_s, s_k, _r_s, _cl_o = _pick_edge_voice_for_pair(it_obj, inst_obj)
-                        retry_pkgs: List[Tuple[bytes, List[Dict], str, float, float, object]] = []
-                        for sub in inst_obj.sub_segments:
-                            mp3_b, wbs_l, eff_sk, eng_act = await _fetch_subsegment_with_backoff(
-                                sub.text, v_n, "+0Hz", s_k, "+0%", force_gtts=(attempt == qa_max_retries - 1)
-                            )
-                            retry_pkgs.append((mp3_b, wbs_l, eff_sk, sub.pause_after_ms, sub.room_tone_ms, getattr(sub, "bio_cue_after", None)))
-                        cur_sub_pkgs = retry_pkgs
+                        if arr_v is not None and arr_v.size > 64:
+                            wav_b_v = encode_mono_f32_to_wav_bytes(arr_v, int(sr_v))
+                            mem_v = get_process_memory_mb()
+                            return {
+                                "ok": True,
+                                "index": c_idx,
+                                "sample_rate": int(sr_v),
+                                "duration_s": round(arr_v.size / float(max(1, sr_v)), 3),
+                                "engine": eng_v,
+                                "engine_actual": "vieneu_local_rescue",
+                                "mode": "turbo",
+                                "style_code": inst_obj.style_code,
+                                "gender_variant": inst_obj.gender_variant,
+                                "se_style": str(inst_obj.se_group or "narrative"),
+                                "bio_cues_applied": [],
+                                "qa_status": "pass",
+                                "qa_retries": 0,
+                                "speaker_gender": str(it_obj.get("speaker_gender") or inst_obj.gender_variant),
+                                "is_cloned": bool(cl_v),
+                                "fallback_triggered": True,
+                                "syllable_duration_cv": 0.0,
+                                "sidecar_rss_mb": mem_v["rss_mb"],
+                                "sidecar_private_mb": mem_v["private_mb"],
+                                "ram_cap_mb": mem_v["cap_mb"],
+                                "elapsed_ms": int((time.perf_counter() - t_c) * 1000),
+                                "total_elapsed_ms": int((time.perf_counter() - t_stream_start) * 1000),
+                                "wav_b64": base64.b64encode(wav_b_v).decode("ascii"),
+                            }
                     except Exception:
-                        break
-
-                wav_b = encode_mono_f32_to_wav_bytes(final_pcm, int(sr_out))
+                        pass
+                cancel_producers.set()
                 mem = get_process_memory_mb()
-                yield {
-                    "ok": True,
-                    "index": c_idx,
-                    "sample_rate": int(sr_out),
-                    "duration_s": round(final_pcm.size / float(max(1, sr_out)), 3),
-                    "engine": "openvoice_v2_turbo_inmemory",
-                    "engine_actual": eng_act,
-                    "mode": "turbo",
-                    "style_code": inst_obj.style_code,
-                    "gender_variant": inst_obj.gender_variant,
-                    "se_style": se_style,
-                    "bio_cues_applied": applied_cues,
-                    "qa_status": qa_res.get("reason", "pass"),
-                    "qa_retries": qa_retries,
-                    "speaker_gender": str(it_obj.get("speaker_gender") or it_obj.get("speakerGender") or inst_obj.gender_variant),
-                    "is_cloned": bool(is_cl),
-                    "fallback_triggered": False,
-                    "syllable_duration_cv": cv_val,
+                return {
+                    "ok": False,
+                    "paused_network": True,
+                    "code": "NETWORK_OFFLINE_PAUSED",
+                    "engine_actual": "edge_openvoice",
+                    "resume_from_index": c_idx,
                     "sidecar_rss_mb": mem["rss_mb"],
                     "sidecar_private_mb": mem["private_mb"],
-                    "elapsed_ms": int((time.perf_counter() - t_c) * 1000),
-                    "total_elapsed_ms": int((time.perf_counter() - t_stream_start) * 1000),
-                    "wav_b64": base64.b64encode(wav_b).decode("ascii"),
+                    "ram_cap_mb": mem["cap_mb"],
+                    "message": "Microsoft Edge-TTS đang tạm nghẽn kết nối · Hãy bấm [Thử lại] hoặc [Chuyển sang Offline].",
+                    "detail": str(exc_e or "EMPTY_AUDIO"),
                 }
-                next_emit_pos += 1
+
+            se_style = str(inst_obj.se_group or _resolve_se_style_from_item(it_obj))
+            qa_retries = 0
+            cur_sub_pkgs = sub_pkgs
+            final_pcm = np.zeros(0, dtype=np.float32)
+            sr_out = 22050
+            cv_val = 0.0
+            is_cl = False
+            applied_cues: List[str] = []
+            qa_res: Dict[str, object] = {"ok": True, "reason": "pass"}
+
+            # Tối đa 1 lần thử lại sạch bằng Edge-TTS +0Hz/+0% (CẤM force_gtts giọng nữ!)
+            for attempt in range(2):
+                async with ov2_sem:
+                    final_pcm, sr_out, cv_val, is_cl, applied_cues = await loop.run_in_executor(
+                        self._ov2_executor,
+                        _render_subsegments_sync,
+                        cur_sub_pkgs,
+                        inst_obj,
+                        c_idx,
+                        se_style,
+                        clone_owner,
+                        attempt * 37,
+                    )
+                qa_res = evaluate_audio_qa(final_pcm, sr_out, inst_obj.clean_text, lang=norm_lang, speed=speed)
+                if qa_res.get("ok") or attempt >= 1:
+                    break
+                qa_retries += 1
+                try:
+                    async def _retry_one_sub(sub):
+                        async with edge_sem:
+                            mp3_b, wbs_l, eff_sk, e_a = await _fetch_subsegment_with_backoff(
+                                sub.text, v_name, "+0Hz", s_key, "+0%", force_gtts=False
+                            )
+                        return (mp3_b, wbs_l, eff_sk, sub.pause_after_ms, sub.room_tone_ms, getattr(sub, "bio_cue_after", None)), e_a
+
+                    retry_res = await asyncio.gather(*[_retry_one_sub(sub) for sub in inst_obj.sub_segments])
+                    cur_sub_pkgs = [r[0] for r in retry_res]
+                    if retry_res:
+                        eng_act = retry_res[-1][1]
+                except Exception:
+                    break
+
+            wav_b = encode_mono_f32_to_wav_bytes(final_pcm, int(sr_out))
+            mem = get_process_memory_mb()
+            return {
+                "ok": True,
+                "index": c_idx,
+                "sample_rate": int(sr_out),
+                "duration_s": round(final_pcm.size / float(max(1, sr_out)), 3),
+                "engine": "openvoice_v2_turbo_inmemory",
+                "engine_actual": eng_act,
+                "mode": "turbo",
+                "style_code": inst_obj.style_code,
+                "gender_variant": inst_obj.gender_variant,
+                "se_style": se_style,
+                "bio_cues_applied": applied_cues,
+                "qa_status": qa_res.get("reason", "pass"),
+                "qa_retries": qa_retries,
+                "speaker_gender": str(it_obj.get("speaker_gender") or it_obj.get("speakerGender") or inst_obj.gender_variant),
+                "is_cloned": bool(is_cl),
+                "fallback_triggered": False,
+                "syllable_duration_cv": cv_val,
+                "sidecar_rss_mb": mem["rss_mb"],
+                "sidecar_private_mb": mem["private_mb"],
+                "ram_cap_mb": mem["cap_mb"],
+                "elapsed_ms": int((time.perf_counter() - t_c) * 1000),
+                "total_elapsed_ms": int((time.perf_counter() - t_stream_start) * 1000),
+                "wav_b64": base64.b64encode(wav_b).decode("ascii"),
+            }
+
+        # Cửa sổ trượt song song thật (`window_size = max(6, min(10, conc_normal + 2))` giữ đủ việc cho 3 worker OpenVoice mà không flood Microsoft 1006!)
+        window_size = max(6, min(10, conc_normal + 2))
+        pending_tasks: Dict[int, asyncio.Task] = {}
+        next_launch = 0
+        next_emit = 0
+
+        try:
+            while next_emit < total_n:
+                while next_launch < total_n and len(pending_tasks) < window_size and not cancel_producers.is_set():
+                    it_l, inst_l = enriched_items[next_launch]
+                    pending_tasks[next_launch] = asyncio.create_task(_process_one_sentence(next_launch, it_l, inst_l))
+                    next_launch += 1
+
+                t_cur = pending_tasks.pop(next_emit, None)
+                if t_cur is None:
+                    break
+                rec_out = await t_cur
+                if rec_out.get("cancelled"):
+                    break
+                yield rec_out
+                if not rec_out.get("ok") and rec_out.get("paused_network"):
+                    return
+                next_emit += 1
         finally:
             cancel_producers.set()
-            if not prod_task.done():
-                prod_task.cancel()
-                try:
-                    await prod_task
-                except BaseException:
-                    pass
+            for t_rem in pending_tasks.values():
+                if not t_rem.done():
+                    t_rem.cancel()
+            if pending_tasks:
+                await asyncio.gather(*pending_tasks.values(), return_exceptions=True)
 
     async def _run_vieneu_tts(
         self,

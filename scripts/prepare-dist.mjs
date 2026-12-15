@@ -173,9 +173,9 @@ function writeVersionManifest() {
     files,
     fileSizes,
     changelogVi: [
-      'Tổng kiểm định & vá bản chất toàn bộ 41+ công cụ ĐăngLovePDF (Mod 46 · 46b · 46c) với thư viện lõi mới modules/pdf/pdfToolkitCoreHelpers.js: trích xuất đúng ảnh nhúng gốc (/DCTDecode JPEG 0 suy hao + /FlateDecode RGB/Gray/CMYK -> PNG) tách riêng khỏi pdf_to_img.',
-      'Khóa mật khẩu PDF (protect_unlock_pdf) kiểm chứng ngược 100% — cấm tuyệt đối xuất file giả không có mật khẩu khi mã hóa lỗi; triệt tiêu hoàn toàn lỗi phình file PNG 60–150 MB ở Đen trắng, Dark Mode, Làm sạch Scan, Deep Sanitize (mặc định giữ 100% chữ vector) và Repair PDF.',
-      'Nâng cấp clean_meta & metadata_editor xóa sạch XMP /Metadata + /PieceInfo + /Thumb mà không phá Form; crop chuẩn hóa gốc MediaBox; img_to_pdf tô nền trắng PNG & nhúng thẳng JPEG gốc; split max_mb đo byte thực; PDF→Word/EPUB/Excel khôi phục thứ tự đọc & phân cụm cột chuẩn + cảnh báo PDF scan; Compare PDF dùng LCS thật; True Redaction bắt trọn cụm từ/SĐT tách mảnh; PDF/A-1b gắn XMP ISO 19005-1 chuẩn; bật Object Streams toàn hệ thống.',
+      'Đợt 1 v241 — Phá trần bóp RAM 1300 MB & tăng tốc song song thật Giọng Đăng: tính ngân sách RAM động theo RAM trống thực tế (3.2–6.5 GB trên PC 16 GB), mở Pool đa luồng OpenVoice v2, xóa deadlock retry kép phía Client và gộp 1 WebSocket/câu chống cắt kết nối 1006 từ Microsoft.',
+      'Khôi phục 100% chất giọng mẫu trong trẻo (diệt lỗi ồm tiếng): cấm đẩy giọng nam sang gTTS nữ, khóa cao độ gốc sạch (+0Hz), chỉ trích src_se từ câu neo 7 giây, tự nâng cấp speaker_embedding_ov2.pth sang bộ 3 vector sạch v241 và tắt tăng bass gây ồm.',
+      'Ra mắt trình chạy nền 0-.bat BiNovelVoiceEngine.exe (khay hệ thống Windows, 0 cửa sổ CMD đen, tự bật cùng máy), ẩn hoàn toàn .bat trên Mobile (dùng Cloud GPU/Tunnel), xóa sổ thư mục ảo OPFS (00_App_Dang/piper) thay bằng Thư mục hệ thống thật (Desktop Explorer/Finder + Android SAF BiRealFolderPlugin.java) và sửa triệt để lỗi tải hồ sơ Web App iOS (.mobileconfig đúng MIME application/x-apple-aspen-config).',
     ],
   };
   fs.writeFileSync(path.join(ROOT_DIR, 'version.json'), JSON.stringify(payload, null, 2) + '\n', 'utf8');

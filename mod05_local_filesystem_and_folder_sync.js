@@ -1278,41 +1278,26 @@
     }
 
     async ensureDefaultAppDangFolder() {
-      const DEFAULT_NAME = '00_App_Dang';
-      this.rememberSavedDeviceFolderName(DEFAULT_NAME);
+      const DEFAULT_NAME = 'BiNovelStudio';
       this.nativeDocumentsFolderReady = false;
-      this.storageModeLabel = 'OPFS';
+      this.storageModeLabel = 'REAL_DISK';
 
-      // v229 (Đợt B): Trên Android/iOS Capacitor Native -> tạo thư mục thật Documents/00_App_Dang (không cần popup quyền Android 11–15!)
+      // v241: CHỈ tạo thư mục thật trên Android/iOS Native Documents (tuyệt đối KHÔNG tạo thư mục ảo OPFS!)
       try {
         const cap = typeof window !== 'undefined' ? window.Capacitor : null;
         const capFs = cap?.Plugins?.Filesystem;
         if (cap?.isNativePlatform?.() && capFs && typeof capFs.mkdir === 'function') {
+          if (typeof capFs.requestPermissions === 'function') {
+            await capFs.requestPermissions().catch(() => {});
+          }
           await capFs
             .mkdir({ path: DEFAULT_NAME, directory: 'DOCUMENTS', recursive: true })
             .catch(() => {});
-          if (typeof capFs.writeFile === 'function') {
-            await capFs
-              .writeFile({
-                path: `${DEFAULT_NAME}/README.txt`,
-                data: `Bi Novel Studio — Thư mục lưu dữ liệu & bản thảo tự động (${DEFAULT_NAME})\nTạo tự động trên thiết bị.\n`,
-                directory: 'DOCUMENTS',
-                encoding: 'utf8',
-              })
-              .catch(() => {});
-          }
           this.nativeDocumentsFolderReady = true;
           this.storageModeLabel = 'CAPACITOR_DOCUMENTS';
         }
       } catch (_eCapFs) {}
 
-      // Web / PWA: Tạo OPFS 00_App_Dang bền vững cục bộ trình duyệt
-      try {
-        if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.getDirectory === 'function') {
-          const root = await navigator.storage.getDirectory();
-          await root.getDirectoryHandle(DEFAULT_NAME, { create: true });
-        }
-      } catch (_eOpfs) {}
       try {
         if (typeof window !== 'undefined' && typeof window.NoirDesktopLocalEngine?.getDefaultWorkspaceFolder === 'function') {
           await window.NoirDesktopLocalEngine.getDefaultWorkspaceFolder();
@@ -1340,60 +1325,28 @@
     }
 
     async listSavedDeviceFolders() {
-      const DEFAULT_NAME = '00_App_Dang';
-      const names = new Set([DEFAULT_NAME]);
-      const currentName = this.getConnectedFolderName();
-      if (currentName) names.add(currentName);
-      if (this.rememberedFolderMeta?.folderName) names.add(this.rememberedFolderMeta.folderName);
-      if (this.mobileWorkspaceFolder?.folderName) names.add(this.mobileWorkspaceFolder.folderName);
-
-      try {
-        const raw = localStorage.getItem(this._getSavedFolderHistoryKey());
-        const parsed = raw ? JSON.parse(raw) : [];
-        if (Array.isArray(parsed)) {
-          parsed.forEach((n) => {
-            if (typeof n === 'string' && n.trim()) names.add(n.trim());
-          });
-        }
-      } catch (_e) {}
-
-      try {
-        if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.getDirectory === 'function') {
-          const opfsRoot = await navigator.storage.getDirectory();
-          await opfsRoot.getDirectoryHandle(DEFAULT_NAME, { create: true }).catch(() => {});
-          if (opfsRoot && typeof opfsRoot.entries === 'function') {
-            let scanned = 0;
-            for await (const [entryName, handle] of opfsRoot.entries()) {
-              if (scanned >= 24) break;
-              scanned += 1;
-              if (handle && handle.kind === 'directory' && entryName && !entryName.startsWith('.')) {
-                names.add(entryName);
-              }
-            }
-          }
-        }
-      } catch (_eOpfs) {}
-
-      const sorted = Array.from(names).sort((a, b) => {
-        if (a === DEFAULT_NAME) return -1;
-        if (b === DEFAULT_NAME) return 1;
-        return a.localeCompare(b);
-      });
-
-      return sorted.map((name) => ({
-        name,
-        isDefaultAppFolder: name === DEFAULT_NAME,
-        isCurrent: Boolean(currentName && name === currentName),
-      }));
+      // v241: Xóa sạch hoàn toàn thư mục ảo OPFS (00_App_Dang / piper). Chỉ trả về thư mục thật đã gắn quyền hệ thống.
+      const cap = typeof window !== 'undefined' ? window.Capacitor : null;
+      const capFs = cap?.Plugins?.Filesystem;
+      if (cap?.isNativePlatform?.() && capFs && typeof capFs.readdir === 'function') {
+        try {
+          const res = await capFs.readdir({ path: '', directory: 'DOCUMENTS' });
+          const cur = this.getConnectedFolderName();
+          return (res?.files || [])
+            .filter((f) => f && f.type === 'directory' && f.name && !f.name.startsWith('.'))
+            .map((f) => ({
+              name: f.name,
+              isDefaultAppFolder: false,
+              isCurrent: Boolean(cur && f.name === cur),
+              isRealNativeDocuments: true,
+            }));
+        } catch (_eRd) {}
+      }
+      const cur = this.rootDirHandle?.name || '';
+      return cur ? [{ name: cur, isDefaultAppFolder: false, isCurrent: true, isRealDisk: true }] : [];
     }
 
     async openDeviceWorkspaceFolderPickerModal({ onConnected = null, allowDesktopNativeBtn = true } = {}) {
-      if (typeof document === 'undefined' || !document.body) {
-        const res = await this.connectMobileWorkspaceFolder({ folderName: 'TruyenCuaBi' });
-        if (res?.ok && typeof onConnected === 'function') onConnected(res);
-        return Boolean(res?.ok);
-      }
-
       const tr = (s) => (this.NS.i18n?.translateText ? this.NS.i18n.translateText(String(s || '')) : String(s || ''));
       const esc = (s) =>
         String(s || '')
@@ -1403,222 +1356,178 @@
           .replace(/"/g, '&quot;')
           .replace(/'/g, '&#39;');
 
-      await this.ensureDefaultAppDangFolder();
-      const existingFolders = await this.listSavedDeviceFolders();
-      const canUseNativeDisk = allowDesktopNativeBtn && this.isSupported();
-      const suggestedDefault = this.getConnectedFolderName() || existingFolders[0]?.name || '00_App_Dang';
+      // 1. DESKTOP (Chrome/Edge/PC App): Mở THẲNG cửa sổ chọn/tạo thư mục thật của Windows Explorer / macOS Finder!
+      if (allowDesktopNativeBtn && this.isSupported()) {
+        const okDisk = await this.requestConnectFolder(true);
+        if (okDisk && typeof onConnected === 'function') {
+          try { onConnected({ ok: true, folderName: this.getConnectedFolderName(), isRealDisk: true }); } catch (_e) {}
+        }
+        return Boolean(okDisk);
+      }
 
+      // 2. ANDROID APK (Capacitor Native): Mở thẳng trình chọn/tạo thư mục hệ thống thật (SAF ACTION_OPEN_DOCUMENT_TREE)
+      const cap = typeof window !== 'undefined' ? window.Capacitor : null;
+      const realFolderPlugin = cap?.Plugins?.BiRealFolder;
+      if (cap?.isNativePlatform?.() && realFolderPlugin && typeof realFolderPlugin.pickSystemFolder === 'function') {
+        try {
+          const picked = await realFolderPlugin.pickSystemFolder();
+          if (picked?.ok && picked.treeUri) {
+            const name = String(picked.folderName || 'BiNovelStudio');
+            this.androidRealTreeUri = picked.treeUri;
+            this.mobileWorkspaceFolder = {
+              folderName: name,
+              confirmedByUser: true,
+              mode: 'android_saf_real_folder',
+              treeUri: picked.treeUri,
+              opfsBacked: false,
+              connectedAt: Date.now(),
+            };
+            this.fallbackModeActive = false;
+            await this.saveRememberedFolderMeta({
+              folderName: name,
+              mode: 'android_saf_real_folder',
+              treeUri: picked.treeUri,
+              isFallbackWorkspace: false,
+              connectedAt: Date.now(),
+            });
+            await realFolderPlugin.writeFileToTree({
+              treeUri: picked.treeUri,
+              relativePath: '_bi_studio_workspace.json',
+              content: JSON.stringify({ studio: 'Bi Novel Studio', folderName: name, updatedAt: new Date().toISOString() }, null, 2),
+              mimeType: 'application/json',
+            }).catch(() => {});
+            this.updateHeaderStatusUI(true, name);
+            this.NS.bus?.emit?.(this.NS.constants?.EVENTS?.FS_CONNECTED || 'fs:connected', { folderName: name, mode: 'android_saf_real_folder' });
+            this.utils.showToast(`${tr('Đã nối thư mục thật trên thiết bị')}: "${name}"`, 'success', 3600);
+            if (typeof onConnected === 'function') onConnected({ ok: true, folderName: name, treeUri: picked.treeUri });
+            return true;
+          }
+          return false;
+        } catch (_eSaf) {}
+      }
+
+      // 3. ANDROID/iOS NATIVE FALLBACK (Documents thật qua Capacitor Filesystem): Cho tạo/chọn thư mục thật trong Documents/
+      const capFs = cap?.Plugins?.Filesystem;
+      const isNativeFs = Boolean(cap?.isNativePlatform?.() && capFs && typeof capFs.mkdir === 'function');
+      if (typeof document === 'undefined' || !document.body) return false;
+
+      if (isNativeFs) {
+        if (typeof capFs.requestPermissions === 'function') {
+          await capFs.requestPermissions().catch(() => {});
+        }
+        const realFolders = await this.listSavedDeviceFolders();
+        return new Promise((resolve) => {
+          document.getElementById('modal-device-workspace-folder-picker')?.remove();
+          const modal = document.createElement('div');
+          modal.id = 'modal-device-workspace-folder-picker';
+          modal.setAttribute('role', 'dialog');
+          modal.setAttribute('aria-modal', 'true');
+          modal.className = 'fixed inset-0 z-[2147483120] bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-5 overflow-y-auto';
+          let settled = false;
+          const finish = (okVal) => {
+            if (settled) return;
+            settled = true;
+            modal.remove();
+            resolve(Boolean(okVal));
+          };
+          const listHtml = realFolders.map((item) => `
+            <button type="button" data-real-doc-folder="${esc(item.name)}" class="w-full text-left p-3 rounded-xl border border-zinc-700 bg-zinc-900 hover:border-emerald-400 text-sm font-bold text-white flex items-center justify-between cursor-pointer">
+              <span>Documents/${esc(item.name)}</span>
+              <span class="text-xs text-emerald-300">${esc(tr(item.isCurrent ? 'Đang dùng' : 'Chọn'))}</span>
+            </button>
+          `).join('');
+          modal.innerHTML = `
+            <div class="my-auto w-full max-w-lg rounded-2xl border border-emerald-500/60 bg-zinc-950 p-4 sm:p-5 space-y-4 text-left text-zinc-100">
+              <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-3">
+                <h3 class="text-sm sm:text-base font-bold text-emerald-300">${esc(tr('Chọn Hoặc Tạo Thư Mục Thật Trong Documents'))}</h3>
+                <button type="button" id="btn-close-device-folder-picker" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer">✕ ${esc(tr('Đóng'))}</button>
+              </div>
+              ${listHtml ? `<div class="space-y-2 max-h-48 overflow-y-auto">${listHtml}</div>` : ''}
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="inp-real-doc-folder-name" type="text" value="BiNovelStudio" placeholder="${esc(tr('Tên thư mục mới trong Documents'))}" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-zinc-600 bg-zinc-900 text-sm text-white font-semibold" />
+                <button type="button" id="btn-confirm-real-doc-folder" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer">${esc(tr('Tạo & Chọn'))}</button>
+              </div>
+            </div>
+          `;
+          const pickNativeDocFolder = async (rawName) => {
+            const clean = this.sanitizer.sanitizeFileName(String(rawName || '').trim() || 'BiNovelStudio', '');
+            if (!clean) return;
+            await capFs.mkdir({ path: clean, directory: 'DOCUMENTS', recursive: true }).catch(() => {});
+            await capFs.writeFile({
+              path: `${clean}/_bi_studio_workspace.json`,
+              data: JSON.stringify({ studio: 'Bi Novel Studio', folderName: clean, updatedAt: new Date().toISOString() }, null, 2),
+              directory: 'DOCUMENTS',
+              encoding: 'utf8',
+            }).catch(() => {});
+            this.mobileWorkspaceFolder = {
+              folderName: `Documents/${clean}`,
+              nativeDocDir: clean,
+              confirmedByUser: true,
+              mode: 'capacitor_real_documents',
+              opfsBacked: false,
+              connectedAt: Date.now(),
+            };
+            this.fallbackModeActive = false;
+            await this.saveRememberedFolderMeta({
+              folderName: `Documents/${clean}`,
+              mode: 'capacitor_real_documents',
+              isFallbackWorkspace: false,
+              connectedAt: Date.now(),
+            });
+            this.updateHeaderStatusUI(true, `Documents/${clean}`);
+            this.NS.bus?.emit?.(this.NS.constants?.EVENTS?.FS_CONNECTED || 'fs:connected', { folderName: `Documents/${clean}` });
+            if (typeof onConnected === 'function') onConnected({ ok: true, folderName: `Documents/${clean}` });
+            finish(true);
+          };
+          modal.querySelector('#btn-close-device-folder-picker')?.addEventListener('click', () => finish(false));
+          modal.querySelectorAll('[data-real-doc-folder]').forEach((b) => {
+            b.addEventListener('click', () => pickNativeDocFolder(b.getAttribute('data-real-doc-folder')));
+          });
+          modal.querySelector('#btn-confirm-real-doc-folder')?.addEventListener('click', () => {
+            pickNativeDocFolder(modal.querySelector('#inp-real-doc-folder-name')?.value);
+          });
+          document.body.appendChild(modal);
+        });
+      }
+
+      // 4. TRÌNH DUYỆT WEB MOBILE (bị Apple/Google chặn mở thẳng thư mục ổ đĩa): CẤM tạo folder ảo OPFS!
+      // Đưa thẳng 2 lựa chọn thật: Kết nối Google Drive thật hoặc Tải bản ứng dụng cài đặt (APK/PC).
       return new Promise((resolve) => {
         document.getElementById('modal-device-workspace-folder-picker')?.remove();
         const modal = document.createElement('div');
         modal.id = 'modal-device-workspace-folder-picker';
         modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');
-        modal.setAttribute('data-at-id', 'modal-device-workspace-folder-picker');
-        modal.className =
-          'fixed inset-0 z-[2147483120] bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-5 overflow-y-auto';
-        modal.style.backgroundColor = 'rgba(2, 6, 12, 0.88)';
-        modal.style.backdropFilter = 'blur(6px)';
-        modal.style.fontFamily =
-          '"Be Vietnam Pro","Noto Sans SC","Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif';
-
-        let settled = false;
-        const finish = (okVal) => {
-          if (settled) return;
-          settled = true;
-          document.removeEventListener('keydown', onEsc);
-          modal.remove();
-          resolve(Boolean(okVal));
-        };
-        const onEsc = (ev) => {
-          if (ev.key === 'Escape') finish(false);
-        };
-        document.addEventListener('keydown', onEsc);
-
-        const folderCardsHtml = existingFolders
-          .map((item) => {
-            const safeName = esc(item.name);
-            const activeBadge = item.isCurrent
-              ? `<span class="px-2 py-0.5 rounded-full bg-emerald-900 border border-emerald-400/70 text-[10px] font-bold text-emerald-200 shrink-0">${esc(tr('Đang dùng'))}</span>`
-              : `<span class="px-2 py-0.5 rounded-full bg-amber-950 border border-amber-400/50 text-[10px] font-bold text-amber-200 shrink-0">${esc(tr('Chọn ngay'))}</span>`;
-            return `
-              <button
-                type="button"
-                data-folder-pick-name="${safeName}"
-                class="w-full text-left p-3 rounded-2xl border ${item.isCurrent ? 'border-emerald-400 bg-emerald-950/60' : 'border-zinc-700 bg-zinc-900 hover:border-amber-400/80 hover:bg-zinc-800'} transition flex items-center justify-between gap-2.5 min-h-[50px] cursor-pointer"
-                style="background-color:${item.isCurrent ? '#063327' : '#151c28'};"
-              >
-                <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                  <span class="text-xl shrink-0">📁</span>
-                  <div class="min-w-0 flex-1">
-                    <div class="text-xs sm:text-sm font-bold text-white truncate">${safeName}</div>
-                    <div class="text-[11px] text-zinc-300 leading-snug">${esc(tr('Chạm 1 lần để chọn trực tiếp thư mục này'))}</div>
-                  </div>
-                </div>
-                ${activeBadge}
-              </button>
-            `;
-          })
-          .join('');
-
-        const quickChips = ['00_App_Dang', 'TruyenCuaBi', 'BanThao_LightNovel']
-          .map(
-            (chip) =>
-              `<button type="button" data-folder-chip="${esc(chip)}" class="px-2.5 py-1.5 rounded-lg border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-[11px] font-semibold text-zinc-100 cursor-pointer">+ ${esc(chip)}</button>`
-          )
-          .join('');
-
+        modal.className = 'fixed inset-0 z-[2147483120] bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-5 overflow-y-auto';
+        const close = (val) => { modal.remove(); resolve(Boolean(val)); };
         modal.innerHTML = `
-          <div id="device-workspace-folder-picker-card" class="my-auto w-full max-w-lg rounded-3xl border-2 border-amber-400 bg-zinc-950 shadow-2xl p-4 sm:p-5 space-y-4 text-left" style="background-color:#0b0f17;color:#f4f4f5;box-shadow:0 24px 68px rgba(0,0,0,0.95),0 0 0 1px rgba(251,191,36,0.4);">
-            <div class="flex items-start justify-between gap-2 border-b border-zinc-800 pb-3">
-              <div class="min-w-0 flex-1 space-y-1">
-                <h3 class="text-sm sm:text-base font-bold text-amber-300 leading-snug flex items-center gap-2">
-                  <span>📂</span>
-                  <span>${esc(tr('Chọn Hoặc Tạo Thư Mục Làm Việc'))}</span>
-                </h3>
-                <p class="text-[11px] sm:text-xs text-zinc-200 leading-relaxed">
-                  ${esc(tr('Chạm chọn trực tiếp 1 thư mục bên dưới hoặc nhập tên để tạo thư mục lưu truyện mới ngay trên máy — không bao giờ cần chọn tệp tin tạm nào cả!'))}
-                </p>
-              </div>
-              <button
-                type="button"
-                id="btn-close-device-folder-picker"
-                data-at-id="btn-close-device-folder-picker"
-                class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[38px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shadow"
-              >
-                ✕ ${esc(tr('Đóng'))}
-              </button>
+          <div class="my-auto w-full max-w-md rounded-2xl border border-amber-500/60 bg-zinc-950 p-4 sm:p-5 space-y-3 text-left text-zinc-100">
+            <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-3">
+              <h3 class="text-sm sm:text-base font-bold text-amber-300">${esc(tr('Chọn Nơi Lưu Dữ Liệu Thật'))}</h3>
+              <button type="button" id="btn-close-device-folder-picker" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer">✕ ${esc(tr('Đóng'))}</button>
             </div>
-
             <div class="space-y-2">
-              <div class="text-[11px] font-bold uppercase tracking-wide text-emerald-300">
-                ${esc(tr('1. Chọn nhanh thư mục có sẵn trên máy'))}
-              </div>
-              <div class="px-3 py-2 rounded-xl border border-emerald-500/35 bg-emerald-950/35 text-[11px] text-emerald-200 leading-relaxed">
-                ${this.nativeDocumentsFolderReady
-                  ? `✨ ${esc(tr('Thư mục thật Documents/00_App_Dang đã được tự tạo ngay trên thiết bị (xem trong ứng dụng Tệp / My Files).'))}`
-                  : `✨ ${esc(tr('Đang lưu tự động trong bộ nhớ cục bộ trình duyệt (OPFS · thư mục 00_App_Dang). Bạn có thể liên kết thêm thư mục ổ đĩa thật bất cứ lúc nào.'))}`}
-              </div>
-              <div class="grid grid-cols-1 gap-2 max-h-48 overflow-y-auto pr-0.5">
-                ${folderCardsHtml}
-              </div>
+              <button type="button" id="btn-real-folder-open-gdrive" class="w-full py-2.5 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer">${esc(tr('Kết nối thư mục Google Drive thật'))}</button>
+              <button type="button" id="btn-real-folder-download-app" class="w-full py-2.5 px-3.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs cursor-pointer">${esc(tr('Tải ứng dụng Android / iOS / PC để mở ổ đĩa thật'))}</button>
             </div>
-
-            <div class="space-y-2.5 pt-2 border-t border-zinc-800">
-              <label for="inp-device-workspace-folder-name" class="block text-[11px] font-bold uppercase tracking-wide text-amber-300">
-                ${esc(tr('2. Hoặc nhập tên để tạo & chọn thư mục mới'))}
-              </label>
-              <div class="flex flex-col sm:flex-row gap-2">
-                <input
-                  id="inp-device-workspace-folder-name"
-                  type="text"
-                  value="${esc(suggestedDefault)}"
-                  placeholder="${esc(tr('VD: TruyenCuaBi'))}"
-                  class="flex-1 min-w-0 px-3 py-2.5 min-h-[42px] rounded-xl border border-zinc-600 bg-zinc-900 text-sm text-white font-semibold focus:outline-none focus:border-emerald-400"
-                  style="background-color:#151c28;"
-                />
-                <button
-                  type="button"
-                  id="btn-confirm-device-folder-name"
-                  data-at-id="btn-confirm-device-folder-name"
-                  class="shrink-0 px-4 py-2.5 min-h-[42px] rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs shadow cursor-pointer"
-                >
-                  ✅ ${esc(tr('Chọn Thư Mục Này'))}
-                </button>
-              </div>
-              <div class="flex flex-wrap gap-1.5 items-center">
-                <span class="text-[11px] text-zinc-400">${esc(tr('Gợi ý nhanh:'))}</span>
-                ${quickChips}
-              </div>
-            </div>
-
-            ${
-              canUseNativeDisk
-                ? `
-              <div class="pt-2 border-t border-zinc-800">
-                <button
-                  type="button"
-                  id="btn-device-folder-picker-open-disk"
-                  class="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl border border-sky-500/50 bg-sky-950 hover:bg-sky-900 text-sky-200 font-bold text-xs cursor-pointer flex items-center justify-center gap-2"
-                  style="background-color:#0c233a;"
-                >
-                  <span>💻</span>
-                  <span>${esc(tr('Mở Cửa Sổ Chọn Thư Mục Trên Ổ Đĩa Máy Tính'))}</span>
-                </button>
-              </div>
-            `
-                : ''
-            }
           </div>
         `;
-
-        const selectFolderByName = async (rawName) => {
-          const chosen = String(rawName || '').trim() || '00_App_Dang';
-          const res = await this.connectMobileWorkspaceFolder({ folderName: chosen });
-          if (res?.ok) {
-            this.utils.showToast(
-              `📂 ${tr('Đã chọn thư mục làm việc')}: "${res.folderName}"!`,
-              'success',
-              3600
-            );
-            if (typeof onConnected === 'function') {
-              try {
-                onConnected(res);
-              } catch (_eCb) {}
-            }
-            finish(true);
+        modal.querySelector('#btn-close-device-folder-picker')?.addEventListener('click', () => close(false));
+        modal.querySelector('#btn-real-folder-open-gdrive')?.addEventListener('click', () => {
+          close(false);
+          if (typeof this.NS.gdriveSync?.openSyncModal === 'function') {
+            this.NS.gdriveSync.openSyncModal();
           } else {
-            this.utils.showToast(`⚠️ ${res?.message || tr('Tên thư mục không hợp lệ.')}`, 'warning', 3200);
-          }
-        };
-
-        modal.querySelector('#btn-close-device-folder-picker')?.addEventListener('click', () => finish(false));
-        modal.addEventListener('click', (ev) => {
-          if (ev.target === modal) finish(false);
-        });
-
-        modal.querySelectorAll('[data-folder-pick-name]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const name = btn.getAttribute('data-folder-pick-name') || 'TruyenCuaBi';
-            selectFolderByName(name);
-          });
-        });
-
-        const nameInput = modal.querySelector('#inp-device-workspace-folder-name');
-        modal.querySelectorAll('[data-folder-chip]').forEach((chipBtn) => {
-          chipBtn.addEventListener('click', () => {
-            if (nameInput) {
-              nameInput.value = chipBtn.getAttribute('data-folder-chip') || 'TruyenCuaBi';
-              nameInput.focus();
-            }
-          });
-        });
-
-        modal.querySelector('#btn-confirm-device-folder-name')?.addEventListener('click', () => {
-          selectFolderByName(nameInput?.value || 'TruyenCuaBi');
-        });
-        nameInput?.addEventListener('keydown', (ev) => {
-          if (ev.key === 'Enter') {
-            ev.preventDefault();
-            selectFolderByName(nameInput.value);
+            document.getElementById('btn-open-gdrive-sync-modal')?.click();
           }
         });
-
-        modal.querySelector('#btn-device-folder-picker-open-disk')?.addEventListener('click', async () => {
-          finish(false);
-          const okDisk = await this.requestConnectFolder(true);
-          if (okDisk && typeof onConnected === 'function') {
-            try {
-              onConnected({ ok: true, folderName: this.getConnectedFolderName() });
-            } catch (_eCb2) {}
+        modal.querySelector('#btn-real-folder-download-app')?.addEventListener('click', () => {
+          close(false);
+          if (typeof global.BiAppDownloadHub?.openHubModal === 'function') {
+            global.BiAppDownloadHub.openHubModal('root');
           }
         });
-
         document.body.appendChild(modal);
-        if (this.NS.i18n?.currentLang && this.NS.i18n.currentLang !== 'vi') {
-          this.NS.i18n.translateElement?.(modal);
-        }
-        this.NS.modalStack?.bringToFront?.(modal);
       });
     }
 
@@ -1925,7 +1834,8 @@
         try {
           pickedHandle = await window.showDirectoryPicker({
             id: 'noir_novel_workspace_dir',
-            mode: 'readwrite'
+            mode: 'readwrite',
+            startIn: 'documents'
           });
         } catch (pickerOptErr) {
           if (pickerOptErr?.name === 'TypeError') {

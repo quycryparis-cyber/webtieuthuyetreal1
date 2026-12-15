@@ -2041,64 +2041,9 @@
             if (!chunk) return;
             let { pcm16, sampleRate } = this._decodeWavBase64ToPcm16(rec.wav_b64, Number(rec.sample_rate) || 22050);
             if (pcm16.length > 32) {
-              // v230: Chốt chặn Auto-QA trước khi lưu IndexedDB (tự chạy lại tối đa 2 lần nếu nuốt chữ hoặc lặng > 0.75s)
-              if (qPrefsRun.enableChunkAutoQa && !job.cancelled) {
-                let bestPcm = pcm16;
-                let bestSr = sampleRate;
-                let bestQa = auditSynthesizedChunkPcm16(pcm16, sampleRate, chunk);
-                if (!bestQa.ok) {
-                  for (let retryN = 1; retryN <= 2 && !job.cancelled; retryN += 1) {
-                    try {
-                      const retryFd = new FormData();
-                      retryFd.append('items_json', JSON.stringify([{
-                        chunk_index: chunk.index,
-                        text: chunk.speakText,
-                        emotion_tag: chunk.emotionTag || 'neutral_warm',
-                        se_style: chunk.seStyle || _mapEmotionToSeStyle(chunk.emotionTag),
-                        speaker_gender: chunk.speakerGender || 'narrator',
-                        is_dialogue: Boolean(chunk.isDialogue),
-                        is_exclamation: Boolean(chunk.isExclamation),
-                        emphasis_spans: Array.isArray(chunk.emphasisSpans) ? chunk.emphasisSpans : [],
-                      }]));
-                      retryFd.append('profile_id', profileIdStr);
-                      retryFd.append('lang', job.lang || 'vi');
-                      retryFd.append('voice_seed', String((job.lockedVoiceSeed || 101) + retryN * 31));
-                      retryFd.append('require_real_clone', job.requireRealClone ? 'true' : 'false');
-                      retryFd.append('speed_mode', speedMode);
-                      retryFd.append('emphasis_intensity', String(empIntensity));
-                      retryFd.append('use_emotion_anchors', qPrefsRun.enableRoleAndEmotionAnchors ? 'true' : 'false');
-                      retryFd.append('enable_speaker_role_routing', qPrefsRun.enableRoleAndEmotionAnchors ? 'true' : 'false');
-                      if (passport) retryFd.append('acoustic_passport_json', JSON.stringify(passport));
-                      if (job.profile?.openVoiceEmbeddingB64) retryFd.append('embedding_b64', String(job.profile.openVoiceEmbeddingB64));
-                      const rRes = await fetch(`${baseUrl}/api/v1/synthesize-turbo-stream`, {
-                        method: 'POST',
-                        headers,
-                        body: retryFd,
-                        signal: ctrl ? ctrl.signal : undefined,
-                      });
-                      if (rRes.ok) {
-                        const rTxt = (await rRes.text()).trim().split('\n').find((l) => l.trim().startsWith('{'));
-                        const rRec = rTxt ? JSON.parse(rTxt) : null;
-                        if (rRec?.ok && rRec.wav_b64) {
-                          const decR = this._decodeWavBase64ToPcm16(rRec.wav_b64, Number(rRec.sample_rate) || 22050);
-                          if (decR.pcm16.length > 32) {
-                            const qaR = auditSynthesizedChunkPcm16(decR.pcm16, decR.sampleRate, chunk);
-                            if (qaR.score > bestQa.score) {
-                              bestPcm = decR.pcm16;
-                              bestSr = decR.sampleRate;
-                              bestQa = qaR;
-                            }
-                            if (qaR.ok) break;
-                          }
-                        }
-                      }
-                    } catch (_eQa) {
-                      break;
-                    }
-                  }
-                  pcm16 = bestPcm;
-                  sampleRate = bestSr;
-                }
+              // v241: Server đã tự chạy Auto-QA nhanh trước khi stream; bỏ vòng lặp retry lồng nhau phía Client để 0% nghẽn reader NDJSON!
+              if (Number(rec.ram_cap_mb) > 0) {
+                job.sidecarRamCapMb = Number(rec.ram_cap_mb);
               }
               await vault.putChunk(job.jobHash, cIdx, {
                 pcm16Buffer: pcm16.buffer,
@@ -2666,7 +2611,14 @@
           ? `✅ Đã xử lý xong 100% (${total}/${total} câu)!`
           : `Đã chuẩn bị ${done} / ${total} câu · ${etaText}`;
 
-      const ramCapMb = Math.round(Number(job.sidecarHealth?.ram_cap_1_12_mb || ((Number(job.sidecarHealth?.total_ram_gb || 16) * 1024) / 12)) || 1328);
+      const ramCapMb = Math.round(
+        Number(
+          job.sidecarRamCapMb ||
+          job.sidecarHealth?.ram_cap_dynamic_mb ||
+          job.sidecarHealth?.ram_cap_mb ||
+          ((Number(job.sidecarHealth?.total_ram_gb || 16) * 1024) * 0.45)
+        ) || 4096
+      );
       const privMb = Number(job.sidecarPrivateMb || job.sidecarHealth?.sidecar_private_mb || job.sidecarHealth?.sidecar_rss_mb || 0);
       const rssMb = Number(job.sidecarRssMb || job.sidecarHealth?.sidecar_rss_mb || privMb);
 

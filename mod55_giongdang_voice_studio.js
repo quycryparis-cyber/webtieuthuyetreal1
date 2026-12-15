@@ -1356,24 +1356,28 @@
 
               <textarea id="mod55-reader-textarea" rows="8" class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-zinc-100 leading-relaxed focus:outline-none focus:border-violet-400" placeholder="Dán văn bản, chương tiểu thuyết, báo cáo hoặc tải tệp ở trên...">${escHtml(this.readerText)}</textarea>
 
-              <!-- v228: Khung trạng thái & nút Bật Máy Chủ GPU Miễn Phí (Colab · Mobile & PC) + Bộ Đọc Trên Máy -->
-              <div id="mod55-sidecar-quick-bar" data-at-id="mod55-sidecar-quick-bar" class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border ${this.sidecarStatus?.ok ? 'border-emerald-500/45 bg-emerald-950/25' : this.batDetectedOnMachine ? 'border-sky-500/45 bg-sky-950/25' : 'border-amber-500/35 bg-amber-950/20'}">
+              <!-- v241: Khung trạng thái & nút Bật Máy Chủ GPU Miễn Phí (Colab · Mobile & PC) + Trình chạy nền PC 0-.bat -->
+              ${(() => {
+                const isMobUi = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+                const capDisplay = Math.round(Number(this.sidecarStatus?.ram_cap_dynamic_mb || this.sidecarStatus?.ram_cap_mb || this.sidecarStatus?.ram_cap_1_12_mb || 4096));
+                return `<div id="mod55-sidecar-quick-bar" data-at-id="mod55-sidecar-quick-bar" class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border ${this.sidecarStatus?.ok ? 'border-emerald-500/45 bg-emerald-950/25' : this.batDetectedOnMachine ? 'border-sky-500/45 bg-sky-950/25' : 'border-amber-500/35 bg-amber-950/20'}">
                 <div class="text-[11px] text-zinc-200 leading-snug flex-1 min-w-[200px]">
                   ${this.sidecarStatus?.ok
-                    ? `<strong class="text-emerald-300">✅ ${this.sidecarStatus?.colab_gpu_mode || String(this.prefs?.sidecarUrl || '').includes('trycloudflare.com') ? 'Máy Chủ GPU Miễn Phí (Colab / Cầu nối) Đang Bật' : 'Bộ Đọc Giọng Thật Trên Máy Tính Đang Bật'} (${escHtml(this.sidecarStatus?.gpu || 'Siêu tốc')})</strong>${Number(this.sidecarStatus?.sidecar_private_mb || this.sidecarStatus?.sidecar_rss_mb || 0) > 0 ? `<div class="text-[10.5px] text-emerald-200/80 mt-0.5">💾 RAM Trạm Đọc: ${Number(this.sidecarStatus.sidecar_private_mb || this.sidecarStatus.sidecar_rss_mb).toFixed(0)} / ${Math.round(Number(this.sidecarStatus.ram_cap_1_12_mb || 1328))} MB · Giải mã: ${escHtml(this.sidecarStatus.mp3_decoder || 'in-memory')}</div>` : ''}`
-                    : this.batDetectedOnMachine
-                      ? `<strong class="text-sky-200">⚡ Muốn đọc giọng thật 95% trên cả Điện thoại lẫn Máy tính không cần cài nặng?</strong> Dùng Máy Chủ GPU Miễn Phí (Google Colab) hoặc bật Bộ Đọc Trên Máy.`
-                      : `<strong class="text-amber-200">☁️ Không cần cài 2,7 GB! Bấm nút xanh để bật Máy Chủ GPU Miễn Phí (Google Colab)</strong> — chạy giọng thật siêu tốc cho cả Điện thoại &amp; PC!`}
+                    ? `<strong class="text-emerald-300">${this.sidecarStatus?.colab_gpu_mode || String(this.prefs?.sidecarUrl || '').includes('trycloudflare.com') ? 'Máy Chủ GPU Miễn Phí (Colab / Cầu nối) Đang Bật' : 'Trạm Giọng Thật Trên Máy Tính Đang Bật'} (${escHtml(this.sidecarStatus?.gpu || 'Siêu tốc')})</strong>${Number(this.sidecarStatus?.sidecar_private_mb || this.sidecarStatus?.sidecar_rss_mb || 0) > 0 ? `<div class="text-[10.5px] text-emerald-200/80 mt-0.5">RAM Trạm Đọc: ${Number(this.sidecarStatus.sidecar_private_mb || this.sidecarStatus.sidecar_rss_mb).toFixed(0)} / ${capDisplay} MB</div>` : ''}`
+                    : isMobUi
+                      ? `<strong class="text-emerald-200">Điện thoại dùng Máy Chủ GPU Miễn Phí (0 cần tệp .bat)</strong>`
+                      : `<strong class="text-sky-200">Trạm Giọng Thật (Máy Chủ GPU Miễn Phí hoặc Ứng dụng nền PC .exe)</strong>`}
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <button type="button" id="btn-mod55-open-colab-gpu" data-at-id="mod55-open-colab-gpu" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-zinc-950 text-xs font-bold cursor-pointer whitespace-nowrap shadow">☁️ Máy Chủ GPU Miễn Phí (Colab · Mobile &amp; PC)</button>
-                  <button type="button" id="btn-mod55-download-full-voice-27gb" data-at-id="mod55-download-full-voice-27gb" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer whitespace-nowrap shadow" title="Tùy chọn: Tải trọn bộ ~2,7 GB trình xử lý giọng nói chạy trực tiếp trên PC, luôn tự cập nhật bản mới nhất">📦 Tải Trình Giọng Nói (~2,7 GB · Mới nhất)</button>
+                  <button type="button" id="btn-mod55-open-colab-gpu" data-at-id="mod55-open-colab-gpu" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-zinc-950 text-xs font-bold cursor-pointer whitespace-nowrap shadow">Máy Chủ GPU Miễn Phí (Mobile &amp; PC)</button>
+                  ${!isMobUi ? `<button type="button" id="btn-mod55-download-full-voice-27gb" data-at-id="mod55-download-full-voice-27gb" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer whitespace-nowrap shadow">Tải Trình Giọng Nói PC (~2,7 GB)</button>
                   <button type="button" id="btn-mod55-oneclick-bat" data-at-id="mod55-oneclick-bat" class="px-3 py-1.5 min-h-[34px] rounded-lg ${this.sidecarStatus?.ok ? 'bg-zinc-800 hover:bg-zinc-700 text-emerald-200 border border-emerald-500/45' : 'bg-amber-500 hover:bg-amber-400 text-zinc-950'} text-xs font-bold cursor-pointer whitespace-nowrap transition-transform">
-                    ${this.sidecarStatus?.ok ? '🔄 Kiểm tra kết nối' : this.batDetectedOnMachine ? '🚀 Bật Bộ Đọc PC' : '📥 Tải Bộ Đọc PC'}
+                    ${this.sidecarStatus?.ok ? 'Kiểm tra kết nối' : this.batDetectedOnMachine ? 'Bật Trạm PC (.exe)' : 'Tải Trình Chạy Nền PC (.exe)'}
                   </button>
-                  ${!this.sidecarStatus?.ok && this.batDetectedOnMachine ? `<button type="button" id="btn-mod55-redownload-bat" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-[11px] font-bold cursor-pointer whitespace-nowrap" title="Tải lại bản mới nhất">📥 Tải bản mới</button>` : ''}
+                  ${!this.sidecarStatus?.ok && this.batDetectedOnMachine ? `<button type="button" id="btn-mod55-redownload-bat" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-[11px] font-bold cursor-pointer whitespace-nowrap">Tải bản .exe mới</button>` : ''}` : ''}
                 </div>
-              </div>
+              </div>`;
+              })()}
 
               <!-- Thanh phát & tải xuống đặt ngay dưới khung nhập văn bản để 1 chạm đọc liền -->
               <div id="mod55-reader-playback-bar" data-at-id="mod55-reader-playback-bar" class="rounded-xl border border-violet-500/35 bg-zinc-950/75 p-2.5 space-y-2">
@@ -2591,22 +2595,24 @@
     }
 
     downloadFixedBatFileNow() {
-      const batContent = this.buildFixedLocalBatContent();
-      const blob = new Blob([batContent], { type: 'application/octet-stream' });
-      const url = URL.createObjectURL(blob);
+      const isMob = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+      if (isMob) {
+        this.openFreeColabGpuModal?.();
+        return;
+      }
+      // v241: Tải trực tiếp ứng dụng chạy nền Windows BiNovelVoiceEngine.exe (0-.bat, 0 cửa sổ CMD đen, tự bật cùng Windows!)
       const a = document.createElement('a');
-      a.href = url;
-      a.download = 'Mo_Giong_Dang_Local_GPU.bat';
+      a.href = './downloads/BiNovelVoiceEngine.exe';
+      a.download = 'BiNovelVoiceEngine.exe';
       document.body.appendChild(a);
       a.click();
       a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 3000);
       this.batDetectedOnMachine = true;
       try { global.localStorage?.setItem('noir_giongdang_bat_installed_v1', '1'); } catch (_eLs) {}
       this.toast(
-        '📥 Đã tải bản Mo_Giong_Dang_Local_GPU.bat (v190 đã vá lỗi)! Chỉ cần bấm mở file vừa tải đúng 1 lần — từ lần sau bấm nút "Mở Trạm Giọng Thật (1 Chạm)" ngay trên web là tự bật!',
+        'Đã tải BiNovelVoiceEngine.exe (ứng dụng chạy ngầm không cửa sổ đen). Bấm mở 1 lần để tự khởi động cùng Windows!',
         'success',
-        7500
+        6500
       );
       this.renderActiveTab();
     }
@@ -2793,6 +2799,11 @@
     }
 
     showBatNotInstalledDownloadToast() {
+      const isMob = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+      if (isMob) {
+        this.openFreeColabGpuModal?.();
+        return;
+      }
       this._ensureSidecarToastStyles();
       const tr = (s) => (NS.i18n?.translateText ? NS.i18n.translateText(String(s || '')) : String(s || ''));
       document.getElementById('gd-bat-missing-download-toast')?.remove();
@@ -2804,12 +2815,10 @@
       box.style.backgroundColor = '#1c1404';
       box.innerHTML = `
         <div class="flex items-start gap-2.5">
-          <div class="text-xl shrink-0 leading-none mt-0.5">📥</div>
           <div class="flex-1 min-w-0 space-y-1">
-            <div class="text-xs sm:text-sm font-extrabold text-amber-200">${escHtml(tr('Máy bạn chưa cài tệp bật nhanh (.bat)'))}</div>
-            <div class="text-[11px] text-amber-100/90 leading-relaxed">${escHtml(tr('Trình duyệt không phát hiện Bộ Đọc Trên Máy. Bấm thẳng vào thông báo này để tải tệp cài đặt 1 chạm ngay!'))}</div>
+            <div class="text-xs sm:text-sm font-extrabold text-amber-200">${escHtml(tr('Chưa cài trình chạy nền BiNovelVoiceEngine.exe'))}</div>
             <div class="inline-flex items-center gap-1.5 mt-1 px-2.5 py-1 rounded-lg bg-emerald-500 text-zinc-950 text-xs font-extrabold">
-              ⬇️ ${escHtml(tr('Bấm vào đây để tải tệp .BAT ngay (1 chạm)'))}
+              ${escHtml(tr('Tải BiNovelVoiceEngine.exe (1 chạm · 0 cửa sổ đen)'))}
             </div>
           </div>
           <button type="button" id="btn-gd-bat-dl-toast-close" class="px-2 py-1 rounded-lg bg-zinc-900/90 text-amber-200 text-xs font-bold cursor-pointer shrink-0">✕</button>

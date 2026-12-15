@@ -28,7 +28,7 @@ MODELS_CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 DEFAULT_HOST = os.environ.get("GIONGDANG_HOST", "0.0.0.0")
 DEFAULT_PORT = int(os.environ.get("GIONGDANG_PORT", "7865"))
-SERVER_VERSION = "2.9.0-v238-intra-prosody-pna-fix"
+SERVER_VERSION = "3.0.0-v241-unthrottled-clean-voice"
 TARGET_SAMPLE_RATE = 24000
 TARGET_LUFS = -18.0
 

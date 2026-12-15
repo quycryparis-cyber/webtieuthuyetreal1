@@ -1298,19 +1298,19 @@ def _apply_peaking_biquad_np(samples: np.ndarray, sr: int, freq_hz: float, gain_
 def apply_clean_turbo_master_np(
     samples: np.ndarray,
     sr: int,
-    low_shelf_db: float = 1.1,
+    low_shelf_db: float = 0.0,
     low_shelf_hz: float = 150.0,
-    clarity_db: float = 0.8,
-    clarity_hz: float = 3600.0,
+    clarity_db: float = 0.6,
+    clarity_hz: float = 3200.0,
     ceiling: float = 0.891,
-    apply_bass_shelf: bool = True,
+    apply_bass_shelf: bool = False,
 ) -> np.ndarray:
     """
-    v233 (Gate G6 — Chuỗi EQ sạch + Active-Speech RMS + Diệt ù nền khoảng nghỉ <= -52 dBFS):
-      1. High-Pass Filter 80 Hz bậc 4 (-24 dB/oct) ngay đầu chuỗi sau OpenVoice v2 (cắt sạch hạ âm ù rền).
-      2. ĐÚNG 1 tầng EQ: Low-Shelf +1.1 dB @ 150 Hz + Peaking +0.8 dB @ 3.6 kHz (Q=1.1, 0 cộng dồn bass!).
-      3. Chuẩn hóa Active-Speech RMS: chỉ đo trên khung vượt -35 dBFS (0.01778), kẹp trần gain <= 1.8×!
-      4. Soft Downward Expander: hạ êm nền âm thanh dưới -45 dBFS đi -10 dB (đẩy nền lặng <= -52 dBFS).
+    v241 (Chuỗi EQ trung thực — Diệt 100% lỗi ồm bass, giữ nguyên chất giọng mẫu thu):
+      1. High-Pass Filter 75 Hz cắt ù hạ âm không làm mỏng giọng thật.
+      2. Tắt mặc định Low-Shelf bass (low_shelf_db=0.0) + chỉ mở thoáng nhẹ +0.6 dB @ 3.2 kHz.
+      3. Chuẩn hóa Active-Speech RMS: chỉ đo trên khung vượt -35 dBFS, trần gain <= 1.7×.
+      4. Soft Downward Expander nhẹ (-6 dB dưới -48 dBFS) giữ nguyên độ thoáng đuôi câu tự nhiên.
       5. Soft Limiter tanh ở -1.0 dBTP (0.891).
     """
     arr = np.asarray(samples, dtype=np.float32).reshape(-1)
@@ -1318,22 +1318,21 @@ def apply_clean_turbo_master_np(
     if n < 64:
         return arr
 
-    # 1 & 2. HPF 80 Hz bậc 4 (-24 dB/oct chuẩn phòng thu cắt sạch ù hạ âm) + 1 tầng EQ duy nhất
+    # 1 & 2. HPF 75 Hz nhẹ nhàng + chỉ mở rõ giọng, KHÔNG cộng dồn bass gây ồm
     sos_list = [
-        _biquad_sos_highpass(sr, 80.0, q=0.5412),
-        _biquad_sos_highpass(sr, 80.0, q=1.3066),
+        _biquad_sos_highpass(sr, 75.0, q=0.7071),
     ]
     if apply_bass_shelf and abs(float(low_shelf_db)) >= 0.05:
-        ls = _biquad_sos_lowshelf(sr, freq_hz=float(low_shelf_hz), gain_db=max(0.0, min(1.2, float(low_shelf_db))), s=0.85)
+        ls = _biquad_sos_lowshelf(sr, freq_hz=float(low_shelf_hz), gain_db=max(0.0, min(0.8, float(low_shelf_db))), s=0.85)
         if ls is not None:
             sos_list.append(ls)
     if abs(float(clarity_db)) >= 0.05 and float(clarity_hz) < sr * 0.44:
-        cl = _biquad_sos_peaking(sr, freq_hz=float(clarity_hz), gain_db=max(-0.5, min(1.0, float(clarity_db))), q=1.1)
+        cl = _biquad_sos_peaking(sr, freq_hz=float(clarity_hz), gain_db=max(-0.5, min(1.0, float(clarity_db))), q=0.95)
         if cl is not None:
             sos_list.append(cl)
     out = _apply_sos_safe(arr, np.vstack(sos_list))
 
-    # 3. Active-Speech RMS (chỉ tính trên các khung 20 ms vượt -35 dBFS ~ 0.01778), trần gain <= 1.8x
+    # 3. Active-Speech RMS (chỉ tính trên các khung 20 ms vượt -35 dBFS ~ 0.01778), trần gain <= 1.7x
     hop = max(64, int(sr * 0.020))
     n_fr = max(1, n // hop)
     blocks = out[: n_fr * hop].reshape(n_fr, hop)
@@ -1346,14 +1345,14 @@ def apply_clean_turbo_master_np(
         active_rms = float(np.percentile(fr_rms, 75))
     if active_rms > 1e-4:
         target_rms = 0.126  # ~ -18 dBFS
-        scale = min(1.8, max(0.45, target_rms / active_rms))
+        scale = min(1.7, max(0.50, target_rms / active_rms))
         out = (out * scale).astype(np.float32)
         fr_rms = fr_rms * scale
 
-    # 4. Soft Downward Expander (-12 dB) cho vùng khoảng lặng dưới -43 dBFS (đẩy nền lặng <= -52 dBFS, chuyển tiếp mượt 25 ms)
-    quiet_lo = 10.0 ** (-43.0 / 20.0)  # ~0.00708
-    quiet_hi = 10.0 ** (-35.0 / 20.0)  # ~0.01778
-    floor_gain = 10.0 ** (-12.0 / 20.0)  # ~0.25119 (-12 dB)
+    # 4. Soft Downward Expander nhẹ (-6 dB dưới -48 dBFS) để giữ tự nhiên hơi thở/đuôi câu
+    quiet_lo = 10.0 ** (-48.0 / 20.0)  # ~0.00398
+    quiet_hi = 10.0 ** (-40.0 / 20.0)  # ~0.01000
+    floor_gain = 10.0 ** (-6.0 / 20.0)  # ~0.50119 (-6 dB)
     if n_fr >= 2:
         ratio = np.clip((fr_rms - quiet_lo) / max(1e-6, quiet_hi - quiet_lo), 0.0, 1.0)
         fr_gate = (floor_gain + (1.0 - floor_gain) * ratio).astype(np.float32)
@@ -1390,12 +1389,12 @@ def apply_presence_and_soft_limiter_np(
     return apply_clean_turbo_master_np(
         samples,
         sr,
-        low_shelf_db=1.1,
+        low_shelf_db=0.0,
         low_shelf_hz=150.0,
-        clarity_db=max(-0.5, min(1.0, float(presence_gain_db if presence_gain_db is not None else 0.8))),
-        clarity_hz=float(freq_hz or 3800.0),
+        clarity_db=max(-0.5, min(1.0, float(presence_gain_db if presence_gain_db is not None else 0.6))),
+        clarity_hz=float(freq_hz or 3200.0),
         ceiling=float(ceiling or 0.891),
-        apply_bass_shelf=True,
+        apply_bass_shelf=False,
     )
 
 

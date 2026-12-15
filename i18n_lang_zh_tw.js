@@ -11562,6 +11562,23 @@
     "Đang làm phẳng biểu mẫu, gỡ mã lệnh cấm & gắn XMP chuẩn ISO PDF/A-1b...": "正在平面化表單、移除禁用指令碼並嵌入 ISO PDF/A-1b XMP 中繼資料...",
     "Đang đọc & đối chiếu văn bản 2 tệp PDF bằng thuật toán LCS...": "正在使用真實 LCS 演算法讀取並比對兩份 PDF 的文字...",
     "Đang đóng gói & tự kiểm chứng lại lớp mã hóa mật khẩu...": "正在封裝並反向校驗 PDF 密碼加密層...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v241)": "✍️ Bi小說創作工作室 — 跨平台全能寫作套件 (v241)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v241)...": "⏳ 正在載入全部資源與 56 個工作室模組 (v241)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v241)...": "正在載入全部資源與 56 個工作室模組 (v241)...",
+    "Điện thoại dùng Máy Chủ GPU Miễn Phí (0 cần tệp .bat)": "手機使用免費雲端 GPU 伺服器（無需 .bat 檔案）",
+    "Trạm Giọng Thật (Máy Chủ GPU Miễn Phí hoặc Ứng dụng nền PC .exe)": "真人語音引擎（免費雲端 GPU 或電腦背景程式 .exe）",
+    "Máy Chủ GPU Miễn Phí (Mobile & PC)": "免費雲端 GPU 伺服器（手機與電腦）",
+    "Tải Trình Giọng Nói PC (~2,7 GB)": "下載電腦語音引擎（約 2.7 GB）",
+    "Bật Trạm PC (.exe)": "啟動電腦引擎 (.exe)",
+    "Tải Trình Chạy Nền PC (.exe)": "下載電腦背景啟動器 (.exe)",
+    "Chưa cài trình chạy nền BiNovelVoiceEngine.exe": "尚未安裝 BiNovelVoiceEngine.exe 背景啟動器",
+    "Tải BiNovelVoiceEngine.exe (1 chạm · 0 cửa sổ đen)": "下載 BiNovelVoiceEngine.exe（一鍵無黑框）",
+    "Chọn Hoặc Tạo Thư Mục Thật Trong Documents": "在 Documents 中選擇或建立真實資料夾",
+    "Chọn Nơi Lưu Dữ Liệu Thật": "選擇真實資料儲存位置",
+    "Kết nối thư mục Google Drive thật": "連接真實的 Google Drive 資料夾",
+    "Tải ứng dụng Android / iOS / PC để mở ổ đĩa thật": "下載 Android / iOS / PC 應用程式以直接存取裝置磁碟",
+    "Tải hồ sơ iOS (.mobileconfig)": "下載 iOS 描述檔 (.mobileconfig)",
+    "Đang tải hồ sơ iOS (.mobileconfig) — bấm Cho phép rồi mở Cài đặt → Đã tải về hồ sơ!": "正在下載 iOS 描述檔 (.mobileconfig) — 點擊允許後開啟 設定 → 已下載描述檔！",
   });
 
   const promptExact = Object.freeze({

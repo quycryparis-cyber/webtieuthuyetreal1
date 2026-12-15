@@ -404,7 +404,44 @@
     },
   });
 
+  async function triggerIosMobileconfigInstall(url, fileName) {
+    // v241: Trên GitHub Pages tệp .mobileconfig trả MIME application/octet-stream và thuộc tính download
+    // làm iOS Safari lưu chết vào ứng dụng Tệp thay vì bật bảng "Cho phép tải hồ sơ cấu hình".
+    // Đóng gói Blob đúng chuẩn MIME Apple `application/x-apple-aspen-config` & điều hướng trực tiếp!
+    try {
+      const resp = await fetch(url, { cache: 'no-cache' });
+      if (resp.ok) {
+        const xmlText = await resp.text();
+        if (xmlText && xmlText.includes('<plist')) {
+          const blob = new Blob([xmlText], { type: 'application/x-apple-aspen-config' });
+          const blobUrl = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = blobUrl;
+          // KHÔNG gắn a.download trên iOS Safari để iOS tự nhận dạng hồ sơ cấu hình!
+          if (!/iPhone|iPad|iPod/i.test(String(global.navigator?.userAgent || ''))) {
+            a.download = fileName || 'BiNovelStudio-iOS-AutoSync.mobileconfig';
+          }
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => { try { URL.revokeObjectURL(blobUrl); } catch (_e) {} }, 25000);
+          NS.utils?.showToast?.(tr('Đang tải hồ sơ iOS (.mobileconfig) — bấm Cho phép rồi mở Cài đặt → Đã tải về hồ sơ!'), 'success', 6500);
+          return;
+        }
+      }
+    } catch (_eFetch) {}
+    try {
+      global.location.assign(url);
+    } catch (_eNav) {
+      triggerOneTapDownload(url, fileName);
+    }
+  }
+
   function triggerOneTapDownload(url, fileName) {
+    if (/\.mobileconfig$/i.test(String(fileName || url || ''))) {
+      triggerIosMobileconfigInstall(url, fileName);
+      return;
+    }
     try {
       const a = document.createElement('a');
       a.href = url;
@@ -416,7 +453,7 @@
       document.body.appendChild(a);
       a.click();
       a.remove();
-      NS.utils?.showToast?.(`📥 ${tr('Đang tải')} ${fileName || 'ứng dụng'}...`, 'success', 3000);
+      NS.utils?.showToast?.(`${tr('Đang tải')} ${fileName || 'ứng dụng'}...`, 'success', 3000);
     } catch (_e) {
       try { global.open(url, '_blank', 'noopener'); } catch (_e2) {}
     }
@@ -520,8 +557,9 @@
             <button type="button" id="btn-v210-pf-back" class="px-3.5 py-2.5 min-h-[40px] rounded-xl border border-zinc-600 bg-zinc-900 hover:bg-zinc-800 text-zinc-100 font-bold text-xs cursor-pointer">← ${esc(tr('Quay lại'))}</button>
             <div class="flex flex-wrap items-center gap-2 ml-auto">
               <button type="button" id="btn-v210-pf-close" class="px-3.5 py-2.5 min-h-[40px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer">✕ ${esc(tr('Đóng'))}</button>
+              ${pf.isIosSafariPrimary ? `<button type="button" id="btn-v241-ios-download-mobileconfig" data-at-id="btn-v241-ios-download-mobileconfig" class="px-4 py-2.5 min-h-[42px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-xs sm:text-sm shadow cursor-pointer">${esc(tr('Tải hồ sơ iOS (.mobileconfig)'))}</button>` : ''}
               <button type="button" id="btn-v210-pf-download-now" data-at-id="btn-v210-download-${pf.id}" class="bi-ai-prompt-pulse px-4 py-2.5 min-h-[42px] rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-extrabold text-xs sm:text-sm shadow-xl cursor-pointer">
-                ${pf.isIosSafariPrimary ? `📋 ${esc(tr('Sao chép link mở Safari (Khuyên dùng)'))}` : `📥 ${esc(tr('Tải về ngay (1 chạm)'))}`}
+                ${pf.isIosSafariPrimary ? esc(tr('Sao chép link mở Safari')) : esc(tr('Tải về ngay'))}
               </button>
             </div>
           </div>
@@ -539,10 +577,29 @@
         if (typeof backFn === 'function') backFn();
         else openHubModal(pf.parentPc ? 'pc' : 'root');
       });
+      modal.querySelector('#btn-v241-ios-download-mobileconfig')?.addEventListener('click', () => {
+        triggerIosMobileconfigInstall(pf.downloadUrl, pf.fileName);
+      });
       modal.querySelector('#btn-v210-pf-download-now')?.addEventListener('click', () => {
         if (pf.isIosSafariPrimary) {
-          navigator.clipboard?.writeText?.(LIVE_WEB_URL).catch(() => {});
-          NS.utils?.showToast?.(tr('✅ Đã chép liên kết Safari! Bấm nút Chia sẻ (↑) → Thêm vào Màn hình chính.'), 'success');
+          const fallbackCopy = () => {
+            try {
+              const ta = document.createElement('textarea');
+              ta.value = LIVE_WEB_URL;
+              ta.style.position = 'fixed';
+              ta.style.opacity = '0';
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              ta.remove();
+            } catch (_eC) {}
+          };
+          if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(LIVE_WEB_URL).catch(fallbackCopy);
+          } else {
+            fallbackCopy();
+          }
+          NS.utils?.showToast?.(tr('Đã chép liên kết Safari! Bấm Chia sẻ → Thêm vào Màn hình chính.'), 'success');
         } else {
           triggerOneTapDownload(pf.downloadUrl, pf.fileName);
         }

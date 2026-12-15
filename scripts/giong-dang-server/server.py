@@ -347,7 +347,7 @@ async def health_check():
     mem_info = _get_cached_process_memory_mb()
     rss_mb = float(mem_info.get("rss_mb") or 0.0)
     private_mb = float(mem_info.get("private_mb") or rss_mb)
-    ram_cap_1_12_mb = round((float(hw_profile.total_ram_gb or 8.0) * 1024.0) / 12.0, 1)
+    ram_cap_dyn_mb = float(mem_info.get("cap_mb") or 4096.0)
     safe_slots = orchestrator._resolve_desired_pool_slots("auto") if orchestrator is not None else 1
     safe_wave_size = orchestrator.compute_safe_wave_size("auto") if orchestrator is not None else 4
     return JSONResponse(
@@ -369,8 +369,9 @@ async def health_check():
             "available_ram_gb": hw_profile.available_ram_gb,
             "sidecar_rss_mb": rss_mb,
             "sidecar_private_mb": private_mb,
-            "ram_cap_1_12_mb": ram_cap_1_12_mb,
-            "ram_cap_mb": 1300.0,
+            "ram_cap_1_12_mb": ram_cap_dyn_mb,
+            "ram_cap_mb": ram_cap_dyn_mb,
+            "ram_cap_dynamic_mb": ram_cap_dyn_mb,
             "prosody_spec_version": "2.1.0",
             "bio_cues_ready": True,
             "autonomous_queue_ready": job_queue is not None,
@@ -1157,7 +1158,7 @@ async def api_jobs_list(limit: int = 50):
             "jobs": jq.list_jobs(limit=limit),
             "sidecar_rss_mb": mem["rss_mb"],
             "sidecar_private_mb": mem["private_mb"],
-            "ram_cap_mb": 1300.0,
+            "ram_cap_mb": float(mem.get("cap_mb") or 4096.0),
         }
     )
 

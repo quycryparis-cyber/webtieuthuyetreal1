@@ -11562,6 +11562,23 @@
     "Đang làm phẳng biểu mẫu, gỡ mã lệnh cấm & gắn XMP chuẩn ISO PDF/A-1b...": "Flattening forms, removing forbidden scripts & embedding ISO PDF/A-1b XMP...",
     "Đang đọc & đối chiếu văn bản 2 tệp PDF bằng thuật toán LCS...": "Reading & comparing text of both PDFs using true LCS diff algorithm...",
     "Đang đóng gói & tự kiểm chứng lại lớp mã hóa mật khẩu...": "Packaging & self-verifying PDF password encryption layer...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v241)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v241)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v241)...": "⏳ Loading all assets & 56 Studio modules (v241)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v241)...": "Loading all resources & 56 Studio modules (v241)...",
+    "Điện thoại dùng Máy Chủ GPU Miễn Phí (0 cần tệp .bat)": "Mobile uses Free Cloud GPU Server (no .bat file needed)",
+    "Trạm Giọng Thật (Máy Chủ GPU Miễn Phí hoặc Ứng dụng nền PC .exe)": "Real Voice Engine (Free Cloud GPU or PC Background App .exe)",
+    "Máy Chủ GPU Miễn Phí (Mobile & PC)": "Free Cloud GPU Server (Mobile & PC)",
+    "Tải Trình Giọng Nói PC (~2,7 GB)": "Download PC Voice Engine (~2.7 GB)",
+    "Bật Trạm PC (.exe)": "Launch PC Engine (.exe)",
+    "Tải Trình Chạy Nền PC (.exe)": "Download PC Background Launcher (.exe)",
+    "Chưa cài trình chạy nền BiNovelVoiceEngine.exe": "BiNovelVoiceEngine.exe background launcher is not installed yet",
+    "Tải BiNovelVoiceEngine.exe (1 chạm · 0 cửa sổ đen)": "Download BiNovelVoiceEngine.exe (1-click · zero console window)",
+    "Chọn Hoặc Tạo Thư Mục Thật Trong Documents": "Select or Create a Real Folder in Documents",
+    "Chọn Nơi Lưu Dữ Liệu Thật": "Choose Real Storage Location",
+    "Kết nối thư mục Google Drive thật": "Connect a real Google Drive folder",
+    "Tải ứng dụng Android / iOS / PC để mở ổ đĩa thật": "Download Android / iOS / PC App for direct device disk access",
+    "Tải hồ sơ iOS (.mobileconfig)": "Download iOS Profile (.mobileconfig)",
+    "Đang tải hồ sơ iOS (.mobileconfig) — bấm Cho phép rồi mở Cài đặt → Đã tải về hồ sơ!": "Downloading iOS profile (.mobileconfig) — tap Allow, then open Settings → Profile Downloaded!",
   });
 
   const promptExact = Object.freeze({

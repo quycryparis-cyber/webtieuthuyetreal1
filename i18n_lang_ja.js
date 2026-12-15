@@ -11562,6 +11562,23 @@
     "Đang làm phẳng biểu mẫu, gỡ mã lệnh cấm & gắn XMP chuẩn ISO PDF/A-1b...": "フォームをフラット化し禁止スクリプトを除去、ISO PDF/A-1b XMPを埋め込み中...",
     "Đang đọc & đối chiếu văn bản 2 tệp PDF bằng thuật toán LCS...": "LCSアルゴリズムで2つのPDFテキストを読み取り比較中...",
     "Đang đóng gói & tự kiểm chứng lại lớp mã hóa mật khẩu...": "PDFパスワード暗号化レイヤーをパッケージングして自己検証中...",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v241)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v241)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v241)...": "⏳ 全リソースと56個のスタジオモジュールを読み込み中 (v241)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v241)...": "全リソースと56個のスタジオモジュールを読み込み中 (v241)...",
+    "Điện thoại dùng Máy Chủ GPU Miễn Phí (0 cần tệp .bat)": "モバイルは無料クラウドGPUサーバーを使用（.bat不要）",
+    "Trạm Giọng Thật (Máy Chủ GPU Miễn Phí hoặc Ứng dụng nền PC .exe)": "リアル音声エンジン（無料クラウドGPUまたはPC常駐アプリ .exe）",
+    "Máy Chủ GPU Miễn Phí (Mobile & PC)": "無料クラウドGPUサーバー（モバイル＆PC）",
+    "Tải Trình Giọng Nói PC (~2,7 GB)": "PC音声エンジンをダウンロード（約2.7GB）",
+    "Bật Trạm PC (.exe)": "PCエンジン起動 (.exe)",
+    "Tải Trình Chạy Nền PC (.exe)": "PC常駐ランチャーをダウンロード (.exe)",
+    "Chưa cài trình chạy nền BiNovelVoiceEngine.exe": "BiNovelVoiceEngine.exe 常駐ランチャーが未インストールです",
+    "Tải BiNovelVoiceEngine.exe (1 chạm · 0 cửa sổ đen)": "BiNovelVoiceEngine.exe をダウンロード（ワンクリック・黒画面なし）",
+    "Chọn Hoặc Tạo Thư Mục Thật Trong Documents": "Documents内の実フォルダを選択または作成",
+    "Chọn Nơi Lưu Dữ Liệu Thật": "実データの保存場所を選択",
+    "Kết nối thư mục Google Drive thật": "実際のGoogle Driveフォルダを接続",
+    "Tải ứng dụng Android / iOS / PC để mở ổ đĩa thật": "実ストレージへ直接アクセスするAndroid / iOS / PCアプリをダウンロード",
+    "Tải hồ sơ iOS (.mobileconfig)": "iOSプロファイルをダウンロード (.mobileconfig)",
+    "Đang tải hồ sơ iOS (.mobileconfig) — bấm Cho phép rồi mở Cài đặt → Đã tải về hồ sơ!": "iOSプロファイル(.mobileconfig)をダウンロード中 — 許可をタップ後、設定→プロファイルがダウンロード済みを開いてください！",
   });
 
   const promptExact = Object.freeze({

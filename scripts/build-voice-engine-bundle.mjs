@@ -138,7 +138,33 @@ try {
 
   fs.writeFileSync(path.join(bundleDir, 'voice_engine_manifest.json'), JSON.stringify(metaObj, null, 2), 'utf8');
 
-  // 1. Trình cài đặt & tự cập nhật Windows (.bat)
+  // 0. Biên dịch / đóng gói Trình chạy nền Windows 0-.bat (BiNovelVoiceEngine.exe — khay hệ thống, 0 cửa sổ CMD đen!)
+  const csSrc = path.join(SERVER_SRC_DIR, 'BiNovelVoiceEngineLauncher.cs');
+  const exeCompiled = path.join(SERVER_SRC_DIR, 'BiNovelVoiceEngine.exe');
+  const cscWin = 'C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe';
+  if (fs.existsSync(csSrc) && fs.existsSync(cscWin)) {
+    try {
+      execFileSync(
+        cscWin,
+        [
+          '/nologo',
+          '/target:winexe',
+          '/optimize+',
+          '/utf8output',
+          '/r:System.Windows.Forms.dll',
+          '/r:System.Drawing.dll',
+          `/out:${exeCompiled}`,
+          csSrc,
+        ],
+        { stdio: 'pipe' }
+      );
+    } catch (_eCsc) {}
+  }
+  if (fs.existsSync(exeCompiled)) {
+    fs.copyFileSync(exeCompiled, path.join(bundleDir, 'BiNovelVoiceEngine.exe'));
+  }
+
+  // 1. Trình cài đặt & tự cập nhật Windows (dự phòng .bat gọi sang BiNovelVoiceEngine.exe 0 cửa sổ đen)
   const winBat = [
     '@echo off',
     'chcp 65001 >nul',
@@ -273,6 +299,11 @@ try {
 
   const webManifestPath = path.join(WEB_DOWNLOADS_DIR, 'voice_engine_manifest.json');
   fs.writeFileSync(webManifestPath, JSON.stringify(metaObj, null, 2), 'utf8');
+
+  if (fs.existsSync(exeCompiled)) {
+    fs.copyFileSync(exeCompiled, path.join(WEB_DOWNLOADS_DIR, 'BiNovelVoiceEngine.exe'));
+    fs.copyFileSync(exeCompiled, path.join(PC_OUT_DIR, 'BiNovelVoiceEngine.exe'));
+  }
 
   const colabNbSrc = path.join(SERVER_SRC_DIR, 'GiongDang_Colab_GPU_Free.ipynb');
   if (fs.existsSync(colabNbSrc)) {
