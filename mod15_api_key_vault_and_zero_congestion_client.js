@@ -3417,6 +3417,113 @@
       }
     }
 
+    /**
+     * v242: Hộp thoại xác thực Gemini API Key theo nhu cầu (giữ nguyên quy trình Flash-Lite auto-verify).
+     * Bật đúng lúc người dùng bấm vào tính năng cần gọi Gemini API mà chưa xác thực khóa.
+     */
+    async ensureVerifiedApiKeyInteractive(options = {}) {
+      if (this.isCurrentKeyFlashLiteVerified() && !options.forceOpen) {
+        return true;
+      }
+      if (typeof document === 'undefined' || !document.body || window.__AUTOTESTER_RUNNING__) {
+        return this.isCurrentKeyFlashLiteVerified();
+      }
+      const tr = (s) => (NS.i18n?.translateText ? NS.i18n.translateText(String(s || '')) : String(s || ''));
+      const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+      return new Promise((resolve) => {
+        document.getElementById('modal-bi-ondemand-gemini-verify')?.remove();
+        const modal = document.createElement('div');
+        modal.id = 'modal-bi-ondemand-gemini-verify';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('data-at-id', 'modal-bi-ondemand-gemini-verify');
+        modal.className = 'fixed inset-0 z-[2147483250] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto';
+
+        let settled = false;
+        const finish = (okVal) => {
+          if (settled) return;
+          settled = true;
+          document.removeEventListener('keydown', onEsc);
+          modal.remove();
+          resolve(Boolean(okVal));
+        };
+        const onEsc = (ev) => { if (ev.key === 'Escape') finish(false); };
+        document.addEventListener('keydown', onEsc);
+
+        const existingKey = this.getEffectiveActiveKey?.() || this.getApiKey?.() || '';
+        modal.innerHTML = `
+          <div class="w-full max-w-md rounded-2xl border-2 border-emerald-500/55 bg-zinc-950 text-zinc-100 shadow-2xl p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-3">
+              <h3 class="text-sm sm:text-base font-extrabold text-emerald-300">${esc(tr('Xác Thực Mã Gemini API'))}</h3>
+              <button type="button" id="btn-ondemand-gemini-close" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer">✕ ${esc(tr('Đóng'))}</button>
+            </div>
+            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="w-full min-h-[40px] py-2.5 px-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white font-extrabold text-xs flex items-center justify-center transition">
+              ${esc(tr('Mở Google AI Studio lấy mã'))}
+            </a>
+            <div class="space-y-1.5">
+              <label for="inp-ondemand-gemini-key" class="block text-xs font-bold text-emerald-300">${esc(tr('Mã Gemini API'))}</label>
+              <div class="flex items-center gap-1.5">
+                <input id="inp-ondemand-gemini-key" type="password" value="${esc(existingKey)}" autocomplete="off" spellcheck="false" placeholder="AIzaSy... / AQ...." class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-zinc-700 bg-zinc-900 font-monoCode text-xs text-zinc-100 select-text focus:outline-none focus:border-emerald-500" />
+                <button type="button" id="btn-ondemand-gemini-eye" class="px-3 py-2.5 rounded-xl border border-zinc-700 hover:bg-zinc-800 text-zinc-200 font-bold text-xs shrink-0 cursor-pointer">${esc(tr('Hiện'))}</button>
+              </div>
+            </div>
+            <div id="ondemand-gemini-status" class="p-3 rounded-xl border border-zinc-800 bg-zinc-900/90 text-xs text-zinc-300 min-h-[44px] break-words">
+              ${esc(tr('Dán mã AIzaSy... hoặc AQ.... rồi bấm Xác thực.'))}
+            </div>
+            <div class="flex items-center justify-end gap-2">
+              <button type="button" id="btn-ondemand-gemini-verify-go" class="w-full min-h-[42px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm cursor-pointer">
+                ${esc(tr('Xác thực & Tiếp tục'))}
+              </button>
+            </div>
+          </div>
+        `;
+
+        const inp = modal.querySelector('#inp-ondemand-gemini-key');
+        const statusEl = modal.querySelector('#ondemand-gemini-status');
+        const verifyBtn = modal.querySelector('#btn-ondemand-gemini-verify-go');
+        const eyeBtn = modal.querySelector('#btn-ondemand-gemini-eye');
+
+        const doVerify = async () => {
+          const candidate = this.vaultMgr.sanitizeKeyString(inp?.value || '');
+          if (!candidate || candidate.length < 8) {
+            if (statusEl) statusEl.innerHTML = `<span class="text-rose-300 font-bold">${esc(tr('Mã API Key chưa hợp lệ.'))}</span>`;
+            return;
+          }
+          if (verifyBtn) verifyBtn.disabled = true;
+          if (statusEl) statusEl.innerHTML = `<span class="text-sky-300 font-semibold">${esc(tr('Đang xác thực mã kết nối qua Gemini Flash-Lite...'))}</span>`;
+          try {
+            const res = await this.verifyKeyWithLowestFlashLite(candidate, { persistOnSuccess: true });
+            if (res?.ok) {
+              this.saveApiKey(candidate);
+              if (statusEl) statusEl.innerHTML = `<span class="text-emerald-300 font-bold">${esc(tr('Đã xác thực thành công!'))}</span>`;
+              setTimeout(() => finish(true), 220);
+            } else {
+              if (statusEl) statusEl.innerHTML = `<span class="text-rose-300 font-bold">${esc(res?.message || tr('Xác thực thất bại — kiểm tra lại mã khóa.'))}</span>`;
+            }
+          } catch (err) {
+            if (statusEl) statusEl.innerHTML = `<span class="text-rose-300 font-bold">${esc(err?.message || tr('Lỗi xác thực mã kết nối.'))}</span>`;
+          } finally {
+            if (verifyBtn) verifyBtn.disabled = false;
+          }
+        };
+
+        modal.querySelector('#btn-ondemand-gemini-close')?.addEventListener('click', () => finish(false));
+        modal.addEventListener('click', (ev) => { if (ev.target === modal) finish(false); });
+        eyeBtn?.addEventListener('click', () => {
+          if (!inp) return;
+          const isPwd = inp.type === 'password';
+          inp.type = isPwd ? 'text' : 'password';
+          eyeBtn.textContent = tr(isPwd ? 'Ẩn' : 'Hiện');
+        });
+        verifyBtn?.addEventListener('click', doVerify);
+        inp?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); doVerify(); } });
+
+        document.body.appendChild(modal);
+        inp?.focus();
+      });
+    }
+
     async generateTextWithFallback(argOrOpts, maybeOpts = null) {
       const normalizedOpts =
         typeof argOrOpts === 'string'
@@ -3427,6 +3534,12 @@
           : argOrOpts && typeof argOrOpts === 'object'
             ? argOrOpts
             : {};
+      if (!normalizedOpts.skipInteractiveKeyCheck && !this.isCurrentKeyFlashLiteVerified() && !NS.state?.isGuestMode) {
+        const verified = await this.ensureVerifiedApiKeyInteractive();
+        if (!verified) {
+          throw new Error('Cần xác thực mã Gemini API để sử dụng tính năng AI này.');
+        }
+      }
       const {
         prompt,
         systemInstruction = '',

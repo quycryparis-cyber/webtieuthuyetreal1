@@ -1253,16 +1253,10 @@
                   data-at-id="hub-card-${escHtml(card.id)}"
                   data-noir-tooltip-title="${escHtml(tTitle)}"
                   data-noir-tooltip-desc="${escHtml(tDesc)}"
-                  class="noir-hub-card-minimal text-left p-4 sm:p-5 rounded-2xl border-2 ${accentClass} shadow-lg cursor-pointer flex flex-col gap-2 min-w-0"
+                  class="noir-hub-card-minimal text-left p-4 sm:p-5 rounded-2xl border-2 ${accentClass} shadow-lg cursor-pointer flex items-center justify-between gap-2 min-w-0"
                 >
-                  <div class="flex flex-wrap items-start justify-between gap-2 min-w-0 w-full">
-                    <div class="flex items-center gap-2.5 min-w-[140px] flex-1">
-                      <span class="text-2xl sm:text-3xl leading-none shrink-0">${card.icon}</span>
-                      <span class="text-sm sm:text-[15px] font-bold leading-snug break-words">${escHtml(tTitle)}</span>
-                    </div>
-                    ${badgeHtml}
-                  </div>
-                  <p class="text-xs text-zinc-300/90 leading-snug">${escHtml(tDesc)}</p>
+                  <span class="text-sm sm:text-[15px] font-bold leading-snug break-words min-w-0 flex-1">${escHtml(tTitle)}</span>
+                  ${badgeHtml}
                 </button>`;
             })
             .join('');
@@ -1474,16 +1468,10 @@
               data-at-id="nested-card-${escHtml(c.id)}"
               data-noir-tooltip-title="${escHtml(tTitle)}"
               data-noir-tooltip-desc="${escHtml(tDesc)}"
-              class="noir-hub-card-minimal text-left p-4 sm:p-5 rounded-2xl border-2 ${accentClass} shadow-lg cursor-pointer flex flex-col gap-2 min-w-0"
+              class="noir-hub-card-minimal text-left p-4 sm:p-5 rounded-2xl border-2 ${accentClass} shadow-lg cursor-pointer flex items-center justify-between gap-2 min-w-0"
             >
-              <div class="flex items-start justify-between gap-2 min-w-0">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <span class="text-2xl sm:text-3xl leading-none shrink-0">${c.icon || '✨'}</span>
-                  <span class="text-sm sm:text-[15px] font-bold leading-snug break-words">${escHtml(tTitle)}</span>
-                </div>
-                ${badgeHtml}
-              </div>
-              <p class="text-xs text-zinc-300/90 leading-snug">${escHtml(tDesc)}</p>
+              <span class="text-sm sm:text-[15px] font-bold leading-snug break-words min-w-0 flex-1">${escHtml(tTitle)}</span>
+              ${badgeHtml}
             </button>`;
         })
         .join('');
@@ -1499,13 +1487,7 @@
 
       const customHtml = `
         <div class="space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-800/80">
-            <p class="text-xs sm:text-sm text-zinc-300">${escHtml(tr(subtitle))}</p>
-            <div class="flex items-center gap-2 shrink-0">
-              ${extraBtnHtml}
-              ${backBtnHtml}
-            </div>
-          </div>
+          ${(extraBtnHtml || backBtnHtml) ? `<div class="flex flex-wrap items-center justify-end gap-2 pb-2 border-b border-zinc-800/80">${extraBtnHtml}${backBtnHtml}</div>` : ''}
           <div class="grid ${colsClass} gap-3.5" data-at-id="${escHtml(options.gridAtId || 'noir-nested-cards-grid')}">
             ${cardsHtml}
           </div>

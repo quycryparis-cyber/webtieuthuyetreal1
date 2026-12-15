@@ -22,7 +22,7 @@
   <meta name="msapplication-TileColor" content="#09090b" />
   <meta name="msapplication-TileImage" content="assets/app-icon-144.png?v=4402" />
   <link rel="manifest" href="manifest.json?v=4402" />
-  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v241)</title>
+  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v242)</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -1729,8 +1729,8 @@
       } catch (_eSub) {}
       try {
         // v212: Chuẩn hóa phiên bản OTA cục bộ & KHÔNG xóa nhầm Staging Cache bản mới khi khởi động (việc dọn cache chỉ do sw.js activate phụ trách!)
-        window.__BI_APP_VERSION__ = 241;
-        window.__BI_APP_VERSION_TAG__ = 'v241';
+        window.__BI_APP_VERSION__ = 242;
+        window.__BI_APP_VERSION_TAG__ = 'v242';
         window.__noirAppUserEntered = false;
         if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
           if (typeof navigator.serviceWorker.getRegistrations === 'function') {
@@ -1884,9 +1884,9 @@
     <div style="text-align:center;max-width:360px;">
       <div style="display:inline-flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;">
         <span style="font-size:15px;font-weight:700;color:#ecfdf5;letter-spacing:0.01em;">Sổ Tay Tiểu Thuyết Của Bi</span>
-        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v241</span>
+        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v242</span>
       </div>
-      <div id="app-boot-splash-status" style="margin-top:6px;font-size:12px;font-weight:600;color:#a7f3d0;">⏳ Đang tải toàn bộ tài nguyên &amp; 56 module Studio (v241)...</div>
+      <div id="app-boot-splash-status" style="margin-top:6px;font-size:12px;font-weight:600;color:#a7f3d0;">⏳ Đang tải toàn bộ tài nguyên &amp; 56 module Studio (v242)...</div>
       <div id="app-boot-splash-offline-note" style="margin-top:10px;padding:8px 12px;border-radius:12px;background:rgba(16,185,129,0.12);border:1px solid rgba(52,211,153,0.35);font-size:11.5px;line-height:1.45;color:#d1fae5;max-width:340px;">
         💡 Lưu ý: Các chức năng chạy offline ví dụ nhạc các kiểu hãy bật mạng, wifi, hay 5G và chờ load xong là bạn có thể dùng thoải mái nha!
       </div>
@@ -1993,7 +1993,7 @@
             <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-[10px] uppercase tracking-wider">
               <span>🔐 Cổng Kết Nối An Toàn Trước Khi Sáng Tác</span>
             </div>
-            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v241</span>
+            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v242</span>
           </div>
           <div class="flex items-center gap-3 min-w-0">
             <img id="gate-brand-app-logo" src="assets/app-icon-144.png" alt="Logo Studio Tiểu Thuyết Của Bi" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border-2 border-emerald-400/75 shadow-lg shadow-emerald-950/60 shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
@@ -2009,199 +2009,78 @@
               type="button"
               id="btn-gate-supporters-fan5"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-fuchsia-600/80 via-rose-500/80 to-amber-500/80 hover:from-fuchsia-500 hover:to-amber-400 border border-fuchsia-300/80 text-white font-extrabold text-[11px] sm:text-xs shadow-lg shadow-fuchsia-950/50 transition cursor-pointer whitespace-normal text-center"
-              title="Mở thẳng Tab 6 Mục 5 — Chức năng linh tinh (Những fan hâm mộ đời đầu) ở Chế Độ Khách"
+              title="Những người đã ủng hộ web"
             >
-              <span aria-hidden="true">🌟</span>
               <span>Những người đã ủng hộ web</span>
             </button>
             <span id="gate-overall-lock-badge" class="px-3.5 py-1 rounded-xl bg-amber-500/20 border border-amber-500/50 text-amber-300 font-extrabold text-[11px] whitespace-nowrap text-center sm:text-right">
-              🔒 Đang khóa — Chờ đủ điều kiện
+              Chờ chọn thư mục
             </span>
           </div>
-          <button type="button" id="btn-gate-enter-guest-mode" class="noir-gate-guest-blink group relative w-full px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl bg-gradient-to-br from-amber-500/35 via-slate-700 to-zinc-800 hover:from-amber-500/45 hover:via-slate-600 hover:to-zinc-700 border-2 border-amber-300 text-white shadow-[0_0_28px_rgba(251,191,36,0.45),0_10px_24px_rgba(0,0,0,0.5)] ring-2 ring-amber-300/85 hover:ring-amber-200 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 flex flex-col items-center sm:items-end text-center sm:text-right gap-1 max-w-full cursor-pointer">
-            <span class="inline-flex flex-wrap items-center justify-center sm:justify-end gap-1.5 text-xs sm:text-sm font-black tracking-tight text-white drop-shadow-sm">
-              <span class="animate-pulse px-2 py-0.5 rounded-md bg-amber-300 text-zinc-950 text-[10px] font-black uppercase tracking-wide shadow-sm">DÙNG THỬ NGAY</span>
-              <span>🧪 Chế Độ Khách (Không cần mã AI &amp; Thư mục)</span>
-            </span>
-            <span class="text-[11px] sm:text-xs font-bold text-zinc-100 leading-snug">
-              Khám phá toàn bộ tính năng web &amp; chạy thử 5 chế độ AI mô phỏng
-            </span>
-            <span id="gate-guest-mode-subnote" class="mt-0.5 w-full self-center inline-flex items-center justify-center text-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-950/60 border border-zinc-300/40 text-[10.5px] sm:text-[11px] font-bold text-amber-200 leading-snug whitespace-normal">
-              Dành cho các bạn xem youtube (Cả xem trong nền), nghe nhạc hoặc set background nền, thời tiết, thời gian,... :D - Xem thêm ở tab 5 &quot;Nhạc Pomodoro &amp; chữ&quot; nhé
-            </span>
+          <button type="button" id="btn-gate-enter-guest-mode" class="noir-gate-guest-blink group relative w-full px-4 py-2.5 rounded-2xl bg-gradient-to-br from-amber-500/35 via-slate-700 to-zinc-800 hover:from-amber-500/45 hover:via-slate-600 hover:to-zinc-700 border-2 border-amber-300 text-white shadow-lg flex items-center justify-center sm:justify-end gap-2 max-w-full cursor-pointer">
+            <span class="text-xs sm:text-sm font-black tracking-tight text-white">Chế Độ Khách</span>
           </button>
           <div class="w-full sm:w-auto self-stretch sm:self-end flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <button
               type="button"
               id="btn-gate-quick-danglovepdf"
               data-at-id="gate-quick-3tools-hub"
-              class="group flex-1 sm:flex-initial inline-flex items-center justify-center sm:justify-start gap-2.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-600/90 via-amber-600/90 to-emerald-600/90 hover:from-rose-500 hover:to-emerald-500 border border-amber-300/85 text-white shadow-lg shadow-rose-950/50 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 cursor-pointer"
-              title="Mở nhanh bộ 4 công cụ: ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay & Giọng Đăng (100% nội bộ trên máy)"
+              class="group flex-1 sm:flex-initial inline-flex items-center justify-center px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-600/90 via-amber-600/90 to-emerald-600/90 hover:from-rose-500 hover:to-emerald-500 border border-amber-300/85 text-white shadow-lg transition cursor-pointer"
+              title="ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay, Giọng Đăng"
             >
-              <img
-                src="assets/app-icon-192.png"
-                alt="Logo Bộ 4 Công Cụ Đăng"
-                class="w-8 h-8 rounded-lg object-cover border border-white/80 shadow-md shrink-0"
-              />
-              <span class="flex flex-col items-start text-left leading-tight min-w-0">
-                <span class="text-xs sm:text-[13px] font-bold tracking-tight text-white">ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay, Giọng Đăng</span>
-                <span class="text-[10px] font-bold text-amber-100/95">Mở nhanh 4 siêu công cụ PDF · Scan · Chép Tay · Giọng Đọc</span>
-              </span>
+              <span class="text-xs sm:text-[13px] font-bold tracking-tight text-white">ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay, Giọng Đăng</span>
             </button>
             <a
               href="danglovepdf.html"
               data-noir-internal-nav="1"
-              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-teal-400/70 bg-teal-950/70 hover:bg-teal-600 text-teal-200 hover:text-white text-[11px] font-black shadow-md transition whitespace-nowrap"
-              title="Mở trang web riêng chỉ dành cho ĐăngLovePDF (tự đồng bộ mọi cập nhật từ web gốc)"
+              class="inline-flex items-center justify-center px-3 py-2 rounded-xl border border-teal-400/70 bg-teal-950/70 hover:bg-teal-600 text-teal-200 hover:text-white text-[11px] font-black shadow-md transition whitespace-nowrap"
+              title="Web Riêng ĐăngLovePDF"
             >
-              <span>🌐 Web Riêng ĐăngLovePDF</span>
+              <span>Web Riêng ĐăngLovePDF</span>
             </a>
           </div>
         </div>
       </div>
 
-      <!-- THÔNG BÁO NỔI BẬT GIỚI THIỆU TRANG WEB & 40+ TÍNH NĂNG HOÀN TOÀN FREE -->
-      <div class="px-3.5 pt-3.5 sm:px-6 sm:pt-4">
-        <div id="gate-hero-showcase-banner" class="p-3.5 sm:p-4 rounded-2xl border-2 border-amber-400/60 bg-gradient-to-br from-emerald-950/75 via-zinc-900/95 to-amber-950/55 shadow-lg space-y-2.5">
+      <!-- Thân Cổng Vào v242: Chỉ 1 Bước Chọn Thư Mục Làm Việc Thật (0 Icon · 0 Mô Tả · 0 Ép API Key) -->
+      <div class="p-4 sm:p-6 min-w-0">
+        <div class="p-4 sm:p-5 rounded-2xl border-2 border-amber-500/45 bg-zinc-950/90 space-y-4 min-w-0">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-zinc-950 font-black text-[10px] uppercase tracking-wide shadow">🌟 GIỚI THIỆU STUDIO</span>
-              <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-extrabold text-[10px]">100% MIỄN PHÍ · FREE TRỌN ĐỜI</span>
-              <span class="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/45 text-sky-200 font-bold text-[10px]">Dùng Mượt Mọi Máy Tính &amp; Điện Thoại</span>
-            </div>
-          </div>
-          <p class="text-xs sm:text-[13px] font-bold text-amber-100 leading-relaxed">
-            Đây là <strong class="text-white">web soạn tiểu thuyết do mình tự tạo ra</strong> để phục vụ việc viết dài hơi mượt mà nhất, hoàn toàn <strong class="text-emerald-300">FREE</strong> không thu phí, với hàng loạt tính năng nổi bật:
-          </p>
-          <ul class="grid grid-cols-1 lg:grid-cols-2 gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-zinc-200 leading-relaxed list-none">
-            <li class="flex items-start gap-2 bg-zinc-950/55 border border-zinc-800/80 rounded-xl p-2 sm:px-2.5">
-              <span class="shrink-0 mt-0.5">🤖</span>
-              <span><strong class="text-emerald-300">Viết, soạn cốt truyện, tham mưu cốt truyện &amp; tổng hợp mạch truyện:</strong> Dưới sự gợi ý và hỗ trợ AI 5 chế độ chuyên sâu, sơ đồ cốt truyện trực quan và Sổ Cốt Truyện chống quên chi tiết.</span>
-            </li>
-            <li class="flex items-start gap-2 bg-zinc-950/55 border border-zinc-800/80 rounded-xl p-2 sm:px-2.5">
-              <span class="shrink-0 mt-0.5">🎵</span>
-              <span><strong class="text-amber-300">Phát nhạc nền &amp; âm thanh tập trung:</strong> Nghe nhạc MP3 lặp đoạn, 7 âm thanh thiên nhiên thư giãn kèm đồng hồ đếm giờ Pomodoro đồng bộ liên tab.</span>
-            </li>
-            <li class="flex items-start gap-2 bg-zinc-950/55 border border-zinc-800/80 rounded-xl p-2 sm:px-2.5">
-              <span class="shrink-0 mt-0.5">🎬</span>
-              <span><strong class="text-rose-300">Phát YouTube nền KHÔNG CÓ QUẢNG CÁO YOUTUBE CHẾT TIỆT:</strong> Tìm kiếm &amp; chọn video phát trực tiếp ngay trong web không cần copy link, phát sạch lặp A–B và cài làm hình nền video 16:9 toàn trang (Cả phát video trong nền).</span>
-            </li>
-            <li class="flex items-start gap-2 bg-zinc-950/55 border border-zinc-800/80 rounded-xl p-2 sm:px-2.5">
-              <span class="shrink-0 mt-0.5">📚</span>
-              <span><strong class="text-sky-300">Xuất PDF đẹp chuẩn sách, Word &amp; 40+ tính năng khác hoàn toàn miễn phí:</strong> Tùy chỉnh phông chữ/khổ sách, tự động lưu an toàn về máy, tìm nhanh chi tiết cũ, khôi phục phiên bản và đồng bộ nhiều thiết bị.</span>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <!-- Thân Cổng Vào: 2 Thẻ Bắt Buộc -->
-      <div class="p-3.5 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 min-w-0">
-        <!-- BƯỚC 1: KẾT NỐI GEMINI API KEY & FLASH-LITE AUTO-VERIFY -->
-        <div class="p-3.5 sm:p-5 rounded-2xl border-2 border-emerald-500/35 bg-zinc-950/90 space-y-3 flex flex-col justify-between min-w-0">
-          <div class="space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-xs sm:text-sm font-extrabold text-emerald-400 uppercase flex items-center gap-1.5">
-                <span>🔑 Bước 1: Kết Nối Mã AI Gemini</span>
-              </h2>
-              <span id="gate-step1-badge" class="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-300 font-bold text-[10px]">
-                Chưa xác thực
-              </span>
-            </div>
-
-            <p class="text-[11px] text-zinc-300 leading-relaxed">
-              Nếu chưa có mã kết nối AI, bấm nút bên dưới để mở <strong>Google AI Studio</strong>, sao chép mã (<code class="text-emerald-300 font-monoCode">AIzaSy...</code> hoặc <code class="text-emerald-300 font-monoCode">AQ....</code>) rồi dán vào ô — hệ thống sẽ tự kiểm tra ngay.
-            </p>
-
-            <!-- Nút nối thẳng Google AI Studio -->
-            <a id="btn-gate-open-google-studio" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="w-full min-h-[40px] py-2.5 px-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white font-extrabold text-xs shadow-lg flex items-center justify-center gap-2 text-center transition">
-              <span>🚀 Mở Google Studio lấy mã</span>
-              <span class="text-[10px] opacity-90 shrink-0">↗</span>
-            </a>
-
-            <!-- Ô dán API Key -->
-            <div class="space-y-1.5">
-              <label for="gate-input-gemini-api-key" class="block text-[11px] font-bold uppercase text-emerald-300">
-                Dán mã kết nối Gemini của bạn vào đây:
-              </label>
-              <div class="flex items-center gap-1.5">
-                <input id="gate-input-gemini-api-key" type="password" autocomplete="off" spellcheck="false" placeholder="AIzaSy... hoặc AQ.Ab8..." class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-zinc-700 bg-zinc-900 font-monoCode text-xs text-zinc-100 select-text focus:outline-none focus:border-emerald-500" />
-                <button type="button" id="btn-gate-toggle-apikey" class="px-3 py-2.5 rounded-xl border border-zinc-700 hover:bg-zinc-800 text-zinc-300 font-bold shrink-0" title="Hiện / Ẩn mã kết nối">
-                  👁️
-                </button>
-              </div>
-            </div>
+            <h2 class="text-sm sm:text-base font-extrabold text-amber-400 uppercase">
+              Chọn Thư Mục Làm Việc
+            </h2>
+            <span id="gate-step2-badge" class="px-2.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-300 font-bold text-[11px]">
+              Chưa chọn thư mục
+            </span>
           </div>
 
-          <div id="gate-apikey-status" class="p-3 rounded-xl border border-zinc-800 bg-zinc-900/90 text-[11px] text-zinc-300 leading-relaxed min-h-[58px] break-words">
-            ⏳ Chưa có mã kết nối AI. Hãy dán mã AIzaSy... hoặc AQ.... vào ô trên để hệ thống tự động kiểm tra.
-          </div>
-        </div>
+          <input id="gate-mobile-folder-picker-input" type="file" webkitdirectory directory multiple class="hidden" />
 
-        <!-- BƯỚC 2: CHỌN THƯ MỤC LÀM VIỆC Ổ CỨNG / THIẾT BỊ -->
-        <div class="p-3.5 sm:p-5 rounded-2xl border-2 border-amber-500/35 bg-zinc-950/90 space-y-3 flex flex-col justify-between min-w-0">
-          <div class="space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-xs sm:text-sm font-extrabold text-amber-400 uppercase flex items-center gap-1.5">
-                <span>📁 Bước 2: Chọn Thư Mục Làm Việc</span>
-              </h2>
-              <span id="gate-step2-badge" class="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-300 font-bold text-[10px]">
-                Chưa chọn thư mục
-              </span>
-            </div>
+          <div class="space-y-2.5">
+            <button type="button" id="btn-gate-reconnect-last-folder" class="hidden w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-xs sm:text-sm shadow-lg flex items-center justify-center transition cursor-pointer">
+              <span>Mở Lại Thư Mục Đã Nhớ</span>
+            </button>
 
-            <p id="gate-folder-platform-desc" class="text-[11px] text-zinc-300 leading-relaxed">
-              Chọn 1 thư mục để làm việc và đồng bộ dữ liệu cho những lần làm việc sau
-            </p>
-
-            <input id="gate-mobile-folder-picker-input" type="file" webkitdirectory directory multiple class="hidden" />
-
-            <div class="space-y-2">
-              <button type="button" id="btn-gate-reconnect-last-folder" class="hidden w-full min-h-[40px] py-2.5 px-3.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-xs shadow-lg flex items-center justify-center gap-2 transition">
-                <span>🔓 Cấp Lại Quyền Thư Mục Phiên Trước</span>
-              </button>
-
-              <button type="button" id="btn-gate-pick-workspace-folder" class="w-full min-h-[40px] py-2.5 px-3.5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-extrabold text-xs shadow-lg flex items-center justify-center gap-2 transition">
-                <span>📂 Chọn Thư Mục Làm Việc Trên Ổ Cứng</span>
-              </button>
-
-              <button type="button" id="btn-gate-open-device-folder-modal" class="w-full min-h-[38px] py-2 px-3 rounded-xl border border-emerald-500/45 bg-emerald-950/70 hover:bg-emerald-900/80 text-emerald-200 font-bold text-xs flex items-center justify-center gap-2 transition">
-                <span>📁 Tạo / Chọn Thư Mục Nhanh Trên Thiết Bị (Không Cần Chọn Tệp)</span>
-              </button>
-            </div>
+            <button type="button" id="btn-gate-pick-workspace-folder" class="w-full min-h-[46px] py-3 px-4 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-extrabold text-xs sm:text-sm shadow-lg flex items-center justify-center transition cursor-pointer">
+              <span>Chọn Thư Mục Làm Việc Trên Thiết Bị</span>
+            </button>
           </div>
 
-          <div id="gate-folder-status" class="p-3 rounded-xl border border-zinc-800 bg-zinc-900/90 text-[11px] text-zinc-300 leading-relaxed min-h-[58px] break-words">
-            ⏳ Chưa kết nối thư mục làm việc. Bạn cần chọn thư mục trước khi vào ứng dụng.
-            <div id="gate-folder-name" class="mt-1 font-monoCode text-[10px] text-zinc-400 break-all"></div>
+          <div id="gate-folder-status" class="p-3 rounded-xl border border-zinc-800 bg-zinc-900/90 text-xs text-zinc-200 leading-relaxed min-h-[44px] break-words">
+            Chưa chọn thư mục làm việc.
+            <div id="gate-folder-name" class="mt-1 font-monoCode text-[11px] text-zinc-400 break-all"></div>
           </div>
         </div>
       </div>
 
-      <!-- Footer: Bảng Check 3 Điều Kiện & Nút Vào Web/App -->
-      <div class="px-3.5 py-3.5 sm:px-6 sm:py-4 border-t border-zinc-800 bg-zinc-950/90 space-y-3">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
-          <div id="gate-check-has-key" class="px-3 py-2 rounded-xl border border-zinc-800 bg-zinc-900/80 text-zinc-300 font-bold flex items-center gap-2">
-            <span>⚪</span>
-            <span>1. Đã nhập mã kết nối AI</span>
-          </div>
-          <div id="gate-check-flashlite-verified" class="px-3 py-2 rounded-xl border border-zinc-800 bg-zinc-900/80 text-zinc-300 font-bold flex items-center gap-2">
-            <span>⚪</span>
-            <span>2. Đã xác nhận kết nối Gemini</span>
-          </div>
-          <div id="gate-check-folder-selected" class="px-3 py-2 rounded-xl border border-zinc-800 bg-zinc-900/80 text-zinc-300 font-bold flex items-center gap-2">
-            <span>⚪</span>
-            <span>3. Đã Chọn Thư Mục Lưu Bài</span>
-          </div>
-        </div>
-
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
-          <p id="gate-lock-summary-hint" class="text-[11px] text-amber-300 font-semibold leading-relaxed">
-            🔒 Hoàn tất cả 3 bước trên (Nhập mã AI + Xác nhận kết nối + Chọn thư mục) để mở khóa Studio.
-          </p>
-          <button type="button" id="btn-gate-enter-studio" disabled class="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-rose-950/90 text-rose-200 border-2 border-rose-500/75 font-extrabold text-xs sm:text-sm cursor-not-allowed transition flex items-center justify-center gap-2 shrink-0">
-            <span>⛔ Chưa Đủ Điều Kiện — Hoàn Tất 3 Bước Để Mở Khóa</span>
-          </button>
-        </div>
+      <!-- Footer: Nút Vào Studio -->
+      <div class="px-4 py-3.5 sm:px-6 sm:py-4 border-t border-zinc-800 bg-zinc-950/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+        <p id="gate-lock-summary-hint" class="text-xs text-amber-300 font-semibold leading-relaxed">
+          Chọn thư mục làm việc để vào Studio.
+        </p>
+        <button type="button" id="btn-gate-enter-studio" disabled class="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-rose-950/90 text-rose-200 border-2 border-rose-500/75 font-extrabold text-xs sm:text-sm cursor-not-allowed transition flex items-center justify-center shrink-0">
+          <span>Vào Studio</span>
+        </button>
       </div>
     </div>
   </div>
@@ -2233,7 +2112,7 @@
           <span id="fs-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981] transition-colors shrink-0"></span>
           <img id="header-brand-app-logo" src="assets/app-icon-48.png" alt="Icon Web Viết Tiểu Thuyết Của Bi" class="w-4 h-4 sm:w-5 sm:h-5 rounded-md object-cover border border-emerald-400/75 shadow-sm shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
           <span id="brand-title-text" class="font-extrabold text-[11px] sm:text-xs leading-tight tracking-tight text-emerald-600 dark:text-emerald-400 truncate">Web viết tiểu thuyết của Bi</span>
-          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v241</span>
+          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v242</span>
           <span id="fs-status-text" class="hidden sm:inline-block text-[9.5px] leading-tight font-monoCode text-zinc-500 dark:text-zinc-400 border-l border-zinc-700 pl-1.5 truncate">Đã lưu tự động</span>
         </div>
         <div id="mod42-header-clock-dock" class="flex items-center pl-3.5 min-w-0 max-w-full leading-tight">
@@ -2366,45 +2245,33 @@
     <button type="button" id="btn-close-detail-writing-mode" data-at-id="btn-close-detail-writing-mode" class="px-3.5 py-1.5 min-h-[34px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-[11px] transition cursor-pointer shrink-0 shadow" title="Quay lại màn hình chọn Chế độ Tập Trung &amp; Chi Tiết">✕ Đóng</button>
   </div>
 
-  <!-- CỬA SỔ CHỌN 2 CHẾ ĐỘ VIẾT TIỂU THUYẾT (v186: THẺ TỐI GIẢN · ĐÓNG ĐỂ VỀ 4 Ô LỚN) -->
+  <!-- CỬA SỔ CHỌN 2 CHẾ ĐỘ VIẾT TIỂU THUYẾT (v242: TỐI GIẢN 0-ICON & 0-MÔ TẢ XÁM, GIỮ TOOLTIP 1S) -->
   <div id="modal-writing-mode-chooser" class="hidden fixed inset-0 z-[105] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="writing-mode-chooser-title" data-at-id="modal-writing-mode-chooser">
     <div class="my-auto w-full max-w-xl rounded-2xl border-2 border-emerald-500/60 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]">
       <div class="px-4 sm:px-5 py-3 border-b border-zinc-800 bg-gradient-to-r from-emerald-950/75 via-zinc-900 to-indigo-950/65 flex items-center justify-between gap-2 shrink-0">
         <div class="min-w-0">
-          <h3 id="writing-mode-chooser-title" class="text-sm sm:text-base font-bold text-emerald-300">✍️ Viết Tiểu Thuyết</h3>
-          <p class="text-[11px] text-zinc-400 mt-0.5">Chọn chế độ sáng tác — bấm Đóng để về 4 cụm chính.</p>
+          <h3 id="writing-mode-chooser-title" class="text-sm sm:text-base font-bold text-emerald-300">Viết Tiểu Thuyết</h3>
         </div>
         <button type="button" id="btn-close-writing-mode-chooser" data-at-id="btn-close-writing-mode-chooser" data-at-expect="closes:#modal-writing-mode-chooser" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0">✕ Đóng</button>
       </div>
       <div class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5 overflow-y-auto">
-        <button type="button" id="btn-choose-writing-mode-focus" data-at-id="btn-choose-writing-mode-focus" class="noir-hub-card-minimal text-left p-5 rounded-2xl border-2 border-emerald-400/70 bg-gradient-to-br from-emerald-950/75 via-zinc-900 to-teal-950/55 hover:border-emerald-300 cursor-pointer flex flex-col gap-2.5 shadow-lg">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-3xl leading-none">🎯</span>
-            <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold">Gọn tối đa</span>
-          </div>
+        <button type="button" id="btn-choose-writing-mode-focus" data-at-id="btn-choose-writing-mode-focus" data-bi-tip-title="Viết Tập Trung" data-bi-tip-desc="Bàn viết tinh gọn, giữ đúng nút cốt lõi." class="noir-hub-card-minimal text-left p-5 rounded-2xl border-2 border-emerald-400/70 bg-gradient-to-br from-emerald-950/75 via-zinc-900 to-teal-950/55 hover:border-emerald-300 cursor-pointer flex items-center justify-between gap-2 shadow-lg">
           <div class="text-sm sm:text-base font-bold text-emerald-200">Viết Tập Trung</div>
-          <p class="text-xs text-zinc-300">Bàn viết tinh gọn, giữ đúng nút cốt lõi.</p>
         </button>
 
-        <button type="button" id="btn-choose-writing-mode-detail" data-at-id="btn-choose-writing-mode-detail" class="noir-hub-card-minimal text-left p-5 rounded-2xl border-2 border-indigo-400/65 bg-gradient-to-br from-indigo-950/70 via-zinc-900 to-violet-950/45 hover:border-indigo-300 cursor-pointer flex flex-col gap-2.5 shadow-lg">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-3xl leading-none">🧰</span>
-            <span class="px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/50 text-indigo-200 text-[10px] font-bold">4 Tab chuyên sâu</span>
-          </div>
+        <button type="button" id="btn-choose-writing-mode-detail" data-at-id="btn-choose-writing-mode-detail" data-bi-tip-title="Chế Độ Chi Tiết" data-bi-tip-desc="Bàn viết, Chương, Trợ lý AI & Sổ Cốt Truyện." class="noir-hub-card-minimal text-left p-5 rounded-2xl border-2 border-indigo-400/65 bg-gradient-to-br from-indigo-950/70 via-zinc-900 to-violet-950/45 hover:border-indigo-300 cursor-pointer flex items-center justify-between gap-2 shadow-lg">
           <div class="text-sm sm:text-base font-bold text-indigo-200">Chế Độ Chi Tiết</div>
-          <p class="text-xs text-zinc-300">Bàn viết, Chương, Trợ lý AI &amp; Sổ Cốt Truyện.</p>
         </button>
       </div>
     </div>
   </div>
 
-  <!-- CỬA SỔ DANH SÁCH CHƯƠNG TRONG CHẾ ĐỘ VIẾT TẬP TRUNG (v185) -->
+  <!-- CỬA SỔ DANH SÁCH CHƯƠNG TRONG CHẾ ĐỘ VIẾT TẬP TRUNG -->
   <div id="modal-focus-chapter-drawer" class="hidden fixed inset-0 z-[102] bg-black/80 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="focus-chapter-drawer-title" data-at-id="modal-focus-chapter-drawer">
     <div class="my-auto w-full max-w-2xl rounded-2xl border-2 border-teal-400/65 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]">
       <div class="px-4 py-3 border-b border-zinc-800 bg-teal-950/60 flex items-center justify-between gap-2 shrink-0">
         <div class="min-w-0 flex-1">
-          <h3 id="focus-chapter-drawer-title" class="text-xs sm:text-sm font-bold text-teal-200 break-words">📚 Danh Sách Chương (Đã Duyệt &amp; Chưa Duyệt)</h3>
-          <p class="text-[11px] text-zinc-400">Chạm bất kỳ chương nào để chuyển ngay sang viết, đổi tên, sắp xếp lại thứ tự hoặc duyệt nhanh tại chỗ.</p>
+          <h3 id="focus-chapter-drawer-title" class="text-xs sm:text-sm font-bold text-teal-200 break-words">Danh Sách Chương</h3>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button type="button" id="btn-focus-create-new-chapter" class="px-2.5 py-1.5 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer shrink-0 whitespace-nowrap">+ Tạo chương</button>
@@ -2416,70 +2283,43 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- KHÔNG GIAN LÀM VIỆC CHÍNH (v186: 4 Ô LỚN + LƯỚI CỤM + 6 MÀN HÌNH)     -->
+  <!-- KHÔNG GIAN LÀM VIỆC CHÍNH (v242: 4 Ô LỚN TỐI GIẢN 0-ICON & 0-MÔ TẢ)   -->
   <!-- ===================================================================== -->
   <main id="app-main-workspace" class="relative z-10 flex-1 min-h-0 flex overflow-hidden">
 
-    <!-- =================================================================== -->
-    <!-- MÀN HÌNH CHÍNH 4 Ô LỚN (HIỆN NGAY SAU CỔNG API KEY — THẺ TỐI GIẢN)  -->
-    <!-- =================================================================== -->
     <section id="noir-home-4hubs-screen" data-at-id="noir-home-4hubs-screen" class="hidden flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-10 bg-studioLightBg/95 dark:bg-noirBg/95">
       <div class="max-w-4xl mx-auto min-h-full flex flex-col justify-start sm:justify-center gap-5 sm:gap-6 py-2 sm:py-4">
-        <div class="text-center space-y-1.5">
+        <div class="text-center">
           <h1 class="text-lg sm:text-2xl font-bold text-emerald-500 dark:text-emerald-300 tracking-tight">Chọn Không Gian Làm Việc</h1>
-          <p class="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">Chạm vào một cụm chức năng để mở — mọi công cụ đều gọn gàng theo từng ô.</p>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <button type="button" id="btn-home-hub-writing" data-home-hub="WRITING" data-at-id="btn-home-hub-writing" class="noir-hub-card-minimal text-left p-5 sm:p-6 rounded-2xl border-2 border-emerald-500/60 bg-gradient-to-br from-emerald-950/75 via-zinc-900 to-teal-950/50 hover:border-emerald-300 shadow-xl cursor-pointer flex flex-col gap-3">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-3xl sm:text-4xl leading-none">✍️</span>
-              <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 text-[10.5px] font-bold">2 Chế Độ</span>
-            </div>
+          <button type="button" id="btn-home-hub-writing" data-home-hub="WRITING" data-at-id="btn-home-hub-writing" data-bi-tip-title="1. Viết Tiểu Thuyết" data-bi-tip-desc="Sáng tác tập trung hoặc chi tiết 4 tab." class="noir-hub-card-minimal text-left p-5 sm:p-6 rounded-2xl border-2 border-emerald-500/60 bg-gradient-to-br from-emerald-950/75 via-zinc-900 to-teal-950/50 hover:border-emerald-300 shadow-xl cursor-pointer flex items-center justify-between gap-2">
             <div class="text-base sm:text-lg font-bold text-emerald-200">1. Viết Tiểu Thuyết</div>
-            <p class="text-xs text-zinc-300 leading-snug">Sáng tác tập trung hoặc chi tiết 4 tab.</p>
           </button>
 
-          <button type="button" id="btn-home-hub-entertainment" data-home-hub="ENTERTAINMENT" data-at-id="btn-home-hub-entertainment" class="noir-hub-card-minimal text-left p-5 sm:p-6 rounded-2xl border-2 border-rose-500/55 bg-gradient-to-br from-rose-950/65 via-zinc-900 to-fuchsia-950/45 hover:border-rose-300 shadow-xl cursor-pointer flex flex-col gap-3">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-3xl sm:text-4xl leading-none">🎵</span>
-              <span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/45 text-rose-200 text-[10.5px] font-bold">6 Chức Năng</span>
-            </div>
+          <button type="button" id="btn-home-hub-entertainment" data-home-hub="ENTERTAINMENT" data-at-id="btn-home-hub-entertainment" data-bi-tip-title="2. Giải Trí" data-bi-tip-desc="YouTube, nhạc thư giãn, nền động, mini-game." class="noir-hub-card-minimal text-left p-5 sm:p-6 rounded-2xl border-2 border-rose-500/55 bg-gradient-to-br from-rose-950/65 via-zinc-900 to-fuchsia-950/45 hover:border-rose-300 shadow-xl cursor-pointer flex items-center justify-between gap-2">
             <div class="text-base sm:text-lg font-bold text-rose-200">2. Giải Trí</div>
-            <p class="text-xs text-zinc-300 leading-snug">YouTube, nhạc thư giãn, nền động, mini-game.</p>
           </button>
 
-          <button type="button" id="btn-home-hub-learning" data-home-hub="LEARNING_WORLD" data-at-id="btn-home-hub-learning" class="noir-hub-card-minimal text-left p-5 sm:p-6 rounded-2xl border-2 border-sky-500/55 bg-gradient-to-br from-sky-950/65 via-zinc-900 to-indigo-950/45 hover:border-sky-300 shadow-xl cursor-pointer flex flex-col gap-3">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-3xl sm:text-4xl leading-none">🌍</span>
-              <span class="px-2.5 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/45 text-sky-200 text-[10.5px] font-bold">8 Chức Năng</span>
-            </div>
+          <button type="button" id="btn-home-hub-learning" data-home-hub="LEARNING_WORLD" data-at-id="btn-home-hub-learning" data-bi-tip-title="3. Học Tập & Thế Giới Xung Quanh" data-bi-tip-desc="Đầu tư, tin tức, ngoại ngữ, dịch, Casio, thời tiết." class="noir-hub-card-minimal text-left p-5 sm:p-6 rounded-2xl border-2 border-sky-500/55 bg-gradient-to-br from-sky-950/65 via-zinc-900 to-indigo-950/45 hover:border-sky-300 shadow-xl cursor-pointer flex items-center justify-between gap-2">
             <div class="text-base sm:text-lg font-bold text-sky-200">3. Học Tập &amp; Thế Giới Xung Quanh</div>
-            <p class="text-xs text-zinc-300 leading-snug">Đầu tư, tin tức, ngoại ngữ, dịch, Casio, thời tiết.</p>
           </button>
 
-          <button type="button" id="btn-home-hub-worksystem" data-home-hub="WORK_SYSTEM" data-at-id="btn-home-hub-worksystem" class="noir-hub-card-minimal text-left p-5 sm:p-6 rounded-2xl border-2 border-amber-500/55 bg-gradient-to-br from-amber-950/65 via-zinc-900 to-orange-950/45 hover:border-amber-300 shadow-xl cursor-pointer flex flex-col gap-3">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-3xl sm:text-4xl leading-none">🧰</span>
-              <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/45 text-amber-200 text-[10.5px] font-bold">13 Công Cụ</span>
-            </div>
+          <button type="button" id="btn-home-hub-worksystem" data-home-hub="WORK_SYSTEM" data-at-id="btn-home-hub-worksystem" data-bi-tip-title="4. Công Cụ Làm Việc & Quản Lý Ứng Dụng" data-bi-tip-desc="PDF, Scan, Chép tay, Giọng Đăng, Đồng bộ, Hệ thống." class="noir-hub-card-minimal text-left p-5 sm:p-6 rounded-2xl border-2 border-amber-500/55 bg-gradient-to-br from-amber-950/65 via-zinc-900 to-orange-950/45 hover:border-amber-300 shadow-xl cursor-pointer flex items-center justify-between gap-2">
             <div class="text-base sm:text-lg font-bold text-amber-200">4. Công Cụ Làm Việc &amp; Quản Lý Ứng Dụng</div>
-            <p class="text-xs text-zinc-300 leading-snug">PDF, Scan, Chép tay, Giọng Đăng, Đồng bộ, Hệ thống.</p>
           </button>
         </div>
       </div>
     </section>
 
-    <!-- =================================================================== -->
-    <!-- MÀN HÌNH LƯỚI Ô CON CHO TỪNG CỤM (BẤM Ô NÀO MỞ CỬA SỔ NỔI Ô ĐÓ)     -->
-    <!-- =================================================================== -->
     <section id="noir-subhub-cards-screen" data-at-id="noir-subhub-cards-screen" class="hidden flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 sm:p-5 lg:p-8 pb-24 bg-studioLightBg/95 dark:bg-noirBg/95">
       <div class="max-w-5xl mx-auto space-y-5">
         <div id="noir-subhub-header-bar" class="relative px-3.5 py-2.5 rounded-2xl border border-emerald-500/30 dark:border-emerald-500/35 bg-white/95 dark:bg-zinc-900/95 flex flex-wrap items-center justify-between gap-2 shadow-sm">
           <div class="flex items-center gap-2.5 min-w-0">
-            <span id="noir-subhub-icon" class="text-2xl leading-none shrink-0">🎵</span>
+            <span id="noir-subhub-icon" class="hidden"></span>
             <div class="min-w-0">
               <h2 id="noir-subhub-title" class="text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-300 truncate">Giải Trí</h2>
-              <p id="noir-subhub-subtitle" class="text-[11px] text-zinc-600 dark:text-zinc-300 truncate">Chạm từng ô để mở cửa sổ làm việc riêng.</p>
+              <p id="noir-subhub-subtitle" class="hidden"></p>
             </div>
           </div>
         </div>
@@ -4567,13 +4407,10 @@
             </div>
           </div>
 
-          <!-- CHECKBOX #2 (DƯỚI NHÓM CHỌN CHẾ ĐỘ · MẶC ĐỊNH UNTICK · HIỆN CHO CHẾ ĐỘ 2–6, ẨN Ở CHẾ ĐỘ 1) -->
-          <label id="cmd-v209-code-format-wrap" class="hidden flex items-start gap-2.5 p-3 rounded-xl border border-cyan-500/45 bg-cyan-950/25 hover:bg-cyan-950/35 transition cursor-pointer select-none">
-            <input type="checkbox" id="chk-cmd-ai-code-format" data-at-id="chk-cmd-ai-code-format" class="mt-0.5 w-4 h-4 accent-cyan-400 shrink-0 cursor-pointer" />
-            <div class="min-w-0 flex-1">
-              <div class="text-xs font-extrabold text-cyan-200 leading-snug">🎨 Dạng câu trả lời của AI (Trả về đoạn mã cấu trúc)</div>
-              <div class="text-[11px] text-zinc-400 mt-0.5">Tick để AI trả lời dưới dạng đoạn mã cấu trúc — khi dán lại vào web sẽ tự dựng sơ đồ, bảng biểu và thẻ màu sắc sống động! Bỏ tick để AI trả lời dạng văn bản thường.</div>
-            </div>
+          <!-- CHECKBOX #2 (v242: 0 icon, 0 mô tả xám — chi tiết nằm trong Tooltip 1s) -->
+          <label id="cmd-v209-code-format-wrap" data-bi-tip-title="Dạng câu trả lời của AI (Trả về đoạn mã cấu trúc)" data-bi-tip-desc="Tick để AI trả lời dạng đoạn mã cấu trúc tự dựng sơ đồ/bảng biểu; bỏ tick để AI trả lời văn bản thường." class="hidden flex items-center gap-2.5 p-3 rounded-xl border border-cyan-500/45 bg-cyan-950/25 hover:bg-cyan-950/35 transition cursor-pointer select-none">
+            <input type="checkbox" id="chk-cmd-ai-code-format" data-at-id="chk-cmd-ai-code-format" class="w-4 h-4 accent-cyan-400 shrink-0 cursor-pointer" />
+            <div class="text-xs font-extrabold text-cyan-200 leading-snug">Dạng câu trả lời của AI (Trả về đoạn mã cấu trúc)</div>
           </label>
 
           <!-- Thông số nâng cao thu gọn mặc định: Ngôi kể POV, Temperature, Google Search & nút chọn nhanh mức tư duy -->
@@ -5573,6 +5410,7 @@
   <script src="modules/pdf/ossCluster2PdfAndBookEngine.js"></script>
   <script src="modules/pdf/smartPdfCompressor.js"></script>
   <script src="modules/pdf/pdfToolkitCoreHelpers.js"></script>
+  <script src="modules/ui/biCleanUiGuard.js"></script>
   <script src="modules/pdf/universalSmartConverter.js"></script>
   <script src="modules/system/fullStateAutoSave.js"></script>
   <script src="modules/system/ossCluster6Helper.js"></script>

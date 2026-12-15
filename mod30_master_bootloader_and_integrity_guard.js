@@ -1764,7 +1764,8 @@
         hasKey && router?.isCurrentKeyFlashLiteVerified?.()
       );
       const folderSelected = Boolean(fs?.isConnected?.());
-      const canEnter = hasKey && flashLiteVerified && folderSelected;
+      // v242: Màn hình đăng nhập CHỈ yêu cầu chọn thư mục thật (không ép nối Gemini API lúc mở app; AI sẽ tự mở khung verify khi dùng!)
+      const canEnter = folderSelected;
       return {
         hasKey,
         flashLiteVerified,
@@ -1883,7 +1884,7 @@
           els.reconnectFolderBtn.classList.remove('hidden');
           els.reconnectFolderBtn.dataset.i18nIgnore = '1';
           els.reconnectFolderBtn.textContent = tr(
-            `🔓 Mở Lại Thư Mục Đã Nhớ: "${st.pendingFolderName}" (1 chạm)`
+            `Mở Lại Thư Mục Đã Nhớ: "${st.pendingFolderName}"`
           );
         } else {
           els.reconnectFolderBtn.classList.add('hidden');
@@ -1893,13 +1894,9 @@
       if (els.pickFolderBtn) {
         delete els.pickFolderBtn.dataset.i18nIgnore;
         els.pickFolderBtn.textContent = tr(
-          st.isDesktopFsSupported
-            ? st.folderSelected
-              ? '🔄 Đổi thư mục làm việc khác...'
-              : st.hasPendingReconnect
-              ? '📁 Hoặc Chọn Thư Mục Ổ Cứng Khác...'
-              : '📂 Chọn Thư Mục Làm Việc Trên Máy Tính'
-            : '📂 Chọn / Tạo Thư Mục Làm Việc Trên Máy'
+          st.folderSelected
+            ? 'Đổi Thư Mục Làm Việc'
+            : 'Chọn Thư Mục Làm Việc Trên Thiết Bị'
         );
       }
       const quickDeviceFolderBtn = document.getElementById('btn-gate-open-device-folder-modal');
@@ -1936,8 +1933,8 @@
       if (els.overallBadge) {
         els.overallBadge.textContent = tr(
           st.canEnter
-            ? '✅ Đủ điều kiện — Sẵn sàng vào Studio'
-            : '🔒 Đang khóa — Chờ đủ điều kiện'
+            ? 'Sẵn sàng vào Studio'
+            : 'Chờ chọn thư mục'
         );
         els.overallBadge.className = st.canEnter
           ? 'px-3 py-1 rounded-xl bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 font-extrabold text-[11px]'
@@ -1951,32 +1948,18 @@
           ? tr(`Đã nhớ từ lần trước: ${st.pendingFolderName}`)
           : tr('Chưa chọn');
         const effectiveErr = this.lastFolderError || st.lastConnectError;
-        const isDiskHandleActive = Boolean(NS.fsEngine?.rootDirHandle);
         let statusMsg = '';
         if (st.folderSelected) {
-          const msgText = isDiskHandleActive
-            ? tr(`✅ Đã kết nối thư mục làm việc: ${st.folderName} (${tr('Đọc/Ghi trực tiếp ổ cứng')}).`)
-            : tr(`✅ Đã kết nối thư mục làm việc: ${st.folderName}.`);
-          statusMsg = `<span data-i18n-ignore="true" class="text-emerald-300 font-bold">${esc(msgText)}</span>`;
+          statusMsg = `<span data-i18n-ignore="true" class="text-emerald-300 font-bold">${esc(tr(`Đã kết nối thư mục: ${st.folderName}`))}</span>`;
         } else if (effectiveErr) {
-          statusMsg = `<span data-i18n-ignore="true" class="text-rose-300 font-bold">❌ ${esc(
-            tr(effectiveErr)
-          )}</span>`;
+          statusMsg = `<span data-i18n-ignore="true" class="text-rose-300 font-bold">${esc(tr(effectiveErr))}</span>`;
         } else if (st.hasPendingReconnect && st.pendingFolderName) {
-          statusMsg = `<span data-i18n-ignore="true" class="text-amber-300 font-semibold">${esc(
-            tr(
-              `💾 Đã tự ghi nhớ thư mục từ lần trước: ${st.pendingFolderName}. Hãy bấm nút "🔓 Mở Lại Thư Mục Đã Nhớ" ở trên để cấp quyền ghi tiếp!`
-            )
-          )}</span>`;
-        } else if (st.isDesktopFsSupported) {
-          statusMsg =
-            '<span class="text-amber-300">Chưa chọn thư mục ổ cứng (nên chọn thư mục con riêng như D:\\TruyenCuaBi để tránh trình duyệt chặn thư mục hệ thống Desktop/Documents).</span>';
+          statusMsg = `<span data-i18n-ignore="true" class="text-amber-300 font-semibold">${esc(tr(`Thư mục phiên trước: ${st.pendingFolderName}`))}</span>`;
         } else {
-          statusMsg =
-            '<span class="text-sky-300">Thiết bị di động: hãy bấm nút chọn thư mục ở trên để kết nối và đồng bộ dữ liệu cho những lần làm việc sau.</span>';
+          statusMsg = `<span class="text-amber-300">${esc(tr('Chưa chọn thư mục làm việc.'))}</span>`;
         }
         const folderPrefix = tr('Thư mục:');
-        els.folderStatus.innerHTML = `${statusMsg}<div id="gate-folder-name" data-i18n-ignore="true" class="mt-1 font-monoCode text-[10px] text-zinc-400">${esc(
+        els.folderStatus.innerHTML = `${statusMsg}<div id="gate-folder-name" data-i18n-ignore="true" class="mt-1 font-monoCode text-[11px] text-zinc-400">${esc(
           `${folderPrefix} ${displayFolderLabel}`
         )}</div>`;
         NS.i18n?.translateElement?.(els.folderStatus);
@@ -1986,29 +1969,20 @@
         els.enterBtn.disabled = !st.canEnter;
         if (st.canEnter) {
           els.enterBtn.className =
-            'w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-emerald-300 font-extrabold text-xs sm:text-sm cursor-pointer transition flex items-center justify-center gap-2 shrink-0 noir-gate-ready-pulse';
-          els.enterBtn.textContent = tr('✅ Xác Nhận Đã Kết Nối — Vào Chế Độ Chính ➔');
+            'w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-emerald-300 font-extrabold text-xs sm:text-sm cursor-pointer transition flex items-center justify-center shrink-0 noir-gate-ready-pulse';
+          els.enterBtn.textContent = tr('Vào Studio');
         } else {
           els.enterBtn.className =
-            'w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-rose-950/90 text-rose-200 border-2 border-rose-500/75 font-extrabold text-xs sm:text-sm cursor-not-allowed transition flex items-center justify-center gap-2 shrink-0';
-          els.enterBtn.textContent = tr('⛔ Chưa Đủ Điều Kiện — Hoàn Tất Kết Nối Để Vào Chế Độ Chính');
+            'w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-rose-950/90 text-rose-200 border-2 border-rose-500/75 font-extrabold text-xs sm:text-sm cursor-not-allowed transition flex items-center justify-center shrink-0';
+          els.enterBtn.textContent = tr('Chọn thư mục để vào Studio');
         }
       }
 
       if (els.lockSummaryHint) {
         if (st.canEnter) {
-          els.lockSummaryHint.innerHTML = `<span class="text-emerald-300 font-bold">${esc(
-            tr('✅ Key API & Thư mục làm việc đã được nạp sẵn từ phiên trước và liên kết đồng bộ cho Tab 3, Duyệt thông minh & Chatbot Bi Số 8. Hãy kiểm tra lại rồi bấm nút xanh bên dưới để vào Studio.')
-          )}</span>`;
+          els.lockSummaryHint.innerHTML = `<span class="text-emerald-300 font-bold">${esc(tr('Đã sẵn sàng vào Studio.'))}</span>`;
         } else {
-          const missing = [];
-          if (!st.hasKey) missing.push(tr('nhập Gemini API Key'));
-          else if (!st.flashLiteVerified) missing.push(tr('xác thực API Key qua Gemini Flash-Lite'));
-          if (!st.folderSelected) missing.push(tr('chọn thư mục làm việc'));
-          const sep = NS.i18n?.getLanguage?.()?.startsWith('zh') || NS.i18n?.getLanguage?.() === 'ja' ? ' + ' : ' + ';
-          els.lockSummaryHint.innerHTML = `<span data-i18n-ignore="true" class="text-amber-300">${esc(
-            tr(`🔒 Còn thiếu: ${missing.join(sep)}. Chỉ khi đủ cả 3 bước bạn mới được vào ứng dụng.`)
-          )}</span>`;
+          els.lockSummaryHint.innerHTML = `<span class="text-amber-300">${esc(tr('Chọn thư mục làm việc để vào Studio.'))}</span>`;
         }
       }
 

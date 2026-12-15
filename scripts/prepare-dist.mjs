@@ -173,9 +173,9 @@ function writeVersionManifest() {
     files,
     fileSizes,
     changelogVi: [
-      'Đợt 1 v241 — Phá trần bóp RAM 1300 MB & tăng tốc song song thật Giọng Đăng: tính ngân sách RAM động theo RAM trống thực tế (3.2–6.5 GB trên PC 16 GB), mở Pool đa luồng OpenVoice v2, xóa deadlock retry kép phía Client và gộp 1 WebSocket/câu chống cắt kết nối 1006 từ Microsoft.',
-      'Khôi phục 100% chất giọng mẫu trong trẻo (diệt lỗi ồm tiếng): cấm đẩy giọng nam sang gTTS nữ, khóa cao độ gốc sạch (+0Hz), chỉ trích src_se từ câu neo 7 giây, tự nâng cấp speaker_embedding_ov2.pth sang bộ 3 vector sạch v241 và tắt tăng bass gây ồm.',
-      'Ra mắt trình chạy nền 0-.bat BiNovelVoiceEngine.exe (khay hệ thống Windows, 0 cửa sổ CMD đen, tự bật cùng máy), ẩn hoàn toàn .bat trên Mobile (dùng Cloud GPU/Tunnel), xóa sổ thư mục ảo OPFS (00_App_Dang/piper) thay bằng Thư mục hệ thống thật (Desktop Explorer/Finder + Android SAF BiRealFolderPlugin.java) và sửa triệt để lỗi tải hồ sơ Web App iOS (.mobileconfig đúng MIME application/x-apple-aspen-config).',
+      'Đợt 2 v242 — Tối giản màn hình đăng nhập còn duy nhất 1 bước Chọn Thư Mục Làm Việc Thật trên thiết bị; gỡ bỏ yêu cầu nhập Gemini API Key lúc vào Studio và tự bật cửa sổ xác thực Gemini Flash-Lite đúng lúc người dùng bấm tính năng AI.',
+      'Áp dụng Luật Giao Diện Tối Giản (0 icon/emoji & 0 dòng mô tả xám) trên toàn bộ 56 module thông qua BiCleanUiGuard, giữ trọn 100% Tooltip chú thích 1 giây trên Desktop & Mobile, đồng thời sửa gọn ô chọn "Không tạo cửa sổ Gemini mới" trong thẻ NotebookLM không còn cắt ngang câu chữ.',
+      'Nâng cấp vĩnh viễn skill /LanguageGraphicBi (Tiêu chí 6), đồng bộ đối xứng đủ 5 gói ngôn ngữ (EN, zh-CN, zh-TW, KO, JA), bộ Tooltip 6 ngôn ngữ, từ vựng Flashcard Mod 51 và đóng gói đồng bộ Web · Android · iOS · PC · Trình xử lý giọng nói v242.',
     ],
   };
   fs.writeFileSync(path.join(ROOT_DIR, 'version.json'), JSON.stringify(payload, null, 2) + '\n', 'utf8');

@@ -3389,7 +3389,16 @@
         holder.innerHTML = renderCopyOnlyToggleHtml();
         const labelEl = holder.firstElementChild;
         if (labelEl && btn.parentNode) {
-          btn.insertAdjacentElement('afterend', labelEl);
+          // v242: Nếu nút nằm lồng inline trong đoạn văn <p> (VD: NotebookLM) -> đặt checkbox gọn sang hàng riêng ngay dưới <p>, cấm cắt ngang câu văn!
+          const parentParagraph = btn.closest('p');
+          if (parentParagraph && (btn.classList.contains('inline') || parentParagraph.contains(btn))) {
+            const row = document.createElement('div');
+            row.className = 'mt-1.5 flex items-center';
+            row.appendChild(labelEl);
+            parentParagraph.insertAdjacentElement('afterend', row);
+          } else {
+            btn.insertAdjacentElement('afterend', labelEl);
+          }
         }
       });
     };

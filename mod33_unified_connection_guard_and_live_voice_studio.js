@@ -649,7 +649,7 @@
         argonDirectAvailable,
         carbonDirectAvailable,
         proDirectAvailable,
-        fullyReady: hasApiKey && isFlashVerified && folderConnected,
+        fullyReady: folderConnected,
       };
     }
 
