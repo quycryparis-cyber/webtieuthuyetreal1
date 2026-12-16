@@ -22,7 +22,7 @@
   <meta name="msapplication-TileColor" content="#09090b" />
   <meta name="msapplication-TileImage" content="assets/app-icon-144.png?v=4402" />
   <link rel="manifest" href="manifest.json?v=4402" />
-  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v242)</title>
+  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v243)</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -1518,11 +1518,137 @@
       -webkit-tap-highlight-color: rgba(16, 185, 129, 0.2);
       transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
     }
-    .noir-hub-card-minimal:hover {
-      transform: translateY(-2px);
+    @media (hover: hover) {
+      .noir-hub-card-minimal:hover {
+        transform: translateY(-2px);
+      }
     }
     .noir-hub-card-minimal:active {
       transform: scale(0.99);
+    }
+
+    /* ========================================================================= */
+    /* v243 COMPACT CLEAN-UI SYSTEM (SCOPED STRICTLY — 0 LEAK TO CASIO/PAINT/ED) */
+    /* ========================================================================= */
+    .bns-sec-title {
+      border: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      margin: 6px auto 14px !important;
+      text-align: center !important;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .bns-sec-title-text {
+      font-size: clamp(18px, 2.2vw, 22px);
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+      text-align: center;
+    }
+    .bns-sec-num {
+      font-variant-numeric: tabular-nums;
+      display: inline-block;
+      margin-right: 6px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      font-weight: 700;
+    }
+    .bns-sec-title::after {
+      content: "";
+      display: block;
+      width: 36px;
+      height: 2px;
+      margin: 7px auto 0;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.2), rgba(52, 211, 153, 0.9), rgba(16, 185, 129, 0.2));
+    }
+
+    .bns-compact-grid {
+      display: grid;
+      gap: 10px;
+      width: 100%;
+      margin-inline: auto;
+      grid-template-columns: 1fr;
+    }
+    .bns-compact-grid[data-count="2"] {
+      max-width: 500px;
+    }
+    .bns-compact-grid[data-count="3"] {
+      max-width: 720px;
+    }
+    .bns-compact-grid[data-count="4"] {
+      max-width: 740px;
+    }
+    .bns-compact-grid[data-count="5plus"] {
+      max-width: 900px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (min-width: 640px) {
+      .bns-compact-grid[data-count="2"],
+      .bns-compact-grid[data-count="4"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .bns-compact-grid[data-count="3"],
+      .bns-compact-grid[data-count="5plus"] {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+    }
+
+    .bns-compact-card {
+      min-height: 50px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    @media (min-width: 640px) {
+      .bns-compact-card {
+        min-height: 48px;
+        padding: 11px 16px;
+      }
+    }
+    .bns-compact-card.has-badge {
+      justify-content: space-between;
+      text-align: left;
+    }
+    .bns-compact-card-label {
+      font-size: clamp(13px, 1.3vw, 14.5px);
+      line-height: 1.3;
+      font-weight: 700;
+      min-width: 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+    .bns-compact-card.has-badge .bns-compact-card-label {
+      flex: 1 1 auto;
+    }
+    .bns-compact-card-badge {
+      flex-shrink: 0;
+      white-space: nowrap;
+      font-size: 11px;
+      line-height: 1.2;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f4f4f5;
+      font-weight: 700;
     }
 
     /* Khi nội dung được đưa vào Cửa Sổ Nổi Universal Modal Portal */
@@ -1729,8 +1855,8 @@
       } catch (_eSub) {}
       try {
         // v212: Chuẩn hóa phiên bản OTA cục bộ & KHÔNG xóa nhầm Staging Cache bản mới khi khởi động (việc dọn cache chỉ do sw.js activate phụ trách!)
-        window.__BI_APP_VERSION__ = 242;
-        window.__BI_APP_VERSION_TAG__ = 'v242';
+        window.__BI_APP_VERSION__ = 243;
+        window.__BI_APP_VERSION_TAG__ = 'v243';
         window.__noirAppUserEntered = false;
         if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
           if (typeof navigator.serviceWorker.getRegistrations === 'function') {
@@ -1884,9 +2010,9 @@
     <div style="text-align:center;max-width:360px;">
       <div style="display:inline-flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;">
         <span style="font-size:15px;font-weight:700;color:#ecfdf5;letter-spacing:0.01em;">Sổ Tay Tiểu Thuyết Của Bi</span>
-        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v242</span>
+        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v243</span>
       </div>
-      <div id="app-boot-splash-status" style="margin-top:6px;font-size:12px;font-weight:600;color:#a7f3d0;">⏳ Đang tải toàn bộ tài nguyên &amp; 56 module Studio (v242)...</div>
+      <div id="app-boot-splash-status" style="margin-top:6px;font-size:12px;font-weight:600;color:#a7f3d0;">⏳ Đang tải toàn bộ tài nguyên &amp; 56 module Studio (v243)...</div>
       <div id="app-boot-splash-offline-note" style="margin-top:10px;padding:8px 12px;border-radius:12px;background:rgba(16,185,129,0.12);border:1px solid rgba(52,211,153,0.35);font-size:11.5px;line-height:1.45;color:#d1fae5;max-width:340px;">
         💡 Lưu ý: Các chức năng chạy offline ví dụ nhạc các kiểu hãy bật mạng, wifi, hay 5G và chờ load xong là bạn có thể dùng thoải mái nha!
       </div>
@@ -1993,7 +2119,7 @@
             <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-[10px] uppercase tracking-wider">
               <span>🔐 Cổng Kết Nối An Toàn Trước Khi Sáng Tác</span>
             </div>
-            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v242</span>
+            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v243</span>
           </div>
           <div class="flex items-center gap-3 min-w-0">
             <img id="gate-brand-app-logo" src="assets/app-icon-144.png" alt="Logo Studio Tiểu Thuyết Của Bi" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border-2 border-emerald-400/75 shadow-lg shadow-emerald-950/60 shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
@@ -2112,7 +2238,7 @@
           <span id="fs-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981] transition-colors shrink-0"></span>
           <img id="header-brand-app-logo" src="assets/app-icon-48.png" alt="Icon Web Viết Tiểu Thuyết Của Bi" class="w-4 h-4 sm:w-5 sm:h-5 rounded-md object-cover border border-emerald-400/75 shadow-sm shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
           <span id="brand-title-text" class="font-extrabold text-[11px] sm:text-xs leading-tight tracking-tight text-emerald-600 dark:text-emerald-400 truncate">Web viết tiểu thuyết của Bi</span>
-          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v242</span>
+          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v243</span>
           <span id="fs-status-text" class="hidden sm:inline-block text-[9.5px] leading-tight font-monoCode text-zinc-500 dark:text-zinc-400 border-l border-zinc-700 pl-1.5 truncate">Đã lưu tự động</span>
         </div>
         <div id="mod42-header-clock-dock" class="flex items-center pl-3.5 min-w-0 max-w-full leading-tight">
@@ -2245,23 +2371,25 @@
     <button type="button" id="btn-close-detail-writing-mode" data-at-id="btn-close-detail-writing-mode" class="px-3.5 py-1.5 min-h-[34px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-[11px] transition cursor-pointer shrink-0 shadow" title="Quay lại màn hình chọn Chế độ Tập Trung &amp; Chi Tiết">✕ Đóng</button>
   </div>
 
-  <!-- CỬA SỔ CHỌN 2 CHẾ ĐỘ VIẾT TIỂU THUYẾT (v242: TỐI GIẢN 0-ICON & 0-MÔ TẢ XÁM, GIỮ TOOLTIP 1S) -->
+  <!-- CỬA SỔ CHỌN 2 CHẾ ĐỘ VIẾT TIỂU THUYẾT (v243: COMPACT CLEAN-UI, 0-ICON & 0-MÔ TẢ XÁM, GIỮ TOOLTIP 1S) -->
   <div id="modal-writing-mode-chooser" class="hidden fixed inset-0 z-[105] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="writing-mode-chooser-title" data-at-id="modal-writing-mode-chooser">
-    <div class="my-auto w-full max-w-xl rounded-2xl border-2 border-emerald-500/60 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]">
-      <div class="px-4 sm:px-5 py-3 border-b border-zinc-800 bg-gradient-to-r from-emerald-950/75 via-zinc-900 to-indigo-950/65 flex items-center justify-between gap-2 shrink-0">
+    <div class="bns-compact-modal my-auto w-full max-w-[500px] rounded-2xl border-2 border-emerald-500/60 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]">
+      <div class="px-4 py-2.5 border-b border-zinc-800 bg-gradient-to-r from-emerald-950/75 via-zinc-900 to-indigo-950/65 flex items-center justify-between gap-2 shrink-0">
         <div class="min-w-0">
           <h3 id="writing-mode-chooser-title" class="text-sm sm:text-base font-bold text-emerald-300">Viết Tiểu Thuyết</h3>
         </div>
         <button type="button" id="btn-close-writing-mode-chooser" data-at-id="btn-close-writing-mode-chooser" data-at-expect="closes:#modal-writing-mode-chooser" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0">✕ Đóng</button>
       </div>
-      <div class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5 overflow-y-auto">
-        <button type="button" id="btn-choose-writing-mode-focus" data-at-id="btn-choose-writing-mode-focus" data-bi-tip-title="Viết Tập Trung" data-bi-tip-desc="Bàn viết tinh gọn, giữ đúng nút cốt lõi." class="noir-hub-card-minimal text-left p-5 rounded-2xl border-2 border-emerald-400/70 bg-gradient-to-br from-emerald-950/75 via-zinc-900 to-teal-950/55 hover:border-emerald-300 cursor-pointer flex items-center justify-between gap-2 shadow-lg">
-          <div class="text-sm sm:text-base font-bold text-emerald-200">Viết Tập Trung</div>
-        </button>
+      <div class="p-3.5 sm:p-4 overflow-y-auto">
+        <div class="bns-compact-grid" data-count="2">
+          <button type="button" id="btn-choose-writing-mode-focus" data-at-id="btn-choose-writing-mode-focus" data-bi-tip-title="Viết Tập Trung" data-bi-tip-desc="Bàn viết tinh gọn, giữ đúng nút cốt lõi." class="noir-hub-card-minimal bns-compact-card border-2 border-emerald-400/70 bg-gradient-to-br from-emerald-950/75 via-zinc-900 to-teal-950/55 hover:border-emerald-300 cursor-pointer shadow-lg">
+            <span class="bns-compact-card-label text-emerald-200">Viết Tập Trung</span>
+          </button>
 
-        <button type="button" id="btn-choose-writing-mode-detail" data-at-id="btn-choose-writing-mode-detail" data-bi-tip-title="Chế Độ Chi Tiết" data-bi-tip-desc="Bàn viết, Chương, Trợ lý AI & Sổ Cốt Truyện." class="noir-hub-card-minimal text-left p-5 rounded-2xl border-2 border-indigo-400/65 bg-gradient-to-br from-indigo-950/70 via-zinc-900 to-violet-950/45 hover:border-indigo-300 cursor-pointer flex items-center justify-between gap-2 shadow-lg">
-          <div class="text-sm sm:text-base font-bold text-indigo-200">Chế Độ Chi Tiết</div>
-        </button>
+          <button type="button" id="btn-choose-writing-mode-detail" data-at-id="btn-choose-writing-mode-detail" data-bi-tip-title="Chế Độ Chi Tiết" data-bi-tip-desc="Bàn viết, Chương, Trợ lý AI & Sổ Cốt Truyện." class="noir-hub-card-minimal bns-compact-card border-2 border-indigo-400/65 bg-gradient-to-br from-indigo-950/70 via-zinc-900 to-violet-950/45 hover:border-indigo-300 cursor-pointer shadow-lg">
+            <span class="bns-compact-card-label text-indigo-200">Chế Độ Chi Tiết</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -2287,43 +2415,39 @@
   <!-- ===================================================================== -->
   <main id="app-main-workspace" class="relative z-10 flex-1 min-h-0 flex overflow-hidden">
 
-    <section id="noir-home-4hubs-screen" data-at-id="noir-home-4hubs-screen" class="hidden flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-10 bg-studioLightBg/95 dark:bg-noirBg/95">
-      <div class="max-w-4xl mx-auto min-h-full flex flex-col justify-start sm:justify-center gap-5 sm:gap-6 py-2 sm:py-4">
-        <div class="text-center">
-          <h1 class="text-lg sm:text-2xl font-bold text-emerald-500 dark:text-emerald-300 tracking-tight">Chọn Không Gian Làm Việc</h1>
+    <section id="noir-home-4hubs-screen" data-at-id="noir-home-4hubs-screen" class="bns-compact-hub hidden flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3.5 sm:p-6 bg-studioLightBg/95 dark:bg-noirBg/95">
+      <div class="max-w-[740px] mx-auto min-h-full flex flex-col justify-start sm:justify-center gap-4 py-2">
+        <div class="bns-sec-title">
+          <h1 class="bns-sec-title-text text-emerald-600 dark:text-emerald-300">Chọn Không Gian Làm Việc</h1>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <button type="button" id="btn-home-hub-writing" data-home-hub="WRITING" data-at-id="btn-home-hub-writing" data-bi-tip-title="1. Viết Tiểu Thuyết" data-bi-tip-desc="Sáng tác tập trung hoặc chi tiết 4 tab." class="noir-hub-card-minimal text-left p-5 sm:p-6 rounded-2xl border-2 border-emerald-500/60 bg-gradient-to-br from-emerald-950/75 via-zinc-900 to-teal-950/50 hover:border-emerald-300 shadow-xl cursor-pointer flex items-center justify-between gap-2">
-            <div class="text-base sm:text-lg font-bold text-emerald-200">1. Viết Tiểu Thuyết</div>
+        <div class="bns-compact-grid" data-count="4">
+          <button type="button" id="btn-home-hub-writing" data-home-hub="WRITING" data-at-id="btn-home-hub-writing" data-bi-tip-title="1. Viết Tiểu Thuyết" data-bi-tip-desc="Sáng tác tập trung hoặc chi tiết 4 tab." class="noir-hub-card-minimal bns-compact-card border-2 border-emerald-500/60 bg-gradient-to-br from-emerald-950/75 via-zinc-900 to-teal-950/50 hover:border-emerald-300 shadow-lg cursor-pointer">
+            <span class="bns-compact-card-label text-emerald-200">1. Viết Tiểu Thuyết</span>
           </button>
 
-          <button type="button" id="btn-home-hub-entertainment" data-home-hub="ENTERTAINMENT" data-at-id="btn-home-hub-entertainment" data-bi-tip-title="2. Giải Trí" data-bi-tip-desc="YouTube, nhạc thư giãn, nền động, mini-game." class="noir-hub-card-minimal text-left p-5 sm:p-6 rounded-2xl border-2 border-rose-500/55 bg-gradient-to-br from-rose-950/65 via-zinc-900 to-fuchsia-950/45 hover:border-rose-300 shadow-xl cursor-pointer flex items-center justify-between gap-2">
-            <div class="text-base sm:text-lg font-bold text-rose-200">2. Giải Trí</div>
+          <button type="button" id="btn-home-hub-entertainment" data-home-hub="ENTERTAINMENT" data-at-id="btn-home-hub-entertainment" data-bi-tip-title="2. Giải Trí" data-bi-tip-desc="YouTube, nhạc thư giãn, nền động, mini-game." class="noir-hub-card-minimal bns-compact-card border-2 border-rose-500/55 bg-gradient-to-br from-rose-950/65 via-zinc-900 to-fuchsia-950/45 hover:border-rose-300 shadow-lg cursor-pointer">
+            <span class="bns-compact-card-label text-rose-200">2. Giải Trí</span>
           </button>
 
-          <button type="button" id="btn-home-hub-learning" data-home-hub="LEARNING_WORLD" data-at-id="btn-home-hub-learning" data-bi-tip-title="3. Học Tập & Thế Giới Xung Quanh" data-bi-tip-desc="Đầu tư, tin tức, ngoại ngữ, dịch, Casio, thời tiết." class="noir-hub-card-minimal text-left p-5 sm:p-6 rounded-2xl border-2 border-sky-500/55 bg-gradient-to-br from-sky-950/65 via-zinc-900 to-indigo-950/45 hover:border-sky-300 shadow-xl cursor-pointer flex items-center justify-between gap-2">
-            <div class="text-base sm:text-lg font-bold text-sky-200">3. Học Tập &amp; Thế Giới Xung Quanh</div>
+          <button type="button" id="btn-home-hub-learning" data-home-hub="LEARNING_WORLD" data-at-id="btn-home-hub-learning" data-bi-tip-title="3. Học Tập & Thế Giới Xung Quanh" data-bi-tip-desc="Đầu tư, tin tức, ngoại ngữ, dịch, Casio, thời tiết." class="noir-hub-card-minimal bns-compact-card border-2 border-sky-500/55 bg-gradient-to-br from-sky-950/65 via-zinc-900 to-indigo-950/45 hover:border-sky-300 shadow-lg cursor-pointer">
+            <span class="bns-compact-card-label text-sky-200">3. Học Tập &amp; Thế Giới Xung Quanh</span>
           </button>
 
-          <button type="button" id="btn-home-hub-worksystem" data-home-hub="WORK_SYSTEM" data-at-id="btn-home-hub-worksystem" data-bi-tip-title="4. Công Cụ Làm Việc & Quản Lý Ứng Dụng" data-bi-tip-desc="PDF, Scan, Chép tay, Giọng Đăng, Đồng bộ, Hệ thống." class="noir-hub-card-minimal text-left p-5 sm:p-6 rounded-2xl border-2 border-amber-500/55 bg-gradient-to-br from-amber-950/65 via-zinc-900 to-orange-950/45 hover:border-amber-300 shadow-xl cursor-pointer flex items-center justify-between gap-2">
-            <div class="text-base sm:text-lg font-bold text-amber-200">4. Công Cụ Làm Việc &amp; Quản Lý Ứng Dụng</div>
+          <button type="button" id="btn-home-hub-worksystem" data-home-hub="WORK_SYSTEM" data-at-id="btn-home-hub-worksystem" data-bi-tip-title="4. Công Cụ Làm Việc & Quản Lý Ứng Dụng" data-bi-tip-desc="PDF, Scan, Chép tay, Giọng Đăng, Đồng bộ, Hệ thống." class="noir-hub-card-minimal bns-compact-card border-2 border-amber-500/55 bg-gradient-to-br from-amber-950/65 via-zinc-900 to-orange-950/45 hover:border-amber-300 shadow-lg cursor-pointer">
+            <span class="bns-compact-card-label text-amber-200">4. Công Cụ Làm Việc &amp; Quản Lý Ứng Dụng</span>
           </button>
         </div>
       </div>
     </section>
 
-    <section id="noir-subhub-cards-screen" data-at-id="noir-subhub-cards-screen" class="hidden flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 sm:p-5 lg:p-8 pb-24 bg-studioLightBg/95 dark:bg-noirBg/95">
-      <div class="max-w-5xl mx-auto space-y-5">
-        <div id="noir-subhub-header-bar" class="relative px-3.5 py-2.5 rounded-2xl border border-emerald-500/30 dark:border-emerald-500/35 bg-white/95 dark:bg-zinc-900/95 flex flex-wrap items-center justify-between gap-2 shadow-sm">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span id="noir-subhub-icon" class="hidden"></span>
-            <div class="min-w-0">
-              <h2 id="noir-subhub-title" class="text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-300 truncate">Giải Trí</h2>
-              <p id="noir-subhub-subtitle" class="hidden"></p>
-            </div>
-          </div>
+    <section id="noir-subhub-cards-screen" data-at-id="noir-subhub-cards-screen" class="bns-compact-hub hidden flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 sm:p-5 pb-24 bg-studioLightBg/95 dark:bg-noirBg/95">
+      <div class="max-w-[920px] mx-auto space-y-4">
+        <div id="noir-subhub-header-bar" class="bns-sec-title">
+          <span id="noir-subhub-icon" class="hidden"></span>
+          <h2 id="noir-subhub-title" class="bns-sec-title-text text-emerald-700 dark:text-emerald-300">Giải Trí</h2>
+          <p id="noir-subhub-subtitle" class="hidden"></p>
         </div>
-        <div id="noir-subhub-cards-grid" class="space-y-6"></div>
+        <div id="noir-subhub-cards-grid" class="space-y-5"></div>
       </div>
     </section>
 
@@ -5412,6 +5536,7 @@
   <script src="modules/pdf/pdfToolkitCoreHelpers.js"></script>
   <script src="modules/ui/biCleanUiGuard.js"></script>
   <script src="modules/pdf/universalSmartConverter.js"></script>
+  <script src="modules/pdf/smartMultiFormatMergeSplit.js"></script>
   <script src="modules/system/fullStateAutoSave.js"></script>
   <script src="modules/system/ossCluster6Helper.js"></script>
   <script src="modules/writing/ossCluster1WritingEngine.js"></script>

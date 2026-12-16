@@ -661,7 +661,10 @@
       }
 
       if (titleEl) titleEl.textContent = tr(options.title || 'Chức năng');
-      if (iconEl) iconEl.textContent = options.icon || '✨';
+      if (iconEl) {
+        iconEl.textContent = '';
+        iconEl.classList.add('hidden');
+      }
       const backBtnEl = document.getElementById('btn-noir-portal-back');
       if (backBtnEl) {
         if (typeof options.onBack === 'function') {
@@ -1197,8 +1200,19 @@
       const subEl = document.getElementById('noir-subhub-subtitle');
       const gridEl = document.getElementById('noir-subhub-cards-grid');
 
-      if (iconEl) iconEl.textContent = def.icon;
-      if (titleEl) titleEl.textContent = tr(def.title);
+      if (iconEl) {
+        iconEl.textContent = '';
+        iconEl.classList.add('hidden');
+      }
+      if (titleEl) {
+        const rawTitle = tr(def.title);
+        const numMatch = /^(\d+\.)\s*(.+)$/.exec(rawTitle);
+        if (numMatch) {
+          titleEl.innerHTML = `<span class="bns-sec-num">${escHtml(numMatch[1])}</span><span>${escHtml(numMatch[2])}</span>`;
+        } else {
+          titleEl.textContent = rawTitle;
+        }
+      }
       if (subEl) subEl.textContent = tr(def.subtitle);
       if (gridEl) {
         gridEl.innerHTML = this.renderSubHubGroupsHtml(def);
@@ -1229,6 +1243,8 @@
           const txt = String(c.getBadge() || '').trim();
           badgeEl.textContent = txt ? tr(txt) : '';
           badgeEl.classList.toggle('hidden', !txt);
+          const cardBtn = badgeEl.closest('[data-subhub-card-id]');
+          if (cardBtn) cardBtn.classList.toggle('has-badge', Boolean(txt));
         })
       );
     }
@@ -1237,13 +1253,16 @@
       return def.groups
         .map((group) => {
           const headingHtml = group.heading
-            ? `<h3 class="text-xs sm:text-sm font-bold text-zinc-300 uppercase tracking-wide px-1">${escHtml(tr(group.heading))}</h3>`
+            ? `<h3 class="text-xs sm:text-sm font-bold text-zinc-300 uppercase tracking-wider text-center px-1">${escHtml(tr(group.heading))}</h3>`
             : '';
+          const n = group.cards.length;
+          const countKey = n <= 2 ? '2' : n === 3 ? '3' : n === 4 ? '4' : '5plus';
           const cardsHtml = group.cards
             .map((card) => {
               const accentClass = ACCENT_STYLES[card.accent] || ACCENT_STYLES.emerald;
               const badgeVal = typeof card.getBadge === 'function' ? String(card.getBadge() || '').trim() : '';
-              const badgeHtml = `<span data-subhub-badge-id="${escHtml(card.id)}" class="${badgeVal ? '' : 'hidden '}px-2 py-0.5 rounded-full bg-black/35 border border-white/15 text-[10px] font-bold text-zinc-100 max-w-full whitespace-normal break-words leading-snug">${escHtml(tr(badgeVal))}</span>`;
+              const hasBadgeClass = badgeVal ? ' has-badge' : '';
+              const badgeHtml = `<span data-subhub-badge-id="${escHtml(card.id)}" class="${badgeVal ? '' : 'hidden '}bns-compact-card-badge">${escHtml(tr(badgeVal))}</span>`;
               const tTitle = tr(card.title);
               const tDesc = tr(card.desc);
               return `
@@ -1253,9 +1272,9 @@
                   data-at-id="hub-card-${escHtml(card.id)}"
                   data-noir-tooltip-title="${escHtml(tTitle)}"
                   data-noir-tooltip-desc="${escHtml(tDesc)}"
-                  class="noir-hub-card-minimal text-left p-4 sm:p-5 rounded-2xl border-2 ${accentClass} shadow-lg cursor-pointer flex items-center justify-between gap-2 min-w-0"
+                  class="noir-hub-card-minimal bns-compact-card${hasBadgeClass} border-2 ${accentClass} shadow-lg cursor-pointer"
                 >
-                  <span class="text-sm sm:text-[15px] font-bold leading-snug break-words min-w-0 flex-1">${escHtml(tTitle)}</span>
+                  <span class="bns-compact-card-label">${escHtml(tTitle)}</span>
                   ${badgeHtml}
                 </button>`;
             })
@@ -1263,7 +1282,7 @@
           return `
             <div class="space-y-2.5">
               ${headingHtml}
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              <div class="bns-compact-grid" data-count="${countKey}">
                 ${cardsHtml}
               </div>
             </div>`;
@@ -1449,15 +1468,17 @@
 
     openNestedCardsModal(options = {}) {
       const cards = Array.isArray(options.cards) ? options.cards : [];
-      const subtitle = options.subtitle || 'Chọn 1 ô bên dưới để mở cửa sổ làm việc riêng.';
-      const colsClass = options.colsClass || 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
+      const n = cards.length;
+      const countKey = n <= 2 ? '2' : n === 3 ? '3' : n === 4 ? '4' : '5plus';
+      const autoMaxWidth = n <= 2 ? 'max-w-xl' : n <= 4 ? 'max-w-3xl' : 'max-w-4xl';
 
       const cardsHtml = cards
         .map((c) => {
           const accentClass = ACCENT_STYLES[c.accent] || ACCENT_STYLES.emerald;
           const badgeTxt = typeof c.getBadge === 'function' ? String(c.getBadge() || '').trim() : String(c.badge || '').trim();
+          const hasBadgeClass = badgeTxt ? ' has-badge' : '';
           const badgeHtml = badgeTxt
-            ? `<span class="px-2 py-0.5 rounded-full bg-black/35 border border-white/15 text-[10px] font-bold text-zinc-100 whitespace-nowrap shrink-0">${escHtml(tr(badgeTxt))}</span>`
+            ? `<span class="bns-compact-card-badge">${escHtml(tr(badgeTxt))}</span>`
             : '';
           const tTitle = tr(c.title);
           const tDesc = tr(c.desc || '');
@@ -1468,9 +1489,9 @@
               data-at-id="nested-card-${escHtml(c.id)}"
               data-noir-tooltip-title="${escHtml(tTitle)}"
               data-noir-tooltip-desc="${escHtml(tDesc)}"
-              class="noir-hub-card-minimal text-left p-4 sm:p-5 rounded-2xl border-2 ${accentClass} shadow-lg cursor-pointer flex items-center justify-between gap-2 min-w-0"
+              class="noir-hub-card-minimal bns-compact-card${hasBadgeClass} border-2 ${accentClass} shadow-lg cursor-pointer"
             >
-              <span class="text-sm sm:text-[15px] font-bold leading-snug break-words min-w-0 flex-1">${escHtml(tTitle)}</span>
+              <span class="bns-compact-card-label">${escHtml(tTitle)}</span>
               ${badgeHtml}
             </button>`;
         })
@@ -1486,17 +1507,17 @@
           : '';
 
       const customHtml = `
-        <div class="space-y-4">
+        <div class="bns-compact-modal space-y-3">
           ${(extraBtnHtml || backBtnHtml) ? `<div class="flex flex-wrap items-center justify-end gap-2 pb-2 border-b border-zinc-800/80">${extraBtnHtml}${backBtnHtml}</div>` : ''}
-          <div class="grid ${colsClass} gap-3.5" data-at-id="${escHtml(options.gridAtId || 'noir-nested-cards-grid')}">
+          <div class="bns-compact-grid" data-count="${countKey}" data-at-id="${escHtml(options.gridAtId || 'noir-nested-cards-grid')}">
             ${cardsHtml}
           </div>
         </div>`;
 
       return this.openPortalModal({
         title: options.title || 'Chọn Chức Năng',
-        icon: options.icon || '⚡',
-        maxWidth: options.maxWidth || 'max-w-5xl',
+        icon: '',
+        maxWidth: autoMaxWidth,
         customHtml,
         onOpen: (bodyEl) => {
           const backBtn = bodyEl.querySelector('#btn-noir-nested-back');

@@ -122,6 +122,21 @@
       }
     }
 
+    // 1b. Ẩn các khối div/span hero cỡ lớn chỉ chứa đúng 1 emoji trang trí (VD: ✂️, 📂, 📁, ✨ trên đầu dropzone/modal)
+    if (typeof root.querySelectorAll === 'function') {
+      root.querySelectorAll('div.text-5xl, div.text-4xl, div.text-3xl, div.text-2xl, span.text-4xl, span.text-3xl, span.text-2xl').forEach((heroIcon) => {
+        if (heroIcon.children.length > 0 || _isProtected(heroIcon) || heroIcon.classList.contains('hidden')) return;
+        const raw = (heroIcon.textContent || '').trim();
+        if (!raw) return;
+        const stripped = stripDecorativeEmoji(raw).trim();
+        if (raw !== stripped && !stripped) {
+          heroIcon.classList.add('hidden');
+          heroIcon.setAttribute('aria-hidden', 'true');
+          touched += 1;
+        }
+      });
+    }
+
     // 2. Ẩn các dòng mô tả chức năng màu xám (card button, checkbox label, modal header) — giữ nguyên bộ đếm & trạng thái sống
     if (typeof root.querySelectorAll === 'function') {
       const descSelector = [

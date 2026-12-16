@@ -714,36 +714,34 @@
       modal.innerHTML = `
         <div class="my-auto w-full max-w-5xl rounded-2xl border border-violet-500/40 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
           <!-- Header cố định với nút Quay lại 7 Nhóm ĐăngLovePDF & Đóng -->
-          <div class="px-4 py-3 border-b border-zinc-800 bg-zinc-900/95 flex items-center justify-between gap-2 shrink-0">
+          <div class="px-4 py-2.5 border-b border-zinc-800 bg-zinc-900/95 flex items-center justify-between gap-2 shrink-0">
             <div class="flex items-center gap-2 min-w-0">
               <button type="button" id="btn-usc-back" data-at-id="usc-btn-back" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-emerald-950 hover:bg-emerald-800 border border-emerald-500/45 text-emerald-200 text-xs font-bold cursor-pointer shrink-0">← ${escHtml(tr('7 Nhóm ĐăngLovePDF'))}</button>
               <div class="min-w-0">
-                <h2 class="text-sm sm:text-base font-bold text-violet-200 truncate">🔄 ${escHtml(tr('Chuyển Đổi Định Dạng Thông Minh (Đa Tệp)'))}</h2>
-                <p class="text-[11px] text-zinc-400 truncate">${escHtml(tr('Tải 1 hoặc nhiều tệp lên — tự nhận diện định dạng & hiển thị mọi định dạng chuyển đổi theo độ phổ biến.'))}</p>
+                <h2 class="text-sm sm:text-base font-bold text-violet-200 truncate" data-bi-tip-title="${escHtml(tr('Chuyển Đổi Định Dạng Thông Minh (Đa Tệp)'))}" data-bi-tip-desc="${escHtml(tr('Tải 1 hoặc nhiều tệp lên — tự nhận diện định dạng & hiển thị mọi định dạng chuyển đổi theo độ phổ biến.'))}">${escHtml(tr('Chuyển Đổi Định Dạng Thông Minh (Đa Tệp)'))}</h2>
               </div>
             </div>
             <button type="button" id="btn-usc-close" data-at-expect="closes:#modal-universal-smart-converter" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0">✕ ${escHtml(tr('Đóng'))}</button>
           </div>
 
           <!-- Thân 2 Cột: Trái (Tệp nguồn đã tải) | Phải (Chọn định dạng đích & Kết quả) -->
-          <div class="flex-1 min-h-0 overflow-y-auto p-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="flex-1 min-h-0 overflow-y-auto p-3.5 grid grid-cols-1 lg:grid-cols-2 gap-3.5">
             <!-- CỘT TRÁI: TỆP NGƯỜI DÙNG ĐÃ TẢI LÊN -->
-            <div class="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3.5 flex flex-col gap-3">
+            <div class="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3 flex flex-col gap-2.5">
               <div class="flex items-center justify-between gap-2">
-                <h3 class="text-xs sm:text-sm font-bold text-emerald-300">📂 ${escHtml(tr('Tệp nguồn đã tải lên'))} (${this.items.length})</h3>
+                <h3 class="text-xs sm:text-sm font-bold text-emerald-300">${escHtml(tr('Tệp nguồn đã tải lên'))} (${this.items.length})</h3>
                 <div class="flex items-center gap-1.5">
-                  <label class="px-3 py-1.5 min-h-[34px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1 shadow">
-                    <span>➕ ${escHtml(tr('Thêm tệp mới'))}</span>
+                  <label class="px-3 py-1.5 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1 shadow">
+                    <span>+ ${escHtml(tr('Thêm tệp mới'))}</span>
                     <input type="file" id="inp-usc-files" multiple accept=".pdf,.docx,.xlsx,.xls,.csv,.pptx,.jpg,.jpeg,.png,.webp,.bmp,.txt,.md,.html,.htm,.epub,.svg,.eml,.cbz,.json" class="hidden" />
                   </label>
-                  ${this.items.length ? `<button type="button" id="btn-usc-clear-all" class="px-2.5 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-rose-700 text-zinc-300 hover:text-white text-xs font-bold cursor-pointer">🗑️</button>` : ''}
+                  ${this.items.length ? `<button type="button" id="btn-usc-clear-all" class="px-2.5 py-1.5 min-h-[36px] rounded-xl bg-zinc-800 hover:bg-rose-700 text-zinc-300 hover:text-white text-xs font-bold cursor-pointer">${escHtml(tr('Xóa'))}</button>` : ''}
                 </div>
               </div>
 
-              <div id="usc-dropzone" class="rounded-xl border-2 border-dashed border-violet-500/45 bg-zinc-950/75 p-4 text-center cursor-pointer hover:border-emerald-400/70 transition-colors">
-                <div class="text-2xl mb-1">📁</div>
+              <div id="usc-dropzone" class="rounded-xl border-[1.5px] border-dashed border-violet-500/45 bg-zinc-950/75 px-3.5 py-3.5 text-center cursor-pointer hover:border-emerald-400/70 transition-colors">
                 <div class="text-xs font-bold text-zinc-200">${escHtml(tr('Kéo thả nhiều tệp vào đây hoặc bấm để chọn từ máy'))}</div>
-                <div class="text-[11px] text-zinc-400 mt-0.5">${escHtml(tr('Hỗ trợ: DOCX, PDF, XLSX, CSV, PPTX, JPG/PNG/WEBP, TXT/MD/HTML, EPUB, SVG, EML, CBZ, JSON'))}</div>
+                <div class="text-[11px] text-zinc-400 mt-1">${escHtml(tr('DOCX · PDF · XLSX · CSV · PPTX · Ảnh · TXT · MD · HTML · EPUB · SVG · EML · CBZ · JSON'))}</div>
               </div>
 
               <div class="space-y-2 max-h-[340px] overflow-y-auto pr-1">
@@ -755,20 +753,20 @@
                           <span class="px-1.5 py-0.5 rounded bg-violet-500/25 border border-violet-400/40 text-violet-200 text-[10px] font-bold uppercase shrink-0">${escHtml(it.srcFmt)}</span>
                           <span class="text-xs font-bold text-zinc-100 truncate" title="${escHtml(it.file.name)}">${escHtml(it.file.name)}</span>
                         </div>
-                        <div class="text-[10.5px] text-zinc-400 mt-0.5">${fmtBytes(it.file.size)} · ${it.status === 'done' ? '<span class="text-emerald-400 font-bold">✓ Xong</span>' : it.status === 'error' ? `<span class="text-rose-400">${escHtml(it.error)}</span>` : escHtml(tr('Sẵn sàng chuyển đổi'))}</div>
+                        <div class="text-[10.5px] text-zinc-400 mt-0.5">${fmtBytes(it.file.size)} · ${it.status === 'done' ? '<span class="text-emerald-400 font-bold">Xong</span>' : it.status === 'error' ? `<span class="text-rose-400">${escHtml(it.error)}</span>` : escHtml(tr('Sẵn sàng chuyển đổi'))}</div>
                       </div>
                       <button type="button" data-usc-remove="${escHtml(it.id)}" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-300 hover:text-white text-xs font-bold cursor-pointer shrink-0">✕</button>
                     </div>
                   `).join('')
-                  : `<div class="p-6 text-center text-xs text-zinc-500">${escHtml(tr('Chưa có tệp nào. Tải tệp lên để xem danh sách định dạng chuyển đổi ở cột bên phải!'))}</div>`}
+                  : `<div class="p-4 text-center text-xs text-zinc-500">${escHtml(tr('Chưa có tệp nào.'))}</div>`}
               </div>
             </div>
 
             <!-- CỘT PHẢI: CHỌN ĐỊNH DẠNG CHUYỂN ĐỔI & TẢI KẾT QUẢ -->
-            <div class="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3.5 flex flex-col gap-3">
+            <div class="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3 flex flex-col gap-2.5">
               <div class="flex items-center justify-between gap-2">
-                <h3 class="text-xs sm:text-sm font-bold text-violet-200">⚡ ${escHtml(tr('Tệp sau chuyển đổi & Định dạng đích'))}</h3>
-                ${this.outputs.length >= 2 ? `<button type="button" id="btn-usc-dl-zip" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer">📦 ${escHtml(tr('Tải tất cả (.ZIP)'))}</button>` : ''}
+                <h3 class="text-xs sm:text-sm font-bold text-violet-200">${escHtml(tr('Tệp sau chuyển đổi & Định dạng đích'))}</h3>
+                ${this.outputs.length >= 2 ? `<button type="button" id="btn-usc-dl-zip" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer">${escHtml(tr('Tải tất cả (.ZIP)'))}</button>` : ''}
               </div>
 
               ${this.items.length ? `
@@ -797,13 +795,11 @@
                 ` : ''}
 
                 <button type="button" id="btn-usc-run" data-at-id="usc-btn-run" ${this.isConverting ? 'disabled' : ''} class="w-full py-2.5 min-h-[44px] rounded-xl bg-gradient-to-r from-violet-600 to-emerald-600 hover:from-violet-500 hover:to-emerald-500 disabled:opacity-50 text-white text-sm font-bold cursor-pointer shadow-lg">
-                  ${this.isConverting ? `⏳ ${escHtml(tr('Đang chuyển đổi...'))}` : `⚡ ${escHtml(tr('Chuyển Đổi Ngay'))} (${this.items.length} ${escHtml(tr('tệp'))})`}
+                  ${this.isConverting ? escHtml(tr('Đang chuyển đổi...')) : `${escHtml(tr('Chuyển Đổi Ngay'))} (${this.items.length} ${escHtml(tr('tệp'))})`}
                 </button>
               ` : `
-                <div class="flex-1 flex flex-col items-center justify-center p-8 text-center rounded-xl border border-dashed border-zinc-800 text-xs text-zinc-400 space-y-2">
-                  <div class="text-3xl">✨</div>
+                <div class="flex-1 flex flex-col items-center justify-center p-5 text-center rounded-xl border border-dashed border-zinc-800 text-xs text-zinc-400">
                   <div class="font-bold text-zinc-200">${escHtml(tr('Tự động gợi ý mọi định dạng chuyển đổi'))}</div>
-                  <p class="max-w-xs leading-relaxed">${escHtml(tr('Ví dụ: tải file .DOCX lên sẽ hiện ngay danh sách PDF, TXT, HTML, Markdown, EPUB, PPTX sắp xếp từ thông dụng nhất!'))}</p>
                 </div>
               `}
 
@@ -811,14 +807,14 @@
 
               ${this.outputs.length ? `
                 <div class="space-y-1.5 border-t border-zinc-800 pt-2.5 max-h-[200px] overflow-y-auto">
-                  <div class="text-[11px] font-bold text-amber-300">📥 ${escHtml(tr('Kết quả sẵn sàng tải xuống'))} (${this.outputs.length})</div>
+                  <div class="text-[11px] font-bold text-amber-300">${escHtml(tr('Kết quả sẵn sàng tải xuống'))} (${this.outputs.length})</div>
                   ${this.outputs.map((out, idx) => `
                     <div class="p-2 rounded-xl bg-emerald-950/30 border border-emerald-500/40 flex items-center justify-between gap-2">
                       <div class="min-w-0">
                         <div class="text-xs font-bold text-emerald-200 truncate">${escHtml(out.name)}</div>
                         <div class="text-[10px] text-zinc-400">${fmtBytes(out.blob?.size || 0)}</div>
                       </div>
-                      <button type="button" data-usc-dl="${idx}" class="px-3 py-1.5 min-h-[32px] rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer shrink-0">⬇️ ${escHtml(tr('Tải về'))}</button>
+                      <button type="button" data-usc-dl="${idx}" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer shrink-0">${escHtml(tr('Tải về'))}</button>
                     </div>
                   `).join('')}
                 </div>
@@ -883,11 +879,22 @@
     }
   }
 
+  async function convertSingleFileToPdfBytes(file) {
+    const srcFmt = detectFileFormat(file);
+    if (srcFmt === 'pdf') {
+      return new Uint8Array(await file.arrayBuffer());
+    }
+    const res = await convertSingleItem({ file, srcFmt, targetFmt: 'pdf' });
+    if (!res?.blob) throw new Error(`Không thể chuyển ${file?.name || 'tệp'} sang PDF.`);
+    return new Uint8Array(await res.blob.arrayBuffer());
+  }
+
   const instance = new UniversalSmartConverterModal();
   const api = {
     CONVERSION_MATRIX,
     detectFileFormat,
     getSupportedTargetsForFormat,
+    convertSingleFileToPdfBytes,
     openModal: (opts) => instance.openModal(opts),
     closeModal: () => instance.closeModal(),
     instance,

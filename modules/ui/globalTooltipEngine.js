@@ -599,6 +599,7 @@
         'pointerover',
         (ev) => {
           if (ev.pointerType === 'touch') return;
+          if (typeof window.matchMedia === 'function' && !window.matchMedia('(hover: hover)').matches) return;
           const target = this._findInteractiveTarget(ev.target);
           if (!target) return;
           if (target === this._hoverTarget) return;

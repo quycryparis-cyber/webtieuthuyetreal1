@@ -173,9 +173,9 @@ function writeVersionManifest() {
     files,
     fileSizes,
     changelogVi: [
-      'Đợt 2 v242 — Tối giản màn hình đăng nhập còn duy nhất 1 bước Chọn Thư Mục Làm Việc Thật trên thiết bị; gỡ bỏ yêu cầu nhập Gemini API Key lúc vào Studio và tự bật cửa sổ xác thực Gemini Flash-Lite đúng lúc người dùng bấm tính năng AI.',
-      'Áp dụng Luật Giao Diện Tối Giản (0 icon/emoji & 0 dòng mô tả xám) trên toàn bộ 56 module thông qua BiCleanUiGuard, giữ trọn 100% Tooltip chú thích 1 giây trên Desktop & Mobile, đồng thời sửa gọn ô chọn "Không tạo cửa sổ Gemini mới" trong thẻ NotebookLM không còn cắt ngang câu chữ.',
-      'Nâng cấp vĩnh viễn skill /LanguageGraphicBi (Tiêu chí 6), đồng bộ đối xứng đủ 5 gói ngôn ngữ (EN, zh-CN, zh-TW, KO, JA), bộ Tooltip 6 ngôn ngữ, từ vựng Flashcard Mod 51 và đóng gói đồng bộ Web · Android · iOS · PC · Trình xử lý giọng nói v242.',
+      'Đợt 1 v243 — Hệ thống Compact Clean-UI toàn web 56 module: căn ke gọn mọi thẻ chức năng, modal chọn chế độ và vùng thả tệp theo lưới động data-count + .has-badge (hết khoảng trống thừa, vẫn giữ chuẩn chạm >= 44px), bỏ khung viền xanh ở tiêu đề cụm lớn canh giữa nổi bật số mục và dọn sạch icon trang trí còn sót trong ĐăngLovePDF.',
+      'Bổ sung nút "Định dạng khác" ngay dưới nút Chọn tệp ở cả Gộp PDF và Tách PDF: mở cửa sổ Gộp & Tách Đa Định Dạng Thông Minh (tự nhận diện 18 định dạng, gộp/tách gốc .DOCX bằng OOXML Native giữ >90% định dạng Word, .XLSX/.CSV chuẩn tên sheet, .EPUB chuẩn mimetype STORE #0, .PPTX/.CBZ/Ảnh/TXT/MD/HTML/JSON và trộn nhiều định dạng tuần tự sang PDF).',
+      'Khóa hover Tooltip trong @media (hover: hover) chống chạm kép iOS WebClip, cập nhật Tiêu chí 6b vào /LanguageGraphicBi, đồng bộ đủ 5 ngôn ngữ, Tooltip 6 ngôn ngữ, Mod 51 và đóng gói đồng bộ Web · Android · iOS · PC v243.',
     ],
   };
   fs.writeFileSync(path.join(ROOT_DIR, 'version.json'), JSON.stringify(payload, null, 2) + '\n', 'utf8');

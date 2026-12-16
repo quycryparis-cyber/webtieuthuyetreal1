@@ -1599,28 +1599,43 @@
              </div>`
           : '';
 
+        const isMergeOrSplit = tool.id === 'merge' || tool.id === 'split';
+        const otherFormatBtnHtml = isMergeOrSplit
+          ? `
+              <div class="flex justify-center">
+                <button
+                  type="button"
+                  id="btn-mod46-other-formats"
+                  data-at-id="btn-mod46-other-formats"
+                  data-bi-tip-title="Định dạng khác"
+                  data-bi-tip-desc="Tự động nhận diện DOCX, XLSX, PPTX, EPUB, ảnh, TXT, JSON, CBZ hoặc trộn nhiều định dạng để gộp hoặc tách ngay trên máy."
+                  class="w-full max-w-[280px] min-h-[44px] px-5 py-2.5 rounded-xl border border-emerald-400/55 bg-emerald-950/50 hover:bg-emerald-900/60 text-emerald-200 font-bold text-sm transition cursor-pointer"
+                >
+                  Định dạng khác
+                </button>
+              </div>`
+          : '';
+
         body.innerHTML = `
-          <div class="max-w-3xl mx-auto py-4 space-y-4">
-            <div class="text-center space-y-1.5">
-              <div class="text-4xl">${tool.icon}</div>
-              <h3 class="text-lg sm:text-xl font-bold text-zinc-100">${escHtml(tool.name)}</h3>
-              <p class="text-xs sm:text-sm text-zinc-400">${escHtml(tool.desc)}</p>
+          <div class="max-w-2xl mx-auto py-3 space-y-3.5">
+            <div class="bns-sec-title" data-bi-tip-title="${escHtml(tool.name)}" data-bi-tip-desc="${escHtml(tool.desc)}">
+              <h3 class="bns-sec-title-text text-zinc-100">${escHtml(tool.name)}</h3>
             </div>
 
             ${themeHeadingNoticeHtml}
             ${aiHelperBarHtml}
 
-            <div id="mod46-dropzone" class="rounded-3xl border-2 border-dashed border-rose-400/60 hover:border-rose-300 bg-zinc-900/70 p-8 sm:p-12 text-center space-y-4 transition cursor-pointer">
-              <div class="text-5xl">📂</div>
-              <div class="text-sm sm:text-base font-bold text-zinc-200">Kéo thả tệp vào đây hoặc bấm nút bên dưới</div>
-              <div>
+            <div id="mod46-dropzone" class="max-w-[480px] mx-auto rounded-2xl border-[1.5px] border-dashed border-rose-400/60 hover:border-rose-300 bg-zinc-900/70 p-5 text-center space-y-3 transition cursor-pointer">
+              <div class="text-sm font-bold text-zinc-200">Kéo thả tệp vào đây hoặc bấm nút bên dưới</div>
+              <div class="flex flex-col items-center gap-2.5">
                 <input id="input-mod46-file-picker" type="file" accept="${escHtml(tool.accept)}" ${tool.multiple ? 'multiple' : ''} class="hidden" />
-                <button type="button" id="btn-mod46-select-files" class="px-6 py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-xl transition cursor-pointer">
-                  📂 Chọn tệp từ máy tính
+                <button type="button" id="btn-mod46-select-files" data-bi-tip-title="Chọn tệp từ máy tính" data-bi-tip-desc="${escHtml(tool.desc)}" class="w-full max-w-[280px] min-h-[44px] px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-lg transition cursor-pointer">
+                  Chọn tệp từ máy tính
                 </button>
+                ${otherFormatBtnHtml}
               </div>
               <div class="text-[11px] text-zinc-400">Hỗ trợ: <span class="font-bold text-amber-300">${escHtml(tool.badge)}</span></div>
-              <div id="mod46-dropzone-error" class="hidden mx-auto max-w-xl px-3.5 py-2 rounded-xl border border-rose-500/60 bg-rose-950/70 text-rose-200 text-xs font-bold"></div>
+              <div id="mod46-dropzone-error" class="hidden mx-auto max-w-md px-3 py-2 rounded-xl border border-rose-500/60 bg-rose-950/70 text-rose-200 text-xs font-bold"></div>
             </div>
 
             ${theme10CtaBelowDropzoneHtml}
@@ -1681,12 +1696,11 @@
               pop.id = 'mod46-need-file-popup';
               pop.style.cssText = 'position:fixed;inset:0;z-index:2147483610;background:rgba(5,9,18,0.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;';
               pop.innerHTML = `
-                <div class="max-w-sm w-full rounded-2xl border border-amber-400/50 bg-zinc-900 p-5 text-center space-y-3 shadow-2xl">
-                  <div class="text-3xl">📄</div>
+                <div class="max-w-sm w-full rounded-2xl border border-amber-400/50 bg-zinc-900 p-4 text-center space-y-3 shadow-2xl">
                   <div class="text-sm font-bold text-amber-200 leading-relaxed">Bạn phải tải lên tệp bạn muốn chỉnh sửa đã</div>
                   <div class="flex gap-2 justify-center pt-1">
-                    <button type="button" id="btn-mod46-pop-pick-ai" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">📂 Chọn tệp &amp; Chạy AI ngay</button>
-                    <button type="button" id="btn-mod46-pop-close" class="px-3.5 py-2 rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer">Đóng</button>
+                    <button type="button" id="btn-mod46-pop-pick-ai" class="px-4 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">Chọn tệp &amp; Chạy AI ngay</button>
+                    <button type="button" id="btn-mod46-pop-close" class="px-3.5 py-2 min-h-[40px] rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer">Đóng</button>
                   </div>
                 </div>
               `;
@@ -1707,6 +1721,17 @@
         body.querySelector('#btn-mod46-select-files')?.addEventListener('click', (ev) => {
           ev.stopPropagation();
           picker?.click();
+        });
+        body.querySelector('#btn-mod46-other-formats')?.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const smartModal = NS.smartMultiFormatMergeSplit || global.NoirSmartMultiFormatMergeSplit;
+          if (smartModal && typeof smartModal.openModal === 'function') {
+            smartModal.openModal({
+              mode: tool.id === 'split' ? 'split' : 'merge',
+            });
+          } else {
+            this.toast('Bộ gộp/tách định dạng khác đang nạp, vui lòng thử lại sau 1 giây.', 'info', 2600);
+          }
         });
         dz?.addEventListener('click', () => picker?.click());
         picker?.addEventListener('change', (ev) => {
@@ -2031,10 +2056,8 @@
 
       if (tool.noFileRequired && !this.files.length) {
         return `
-          <div class="rounded-2xl border border-emerald-500/40 bg-emerald-950/20 p-6 text-center space-y-2">
-            <div class="text-4xl">${tool.icon}</div>
-            <div class="text-sm font-black text-emerald-200">${escHtml(tool.name)}</div>
-            <p class="text-xs text-zinc-300">Tạo ngay một tệp PDF mới hoàn toàn trên máy — hãy chọn số trang và kiểu giấy ở cột phải rồi bấm nút <strong>Tạo file PDF mới</strong>!</p>
+          <div class="rounded-2xl border border-emerald-500/40 bg-emerald-950/20 p-4 text-center space-y-1.5">
+            <div class="text-sm font-bold text-emerald-200" data-bi-tip-title="${escHtml(tool.name)}" data-bi-tip-desc="Tạo ngay một tệp PDF mới hoàn toàn trên máy — chọn số trang và kiểu giấy ở cột phải rồi bấm Tạo file PDF mới.">${escHtml(tool.name)}</div>
           </div>
         `;
       }
@@ -4382,9 +4405,8 @@
       let wrap = document.getElementById('mod46-processing-view');
       if (!wrap) {
         body.innerHTML = `
-          <div id="mod46-processing-view" class="max-w-lg mx-auto py-16 text-center space-y-5">
-            <div class="text-5xl animate-bounce">${this.activeTool?.icon || '⚙️'}</div>
-            <div class="text-base font-black text-zinc-100">Đang xử lý ngay trên máy của bạn...</div>
+          <div id="mod46-processing-view" class="max-w-lg mx-auto py-8 text-center space-y-4">
+            <div class="text-base font-bold text-zinc-100">Đang xử lý ngay trên máy của bạn...</div>
             <div class="w-full h-3 rounded-full bg-zinc-800 overflow-hidden border border-zinc-700">
               <div id="mod46-progress-fill" class="h-full bg-gradient-to-r from-emerald-400 to-rose-500 transition-all duration-200" style="width:0%"></div>
             </div>
@@ -5493,10 +5515,9 @@
 
       body.innerHTML = `
         <div class="max-w-2xl mx-auto py-4 space-y-4">
-          <div class="rounded-3xl border-2 border-emerald-500/50 bg-zinc-900/90 p-6 text-center space-y-4 shadow-2xl">
-            <div class="text-5xl">🎉</div>
+          <div class="rounded-2xl border-2 border-emerald-500/50 bg-zinc-900/90 p-5 text-center space-y-3 shadow-2xl">
             <div>
-              <h3 class="text-lg font-black text-emerald-300">${escHtml(tr('Xử lý hoàn tất 100% trên máy!'))}</h3>
+              <h3 class="text-lg font-bold text-emerald-300">${escHtml(tr('Xử lý hoàn tất 100% trên máy!'))}</h3>
               <p class="text-xs text-zinc-300 mt-1 font-bold">${escHtml(primary.name)} · ${formatBytes(primary.size)}</p>
               ${savedPct !== null ? `<div class="inline-block mt-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-black">${escHtml(savedPct >= 0 ? tr(`Đã giảm ${savedPct}%`) : tr('Đã tối ưu'))} (${formatBytes(inputTotalSize)} → ${formatBytes(primary.size)})</div>` : ''}
               ${this.lastPreFlightReport && this.activeTool?.id === 'beautify_10_themes' ? `
