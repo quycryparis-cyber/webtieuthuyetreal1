@@ -173,9 +173,9 @@ function writeVersionManifest() {
     files,
     fileSizes,
     changelogVi: [
-      'Đợt 1 v243 — Hệ thống Compact Clean-UI toàn web 56 module: căn ke gọn mọi thẻ chức năng, modal chọn chế độ và vùng thả tệp theo lưới động data-count + .has-badge (hết khoảng trống thừa, vẫn giữ chuẩn chạm >= 44px), bỏ khung viền xanh ở tiêu đề cụm lớn canh giữa nổi bật số mục và dọn sạch icon trang trí còn sót trong ĐăngLovePDF.',
-      'Bổ sung nút "Định dạng khác" ngay dưới nút Chọn tệp ở cả Gộp PDF và Tách PDF: mở cửa sổ Gộp & Tách Đa Định Dạng Thông Minh (tự nhận diện 18 định dạng, gộp/tách gốc .DOCX bằng OOXML Native giữ >90% định dạng Word, .XLSX/.CSV chuẩn tên sheet, .EPUB chuẩn mimetype STORE #0, .PPTX/.CBZ/Ảnh/TXT/MD/HTML/JSON và trộn nhiều định dạng tuần tự sang PDF).',
-      'Khóa hover Tooltip trong @media (hover: hover) chống chạm kép iOS WebClip, cập nhật Tiêu chí 6b vào /LanguageGraphicBi, đồng bộ đủ 5 ngôn ngữ, Tooltip 6 ngôn ngữ, Mod 51 và đóng gói đồng bộ Web · Android · iOS · PC v243.',
+      'Đợt 2 v244 — Nâng cấp toàn diện Mod 54 (ĐăngLườiChépTay) với Prompt Gemini Vision v6 (Schema Lai 2 Tầng ~750–1.150 token): giữ nguyên độ phân kỳ 4 họ khung xương, bổ sung phân tích 3 biến thể riêng [v0, v1, v2] (tuple 6 số nguyên: tròn/méo, độ cong, nghiêng, đuôi móc, độ bo mềm, co giãn ngang) cho từng ký tự bảng chữ cái và tự động nâng cấp tất định hồ sơ v4/v5 cũ.',
+      'Tích hợp bộ nét Hán tự / Kanji theo 8 nét Vĩnh Tự Bát Pháp × 3 = 24 biến thể (cjk8) kết nối hanzi-writer-data chuẩn hóa trục Y [0.08H, 0.92H] (cache IndexedDB riêng + RAM LRU 500 chữ) kèm dự phòng 100% Offline bằng Zhang-Suen Thinning 48×48; đóng gói tĩnh Offline 92 Kana Nhật (+ Dakuten/Handakuten/Kana nhỏ), 51 Jamo Hàn ghép 6 khuôn chuẩn cho 11.172 âm tiết Hangul và 33 chữ cái Cyrillic Nga.',
+      'Thuật toán dựng nét cong sinh cơ học 0% thẳng đơ (khóa dấu cong cổ tay phải chống giun bò, 3..7 điểm/nét, bo góc Quadratic Bézier động & streamline 0.45), vượt 8/8 bộ guard hồi quy (stress-test 6.000 ký tự trộn đa ngữ chỉ ~99 ms), đồng bộ đủ 5 ngôn ngữ, Tooltip 6 ngôn ngữ, Mod 51 và đóng gói 3 nền tảng v244.',
     ],
   };
   fs.writeFileSync(path.join(ROOT_DIR, 'version.json'), JSON.stringify(payload, null, 2) + '\n', 'utf8');

@@ -1,5 +1,5 @@
 {
-  "version": "v243",
+  "version": "v245",
   "serverVersion": "3.0.0-v241-unthrottled-clean-voice",
   "bundleHash": "3306bade34293189",
   "totalOfflineSizeGb": 2.7,
@@ -25,5 +25,5 @@
     "giongdang_prosody_spec.json",
     "foreign_phonetic_lexicon_6lang.json"
   ],
-  "builtAt": "2026-12-16T05:08:05.689Z"
+  "builtAt": "2026-12-16T05:23:42.312Z"
 }

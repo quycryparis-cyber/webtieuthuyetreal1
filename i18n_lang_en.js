@@ -11649,6 +11649,9 @@
     "Gộp bảng tính .XLSX": "Merge .XLSX Spreadsheets",
     "Gộp ảnh thành PDF hoặc CBZ": "Merge Images to PDF or CBZ",
     "Chưa có tệp nào.": "No files added yet.",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v245)": "✍️ Bi Novel Studio — Multi-Platform Creative Suite (v245)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v245)...": "⏳ Loading all assets & 56 Studio modules (v245)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v245)...": "Loading all resources & 56 Studio modules (v245)...",
   });
 
   const promptExact = Object.freeze({

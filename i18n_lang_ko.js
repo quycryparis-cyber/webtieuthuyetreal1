@@ -11649,6 +11649,9 @@
     "Gộp bảng tính .XLSX": ".XLSX 스프레드시트 병합",
     "Gộp ảnh thành PDF hoặc CBZ": "이미지를 PDF 또는 CBZ로 병합",
     "Chưa có tệp nào.": "추가된 파일이 없습니다.",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v245)": "✍️ Bi 소설 창작 스튜디오 — 크로스 플랫폼 올인원 창작 도구 (v245)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v245)...": "⏳ 모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v245)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v245)...": "모든 리소스 및 56개 스튜디오 모듈 불러오는 중 (v245)...",
   });
 
   const promptExact = Object.freeze({

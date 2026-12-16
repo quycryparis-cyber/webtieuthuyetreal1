@@ -11649,6 +11649,9 @@
     "Gộp bảng tính .XLSX": ".XLSX スプレッドシート結合",
     "Gộp ảnh thành PDF hoặc CBZ": "画像をPDFまたはCBZに結合",
     "Chưa có tệp nào.": "ファイルがまだありません。",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v245)": "✍️ Bi小説創作スタジオ — マルチプラットフォーム執筆スイート (v245)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v245)...": "⏳ 全リソースと56個のスタジオモジュールを読み込み中 (v245)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v245)...": "全リソースと56個のスタジオモジュールを読み込み中 (v245)...",
   });
 
   const promptExact = Object.freeze({

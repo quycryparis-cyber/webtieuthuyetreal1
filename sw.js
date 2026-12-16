@@ -6,7 +6,7 @@
  * (Windows / macOS / Linux) ngay cả khi mất kết nối mạng.
  * ============================================================================
  */
-const CACHE_NAME = 'bi-novel-studio-pwa-v243';
+const CACHE_NAME = 'bi-novel-studio-pwa-v245';
 const OSS_LIB_CACHE_NAME = 'noir-oss-libs-v1';
 const OFFLINE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -173,7 +173,9 @@ const CORE_ASSETS = [
   './modules/ui/appDownloadHubModal.js',
   './modules/ai/v209AiWizardAndRichViewer.js',
   './modules/giongdang/giongDangOpenVoiceOnnx.js',
+  './modules/dangluoicheptay/handwritingMultiScriptInt8.js',
   './modules/dangluoicheptay/handwritingParametricGlyphs.js',
+  './modules/dangluoicheptay/handwritingCjkStrokeEngine.js',
   './autotester/generated/surfaceCatalog.js',
   './mod49_market_gold_realestate_stock_advisor.js',
   './mod50_twenty_min_wisdom_loader.js',

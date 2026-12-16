@@ -2540,6 +2540,8 @@
               scrawlEntropy: Math.min(1.0, Number(activeMorphoDNA.scrawlEntropy ?? 0.54) * scrawlModeMult),
             }
           : null;
+        const cjkLib = NS.handwritingCjkStrokeEngine || global.NoirHandwritingCjkStrokeEngine;
+        let prevVarIdx = -1;
         for (let ci = 0; ci < wordChars.length; ci++) {
           const ch = wordChars[ci];
           const nextCh = ci + 1 < wordChars.length ? wordChars[ci + 1] : '';
@@ -2556,11 +2558,13 @@
           // Ưu tiên 1: Chữ thật cắt từ ảnh vở ô ly — CHỈ DÙNG KHI ĐẠT CHUẨN HÌNH HỌC (0% vạch dọc `||`!)
           const candReal = (vIdx === 1 && hasAlt ? altSkeletonMap[ch] : null) || skeletonMap?.[ch] || null;
           let skel = validateRealGlyphSkeleton(ch, candReal, baseCh) ? candReal : null;
-          // Ưu tiên 2: Khung xương đa họ Int8 (F_PRINT_SHARP / F_SEMI_CURSIVE / F_ROUND_CURSIVE / F_FAST_SLANTED) + Chống đè dấu O(1)!
+          const pSeed = (runSeed * 313 + lineIndex * 1009 + (ci + 1) * 73 + Math.round(x * 3)) >>> 0;
+          // Ưu tiên 2: Khung xương đa họ Int8 (Latin/Việt + 92 Kana + 11.172 Hangul + 66 Cyrillic) với 3 biến thể/ký tự!
           if (!skel?.strokes?.length && paraLib?.morphParametricSkeleton) {
-            const pSeed = (runSeed * 313 + lineIndex * 1009 + (ci + 1) * 73 + Math.round(x * 3)) >>> 0;
             const globalCharIdx = lineIndex * 72 + Math.round((x - lineStartX) / Math.max(8, wordSize * 0.45)) + ci;
             const pSkel = paraLib.morphParametricSkeleton(ch, effectiveDna, pSeed, {
+              wordText: word,
+              prevVarIdx,
               charIndex: ci,
               wordLength: wordChars.length,
               globalCharIndex: globalCharIdx,
@@ -2569,9 +2573,26 @@
               compressMarkY: needsFloorGuard,
             });
             if (pSkel?.strokes?.length) {
+              if (Number.isInteger(pSkel.variantIdx)) prevVarIdx = pSkel.variantIdx;
               skel = {
                 ...pSkel,
                 strokes: pSkel.strokes.map((arr) => ({ pts: arr.map((pt) => ({ x: pt.x, y: pt.y, p: pt.p, r: 1.08 })) })),
+              };
+            }
+          }
+          // Ưu tiên 2B (v244): Hán tự / Kanji qua 8 nét Vĩnh Tự Bát Pháp × 3 = 24 biến thể (`hanzi-writer-data` + Offline Thinning)
+          if (!skel?.strokes?.length && cjkLib?.isCjkIdeograph?.(ch)) {
+            const cSkel = cjkLib.buildCjkHandwrittenSkeleton(ch, effectiveDna, pSeed, {
+              wordText: word,
+              charIndex: ci,
+              prevVarIdx,
+              fontSize: wordSize,
+            });
+            if (cSkel?.strokes?.length) {
+              if (Number.isInteger(cSkel.variantIdx)) prevVarIdx = cSkel.variantIdx;
+              skel = {
+                ...cSkel,
+                strokes: cSkel.strokes.map((arr) => ({ pts: arr.map((pt) => ({ x: pt.x, y: pt.y, p: pt.p, r: 1.06 })) })),
               };
             }
           }
@@ -2581,9 +2602,14 @@
 
           if (!skel?.strokes?.length) {
             const cw = ctx.measureText(ch).width;
+            ctx.save();
             ctx.fillStyle = inkFill;
-            ctx.font = `${weight} ${Math.round(wordSize * 0.94)}px "${fontFamily}", "Patrick Hand", sans-serif`;
-            ctx.fillText(ch, sx, 0);
+            const fbSlant = Math.tan((Math.max(-14, Math.min(22, Number(effectiveDna?.slantDeg ?? 5))) * Math.PI) / 180) * 0.45;
+            ctx.translate(sx, 0);
+            ctx.transform(1, 0, -fbSlant, 1, 0, 0);
+            ctx.font = `${weight} ${Math.round(wordSize * 0.94)}px "${fontFamily}", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", "Patrick Hand", sans-serif`;
+            ctx.fillText(ch, 0, 0);
+            ctx.restore();
             prevExit = null;
             sx += cw + letterSpacing;
             continue;
@@ -2670,12 +2696,12 @@
 
             if (usePerfectFreehand && mapped.length >= 2) {
               const strokeSize = Math.max(1.25, Math.min(4.6, 2.25 * strokeWeightMult));
-              // v228 (Gate G8): Áp lực sinh cơ học thật (`simulatePressure: false`) + làm mềm hữu cơ `smoothing: 0.50, streamline: 0.38`
+              // v244: Áp lực sinh cơ học thật (`simulatePressure: false`) + làm mềm hữu cơ `smoothing: 0.52, streamline: 0.45`
               const outline = pfLib.getStroke(mapped, {
                 size: strokeSize,
                 thinning: isGelOrFountain ? 0.36 : 0.30,
-                smoothing: 0.50,
-                streamline: 0.38,
+                smoothing: 0.52,
+                streamline: 0.45,
                 taperStart: strokeSize * (0.45 + taperAmt * 0.9),
                 taperEnd: strokeSize * (0.65 + taperAmt * 1.2),
                 simulatePressure: false,
@@ -3665,6 +3691,10 @@
 
     const runExport = async (bgCtx) => {
       onProgress(10, '✍️ Đang dàn trang vật lý 5 lượt...');
+      const cjkLibPre = NS.handwritingCjkStrokeEngine || global.NoirHandwritingCjkStrokeEngine;
+      if (cjkLibPre?.prewarmCjkCharsForText) {
+        try { await cjkLibPre.prewarmCjkCharsForText(rawText); } catch (_eCjkPre) {}
+      }
       const pages = renderDocumentPages(rawText, userCfg);
       // v221 Hook RamGovernor: Khi xuất >= 5 trang PDF -> yêu cầu Mod 55 tự xả phiên ONNX rảnh giữ trần RAM <= 1/12!
       if (pages.length >= 5) {

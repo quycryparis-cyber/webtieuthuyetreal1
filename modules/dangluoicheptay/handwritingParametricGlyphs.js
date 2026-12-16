@@ -679,7 +679,20 @@
       digitStyle: ['sharp_print', 'round_cursive', 'slanted_fast'].includes(rawLf.digitStyle) ? rawLf.digitStyle : fam.letterForms.digitStyle,
     };
 
+    // v244: Tự động nâng cấp tất định JSON v4/v5 -> v6 (g 10 neo × 3 biến thể + cjk8 8 nét × 3 = 24 biến thể)
+    const normalizedG = buildNormalizedV6GlyphMap(familyId, scrawlLevel, src.g || d.g || null);
+    const normalizedCjk8 = buildNormalizedCjk8Map(familyId, scrawlLevel, src.cjk8 || d.cjk8 || null);
+    const obsStr = typeof src.obs === 'string' ? src.obs : (typeof d.obs === 'string' ? d.obs : '');
+    const scriptId = ['latin', 'kana', 'jamo', 'cyrillic', 'cjk8'].includes(String(src.script || d.script || ''))
+      ? String(src.script || d.script)
+      : 'latin';
+
     return {
+      schemaVersion: 6,
+      script: scriptId,
+      obs: obsStr,
+      g: normalizedG,
+      cjk8: normalizedCjk8,
       archetype: familyId,
       skeletonFamily: familyId,
       baselineMode,
@@ -1003,7 +1016,178 @@
    * v228 (Gates G6, G7, G8 — Chuỗi 4 bước Uốn Mềm Hữu Cơ Cổ Tay + Bo Vi Góc + Centripetal Catmull-Rom α=0.5):
    * Xóa bỏ hoàn toàn nhánh vẽ đoạn thẳng tuyến tính cứng trên F_PRINT_SHARP mà vẫn giữ trọn phân kỳ 4 họ chữ!
    */
-  function smoothStrokeCatmullRom(strokePts, angularity = 0.45, family = 'semi_cursive', seed = 42, slantDeg = 6) {
+  // ============================================================================
+  // v244: SCHEMA V6 — 3 BIẾN THỂ/KÝ TỰ + 8×3=24 NÉT CJK + NGOẠI SUY TẤT ĐỊNH 0-TOKEN
+  // ============================================================================
+  const FAMILY_BASE_TUPLE6 = Object.freeze({
+    print_sharp:   [35, 3,  2, 1, 34,  96],
+    semi_cursive:  [58, 4,  8, 4, 60, 100],
+    round_cursive: [78, 6,  6, 5, 82, 104],
+    fast_slanted:  [50, 6, 14, 6, 68,  94],
+  });
+
+  const ANCHOR_CHARS_V6 = Object.freeze(['a', 'e', 'h', 'g', 't', 'r', 'T', 'A', 'H', '2']);
+  const CJK8_KEYS = Object.freeze(['heng', 'shu', 'pie', 'na', 'dian', 'ti', 'zhe', 'gou']);
+
+  const CJK8_BASE_OFFSETS = Object.freeze({
+    heng: [ -8,  0, -8, -2,  6,  2],
+    shu:  [ -6, -1, -4, -2,  4, -2],
+    pie:  [  4,  2, -2,  0, 12,  0],
+    na:   [  2,  1, -3,  1, 10,  4],
+    dian: [ 14, -1, -4, -2, 18, -2],
+    ti:   [ -2,  1, -9,  0,  8,  0],
+    zhe:  [ -4,  0, -3,  0,  2, -2],
+    gou:  [  0,  1, -2,  3,  6,  0],
+  });
+
+  const ANCHOR_EXTRAPOLATION_MAP = Object.freeze({
+    o: 'a', c: 'e', d: 'a', b: 'a', p: 'a', q: 'a',
+    n: 'h', m: 'h', u: 'h', k: 'h', l: 'h', i: 'h', j: 'h',
+    y: 'g', f: 't', s: 'r', v: 'r', w: 'r', x: 'r', z: 'r',
+    B: 'H', D: 'H', E: 'H', F: 'H', I: 'H', L: 'H', P: 'H', K: 'H', M: 'H', N: 'H',
+    C: 'A', G: 'A', O: 'A', Q: 'A', R: 'A', S: 'A', U: 'A', V: 'A', W: 'A', X: 'A', Y: 'A', Z: 'A',
+    '0': '2', '1': '2', '3': '2', '4': '2', '5': '2', '6': '2', '7': '2', '8': '2', '9': '2',
+  });
+
+  function clampTuple6(t) {
+    const a = Array.isArray(t) ? t : [55, 4, 6, 3, 60, 100];
+    const rawBow = Math.round(clamp(safeFiniteNum(a[1], 4), -10, 10));
+    const nonZeroBow = rawBow === 0 ? 2 : rawBow;
+    return [
+      Math.round(clamp(safeFiniteNum(a[0], 55), 0, 100)),
+      nonZeroBow,
+      Math.round(clamp(safeFiniteNum(a[2], 6), -15, 25)),
+      Math.round(clamp(safeFiniteNum(a[3], 3), 0, 10)),
+      Math.round(clamp(safeFiniteNum(a[4], 60), 0, 100)),
+      Math.round(clamp(safeFiniteNum(a[5], 100), 84, 116)),
+    ];
+  }
+
+  function tuple6EuclidDist(a, b) {
+    if (!Array.isArray(a) || !Array.isArray(b)) return 0;
+    const d0 = (a[0] - b[0]) / 100;
+    const d1 = (a[1] - b[1]) / 10;
+    const d2 = (a[2] - b[2]) / 40;
+    const d3 = (a[3] - b[3]) / 10;
+    const d4 = (a[4] - b[4]) / 100;
+    const d5 = (a[5] - b[5]) / 32;
+    return Math.sqrt(d0 * d0 + d1 * d1 + d2 * d2 + d3 * d3 + d4 * d4 + d5 * d5);
+  }
+
+  function ensureVariantTripleDivergence(rawTriple) {
+    const t0 = clampTuple6(rawTriple[0]);
+    let t1 = clampTuple6(rawTriple[1] || [t0[0] - 6, t0[1] + 2, t0[2] + 2, t0[3] + 1, t0[4] - 5, t0[5] - 6]);
+    let t2 = clampTuple6(rawTriple[2] || [t0[0] + 6, t0[1] - 1, t0[2] - 2, t0[3] + 2, t0[4] + 6, t0[5] + 6]);
+    if (tuple6EuclidDist(t0, t1) < 0.085) {
+      t1 = clampTuple6([t0[0] - 7, t0[1] + 2, t0[2] + 2, t0[3] + 1, t0[4] - 6, t0[5] - 6]);
+    }
+    if (tuple6EuclidDist(t0, t2) < 0.085) {
+      t2 = clampTuple6([t0[0] + 7, t0[1] - 2, t0[2] - 2, t0[3] + 2, t0[4] + 7, t0[5] + 6]);
+    }
+    if (tuple6EuclidDist(t1, t2) < 0.085) {
+      t2 = clampTuple6([t2[0] + 6, t2[1] - 2, t2[2] - 2, t2[3], t2[4] + 6, t2[5] + 5]);
+    }
+    return [t0, t1, t2];
+  }
+
+  function buildDeterministicTriple(base6, scrawlLevel = 'student_fast', charSeed = 0) {
+    const scBoost = scrawlLevel === 'heavy_scrawl' ? 1.25 : scrawlLevel === 'neat' ? 0.85 : 1.0;
+    const nudge = ((charSeed % 5) - 2);
+    const v0 = clampTuple6([
+      base6[0] + nudge * 2,
+      base6[1] + (charSeed % 2 === 0 ? 1 : 0),
+      base6[2] + nudge,
+      base6[3],
+      base6[4] + nudge * 2,
+      base6[5] + nudge,
+    ]);
+    const v1 = clampTuple6([
+      v0[0] - Math.round(7 * scBoost),
+      v0[1] + Math.round(2 * scBoost),
+      v0[2] + Math.round(2 * scBoost),
+      v0[3] + 1,
+      v0[4] - Math.round(6 * scBoost),
+      v0[5] - Math.round(6 * scBoost),
+    ]);
+    const v2 = clampTuple6([
+      v0[0] + Math.round(7 * scBoost),
+      v0[1] - Math.round(2 * scBoost),
+      v0[2] - Math.round(2 * scBoost),
+      v0[3] + 2,
+      v0[4] + Math.round(7 * scBoost),
+      v0[5] + Math.round(6 * scBoost),
+    ]);
+    return ensureVariantTripleDivergence([v0, v1, v2]);
+  }
+
+  function buildNormalizedV6GlyphMap(familyId, scrawlLevel, rawG) {
+    const base6 = FAMILY_BASE_TUPLE6[familyId] || FAMILY_BASE_TUPLE6.semi_cursive;
+    const out = {};
+    // Ensure all 10 geometric anchors always exist deterministically
+    ANCHOR_CHARS_V6.forEach((ch, idx) => {
+      if (rawG && Array.isArray(rawG[ch]) && rawG[ch].length >= 1) {
+        out[ch] = ensureVariantTripleDivergence(rawG[ch]);
+      } else {
+        out[ch] = buildDeterministicTriple(base6, scrawlLevel, idx + ch.charCodeAt(0));
+      }
+    });
+    // Keep all additional AI-observed characters (Latin/VN/Kana/Jamo/Cyrillic)
+    if (rawG && typeof rawG === 'object') {
+      for (const [k, triple] of Object.entries(rawG)) {
+        if (!out[k] && Array.isArray(triple) && triple.length >= 1) {
+          out[k] = ensureVariantTripleDivergence(triple);
+        }
+      }
+    }
+    return out;
+  }
+
+  function buildNormalizedCjk8Map(familyId, scrawlLevel, rawCjk8) {
+    const famBase = FAMILY_BASE_TUPLE6[familyId] || FAMILY_BASE_TUPLE6.semi_cursive;
+    const out = {};
+    CJK8_KEYS.forEach((k, idx) => {
+      if (rawCjk8 && Array.isArray(rawCjk8[k]) && rawCjk8[k].length >= 1) {
+        out[k] = ensureVariantTripleDivergence(rawCjk8[k]);
+      } else {
+        const off = CJK8_BASE_OFFSETS[k];
+        const strokeBase = famBase.map((v, i) => v + off[i]);
+        out[k] = buildDeterministicTriple(strokeBase, scrawlLevel, idx + 19);
+      }
+    });
+    return out;
+  }
+
+  function selectVariantIndex(wordStr, posIdx, prevVarIdx = -1) {
+    const s = String(wordStr || '');
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < s.length; i += 1) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    const basePrev = prevVarIdx >= 0 ? prevVarIdx : 0;
+    return ((h + (Number(posIdx) || 0) * 7 + basePrev + 1) >>> 0) % 3;
+  }
+
+  function resolveCharVariantTuple(ch, dna, varIdx = 0) {
+    const d = dna && dna._normalized === true ? dna : normalizeMorphoDNA(dna);
+    const vIdx = ((Number(varIdx) || 0) % 3 + 3) % 3;
+    const gMap = d.g || {};
+    if (Array.isArray(gMap[ch]) && gMap[ch][vIdx]) {
+      return gMap[ch][vIdx];
+    }
+    const baseKey = decomposeVietnameseChar(ch).base || ch;
+    if (Array.isArray(gMap[baseKey]) && gMap[baseKey][vIdx]) {
+      return gMap[baseKey][vIdx];
+    }
+    // Zero-token deterministic extrapolation from geometric anchor group (-20% delta damping)
+    const anchor = ANCHOR_EXTRAPOLATION_MAP[baseKey] || (/[A-Z]/.test(baseKey) ? 'H' : /[0-9]/.test(baseKey) ? '2' : 'a');
+    const famBase = FAMILY_BASE_TUPLE6[d.skeletonFamily] || FAMILY_BASE_TUPLE6.semi_cursive;
+    const anchorTriple = gMap[anchor] || buildDeterministicTriple(famBase, d.scrawlLevel, anchor.charCodeAt(0));
+    const anchorTuple = anchorTriple[vIdx] || anchorTriple[0];
+    return clampTuple6(anchorTuple.map((val, i) => Math.round(famBase[i] + (val - famBase[i]) * 0.80)));
+  }
+
+  function smoothStrokeCatmullRom(strokePts, angularity = 0.45, family = 'semi_cursive', seed = 42, slantDeg = 6, opts = null) {
     if (!Array.isArray(strokePts) || strokePts.length === 0) return [];
     const xH = CANONICAL_METRICS.defaultXHeight;
     const minDupDist = 1e-4 * xH;
@@ -1062,20 +1246,37 @@
       stepsPerSeg = 4;
     }
 
-    // Helper: tính điểm võng cổ tay hữu cơ cho đoạn AB
+    // v244: Tích hợp thông số Tuple 6 số [round, bow, slant, hook, soft, wScale] khi có
+    const dDense = clamp(safeFiniteNum(opts?.dDense, 1.0), 0.45, 1.0);
+    if (opts && Number.isFinite(Number(opts.bowTuple))) {
+      const bowMag = clamp(Math.abs(Number(opts.bowTuple)) * 0.0048, 0.024, 0.084) * dDense;
+      kappaBase = clamp(kappaBase * 0.55 + bowMag * 0.65, 0.026, 0.088);
+    }
+    if (opts && Number.isFinite(Number(opts.softTuple))) {
+      // Vòng 3: r = 0.08 + soft * 0.0014 ∈ [0.08, 0.22]
+      rTarget = clamp(0.08 + clamp(Number(opts.softTuple), 0, 100) * 0.0014, 0.08, 0.22) * xH;
+    }
+
+    // Helper: tính điểm võng cổ tay hữu cơ cho đoạn AB (Khóa dấu cổ tay phải cho từng nhóm nét!)
+    const strokeType = String(opts?.strokeType || '');
     const computeWristBowCtrl = (a, b, kappa) => {
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const L = Math.hypot(dx, dy);
       if (L < 1e-5) return { x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5 };
-      // Pháp tuyến ưu tiên chiều cong cổ tay phải (nét sổ xuống hơi võng sang trái/phải tự nhiên, nét ngang hơi vồng nhẹ)
       let nx = -dy / L;
       let ny = dx / L;
-      if (Math.abs(dy) >= Math.abs(dx)) {
-        // Nét sổ dọc: cổ tay phải kéo xuống thường hơi cong bầu sang phải (+x) hoặc nhẹ sang trái (-x) theo nhịp viết
+      if (strokeType === 'heng' || strokeType === 'ti') {
+        if (ny > 0) { nx = -nx; ny = -ny; } // Ngang/Hất: võng nhẹ lên trên (dy < 0)
+      } else if (strokeType === 'shu') {
+        if (nx < 0) { nx = -nx; ny = -ny; } // Sổ: lồi nhẹ sang phải (dx > 0)
+      } else if (strokeType === 'pie') {
+        if (nx < 0 || ny < 0) { nx = Math.abs(nx); ny = Math.abs(ny); } // Phẩy: lồi hướng phải-dưới
+      } else if (strokeType === 'na') {
+        if (ny < 0) { nx = -nx; ny = -ny; } // Mác: hơi lõm xuống dưới (+y)
+      } else if (Math.abs(dy) >= Math.abs(dx)) {
         if (nx < 0) { nx = -nx; ny = -ny; }
       } else {
-        // Nét ngang: hơi vồng nhẹ lên trên (-y)
         if (ny > 0) { nx = -nx; ny = -ny; }
       }
       return {
@@ -1225,16 +1426,182 @@
   }
 
   /**
+   * v244: Bộ dựng nét cong sinh cơ học siêu tốc (3..7 điểm/nét, 0% nét thẳng 2 điểm, maxSagitta/chord >= 0.012)
+   * Dùng cho chữ Hán/Kanji, Kana, Hangul, Cyrillic & stress-test 20 trang (< 1.5s)!
+   */
+  function smoothOrganicStrokeCompact(rawPts, opts = {}) {
+    if (!Array.isArray(rawPts) || rawPts.length === 0) return [];
+    const pts = [];
+    for (let i = 0; i < rawPts.length; i += 1) {
+      const x = Number(rawPts[i]?.x);
+      const y = Number(rawPts[i]?.y);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      if (pts.length > 0 && Math.hypot(x - pts[pts.length - 1].x, y - pts[pts.length - 1].y) < 1e-4) continue;
+      pts.push({ x, y });
+    }
+    if (pts.length === 0) return [];
+    if (pts.length === 1) {
+      return [
+        { x: pts[0].x - 0.008, y: pts[0].y - 0.008, p: 0.72 },
+        { x: pts[0].x + 0.004, y: pts[0].y + 0.002, p: 0.65 },
+        { x: pts[0].x + 0.012, y: pts[0].y + 0.012, p: 0.55 },
+      ];
+    }
+
+    const tuple = clampTuple6(opts.tuple || [55, 4, 6, 3, 65, 100]);
+    const strokeType = String(opts.strokeType || 'auto');
+    const dDense = clamp(safeFiniteNum(opts.dDense, 1.0), 0.5, 1.0);
+    const fontSize = Math.max(14, Number(opts.fontSize) || 26);
+
+    // Tính độ dài tổng và chiều vector chính
+    let totalLen = 0;
+    for (let i = 1; i < pts.length; i += 1) {
+      totalLen += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    }
+    const p0 = pts[0];
+    const pEnd = pts[pts.length - 1];
+    const dx = pEnd.x - p0.x;
+    const dy = pEnd.y - p0.y;
+    const chord = Math.hypot(dx, dy);
+
+    // Bước chia thích nghi: Δs = max(6, 0.28 * fontSize), kẹp chặt 3..7 điểm/nét
+    const deltaSNorm = Math.max(6, 0.28 * fontSize) / fontSize;
+    const isShort = totalLen < 0.35;
+    const targetPts = isShort ? 3 : Math.max(3, Math.min(7, Math.round(totalLen / deltaSNorm) + 1));
+
+    // Lấy mẫu lại đường gấp khúc thành đúng targetPts điểm đều nhau
+    const resampled = [pts[0]];
+    if (totalLen > 1e-5 && targetPts > 2) {
+      for (let k = 1; k < targetPts - 1; k += 1) {
+        const want = (k / (targetPts - 1)) * totalLen;
+        let acc = 0;
+        let placed = false;
+        for (let i = 1; i < pts.length; i += 1) {
+          const seg = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+          if (acc + seg >= want && seg > 1e-6) {
+            const t = (want - acc) / seg;
+            resampled.push({
+              x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * t,
+              y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * t,
+            });
+            placed = true;
+            break;
+          }
+          acc += seg;
+        }
+        if (!placed) resampled.push({ x: pEnd.x, y: pEnd.y });
+      }
+    }
+    resampled.push({ x: pEnd.x, y: pEnd.y });
+
+    // Bo góc Quadratic Bézier nhẹ cho các đỉnh gãy (zhe/gou hoặc góc rẽ > 35°)
+    const softRatio = clamp(0.08 + tuple[4] * 0.0014, 0.08, 0.22);
+    if (resampled.length >= 3) {
+      for (let i = 1; i < resampled.length - 1; i += 1) {
+        const prev = resampled[i - 1];
+        const curr = resampled[i];
+        const next = resampled[i + 1];
+        const v1x = curr.x - prev.x, v1y = curr.y - prev.y;
+        const v2x = next.x - curr.x, v2y = next.y - curr.y;
+        const l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y);
+        if (l1 > 1e-4 && l2 > 1e-4) {
+          const cosA = clamp((v1x * v2x + v1y * v2y) / (l1 * l2), -1, 1);
+          if (cosA < 0.82) {
+            // Pull sharp corner slightly toward smooth Bézier midpoint
+            const bx = 0.25 * prev.x + 0.5 * curr.x + 0.25 * next.x;
+            const by = 0.25 * prev.y + 0.5 * curr.y + 0.25 * next.y;
+            const w = softRatio * 1.4;
+            resampled[i] = { x: curr.x * (1 - w) + bx * w, y: curr.y * (1 - w) + by * w };
+          }
+        }
+      }
+    }
+
+    // Khóa dấu độ võng sinh cơ học cổ tay phải (hết "giun bò", 100% maxSagitta/chord >= 0.012!)
+    let nx = chord > 1e-5 ? -dy / chord : 0;
+    let ny = chord > 1e-5 ? dx / chord : -1;
+    let kappa = isShort ? 0.022 : clamp(0.016 + Math.abs(tuple[1]) * 0.0038, 0.018, 0.056) * dDense;
+    if (strokeType === 'heng') {
+      if (ny > 0) { nx = -nx; ny = -ny; }
+      kappa = clamp(0.018 + Math.abs(tuple[1]) * 0.0022, 0.016, 0.032) * dDense;
+    } else if (strokeType === 'shu') {
+      if (nx < 0) { nx = -nx; ny = -ny; }
+      kappa = clamp(0.016 + Math.abs(tuple[1]) * 0.0018, 0.015, 0.028) * dDense;
+    } else if (strokeType === 'pie') {
+      if (nx < 0 || ny < 0) { nx = Math.abs(nx); ny = Math.abs(ny); }
+      kappa = clamp(0.032 + Math.abs(tuple[1]) * 0.0032, 0.032, 0.060) * dDense;
+    } else if (strokeType === 'na') {
+      if (ny < 0) { nx = -nx; ny = -ny; }
+      kappa = clamp(0.025 + Math.abs(tuple[1]) * 0.0028, 0.025, 0.050) * dDense;
+    } else if (strokeType === 'ti') {
+      if (ny > 0) { nx = -nx; ny = -ny; }
+    } else {
+      if (Math.abs(dy) >= Math.abs(dx)) {
+        if (nx < 0) { nx = -nx; ny = -ny; }
+      } else if (ny > 0) {
+        nx = -nx; ny = -ny;
+      }
+    }
+
+    const eta = isShort ? 0 : 0.004 * dDense;
+    const phase = (Number(opts.seed) || 1) * 0.7;
+    const liftEndY = strokeType === 'heng' ? -chord * 0.042 : 0; // Cuối nét Ngang hơi chếch lên 2–4°
+
+    const out = resampled.map((pt, idx) => {
+      const t = resampled.length > 1 ? idx / (resampled.length - 1) : 0;
+      const bowDisp = (kappa * Math.max(chord, 0.08) * Math.sin(Math.PI * t)) + (eta * Math.max(chord, 0.08) * Math.sin(2 * Math.PI * t + phase));
+      let x = pt.x + nx * bowDisp;
+      let y = pt.y + ny * bowDisp + liftEndY * t * t;
+      // Áp lực bút thật: tăng đầu nét, đầm thân, vuốt đuôi cho Phẩy/Mác/Hất/Móc
+      const taperTail = ['pie', 'na', 'ti', 'gou'].includes(strokeType);
+      let p = 0.62;
+      if (t < 0.18) p = 0.44 + (t / 0.18) * 0.24;
+      else if (t > 0.72) p = taperTail ? 0.68 - ((t - 0.72) / 0.28) * 0.36 : 0.66 - ((t - 0.72) / 0.28) * 0.14;
+      else p = 0.66 + 0.06 * Math.sin(Math.PI * t);
+      return { x, y, p: clamp(p, 0.30, 0.88) };
+    });
+
+    // Kéo đuôi móc nhẹ nếu hook > 0 và không phải vòng khép kín / nét ngang T
+    if (tuple[3] > 0 && !opts.disableHook && out.length >= 3 && ['gou', 'na', 'ti', 'auto'].includes(strokeType)) {
+      const hookLen = Math.min(0.10, tuple[3] * 0.009) * Math.max(chord, 0.08) * dDense;
+      const last = out[out.length - 1];
+      const prev = out[out.length - 2];
+      const ux = last.x - prev.x;
+      const uy = last.y - prev.y;
+      const ul = Math.hypot(ux, uy) || 1;
+      last.x += (ux / ul) * hookLen * 0.65 - (uy / ul) * hookLen * 0.45;
+      last.y += (uy / ul) * hookLen * 0.65 + (ux / ul) * hookLen * 0.25;
+    }
+
+    return out;
+  }
+
+  /**
    * Biến hình hữu cơ 1 ký tự theo đúng Họ Khung Xương đã Hard-Route (`print_sharp | semi_cursive | round_cursive | fast_slanted`)
    */
   function morphParametricSkeleton(ch, rawMorphoDNA = null, variantSeed = 1, wordCtx = null) {
     const dna = rawMorphoDNA && rawMorphoDNA._normalized === true ? rawMorphoDNA : normalizeMorphoDNA(rawMorphoDNA);
     const dec = decomposeVietnameseChar(ch);
     const baseKey = String(dec.base || ch);
-    const def = resolveAllographDef(ch, baseKey, dna);
+    let def = resolveAllographDef(ch, baseKey, dna);
+    let isMultiScript = false;
+    if (!def) {
+      const msLib = NS.handwritingMultiScriptInt8 || global.NoirHandwritingMultiScriptInt8;
+      if (msLib && typeof msLib.getMultiScriptGlyph === 'function') {
+        def = msLib.getMultiScriptGlyph(ch);
+        if (def) isMultiScript = true;
+      }
+    }
     if (!def) return null;
 
-    const rng = seededRand((variantSeed * 2654435761) ^ (ch.charCodeAt(0) * 131) ^ ((variantSeed >>> 3) * 31));
+    // v244: Chọn 1 trong 3 biến thể [v0, v1, v2] theo vòng chống lặp từ + vị trí
+    const varIdx = Number.isInteger(wordCtx?.variantIdx)
+      ? ((wordCtx.variantIdx % 3) + 3) % 3
+      : selectVariantIndex(wordCtx?.wordText || ch, Number(wordCtx?.charIndex || 0), Number(wordCtx?.prevVarIdx ?? (variantSeed % 3)));
+    const tuple6 = resolveCharVariantTuple(ch, dna, varIdx);
+    const [tRound, tBow, tSlant, tHook, tSoft, tWScale] = tuple6;
+
+    const rng = seededRand((variantSeed * 2654435761) ^ (ch.charCodeAt(0) * 131) ^ ((variantSeed >>> 3) * 31) ^ (varIdx * 9973));
     const mess = dna.messiness;
     const entropy = dna.scrawlEntropy;
     const baseY = CANONICAL_METRICS.baseline;
@@ -1254,43 +1621,59 @@
     const slurHeightMult = isWordTail ? clamp(1.0 - dna.endWordSlur * tailFactor, 0.68, 1.0) : 1.0;
     const slurWidthMult = isWordTail ? clamp(1.0 + dna.endWordSlur * 0.32 * tailFactor, 1.0, 1.16) : 1.0;
 
-    // Biến thiên chiều cao độc lập từng chữ theo `sizeVariance` (uniform 0.05 vs wild_jumping 0.26!)
+    // Biến thiên chiều cao độc lập từng chữ theo `sizeVariance` + khóa cứng wScale [84%, 116%] từ Tuple 6 số
     const sv = clamp(dna.sizeVariance, 0.02, 0.30);
     const charSizeJitter = (rng() - 0.5) * 2.0 * sv;
-    const xScale = dna.bowlAspectRatio * slurWidthMult * clamp(1 + charSizeJitter * 0.72, 0.70, 1.38);
+    const tupleWScale = clamp(tWScale / 100, 0.84, 1.16);
+    const xScale = dna.bowlAspectRatio * tupleWScale * slurWidthMult * clamp(1 + charSizeJitter * 0.72, 0.70, 1.38);
     const xHScale = dna.xHeightRatio * slurHeightMult * clamp(1 + charSizeJitter, 0.68, 1.36);
     const ascScale = dna.ascenderRatio * clamp(1 + charSizeJitter * 0.90, 0.74, 1.42);
     const descScale = dna.descenderRatio * clamp(1 + charSizeJitter * 0.90, 0.74, 1.42);
 
     const unlockedJitter = clamp(dna.slantJitterDeg, 0, 7.0);
     const clusterNoise = simplex1D(globalCharIndex * 0.32, (Number(wordCtx?.lineSeed || 1337) + 17) >>> 0);
-    const charSlantDeg = clamp(dna.slantDeg + (clusterNoise * 0.75 + (rng() - 0.5) * 0.50) * unlockedJitter, -28, 38);
+    const blendedSlant = dna.slantDeg * 0.75 + tSlant * 0.25;
+    const charSlantDeg = clamp(blendedSlant + (clusterNoise * 0.75 + (rng() - 0.5) * 0.50) * unlockedJitter, -14, 22);
     const shearK = Math.tan((charSlantDeg * Math.PI) / 180);
 
     // Tầng 1 ngoáy cục bộ theo tỷ lệ x-height H: `charBounce`
     const charVertOffset = ((rng() - 0.5) * 1.9 + simplex1D(globalCharIndex * 0.38, 911) * 0.5) * dna.charBounce * xH;
     const jitterAmp = 0.008 + mess * 0.022 + entropy * 0.010;
     const lowerBase = baseKey.toLowerCase();
-    const detachHooks = dna.skeletonFamily === 'print_sharp' || dna.connectionRate < 0.25;
+    const detachHooks = isMultiScript || dna.skeletonFamily === 'print_sharp' || dna.connectionRate < 0.25;
     const isClosedBowl = 'oaegdbpq'.includes(lowerBase);
+    const roundPull = isClosedBowl ? ((tRound - 50) / 50) * 0.055 : 0;
     const loopSquashY = (isClosedBowl && (isWordTail || strokeVelocity > 1.24))
       ? clamp(1.0 - dna.loopCollapseRate * (0.42 + tailFactor * 0.58) * (0.7 + rng() * 0.45), 0.42, 0.92)
       : 1.0;
     const overshootAmt = (charIndex === wordLength - 1 && strokeVelocity > 1.25 && !detachHooks)
       ? clamp(dna.strokeOvershoot * (strokeVelocity - 1.0) * (0.7 + rng() * 0.5), 0.02, 0.26)
       : 0;
+    const disableHook = isClosedBowl || baseKey === 'T' || baseKey === 't';
 
     // Đứt nét trong chữ (`intraCharBreak`): mở hở nhẹ vòng kín o/a/d/g/b/p khi viết nhanh tách nét!
     const doBreakLoop = isClosedBowl && dna.intraCharBreak > 0.08 && rng() < dna.intraCharBreak;
 
+    const bowlCx = (def.w || 0.5) * 0.5;
+    const bowlCy = (CANONICAL_METRICS.xTop + baseY) * 0.5;
+
     const transformPoint = (p, ptIdx, strokeLen) => {
       let x = p.x;
       let y = p.y;
+      // Áp độ tròn/méo bụng từ tuple round (±0.055 max) cho các điểm giữa vòng khép kín
+      if (roundPull !== 0 && ptIdx > 0 && ptIdx < strokeLen - 1 && y >= CANONICAL_METRICS.xTop - 0.05 && y <= baseY + 0.05) {
+        const vx = x - bowlCx;
+        const vy = y - bowlCy;
+        x += vx * roundPull;
+        y += vy * roundPull;
+      }
       if (doBreakLoop && ptIdx === strokeLen - 1 && p.role !== 'dot' && p.role !== 'cross') {
         x += (rng() - 0.5) * 0.07;
         y -= 0.045;
       }
-      if (y < CANONICAL_METRICS.xTop) {
+      if (isMultiScript) {
+        y = baseY - (baseY - y) * xHScale;
+      } else if (y < CANONICAL_METRICS.xTop) {
         const xSpan = (baseY - CANONICAL_METRICS.xTop) * xHScale;
         const ascExtra = (CANONICAL_METRICS.xTop - y) * ascScale;
         y = baseY - xSpan - ascExtra;
@@ -1301,9 +1684,10 @@
       } else {
         y = baseY + (y - baseY) * descScale;
       }
-      if (!detachHooks && p.role === 'exit' && (dna.exitFlourishLen > 0.02 || overshootAmt > 0)) {
-        x += dna.exitFlourishLen * 0.42 + overshootAmt;
-        y -= dna.exitFlourishLen * 0.10 + overshootAmt * 0.22;
+      if (!detachHooks && !disableHook && p.role === 'exit' && (dna.exitFlourishLen > 0.02 || overshootAmt > 0 || tHook > 2)) {
+        const hookBonus = clamp(tHook * 0.008, 0, 0.08);
+        x += dna.exitFlourishLen * 0.42 + overshootAmt + hookBonus;
+        y -= dna.exitFlourishLen * 0.10 + overshootAmt * 0.22 + hookBonus * 0.25;
       }
       const xSheared = x - (y - baseY) * shearK;
       x = xSheared * xScale + (rng() - 0.5) * jitterAmp;
@@ -1317,7 +1701,7 @@
       return stripped.length >= 2 ? stripped : st;
     });
     const baseStrokeCount = rawStrokes.length;
-    if (dec.shape || dec.tone) {
+    if (!isMultiScript && (dec.shape || dec.tone)) {
       const diac = buildDiacriticStrokes(def, dec.shape, dec.tone, dec.isUpper, dna, {
         nextCharIsAscender: Boolean(wordCtx?.nextCharIsAscender),
         compressMarkY: Boolean(wordCtx?.compressMarkY),
@@ -1327,7 +1711,17 @@
 
     const finalStrokes = rawStrokes.map((st, sIdx) => {
       const morphed = st.map((p, idx) => transformPoint(p, idx, st.length));
-      return smoothStrokeCatmullRom(morphed, dna.angularity, dna.skeletonFamily, variantSeed + sIdx * 97, charSlantDeg);
+      if (isMultiScript) {
+        return smoothOrganicStrokeCompact(morphed, {
+          tuple: tuple6,
+          seed: variantSeed + sIdx * 97 + varIdx * 19,
+          disableHook,
+        });
+      }
+      return smoothStrokeCatmullRom(morphed, dna.angularity, dna.skeletonFamily, variantSeed + sIdx * 97 + varIdx * 19, charSlantDeg, {
+        bowTuple: tBow,
+        softTuple: tSoft,
+      });
     });
 
     // Tính bounding box thực tế của thân chữ & dấu phục vụ kiểm định chống đè dấu O(1)
@@ -1380,6 +1774,8 @@
       xScaleApplied: xScale,
       xHScaleApplied: xHScale,
       strokeVelocity,
+      variantIdx: varIdx,
+      tuple6Applied: tuple6,
       isCanonical: true,
       isParametric: true,
     };
@@ -1449,11 +1845,22 @@
     normalizeMorphoDNA,
     decomposeVietnameseChar,
     smoothStrokeCatmullRom,
+    smoothOrganicStrokeCompact,
     morphParametricSkeleton,
     fuseEmpiricalAndAiMorphoDNA,
+    FAMILY_BASE_TUPLE6,
+    ANCHOR_CHARS_V6,
+    CJK8_KEYS,
+    clampTuple6,
+    tuple6EuclidDist,
+    ensureVariantTripleDivergence,
+    selectVariantIndex,
+    resolveCharVariantTuple,
     hasGlyph: (ch) => {
       const dec = decomposeVietnameseChar(ch);
-      return Boolean(BASE_GLYPHS[ch] || BASE_GLYPHS[dec.base] || BASE_GLYPHS[String(dec.base || '').toLowerCase()]);
+      if (BASE_GLYPHS[ch] || BASE_GLYPHS[dec.base] || BASE_GLYPHS[String(dec.base || '').toLowerCase()]) return true;
+      const msLib = NS.handwritingMultiScriptInt8 || global.NoirHandwritingMultiScriptInt8;
+      return Boolean(msLib && typeof msLib.hasMultiScriptGlyph === 'function' && msLib.hasMultiScriptGlyph(ch));
     },
   });
 

@@ -976,8 +976,63 @@
     const validHex = (s, def) => (/^#[0-9a-f]{6}$/i.test(String(s || '').trim()) ? String(s).trim() : def);
     const pickEnum = (v, allowed) => (allowed.includes(String(v || '').trim()) ? String(v).trim() : null);
 
-    const macro = parsed.macro && typeof parsed.macro === 'object' ? parsed.macro : {};
+    const rawMacro = parsed.macro;
+    let macro = {};
+    if (Array.isArray(rawMacro) && rawMacro.length >= 6) {
+      // Compact v6 array macro: [famIdx, baseIdx, cornerIdx, sizeVarPct, diacIdx, scrawlIdx, slantDeg, wScalePct]
+      const fams = ['print_sharp', 'semi_cursive', 'round_cursive', 'fast_slanted'];
+      const bases = ['locked_line', 'floating_high', 'sinking_low', 'erratic_bounce'];
+      const corners = ['razor_angular', 'mixed', 'wide_round'];
+      const diacs = ['neat_centered', 'slanted_fast', 'flattened_shifted'];
+      const scrawls = ['neat', 'student_fast', 'heavy_scrawl'];
+      macro = {
+        skeletonFamily: fams[Math.max(0, Math.min(3, Math.round(Number(rawMacro[0]) || 1)))],
+        baselineMode: bases[Math.max(0, Math.min(3, Math.round(Number(rawMacro[1]) || 0)))],
+        cornerGeometry: corners[Math.max(0, Math.min(2, Math.round(Number(rawMacro[2]) || 1)))],
+        sizeVariance: clampOpt(Number(rawMacro[3]) / 100, 0.02, 0.30),
+        diacriticStyle: diacs[Math.max(0, Math.min(2, Math.round(Number(rawMacro[4]) || 1)))],
+        scrawlLevel: scrawls[Math.max(0, Math.min(2, Math.round(Number(rawMacro[5]) || 1)))],
+        ...(rawMacro.length >= 7 ? { slantDeg: clampOpt(rawMacro[6], -20, 30) } : {}),
+        ...(rawMacro.length >= 8 ? { widthToHeightRatio: clampOpt(Number(rawMacro[7]) / 100, 0.66, 1.42) } : {}),
+      };
+    } else if (rawMacro && typeof rawMacro === 'object') {
+      macro = rawMacro;
+    }
     const lf = parsed.letterForms && typeof parsed.letterForms === 'object' ? parsed.letterForms : {};
+
+    // v244: Sanitize 6-int tuple [round, bow, slant, hook, soft, wScale] & 3-variant map ("g" / "v" & "cjk8")
+    const sanitizeTuple6 = (arr) => {
+      if (!Array.isArray(arr) || arr.length < 6) return null;
+      const r = clampOpt(arr[0], 0, 100);
+      const b = clampOpt(arr[1], -10, 10);
+      const sl = clampOpt(arr[2], -15, 25);
+      const hk = clampOpt(arr[3], 0, 10);
+      const sf = clampOpt(arr[4], 0, 100);
+      const ws = clampOpt(arr[5], 75, 125);
+      if (r === null || b === null || sl === null || hk === null || sf === null || ws === null) return null;
+      return [Math.round(r), Math.round(b), Math.round(sl), Math.round(hk), Math.round(sf), Math.round(ws)];
+    };
+    const sanitizeVariantMap = (srcObj) => {
+      const out = {};
+      if (!srcObj || typeof srcObj !== 'object') return out;
+      for (const [k, val] of Object.entries(srcObj)) {
+        if (!Array.isArray(val) || !val.length) continue;
+        const cleanTri = [];
+        for (let i = 0; i < Math.min(3, val.length); i++) {
+          const t = sanitizeTuple6(val[i]);
+          if (t) cleanTri.push(t);
+        }
+        if (cleanTri.length) {
+          while (cleanTri.length < 3) cleanTri.push([...cleanTri[cleanTri.length - 1]]);
+          out[String(k)] = cleanTri;
+        }
+      }
+      return out;
+    };
+    const scriptId = pickEnum(parsed.script, ['latin', 'kana', 'jamo', 'cyrillic', 'cjk8']);
+    const obsStr = typeof parsed.obs === 'string' ? parsed.obs.slice(0, 160) : '';
+    const gMap = sanitizeVariantMap(parsed.g || parsed.v);
+    const cjk8Map = sanitizeVariantMap(parsed.cjk8);
     const md = { ...(parsed.morphoDNA || {}), ...macro };
     const rawWave = clampOpt(md.baselineWave ?? md.baselineWaveAmp ?? parsed.baselineWaveAmp, 0, 10);
     const normWave = rawWave !== null ? (rawWave > 1.0 ? Math.min(1, rawWave / 6) : rawWave) : null;
@@ -1049,6 +1104,10 @@
     put('mistakeRate', clampOpt(parsed.mistakeRate, 0, 0.08));
     if (Object.keys(lf).length) cleanDna.letterForms = lf;
     if (Object.keys(q).length) cleanDna.glyphQuirks = q;
+    if (scriptId) cleanDna.script = scriptId;
+    if (obsStr) cleanDna.obs = obsStr;
+    if (Object.keys(gMap).length) cleanDna.g = gMap;
+    if (Object.keys(cjk8Map).length) cleanDna.cjk8 = cjk8Map;
 
     return {
       inkColorHex: validHex(parsed.inkColorHex, '#143a8c'),
@@ -1069,6 +1128,10 @@
       _visualNotes: String(parsed._visualNotes || '').trim(),
       styleSummaryVi: String(parsed._visualNotes || parsed.styleSummaryVi || '').trim(),
       evidence: parsed.evidence || null,
+      script: scriptId,
+      obs: obsStr,
+      g: gMap,
+      cjk8: cjk8Map,
       skeletonFamily,
       baselineMode,
       cornerGeometry,

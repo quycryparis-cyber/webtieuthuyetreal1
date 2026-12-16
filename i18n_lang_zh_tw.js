@@ -11649,6 +11649,9 @@
     "Gộp bảng tính .XLSX": "合併 .XLSX 試算表",
     "Gộp ảnh thành PDF hoặc CBZ": "將圖片合併為 PDF 或 CBZ",
     "Chưa có tệp nào.": "尚未新增檔案。",
+    "✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v245)": "✍️ Bi小說創作工作室 — 跨平台全能寫作套件 (v245)",
+    "⏳ Đang tải toàn bộ tài nguyên & 56 module Studio (v245)...": "⏳ 正在載入全部資源與 56 個工作室模組 (v245)...",
+    "Đang tải toàn bộ tài nguyên & 56 module Studio (v245)...": "正在載入全部資源與 56 個工作室模組 (v245)...",
   });
 
   const promptExact = Object.freeze({
