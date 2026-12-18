@@ -61,6 +61,7 @@
 
   <!-- KaTeX (Toán học & Kinh tế định lượng sắc nét) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" />
+  <link rel="stylesheet" href="modules/ui/bnsCenteredUiV246.css?v=v246" />
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
   <style>.katex .text, .katex .mord.text { font-family: 'Be Vietnam Pro', 'Noto Sans SC', 'Noto Sans TC', 'Noto Sans JP', 'Noto Sans KR', sans-serif !important; }</style>
 
@@ -2246,9 +2247,8 @@
         </div>
       </div>
       <!-- v222: Nút Lưu trạng thái thủ công ngang cấp bên cạnh thanh ngày giờ (e.stopPropagation, Zero-Reflow) -->
-      <button type="button" id="btn-manual-save-header" data-at-id="btn-manual-save-header" data-at-safe="true" class="bi-manual-save-btn shrink-0 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 min-h-[38px] min-w-[40px] sm:min-w-[116px] rounded-xl border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-200 text-[11px] font-bold whitespace-nowrap cursor-pointer" title="Lưu toàn bộ trạng thái hiện tại ngay (Ctrl+S)">
-        <span class="bi-save-icon" aria-hidden="true">💾</span>
-        <span class="bi-save-label hidden sm:inline">Lưu trạng thái</span>
+      <button type="button" id="btn-manual-save-header" data-at-id="btn-manual-save-header" data-at-safe="true" class="bi-manual-save-btn shrink-0 inline-flex items-center justify-center gap-1 px-3 py-1.5 min-h-[44px] rounded-xl border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-200 text-[11.5px] font-bold whitespace-nowrap cursor-pointer" title="Lưu toàn bộ trạng thái hiện tại ngay (Ctrl+S)">
+        <span class="bi-save-label">Lưu trạng thái</span>
       </button>
     </div>
 
@@ -2315,12 +2315,11 @@
       </button>
 
       <div id="header-right-tools-desktop-container" class="relative flex items-center shrink-0">
-        <button type="button" id="btn-toggle-header-tools" data-at-id="btn-toggle-header-tools" aria-haspopup="menu" aria-expanded="false" class="px-2.5 py-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-200 text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer" title="Mở trình đơn công cụ nhanh">
-          <span>🛠️</span>
-          <span class="hidden sm:inline">Công cụ</span>
+        <button type="button" id="btn-toggle-header-tools" data-at-id="btn-toggle-header-tools" aria-haspopup="menu" aria-expanded="false" class="px-3 py-1.5 min-h-[44px] rounded-lg border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-200 text-[11.5px] font-bold inline-flex items-center justify-center gap-1 transition cursor-pointer" title="Mở trình đơn công cụ nhanh">
+          <span>Công cụ</span>
           <span id="header-tools-dropdown-arrow" class="text-[9px] opacity-85">▾</span>
         </button>
-        <div id="header-tools-collapsible-group" role="menu" class="hidden noir-vertical-tools-menu absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-[95] w-56 max-w-[calc(100vw-16px)] p-1.5 rounded-2xl border border-emerald-500/45 bg-studioLightPanel dark:bg-zinc-950/95 backdrop-blur-xl shadow-2xl flex flex-col items-stretch gap-1">
+        <div id="header-tools-collapsible-group" role="menu" class="hidden noir-vertical-tools-menu absolute right-0 top-full mt-2 z-[95] w-56 max-w-[calc(100vw-16px)] p-1.5 rounded-2xl border border-emerald-500/45 bg-studioLightPanel dark:bg-zinc-950/95 backdrop-blur-xl shadow-2xl flex flex-col items-stretch gap-1">
           <button type="button" id="btn-connect-local-folder" role="menuitem" class="bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs flex items-center gap-2 shadow transition cursor-pointer" title="Kết nối thư mục ổ cứng máy tính để tự động sao lưu file thật">
             <span>📁</span>
             <span>Kết nối thư mục Ổ cứng</span>
@@ -2374,11 +2373,10 @@
   <!-- CỬA SỔ CHỌN 2 CHẾ ĐỘ VIẾT TIỂU THUYẾT (v243: COMPACT CLEAN-UI, 0-ICON & 0-MÔ TẢ XÁM, GIỮ TOOLTIP 1S) -->
   <div id="modal-writing-mode-chooser" class="hidden fixed inset-0 z-[105] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="writing-mode-chooser-title" data-at-id="modal-writing-mode-chooser">
     <div class="bns-compact-modal my-auto w-full max-w-[500px] rounded-2xl border-2 border-emerald-500/60 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]">
-      <div class="px-4 py-2.5 border-b border-zinc-800 bg-gradient-to-r from-emerald-950/75 via-zinc-900 to-indigo-950/65 flex items-center justify-between gap-2 shrink-0">
-        <div class="min-w-0">
-          <h3 id="writing-mode-chooser-title" class="text-sm sm:text-base font-bold text-emerald-300">Viết Tiểu Thuyết</h3>
-        </div>
-        <button type="button" id="btn-close-writing-mode-chooser" data-at-id="btn-close-writing-mode-chooser" data-at-expect="closes:#modal-writing-mode-chooser" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0">✕ Đóng</button>
+      <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-emerald-950/75 via-zinc-900 to-indigo-950/65 shrink-0">
+        <div aria-hidden="true"></div>
+        <h3 id="writing-mode-chooser-title" class="text-sm sm:text-base font-bold text-emerald-300 text-center">Viết Tiểu Thuyết</h3>
+        <button type="button" id="btn-close-writing-mode-chooser" data-at-id="btn-close-writing-mode-chooser" data-at-expect="closes:#modal-writing-mode-chooser" class="justify-self-end px-3.5 py-1.5 min-h-[44px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0">✕ Đóng</button>
       </div>
       <div class="p-3.5 sm:p-4 overflow-y-auto">
         <div class="bns-compact-grid" data-count="2">
@@ -4289,13 +4287,13 @@
   <!-- ===================================================================== -->
   <div id="noir-universal-feature-modal" data-at-id="noir-universal-feature-modal" class="hidden fixed inset-0 z-[104] bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="noir-universal-modal-title">
     <div id="noir-universal-modal-shell" class="my-auto w-full max-w-5xl rounded-2xl border-2 border-emerald-500/55 bg-studioLightBg dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]">
-      <div class="px-3.5 sm:px-5 py-3 border-b border-studioLightBorder dark:border-zinc-800 bg-studioLightPanel/95 dark:bg-zinc-900/95 flex items-center justify-between gap-2 shrink-0">
-        <div class="flex items-center gap-2 min-w-0">
-          <button type="button" id="btn-noir-portal-back" data-at-id="btn-noir-portal-back" class="hidden px-2.5 py-1.5 min-h-[34px] rounded-xl border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-700 dark:text-emerald-200 font-bold text-xs cursor-pointer shrink-0 whitespace-nowrap transition">← Quay lại</button>
-          <span id="noir-universal-modal-icon" class="text-xl leading-none shrink-0">✨</span>
-          <h3 id="noir-universal-modal-title" class="text-sm sm:text-base font-bold text-emerald-600 dark:text-emerald-300 truncate">Chức năng</h3>
+      <div class="bns-modal-header-bar px-3.5 sm:px-5 py-3 border-b border-studioLightBorder dark:border-zinc-800 bg-studioLightPanel/95 dark:bg-zinc-900/95 shrink-0">
+        <div class="flex items-center justify-start min-w-0">
+          <button type="button" id="btn-noir-portal-back" data-at-id="btn-noir-portal-back" class="hidden px-3 py-1.5 min-h-[44px] rounded-xl border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-700 dark:text-emerald-200 font-bold text-xs cursor-pointer shrink-0 whitespace-nowrap transition">← Quay lại</button>
+          <span id="noir-universal-modal-icon" class="hidden" aria-hidden="true"></span>
         </div>
-        <button type="button" id="btn-close-universal-feature-modal" data-at-id="btn-close-universal-feature-modal" data-at-expect="closes:#noir-universal-feature-modal" class="px-3.5 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow">✕ Đóng</button>
+        <h3 id="noir-universal-modal-title" class="text-sm sm:text-base font-bold text-emerald-600 dark:text-emerald-300 text-center">Chức năng</h3>
+        <button type="button" id="btn-close-universal-feature-modal" data-at-id="btn-close-universal-feature-modal" data-at-expect="closes:#noir-universal-feature-modal" class="justify-self-end px-3.5 py-1.5 min-h-[44px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 shadow">✕ Đóng</button>
       </div>
       <div id="noir-universal-modal-body" class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 sm:p-5 space-y-4"></div>
     </div>
@@ -5397,6 +5395,7 @@
   <!-- HỆ THỐNG 30 TỆP JAVASCRIPT CHUYÊN BIỆT — MỖI FILE ĐẢM NHẬN 1 CHỨC NĂNG -->
   <!-- ĐƯỢC ĐỒNG BỘ HÓA 100% TRÊN KHÔNG GIAN TÊN DUY NHẤT (ZERO CONFLICTS)    -->
   <!-- ===================================================================== -->
+  <script src="modules/system/runtimeOriginConfig.js?v=v246"></script>
   <script src="mod01_core_kernel_and_event_bus.js"></script>
   <script src="mod02_gemini_models_catalog_and_router_config.js"></script>
   <script src="mod03_humanized_ui_toast_and_vn_nlp_utils.js"></script>
@@ -5607,8 +5606,9 @@
   <script src="modules/casio/financialMathSolver.js?v=v219"></script>
   <script src="modules/casio/casioCalESNaturalDisplayAndLib.js?v=v219"></script>
   <script src="modules/system/offlineCapabilityGuard.js?v=v210"></script>
-  <script src="modules/ui/appDownloadHubModal.js?v=v210"></script>
-  <script src="modules/system/appOtaUpdater.js?v=v212"></script>
+  <script src="modules/ui/appDownloadHubModal.js?v=v246"></script>
+  <script src="modules/system/appOtaUpdater.js?v=v246"></script>
+  <script src="modules/system/crossOriginMigrationBridge.js?v=v246"></script>
   <script src="mod30_master_bootloader_and_integrity_guard.js?v=v210"></script>
 </body>
 </html>

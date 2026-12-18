@@ -664,8 +664,9 @@
           if (!(lv >= 212)) throw new Error(`Local version phải >= 212, got ${lv}`);
           // Test Electron 127.0.0.1 detection
           const isElec = ota.isElectronLocalApp({ hostname: '127.0.0.1' }, 'Mozilla/5.0 Electron/31.0.0');
-          const isWeb = ota.isElectronLocalApp({ hostname: 'quycryparis-cyber.github.io' }, 'Mozilla/5.0 Chrome/130.0');
-          if (!isElec || isWeb) throw new Error(`isElectronLocalApp sai: elec=${isElec}, web=${isWeb}`);
+          const isWeb = ota.isElectronLocalApp({ hostname: 'webtieuthuyetdang.id.vn' }, 'Mozilla/5.0 Chrome/130.0');
+          const isLegacyWeb = ota.isElectronLocalApp({ hostname: 'quycryparis-cyber.github.io' }, 'Mozilla/5.0 Chrome/130.0');
+          if (!isElec || isWeb || isLegacyWeb) throw new Error(`isElectronLocalApp sai: elec=${isElec}, web=${isWeb}, legacy=${isLegacyWeb}`);
           // Test Circuit Breaker: sau 2 lần thử liên tiếp cho cùng targetVer -> PHẢI khóa auto-reload!
           ota.resetCircuitGuard();
           if (!ota.canAttemptAutoReload(999)) throw new Error('Circuit breaker khóa sớm ở lần 0');

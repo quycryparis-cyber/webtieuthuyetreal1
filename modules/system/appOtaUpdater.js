@@ -25,8 +25,15 @@
   const GUARD_KEY = 'noir_ota_guard_v1';
   const UPDATED_TOAST_KEY = 'bi_ota_just_updated_v212';
   const LOCAL_HASHES_KEY = 'bi_ota_local_files_v219';
-  const REMOTE_WEB_VERSION_URL = 'https://quycryparis-cyber.github.io/webtieuthuyetreal1/version.json';
-  const REMOTE_WEB_BASE_URL = 'https://quycryparis-cyber.github.io/webtieuthuyetreal1/';
+  function getRemoteWebBaseUrl() {
+    return (
+      NS.runtimeOriginConfig?.getShareableWebUrl?.() ||
+      NS.runtimeOriginConfig?.LEGACY_GITHUB_PAGES_URL ||
+      'https://quycryparis-cyber.github.io/webtieuthuyetreal1/'
+    );
+  }
+  const REMOTE_WEB_BASE_URL = getRemoteWebBaseUrl();
+  const REMOTE_WEB_VERSION_URL = `${REMOTE_WEB_BASE_URL}version.json`;
 
   function readLocalFileHashes() {
     try {
@@ -199,7 +206,7 @@
     if (typeof fetch !== 'function') return null;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
     const url = isElectronLocalApp()
-      ? `${REMOTE_WEB_VERSION_URL}?t=${Date.now()}`
+      ? `${getRemoteWebBaseUrl()}version.json?t=${Date.now()}`
       : `./version.json?t=${Date.now()}`;
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;

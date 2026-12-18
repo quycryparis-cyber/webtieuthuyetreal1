@@ -25,7 +25,10 @@
   if (NS.__V210_APP_DOWNLOAD_HUB_READY__) return;
   NS.__V210_APP_DOWNLOAD_HUB_READY__ = true;
 
-  const LIVE_WEB_URL = 'https://quycryparis-cyber.github.io/webtieuthuyetreal1/';
+  const LIVE_WEB_URL =
+    NS.runtimeOriginConfig?.getShareableWebUrl?.() ||
+    NS.runtimeOriginConfig?.PRIMARY_CANONICAL_URL ||
+    'https://webtieuthuyetdang.id.vn/';
   const ANDROID_APK_URL = 'https://github.com/quycryparis-cyber/webtieuthuyetreal1/releases/download/mobile-latest/BiNovelStudio-Android-AutoSync.apk';
   const VOICE_ENGINE_BUNDLE_URL = './downloads/BiNovel-GiongDang-VoiceEngine-Full-Installer.zip';
   const VOICE_ENGINE_MANIFEST_URL = './downloads/voice_engine_manifest.json';
@@ -720,18 +723,22 @@
   }
 
   function openLiveWebVersion() {
+    const targetUrl = NS.runtimeOriginConfig?.getShareableWebUrl?.() || LIVE_WEB_URL;
     try {
-      global.open(LIVE_WEB_URL, '_blank', 'noopener');
+      global.open(targetUrl, '_blank', 'noopener');
     } catch (_e) {
-      global.location.href = LIVE_WEB_URL;
+      global.location.href = targetUrl;
     }
   }
 
-  NS.appDownloadHub = Object.freeze({
+  const hubApi = Object.freeze({
     LIVE_WEB_URL,
     PLATFORMS,
     openHubModal,
     openPlatformGuideModal,
     openLiveWebVersion,
   });
+
+  NS.appDownloadHub = hubApi;
+  global.BiAppDownloadHub = hubApi;
 })(typeof window !== 'undefined' ? window : globalThis);

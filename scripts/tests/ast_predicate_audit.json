@@ -1,0 +1,1094 @@
+{
+  "generatedAt": "2026-12-18T08:56:22.348Z",
+  "dangerPredicateCount": 177,
+  "exemptRegexOrNlpCount": 17,
+  "totalFilesWithSafeUiPictographs": 118,
+  "dangerPredicates": [
+    {
+      "file": "mod05_local_filesystem_and_folder_sync.js",
+      "line": 2317,
+      "snippet": "const statusIcon = chap.status === 'APPROVED' ? '✅ Đã duyệt' : '📝 Bản nháp';"
+    },
+    {
+      "file": "mod07_bm25_local_rag_memory_engine.js",
+      "line": 1083,
+      "snippet": "chunkResult.status === 'APPROVED' ? '✅ Bản Đã Duyệt' : '📝 Bản Nháp'"
+    },
+    {
+      "file": "mod08_chapter_tree_and_bidirectional_approval.js",
+      "line": 1184,
+      "snippet": "c.status === 'APPROVED' ? '✅ Đã duyệt' : '📝 Bản nháp'"
+    },
+    {
+      "file": "mod08_chapter_tree_and_bidirectional_approval.js",
+      "line": 2462,
+      "snippet": "const badge = c.status === 'APPROVED' ? '✅' : '📝';"
+    },
+    {
+      "file": "mod08_chapter_tree_and_bidirectional_approval.js",
+      "line": 2659,
+      "snippet": "const gIcon = hLevel === 'volume' ? '📚 Quyển' : hLevel === 'chapter' ? '📖 Chương' : '🎬 Cảnh';"
+    },
+    {
+      "file": "mod10_version_time_machine_and_live_preview.js",
+      "line": 599,
+      "snippet": "${esc(window.NoirNovel?.i18n?.translateText ? window.NoirNovel.i18n.translateText(chap.status === 'APPROVED' ? '✅ Đã duyệt' : '📝 Bản nháp')"
+    },
+    {
+      "file": "mod10_version_time_machine_and_live_preview.js",
+      "line": 627,
+      "snippet": "<div class=\"text-[10px] text-zinc-400 mt-0.5\">${c.status === 'APPROVED' ? '✅ Đã duyệt' : '📝 Nháp'} • ${(c.wordCount || 0).toLocaleString('v"
+    },
+    {
+      "file": "mod12_story_bible_and_lore_matrix_engine.js",
+      "line": 2511,
+      "snippet": "}\">${clue.status === 'RESOLVED' ? '✅ Đã thu hồi' : '⏳ Đang cài cắm'}</button>"
+    },
+    {
+      "file": "mod16_master_prompt_synthesizer_two_step.js",
+      "line": 1419,
+      "snippet": "const rawSummary = `${modeSpec.title.split(':')[0]} · 🧪 ${modelVal} · Tư duy ${thinkVal} · ${wordsVal} từ`;"
+    },
+    {
+      "file": "mod16_master_prompt_synthesizer_two_step.js",
+      "line": 2576,
+      "snippet": "if (execLabel) execLabel.textContent = tr16(`▶ Tiếp Tục Chạy ${modeSpec.title.split(':')[0]}`);"
+    },
+    {
+      "file": "mod17_tab3_five_modes_output_controller.js",
+      "line": 4275,
+      "snippet": "this.toast(where === 'before' ? '⬆️ Đã chèn thêm 1 hàng lên trên.' : '⬇️ Đã chèn thêm 1 hàng xuống dưới.', 'success', 1600);"
+    },
+    {
+      "file": "mod17_tab3_five_modes_output_controller.js",
+      "line": 4304,
+      "snippet": "this.toast(where === 'before' ? '⬅️ Đã thêm 1 cột bên trái.' : '➡️ Đã thêm 1 cột bên phải.', 'success', 1600);"
+    },
+    {
+      "file": "mod18_mode5_plot_diagram_and_timeline_studio.js",
+      "line": 306,
+      "snippet": "))} từ — ${d.status === 'APPROVED' ? '✅ Đã duyệt' : '📝 Bản nháp'})`,"
+    },
+    {
+      "file": "mod20_bidirectional_pomodoro_sync_engine.js",
+      "line": 604,
+      "snippet": "const icon = state.phase === 'WORK' ? '🍅' : '☕';"
+    },
+    {
+      "file": "mod21_mp3_ab_loop_and_webaudio_soundscape.js",
+      "line": 3926,
+      "snippet": "playPauseBtn.textContent = mp3Playing || activeKey !== 'OFF' ? '⏸ Tạm dừng' : '▶ Phát nhạc';"
+    },
+    {
+      "file": "mod26_pdf_docx_epub_custom_book_exporter.js",
+      "line": 140,
+      "snippet": "plain: '⚔ ======= ⚔'"
+    },
+    {
+      "file": "mod26_pdf_docx_epub_custom_book_exporter.js",
+      "line": 592,
+      "snippet": "${(typeof window !== 'undefined' && window.NoirStudio?.i18n?.translateText ? window.NoirStudio.i18n.translateText('✨ Khi tick chọn: Trang 1 "
+    },
+    {
+      "file": "mod26_pdf_docx_epub_custom_book_exporter.js",
+      "line": 742,
+      "snippet": "const stIcon = ch.status === 'APPROVED' ? '✅' : '📝';"
+    },
+    {
+      "file": "mod27_mascot_bi_so_8_and_dual_chat_assistant.js",
+      "line": 2716,
+      "snippet": "String(m.text || '').startsWith('🔒 Chế độ 1 chỉ giải đáp');"
+    },
+    {
+      "file": "mod28_animated_video_tutorial_with_subtitles.js",
+      "line": 3990,
+      "snippet": "${globalScope.NoirStudio?.liveDomVideoMirror?.enabled !== false ? '🖥️ Web Thật: BẬT' : '🎨 Sơ đồ: BẬT'}"
+    },
+    {
+      "file": "mod28_animated_video_tutorial_with_subtitles.js",
+      "line": 3993,
+      "snippet": "<option value=\"BOTH\"${this.player.subtitleLangMode === 'BOTH' ? ' selected' : ''}>💬 Phụ đề: Song ngữ VI + EN</option>"
+    },
+    {
+      "file": "mod29_responsive_mobile_pwa_and_six_screens_nav.js",
+      "line": 403,
+      "snippet": "ctaLabel: canNativePrompt && dev.platform === 'ANDROID' ? '⚡ Cài App Android ngay' : '📲 Cài / Tải App Android',"
+    },
+    {
+      "file": "mod29_responsive_mobile_pwa_and_six_screens_nav.js",
+      "line": 411,
+      "snippet": "ctaLabel: dev.platform === 'IOS' ? '⬆️ Mở Chia sẻ / Tải lối tắt' : '🍏 Tải lối tắt iPhone / iPad',"
+    },
+    {
+      "file": "mod29_responsive_mobile_pwa_and_six_screens_nav.js",
+      "line": 5049,
+      "snippet": "btn.textContent = this.mode === 'fluid' ? '📱 Mobile vuốt trượt (Đang bật)' : '🖥️ Bố cục giống PC (Đang bật)';"
+    },
+    {
+      "file": "mod30_master_bootloader_and_integrity_guard.js",
+      "line": 3740,
+      "snippet": "if (mFolderPill && (!String(mFolderPill[2] || '').trim() || String(mFolderPill[2] || '').trim().startsWith('✅'))) {"
+    },
+    {
+      "file": "mod30_master_bootloader_and_integrity_guard.js",
+      "line": 3787,
+      "snippet": "const hasSparkle = norm.startsWith('✨');"
+    },
+    {
+      "file": "mod30_master_bootloader_and_integrity_guard.js",
+      "line": 3803,
+      "snippet": "const hasBulb = norm.startsWith('💡');"
+    },
+    {
+      "file": "mod30_master_bootloader_and_integrity_guard.js",
+      "line": 4514,
+      "snippet": "const prefix = norm.startsWith('📦') ? '📦 ' : '';"
+    },
+    {
+      "file": "mod33_unified_connection_guard_and_live_voice_studio.js",
+      "line": 533,
+      "snippet": ".replace(/[•▪►▸✅⚠️🔒🔓📁🔑💎🔥🌟⚡🧭🎬📤🕒🎱📋]/g, ' ')"
+    },
+    {
+      "file": "mod35_author_credits_and_social_hub.js",
+      "line": 2324,
+      "snippet": "this.fontScale === 'large' ? '🔎 Cỡ chữ: Lớn' : this.fontScale === 'compact' ? '🔎 Cỡ chữ: Gọn' : '🔎 Cỡ chữ: Chuẩn';"
+    },
+    {
+      "file": "mod38_local_compute_and_tab5_attendance.js",
+      "line": 2248,
+      "snippet": "<button type=\"button\" data-mod38-card=\"files\" class=\"px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${activePane === 'files' ? "
+    },
+    {
+      "file": "mod38_local_compute_and_tab5_attendance.js",
+      "line": 2249,
+      "snippet": "<button type=\"button\" data-mod38-card=\"matrix\" class=\"px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${activePane === 'matrix' "
+    },
+    {
+      "file": "mod39_youtube_adfree_player_and_background.js",
+      "line": 10987,
+      "snippet": "v.isLive || v.duration === '🔴 LIVE' || Number(v.durationSec) < 0"
+    },
+    {
+      "file": "mod39_youtube_adfree_player_and_background.js",
+      "line": 12432,
+      "snippet": "if (muteBtn) muteBtn.textContent = prefs.muted || prefs.volume === 0 ? '🔇' : '🔊';"
+    },
+    {
+      "file": "mod41_guest_demo_sandbox_mode.js",
+      "line": 1750,
+      "snippet": "}\">▶ ${p.badge.split('•')[0].trim()}</button>`;"
+    },
+    {
+      "file": "mod41_guest_demo_sandbox_mode.js",
+      "line": 1968,
+      "snippet": "runLabelEl.textContent = trText(`▶ Chạy Mô Phỏng ${preset.badge.split('•')[0].trim()} (0 Token / Không Cần API)`);"
+    },
+    {
+      "file": "mod42_world_clock_weather_and_alarm.js",
+      "line": 2317,
+      "snippet": "? `<span id=\"mod42-gps-user-where-pill\" class=\"px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-700 dark:t"
+    },
+    {
+      "file": "mod42_world_clock_weather_and_alarm.js",
+      "line": 2410,
+      "snippet": "? `<span class=\"px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 border border-amber-400/50 text-amber-700 dark:text-amber-300"
+    },
+    {
+      "file": "mod43_realtime_weather_sky_engine.js",
+      "line": 3018,
+      "snippet": "? `✅ ${escapeHtml(trText('Bạn đang ở:'))} <strong>${escapeHtml(String(st.gpsCoords?.label || rt.locationName || '').replace(/^📍\\s*/, ''))}<"
+    },
+    {
+      "file": "mod43_realtime_weather_sky_engine.js",
+      "line": 3035,
+      "snippet": "}\" data-i18n-ignore=\"true\">${escapeHtml(trText(isGpsPinned ? '🧭 Vị trí thực của bạn đang ở:' : '🧭 Khu vực đang xem:'))} ${escapeHtml(Strin"
+    },
+    {
+      "file": "mod43_realtime_weather_sky_engine.js",
+      "line": 3076,
+      "snippet": "🖥️ ${escapeHtml(trText(previewSpec.sourceTag === 'realtime' ? 'MÔ PHỎNG 60FPS · THỜI GIAN THỰC' : 'MÔ PHỎNG 60FPS · TÙY CHỈNH'))}"
+    },
+    {
+      "file": "mod46b_danglovepdf_pro_engines.js",
+      "line": 100,
+      "snippet": "return { type: 'bullet', kind: 'bullet', text: s.replace(/^([-•*▪◦+])\\s+/, '') };"
+    },
+    {
+      "file": "mod46c_danglovepdf_studio_editor_and_viewer.js",
+      "line": 1842,
+      "snippet": "const curScore = String(cur.text || '').replace(/[\\s•◦▪\\-–—·]/g, '').length;"
+    },
+    {
+      "file": "mod46c_danglovepdf_studio_editor_and_viewer.js",
+      "line": 1843,
+      "snippet": "const bestScore = String(best.text || '').replace(/[\\s•◦▪\\-–—·]/g, '').length;"
+    },
+    {
+      "file": "mod46_danglovepdf_and_doc_converter.js",
+      "line": 4173,
+      "snippet": "? `<span class=\"inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold ${confScore >= 88 ? 'bg-emerald-950/70 borde"
+    },
+    {
+      "file": "mod46_danglovepdf_and_doc_converter.js",
+      "line": 4188,
+      "snippet": "<span>🔬 Triage &amp; Đánh giá PDF: ${comp?.level === 'hard' ? '⚠️ Tài liệu khó (nhiều bảng/công thức/scan)' : comp?.level === 'medium' ? '\ud83d"
+    },
+    {
+      "file": "mod46_danglovepdf_and_doc_converter.js",
+      "line": 4216,
+      "snippet": "<div class=\"text-xs font-bold text-emerald-300\">🧭 Trình Chỉnh Sửa Mục Lục &amp; Khổ Giấy Tự Động (${headingIndices.filter((x) => x.b.includ"
+    },
+    {
+      "file": "mod46_danglovepdf_and_doc_converter.js",
+      "line": 4224,
+      "snippet": "<option value=\"portrait\" ${curOrient === 'portrait' ? 'selected' : ''}>📄 A4 Dọc (Portrait)</option>"
+    },
+    {
+      "file": "mod46_danglovepdf_and_doc_converter.js",
+      "line": 4225,
+      "snippet": "<option value=\"landscape\" ${curOrient === 'landscape' ? 'selected' : ''}>📐 A4 Ngang (Landscape)</option>"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 859,
+      "snippet": "if (source === 'oss_cache') return { ext: ext || 'lib', category: 'oss', icon: '🧩', catLabel: 'Tiện ích ngoại tuyến' };"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 1724,
+      "snippet": "<div class=\"text-[10.5px] text-cyan-300 truncate\">${escHtml(lib.mods)}${lib.core ? ' · ⭐ Lõi hệ thống' : ''}${lib.group === 'testing_qa' ? '"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 1769,
+      "snippet": "{ id: 'doc', label: '📄 Tài liệu', count: allFiles.filter((f) => f.category === 'doc').length, bytes: allFiles.filter((f) => f.category === "
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 1770,
+      "snippet": "{ id: 'image', label: '🖼️ Hình ảnh', count: allFiles.filter((f) => f.category === 'image').length, bytes: allFiles.filter((f) => f.category"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 1771,
+      "snippet": "{ id: 'media', label: '🎵 Media', count: allFiles.filter((f) => f.category === 'media').length, bytes: allFiles.filter((f) => f.category ==="
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 1772,
+      "snippet": "{ id: 'oss', label: '🧩 Tiện ích & Font', count: allFiles.filter((f) => f.category === 'oss').length, bytes: allFiles.filter((f) => f.catego"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 1773,
+      "snippet": "{ id: 'data', label: '💾 Dữ liệu ứng dụng', count: allFiles.filter((f) => f.category === 'data').length, bytes: allFiles.filter((f) => f.cat"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 1800,
+      "snippet": "${mode === 'machine' ? '🖥️ Quản Lý Bộ Nhớ Máy &amp; Kiểm Tra Siêu Chi Tiết Từng Tệp' : '💾 Phân Tích Dung Lượng App &amp; Dữ Liệu Người Dùn"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 1883,
+      "snippet": "<option value=\"all\" ${st.sourceFilter === 'all' ? 'selected' : ''}>🗄️ Tất cả nguồn lưu trữ</option>"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 1884,
+      "snippet": "<option value=\"machine_dir\" ${st.sourceFilter === 'machine_dir' ? 'selected' : ''}>🖥️ Thư mục trên máy vừa chọn</option>"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 1885,
+      "snippet": "<option value=\"disk\" ${st.sourceFilter === 'disk' ? 'selected' : ''}>📁 Thư mục làm việc</option>"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 1886,
+      "snippet": "<option value=\"idb\" ${st.sourceFilter === 'idb' ? 'selected' : ''}>📦 Bộ nhớ ứng dụng</option>"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 1887,
+      "snippet": "<option value=\"oss_cache\" ${st.sourceFilter === 'oss_cache' ? 'selected' : ''}>🧩 Gói tiện ích ngoại tuyến</option>"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 1888,
+      "snippet": "<option value=\"opfs\" ${st.sourceFilter === 'opfs' ? 'selected' : ''}>🔐 Bộ nhớ tệp riêng</option>"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 1889,
+      "snippet": "<option value=\"ls\" ${st.sourceFilter === 'ls' ? 'selected' : ''}>🔑 Cài đặt nhanh</option>"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 1892,
+      "snippet": "${folders.map((f) => `<option value=\"${escHtml(f)}\" ${f === st.folderFilter ? 'selected' : ''}>${f === 'all' ? '📂 Tất cả thư mục' : '📁 ' +"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 1895,
+      "snippet": "<option value=\"size_desc\" ${st.sortBy === 'size_desc' ? 'selected' : ''}>📊 Dung lượng: Lớn → Nhỏ</option>"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 1896,
+      "snippet": "<option value=\"size_asc\" ${st.sortBy === 'size_asc' ? 'selected' : ''}>📊 Dung lượng: Nhỏ → Lớn</option>"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 1897,
+      "snippet": "<option value=\"date_desc\" ${st.sortBy === 'date_desc' ? 'selected' : ''}>🕒 Ngày sửa: Mới nhất</option>"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 1898,
+      "snippet": "<option value=\"date_asc\" ${st.sortBy === 'date_asc' ? 'selected' : ''}>🕒 Ngày sửa: Cũ nhất</option>"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 1899,
+      "snippet": "<option value=\"name_asc\" ${st.sortBy === 'name_asc' ? 'selected' : ''}>🔤 Tên tệp: A → Z</option>"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 2037,
+      "snippet": "<button type=\"button\" data-mod47-subtab=\"perf\" class=\"px-2.5 py-1 min-h-[32px] rounded-lg text-[11px] font-bold transition cursor-pointer ${"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 2038,
+      "snippet": "<button type=\"button\" data-mod47-subtab=\"speed\" class=\"px-2.5 py-1 min-h-[32px] rounded-lg text-[11px] font-bold transition cursor-pointer $"
+    },
+    {
+      "file": "mod47_performance_ram_and_lifecycle_manager.js",
+      "line": 2039,
+      "snippet": "<button type=\"button\" data-mod47-subtab=\"storage\" class=\"px-2.5 py-1 min-h-[32px] rounded-lg text-[11px] font-bold transition cursor-pointer"
+    },
+    {
+      "file": "mod52_dangscammer_camscanner_studio.js",
+      "line": 706,
+      "snippet": "name: `📁 ${f.name} (${this.docs.filter((d) => d.folderId === f.id).length})`,"
+    },
+    {
+      "file": "mod52_dangscammer_camscanner_studio.js",
+      "line": 732,
+      "snippet": "${this.filesSortMode === 'newest' ? '↕️ Mới nhất' : '🔤 A → Z'}"
+    },
+    {
+      "file": "mod52_dangscammer_camscanner_studio.js",
+      "line": 1364,
+      "snippet": "<span class=\"px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-bold\">🪪 ${idCardStep === 0 ? 'Bước 1/2: Đặt MẶT TRƯỚC Th"
+    },
+    {
+      "file": "mod52_dangscammer_camscanner_studio.js",
+      "line": 1553,
+      "snippet": "statusPill.textContent = idCardStep === 0 ? '🪪 Canh Mặt Trước Thẻ ID' : '🪪 Canh Mặt Sau Thẻ ID';"
+    },
+    {
+      "file": "mod52_dangscammer_camscanner_studio.js",
+      "line": 2367,
+      "snippet": "${cropMode ? '✂️ Kéo 4 chốt xanh sát mép giấy' : (compareOriginal ? '📷 Đang xem ảnh gốc chưa lọc' : `✨ ${escHtml(FILTER_PRESETS.find((f) =>"
+    },
+    {
+      "file": "mod52_dangscammer_camscanner_studio.js",
+      "line": 2391,
+      "snippet": "<button type=\"button\" id=\"btn-ds-toggle-finger-remove\" data-at-id=\"mod52-toggle-finger-remove\" class=\"px-2.5 py-1.5 rounded-xl border text-x"
+    },
+    {
+      "file": "mod52_dangscammer_camscanner_studio.js",
+      "line": 2445,
+      "snippet": "<button type=\"button\" id=\"btn-ds-toggle-dewarp\" data-at-id=\"mod52-btn-toggle-dewarp\" class=\"px-3 py-2 min-h-[42px] rounded-xl border text-xs"
+    },
+    {
+      "file": "mod52_dangscammer_camscanner_studio.js",
+      "line": 3782,
+      "snippet": "<button type=\"button\" id=\"btn-ofs-view-orig\" class=\"px-3 py-1 rounded-lg font-bold cursor-pointer ${viewMode === 'original' ? 'bg-emerald-60"
+    },
+    {
+      "file": "mod52_dangscammer_camscanner_studio.js",
+      "line": 3783,
+      "snippet": "<button type=\"button\" id=\"btn-ofs-view-clean\" class=\"px-3 py-1 rounded-lg font-bold cursor-pointer ${viewMode === 'clean_grid' ? 'bg-cyan-60"
+    },
+    {
+      "file": "mod53_smart_translator_studio.js",
+      "line": 570,
+      "snippet": "<span class=\"font-bold text-zinc-200\">✍️ Văn bản cần dịch ${detMeta && this.sourceLang === 'auto' ? `<span class=\"text-sky-300\">· Nhận diện:"
+    },
+    {
+      "file": "mod54_dangluoicheptay_studio.js",
+      "line": 1639,
+      "snippet": "<option value=\"neat\" ${cfg.scrawlPreset === 'neat' ? 'selected' : ''}>📐 Nắn nót sạch đẹp (Ít lệch, gọn gàng)</option>"
+    },
+    {
+      "file": "mod54_dangluoicheptay_studio.js",
+      "line": 1640,
+      "snippet": "<option value=\"natural\" ${(cfg.scrawlPreset || 'natural') === 'natural' ? 'selected' : ''}>✍️ Viết tự nhiên hằng ngày (Chữ to nhỏ &amp; nén "
+    },
+    {
+      "file": "mod54_dangluoicheptay_studio.js",
+      "line": 1641,
+      "snippet": "<option value=\"fast_scrawl\" ${cfg.scrawlPreset === 'fast_scrawl' ? 'selected' : ''}>⚡ Viết vội ghi bài trên lớp (Ngoáy mạnh, dòng hơi dốc, c"
+    },
+    {
+      "file": "mod54_dangluoicheptay_studio.js",
+      "line": 2225,
+      "snippet": "<option value=\"compact_45_vi\" ${this.sampleMode === 'compact_45_vi' ? 'selected' : ''}>⭐ Tờ Mẫu 45 Ô (Lấy nét chữ thật)</option>"
+    },
+    {
+      "file": "mod54_dangluoicheptay_studio.js",
+      "line": 2226,
+      "snippet": "<option value=\"style_transfer\" ${this.sampleMode === 'style_transfer' ? 'selected' : ''}>📄 Scan Trang Vở Tự Do</option>"
+    },
+    {
+      "file": "mod54_dangluoicheptay_studio.js",
+      "line": 2227,
+      "snippet": "<option value=\"guided_sheet_to_ttf\" ${this.sampleMode === 'guided_sheet_to_ttf' ? 'selected' : ''}>📋 Bảng Mẫu 72 Chữ Việt</option>"
+    },
+    {
+      "file": "mod54_dangluoicheptay_studio.js",
+      "line": 2228,
+      "snippet": "<option value=\"signature_stamp\" ${this.sampleMode === 'signature_stamp' ? 'selected' : ''}>✒️ Tách Chữ Ký riêng</option>"
+    },
+    {
+      "file": "mod54_dangluoicheptay_studio.js",
+      "line": 2411,
+      "snippet": "<button type=\"button\" id=\"btn-m54-mtab-edit\" class=\"py-2.5 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer transition ${this.mobile"
+    },
+    {
+      "file": "mod54_dangluoicheptay_studio.js",
+      "line": 2412,
+      "snippet": "<button type=\"button\" id=\"btn-m54-mtab-preview\" class=\"py-2.5 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer transition ${this.mob"
+    },
+    {
+      "file": "mod55_giongdang_voice_studio.js",
+      "line": 1024,
+      "snippet": "<strong class=\"text-amber-300\">💡 Hướng dẫn đọc:</strong> <span${!card.isCustom && this.activeRecordLang === 'vi' ? ' data-i18n-ignore=\"true"
+    },
+    {
+      "file": "mod55_giongdang_voice_studio.js",
+      "line": 1435,
+      "snippet": "<option value=\"auto\" ${this.readerModePreset === 'auto' ? 'selected' : ''}>✨ Tự động điều chỉnh cảm xúc (Khuyên dùng)</option>"
+    },
+    {
+      "file": "mod55_giongdang_voice_studio.js",
+      "line": 1454,
+      "snippet": "<option value=\"north_hanoi\" ${(this.prefs.lockedAccent || 'north_hanoi') === 'north_hanoi' ? 'selected' : ''}>🎙️ Miền Bắc (Hà Nội chuẩn · K"
+    },
+    {
+      "file": "mod55_giongdang_voice_studio.js",
+      "line": 1455,
+      "snippet": "<option value=\"central_hue\" ${this.prefs.lockedAccent === 'central_hue' ? 'selected' : ''}>🎙️ Miền Trung (Huế / Đà Nẵng)</option>"
+    },
+    {
+      "file": "mod55_giongdang_voice_studio.js",
+      "line": 1456,
+      "snippet": "<option value=\"south_saigon\" ${this.prefs.lockedAccent === 'south_saigon' ? 'selected' : ''}>🎙️ Miền Nam (Sài Gòn)</option>"
+    },
+    {
+      "file": "mod55_giongdang_voice_studio.js",
+      "line": 1535,
+      "snippet": "<option value=\"auto\" ${(this.prefs.voiceEngineMode || 'auto') === 'auto' ? 'selected' : ''}>✨ Tự động chọn cách đọc tốt nhất (Khuyên dùng)</"
+    },
+    {
+      "file": "mod55_giongdang_voice_studio.js",
+      "line": 1536,
+      "snippet": "<option value=\"local_48khz\" ${this.prefs.voiceEngineMode === 'local_48khz' ? 'selected' : ''}>🖥️ Đọc bằng máy tính cá nhân (Chất lượng cao,"
+    },
+    {
+      "file": "mod55_giongdang_voice_studio.js",
+      "line": 1537,
+      "snippet": "<option value=\"mobile_locked_acoustic\" ${this.prefs.voiceEngineMode === 'mobile_locked_acoustic' ? 'selected' : ''}>📱 Đọc trực tiếp trên đi"
+    },
+    {
+      "file": "mod55_giongdang_voice_studio.js",
+      "line": 1538,
+      "snippet": "<option value=\"elevenlabs\" ${this.prefs.voiceEngineMode === 'elevenlabs' ? 'selected' : ''}>🏆 Dịch vụ giọng đọc ElevenLabs</option>"
+    },
+    {
+      "file": "mod55_giongdang_voice_studio.js",
+      "line": 1539,
+      "snippet": "<option value=\"fish_audio\" ${this.prefs.voiceEngineMode === 'fish_audio' ? 'selected' : ''}>🐟 Dịch vụ giọng đọc Fish Audio</option>"
+    },
+    {
+      "file": "mod55_giongdang_voice_studio.js",
+      "line": 1540,
+      "snippet": "<option value=\"cartesia\" ${this.prefs.voiceEngineMode === 'cartesia' ? 'selected' : ''}>⚡ Dịch vụ giọng đọc Cartesia</option>"
+    },
+    {
+      "file": "mod55_giongdang_voice_studio.js",
+      "line": 1541,
+      "snippet": "<option value=\"gemini_voices\" ${this.prefs.voiceEngineMode === 'gemini_voices' ? 'selected' : ''}>✨ Dịch vụ giọng đọc Google Gemini</option>"
+    },
+    {
+      "file": "mod55_giongdang_voice_studio.js",
+      "line": 1542,
+      "snippet": "<option value=\"offline_wasm\" ${this.prefs.voiceEngineMode === 'offline_wasm' ? 'selected' : ''}>📶 Đọc không cần mạng</option>"
+    },
+    {
+      "file": "mod55_giongdang_voice_studio.js",
+      "line": 1548,
+      "snippet": "<option value=\"elevenlabs\" ${pId === 'elevenlabs' ? 'selected' : ''}>🏆 ElevenLabs (Giọng tự nhiên nhất)</option>"
+    },
+    {
+      "file": "mod55_giongdang_voice_studio.js",
+      "line": 1549,
+      "snippet": "<option value=\"fish_audio\" ${pId === 'fish_audio' ? 'selected' : ''}>🐟 Fish Audio (Tốt cho tiếng Việt)</option>"
+    },
+    {
+      "file": "mod55_giongdang_voice_studio.js",
+      "line": 1550,
+      "snippet": "<option value=\"cartesia\" ${pId === 'cartesia' ? 'selected' : ''}>⚡ Cartesia (Phản hồi nhanh)</option>"
+    },
+    {
+      "file": "mod55_giongdang_voice_studio.js",
+      "line": 1551,
+      "snippet": "<option value=\"gemini_voices\" ${pId === 'gemini_voices' ? 'selected' : ''}>✨ Google Gemini Voices</option>"
+    },
+    {
+      "file": "mod55_giongdang_voice_studio.js",
+      "line": 1585,
+      "snippet": "${this.cloudVoicesList.map((v) => `<option value=\"${escHtml(v.voiceId)}\" ${v.voiceId === activeVid ? 'selected' : ''}>${v.isCloned ? '⭐ ' : "
+    },
+    {
+      "file": "mod55_giongdang_voice_studio.js",
+      "line": 3420,
+      "snippet": "${typeof location !== 'undefined' && location.protocol === 'https:' ? '<br/><span class=\"text-amber-300\">⚠️ Lưu ý: Chế độ máy tính cá nhân h"
+    },
+    {
+      "file": "mod56_paint_studio.js",
+      "line": 885,
+      "snippet": "<button type=\"button\" data-m56-mob-pick-tool=\"brush\" class=\"flex-1 py-2 rounded-xl border font-bold ${this.state.tool === 'brush' ? 'border-"
+    },
+    {
+      "file": "mod56_paint_studio.js",
+      "line": 886,
+      "snippet": "<button type=\"button\" data-m56-mob-pick-tool=\"pencil\" class=\"flex-1 py-2 rounded-xl border font-bold ${this.state.tool === 'pencil' ? 'borde"
+    },
+    {
+      "file": "mod56_paint_studio.js",
+      "line": 887,
+      "snippet": "<button type=\"button\" data-m56-mob-pick-tool=\"eraser\" class=\"flex-1 py-2 rounded-xl border font-bold ${this.state.tool === 'eraser' ? 'borde"
+    },
+    {
+      "file": "modules/casio/casioCalESNaturalDisplayAndLib.js",
+      "line": 1119,
+      "snippet": "${curId === t.id ? `<span class=\"text-[11px] font-extrabold text-emerald-300 shrink-0\">✅ ${esc(tr('Đang dùng'))}</span>` : ''}"
+    },
+    {
+      "file": "modules/danglovepdf-v2/geminiBridgeAndVision.js",
+      "line": 2638,
+      "snippet": "const cb = it?.checkboxState === 'checked' ? '[☑] ' : it?.checkboxState === 'unchecked' ? '[☐] ' : '';"
+    },
+    {
+      "file": "modules/danglovepdf-v2/geminiBridgeAndVision.js",
+      "line": 3164,
+      "snippet": "<div style=\"font-size:15px;font-weight:700;color:#6ee7b7;\">📋 ${String(taskTitle).replace(/</g, '&lt;')}</div>"
+    },
+    {
+      "file": "modules/danglovepdf-v2/geminiBridgeAndVision.js",
+      "line": 3188,
+      "snippet": "<span>🚨 <b>LƯU Ý BẮT BUỘC TRÊN GEMINI:</b> Sau khi bấm mở Gemini, hãy <b>bấm dấu (+)</b> trong khung chat để <b>NẠP TỆP \"${String(attachFil"
+    },
+    {
+      "file": "modules/dangluoicheptay/handwritingEngine.js",
+      "line": 3730,
+      "snippet": "const msg = `🖨️ Đang đóng gói trang ${i + 1}/${pages.length} (${opts.dpi === 300 ? '300 DPI' : '150 DPI'})...`;"
+    },
+    {
+      "file": "modules/finance-weather-news/ossCluster5FinanceWeatherNewsEngine.js",
+      "line": 1036,
+      "snippet": "<button type=\"button\" data-inv-oss-inst=\"gold\" class=\"px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer ${this._investIns"
+    },
+    {
+      "file": "modules/finance-weather-news/ossCluster5FinanceWeatherNewsEngine.js",
+      "line": 1037,
+      "snippet": "<button type=\"button\" data-inv-oss-inst=\"stock\" class=\"px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer ${this._investIn"
+    },
+    {
+      "file": "modules/finance-weather-news/ossCluster5FinanceWeatherNewsEngine.js",
+      "line": 1038,
+      "snippet": "<button type=\"button\" data-inv-oss-inst=\"realestate\" class=\"px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer ${this._inv"
+    },
+    {
+      "file": "modules/finance-weather-news/ossCluster5FinanceWeatherNewsEngine.js",
+      "line": 1712,
+      "snippet": "<button type=\"button\" data-oss-news-cat=\"finance\" class=\"px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer ${this._newsAc"
+    },
+    {
+      "file": "modules/finance-weather-news/ossCluster5FinanceWeatherNewsEngine.js",
+      "line": 1713,
+      "snippet": "<button type=\"button\" data-oss-news-cat=\"tech\" class=\"px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer ${this._newsActiv"
+    },
+    {
+      "file": "modules/finance-weather-news/ossCluster5FinanceWeatherNewsEngine.js",
+      "line": 1714,
+      "snippet": "<button type=\"button\" data-oss-news-cat=\"literature\" class=\"px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer ${this._new"
+    },
+    {
+      "file": "modules/finance-weather-news/ossCluster5FinanceWeatherNewsEngine.js",
+      "line": 1715,
+      "snippet": "<button type=\"button\" data-oss-news-cat=\"saved\" class=\"px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer ${this._newsActi"
+    },
+    {
+      "file": "modules/giongdang/giongDangVoiceJobsDrawer.js",
+      "line": 230,
+      "snippet": "<button type=\"button\" id=\"btn-gd-tab-active\" data-at-id=\"btn-gd-tab-active\" class=\"px-3 py-1.5 min-h-[34px] rounded-xl border text-xs font-e"
+    },
+    {
+      "file": "modules/giongdang/giongDangVoiceJobsDrawer.js",
+      "line": 231,
+      "snippet": "<button type=\"button\" id=\"btn-gd-tab-vault\" data-at-id=\"btn-gd-tab-vault\" class=\"px-3 py-1.5 min-h-[34px] rounded-xl border text-xs font-ext"
+    },
+    {
+      "file": "modules/invest-today/engines/investPdfExporter.js",
+      "line": 1181,
+      "snippet": "<option value=\"light\" ${curOpts.paperTheme === 'light' ? 'selected' : ''}>☀️ Sáng</option>"
+    },
+    {
+      "file": "modules/invest-today/engines/investPdfExporter.js",
+      "line": 1182,
+      "snippet": "<option value=\"dark\" ${curOpts.paperTheme === 'dark' ? 'selected' : ''}>🌙 Tối</option>"
+    },
+    {
+      "file": "modules/invest-today/ui/investUI.js",
+      "line": 273,
+      "snippet": "<div class=\"text-xs font-extrabold text-sky-700 dark:text-sky-300\">🌐 Tin nóng Địa chính trị, Lãnh đạo, Thuế quan &amp; Vĩ mô Nguyên bản (${"
+    },
+    {
+      "file": "modules/invest-today/ui/investUI.js",
+      "line": 458,
+      "snippet": "<input type=\"radio\" name=\"inv-prompt-mode\" value=\"veteran30\" ${(prefs.promptMode || 'veteran30') === 'veteran30' ? 'checked' : ''} /> 🏆 Chu"
+    },
+    {
+      "file": "modules/invest-today/ui/investUI.js",
+      "line": 461,
+      "snippet": "<input type=\"radio\" name=\"inv-prompt-mode\" value=\"audit\" ${prefs.promptMode === 'audit' ? 'checked' : ''} /> ⚖️ Kiểm toán 2 chiều (Bò vs Gấu"
+    },
+    {
+      "file": "modules/invest-today/ui/investUI.js",
+      "line": 464,
+      "snippet": "<input type=\"radio\" name=\"inv-prompt-mode\" value=\"plain\" ${prefs.promptMode === 'plain' ? 'checked' : ''} /> 📘 Tóm gọn"
+    },
+    {
+      "file": "modules/invest-today/ui/investUI.js",
+      "line": 540,
+      "snippet": "<span class=\"font-bold truncate\">${c.status === 'ok' ? '🟢' : c.status === 'partial' ? '🟡' : '🔴'} ${esc(c.name)}</span>"
+    },
+    {
+      "file": "modules/invest-today/ui/investUI.js",
+      "line": 1051,
+      "snippet": "<div class=\"text-[11px] uppercase font-bold text-emerald-600 dark:text-emerald-400\">${re.sourceMode === 'gps' ? '📡 Đã định vị qua GPS' : '\ud83d"
+    },
+    {
+      "file": "modules/invest-today/ui/investUI.js",
+      "line": 1899,
+      "snippet": "${p.paperTheme === 'dark' ? '🌙 Nền báo cáo: Tối' : '☀️ Nền báo cáo: Sáng'}"
+    },
+    {
+      "file": "modules/invest-today/ui/investUI.js",
+      "line": 1995,
+      "snippet": "<option value=\"light\" ${p.paperTheme === 'light' ? 'selected' : ''}>☀️ Nền giấy trắng (In đẹp)</option>"
+    },
+    {
+      "file": "modules/invest-today/ui/investUI.js",
+      "line": 1996,
+      "snippet": "<option value=\"dark\" ${p.paperTheme === 'dark' ? 'selected' : ''}>🌙 Nền tối (Đọc màn hình)</option>"
+    },
+    {
+      "file": "modules/invest-today/ui/investUI.js",
+      "line": 2161,
+      "snippet": "<button type=\"button\" data-inv-tab=\"overview\" class=\"inv-tab-btn ${tab === 'overview' ? 'is-active' : ''}\">🧭 Tổng quan &amp; Đánh giá</butt"
+    },
+    {
+      "file": "modules/invest-today/ui/investUI.js",
+      "line": 2162,
+      "snippet": "<button type=\"button\" data-inv-tab=\"gold\" class=\"inv-tab-btn ${tab === 'gold' ? 'is-active' : ''}\">🥇 Giá vàng</button>"
+    },
+    {
+      "file": "modules/invest-today/ui/investUI.js",
+      "line": 2163,
+      "snippet": "<button type=\"button\" data-inv-tab=\"stock\" class=\"inv-tab-btn ${tab === 'stock' ? 'is-active' : ''}\">📊 Chứng khoán</button>"
+    },
+    {
+      "file": "modules/invest-today/ui/investUI.js",
+      "line": 2164,
+      "snippet": "<button type=\"button\" data-inv-tab=\"realestate\" class=\"inv-tab-btn ${tab === 'realestate' ? 'is-active' : ''}\">🏘️ Nhà đất quanh đây</button"
+    },
+    {
+      "file": "modules/invest-today/ui/investUI.js",
+      "line": 2165,
+      "snippet": "<button type=\"button\" data-inv-tab=\"charts\" class=\"inv-tab-btn ${tab === 'charts' ? 'is-active' : ''}\">📈 Biểu đồ phân tích chuyên nghiệp</b"
+    },
+    {
+      "file": "modules/invest-today/ui/investUI.js",
+      "line": 2166,
+      "snippet": "<button type=\"button\" data-inv-tab=\"news\" class=\"inv-tab-btn ${tab === 'news' ? 'is-active' : ''}\">📰 Tin tức sạch</button>"
+    },
+    {
+      "file": "modules/lang-learning/engines/langLearningEngine.js",
+      "line": 235,
+      "snippet": "if (langCode === 'en') return `/${clean.toLowerCase().slice(0, 48)}/ (🔊 IPA)`;"
+    },
+    {
+      "file": "modules/lang-learning/engines/langLearningEngine.js",
+      "line": 671,
+      "snippet": "const stripEmoji = (t) => String(t || '').replace(/^[\\u{1F300}-\\u{1FAFF}\\u2600-\\u27BF\\s•▸▾▶➔←→✅⚠️❌🔄📋📍]+/gu, '').trim() || String(t || '')"
+    },
+    {
+      "file": "modules/lang-learning/ui/langLearningUI.js",
+      "line": 252,
+      "snippet": "<button type=\"button\" data-ll51-vmode=\"ai\" class=\"ll51-voice-seg-btn ${voiceMode !== 'giongdang' ? 'is-active' : ''}\">🤖 AI Hệ thống</button"
+    },
+    {
+      "file": "modules/lang-learning/ui/langLearningUI.js",
+      "line": 253,
+      "snippet": "<button type=\"button\" data-ll51-vmode=\"giongdang\" class=\"ll51-voice-seg-btn ${voiceMode === 'giongdang' ? 'is-active' : ''}\">🎙️ Giọng Đăng<"
+    },
+    {
+      "file": "modules/lang-learning/ui/langLearningUI.js",
+      "line": 257,
+      "snippet": "<option value=\"auto\" ${engineMode === 'auto' ? 'selected' : ''}>🤖 Tự động AI 6 Ngôn Ngữ</option>"
+    },
+    {
+      "file": "modules/lang-learning/ui/langLearningUI.js",
+      "line": 258,
+      "snippet": "<option value=\"cloud_ai\" ${engineMode === 'cloud_ai' ? 'selected' : ''}>🌐 Giọng Mây 6 Ngôn Ngữ</option>"
+    },
+    {
+      "file": "modules/lang-learning/ui/langLearningUI.js",
+      "line": 259,
+      "snippet": "${hasGeminiKey ? `<option value=\"gemini_ai\" ${engineMode === 'gemini_ai' ? 'selected' : ''}>✨ Giọng Gemini AI</option>` : ''}"
+    },
+    {
+      "file": "modules/lang-learning/ui/langLearningUI.js",
+      "line": 260,
+      "snippet": "<option value=\"os_voice\" ${engineMode === 'os_voice' ? 'selected' : ''}>💻 Giọng Trên Máy (Ngoại tuyến)</option>"
+    },
+    {
+      "file": "modules/lang-learning/ui/langLearningUI.js",
+      "line": 399,
+      "snippet": "${topics.map((t) => `<option value=\"${esc(t)}\" ${t === state.topicFilter ? 'selected' : ''}>${t === 'all' ? '📂 Tất cả chủ đề' : esc(t)}</op"
+    },
+    {
+      "file": "modules/lang-learning/ui/langLearningUI.js",
+      "line": 558,
+      "snippet": "${state.typingFeedback ? `<div class=\"text-sm font-black ${state.typingFeedback.startsWith('✅') ? 'text-emerald-400' : 'text-amber-300'}\">${"
+    },
+    {
+      "file": "modules/lang-learning/ui/langLearningUI.js",
+      "line": 566,
+      "snippet": "if (mode === 'script') frontSub = '🔤 (Đã ẩn phiên âm — hãy thử tự đọc mặt chữ này rồi lật thẻ!)';"
+    },
+    {
+      "file": "modules/lang-learning/ui/langLearningUI.js",
+      "line": 589,
+      "snippet": "<div class=\"text-xs text-slate-400\">Trạng thái thẻ: <b>${mastery === 'mastered' ? '🟢 Đã thuộc' : mastery === 'learning' ? '🟡 Đang nhớ' : '"
+    },
+    {
+      "file": "modules/lang-learning/ui/langLearningUI.js",
+      "line": 741,
+      "snippet": "return `<option value=\"${d.id}\" ${useActiveDeckByDefault && activeDeck?.id === d.id ? 'selected' : ''}>🃏 ${esc(d.title)} (${cnt} thẻ${isLeg"
+    },
+    {
+      "file": "modules/lang-learning/ui/langLearningUI.js",
+      "line": 1561,
+      "snippet": "<button type=\"button\" data-ll51-tab=\"vocab\" class=\"ll51-tab ${state.activeTab === 'vocab' ? 'is-active' : ''}\">📖 Bảng Từ Vựng (${state.voca"
+    },
+    {
+      "file": "modules/lang-learning/ui/langLearningUI.js",
+      "line": 1562,
+      "snippet": "<button type=\"button\" data-ll51-tab=\"grammar\" class=\"ll51-tab ${state.activeTab === 'grammar' ? 'is-active' : ''}\">📐 Bảng Ngữ Pháp (10 Cấu "
+    },
+    {
+      "file": "modules/lang-learning/ui/langLearningUI.js",
+      "line": 1563,
+      "snippet": "<button type=\"button\" data-ll51-tab=\"flashcards\" class=\"ll51-tab ${state.activeTab === 'flashcards' ? 'is-active' : ''}\">🃏 Flashcard 6 Chế "
+    },
+    {
+      "file": "modules/lang-learning/ui/langLearningUI.js",
+      "line": 1564,
+      "snippet": "<button type=\"button\" data-ll51-tab=\"export\" class=\"ll51-tab ${state.activeTab === 'export' ? 'is-active' : ''}\">📥 Xuất PDF &amp; Tải Flash"
+    },
+    {
+      "file": "modules/twenty-min-wisdom/ui/wisdomUI.js",
+      "line": 448,
+      "snippet": "${state.gpsStatus === 'detecting' ? '⏳ Đang xin quyền Vị trí (GPS) &amp; nhận diện khu vực...' : '📡 Tự động dò vị trí (GPS)'}"
+    },
+    {
+      "file": "modules/twenty-min-wisdom/ui/wisdomUI.js",
+      "line": 450,
+      "snippet": "${state.gpsStatus === 'error' ? `<div class=\"text-[11px] text-amber-600 dark:text-amber-400 font-semibold\">⚠️ ${esc(state.gpsError)}</div>` "
+    },
+    {
+      "file": "modules/twenty-min-wisdom/ui/wisdomUI.js",
+      "line": 649,
+      "snippet": "<button type=\"button\" data-raw-cat=\"all\" class=\"wis20-subtab text-xs py-1.5 ${filter === 'all' ? 'is-active' : ''}\">📋 Tất cả 8 trụ cột (${r"
+    },
+    {
+      "file": "modules/twenty-min-wisdom/ui/wisdomUI.js",
+      "line": 837,
+      "snippet": "<button type=\"button\" data-wis20-tab=\"raw\" class=\"wis20-subtab ${state.activeTab === 'raw' ? 'is-active' : ''}\">📰 Thông tin thô (8 trụ cột)"
+    },
+    {
+      "file": "modules/twenty-min-wisdom/ui/wisdomUI.js",
+      "line": 838,
+      "snippet": "<button type=\"button\" data-wis20-tab=\"briefing\" class=\"wis20-subtab ${state.activeTab === 'briefing' ? 'is-active' : ''}\">🧠 Bản tin 30 phút"
+    },
+    {
+      "file": "modules/twenty-min-wisdom/ui/wisdomUI.js",
+      "line": 839,
+      "snippet": "<button type=\"button\" data-wis20-tab=\"visuals\" class=\"wis20-subtab ${state.activeTab === 'visuals' ? 'is-active' : ''}\">📊 Biểu đồ, Sơ đồ &a"
+    },
+    {
+      "file": "modules/twenty-min-wisdom/ui/wisdomUI.js",
+      "line": 840,
+      "snippet": "<button type=\"button\" data-wis20-tab=\"clean_news\" class=\"wis20-subtab ${state.activeTab === 'clean_news' ? 'is-active' : ''}\">🗞️ Đọc tin nh"
+    },
+    {
+      "file": "modules/twenty-min-wisdom/ui/wisdomUI.js",
+      "line": 1128,
+      "snippet": "${p.paperTheme === 'dark' ? '🌙 Nền báo cáo: Tối' : '☀️ Nền báo cáo: Sáng'}"
+    },
+    {
+      "file": "modules/ui/globalTooltipEngine.js",
+      "line": 131,
+      "snippet": ".replace(/^[\\s•·▾▸►▶◀◄✕✖×]+|[\\s▾▸]+$/g, '')"
+    },
+    {
+      "file": "modules/ui/noirDetailTabsOverhaul.js",
+      "line": 653,
+      "snippet": "badge: goalTxt.replace(/^🎯\\s*/, '').slice(0, 16),"
+    },
+    {
+      "file": "noir_studio_unified.js",
+      "line": 1000,
+      "snippet": "}>${c.status === 'APPROVED' ? '✅' : '📝'} ${this.utils.escapeHtml("
+    },
+    {
+      "file": "noir_studio_unified.js",
+      "line": 1709,
+      "snippet": "c.status === 'APPROVED' ? '✅ Đã duyệt' : '📝 Bản nháp'"
+    },
+    {
+      "file": "noir_studio_unified.js",
+      "line": 2594,
+      "snippet": "}\">${clue.status === 'RESOLVED' ? '✅ Đã thu hồi' : '⏳ Đang cài cắm'}</button>"
+    },
+    {
+      "file": "noir_studio_unified.js",
+      "line": 4686,
+      "snippet": "this.phase === 'WORK' ? '🔥 Phiên Tập Trung Viết' : '☕ Phiên Nghỉ Giải Lao';"
+    },
+    {
+      "file": "noir_studio_unified.js",
+      "line": 4694,
+      "snippet": "this.phase === 'WORK' ? '☕ Chuyển sang Nghỉ' : '🔥 Chuyển sang Viết';"
+    }
+  ],
+  "exemptRegexOrNlp": [
+    {
+      "file": "i18n_lang_en.js",
+      "reason": "nlp_or_i18n_dictionary_pack"
+    },
+    {
+      "file": "i18n_lang_ja.js",
+      "reason": "nlp_or_i18n_dictionary_pack"
+    },
+    {
+      "file": "i18n_lang_ko.js",
+      "reason": "nlp_or_i18n_dictionary_pack"
+    },
+    {
+      "file": "i18n_lang_zh_cn.js",
+      "reason": "nlp_or_i18n_dictionary_pack"
+    },
+    {
+      "file": "i18n_lang_zh_tw.js",
+      "reason": "nlp_or_i18n_dictionary_pack"
+    },
+    {
+      "file": "mod46b_danglovepdf_pro_engines.js",
+      "line": 96,
+      "snippet": "if (/^(>|💡|⚠️|📌|LƯU Ý|NHẬN ĐỊNH|NGUYÊN TẮC|KẾT LUẬN|PHÁT HIỆN|HỆ QUẢ|GHI CHÚ|KEY TAKEAWAY|SUMMARY)\\s*[:.\\-–—]/i.test(s"
+    },
+    {
+      "file": "mod46b_danglovepdf_pro_engines.js",
+      "line": 99,
+      "snippet": "if (/^([-•▪◦+])\\s+/.test(s) || /^\\*\\s+/.test(s)) {"
+    },
+    {
+      "file": "mod46b_danglovepdf_pro_engines.js",
+      "line": 655,
+      "snippet": "/^(MỤC LỤC|DANH MỤC|CHƯƠNG\\s+[IVXLCDM\\d]+|PHẦN\\s+[IVXLCDM\\d]+|Phần\\s+[IVXLCDM\\d]+|PHỤ LỤC\\s+[A-Z0-9IVX]+|Bảng\\s+\\d|Hình\\"
+    },
+    {
+      "file": "mod46_danglovepdf_and_doc_converter.js",
+      "line": 5558,
+      "snippet": "${/\\.(pdf|html?|txt|md|json|csv|png|jpe?g|webp)$/i.test(it.name) ? `<button type=\"button\" data-mod46-preview-idx=\"${idx}"
+    },
+    {
+      "file": "modules/danglovepdf-v2/pdfGeometryEngine.js",
+      "line": 900,
+      "snippet": "!/^(?:[-•*▪◦+]|\\d{1,2}[).])\\s+\\S/.test(cur.text) &&"
+    },
+    {
+      "file": "modules/danglovepdf-v2/pdfGeometryEngine.js",
+      "line": 926,
+      "snippet": "/^(?:[-•*▪◦+]|\\d{1,2}[).])\\s+\\S/.test(cur.text) ||"
+    },
+    {
+      "file": "modules/lang-learning/data/syncedUiVocabManifest.js",
+      "reason": "nlp_or_i18n_dictionary_pack"
+    },
+    {
+      "file": "modules/lang-learning/engines/langLearningEngine.js",
+      "line": 606,
+      "snippet": "if (/pdf|docx|word|trang|cắt|gộp|tách|ký tên|font|phông|nén|ocr/.test(s)) return '📄 Công cụ PDF & Tài liệu';"
+    },
+    {
+      "file": "modules/lang-learning/engines/langLearningEngine.js",
+      "line": 607,
+      "snippet": "if (/đầu tư|vàng|chứng khoán|nhà đất|kinh tế|thông thái|vị trí|biểu đồ|sơ đồ/.test(s)) return '📈 Tài chính & Tri thức';"
+    },
+    {
+      "file": "modules/lang-learning/engines/langLearningEngine.js",
+      "line": 608,
+      "snippet": "if (/ai|gemini|prompt|mô hình|tư duy|api|story bible|nhân vật|tham mưu|duyệt bản thảo/.test(s)) return '🤖 AI & Sáng tác"
+    },
+    {
+      "file": "modules/lang-learning/engines/langLearningEngine.js",
+      "line": 609,
+      "snippet": "if (/nhạc|mp3|youtube|video|nền|thời tiết|báo thức|múi giờ|pomodoro/.test(s)) return '🎵 Giải trí, Thời tiết & Giờ';"
+    },
+    {
+      "file": "modules/lang-learning/engines/langLearningEngine.js",
+      "line": 610,
+      "snippet": "if (/lưu|tải|xuất|đóng|mở|xóa|tìm|cài đặt|ngôn ngữ|hệ thống|chương|quay lại|tiếp tục/.test(s)) return '⚙️ Điều khiển & G"
+    }
+  ],
+  "safeUiCounts": {
+    "index.html": 449,
+    "miscFunHub.js": 3,
+    "mod01_core_kernel_and_event_bus.js": 16,
+    "mod02_gemini_models_catalog_and_router_config.js": 87,
+    "mod03_humanized_ui_toast_and_vn_nlp_utils.js": 8,
+    "mod04_indexeddb_storage_and_emergency_vault.js": 23,
+    "mod05_local_filesystem_and_folder_sync.js": 41,
+    "mod06_document_importer_docx_pdf_txt.js": 16,
+    "mod07_bm25_local_rag_memory_engine.js": 23,
+    "mod08_chapter_tree_and_bidirectional_approval.js": 73,
+    "mod09_three_tier_autosave_and_undo_stack.js": 35,
+    "mod10_version_time_machine_and_live_preview.js": 45,
+    "mod11_google_docs_ai_diff_review_engine.js": 52,
+    "mod12_story_bible_and_lore_matrix_engine.js": 89,
+    "mod13_scene_transition_and_pov_builder.js": 90,
+    "mod14_five_modes_system_prompts_studio.js": 50,
+    "mod15_api_key_vault_and_zero_congestion_client.js": 66,
+    "mod16_master_prompt_synthesizer_two_step.js": 346,
+    "mod17_tab3_five_modes_output_controller.js": 148,
+    "mod18_mode5_plot_diagram_and_timeline_studio.js": 57,
+    "mod19_smart_approval_and_bible_extractor.js": 23,
+    "mod20_bidirectional_pomodoro_sync_engine.js": 45,
+    "mod21_mp3_ab_loop_and_webaudio_soundscape.js": 158,
+    "mod22_typography_and_60fps_ambient_canvas.js": 48,
+    "mod23_dialogue_normalizer_and_vn_editor_tools.js": 15,
+    "mod24_cliche_scanner_and_pacing_heatmap.js": 21,
+    "mod25_webnovel_secret_features_and_lore_whisper.js": 38,
+    "mod26_pdf_docx_epub_custom_book_exporter.js": 79,
+    "mod27_mascot_bi_so_8_and_dual_chat_assistant.js": 201,
+    "mod28_animated_video_tutorial_with_subtitles.js": 123,
+    "mod29_responsive_mobile_pwa_and_six_screens_nav.js": 64,
+    "mod30_master_bootloader_and_integrity_guard.js": 295,
+    "mod31_full_feature_directory_and_inspector.js": 74,
+    "mod32_ambient_backdrop_engine_and_argon_bridge.js": 36,
+    "mod33_unified_connection_guard_and_live_voice_studio.js": 60,
+    "mod34_bug_report_and_doc_relay.js": 60,
+    "mod35_author_credits_and_social_hub.js": 108,
+    "mod36_zero_reload_save_shield_and_integrity_guard.js": 21,
+    "mod37_workspace_export_and_gdrive_sync.js": 48,
+    "mod38_local_compute_and_tab5_attendance.js": 55,
+    "mod39_youtube_adfree_player_and_background.js": 305,
+    "mod40_youtube_motion_background_engine.js": 38,
+    "mod41_guest_demo_sandbox_mode.js": 64,
+    "mod42_world_clock_weather_and_alarm.js": 99,
+    "mod43_realtime_weather_sky_engine.js": 93,
+    "mod44_site_traffic_analytics_box.js": 11,
+    "mod45_scientific_fx570_and_desmos_graphing_calc.js": 37,
+    "mod46b_danglovepdf_pro_engines.js": 134,
+    "mod46c_danglovepdf_studio_editor_and_viewer.js": 122,
+    "mod46_danglovepdf_and_doc_converter.js": 233,
+    "mod47_performance_ram_and_lifecycle_manager.js": 119,
+    "mod48_autotester_loader.js": 1,
+    "mod49_market_gold_realestate_stock_advisor.js": 3,
+    "mod50_twenty_min_wisdom_loader.js": 3,
+    "mod51_language_learning_loader.js": 1,
+    "mod52_dangscammer_camscanner_studio.js": 373,
+    "mod53_smart_translator_studio.js": 70,
+    "mod54_dangluoicheptay_studio.js": 167,
+    "mod55_giongdang_voice_studio.js": 347,
+    "mod56_paint_studio.js": 72,
+    "modules/ai/v209AiWizardAndRichViewer.js": 35,
+    "modules/casio/casioCalESNaturalDisplayAndLib.js": 15,
+    "modules/danglovepdf-v2/geminiBridgeAndVision.js": 68,
+    "modules/danglovepdf-v2/pdfGeometryEngine.js": 1,
+    "modules/dangluoicheptay/handwritingEngine.js": 24,
+    "modules/dangscammer/localVisionIcrEngine.js": 15,
+    "modules/dangscammer/openSourceOcrScanBridge.js": 8,
+    "modules/dangscammer/scannerCoreEngine.js": 3,
+    "modules/entertainment/ossCluster4EntertainmentEngine.js": 40,
+    "modules/finance-weather-news/ossCluster5FinanceWeatherNewsEngine.js": 46,
+    "modules/giongdang/biVoicePrefsWidget.js": 2,
+    "modules/giongdang/giongDangAiScriptAssistant.js": 36,
+    "modules/giongdang/giongDangCloudCloneBridge.js": 4,
+    "modules/giongdang/giongDangJobOrchestrator.js": 13,
+    "modules/giongdang/giongDangLanguagePicker.js": 1,
+    "modules/giongdang/giongDangOfflineWasmTts.js": 3,
+    "modules/giongdang/giongDangOpenVoiceOnnx.js": 5,
+    "modules/giongdang/giongDangPodcastStudio.js": 13,
+    "modules/giongdang/giongDangPreSynthesisModal.js": 12,
+    "modules/giongdang/giongDangProsodyDirector.js": 44,
+    "modules/giongdang/giongDangScripts6Lang.js": 9,
+    "modules/giongdang/giongDangVoiceAnalyzerPro.js": 2,
+    "modules/giongdang/giongDangVoiceControlHub.js": 28,
+    "modules/giongdang/giongDangVoiceJobsDrawer.js": 24,
+    "modules/invest-today/engines/investPdfExporter.js": 24,
+    "modules/invest-today/engines/marketEngines.js": 6,
+    "modules/invest-today/engines/researchAndPromptEngine.js": 22,
+    "modules/invest-today/ui/investCharts.js": 24,
+    "modules/invest-today/ui/investUI.js": 199,
+    "modules/lang-learning/engines/langLearningEngine.js": 9,
+    "modules/lang-learning/ui/langLearningUI.js": 111,
+    "modules/novelist/veteranNovelistToolkit.js": 38,
+    "modules/oss-hub/ossRuntimeHub.js": 50,
+    "modules/paint/paintI18n.js": 10,
+    "modules/paint/paintUI.js": 59,
+    "modules/pdf/ossCluster2PdfAndBookEngine.js": 25,
+    "modules/pdf/smartPdfCompressor.js": 5,
+    "modules/pdf/universalSmartConverter.js": 4,
+    "modules/session/unifiedSessionPersistence.js": 1,
+    "modules/shared/documentProjectVault.js": 17,
+    "modules/system/appOtaUpdater.js": 22,
+    "modules/system/fullStateAutoSave.js": 2,
+    "modules/system/offlineCapabilityGuard.js": 8,
+    "modules/system/ossCluster6Helper.js": 2,
+    "modules/system/ossEnhancementBridge.js": 17,
+    "modules/twenty-min-wisdom/engines/wisdomEngine.js": 42,
+    "modules/twenty-min-wisdom/engines/wisdomPdfExporter.js": 25,
+    "modules/twenty-min-wisdom/ui/wisdomCharts.js": 16,
+    "modules/twenty-min-wisdom/ui/wisdomUI.js": 69,
+    "modules/ui/appDownloadHubModal.js": 64,
+    "modules/ui/noirCardHubShell.js": 139,
+    "modules/ui/noirDetailTabsOverhaul.js": 78,
+    "modules/writing/ossCluster1WritingEngine.js": 65,
+    "modules/writing/ossDiagramCompiler.js": 25,
+    "nativePlayer.js": 4,
+    "noir_exit_guard.js": 1,
+    "noir_studio_unified.js": 126,
+    "systemFontScale.js": 3
+  }
+}

@@ -1,0 +1,524 @@
+{
+  "generatedAt": "2026-12-18T08:56:22.365Z",
+  "dangLovePdfToolCount": 67,
+  "dangScammerToolCount": 36,
+  "dangLovePdfTools": [
+    {
+      "id": "merge",
+      "name": "Gộp PDF",
+      "source": "mod46_danglovepdf_and_doc_converter.js"
+    },
+    {
+      "id": "split",
+      "name": "Tách PDF",
+      "source": "mod46_danglovepdf_and_doc_converter.js"
+    },
+    {
+      "id": "crop",
+      "name": "Cắt viền thừa PDF",
+      "source": "mod46_danglovepdf_and_doc_converter.js"
+    },
+    {
+      "id": "edit",
+      "name": "Cụm 2: Làm gọn, Đánh số, Đóng dấu & Ký tên",
+      "source": "mod46_danglovepdf_and_doc_converter.js"
+    },
+    {
+      "id": "compress",
+      "name": "Nén nhỏ PDF",
+      "source": "mod46_danglovepdf_and_doc_converter.js"
+    },
+    {
+      "id": "page_numbers",
+      "name": "Đánh số trang",
+      "source": "mod46_danglovepdf_and_doc_converter.js"
+    },
+    {
+      "id": "watermark",
+      "name": "Đóng dấu chữ / Logo",
+      "source": "mod46_danglovepdf_and_doc_converter.js"
+    },
+    {
+      "id": "sign_edit",
+      "name": "Ký tên & Viết thêm",
+      "source": "mod46_danglovepdf_and_doc_converter.js"
+    },
+    {
+      "id": "flatten",
+      "name": "Khóa chỉnh sửa (Làm phẳng)",
+      "source": "mod46_danglovepdf_and_doc_converter.js"
+    },
+    {
+      "id": "media",
+      "name": "Cụm 3: Ảnh & Slide ↔ PDF",
+      "source": "mod46_danglovepdf_and_doc_converter.js"
+    },
+    {
+      "id": "pdf_to_img",
+      "name": "PDF → Ảnh (JPG / PNG / WEBP)",
+      "source": "mod46_danglovepdf_and_doc_converter.js"
+    },
+    {
+      "id": "img_to_pdf",
+      "name": "Ảnh → PDF",
+      "source": "mod46_danglovepdf_and_doc_converter.js"
+    },
+    {
+      "id": "extract_images",
+      "name": "Tách ảnh từ PDF",
+      "source": "mod46_danglovepdf_and_doc_converter.js"
+    },
+    {
+      "id": "pdf_pptx",
+      "name": "PDF ↔ Slide PowerPoint",
+      "source": "mod46_danglovepdf_and_doc_converter.js"
+    },
+    {
+      "id": "office",
+      "name": "Cụm 4: Word, Văn bản & Bảng tính ↔ PDF",
+      "source": "mod46_danglovepdf_and_doc_converter.js"
+    },
+    {
+      "id": "docx_convert",
+      "name": "Word (.DOCX) → PDF / TXT / MD",
+      "source": "mod46_danglovepdf_and_doc_converter.js"
+    },
+    {
+      "id": "pdf_to_docx",
+      "name": "PDF → Word (.DOCX) / TXT",
+      "source": "mod46_danglovepdf_and_doc_converter.js"
+    },
+    {
+      "id": "text_to_pdf_docx",
+      "name": "Văn bản (TXT / MD / HTML) → PDF / Word",
+      "source": "mod46_danglovepdf_and_doc_converter.js"
+    },
+    {
+      "id": "sheet_convert",
+      "name": "Excel / CSV / JSON ↔ Qua lại & PDF",
+      "source": "mod46_danglovepdf_and_doc_converter.js"
+    },
+    {
+      "id": "ocr_pdf",
+      "name": "Đọc chữ từ PDF chụp / Ảnh",
+      "source": "mod46_danglovepdf_and_doc_converter.js"
+    },
+    {
+      "id": "clean_meta",
+      "name": "Làm sạch & Kiểm tra bảo vệ PDF",
+      "source": "mod46_danglovepdf_and_doc_converter.js"
+    },
+    {
+      "id": "extract_pages",
+      "name": "Trích xuất & Đảo ngược trang",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "resize_scale",
+      "name": "Đổi khổ giấy & Co giãn trang",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "nup_booklet",
+      "name": "Ghép nhiều trang vào 1 tờ & Đóng gáy sách",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "split_smart_books",
+      "name": "Cắt đôi trang sách A3, In Áp phích & Tách thông minh",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "alternate_mix",
+      "name": "Trộn xen kẽ 2 file PDF (Scan 1 mặt)",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "create_blank_pdf",
+      "name": "Tạo sổ PDF Trắng / Kẻ ngang / Ô ly (hoặc Phủ lên PDF cũ)",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "pdf_to_excel",
+      "name": "PDF → Excel (.XLSX) / CSV (Quét bảng)",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "epub_to_pdf",
+      "name": "Sách điện tử EPUB → PDF / Word / TXT",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "pdf_to_epub",
+      "name": "PDF → Sách điện tử (.EPUB)",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "svg_eml_to_pdf",
+      "name": "Ảnh Vector / Email / Truyện tranh (.CBZ) → PDF",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "pdf_viewer_pro",
+      "name": "Trình Đọc & Xem Trước PDF Chuyên Nghiệp",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "annotate_edit",
+      "name": "Chỉnh sửa & Vẽ ghi chú trực tiếp trên PDF",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "header_footer",
+      "name": "Thêm Tiêu đề đầu trang & Chân trang",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "bookmarks_toc",
+      "name": "Tạo trang Mục lục tự động",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "forms",
+      "name": "4. Điền Biểu mẫu & Trộn hàng loạt từ Excel",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "form_filler_builder",
+      "name": "Điền Biểu mẫu & Tạo ô nhập liệu PDF",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "pdf_mail_merge",
+      "name": "Trộn dữ liệu hàng loạt từ Excel/CSV",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "ocr_meta",
+      "name": "5. Đọc chữ từ ảnh chụp, Chữ viết tay & Thông tin tệp",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "icr_handwriting_pdf",
+      "name": "Đọc Chữ Viết Tay & Trang Vở",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "deskew_denoise",
+      "name": "Làm thẳng & Làm sạch nền trang Scan",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "metadata_editor",
+      "name": "Xem, Sửa & Xóa thông tin tác giả ẩn",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "optimize",
+      "name": "6. Nén nhẹ, Sửa lỗi, Đọc ban đêm & Chuẩn bị gửi nhà in",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "repair_pdf",
+      "name": "Sửa tệp PDF bị lỗi không mở được",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "grayscale_pdf",
+      "name": "Chuyển Đen trắng tiết kiệm mực in",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "invert_dark_pdf",
+      "name": "Đảo màu Đọc ban đêm dịu mắt",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "prepress_bleed_marks",
+      "name": "Chuẩn bị lề xén gửi nhà in",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "pdf_a_archive",
+      "name": "Chuẩn hóa lưu trữ lâu dài (PDF/A)",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "security_batch",
+      "name": "7. Khóa mật khẩu, Che đen bảo mật, So sánh & Chạy hàng loạt",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "protect_unlock_pdf",
+      "name": "Đặt mật khẩu / Mở khóa PDF thật",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "true_redaction",
+      "name": "Che đen vĩnh viễn SĐT / CCCD / Email",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "deep_sanitize",
+      "name": "Xóa sạch dữ liệu ẩn bảo mật",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "compare_pdf",
+      "name": "So sánh khác biệt giữa 2 tệp PDF",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "preflight_inspect",
+      "name": "Kiểm tra lỗi trước khi mang đi in",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "batch_workflow",
+      "name": "Chạy hàng loạt nhiều bước tự động",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "desktop_local_engine",
+      "name": "Xử lý tệp siêu nặng bằng phần mềm cài trên máy",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "dang_signature",
+      "name": "0. ⭐ Định dạng Đăng đặc biệt ưa thích (Báo Cáo Khoa Học · Navy – Teal)",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "navy_teal",
+      "name": "1. Tài Chính Doanh Nghiệp (Navy – Teal · Chuẩn Vinamilk)",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "emerald_esg",
+      "name": "2. ESG & Phát Triển Bền Vững (Emerald – Mint)",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "oxford_burgundy",
+      "name": "3. Học Thuật & Nghiên Cứu Oxford (Burgundy – Cream)",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "royal_ai",
+      "name": "4. Công Nghệ & AI Hiện Đại (Royal Indigo – Cyan)",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "private_gold",
+      "name": "5. Ngân Hàng Tư Nhân & Cao Cấp (Obsidian – Gold)",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "nordic_slate",
+      "name": "6. Tối Giản Bắc Âu (Nordic Slate – Sky)",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "biomed_ocean",
+      "name": "7. Khoa Học Y Sinh & Dược Phẩm (Deep Ocean – Aqua)",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "forest_econ",
+      "name": "8. Kinh Tế Vĩ Mô Editorial (Forest Green – Sand)",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "corp_violet",
+      "name": "9. Chiến Lược Tập Đoàn (Deep Violet – Lavender)",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    },
+    {
+      "id": "charcoal_exec",
+      "name": "10. Ban Lãnh Đạo Sang Trọng (Charcoal – Copper)",
+      "source": "mod46b_danglovepdf_pro_engines.js"
+    }
+  ],
+  "dangScammerTools": [
+    {
+      "id": "scan",
+      "name": "📸 1. Quét tài liệu & Camera thông minh",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "scan_doc",
+      "name": "Quét Tài Liệu",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "id_card",
+      "name": "Thẻ ID",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "ocr_text",
+      "name": "Trích xuất văn bản",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "id_photo",
+      "name": "Trình tạo ảnh ID",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "formula_scan",
+      "name": "Công thức",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "translate_img",
+      "name": "Dịch ảnh",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "book_split",
+      "name": "Sách",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "slide_scan",
+      "name": "Trang chiếu",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "whiteboard",
+      "name": "Bảng trắng",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "timestamp_cam",
+      "name": "Nhãn thời gian",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "import",
+      "name": "📥 2. Nhập ảnh & Tập tin vào Kho",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "import_image",
+      "name": "Nhập ảnh",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "import_file",
+      "name": "Nhập tập tin",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "convert",
+      "name": "🔄 3. Chuyển đổi định dạng",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "to_word",
+      "name": "Thành Word",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "to_excel",
+      "name": "Thành Excel",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "to_ppt",
+      "name": "Thành PPT",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "pdf_to_img",
+      "name": "PDF thành ảnh",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "pdf_to_long_img",
+      "name": "PDF thành ảnh dài",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "edit",
+      "name": "✂️ 4. Sửa, Tẩy xóa, Khôi phục & Quản lý trang",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "sign_doc",
+      "name": "Ký tên",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "watermark_doc",
+      "name": "Thêm logo mờ",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "smart_erase",
+      "name": "Xóa thông minh",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "remove_stamp",
+      "name": "Xóa dấu",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "photo_restore",
+      "name": "Khôi phục ảnh",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "merge_files",
+      "name": "Hợp nhất tập tin",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "extract_pdf",
+      "name": "Trích xuất trang PDF",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "reorder_pages",
+      "name": "Sắp lại thứ tự trang",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "lock_pdf",
+      "name": "Khóa",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "utilities",
+      "name": "🛠️ 5. Tiện ích thông minh",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "solver_ai",
+      "name": "Solver AI",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "count_cam",
+      "name": "CountCam",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "print_doc",
+      "name": "In",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "scan_qr",
+      "name": "Quét mã",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    },
+    {
+      "id": "__vault_files__",
+      "name": "📁 Kho tài liệu đã quét",
+      "source": "mod52_dangscammer_camscanner_studio.js"
+    }
+  ]
+}

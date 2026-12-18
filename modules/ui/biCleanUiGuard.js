@@ -1,15 +1,20 @@
 /**
  * ============================================================================
- * 🧼 BI CLEAN UI GUARD — GIAO DIỆN TỐI GIẢN 0-ICON & 0-MÔ TẢ XÁM (v242)
+ * BI CLEAN UI GUARD v246 — KHỬ BIỂU TƯỢNG TRANG TRÍ 2 TẦNG & BẢO VỆ IME 60FPS
  * (modules/ui/biCleanUiGuard.js)
  * ============================================================================
- * Thực thi nhất quán luật giao diện tối giản trên toàn bộ 56 module:
- *  1. Lọc sạch 100% emoji / icon trang trí khỏi nút bấm, thẻ chức năng, tiêu đề
- *     cửa sổ nổi, nhãn checkbox, badge và mục trình đơn (GIỮ NGUYÊN dấu ✕ đóng,
- *     ký hiệu toán học, nội dung truyện người dùng soạn và Tooltip nổi sau 1 giây).
- *  2. Tự ẩn các dòng mô tả chức năng màu xám mang phong cách AI trong thẻ chức năng,
- *     nhãn checkbox và đầu cửa sổ nổi (chuyển sang `data-bi-tip-desc` nếu nút cha
- *     chưa có chú thích 1 giây để giữ trọn 100% Tooltip khi rê chuột/giữ chạm).
+ * Nâng cấp theo Frozen Architecture v246:
+ *  1. Sử dụng `/\p{Extended_Pictographic}/gu` + dọn Variation Selector `\uFE0F`/`\u200D`
+ *     (TUYỆT ĐỐI KHÔNG dùng `\p{Emoji}` nên giữ nguyên 100% chữ số `0–9`, `#`, `*`,
+ *     dấu `✕`, `×`, `+`, `-`, `←`, `→`, `▾`, `▴`, ký hiệu toán học & chữ Việt/CJK).
+ *  2. Quét `TreeWalker(NodeFilter.SHOW_TEXT)` bao phủ toàn bộ `div`, `span`, `p`,
+ *     `button`, `h1..h6`, `label`, `summary`, `option`, `badge`, `toast` + theo dõi
+ *     cả `characterData: true` để chặn mọi emoji gán động qua JS (`📸`, `🔑`, `✅`, `💻`, `✨`, `💡`).
+ *  3. Khóa bảo vệ bộ gõ tiếng Việt/CJK IME (`compositionstart` / `compositionend`) +
+ *     gom lô `requestAnimationFrame` với ngân sách `<= 2ms/frame` giữ mượt 60fps.
+ *  4. Miễn trừ tuyệt đối các vùng sáng tác & studio kỹ thuật (`#novel-editor`,
+ *     `#focus-editor-textarea`, Casio `mod45`, Paint `mod56`, `[data-preserve-glyphs="true"]`,
+ *     `[data-ui-density="compact-raw"]`).
  * ============================================================================
  */
 (function initBiCleanUiGuard(global) {
@@ -17,8 +22,13 @@
 
   const NS = (global.NoirStudio = global.NoirStudio || {});
 
-  // Chỉ khớp nhóm emoji / biểu tượng trang trí UI (KHÔNG chạm ✕, ×, +, -, ←, →, ▾, ▴, số học, toán học, chữ CJK/Việt)
-  const DECORATIVE_EMOJI_RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{2704}\u{2708}-\u{2712}\u{2714}\u{2716}\u{2728}\u{2733}-\u{2734}\u{2744}\u{2747}\u{274C}\u{274E}\u{2753}-\u{2757}\u{2764}\u{27A1}\u{2B05}-\u{2B07}\u{2B1B}-\u{2B1C}\u{2B50}\u{2B55}\u{231A}-\u{231B}\u{23E9}-\u{23F3}\u{23F8}-\u{23FA}\u{25AA}-\u{25AB}\u{25FB}-\u{25FE}\u{2614}-\u{2615}\u{2648}-\u{2653}\u{267F}\u{2693}\u{26A1}\u{26AA}-\u{26AB}\u{26BD}-\u{26BE}\u{26C4}-\u{26C5}\u{26CE}\u{26D4}\u{26EA}\u{26F2}-\u{26F5}\u{26FA}\u{26FD}\u{2705}\u{270A}-\u{270D}\u{270F}\u{FE0F}\u{200D}]/gu;
+  // Extended_Pictographic chỉ bắt hình tượng trang trí (KHÔNG bắt chữ số 0-9, #, *, ✕, ←, →, ▾, ▴, ký hiệu toán học)
+  let DECORATIVE_PICTO_RE;
+  try {
+    DECORATIVE_PICTO_RE = /(?:\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?)*)|[\u{1F1E6}-\u{1F1FF}]{2}/gu;
+  } catch (_eRe) {
+    DECORATIVE_PICTO_RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu;
+  }
 
   const PROTECTED_ANCESTOR_SEL = [
     '#bi-global-tooltip',
@@ -26,8 +36,15 @@
     '#novel-editor',
     '#focus-editor-textarea',
     '.novel-content',
+    '#mod27-chat-messages',
+    '#mod27-dual-chat-log',
+    '#modal-mod45-calculator',
+    '#fx570-calc-root',
+    '#mod54-preview-stage',
     '.bi-keep-emoji',
     '[data-bi-keep-emoji="true"]',
+    '[data-preserve-glyphs="true"]',
+    '[data-ui-density="compact-raw"]',
     '[contenteditable="true"]',
     'textarea',
     'input',
@@ -39,131 +56,116 @@
     'style',
   ].join(',');
 
-  const UI_STRIP_TARGET_SEL = [
-    'button',
-    'a[role="button"]',
-    '[role="tab"]',
-    '[role="menuitem"]',
-    'h1',
-    'h2',
-    'h3',
-    'h4',
-    'label',
-    'summary',
-    'option',
-    '.noir-hub-card-minimal',
-    '[data-subhub-card-id]',
-    '[data-nested-card-id]',
-  ].join(',');
+  let _imeComposing = false;
 
   function stripDecorativeEmoji(text) {
     if (!text || typeof text !== 'string') return text;
-    if (!DECORATIVE_EMOJI_RE.test(text)) return text;
-    DECORATIVE_EMOJI_RE.lastIndex = 0;
-    const cleaned = text.replace(DECORATIVE_EMOJI_RE, '').replace(/^\s+/, (m) => (text.startsWith(' ') ? ' ' : '')).replace(/\s{2,}/g, ' ');
+    DECORATIVE_PICTO_RE.lastIndex = 0;
+    if (!DECORATIVE_PICTO_RE.test(text)) return text;
+    DECORATIVE_PICTO_RE.lastIndex = 0;
+    let cleaned = text
+      .replace(DECORATIVE_PICTO_RE, '')
+      .replace(/[\uFE0F\uFE0E\u200D]/g, '')
+      .replace(/[ \t]{2,}/g, ' ');
+    // Xóa khoảng trắng mồ côi đầu chuỗi do gỡ icon đầu nhãn ("📸 1. Quét" -> "1. Quét")
+    if (/^\s+\S/.test(cleaned) && !/^\s/.test(text)) {
+      cleaned = cleaned.replace(/^\s+/, '');
+    } else if (DECORATIVE_PICTO_RE.test(text.slice(0, 4))) {
+      cleaned = cleaned.replace(/^\s+/, '');
+    }
+    DECORATIVE_PICTO_RE.lastIndex = 0;
     return cleaned;
   }
 
-  function _isProtected(node) {
-    if (!node) return true;
-    const el = node.nodeType === 1 ? node : node.parentElement;
-    if (!el || typeof el.closest !== 'function') return true;
+  function _isProtectedElement(el) {
+    if (!el || el.nodeType !== 1 || typeof el.closest !== 'function') return true;
     return Boolean(el.closest(PROTECTED_ANCESTOR_SEL));
   }
 
+  function _cleanSingleTextNode(textNode) {
+    if (!textNode || textNode.nodeType !== 3) return false;
+    const parent = textNode.parentElement;
+    if (!parent || _isProtectedElement(parent)) return false;
+    const raw = textNode.nodeValue;
+    if (!raw || !raw.trim()) return false;
+    const cleaned = stripDecorativeEmoji(raw);
+    if (cleaned === raw) return false;
+
+    const trimmed = cleaned.trim();
+    if (!trimmed) {
+      // Nếu phần tử cha chỉ là 1 span/div đóng vai trò icon trang trí cạnh nhãn chữ -> ẩn gọn phần tử icon
+      const tag = parent.tagName;
+      const parentHasSiblings = Boolean(parent.parentElement && parent.parentElement.children.length > 1);
+      if ((tag === 'SPAN' || tag === 'DIV' || tag === 'I') && parent.children.length === 0 && parentHasSiblings) {
+        parent.classList.add('hidden');
+        parent.setAttribute('aria-hidden', 'true');
+        textNode.nodeValue = '';
+        return true;
+      }
+      // Nếu cả một nút bấm chỉ có đúng 1 emoji duy nhất và không có chữ nào khác -> giữ nguyên để nút không bị mất nhãn bấm!
+      const hostBtn = parent.closest('button, a[role="button"], [role="menuitem"]');
+      if (hostBtn) {
+        const hostStripped = stripDecorativeEmoji(hostBtn.textContent || '').trim();
+        if (!hostStripped) return false;
+      }
+      textNode.nodeValue = '';
+      return true;
+    }
+
+    textNode.nodeValue = cleaned;
+    return true;
+  }
+
+  function _hideVerboseGrayDescriptions(root) {
+    if (!root || typeof root.querySelectorAll !== 'function') return 0;
+    let count = 0;
+    const descSelector = [
+      '.noir-hub-card-minimal > p',
+      '[data-bi-ui-desc="true"]',
+      '[role="dialog"] > div > div:first-child p.text-zinc-400',
+      '[role="dialog"] > div > div:first-child p.text-zinc-300',
+      'button p.text-zinc-400',
+      'button p.text-zinc-300',
+      'button p.text-slate-400',
+      'label p.text-zinc-400',
+      'label span.block.text-zinc-400',
+    ].join(', ');
+    root.querySelectorAll(descSelector).forEach((descEl) => {
+      if (_isProtectedElement(descEl) || descEl.classList.contains('hidden')) return;
+      if (descEl.hasAttribute('data-bi-keep-desc')) return;
+      if (descEl.id && /(status|count|progress|metric|value|ram|path|name|badge|timer|eta|size|error|warn)/i.test(descEl.id)) return;
+      const descText = stripDecorativeEmoji(descEl.textContent || '').trim();
+      const hostBtn = descEl.closest('button, label, [role="button"]');
+      if (hostBtn && descText && !hostBtn.getAttribute('data-bi-tip-desc') && !hostBtn.getAttribute('data-noir-tooltip-desc')) {
+        hostBtn.setAttribute('data-bi-tip-desc', descText);
+      }
+      descEl.classList.add('hidden');
+      count += 1;
+    });
+    return count;
+  }
+
   function cleanUiElementTree(root) {
-    if (!root || typeof document === 'undefined') return 0;
+    if (!root || typeof document === 'undefined' || _imeComposing) return 0;
+    if (root.nodeType === 3) {
+      return _cleanSingleTextNode(root) ? 1 : 0;
+    }
+    if (root.nodeType !== 1 || _isProtectedElement(root)) return 0;
+
     let touched = 0;
-
-    // 1. Gỡ icon/emoji trang trí khỏi nút, thẻ, tiêu đề, checkbox label, option
-    const targets = [];
-    if (root.nodeType === 1 && typeof root.matches === 'function' && root.matches(UI_STRIP_TARGET_SEL)) {
-      targets.push(root);
-    }
-    if (typeof root.querySelectorAll === 'function') {
-      root.querySelectorAll(UI_STRIP_TARGET_SEL).forEach((el) => targets.push(el));
-    }
-
-    for (const el of targets) {
-      if (_isProtected(el)) continue;
-
-      // Xóa span chỉ chứa đúng 1 emoji trang trí bên trong nút / thẻ / tiêu đề
-      el.querySelectorAll('span, div').forEach((child) => {
-        if (child.children.length > 0 || _isProtected(child)) return;
-        const raw = (child.textContent || '').trim();
-        if (!raw) return;
-        const stripped = stripDecorativeEmoji(raw).trim();
-        if (raw !== stripped) {
-          if (!stripped) {
-            // Nếu cả span chỉ là icon trang trí (trừ nút X đóng) -> ẩn gọn
-            child.classList.add('hidden');
-            child.setAttribute('aria-hidden', 'true');
-            touched += 1;
-          } else {
-            child.textContent = stripped;
-            touched += 1;
-          }
-        }
-      });
-
-      // Dọn text node trực tiếp trong nút / tiêu đề / option
-      for (const childNode of Array.from(el.childNodes)) {
-        if (childNode.nodeType !== 3) continue;
-        const val = childNode.nodeValue || '';
-        const cleaned = stripDecorativeEmoji(val);
-        if (cleaned !== val) {
-          const trimmed = cleaned.trim();
-          // Không bao giờ làm nút mất toàn bộ nhãn nếu toàn nút chỉ có 1 emoji duy nhất
-          if (trimmed || el.children.length > 0) {
-            childNode.nodeValue = cleaned;
-            touched += 1;
-          }
-        }
+    if (typeof document.createTreeWalker === 'function') {
+      const walker = document.createTreeWalker(root, 4 /* NodeFilter.SHOW_TEXT */, null);
+      const textNodes = [];
+      let cur = walker.nextNode();
+      while (cur) {
+        textNodes.push(cur);
+        cur = walker.nextNode();
+      }
+      for (let i = 0; i < textNodes.length; i += 1) {
+        if (_cleanSingleTextNode(textNodes[i])) touched += 1;
       }
     }
-
-    // 1b. Ẩn các khối div/span hero cỡ lớn chỉ chứa đúng 1 emoji trang trí (VD: ✂️, 📂, 📁, ✨ trên đầu dropzone/modal)
-    if (typeof root.querySelectorAll === 'function') {
-      root.querySelectorAll('div.text-5xl, div.text-4xl, div.text-3xl, div.text-2xl, span.text-4xl, span.text-3xl, span.text-2xl').forEach((heroIcon) => {
-        if (heroIcon.children.length > 0 || _isProtected(heroIcon) || heroIcon.classList.contains('hidden')) return;
-        const raw = (heroIcon.textContent || '').trim();
-        if (!raw) return;
-        const stripped = stripDecorativeEmoji(raw).trim();
-        if (raw !== stripped && !stripped) {
-          heroIcon.classList.add('hidden');
-          heroIcon.setAttribute('aria-hidden', 'true');
-          touched += 1;
-        }
-      });
-    }
-
-    // 2. Ẩn các dòng mô tả chức năng màu xám (card button, checkbox label, modal header) — giữ nguyên bộ đếm & trạng thái sống
-    if (typeof root.querySelectorAll === 'function') {
-      const descSelector = [
-        '.noir-hub-card-minimal > p',
-        '[data-bi-ui-desc="true"]',
-        '[role="dialog"] > div > div:first-child p.text-zinc-400',
-        '[role="dialog"] > div > div:first-child p.text-zinc-300',
-        'button p.text-zinc-400',
-        'button p.text-zinc-300',
-        'button p.text-slate-400',
-        'label p.text-zinc-400',
-        'label span.block.text-zinc-400',
-      ].join(', ');
-      root.querySelectorAll(descSelector).forEach((descEl) => {
-        if (_isProtected(descEl) || descEl.classList.contains('hidden')) return;
-        if (descEl.hasAttribute('data-bi-keep-desc')) return;
-        if (descEl.id && /(status|count|progress|metric|value|ram|path|name|badge|timer|eta|size|error|warn)/i.test(descEl.id)) return;
-        const descText = (descEl.textContent || '').trim();
-        const hostBtn = descEl.closest('button, label, [role="button"]');
-        if (hostBtn && descText && !hostBtn.getAttribute('data-bi-tip-desc') && !hostBtn.getAttribute('data-noir-tooltip-desc')) {
-          hostBtn.setAttribute('data-bi-tip-desc', descText);
-        }
-        descEl.classList.add('hidden');
-        touched += 1;
-      });
-    }
-
+    touched += _hideVerboseGrayDescriptions(root);
     return touched;
   }
 
@@ -171,7 +173,6 @@
     if (typeof document === 'undefined' || !document.body || global.__biCleanUiGuardInstalled) return;
     global.__biCleanUiGuardInstalled = true;
 
-    // CSS bổ trợ giữ nút/thẻ cân đối khi bỏ icon & mô tả
     if (!document.getElementById('bi-clean-ui-v242-style')) {
       const style = document.createElement('style');
       style.id = 'bi-clean-ui-v242-style';
@@ -184,32 +185,75 @@
       document.head.appendChild(style);
     }
 
+    document.addEventListener('compositionstart', () => {
+      _imeComposing = true;
+    }, true);
+    document.addEventListener('compositionend', () => {
+      _imeComposing = false;
+      scheduleFlush();
+    }, true);
+
     cleanUiElementTree(document.body);
 
-    let pendingNodes = new Set();
-    let rafTimer = null;
-    const flush = () => {
-      rafTimer = null;
-      const list = Array.from(pendingNodes);
-      pendingNodes.clear();
-      for (const n of list) {
-        if (n && n.isConnected) cleanUiElementTree(n);
-      }
-    };
+    const pendingQueue = [];
+    const pendingSet = new Set();
+    let rafId = null;
 
-    const obs = new MutationObserver((mutations) => {
-      for (const m of mutations) {
-        if (m.type === 'childList') {
-          m.addedNodes.forEach((n) => {
-            if (n && n.nodeType === 1 && !_isProtected(n)) pendingNodes.add(n);
-          });
+    function enqueueNode(n) {
+      if (!n || pendingSet.has(n)) return;
+      if (n.nodeType === 1 && _isProtectedElement(n)) return;
+      if (n.nodeType === 3 && (!n.parentElement || _isProtectedElement(n.parentElement))) return;
+      pendingSet.add(n);
+      pendingQueue.push(n);
+    }
+
+    function flushTimeSliced() {
+      rafId = null;
+      if (_imeComposing) return;
+      const t0 = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+      const BUDGET_MS = 2.2;
+      while (pendingQueue.length > 0) {
+        const node = pendingQueue.shift();
+        pendingSet.delete(node);
+        if (node && node.isConnected) {
+          cleanUiElementTree(node);
+        }
+        const elapsed = (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) - t0;
+        if (elapsed >= BUDGET_MS && pendingQueue.length > 0) {
+          scheduleFlush();
+          return;
         }
       }
-      if (pendingNodes.size > 0 && !rafTimer) {
-        rafTimer = setTimeout(flush, 60);
+    }
+
+    function scheduleFlush() {
+      if (rafId !== null || pendingQueue.length === 0 || _imeComposing) return;
+      const sched = typeof global.requestAnimationFrame === 'function'
+        ? global.requestAnimationFrame
+        : (fn) => setTimeout(fn, 16);
+      rafId = sched(flushTimeSliced);
+    }
+
+    const obs = new MutationObserver((mutations) => {
+      for (let i = 0; i < mutations.length; i += 1) {
+        const m = mutations[i];
+        if (m.type === 'characterData') {
+          enqueueNode(m.target);
+        } else if (m.type === 'childList') {
+          for (let j = 0; j < m.addedNodes.length; j += 1) {
+            const n = m.addedNodes[j];
+            if (n && (n.nodeType === 1 || n.nodeType === 3)) enqueueNode(n);
+          }
+        }
       }
+      if (pendingQueue.length > 0) scheduleFlush();
     });
-    obs.observe(document.body, { childList: true, subtree: true });
+
+    obs.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
   }
 
   if (typeof document !== 'undefined') {

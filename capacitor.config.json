@@ -9,6 +9,11 @@
     "iosScheme": "https",
     "cleartext": true,
     "allowNavigation": [
+      "webtieuthuyetdang.id.vn",
+      "*.webtieuthuyetdang.id.vn",
+      "webtieuthuyetdang.pages.dev",
+      "*.pages.dev",
+      "webtieuthuyetdang.dpdns.org",
       "quycryparis-cyber.github.io",
       "*.github.io",
       "generativelanguage.googleapis.com",

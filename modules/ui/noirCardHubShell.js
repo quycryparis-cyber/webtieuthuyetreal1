@@ -22,8 +22,12 @@
   const NS = (globalScope.NoirStudio = globalScope.NoirStudio || {});
   const VIEW_STORAGE_KEY = 'noir_v186_card_hub_view_v1';
 
-  const tr = (text) =>
-    NS.i18n && typeof NS.i18n.translateText === 'function' ? NS.i18n.translateText(text) : text;
+  const tr = (text) => {
+    const raw = NS.i18n && typeof NS.i18n.translateText === 'function' ? NS.i18n.translateText(text) : text;
+    return NS.cleanUiGuard && typeof NS.cleanUiGuard.stripDecorativeEmoji === 'function'
+      ? NS.cleanUiGuard.stripDecorativeEmoji(String(raw || ''))
+      : raw;
+  };
 
   const escHtml = (s) =>
     String(s || '')
@@ -270,7 +274,7 @@
       subtitle: 'Bộ siêu công cụ văn phòng, giọng đọc và quản trị hệ thống.',
       groups: [
         {
-          heading: '⚡ Cụm 4A — Bộ Siêu Công Cụ Văn Phòng & Giọng Đọc',
+          heading: 'Cụm 4A — Bộ Siêu Công Cụ Văn Phòng & Giọng Đọc',
           cards: [
             {
               id: 'work_danglovepdf',
@@ -314,7 +318,7 @@
               title: 'Giọng Đăng',
               desc: 'Nhập tệp .zip đã lưu hoặc thu âm tạo giọng của riêng bạn để đọc truyện & Podcast. Tốt nhất khi dùng laptop, PC.',
               accent: 'violet',
-              getBadge: () => '💻 Tốt nhất khi dùng laptop, PC',
+              getBadge: () => 'Tốt nhất khi dùng laptop, PC',
               action: 'callback',
               run: () => {
                 if (typeof NS.giongDang?.openEntryGate === 'function') {
@@ -362,17 +366,20 @@
           ],
         },
         {
-          heading: '⚙️ Cụm 4B — Quản Lý Hệ Thống, Dữ Liệu & Hỗ Trợ',
+          heading: 'Cụm 4B — Quản Lý Hệ Thống, Dữ Liệu & Hỗ Trợ',
           cards: [
             {
               id: 'sys_api_folder',
-              icon: '🔌',
+              icon: '',
               title: 'Kết Nối AI & Thư Mục Lưu',
               desc: 'Kiểm tra mã kết nối AI, thư mục lưu & Chế độ Khách.',
               accent: 'cyan',
               getBadge: () => {
                 const k = safeText('tab6-live-key-pill', '');
-                return k ? k.slice(0, 48) : '';
+                if (!k) return '';
+                if (/đã kết nối|connected/i.test(k)) return 'Đã kết nối AI';
+                if (/chưa kết nối|khách|guest/i.test(k)) return 'Chế độ Khách';
+                return NS.cleanUiGuard?.stripDecorativeEmoji ? NS.cleanUiGuard.stripDecorativeEmoji(k).slice(0, 22) : k.slice(0, 22);
               },
               action: 'portal',
               targetElId: 'tab6-acc-1-api-folder',
@@ -461,18 +468,17 @@
                   'p-3.5 rounded-2xl border border-emerald-500/40 bg-zinc-900/90 flex flex-wrap items-center justify-between gap-2 text-xs';
                 const isFluid = NS.mobileFluidUx.mode !== 'pc';
                 card.innerHTML = `
-                  <div class="min-w-0 flex-1">
-                    <div class="font-bold text-emerald-300">📱 Chế độ bố cục trên Điện thoại</div>
-                    <div class="text-[11px] text-zinc-400">Chuyển nhanh giữa Mobile vuốt trượt mượt hoặc giữ bố cục giống PC.</div>
+                  <div class="min-w-0 flex-1 text-center sm:text-left">
+                    <div class="font-bold text-emerald-300">Chế độ bố cục trên Điện thoại</div>
                   </div>
-                  <button type="button" id="btn-hub-toggle-mobile-fluid" class="px-3.5 py-2 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer shrink-0">
-                    ${isFluid ? '📱 Mobile vuốt trượt (Đang bật)' : '🖥️ Bố cục giống PC (Đang bật)'}
+                  <button type="button" id="btn-hub-toggle-mobile-fluid" class="px-4 py-2.5 min-h-[46px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer shrink-0">
+                    ${isFluid ? 'Mobile vuốt trượt (Đang bật)' : 'Bố cục giống PC (Đang bật)'}
                   </button>`;
                 bodyEl.appendChild(card);
                 card.querySelector('#btn-hub-toggle-mobile-fluid')?.addEventListener('click', (ev) => {
                   const next = NS.mobileFluidUx.toggleMode();
                   ev.currentTarget.textContent =
-                    next === 'fluid' ? '📱 Mobile vuốt trượt (Đang bật)' : '🖥️ Bố cục giống PC (Đang bật)';
+                    next === 'fluid' ? 'Mobile vuốt trượt (Đang bật)' : 'Bố cục giống PC (Đang bật)';
                 });
               },
             },
@@ -1499,16 +1505,16 @@
 
       const backBtnHtml =
         typeof options.onBack === 'function'
-          ? `<button type="button" id="btn-noir-nested-back" class="px-3 py-1.5 min-h-[34px] rounded-xl border border-emerald-400/50 bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-200 font-bold text-xs cursor-pointer shrink-0">← ${escHtml(tr(options.backLabel || 'Quay lại'))}</button>`
+          ? `<button type="button" id="btn-noir-nested-back" class="px-4 py-2 min-h-[46px] rounded-xl border border-emerald-400/50 bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-200 font-bold text-sm cursor-pointer shrink-0">← ${escHtml(tr(options.backLabel || 'Quay lại'))}</button>`
           : '';
       const extraBtnHtml =
         options.extraAction && typeof options.extraAction.onClick === 'function'
-          ? `<button type="button" id="btn-noir-nested-extra" class="px-3 py-1.5 min-h-[34px] rounded-xl border border-sky-400/50 bg-sky-500/15 hover:bg-sky-500/30 text-sky-200 font-bold text-xs cursor-pointer shrink-0">${escHtml(tr(options.extraAction.label || 'Mở toàn bộ'))}</button>`
+          ? `<button type="button" id="btn-noir-nested-extra" class="px-4 py-2 min-h-[46px] rounded-xl border border-sky-400/50 bg-sky-500/15 hover:bg-sky-500/30 text-sky-200 font-bold text-sm cursor-pointer shrink-0">${escHtml(NS.cleanUiGuard?.stripDecorativeEmoji ? NS.cleanUiGuard.stripDecorativeEmoji(tr(options.extraAction.label || 'Mở toàn bộ')) : tr(options.extraAction.label || 'Mở toàn bộ'))}</button>`
           : '';
 
       const customHtml = `
-        <div class="bns-compact-modal space-y-3">
-          ${(extraBtnHtml || backBtnHtml) ? `<div class="flex flex-wrap items-center justify-end gap-2 pb-2 border-b border-zinc-800/80">${extraBtnHtml}${backBtnHtml}</div>` : ''}
+        <div class="bns-compact-modal space-y-3.5">
+          ${(extraBtnHtml || backBtnHtml) ? `<div class="bns-nested-toolbar-centered pb-2.5 border-b border-zinc-800/80">${extraBtnHtml}${backBtnHtml}</div>` : ''}
           <div class="bns-compact-grid" data-count="${countKey}" data-at-id="${escHtml(options.gridAtId || 'noir-nested-cards-grid')}">
             ${cardsHtml}
           </div>
