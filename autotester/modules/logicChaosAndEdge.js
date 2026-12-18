@@ -113,6 +113,7 @@
     { name: 'template_mustache', re: /\{\{[^}]{1,60}\}\}/ },
     { name: 'template_dollar', re: /\$\{[a-zA-Z_$][a-zA-Z0-9_$.]{0,40}\}/ },
     { name: 'negative_count', re: /(?:^|\s)-\d+\s+(?:trang|mục|tệp|chương|từ|bản ghi|items?|pages?|files?|cards?)\b/i },
+    { name: 'raw_browser_geolocation_denied', re: /\bUser denied Geolocation\b/i },
   ];
 
   function scanUiInvariants(doc = document) {

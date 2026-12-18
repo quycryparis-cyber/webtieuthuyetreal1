@@ -327,7 +327,8 @@
           window.matchMedia('(display-mode: window-controls-overlay)').matches ||
           window.matchMedia('(display-mode: minimal-ui)').matches);
       const byIosStandalone = Boolean(window.navigator?.standalone);
-      this.isInstalledStandalone = Boolean(byMedia || byIosStandalone);
+      const byRuntimeDetector = Boolean(NS.runtimePlatform?.isInstalledApp?.());
+      this.isInstalledStandalone = Boolean(byMedia || byIosStandalone || byRuntimeDetector);
       return this.isInstalledStandalone;
     }
 
@@ -1788,6 +1789,9 @@
       const gateBtn = document.getElementById('btn-gate-install-pwa-app');
       const gateLabel = document.getElementById('gate-install-pwa-app-label');
       this.bindAndSyncButton(gateBtn, gateLabel, status);
+      if (NS.runtimePlatform?.syncEntryGateInstalledUi) {
+        NS.runtimePlatform.syncEntryGateInstalledUi(NS.runtimePlatform.getProfile());
+      }
     }
 
     mountInstallStatusWidgetIfPossible() {

@@ -2,7 +2,7 @@
 📱 HƯỚNG DẪN CÀI APP "SỔ TAY TIỂU THUYẾT CỦA BI" LÊN ĐIỆN THOẠI (TỰ ĐỒNG BỘ)
 ===============================================================================
 Địa chỉ máy chủ đồng bộ tự động:
-  https://quycryparis-cyber.github.io/webtieuthuyetreal1/
+  https://quycryparis-cyber.github.io/webtieuthuyetreal1/?app=ios
 
 MỌI BẢN CẬP NHẬT MỚI TRÊN WEB (v199, v200, v201...) SẼ TỰ ĐỘNG ĐỒNG BỘ NGAY
 TRONG ỨNG DỤNG MÀ KHÔNG CẦN TẢI HAY CÀI ĐẶT LẠI!

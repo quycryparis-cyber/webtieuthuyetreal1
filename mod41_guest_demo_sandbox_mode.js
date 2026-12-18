@@ -1516,8 +1516,6 @@
       if (!banner) {
         banner = document.createElement('div');
         banner.id = ids.TOP_BANNER;
-        banner.className =
-          'relative z-20 px-3 py-1.5 border-b border-zinc-500/50 bg-gradient-to-r from-zinc-800 via-slate-800 to-zinc-800 text-zinc-100 text-[11px] flex flex-wrap items-center justify-between gap-2 shrink-0 min-w-0 max-w-full overflow-x-hidden';
         const mainEl = document.getElementById('app-main-workspace');
         if (mainEl && mainEl.parentNode) {
           mainEl.parentNode.insertBefore(banner, mainEl);
@@ -1525,30 +1523,27 @@
           document.body.appendChild(banner);
         }
       }
+      banner.className =
+        'relative z-20 w-full px-2.5 py-2 border-b border-amber-400/35 bg-zinc-900/95 text-zinc-100 text-[11px] flex flex-wrap items-center justify-center gap-1.5 shrink-0 min-w-0 max-w-full overflow-x-hidden';
+      banner.style.flex = '0 0 auto';
+      banner.style.height = 'auto';
 
       banner.innerHTML = `
-        <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-          <span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/85 text-amber-200 font-black text-[10px] uppercase shrink-0 shadow-[0_0_12px_rgba(251,191,36,0.45)]">
-            CHẾ ĐỘ KHÁCH (DÙNG THỬ)
-          </span>
-          <span class="text-zinc-200 font-semibold leading-snug">
-            Đang chạy bộ truyện mẫu trên trình duyệt
-          </span>
-        </div>
-        <div class="w-full lg:w-auto flex flex-wrap items-center justify-center lg:justify-end gap-1.5 min-w-0 max-w-full">
-          <button type="button" id="btn-mod41-banner-jump-tab1" class="max-w-full whitespace-normal lg:whitespace-nowrap leading-snug text-center px-3 py-1.5 min-h-[38px] rounded-lg bg-teal-600/85 hover:bg-teal-500 text-white font-extrabold text-[10.5px] inline-flex items-center justify-center transition cursor-pointer">
-            Vào Bàn Viết (Tab 1)
-          </button>
-          <button type="button" id="${ids.BANNER_QUICK_5MODES_BTN}" class="max-w-full whitespace-normal text-center px-3 py-1.5 min-h-[38px] rounded-lg bg-sky-600/80 hover:bg-sky-500 text-white font-extrabold text-[10.5px] inline-flex items-center justify-center transition cursor-pointer">
-            Thử Prompt 5 Chế Độ
-          </button>
-          <button type="button" id="${ids.BANNER_MATRIX_BTN}" class="max-w-full whitespace-normal text-center px-3 py-1.5 min-h-[38px] rounded-lg bg-zinc-700 hover:bg-zinc-600 border border-zinc-400/50 text-zinc-100 font-bold text-[10.5px] inline-flex items-center justify-center transition cursor-pointer">
-            Phân Quyền
-          </button>
-          <button type="button" id="${ids.BANNER_RELOAD_BTN}" class="max-w-full whitespace-normal text-center px-3 py-1.5 min-h-[38px] rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[10.5px] shadow inline-flex items-center justify-center transition cursor-pointer">
-            Reload Nhập API &amp; Thư Mục (&lt; 2 Phút)
-          </button>
-        </div>
+        <span class="px-3 py-1 min-h-[34px] inline-flex items-center justify-center rounded-full bg-amber-400/20 border border-amber-300/85 text-amber-200 font-bold text-[10.5px] uppercase shrink-0">
+          CHẾ ĐỘ KHÁCH
+        </span>
+        <button type="button" id="btn-mod41-banner-jump-tab1" class="max-w-full whitespace-normal lg:whitespace-nowrap leading-snug text-center px-3 py-1.5 min-h-[38px] rounded-xl bg-teal-600/90 hover:bg-teal-500 text-white font-bold text-[11px] inline-flex items-center justify-center transition cursor-pointer">
+          Vào Bàn Viết (Tab 1)
+        </button>
+        <button type="button" id="${ids.BANNER_QUICK_5MODES_BTN}" class="max-w-full whitespace-normal text-center px-3 py-1.5 min-h-[38px] rounded-xl bg-sky-600/85 hover:bg-sky-500 text-white font-bold text-[11px] inline-flex items-center justify-center transition cursor-pointer">
+          Thử Prompt 5 Chế Độ
+        </button>
+        <button type="button" id="${ids.BANNER_MATRIX_BTN}" class="max-w-full whitespace-normal text-center px-3 py-1.5 min-h-[38px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-500/60 text-zinc-100 font-bold text-[11px] inline-flex items-center justify-center transition cursor-pointer">
+          Phân Quyền
+        </button>
+        <button type="button" id="${ids.BANNER_RELOAD_BTN}" class="max-w-full whitespace-normal text-center px-3 py-1.5 min-h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] shadow inline-flex items-center justify-center transition cursor-pointer">
+          Chọn Thư Mục &amp; Mở Đầy Đủ
+        </button>
       `;
 
       banner.classList.toggle('hidden', !this.owner.isActive());
@@ -2388,9 +2383,9 @@
 
       NS.uiUtils?.showToast?.(
         opts.customToast ||
-          '🧪 Đã vào Chế Độ Khách! Đã mở thẳng Tab 5 — tính năng Xem YouTube & Phát MP3 đang nhấp nháy nổi bật để bạn dùng thử ngay.',
+          'Đã vào Chế Độ Khách — bạn có thể dùng thử tự do toàn bộ tính năng mẫu.',
         'info',
-        5200
+        3200
       );
       return true;
     }

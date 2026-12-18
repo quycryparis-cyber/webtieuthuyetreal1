@@ -580,15 +580,23 @@
         throw new Error('Trình duyệt không hỗ trợ ghi âm micro (cần HTTPS hoặc localhost).');
       }
       const cleanRoomMode = Boolean(options.cleanRoomMode);
-      this.mediaStream = await global.navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: 1,
-          sampleRate: 48000,
-          echoCancellation: !cleanRoomMode,
-          noiseSuppression: !cleanRoomMode,
-          autoGainControl: false,
-        },
-      });
+      await global.NoirStudio?.runtimePlatform?.requestDevicePermissionIfNeeded?.('microphone');
+      try {
+        this.mediaStream = await global.navigator.mediaDevices.getUserMedia({
+          audio: {
+            channelCount: 1,
+            sampleRate: 48000,
+            echoCancellation: !cleanRoomMode,
+            noiseSuppression: !cleanRoomMode,
+            autoGainControl: false,
+          },
+        });
+      } catch (micErr) {
+        const friendly = global.NoirStudio?.runtimePlatform?.translateDevicePermissionError
+          ? global.NoirStudio.runtimePlatform.translateDevicePermissionError(micErr, 'microphone')
+          : 'Chưa cấp quyền Micro trên thiết bị. Hãy cho phép quyền Micro để bắt đầu thu âm.';
+        throw new Error(friendly);
+      }
 
       const AudioCtx = global.AudioContext || global.webkitAudioContext;
       this.audioCtx = new AudioCtx();

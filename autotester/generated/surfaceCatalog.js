@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * 🗺️ AUTOTESTER GENERATED SURFACE CATALOG (v246 · 56 Modules)
+ * 🗺️ AUTOTESTER GENERATED SURFACE CATALOG (v247 · 56 Modules)
  * ============================================================================
  * Tệp được sinh tự động bởi `scripts/sync-release-and-autotester.mjs`.
  * KHÔNG chỉnh sửa tay — hãy chạy lại script mỗi khi thêm ô, thanh trạng thái,
@@ -12,9 +12,9 @@
   const AT = (globalScope.__NoirAutoTesterNS = globalScope.__NoirAutoTesterNS || {});
   AT.SURFACE_CATALOG = Object.freeze({
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-18T10:19:54.224Z",
-  "appVersion": "v246",
-  "appVersionNumber": 246,
+  "generatedAt": "2026-12-18T12:42:29.890Z",
+  "appVersion": "v247",
+  "appVersionNumber": 247,
   "moduleCount": 56,
   "moduleNumbers": [
     1,
@@ -271,11 +271,6 @@
     {
       "id": "sys_diag_credits",
       "title": "Bác Sĩ App, Báo Lỗi & Tác Giả",
-      "action": "callback"
-    },
-    {
-      "id": "sys_download_apps",
-      "title": "Tải Ứng Dụng (Android · iOS · PC)",
       "action": "callback"
     }
   ],

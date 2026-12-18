@@ -532,11 +532,18 @@
             },
             {
               id: 'sys_download_apps',
-              icon: '📥',
-              title: 'Tải Ứng Dụng (Android · iOS · PC)',
-              desc: 'Tải App 1 chạm cho Android (.apk), iOS & Máy tính PC (Windows, macOS, Linux) kèm hướng dẫn trực quan.',
+              icon: '',
+              get title() {
+                return NS.runtimePlatform?.isInstalledApp?.()
+                  ? 'Trạng Thái Ứng Dụng & Cập Nhật'
+                  : 'Tải Ứng Dụng (Android · iOS · PC)';
+              },
+              desc: 'Kiểm tra trạng thái ứng dụng đã cài đặt, cập nhật OTA 1 chạm hoặc tải bộ cài cho thiết bị khác.',
               accent: 'emerald',
-              getBadge: () => '3 nền tảng · Tự đồng bộ',
+              getBadge: () =>
+                NS.runtimePlatform?.isInstalledApp?.()
+                  ? NS.runtimePlatform.getProfile().badgeVi || 'Đã cài đặt'
+                  : '3 nền tảng · Tự đồng bộ',
               action: 'callback',
               run: () => NS.appDownloadHub?.openHubModal?.('root'),
             },

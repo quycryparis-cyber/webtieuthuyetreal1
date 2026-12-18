@@ -22,7 +22,7 @@
   <meta name="msapplication-TileColor" content="#09090b" />
   <meta name="msapplication-TileImage" content="assets/app-icon-144.png?v=4402" />
   <link rel="manifest" href="manifest.json?v=4402" />
-  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v246)</title>
+  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v247)</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -61,7 +61,6 @@
 
   <!-- KaTeX (Toán học & Kinh tế định lượng sắc nét) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" />
-  <link rel="stylesheet" href="modules/ui/bnsCenteredUiV246.css?v=v246" />
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
   <style>.katex .text, .katex .mord.text { font-family: 'Be Vietnam Pro', 'Noto Sans SC', 'Noto Sans TC', 'Noto Sans JP', 'Noto Sans KR', sans-serif !important; }</style>
 
@@ -75,7 +74,7 @@
       --novel-line-height: 1.85;
       --novel-font-family: Georgia, "Times New Roman", "Songti SC", "PMingLiU", serif;
       --novel-max-width: 100%;
-      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-top: var(--bns-effective-safe-top, env(safe-area-inset-top, 0px));
       --safe-bottom: env(safe-area-inset-bottom, 0px);
       --safe-left: env(safe-area-inset-left, 0px);
       --safe-right: env(safe-area-inset-right, 0px);
@@ -546,25 +545,29 @@
         padding: 4px 8px !important;
       }
     }
-    html[data-pwa-standalone="true"] #app-entry-connection-gate {
-      padding-top: max(10px, calc(10px + var(--safe-top)));
-      padding-bottom: max(10px, calc(10px + var(--safe-bottom)));
-      padding-left: max(10px, calc(10px + var(--safe-left)));
-      padding-right: max(10px, calc(10px + var(--safe-right)));
+    html[data-pwa-standalone="true"] #app-entry-connection-gate,
+    html[data-bns-installed-app="true"] #app-entry-connection-gate {
+      padding-top: max(12px, calc(10px + var(--safe-top))) !important;
+      padding-bottom: max(12px, calc(10px + var(--safe-bottom))) !important;
+      padding-left: max(10px, calc(10px + var(--safe-left))) !important;
+      padding-right: max(10px, calc(10px + var(--safe-right))) !important;
     }
-    html[data-pwa-standalone="true"] #s14-master-top-nav {
-      padding-top: max(6px, calc(6px + var(--safe-top)));
-      padding-left: max(10px, calc(10px + var(--safe-left)));
-      padding-right: max(10px, calc(10px + var(--safe-right)));
+    html[data-pwa-standalone="true"] #s14-master-top-nav,
+    html[data-bns-installed-app="true"] #s14-master-top-nav {
+      padding-top: max(8px, calc(6px + var(--safe-top))) !important;
+      padding-left: max(10px, calc(10px + var(--safe-left))) !important;
+      padding-right: max(10px, calc(10px + var(--safe-right))) !important;
     }
-    html[data-pwa-standalone="true"] #mobile-bottom-nav {
+    html[data-pwa-standalone="true"] #mobile-bottom-nav,
+    html[data-bns-installed-app="true"] #mobile-bottom-nav {
       padding-left: max(4px, var(--safe-left));
       padding-right: max(4px, var(--safe-right));
       padding-bottom: max(4px, var(--safe-bottom));
     }
-    html[data-pwa-standalone="true"] [role="dialog"] {
-      padding-top: max(10px, calc(8px + var(--safe-top)));
-      padding-bottom: max(10px, calc(8px + var(--safe-bottom)));
+    html[data-pwa-standalone="true"] [role="dialog"],
+    html[data-bns-installed-app="true"] [role="dialog"] {
+      padding-top: max(12px, calc(8px + var(--safe-top))) !important;
+      padding-bottom: max(10px, calc(8px + var(--safe-bottom))) !important;
       padding-left: max(8px, calc(6px + var(--safe-left)));
       padding-right: max(8px, calc(6px + var(--safe-right)));
     }
@@ -782,19 +785,24 @@
         --novel-line-height: 1.75;
       }
       #s14-master-top-nav {
-        padding-top: max(5px, var(--safe-top)) !important;
-        padding-bottom: 5px !important;
-        gap: 4px 6px !important;
-        min-height: 0 !important;
+        padding-top: max(6px, calc(6px + var(--safe-top))) !important;
+        padding-bottom: 6px !important;
+        gap: 6px 6px !important;
+        height: auto !important;
+        max-height: none !important;
+        min-height: 52px !important;
+        flex: 0 0 auto !important;
       }
       @media (max-width: 767px) {
         #header-brand-wrapper {
-          flex: 0 0 100% !important;
+          flex: 0 0 auto !important;
+          height: auto !important;
           width: 100% !important;
           max-width: 100% !important;
         }
         #brand-autosave-pill {
-          width: 100% !important;
+          flex: 1 1 auto !important;
+          width: auto !important;
           max-width: 100% !important;
         }
         #brand-autosave-row1 {
@@ -1228,6 +1236,7 @@
     body.noir-focus-writing-mode #stage6-reader-typography-bar,
     body.noir-focus-writing-mode #s18-minimal-chapter-header-bar,
     body.noir-focus-writing-mode #mod41-guest-top-banner,
+    body.noir-focus-writing-mode #mod41-guest-mode-banner,
     body.noir-focus-writing-mode #mobile-writer-quickbar,
     body.noir-focus-writing-mode #btn-toggle-tab1-toolbar,
     body.noir-focus-writing-mode #tab1-collapsible-tools-body,
@@ -1261,7 +1270,7 @@
         max-width: calc(100vw - 84px) !important;
       }
       #s15-floating-audio-pill {
-        bottom: 106px !important;
+        bottom: 118px !important;
         left: 8px !important;
         max-width: calc(100vw - 84px) !important;
       }
@@ -1759,6 +1768,7 @@
       display: block !important;
     }
   </style>
+  <link rel="stylesheet" href="modules/ui/bnsCenteredUiV246.css?v=v247" />
   <script>
     /* Lớp khiên sớm chặn mọi tín hiệu WebSocket Live-Server 'reload' làm văng người dùng ra ngoài Cổng kết nối khi đang gõ/lưu */
     (function initEarlyZeroReloadWebSocketShield() {
@@ -1857,8 +1867,8 @@
       } catch (_eSub) {}
       try {
         // v212: Chuẩn hóa phiên bản OTA cục bộ & KHÔNG xóa nhầm Staging Cache bản mới khi khởi động (việc dọn cache chỉ do sw.js activate phụ trách!)
-        window.__BI_APP_VERSION__ = 246;
-        window.__BI_APP_VERSION_TAG__ = 'v246';
+        window.__BI_APP_VERSION__ = 247;
+        window.__BI_APP_VERSION_TAG__ = 'v247';
         window.__noirAppUserEntered = false;
         if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
           if (typeof navigator.serviceWorker.getRegistrations === 'function') {
@@ -2012,9 +2022,9 @@
     <div style="text-align:center;max-width:360px;">
       <div style="display:inline-flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;">
         <span style="font-size:15px;font-weight:700;color:#ecfdf5;letter-spacing:0.01em;">Sổ Tay Tiểu Thuyết Của Bi</span>
-        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v246</span>
+        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v247</span>
       </div>
-      <div id="app-boot-splash-status" style="margin-top:6px;font-size:12px;font-weight:600;color:#a7f3d0;">⏳ Đang tải toàn bộ tài nguyên &amp; 56 module Studio (v246)...</div>
+      <div id="app-boot-splash-status" style="margin-top:6px;font-size:12px;font-weight:600;color:#a7f3d0;">⏳ Đang tải toàn bộ tài nguyên &amp; 56 module Studio (v247)...</div>
       <div id="app-boot-splash-offline-note" style="margin-top:10px;padding:8px 12px;border-radius:12px;background:rgba(16,185,129,0.12);border:1px solid rgba(52,211,153,0.35);font-size:11.5px;line-height:1.45;color:#d1fae5;max-width:340px;">
         💡 Lưu ý: Các chức năng chạy offline ví dụ nhạc các kiểu hãy bật mạng, wifi, hay 5G và chờ load xong là bạn có thể dùng thoải mái nha!
       </div>
@@ -2121,7 +2131,7 @@
             <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-[10px] uppercase tracking-wider">
               <span>🔐 Cổng Kết Nối An Toàn Trước Khi Sáng Tác</span>
             </div>
-            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v246</span>
+            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v247</span>
           </div>
           <div class="flex items-center gap-3 min-w-0">
             <img id="gate-brand-app-logo" src="assets/app-icon-144.png" alt="Logo Studio Tiểu Thuyết Của Bi" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border-2 border-emerald-400/75 shadow-lg shadow-emerald-950/60 shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
@@ -2240,7 +2250,7 @@
           <span id="fs-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981] transition-colors shrink-0"></span>
           <img id="header-brand-app-logo" src="assets/app-icon-48.png" alt="Icon Web Viết Tiểu Thuyết Của Bi" class="w-4 h-4 sm:w-5 sm:h-5 rounded-md object-cover border border-emerald-400/75 shadow-sm shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
           <span id="brand-title-text" class="font-extrabold text-[11px] sm:text-xs leading-tight tracking-tight text-emerald-600 dark:text-emerald-400 truncate">Web viết tiểu thuyết của Bi</span>
-          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v246</span>
+          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v247</span>
           <span id="fs-status-text" class="hidden sm:inline-block text-[9.5px] leading-tight font-monoCode text-zinc-500 dark:text-zinc-400 border-l border-zinc-700 pl-1.5 truncate">Đã lưu tự động</span>
         </div>
         <div id="mod42-header-clock-dock" class="flex items-center pl-3.5 min-w-0 max-w-full leading-tight">
@@ -4329,7 +4339,7 @@
   </div>
 
   <!-- Thanh Âm Nhạc nổi rút gọn sẵn góc dưới (Hỗ trợ chọn đủ 6 âm thanh không gian đồng bộ 2 chiều với Tab 5, kéo di chuyển tự do trên Laptop & Mobile & chạm để về Tab 5) -->
-  <div id="s15-floating-audio-pill" data-floating-bar="audio" class="fixed bottom-28 lg:bottom-4 left-2 sm:left-48 z-[38] flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-2xl border border-emerald-500/40 bg-studioLightPanel/95 dark:bg-zinc-900/95 backdrop-blur-md shadow-2xl text-xs transition-shadow select-none max-w-[calc(100vw-16px)]">
+  <div id="s15-floating-audio-pill" data-floating-bar="audio" class="fixed bottom-28 lg:bottom-4 left-2 lg:left-[264px] z-[38] flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-2xl border border-emerald-500/40 bg-studioLightPanel/95 dark:bg-zinc-900/95 backdrop-blur-md shadow-2xl text-xs transition-shadow select-none max-w-[calc(100vw-16px)]">
     <span data-floating-drag-handle="audio" class="cursor-grab active:cursor-grabbing text-zinc-400 hover:text-white px-1 py-0.5 text-[11px] touch-none" title="Giữ và kéo để di chuyển thanh Âm Nhạc quanh màn hình (Laptop &amp; Mobile)">⠿</span>
     <button type="button" id="btn-floating-audio-collapse" class="flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-bold touch-none" title="Mở rộng / Thu gọn thanh Âm Nhạc nhanh">
       <span id="floating-audio-status-label" class="font-semibold text-[11px] text-zinc-200 max-w-[90px] sm:max-w-[140px] truncate">Nhạc</span>
@@ -5389,7 +5399,8 @@
   <!-- HỆ THỐNG 30 TỆP JAVASCRIPT CHUYÊN BIỆT — MỖI FILE ĐẢM NHẬN 1 CHỨC NĂNG -->
   <!-- ĐƯỢC ĐỒNG BỘ HÓA 100% TRÊN KHÔNG GIAN TÊN DUY NHẤT (ZERO CONFLICTS)    -->
   <!-- ===================================================================== -->
-  <script src="modules/system/runtimeOriginConfig.js?v=v246"></script>
+  <script src="modules/system/runtimeOriginConfig.js?v=v247"></script>
+  <script src="modules/system/runtimePlatformDetector.js?v=v247"></script>
   <script src="mod01_core_kernel_and_event_bus.js"></script>
   <script src="mod02_gemini_models_catalog_and_router_config.js"></script>
   <script src="mod03_humanized_ui_toast_and_vn_nlp_utils.js"></script>

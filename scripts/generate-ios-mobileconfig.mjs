@@ -21,7 +21,7 @@ const __dirname = path.dirname(__filename);
 const CODE_ROOT = path.resolve(__dirname, '..');
 const WORKSPACE_ROOT = path.resolve(CODE_ROOT, '..', '..');
 
-const LIVE_URL = 'https://quycryparis-cyber.github.io/webtieuthuyetreal1/';
+const LIVE_URL = 'https://quycryparis-cyber.github.io/webtieuthuyetreal1/?app=ios';
 const ICON_PATH = path.join(CODE_ROOT, 'assets', 'app-icon-192.png');
 
 const outDirArg = process.argv[2];

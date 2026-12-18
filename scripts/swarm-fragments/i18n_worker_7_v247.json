@@ -1,0 +1,396 @@
+{
+  "entries": {
+    "Trình duyệt Web": {
+      "en": "Web Browser",
+      "zh-CN": "网页浏览器",
+      "zh-TW": "網頁瀏覽器",
+      "ko": "웹 브라우저",
+      "ja": "Webブラウザ"
+    },
+    "Bản Web": {
+      "en": "Web Edition",
+      "zh-CN": "网页版",
+      "zh-TW": "網頁版",
+      "ko": "웹 버전",
+      "ja": "Web版"
+    },
+    "Đã cài Ứng dụng Android": {
+      "en": "Android App Installed",
+      "zh-CN": "已安装 Android 应用",
+      "zh-TW": "已安裝 Android 應用程式",
+      "ko": "Android 앱 설치됨",
+      "ja": "Androidアプリ導入済み"
+    },
+    "Ứng dụng Android · Đã cài đặt": {
+      "en": "Android App · Installed",
+      "zh-CN": "Android 应用 · 已安装",
+      "zh-TW": "Android 應用程式 · 已安裝",
+      "ko": "Android 앱 · 설치됨",
+      "ja": "Androidアプリ・導入済み"
+    },
+    "Đã cài đặt Ứng dụng Android trên điện thoại này": {
+      "en": "Android App is already installed on this phone",
+      "zh-CN": "此手机已安装 Android 应用",
+      "zh-TW": "此手機已安裝 Android 應用程式",
+      "ko": "이 휴대폰에 Android 앱이 이미 설치되어 있습니다",
+      "ja": "このスマートフォンにAndroidアプリがインストールされています"
+    },
+    "Đã cài Ứng dụng iOS": {
+      "en": "iOS App Installed",
+      "zh-CN": "已安装 iOS 应用",
+      "zh-TW": "已安裝 iOS 應用程式",
+      "ko": "iOS 앱 설치됨",
+      "ja": "iOSアプリ導入済み"
+    },
+    "Ứng dụng iOS · Đã cài đặt": {
+      "en": "iOS App · Installed",
+      "zh-CN": "iOS 应用 · 已安装",
+      "zh-TW": "iOS 應用程式 · 已安裝",
+      "ko": "iOS 앱 · 설치됨",
+      "ja": "iOSアプリ・導入済み"
+    },
+    "Đã cài đặt Ứng dụng iOS trên thiết bị này": {
+      "en": "iOS App is already installed on this device",
+      "zh-CN": "此设备已安装 iOS 应用",
+      "zh-TW": "此裝置已安裝 iOS 應用程式",
+      "ko": "이 기기에 iOS 앱이 이미 설치되어 있습니다",
+      "ja": "この端末にiOSアプリがインストールされています"
+    },
+    "Đã cài Ứng dụng Máy tính": {
+      "en": "Desktop App Installed",
+      "zh-CN": "已安装电脑版应用",
+      "zh-TW": "已安裝電腦版應用程式",
+      "ko": "PC 앱 설치됨",
+      "ja": "PCアプリ導入済み"
+    },
+    "Ứng dụng Máy tính · Đã cài đặt": {
+      "en": "Desktop App · Installed",
+      "zh-CN": "电脑版应用 · 已安装",
+      "zh-TW": "電腦版應用程式 · 已安裝",
+      "ko": "PC 앱 · 설치됨",
+      "ja": "PCアプリ・導入済み"
+    },
+    "Đã cài đặt Ứng dụng Máy tính trên thiết bị này": {
+      "en": "Desktop App is already installed on this computer",
+      "zh-CN": "此电脑已安装桌面应用",
+      "zh-TW": "此電腦已安裝桌面應用程式",
+      "ko": "이 컴퓨터에 PC 앱이 이미 설치되어 있습니다",
+      "ja": "このPCにデスクトップアプリがインストールされています"
+    },
+    "Ứng dụng đã cài trên máy · Chạm để xem trạng thái & kiểm tra bản cập nhật mới": {
+      "en": "App installed on this device · Tap to view status & check for updates",
+      "zh-CN": "应用已安装在此设备 · 点击查看状态并检查更新",
+      "zh-TW": "應用程式已安裝於此裝置 · 點擊查看狀態並檢查更新",
+      "ko": "기기에 앱 설치됨 · 탭하여 상태 확인 및 업데이트 검사",
+      "ja": "端末にアプリ導入済み・タップして状態確認と更新チェック"
+    },
+    "Ứng dụng đã được cài đặt trên thiết bị này và tự động cập nhật bản mới qua Wi-Fi / 5G.": {
+      "en": "This app is already installed on your device and auto-updates over Wi-Fi / 5G.",
+      "zh-CN": "应用已安装在此设备上，并通过 Wi-Fi / 5G 自动同步最新版本。",
+      "zh-TW": "應用程式已安裝於此裝置上，並透過 Wi-Fi / 5G 自動同步最新版本。",
+      "ko": "이 기기에 앱이 설치되어 있으며 Wi-Fi / 5G로 최신 버전을 자동 업데이트합니다.",
+      "ja": "この端末にアプリが導入されており、Wi-Fi / 5G経由で最新版へ自動更新されます。"
+    },
+    "Trạng Thái Ứng Dụng & Cập Nhật": {
+      "en": "App Status & Updates",
+      "zh-CN": "应用状态与更新",
+      "zh-TW": "應用程式狀態與更新",
+      "ko": "앱 상태 및 업데이트",
+      "ja": "アプリ状態とアップデート"
+    },
+    "Đã cài đặt": {
+      "en": "Installed",
+      "zh-CN": "已安装",
+      "zh-TW": "已安裝",
+      "ko": "설치됨",
+      "ja": "導入済み"
+    },
+    "Trạng Thái Ứng Dụng Đã Cài Đặt": {
+      "en": "Installed App Status",
+      "zh-CN": "已安装应用状态",
+      "zh-TW": "已安裝應用程式狀態",
+      "ko": "설치된 앱 상태",
+      "ja": "導入済みアプリの状態"
+    },
+    "Trạng Thái Ứng Dụng Máy Tính & Gói Giọng Nói": {
+      "en": "Desktop App Status & Voice Engine",
+      "zh-CN": "电脑应用状态与语音包",
+      "zh-TW": "電腦應用程式狀態與語音包",
+      "ko": "PC 앱 상태 및 음성 엔진",
+      "ja": "PCアプリ状態と音声エンジン"
+    },
+    "Ứng dụng đã cài đặt · Tự động đồng bộ Wi-Fi / 5G": {
+      "en": "App Installed · Auto-Sync over Wi-Fi / 5G",
+      "zh-CN": "应用已安装 · Wi-Fi / 5G 自动同步",
+      "zh-TW": "應用程式已安裝 · Wi-Fi / 5G 自動同步",
+      "ko": "앱 설치됨 · Wi-Fi / 5G 자동 동기화",
+      "ja": "アプリ導入済み・Wi-Fi / 5G自動同期"
+    },
+    "Đã cài đặt ứng dụng trên thiết bị này": {
+      "en": "App is already installed on this device",
+      "zh-CN": "此设备已安装本应用",
+      "zh-TW": "此裝置已安裝本應用程式",
+      "ko": "이 기기에 앱이 이미 설치되어 있습니다",
+      "ja": "この端末にアプリは既にインストールされています"
+    },
+    "Đã cài đặt trên thiết bị này": {
+      "en": "Already Installed on This Device",
+      "zh-CN": "此设备已安装",
+      "zh-TW": "此裝置已安裝",
+      "ko": "이 기기에 설치됨",
+      "ja": "この端末に導入済み"
+    },
+    "Đang sử dụng · Đã cài đặt": {
+      "en": "Active · Installed",
+      "zh-CN": "当前使用 · 已安装",
+      "zh-TW": "目前使用 · 已安裝",
+      "ko": "사용 중 · 설치됨",
+      "ja": "使用中・導入済み"
+    },
+    "Xem gói Máy tính & Trình Giọng Nói": {
+      "en": "View Desktop & Voice Engine Packages",
+      "zh-CN": "查看电脑版与语音引擎包",
+      "zh-TW": "查看電腦版與語音引擎包",
+      "ko": "PC 및 음성 엔진 패키지 보기",
+      "ja": "PC版と音声エンジンを表示"
+    },
+    "Chọn Windows / Mac / Linux": {
+      "en": "Choose Windows / Mac / Linux",
+      "zh-CN": "选择 Windows / Mac / Linux",
+      "zh-TW": "選擇 Windows / Mac / Linux",
+      "ko": "Windows / Mac / Linux 선택",
+      "ja": "Windows / Mac / Linux を選択"
+    },
+    "Xem hướng dẫn & Tải 1 chạm": {
+      "en": "View Guide & 1-Tap Download",
+      "zh-CN": "查看指南并一键下载",
+      "zh-TW": "查看指南並一鍵下載",
+      "ko": "가이드 보기 및 원탭 다운로드",
+      "ja": "手順を見てワンタップ保存"
+    },
+    "Cập nhật gói lõi APK mới nhất (Quyền Thư mục & GPS gốc)": {
+      "en": "Update Latest Native APK Core (Native Folder & GPS Permissions)",
+      "zh-CN": "更新最新 APK 原生核心（系统文件夹与 GPS 权限）",
+      "zh-TW": "更新最新 APK 原生核心（系統資料夾與 GPS 權限）",
+      "ko": "최신 APK 네이티브 코어 업데이트 (폴더 및 GPS 권한)",
+      "ja": "最新APKコアを更新（フォルダ・GPSネイティブ権限）"
+    },
+    "Tải bộ cài cho thiết bị khác (Máy tính / iPhone / Android khác)": {
+      "en": "Download Installers for Another Device (PC / iPhone / Other Android)",
+      "zh-CN": "为其他设备下载安装包（电脑 / iPhone / 其他安卓）",
+      "zh-TW": "為其他裝置下載安裝包（電腦 / iPhone / 其他 Android）",
+      "ko": "다른 기기용 설치 파일 다운로드 (PC / iPhone / 다른 Android)",
+      "ja": "他の端末用にインストーラーを取得（PC / iPhone / 別Android）"
+    },
+    "Bản iOS (Safari PWA / Hồ sơ)": {
+      "en": "iOS Edition (Safari PWA / Profile)",
+      "zh-CN": "iOS 版（Safari 应用 / 描述文件）",
+      "zh-TW": "iOS 版（Safari 應用 / 描述檔）",
+      "ko": "iOS 버전 (Safari PWA / 프로필)",
+      "ja": "iOS版（Safari PWA / プロファイル）"
+    },
+    "Bản iOS (iPhone / iPad — Cài Ứng Dụng Toàn Màn Hình)": {
+      "en": "iOS Edition (iPhone / iPad — Full-Screen App Install)",
+      "zh-CN": "iOS 版（iPhone / iPad — 全屏应用安装）",
+      "zh-TW": "iOS 版（iPhone / iPad — 全螢幕應用程式安裝）",
+      "ko": "iOS 버전 (iPhone / iPad — 전체 화면 앱 설치)",
+      "ja": "iOS版（iPhone / iPad — 全画面アプリ導入）"
+    },
+    "Ứng dụng này đã được cài đặt trên thiết bị của bạn và đang tự động đồng bộ bản mới nhất.": {
+      "en": "This app is already installed on your device and automatically syncing the latest version.",
+      "zh-CN": "本应用已安装在您的设备上，并自动同步最新版本。",
+      "zh-TW": "本應用程式已安裝在您的裝置上，並自動同步最新版本。",
+      "ko": "이 기기에 앱이 이미 설치되어 있으며 최신 버전이 자동 동기화됩니다.",
+      "ja": "この端末にアプリは導入済みで、最新版へ自動同期されています。"
+    },
+    "Thư Mục Làm Việc Trên Điện Thoại": {
+      "en": "Workspace Folder on Phone",
+      "zh-CN": "手机工作文件夹",
+      "zh-TW": "手機工作資料夾",
+      "ko": "휴대폰 작업 폴더",
+      "ja": "スマートフォン作業フォルダ"
+    },
+    "Nhập tên thư mục trên điện thoại": {
+      "en": "Enter folder name on phone",
+      "zh-CN": "输入手机上的文件夹名称",
+      "zh-TW": "輸入手機上的資料夾名稱",
+      "ko": "휴대폰 폴더 이름 입력",
+      "ja": "端末内のフォルダ名を入力"
+    },
+    "Tạo & Chọn Thư Mục": {
+      "en": "Create & Select Folder",
+      "zh-CN": "创建并选择文件夹",
+      "zh-TW": "建立並選擇資料夾",
+      "ko": "폴더 생성 및 선택",
+      "ja": "フォルダを作成して選択"
+    },
+    "Lưu ra ứng dụng Tệp (Files)": {
+      "en": "Save to Files App",
+      "zh-CN": "保存到系统“文件”应用",
+      "zh-TW": "儲存至系統「檔案」App",
+      "ko": "파일(Files) 앱에 저장",
+      "ja": "「ファイル」アプリへ保存"
+    },
+    "Đồng bộ thư mục Google Drive": {
+      "en": "Sync Google Drive Folder",
+      "zh-CN": "同步 Google Drive 文件夹",
+      "zh-TW": "同步 Google Drive 資料夾",
+      "ko": "Google Drive 폴더 동기화",
+      "ja": "Google Driveフォルダ同期"
+    },
+    "Đã chọn thư mục ứng dụng trên điện thoại": {
+      "en": "Selected mobile app workspace folder",
+      "zh-CN": "已选择手机应用工作文件夹",
+      "zh-TW": "已選擇手機應用程式工作資料夾",
+      "ko": "휴대폰 앱 작업 폴더 선택됨",
+      "ja": "モバイル作業フォルダを選択しました"
+    },
+    "Đã mở bảng Chia sẻ để lưu thẳng vào ứng dụng Tệp trên điện thoại.": {
+      "en": "Opened Share sheet to save directly into your phone's Files app.",
+      "zh-CN": "已打开系统分享面板，可直接存入手机“文件”应用。",
+      "zh-TW": "已開啟系統分享面板，可直接存入手機「檔案」App。",
+      "ko": "휴대폰 파일 앱에 바로 저장할 수 있도록 공유 창을 열었습니다.",
+      "ja": "端末の「ファイル」アプリへ保存できるよう共有シートを開きました。"
+    },
+    "Đã xuất tệp sao lưu thư mục về máy điện thoại.": {
+      "en": "Exported workspace folder backup to your phone.",
+      "zh-CN": "已将工作文件夹备份导出到手机。",
+      "zh-TW": "已將工作資料夾備份匯出至手機。",
+      "ko": "작업 폴더 백업 파일을 휴대폰으로 내보냈습니다.",
+      "ja": "作業フォルダのバックアップを端末へ書き出しました。"
+    },
+    "CHẾ ĐỘ KHÁCH": {
+      "en": "GUEST MODE",
+      "zh-CN": "访客模式",
+      "zh-TW": "訪客模式",
+      "ko": "게스트 모드",
+      "ja": "ゲストモード"
+    },
+    "Chọn Thư Mục & Mở Đầy Đủ": {
+      "en": "Select Folder & Unlock Full Studio",
+      "zh-CN": "选择文件夹并解锁完整版",
+      "zh-TW": "選擇資料夾並解鎖完整版",
+      "ko": "폴더 선택 및 전체 기능 열기",
+      "ja": "フォルダを選択して全機能を開く"
+    },
+    "Xác Nhận Vị Trí & Khu Vực": {
+      "en": "Confirm Location & Region",
+      "zh-CN": "确认位置与地区",
+      "zh-TW": "確認位置與地區",
+      "ko": "위치 및 지역 확인",
+      "ja": "現在地と地域の確認"
+    },
+    "Đã tự động nhận diện khu vực của bạn": {
+      "en": "Automatically detected your current region",
+      "zh-CN": "已自动识别您所在的地区",
+      "zh-TW": "已自動識別您所在的地區",
+      "ko": "현재 지역이 자동으로 감지되었습니다",
+      "ja": "現在の地域を自動認識しました"
+    },
+    "Đã dò thấy vị trí GPS của bạn": {
+      "en": "Detected your GPS location",
+      "zh-CN": "已检测到您的 GPS 位置",
+      "zh-TW": "已偵測到您的 GPS 位置",
+      "ko": "GPS 위치가 감지되었습니다",
+      "ja": "GPS現在地を検出しました"
+    },
+    "Dò lại vị trí": {
+      "en": "Redetect Location",
+      "zh-CN": "重新定位",
+      "zh-TW": "重新定位",
+      "ko": "위치 다시 찾기",
+      "ja": "再測位する"
+    },
+    "Đang nhận diện vị trí & khu vực...": {
+      "en": "Detecting your location & region...",
+      "zh-CN": "正在识别位置与地区...",
+      "zh-TW": "正在識別位置與地區...",
+      "ko": "위치 및 지역 감지 중...",
+      "ja": "現在地と地域を認識中..."
+    },
+    "Tự động dò vị trí (GPS)": {
+      "en": "Auto-Detect Location (GPS)",
+      "zh-CN": "自动定位 (GPS)",
+      "zh-TW": "自動定位 (GPS)",
+      "ko": "자동 위치 감지 (GPS)",
+      "ja": "現在地を自動検出 (GPS)"
+    },
+    "Chọn Quốc gia & Thành phố thủ công": {
+      "en": "Or Select Country & City Manually",
+      "zh-CN": "手动选择国家与城市",
+      "zh-TW": "手動選擇國家與城市",
+      "ko": "국가 및 도시 직접 선택",
+      "ja": "国と都市を手動で選択"
+    },
+    "Thành phố: Hà Nội, Đà Nẵng, Tokyo...": {
+      "en": "City: Hanoi, Da Nang, Tokyo...",
+      "zh-CN": "城市：河内、岘港、东京...",
+      "zh-TW": "城市：河內、峴港、東京...",
+      "ko": "도시: 하노이, 다낭, 도쿄...",
+      "ja": "都市：ハノイ、ダナン、東京..."
+    },
+    "Xác nhận Quốc gia & Quét 30 phút thông thái hôm nay": {
+      "en": "Confirm Country & Scan Today's 30-Min Wisdom",
+      "zh-CN": "确认国家并扫描今日30分钟智识",
+      "zh-TW": "確認國家並掃描今日30分鐘智識",
+      "ko": "국가 확인 및 오늘의 30분 지식 스캔",
+      "ja": "国を確定して今日の30分教養をスキャン"
+    },
+    "Đã tự động nhận diện khu vực hiện tại qua mạng.": {
+      "en": "Automatically detected current region via network.",
+      "zh-CN": "已通过网络自动识别当前地区。",
+      "zh-TW": "已透過網路自動識別目前地區。",
+      "ko": "네트워크를 통해 현재 지역을 자동 감지했습니다.",
+      "ja": "ネットワーク経由で現在の地域を自動認識しました。"
+    },
+    "Đã tự động nhận diện khu vực theo múi giờ thiết bị.": {
+      "en": "Automatically detected region from device time zone.",
+      "zh-CN": "已根据设备时区自动识别地区。",
+      "zh-TW": "已根據裝置時區自動識別地區。",
+      "ko": "기기 시간대를 기준으로 지역을 자동 감지했습니다.",
+      "ja": "端末のタイムゾーンから地域を自動認識しました。"
+    },
+    "Chưa mở quyền Vị trí cho ứng dụng trong Cài đặt điện thoại (Hệ thống đã tự động nhận diện khu vực qua mạng).": {
+      "en": "Location permission is off in phone Settings (Region was auto-detected via network).",
+      "zh-CN": "手机设置中尚未开启定位权限（系统已通过网络自动识别地区）。",
+      "zh-TW": "手機設定中尚未開啟定位權限（系統已透過網路自動識別地區）。",
+      "ko": "휴대폰 설정에서 위치 권한이 꺼져 있습니다 (네트워크로 지역을 자동 감지했습니다).",
+      "ja": "端末設定で位置情報権限がオフです（ネットワークから地域を自動認識しました）。"
+    },
+    "Chưa cấp quyền Vị trí trên iPhone/iPad (Vào Cài đặt → Quyền riêng tư → Dịch vụ định vị nếu cần tọa độ chính xác).": {
+      "en": "Location permission not granted on iPhone/iPad (Enable in Settings → Privacy → Location Services for exact coordinates).",
+      "zh-CN": "iPhone/iPad 未授予位置权限（如需精确坐标请在设置 → 隐私 → 定位服务中开启）。",
+      "zh-TW": "iPhone/iPad 未授予位置權限（如需精確座標請至設定 → 隱私權 → 定位服務開啟）。",
+      "ko": "iPhone/iPad 위치 권한 미허용 (정확한 좌표가 필요하면 설정 → 개인정보 보호 → 위치 서비스에서 켜세요).",
+      "ja": "iPhone/iPadで位置情報が未許可です（正確な座標は設定→プライバシー→位置情報サービスで有効化）。"
+    },
+    "Chưa cấp quyền Vị trí trên thiết bị (Hệ thống đã tự động nhận diện khu vực qua mạng).": {
+      "en": "Location permission not granted on device (Region was auto-detected via network).",
+      "zh-CN": "设备未授予位置权限（系统已通过网络自动识别地区）。",
+      "zh-TW": "裝置未授予位置權限（系統已透過網路自動識別地區）。",
+      "ko": "기기 위치 권한 미허용 (네트워크로 지역을 자동 감지했습니다).",
+      "ja": "位置情報権限が未許可です（ネットワークから地域を自動認識しました）。"
+    },
+    "Không lấy được tín hiệu vệ tinh GPS lúc này (Hệ thống đã tự động nhận diện khu vực qua mạng).": {
+      "en": "GPS satellite signal unavailable right now (Region was auto-detected via network).",
+      "zh-CN": "暂时无法获取 GPS 卫星信号（系统已通过网络自动识别地区）。",
+      "zh-TW": "暫時無法取得 GPS 衛星訊號（系統已透過網路自動識別地區）。",
+      "ko": "현재 GPS 신호를 받을 수 없습니다 (네트워크로 지역을 자동 감지했습니다).",
+      "ja": "現在GPS衛星信号を取得できません（ネットワークから地域を自動認識しました）。"
+    },
+    "Chưa cấp quyền Máy ảnh cho ứng dụng. Bạn hãy bấm Cho phép trong Cài đặt ứng dụng hoặc dùng nút Chụp bằng Máy ảnh hệ thống ngay bên dưới.": {
+      "en": "Camera permission is not enabled for this app. Allow Camera in App Settings or use the System Camera button below.",
+      "zh-CN": "尚未授予应用相机权限。请在应用设置中允许，或使用下方的系统相机拍摄按钮。",
+      "zh-TW": "尚未授予應用程式相機權限。請在設定中允許，或使用下方的系統相機拍攝按鈕。",
+      "ko": "앱 카메라 권한이 허용되지 않았습니다. 앱 설정에서 허용하거나 아래 시스템 카메라 촬영 버튼을 사용하세요.",
+      "ja": "アプリのカメラ権限が未許可です。設定で許可するか、下のシステムカメラ撮影ボタンをご利用ください。"
+    },
+    "Chưa cấp quyền Micro cho ứng dụng. Hãy bật quyền Micro trong Cài đặt điện thoại để thu âm trực tiếp.": {
+      "en": "Microphone permission is not enabled. Turn on Microphone access in Phone Settings to record voice.",
+      "zh-CN": "尚未授予麦克风权限。请在手机设置中开启麦克风权限以进行录音。",
+      "zh-TW": "尚未授予麥克風權限。請在手機設定中開啟麥克風權限以進行錄音。",
+      "ko": "마이크 권한이 허용되지 않았습니다. 직접 녹음하려면 휴대폰 설정에서 마이크 권한을 켜세요.",
+      "ja": "マイク権限が未許可です。直接録音するには端末の設定でマイク権限をオンにしてください。"
+    }
+  }
+}

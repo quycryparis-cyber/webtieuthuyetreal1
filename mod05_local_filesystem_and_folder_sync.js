@@ -1176,11 +1176,23 @@
         : DEFAULT_WORKBOOK_FOLDERS;
     }
 
+    _isInstalledMobileAppRuntime() {
+      const rt =
+        this.NS?.runtimePlatform ||
+        (typeof root !== 'undefined' ? root.NoirRuntimePlatform : null) ||
+        (typeof window !== 'undefined' ? window.NoirRuntimePlatform : null);
+      if (rt && typeof rt.isMobileInstalledApp === 'function') {
+        return Boolean(rt.isMobileInstalledApp());
+      }
+      return false;
+    }
+
     _isNativeRealFolderRuntime() {
       const cap = typeof root !== 'undefined' ? root.Capacitor : null;
       if (cap?.isNativePlatform?.()) return true;
       const desk = typeof root !== 'undefined' ? root.NoirDesktopLocalEngine : null;
       if (desk && (desk.isElectron || typeof desk.getDefaultWorkspaceFolder === 'function')) return true;
+      if (this._isInstalledMobileAppRuntime()) return true;
       return false;
     }
 
@@ -1189,6 +1201,11 @@
       const fname = String(meta.folderName || '').trim();
       if (!fname || /^(00_App_Dang|piper)$/i.test(fname)) return true;
       const mode = String(meta.mode || '').toLowerCase();
+      // v247: Khi người dùng đang chạy bên trong Ứng dụng Di động đã cài đặt (Android APK hoặc iOS App),
+      // cho phép hoàn toàn Kho Thư Mục Ứng Dụng bền vững do chính người dùng tạo/chọn (mode === 'installed_mobile_app_vault').
+      if (this._isInstalledMobileAppRuntime() && mode === 'installed_mobile_app_vault') {
+        return false;
+      }
       if (meta.opfsBacked || mode.includes('opfs') || mode === 'mobile_virtual') return true;
       if (!this._isNativeRealFolderRuntime() && meta.isFallbackWorkspace) return true;
       return false;
@@ -1374,8 +1391,142 @@
             }));
         } catch (_eRd) {}
       }
+      if (this._isInstalledMobileAppRuntime()) {
+        const out = [];
+        const seen = new Set();
+        const cur = this.getConnectedFolderName();
+        const pushFolder = (rawName) => {
+          const clean = this.sanitizer.sanitizeFileName(String(rawName || '').trim(), '');
+          if (!clean || clean.startsWith('.') || /^(00_App_Dang|piper)$/i.test(clean) || seen.has(clean)) return;
+          seen.add(clean);
+          out.push({
+            name: clean,
+            isDefaultAppFolder: false,
+            isCurrent: Boolean(cur && clean === cur),
+            isMobileAppVault: true,
+          });
+        };
+        if (cur) pushFolder(cur);
+        try {
+          const rawHist = localStorage.getItem(this._getSavedFolderHistoryKey());
+          const parsedHist = rawHist ? JSON.parse(rawHist) : [];
+          if (Array.isArray(parsedHist)) parsedHist.forEach(pushFolder);
+        } catch (_eH) {}
+        try {
+          if (typeof navigator !== 'undefined' && typeof navigator.storage?.getDirectory === 'function') {
+            const opfsRoot = await navigator.storage.getDirectory();
+            if (opfsRoot && typeof opfsRoot.entries === 'function') {
+              for await (const [entryName, handle] of opfsRoot.entries()) {
+                if (handle?.kind === 'directory') pushFolder(entryName);
+              }
+            }
+          }
+        } catch (_eOpfsList) {}
+        return out;
+      }
       const cur = this.rootDirHandle?.name || '';
       return cur ? [{ name: cur, isDefaultAppFolder: false, isCurrent: true, isRealDisk: true }] : [];
+    }
+
+    async connectInstalledMobileAppFolder(rawFolderName) {
+      const cleanName = this.sanitizer.sanitizeFileName(
+        String(rawFolderName || '').trim() || 'TieuThuyet_Cua_Toi',
+        ''
+      );
+      if (!cleanName || /^(00_App_Dang|piper)$/i.test(cleanName)) {
+        return { ok: false, message: 'Tên thư mục làm việc không hợp lệ.' };
+      }
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.storage?.persist === 'function') {
+          await navigator.storage.persist().catch(() => {});
+        }
+      } catch (_ePersist) {}
+
+      const opfsHandle = await this.initOpfsDirectoryIfAvailable(cleanName);
+      const now = Date.now();
+      const record = {
+        folderName: cleanName,
+        confirmedByUser: true,
+        mode: 'installed_mobile_app_vault',
+        opfsBacked: false,
+        hasOpfsDirectory: Boolean(opfsHandle),
+        isFallbackWorkspace: false,
+        connectedAt: now,
+      };
+      this.rootDirHandle = null;
+      this._pendingReconnectHandle = null;
+      this.fallbackModeActive = false;
+      this.lastConnectError = '';
+      this.rememberSavedDeviceFolderName(cleanName);
+      this.saveMobileWorkspaceState(record);
+      await this.saveRememberedFolderMeta({
+        folderName: cleanName,
+        mode: 'installed_mobile_app_vault',
+        isFallbackWorkspace: false,
+        connectedAt: now,
+      });
+      this.updateHeaderStatusUI(true, cleanName);
+      this.NS.bus?.emit?.(
+        this.NS.constants?.EVENTS?.FS_CONNECTED || 'fs:connected',
+        { folderName: cleanName, mode: 'installed_mobile_app_vault' }
+      );
+      try {
+        if (opfsHandle) {
+          await this.syncAllManuscriptsToLocalFolder();
+        }
+        await this.tab2Widget.refreshFolderGridUI?.();
+      } catch (_eSync) {}
+      return { ok: true, folderName: cleanName, ...record };
+    }
+
+    async shareMobileWorkspaceBackupToSystemFiles(folderNameOverride = '') {
+      const tr = (s) => (this.NS.i18n?.translateText ? this.NS.i18n.translateText(String(s || '')) : String(s || ''));
+      const fname = this.sanitizer.sanitizeFileName(
+        folderNameOverride || this.getConnectedFolderName() || 'TieuThuyet_Cua_Toi',
+        ''
+      ) || 'TieuThuyet_Cua_Toi';
+      const chapters = Array.isArray(this.NS.state?.chapters) ? this.NS.state.chapters : [];
+      const payload = {
+        studio: 'Bi Novel Studio',
+        version: 'v247',
+        folderName: fname,
+        exportedAt: new Date().toISOString(),
+        chapterCount: chapters.length,
+        chapters,
+        storyBible: this.NS.state?.storyBible || null,
+      };
+      const jsonText = JSON.stringify(payload, null, 2);
+      const outName = `${fname}_BiNovelStudio_${new Date().toISOString().slice(0, 10)}.json`;
+      try {
+        if (typeof File === 'function' && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+          const fileObj = new File([jsonText], outName, { type: 'application/json' });
+          if (!navigator.canShare || navigator.canShare({ files: [fileObj] })) {
+            await navigator.share({
+              title: `${fname} — Bi Novel Studio`,
+              files: [fileObj],
+            });
+            this.utils.showToast(tr('Đã mở bảng Chia sẻ để lưu thẳng vào ứng dụng Tệp trên điện thoại.'), 'success', 3600);
+            return true;
+          }
+        }
+      } catch (shareErr) {
+        if (shareErr?.name === 'AbortError') return false;
+      }
+      try {
+        const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = outName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_e) {} }, 15000);
+        this.utils.showToast(tr('Đã xuất tệp sao lưu thư mục về máy điện thoại.'), 'success', 3600);
+        return true;
+      } catch (_eDl) {
+        return false;
+      }
     }
 
     async openDeviceWorkspaceFolderPickerModal({ onConnected = null, allowDesktopNativeBtn = true } = {}) {
@@ -1525,7 +1676,98 @@
         });
       }
 
-      // 4. TRÌNH DUYỆT WEB MOBILE (bị Apple/Google chặn mở thẳng thư mục ổ đĩa): CẤM tạo folder ảo OPFS!
+      // 3B. ỨNG DỤNG DI ĐỘNG ĐÃ CÀI ĐẶT (Android APK vỏ AutoSync & iOS Installed App / WebClip):
+      // Tuyệt đối KHÔNG hiện bảng bắt tải lại ứng dụng! Mở thẳng Kho Thư Mục Ứng Dụng Bền Vững trên điện thoại.
+      if (this._isInstalledMobileAppRuntime()) {
+        const savedMobileFolders = await this.listSavedDeviceFolders();
+        const defaultSuggested = this.getConnectedFolderName() || savedMobileFolders[0]?.name || 'TieuThuyet_Cua_Toi';
+        return new Promise((resolve) => {
+          document.getElementById('modal-device-workspace-folder-picker')?.remove();
+          const modal = document.createElement('div');
+          modal.id = 'modal-device-workspace-folder-picker';
+          modal.setAttribute('role', 'dialog');
+          modal.setAttribute('aria-modal', 'true');
+          modal.setAttribute('data-bns-picker-mode', 'installed_mobile_app');
+          modal.className =
+            'fixed inset-0 z-[2147483120] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto';
+          let settled = false;
+          const finish = (okVal) => {
+            if (settled) return;
+            settled = true;
+            modal.remove();
+            resolve(Boolean(okVal));
+          };
+          const listHtml = savedMobileFolders
+            .map(
+              (item) => `
+              <button type="button" data-mobile-vault-folder="${esc(item.name)}" class="w-full text-left p-3 min-h-[48px] rounded-xl border ${item.isCurrent ? 'border-emerald-400 bg-emerald-950/45' : 'border-zinc-700 bg-zinc-900 hover:border-emerald-400'} text-sm font-bold text-white flex items-center justify-between gap-2 cursor-pointer">
+                <span class="truncate">${esc(item.name)}</span>
+                <span class="text-xs text-emerald-300 shrink-0">${esc(tr(item.isCurrent ? 'Đang dùng' : 'Chọn'))}</span>
+              </button>`
+            )
+            .join('');
+
+          modal.innerHTML = `
+            <div class="my-auto w-full max-w-lg rounded-2xl border-2 border-emerald-500/65 bg-zinc-950 p-4 sm:p-5 space-y-4 text-center text-zinc-100 shadow-2xl">
+              <div class="bns-modal-header-bar border-b border-zinc-800 pb-3">
+                <div aria-hidden="true"></div>
+                <h3 class="text-sm sm:text-base font-bold text-emerald-300 text-center">${esc(tr('Thư Mục Làm Việc Trên Điện Thoại'))}</h3>
+                <div class="flex items-center justify-end">
+                  <button type="button" id="btn-close-device-folder-picker" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs text-center inline-flex items-center justify-center cursor-pointer">✕ ${esc(tr('Đóng'))}</button>
+                </div>
+              </div>
+              ${listHtml ? `<div class="space-y-2 max-h-48 overflow-y-auto">${listHtml}</div>` : ''}
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="inp-mobile-app-folder-name" type="text" value="${esc(defaultSuggested)}" placeholder="${esc(tr('Nhập tên thư mục trên điện thoại'))}" class="flex-1 min-w-0 px-3.5 py-2.5 min-h-[48px] rounded-xl border border-zinc-600 bg-zinc-900 text-sm text-white font-semibold text-center sm:text-left" />
+                <button type="button" id="btn-confirm-mobile-app-folder" data-at-id="btn-confirm-mobile-app-folder" class="px-4 py-2.5 min-h-[48px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm text-center inline-flex items-center justify-center cursor-pointer">${esc(tr('Tạo & Chọn Thư Mục'))}</button>
+              </div>
+              <div class="pt-2 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button type="button" id="btn-mobile-app-share-files" data-at-id="btn-mobile-app-share-files" class="w-full min-h-[46px] py-2.5 px-3.5 rounded-xl border border-sky-400/60 bg-sky-950/50 hover:bg-sky-900/60 text-sky-200 font-bold text-xs text-center flex items-center justify-center cursor-pointer">${esc(tr('Lưu ra ứng dụng Tệp (Files)'))}</button>
+                <button type="button" id="btn-real-folder-open-gdrive" class="w-full min-h-[46px] py-2.5 px-3.5 rounded-xl border border-emerald-400/60 bg-emerald-950/50 hover:bg-emerald-900/60 text-emerald-200 font-bold text-xs text-center flex items-center justify-center cursor-pointer">${esc(tr('Đồng bộ thư mục Google Drive'))}</button>
+              </div>
+            </div>
+          `;
+
+          const selectMobileVaultFolder = async (rawName) => {
+            const res = await this.connectInstalledMobileAppFolder(rawName);
+            if (!res.ok) {
+              this.utils.showToast(tr(res.message || 'Tên thư mục không hợp lệ.'), 'warning');
+              return;
+            }
+            this.utils.showToast(`${tr('Đã chọn thư mục ứng dụng trên điện thoại')}: "${res.folderName}"`, 'success', 3200);
+            if (typeof onConnected === 'function') {
+              try {
+                onConnected({ ok: true, folderName: res.folderName, isMobileAppVault: true });
+              } catch (_eCb) {}
+            }
+            finish(true);
+          };
+
+          modal.querySelector('#btn-close-device-folder-picker')?.addEventListener('click', () => finish(false));
+          modal.querySelectorAll('[data-mobile-vault-folder]').forEach((b) => {
+            b.addEventListener('click', () => selectMobileVaultFolder(b.getAttribute('data-mobile-vault-folder')));
+          });
+          modal.querySelector('#btn-confirm-mobile-app-folder')?.addEventListener('click', () => {
+            selectMobileVaultFolder(modal.querySelector('#inp-mobile-app-folder-name')?.value);
+          });
+          modal.querySelector('#btn-mobile-app-share-files')?.addEventListener('click', () => {
+            this.shareMobileWorkspaceBackupToSystemFiles(modal.querySelector('#inp-mobile-app-folder-name')?.value);
+          });
+          modal.querySelector('#btn-real-folder-open-gdrive')?.addEventListener('click', () => {
+            finish(false);
+            if (typeof this.NS.workspaceSync?.openWorkspaceSyncModal === 'function') {
+              this.NS.workspaceSync.openWorkspaceSyncModal();
+            } else if (typeof this.NS.gdriveSync?.openSyncModal === 'function') {
+              this.NS.gdriveSync.openSyncModal();
+            } else {
+              document.getElementById('btn-tab6-top-sync-devices')?.click();
+            }
+          });
+          document.body.appendChild(modal);
+        });
+      }
+
+      // 4. TRÌNH DUYỆT WEB MOBILE (chưa cài App — bị Apple/Google chặn mở thẳng thư mục ổ đĩa): CẤM tạo folder ảo OPFS!
       // Đưa thẳng 2 lựa chọn thật: Kết nối Google Drive thật hoặc Tải bản ứng dụng cài đặt (APK/PC).
       return new Promise((resolve) => {
         document.getElementById('modal-device-workspace-folder-picker')?.remove();
@@ -1788,6 +2030,14 @@
         if (this._isRealNativeFolderRecord(savedNative)) {
           if (savedNative.treeUri) {
             this.androidRealTreeUri = savedNative.treeUri;
+          }
+          if (savedNative.mode === 'installed_mobile_app_vault') {
+            try {
+              if (typeof navigator !== 'undefined' && typeof navigator.storage?.persist === 'function') {
+                navigator.storage.persist().catch(() => {});
+              }
+              await this.initOpfsDirectoryIfAvailable(savedNative.folderName);
+            } catch (_eRestoreOpfs) {}
           }
           this.lastConnectError = '';
           this.updateHeaderStatusUI(true, savedNative.folderName);

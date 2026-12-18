@@ -239,17 +239,141 @@
     }
   }
 
-  async function detectUserLocationByGps(signal) {
-    if (!globalScope.navigator?.geolocation) {
-      throw new Error('Trình duyệt không hỗ trợ định vị GPS.');
+  async function detectLocationByIpOrTimezoneFallback(signal, gpsErr = null) {
+    const ipEndpoints = [
+      {
+        url: 'https://ipwho.is/?lang=vi',
+        parse: (d) =>
+          d && d.success !== false && d.country_code
+            ? {
+                countryCode: String(d.country_code).toUpperCase(),
+                city: String(d.city || '').trim(),
+                region: String(d.region || '').trim(),
+                country: String(d.country || '').trim(),
+                lat: Number.isFinite(Number(d.latitude)) ? Number(Number(d.latitude).toFixed(5)) : null,
+                lon: Number.isFinite(Number(d.longitude)) ? Number(Number(d.longitude).toFixed(5)) : null,
+              }
+            : null,
+      },
+      {
+        url: 'https://get.geojs.io/v1/ip/geo.json',
+        parse: (d) =>
+          d && d.country_code
+            ? {
+                countryCode: String(d.country_code).toUpperCase(),
+                city: String(d.city || '').trim(),
+                region: String(d.region || '').trim(),
+                country: String(d.country || '').trim(),
+                lat: Number.isFinite(Number(d.latitude)) ? Number(Number(d.latitude).toFixed(5)) : null,
+                lon: Number.isFinite(Number(d.longitude)) ? Number(Number(d.longitude).toFixed(5)) : null,
+              }
+            : null,
+      },
+      {
+        url: 'https://ipapi.co/json/',
+        parse: (d) =>
+          d && d.country_code
+            ? {
+                countryCode: String(d.country_code).toUpperCase(),
+                city: String(d.city || '').trim(),
+                region: String(d.region || '').trim(),
+                country: String(d.country_name || '').trim(),
+                lat: Number.isFinite(Number(d.latitude)) ? Number(Number(d.latitude).toFixed(5)) : null,
+                lon: Number.isFinite(Number(d.longitude)) ? Number(Number(d.longitude).toFixed(5)) : null,
+              }
+            : null,
+      },
+    ];
+
+    for (const ep of ipEndpoints) {
+      if (signal?.aborted) break;
+      try {
+        const data = await fetchJsonSafe(ep.url, signal, 4200);
+        const hit = ep.parse(data);
+        if (hit && hit.countryCode) {
+          const profile = getCountryProfile(hit.countryCode);
+          const parts = [hit.city, hit.region && hit.region !== hit.city ? hit.region : '', profile.name].filter(Boolean);
+          const cityLabel = parts.slice(0, 2).join(', ') || profile.name;
+          const fullAddress = parts.join(', ') || profile.name;
+          return {
+            source: 'ip_network',
+            countryCode: profile.code,
+            countryName: profile.name,
+            flag: '',
+            cityLabel,
+            fullAddress,
+            lat: hit.lat ?? 21.0285,
+            lon: hit.lon ?? 105.8542,
+            noteVi: globalScope.NoirStudio?.runtimePlatform?.translateDevicePermissionError
+              ? globalScope.NoirStudio.runtimePlatform.translateDevicePermissionError(gpsErr, 'location')
+              : 'Đã tự động nhận diện khu vực hiện tại qua mạng.',
+            detectedAt: new Date().toISOString(),
+          };
+        }
+      } catch (_eIp) {}
     }
-    const pos = await new Promise((resolve, reject) => {
-      globalScope.navigator.geolocation.getCurrentPosition(resolve, reject, {
-        enableHighAccuracy: false,
-        timeout: 10000,
-        maximumAge: 180000,
+
+    // Tầng 3: Dự phòng ngoại tuyến 100% theo Múi giờ thiết bị (Intl TimeZone)
+    let tz = '';
+    try {
+      tz = String(Intl.DateTimeFormat().resolvedOptions().timeZone || '');
+    } catch (_eTz) {}
+    const tzMap = [
+      { re: /Ho_Chi_Minh|Saigon/i, code: 'VN', city: 'TP. Hồ Chí Minh', lat: 10.7769, lon: 106.7009 },
+      { re: /Hanoi|Bangkok|Jakarta/i, code: 'VN', city: 'Hà Nội', lat: 21.0285, lon: 105.8542 },
+      { re: /Tokyo/i, code: 'JP', city: 'Tokyo', lat: 35.6762, lon: 139.6503 },
+      { re: /Seoul/i, code: 'KR', city: 'Seoul', lat: 37.5665, lon: 126.978 },
+      { re: /Taipei/i, code: 'TW', city: 'Đài Bắc', lat: 25.033, lon: 121.5654 },
+      { re: /Shanghai|Beijing|Chongqing|Hong_Kong/i, code: 'CN', city: 'Thượng Hải', lat: 31.2304, lon: 121.4737 },
+      { re: /Singapore/i, code: 'SG', city: 'Singapore', lat: 1.3521, lon: 103.8198 },
+      { re: /London/i, code: 'GB', city: 'London', lat: 51.5072, lon: -0.1276 },
+      { re: /Paris|Berlin|Europe/i, code: 'FR', city: 'Châu Âu', lat: 48.8566, lon: 2.3522 },
+      { re: /Sydney|Melbourne|Australia/i, code: 'AU', city: 'Sydney', lat: -33.8688, lon: 151.2093 },
+      { re: /America|New_York|Los_Angeles|Chicago/i, code: 'US', city: 'Hoa Kỳ', lat: 38.9072, lon: -77.0369 },
+    ];
+    const matched = tzMap.find((m) => m.re.test(tz)) || { code: 'VN', city: 'Việt Nam', lat: 21.0285, lon: 105.8542 };
+    const profile = getCountryProfile(matched.code);
+    return {
+      source: 'timezone_offline',
+      countryCode: profile.code,
+      countryName: profile.name,
+      flag: '',
+      cityLabel: matched.city,
+      fullAddress: `${matched.city}, ${profile.name}`,
+      lat: matched.lat,
+      lon: matched.lon,
+      noteVi: 'Đã tự động nhận diện khu vực theo múi giờ thiết bị.',
+      detectedAt: new Date().toISOString(),
+    };
+  }
+
+  async function detectUserLocationByGps(signal) {
+    try {
+      await globalScope.NoirStudio?.runtimePlatform?.requestDevicePermissionIfNeeded?.('location');
+    } catch (_ePerm) {}
+
+    if (!globalScope.navigator?.geolocation || typeof globalScope.navigator.geolocation.getCurrentPosition !== 'function') {
+      return await detectLocationByIpOrTimezoneFallback(signal, null);
+    }
+
+    let pos = null;
+    let gpsErr = null;
+    try {
+      pos = await new Promise((resolve, reject) => {
+        globalScope.navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: false,
+          timeout: 6500,
+          maximumAge: 180000,
+        });
       });
-    });
+    } catch (err) {
+      gpsErr = err;
+    }
+
+    if (!pos || !pos.coords) {
+      return await detectLocationByIpOrTimezoneFallback(signal, gpsErr);
+    }
+
     const lat = Number(pos.coords.latitude.toFixed(5));
     const lon = Number(pos.coords.longitude.toFixed(5));
     let countryCode = 'VN';
@@ -260,7 +384,7 @@
       const geo = await fetchJsonSafe(
         `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=vi`,
         signal,
-        8000
+        6500
       );
       const addr = geo?.address || {};
       if (addr.country_code) countryCode = String(addr.country_code).toUpperCase();
@@ -280,7 +404,7 @@
       source: 'gps',
       countryCode: profile.code,
       countryName: profile.name,
-      flag: profile.flag,
+      flag: '',
       cityLabel,
       fullAddress,
       lat,

@@ -995,6 +995,66 @@
     const win = doc.defaultView || window;
     const issues = [];
     try {
+      // v247: Kiểm tra trực tiếp thanh Header chính (#s14-master-top-nav) & thanh Chế Độ Khách (#mod41-guest-top-banner)
+      const masterHdr = doc.getElementById('s14-master-top-nav');
+      const gateOpen = (() => {
+        const g = doc.getElementById('app-entry-connection-gate');
+        if (!g) return false;
+        const gs = win.getComputedStyle(g);
+        return gs.display !== 'none' && gs.visibility !== 'hidden' && !g.classList.contains('hidden');
+      })();
+      if (masterHdr && !gateOpen) {
+        const mst = win.getComputedStyle(masterHdr);
+        if (mst && mst.display !== 'none' && mst.visibility !== 'hidden') {
+          const mhr = masterHdr.getBoundingClientRect();
+          const brandPill = doc.getElementById('brand-autosave-pill');
+          const rightCtrls = doc.getElementById('header-top-right-controls');
+          if (brandPill) {
+            const bpr = brandPill.getBoundingClientRect();
+            if (bpr.height > 10 && bpr.top < -1) {
+              issues.push({
+                code: 'ERR_MASTER_HEADER_TOP_CLIPPED',
+                severity: 'P0',
+                pillar: 'visual',
+                selector: '#brand-autosave-pill',
+                viewport: label,
+                techDetail: `${label}: Khối tên web & đồng hồ (#brand-autosave-pill) bị tràn cắt lên khỏi mép trên màn hình (top=${Math.round(bpr.top)}px < 0) tại ${vw}px`,
+              });
+            }
+          }
+          if (rightCtrls) {
+            const rcr = rightCtrls.getBoundingClientRect();
+            if (rcr.height > 10 && rcr.bottom > mhr.bottom + 3) {
+              issues.push({
+                code: 'ERR_MASTER_HEADER_BOTTOM_OVERFLOW',
+                severity: 'P0',
+                pillar: 'visual',
+                selector: '#header-top-right-controls',
+                viewport: label,
+                techDetail: `${label}: Cụm nút góc phải (#header-top-right-controls, bottom=${Math.round(rcr.bottom)}px) tràn ra ngoài đáy #s14-master-top-nav (bottom=${Math.round(mhr.bottom)}px) tại ${vw}px`,
+              });
+            }
+          }
+          const guestBanner = doc.getElementById('mod41-guest-mode-banner') || doc.getElementById('mod41-guest-top-banner');
+          if (guestBanner && !guestBanner.classList.contains('hidden')) {
+            const gbs = win.getComputedStyle(guestBanner);
+            if (gbs && gbs.display !== 'none' && gbs.visibility !== 'hidden') {
+              const gbr = guestBanner.getBoundingClientRect();
+              if (gbr.height > 10 && gbr.top < mhr.bottom - 2) {
+                issues.push({
+                  code: 'ERR_GUEST_BANNER_OVERLAPS_HEADER',
+                  severity: 'P0',
+                  pillar: 'visual',
+                  selector: '#mod41-guest-top-banner',
+                  viewport: label,
+                  techDetail: `${label}: Thanh Chế Độ Khách (#mod41-guest-top-banner, top=${Math.round(gbr.top)}px) đè lên #s14-master-top-nav (bottom=${Math.round(mhr.bottom)}px) tại ${vw}px`,
+                });
+              }
+            }
+          }
+        }
+      }
+
       const dialogs = doc.querySelectorAll('[role="dialog"]');
       for (const dlg of dialogs) {
         if (!dlg || !dlg.isConnected) continue;

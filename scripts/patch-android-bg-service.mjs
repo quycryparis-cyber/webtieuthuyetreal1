@@ -28,7 +28,12 @@ if (!fs.existsSync(ANDROID_ROOT)) {
 }
 
 fs.mkdirSync(JAVA_PKG_DIR, { recursive: true });
-for (const file of ['BiBackgroundService.java', 'BiBackgroundPlugin.java']) {
+for (const file of [
+  'BiBackgroundService.java',
+  'BiBackgroundPlugin.java',
+  'BiRealFolderPlugin.java',
+  'BiNativePermissionsBridge.java',
+]) {
   const src = path.join(SRC_DIR, file);
   const dst = path.join(JAVA_PKG_DIR, file);
   if (!fs.existsSync(src)) {
@@ -38,30 +43,47 @@ for (const file of ['BiBackgroundService.java', 'BiBackgroundPlugin.java']) {
   fs.copyFileSync(src, dst);
 }
 
-// Register BiBackgroundPlugin in MainActivity.java
+// Ensure androidx.documentfile dependency exists in android/app/build.gradle for BiRealFolderPlugin
+const appGradlePath = path.join(ANDROID_ROOT, 'app', 'build.gradle');
+if (fs.existsSync(appGradlePath)) {
+  let gradleText = fs.readFileSync(appGradlePath, 'utf8');
+  if (!gradleText.includes('androidx.documentfile:documentfile')) {
+    gradleText = gradleText.replace(
+      /dependencies\s*\{/,
+      'dependencies {\n    implementation "androidx.documentfile:documentfile:1.0.1"'
+    );
+    fs.writeFileSync(appGradlePath, gradleText, 'utf8');
+  }
+}
+
+// Register BiBackgroundPlugin + BiRealFolderPlugin + BiNativePermissionsBridge in MainActivity.java
 const mainActPath = path.join(JAVA_PKG_DIR, 'MainActivity.java');
 if (fs.existsSync(mainActPath)) {
   let java = fs.readFileSync(mainActPath, 'utf8');
-  if (!java.includes('BiBackgroundPlugin.class')) {
-    if (!java.includes('import android.os.Bundle;')) {
-      java = java.replace(
-        /import com\.getcapacitor\.BridgeActivity;/,
-        'import android.os.Bundle;\nimport com.getcapacitor.BridgeActivity;'
-      );
-    }
-    if (java.includes('onCreate(Bundle savedInstanceState)')) {
-      java = java.replace(
-        /super\.onCreate\(savedInstanceState\);/,
-        'registerPlugin(BiBackgroundPlugin.class);\n        super.onCreate(savedInstanceState);'
-      );
-    } else {
-      java = java.replace(
-        /public class MainActivity extends BridgeActivity\s*\{/,
-        `public class MainActivity extends BridgeActivity {\n    @Override\n    public void onCreate(Bundle savedInstanceState) {\n        registerPlugin(BiBackgroundPlugin.class);\n        super.onCreate(savedInstanceState);\n    }`
-      );
-    }
-    fs.writeFileSync(mainActPath, java, 'utf8');
+  if (!java.includes('import android.os.Bundle;')) {
+    java = java.replace(
+      /import com\.getcapacitor\.BridgeActivity;/,
+      'import android.os.Bundle;\nimport com.getcapacitor.BridgeActivity;'
+    );
   }
+  const regLines = [
+    'registerPlugin(BiBackgroundPlugin.class);',
+    'registerPlugin(BiRealFolderPlugin.class);',
+    'registerPlugin(BiNativePermissionsBridge.class);',
+  ];
+  if (!java.includes('onCreate(Bundle savedInstanceState)')) {
+    java = java.replace(
+      /public class MainActivity extends BridgeActivity\s*\{/,
+      `public class MainActivity extends BridgeActivity {\n    @Override\n    public void onCreate(Bundle savedInstanceState) {\n        ${regLines.join('\n        ')}\n        super.onCreate(savedInstanceState);\n    }`
+    );
+  } else {
+    for (const rl of regLines) {
+      if (!java.includes(rl)) {
+        java = java.replace(/super\.onCreate\(savedInstanceState\);/, `${rl}\n        super.onCreate(savedInstanceState);`);
+      }
+    }
+  }
+  fs.writeFileSync(mainActPath, java, 'utf8');
 }
 
 // Patch AndroidManifest.xml with Foreground Service permissions + <service> declaration
@@ -72,6 +94,11 @@ if (!fs.existsSync(MANIFEST_PATH)) {
 
 let xml = fs.readFileSync(MANIFEST_PATH, 'utf8');
 const requiredPerms = [
+  'android.permission.ACCESS_COARSE_LOCATION',
+  'android.permission.ACCESS_FINE_LOCATION',
+  'android.permission.CAMERA',
+  'android.permission.RECORD_AUDIO',
+  'android.permission.MODIFY_AUDIO_SETTINGS',
   'android.permission.FOREGROUND_SERVICE',
   'android.permission.FOREGROUND_SERVICE_DATA_SYNC',
   'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',

@@ -1605,6 +1605,7 @@
           return;
         }
         try {
+          await NS.runtimePlatform?.requestDevicePermissionIfNeeded?.('camera');
           const idealW = this.camHdEnabled ? 2560 : 1600;
           const idealH = this.camHdEnabled ? 1920 : 1200;
           const stream = await global.navigator.mediaDevices.getUserMedia({
@@ -1623,7 +1624,10 @@
           if (flashMode === 'on') await applyTorchConstraint();
           this._camRafId = global.requestAnimationFrame(runLiveOverlayLoop);
         } catch (err) {
-          if (errTxt) errTxt.textContent = `Không mở được Camera trực tiếp (${err?.message || 'Chưa cấp quyền / Không có webcam'}). Bấm nút bên dưới để chụp hoặc chọn ảnh sẵn có!`;
+          const friendlyCamMsg = NS.runtimePlatform?.translateDevicePermissionError
+            ? NS.runtimePlatform.translateDevicePermissionError(err, 'camera')
+            : 'Chưa cấp quyền Máy ảnh trực tiếp. Bấm nút bên dưới để chụp bằng Máy ảnh hệ thống hoặc chọn ảnh sẵn có.';
+          if (errTxt) errTxt.textContent = friendlyCamMsg;
           errBox?.classList.remove('hidden');
         }
       };
@@ -4660,6 +4664,7 @@
             return this.toast('Không mở được Camera trực tiếp — hãy dùng nút"Giải mã từ Ảnh có sẵn".','warning', 3200);
           }
           try {
+            await NS.runtimePlatform?.requestDevicePermissionIfNeeded?.('camera');
             const stream = await global.navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
             this.activeStream = stream;
             vid.srcObject = stream;

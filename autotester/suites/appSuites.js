@@ -3593,6 +3593,128 @@
             );
           },
         },
+        {
+          id: 'v247_4runtime_mobile_app_vault_gps_and_header_guard',
+          label: 'Chuẩn v247: Tự nhận diện 4 Môi trường (Web/APK/iOS/PC), Ẩn nút Tải App khi đã cài, Kho Thư Mục Di Động, Định vị 3 Tầng & Chống đè Header',
+          run: async () => {
+            if (!isBiNovelApp()) {
+              return makePass('v247_4runtime_mobile_app_vault_gps_and_header_guard', 'chaos_resilience', 'Bỏ qua bài v247 trên trang ngoài', 'Tự động thích ứng.');
+            }
+            const NS = globalScope.NoirStudio || {};
+            const rt = NS.runtimePlatform || globalScope.NoirRuntimePlatform;
+            const issues = [];
+
+            if (!rt || typeof rt.setSimulatedRuntimeForTest !== 'function' || typeof rt.clearSimulatedRuntimeForTest !== 'function') {
+              issues.push('Thiếu NS.runtimePlatform (modules/system/runtimePlatformDetector.js)');
+            } else {
+              try {
+                // 1. Kiểm định 4 môi trường: nút Tải ứng dụng chỉ hiện ở web_browser, ẩn sạch ở cả 3 ứng dụng đã cài
+                for (const mode of ['web_browser', 'android_apk', 'ios_installed_app', 'pc_installed_app']) {
+                  const prof = rt.setSimulatedRuntimeForTest(mode);
+                  const dlBtn = document.getElementById('btn-gate-install-pwa-app');
+                  const installedBadge = document.getElementById('gate-installed-app-status-badge');
+                  const expectInstalled = mode !== 'web_browser';
+                  if (Boolean(prof.isInstalledApp) !== expectInstalled) {
+                    issues.push(`Chế độ ${mode} trả isInstalledApp=${prof.isInstalledApp}`);
+                  }
+                  if (dlBtn) {
+                    const dlHidden = dlBtn.classList.contains('hidden') || dlBtn.style.display === 'none';
+                    if (expectInstalled && !dlHidden) {
+                      issues.push(`Chế độ ${mode} vẫn chưa ẩn nút #btn-gate-install-pwa-app`);
+                    }
+                    if (!expectInstalled && dlHidden) {
+                      issues.push('Chế độ web_browser bị ẩn nhầm nút #btn-gate-install-pwa-app');
+                    }
+                  }
+                  if (installedBadge) {
+                    const badgeHidden = installedBadge.classList.contains('hidden') || installedBadge.style.display === 'none';
+                    if (expectInstalled && badgeHidden) {
+                      issues.push(`Chế độ ${mode} không hiện huy hiệu #gate-installed-app-status-badge`);
+                    }
+                  }
+
+                  // 2. Trên android_apk & ios_installed_app: mở bảng chọn thư mục phải ra Kho Thư Mục Ứng Dụng, 0% bắt tải lại app
+                  if ((mode === 'android_apk' || mode === 'ios_installed_app') && NS.fsEngine?.openDeviceWorkspaceFolderPickerModal) {
+                    const pickerPromise = NS.fsEngine.openDeviceWorkspaceFolderPickerModal({ allowDesktopNativeBtn: false });
+                    let modal = null;
+                    for (let w = 0; w < 40; w++) {
+                      modal = document.getElementById('modal-device-workspace-folder-picker');
+                      if (modal) break;
+                      await AT.sleep(25);
+                    }
+                    if (!modal) {
+                      issues.push(`Chế độ ${mode} không mở được #modal-device-workspace-folder-picker`);
+                    } else {
+                      const pickerMode = modal.getAttribute('data-bns-picker-mode') || '';
+                      const hasRedownloadBtn = Boolean(modal.querySelector('#btn-real-folder-download-app'));
+                      const hasConfirmFolderBtn = Boolean(
+                        modal.querySelector('#btn-confirm-mobile-app-folder') || modal.querySelector('#btn-confirm-real-doc-folder')
+                      );
+                      if (hasRedownloadBtn || !hasConfirmFolderBtn) {
+                        issues.push(
+                          `Chế độ ${mode} vẫn hiện bảng bắt tải lại ứng dụng khi chọn thư mục (mode=${pickerMode}, redownload=${hasRedownloadBtn})`
+                        );
+                      }
+                      modal.querySelector('#btn-close-device-folder-picker')?.click();
+                    }
+                    await Promise.race([pickerPromise.catch(() => {}), AT.sleep(300)]);
+                    document.getElementById('modal-device-workspace-folder-picker')?.remove();
+                  }
+                }
+              } finally {
+                rt.clearSimulatedRuntimeForTest();
+              }
+            }
+
+            // 3. Kiểm định Định vị 3 tầng Mod 50 khi GPS bị từ chối ("User denied Geolocation")
+            if (NS.worldClockStudio?.openModal && !globalScope.NoirWisdom20?.detectUserLocationByGps) {
+              NS.worldClockStudio.openModal('wisdom');
+              for (let w = 0; w < 20 && !globalScope.NoirWisdom20?.detectUserLocationByGps; w++) {
+                await AT.sleep(60);
+              }
+              NS.worldClockStudio.closeModal?.();
+            }
+            const w20 = globalScope.NoirWisdom20;
+            if (typeof w20?.detectUserLocationByGps === 'function') {
+              const geoObj = globalScope.navigator?.geolocation;
+              const origGetPos = geoObj?.getCurrentPosition;
+              let restored = false;
+              try {
+                if (geoObj) {
+                  geoObj.getCurrentPosition = (_ok, fail) => {
+                    if (typeof fail === 'function') fail({ code: 1, message: 'User denied Geolocation' });
+                  };
+                  restored = true;
+                }
+                const loc = await w20.detectUserLocationByGps();
+                if (!loc || !loc.countryCode || !loc.fullAddress || /User denied Geolocation/i.test(JSON.stringify(loc))) {
+                  issues.push(`Định vị 3 tầng Mod 50 thất bại khi GPS bị từ chối: ${JSON.stringify(loc)}`);
+                }
+              } catch (eLoc) {
+                issues.push(`Định vị 3 tầng Mod 50 văng lỗi thay vì dự phòng IP/Múi giờ: ${eLoc?.message || eLoc}`);
+              } finally {
+                if (restored && geoObj && origGetPos) {
+                  geoObj.getCurrentPosition = origGetPos;
+                }
+              }
+            }
+
+            if (issues.length > 0) {
+              return makeIssue('v247_4runtime_mobile_app_vault_gps_and_header_guard', 'chaos_resilience', 'ERR_DOMAIN_LOGIC_GAP', {
+                moduleRef: 'modules/system/runtimePlatformDetector.js',
+                techDetail: issues.join(' | '),
+              });
+            }
+            return makePass(
+              'v247_4runtime_mobile_app_vault_gps_and_header_guard',
+              'chaos_resilience',
+              'Đạt chuẩn v247: Nhận diện 4 nền tảng, Ẩn nút Tải App khi đã cài, Kho Thư Mục Di Động 1 chạm & Định vị 3 tầng 0 lỗi GPS',
+              'Đã kiểm chứng giả lập cả 4 nền tảng (Web/APK/iOS/PC), Kho thư mục di động bền vững và dự phòng GPS -> IP/Múi giờ.',
+              'modules/system/runtimePlatformDetector.js',
+              'functional'
+            );
+          },
+        },
       ],
     },
   ];

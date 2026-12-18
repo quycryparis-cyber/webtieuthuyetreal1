@@ -54,6 +54,11 @@
       .replace(/'/g, '&#39;');
   }
 
+  function tr(s) {
+    const raw = String(s ?? '');
+    return NS.i18n && typeof NS.i18n.translateText === 'function' ? NS.i18n.translateText(raw) : raw;
+  }
+
   function toast(msg, type = 'info', ms = 3000) {
     if (NS.utils?.showToast) {
       NS.utils.showToast(msg, type, ms);
@@ -193,7 +198,7 @@
   function getCountryOptionsHtml(selectedCode) {
     const tr = (s) => (typeof NS.i18n?.translateText === 'function' ? NS.i18n.translateText(String(s || '')) : String(s || ''));
     return Object.values(W20.COUNTRY_PROFILES || {})
-      .map((p) => `<option value="${esc(p.code)}" ${p.code === selectedCode ? 'selected' : ''}>${esc(p.flag)} ${esc(tr(p.name))} (${esc(p.currency)})</option>`)
+      .map((p) => `<option value="${esc(p.code)}" ${p.code === selectedCode ? 'selected' : ''}>${esc(tr(p.name))} (${esc(p.currency)})</option>`)
       .join('');
   }
 
@@ -214,7 +219,10 @@
     } catch (err) {
       if (ctrl.signal.aborted) return;
       state.gpsStatus = 'error';
-      state.gpsError = err?.message || 'Không lấy được vị trí GPS tự động — bạn có thể chọn Quốc gia thủ công bên dưới.';
+      const friendly = globalScope.NoirStudio?.runtimePlatform?.translateDevicePermissionError
+        ? globalScope.NoirStudio.runtimePlatform.translateDevicePermissionError(err, 'location')
+        : 'Không lấy được vị trí tự động — bạn hãy chọn Quốc gia bên dưới.';
+      state.gpsError = friendly;
       render();
     }
   }
@@ -238,7 +246,7 @@
         onProgress: (info) => {
           if (ctrl.signal.aborted) return;
           state.scanProgress = info;
-          state.scanLog.push(`✅ ${info.label} (${info.detail})`);
+          state.scanLog.push(`${info.label} (${info.detail})`);
           const bar = state.hostEl?.querySelector('#wis20-scan-bar');
           const lbl = state.hostEl?.querySelector('#wis20-scan-label');
           const pctEl = state.hostEl?.querySelector('#wis20-scan-pct');
@@ -415,48 +423,46 @@
   // ==========================================================================
   function renderLocationGateHtml() {
     const pLoc = state.pendingLocation;
+    const detectedHeading =
+      pLoc?.source === 'gps'
+        ? tr('Đã dò thấy vị trí GPS của bạn')
+        : tr('Đã tự động nhận diện khu vực của bạn');
     return `
       <div class="wis20-root">
         <div class="wis20-card text-center space-y-4 py-5">
-          <div class="text-4xl">🧠</div>
-          <div class="space-y-1">
-            <h3 class="text-base sm:text-lg font-black">30 Phút Thông Thái Mỗi Ngày — Xác nhận Vị trí & Khu vực</h3>
-            <p class="text-xs opacity-80 max-w-xl mx-auto">
-              Hệ thống sẽ quét tin tức &amp; tri thức xác thực hôm nay đủ 8 Trụ cột (30 phút — dành trọn 13 phút chuyên sâu riêng cho Trụ cột 4 Khu vực &amp; Quốc gia của bạn) theo đúng vị trí hiện tại.
-              Bạn có thể đọc Thông tin thô ngay lập tức hoặc đồng bộ Gemini để vẽ Biểu đồ &amp; Sơ đồ Nhân Quả!
-            </p>
-          </div>
+          <h3 class="text-base sm:text-lg font-bold text-center">${esc(tr('Xác Nhận Vị Trí & Khu Vực'))}</h3>
 
           <div class="max-w-lg mx-auto space-y-3">
             ${state.gpsStatus === 'ready' && pLoc ? `
-              <div class="p-3.5 rounded-2xl border-2 border-emerald-500/60 bg-emerald-500/10 space-y-2.5 text-left">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-[11px] font-black uppercase tracking-wide text-emerald-600 dark:text-emerald-400">📡 Đã dò thấy vị trí GPS của bạn</span>
-                  <span class="wis20-badge">${esc(pLoc.flag)} ${esc(pLoc.countryName)}</span>
+              <div class="p-3.5 rounded-2xl border-2 border-emerald-500/60 bg-emerald-500/10 space-y-2.5 text-center">
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                  <span class="text-[11px] font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">${esc(detectedHeading)}</span>
+                  <span class="wis20-badge">${esc(tr(pLoc.countryName))}</span>
                 </div>
-                <div class="text-sm font-black">${esc(pLoc.fullAddress)}</div>
-                <div class="flex flex-wrap gap-2 pt-1">
-                  <button type="button" id="wis20-btn-confirm-gps" class="wis20-btn wis20-btn-primary min-h-[48px] flex-1 inline-flex items-center justify-center text-center">Xác nhận vị trí này &amp; Quét tin hôm nay</button>
-                  <button type="button" id="wis20-btn-retry-gps" class="wis20-btn min-h-[48px] inline-flex items-center justify-center text-center">Dò lại GPS</button>
+                <div class="text-sm font-bold">${esc(pLoc.fullAddress)}</div>
+                ${pLoc.noteVi ? `<div class="text-[11px] text-emerald-300/90 font-medium">${esc(tr(pLoc.noteVi))}</div>` : ''}
+                <div class="flex flex-wrap justify-center gap-2 pt-1">
+                  <button type="button" id="wis20-btn-confirm-gps" class="wis20-btn wis20-btn-primary min-h-[48px] flex-1 inline-flex items-center justify-center text-center">${esc(tr('Xác nhận vị trí này & Quét tin hôm nay'))}</button>
+                  <button type="button" id="wis20-btn-retry-gps" class="wis20-btn min-h-[48px] inline-flex items-center justify-center text-center">${esc(tr('Dò lại vị trí'))}</button>
                 </div>
               </div>
             ` : `
               <div class="space-y-2">
-                <button type="button" id="wis20-btn-detect-gps" class="wis20-btn wis20-btn-primary w-full py-2.5" ${state.gpsStatus === 'detecting' ? 'disabled' : ''}>
-                  ${state.gpsStatus === 'detecting' ? '⏳ Đang xin quyền Vị trí (GPS) &amp; nhận diện khu vực...' : '📡 Tự động dò vị trí (GPS)'}
+                <button type="button" id="wis20-btn-detect-gps" class="wis20-btn wis20-btn-primary w-full min-h-[48px] py-2.5 inline-flex items-center justify-center text-center" ${state.gpsStatus === 'detecting' ? 'disabled' : ''}>
+                  ${state.gpsStatus === 'detecting' ? esc(tr('Đang nhận diện vị trí & khu vực...')) : esc(tr('Tự động dò vị trí (GPS)'))}
                 </button>
-                ${state.gpsStatus === 'error' ? `<div class="text-[11px] text-amber-600 dark:text-amber-400 font-semibold">⚠️ ${esc(state.gpsError)}</div>` : ''}
+                ${state.gpsStatus === 'error' ? `<div class="text-xs text-amber-600 dark:text-amber-400 font-semibold text-center">${esc(tr(state.gpsError))}</div>` : ''}
               </div>
             `}
 
-            <div class="pt-3 border-t border-zinc-300/60 dark:border-zinc-700/70 space-y-2.5 text-left">
-              <div class="text-xs font-extrabold opacity-80">Hoặc chọn Quốc gia &amp; Thành phố thủ công:</div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <select id="wis20-manual-country" class="wis20-select">${getCountryOptionsHtml(state.manualCountry)}</select>
-                <input id="wis20-manual-city" type="text" class="wis20-input" placeholder="Tùy chọn: Hà Nội, Đà Nẵng, Tokyo..." value="${esc(state.manualCity)}" />
+            <div class="pt-3 border-t border-zinc-300/60 dark:border-zinc-700/70 space-y-2.5 text-center">
+              <div class="text-xs font-bold opacity-85">${esc(tr('Chọn Quốc gia & Thành phố thủ công'))}</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-left">
+                <select id="wis20-manual-country" class="wis20-select min-h-[46px]">${getCountryOptionsHtml(state.manualCountry)}</select>
+                <input id="wis20-manual-city" type="text" class="wis20-input min-h-[46px]" placeholder="${esc(tr('Thành phố: Hà Nội, Đà Nẵng, Tokyo...'))}" value="${esc(state.manualCity)}" />
               </div>
-              <button type="button" id="wis20-btn-confirm-manual" class="wis20-btn w-full py-2.5 border-emerald-500/50">
-                🚀 Xác nhận Quốc gia &amp; Quét 30 phút thông thái hôm nay
+              <button type="button" id="wis20-btn-confirm-manual" class="wis20-btn w-full min-h-[48px] py-2.5 border-emerald-500/50 inline-flex items-center justify-center text-center">
+                ${esc(tr('Xác nhận Quốc gia & Quét 30 phút thông thái hôm nay'))}
               </button>
             </div>
           </div>
@@ -469,9 +475,8 @@
     return `
       <div class="wis20-root">
         <div class="wis20-card py-7 px-4 text-center space-y-4">
-          <div class="text-4xl animate-pulse">🌍</div>
           <div class="space-y-1">
-            <h3 class="text-base font-black">Đang tổng hợp Tri thức &amp; Tin tức Xác thực Hôm nay...</h3>
+            <h3 class="text-base font-bold">${esc(tr('Đang tổng hợp Tri thức & Tin tức Xác thực Hôm nay...'))}</h3>
             <p id="wis20-scan-label" class="text-xs font-bold text-emerald-600 dark:text-emerald-400">${esc(state.scanProgress.label)}</p>
           </div>
           <div class="max-w-md mx-auto space-y-1.5">
@@ -479,12 +484,12 @@
               <div id="wis20-scan-bar" class="wis20-progress-fill" style="width:${state.scanProgress.pct}%"></div>
             </div>
             <div class="flex justify-between text-[11px] font-bold opacity-75">
-              <span>📍 ${esc(state.confirmedLocation?.flag || '🌍')} ${esc(state.confirmedLocation?.fullAddress || state.confirmedLocation?.countryName || '')}</span>
+              <span>${esc(state.confirmedLocation?.fullAddress || state.confirmedLocation?.countryName || '')}</span>
               <span id="wis20-scan-pct">${state.scanProgress.pct}%</span>
             </div>
           </div>
           <div id="wis20-scan-log" class="max-w-md mx-auto text-left p-3 rounded-xl bg-zinc-100/70 dark:bg-zinc-900/70 border border-zinc-300/50 dark:border-zinc-800 space-y-1 min-h-[76px]">
-            ${state.scanLog.map((x) => `<div class="text-[11px] opacity-85">${esc(x)}</div>`).join('') || '<div class="text-[11px] opacity-60">Đang mở kết nối trực tiếp tới World Bank, Reuters, BBC, VnExpress, Open-Meteo &amp; NIH PubMed...</div>'}
+            ${state.scanLog.map((x) => `<div class="text-[11px] opacity-85">${esc(x)}</div>`).join('') || `<div class="text-[11px] opacity-60">${esc(tr('Đang kết nối World Bank, Reuters, BBC, VnExpress, Open-Meteo & NIH PubMed...'))}</div>`}
           </div>
         </div>
       </div>
@@ -497,7 +502,7 @@
     return `
       <div class="wis20-card flex flex-wrap items-center justify-between gap-2.5 py-2.5 px-3.5">
         <div class="min-w-0 flex flex-wrap items-center gap-2">
-          <span class="wis20-badge">${esc(loc.flag || '🌍')} ${esc(loc.fullAddress || loc.countryName || 'Việt Nam')}</span>
+          <span class="wis20-badge">${esc(loc.fullAddress || loc.countryName || 'Việt Nam')}</span>
           <span class="text-[11px] font-bold opacity-75">📅 ${esc(res?.dateLabel || '')} · ${res?.totalItems || 0} mục đã xác thực</span>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">

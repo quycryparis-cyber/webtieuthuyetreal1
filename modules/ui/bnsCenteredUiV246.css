@@ -260,9 +260,13 @@
     flex-direction: column !important;
     flex-wrap: nowrap !important;
     align-items: center !important;
-    justify-content: center !important;
-    gap: 8px !important;
-    padding: 8px 8px !important;
+    justify-content: flex-start !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 52px !important;
+    flex: 0 0 auto !important;
+    gap: 6px !important;
+    padding: max(8px, calc(6px + var(--bns-effective-safe-top, env(safe-area-inset-top, 0px)))) 8px 8px 8px !important;
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
@@ -270,10 +274,12 @@
 
   #header-brand-wrapper {
     flex: 0 0 auto !important;
+    height: auto !important;
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
     justify-content: center !important;
+    align-items: center !important;
     flex-wrap: wrap !important;
     gap: 6px !important;
   }
@@ -328,7 +334,10 @@
   flex-direction: column !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
-  justify-content: center !important;
+  justify-content: flex-start !important;
+  height: auto !important;
+  max-height: none !important;
+  flex: 0 0 auto !important;
   gap: 6px !important;
   padding: 6px 6px !important;
   width: 100% !important;

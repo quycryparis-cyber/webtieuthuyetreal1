@@ -3070,7 +3070,7 @@
             <div class="min-w-0 text-center">
               <span id="mod42-modal-header-icon" class="hidden" aria-hidden="true"></span>
               <h2 id="mod42-modal-header-title" class="text-sm sm:text-base font-extrabold tracking-tight text-zinc-900 dark:text-white text-center">Múi Giờ &amp; Định Dạng Ngày Giờ</h2>
-              <p id="mod42-modal-header-subtitle" class="text-[11px] text-zinc-600 dark:text-zinc-400 text-center">Chỉnh múi giờ quốc tế và định dạng ngày giờ hiển thị trên thanh đầu trang</p>
+              <p id="mod42-modal-header-subtitle" class="hidden" aria-hidden="true"></p>
             </div>
             <button type="button" id="${CLOSE_BTN_ID}" data-at-id="mod42-btn-close-modal" data-at-expect="closes:#mod42-clock-weather-modal" aria-label="Đóng cửa sổ" title="Đóng cửa sổ (có thể bấm lại dòng chữ trên đầu trang để mở lại bất kỳ lúc nào)" class="justify-self-end px-3 py-1.5 min-h-[46px] rounded-xl border border-rose-500/40 bg-rose-500/15 hover:bg-rose-600 hover:text-white text-rose-700 dark:text-rose-300 font-black text-xs flex items-center justify-center text-center transition shrink-0 cursor-pointer">✕ Đóng</button>
           </div>
@@ -3086,12 +3086,6 @@
 
           <!-- Nội dung cuộn -->
           <div id="mod42-modal-body" class="p-3.5 sm:p-4 overflow-y-auto flex-1 space-y-4"></div>
-
-          <!-- Footer nhỏ gọn -->
-          <div class="px-4 py-2.5 border-t border-zinc-300/70 dark:border-zinc-800 bg-zinc-100/70 dark:bg-zinc-900/80 flex flex-wrap items-center justify-center sm:justify-between gap-2 text-[11px] text-zinc-600 dark:text-zinc-400 shrink-0">
-            <span class="text-center sm:text-left">Mọi thay đổi múi giờ, định dạng và báo thức đều lưu tự động ngay lập tức.</span>
-            <button type="button" id="mod42-footer-close-btn" class="px-4 py-1.5 min-h-[46px] rounded-xl border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-800 font-bold text-zinc-800 dark:text-zinc-200 inline-flex items-center justify-center text-center shrink-0 cursor-pointer">Đóng cửa sổ</button>
-          </div>
         </div>
       `;
 
@@ -3216,31 +3210,11 @@
       const modal = document.getElementById(MODAL_ID);
       if (!modal) return;
       const HEADER_META = {
-        timezone: {
-          icon: '🕒',
-          title: 'Múi Giờ & Định Dạng Ngày Giờ',
-          subtitle: 'Chỉnh múi giờ quốc tế và định dạng ngày giờ hiển thị trên thanh đầu trang',
-        },
-        weather: {
-          icon: '🌤️',
-          title: 'Thời Tiết & Bầu Trời Trực Quan',
-          subtitle: 'Xem dự báo thời tiết thời gian thực, chất lượng không khí & biểu đồ chi tiết',
-        },
-        alarm: {
-          icon: '⏰',
-          title: 'Báo Thức & Chuông MP3',
-          subtitle: 'Đặt lịch nhắc nhở, chuông báo thức tùy chỉnh (MP3 hoặc mặc định)',
-        },
-        market: {
-          icon: '📈',
-          title: 'Đầu Tư Hôm Nay (Vàng · BĐS · Chứng Khoán)',
-          subtitle: 'Cập nhật giá vàng, lãi suất, thị trường chứng khoán & phân tích đầu tư trực tiếp',
-        },
-        wisdom: {
-          icon: '🧠',
-          title: '30 Phút Thông Thái Mỗi Ngày',
-          subtitle: 'Tổng hợp tri thức & tin tức 8 trụ cột theo đúng khu vực và quốc gia của bạn',
-        },
+        timezone: { icon: '', title: 'Múi Giờ & Định Dạng Ngày Giờ', subtitle: '' },
+        weather: { icon: '', title: 'Thời Tiết & Bầu Trời Trực Quan', subtitle: '' },
+        alarm: { icon: '', title: 'Báo Thức & Chuông MP3', subtitle: '' },
+        market: { icon: '', title: 'Đầu Tư Hôm Nay (Vàng · BĐS · Chứng Khoán)', subtitle: '' },
+        wisdom: { icon: '', title: '30 Phút Thông Thái Mỗi Ngày', subtitle: '' },
       };
       const meta = HEADER_META[this.activeModalTab] || HEADER_META.timezone;
       const tr = (s) => (NS.i18n?.translateText ? NS.i18n.translateText(s) : s);

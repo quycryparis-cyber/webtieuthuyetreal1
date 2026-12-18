@@ -1772,6 +1772,9 @@
     }
 
     async requestBrowserGpsCoords() {
+      try {
+        await NS.runtimePlatform?.requestDevicePermissionIfNeeded?.('location');
+      } catch (_ePerm) {}
       const tryBrowserGeo = (highAccuracy, timeoutMs) =>
         new Promise((resolve) => {
           if (typeof navigator === 'undefined' || !navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
@@ -1799,7 +1802,9 @@
                 resolve({
                   ok: false,
                   code: Number(err?.code) || 0,
-                  reason: err?.message || 'Chưa được cấp quyền vị trí trình duyệt.',
+                  reason: NS.runtimePlatform?.translateDevicePermissionError
+                    ? NS.runtimePlatform.translateDevicePermissionError(err, 'location')
+                    : 'Chưa được cấp quyền vị trí trên thiết bị.',
                 });
               },
               {
@@ -1851,6 +1856,18 @@
                     lon: Number(d.longitude),
                     city: String(d.city || d.region || d.country || '').trim(),
                     iana: String(d.timezone?.id || '').trim(),
+                  }
+                : null,
+          },
+          {
+            url: 'https://get.geojs.io/v1/ip/geo.json',
+            extract: (d) =>
+              d && Number.isFinite(Number(d.latitude)) && Number.isFinite(Number(d.longitude))
+                ? {
+                    lat: Number(d.latitude),
+                    lon: Number(d.longitude),
+                    city: String(d.city || d.region || d.country || '').trim(),
+                    iana: String(d.timezone || '').trim(),
                   }
                 : null,
           },
