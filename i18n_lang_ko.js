@@ -11,6 +11,8 @@
 
   const exact = Object.freeze({
     // === v246 Wave 1.5 Aggregated Clean-UI & Dual-Host Keys ===
+    "Tên miền chính thức webtieuthuyetdang.pages.dev — Sao lưu hoặc chuyển toàn bộ truyện 1 chạm": "공식 도메인 webtieuthuyetdang.pages.dev — 원탭으로 모든 소설 백업 및 이전",
+    // === v246 Wave 1.5 Aggregated Clean-UI & Dual-Host Keys ===
     "Trình duyệt Web": "웹 브라우저",
     "Bản Web": "웹 버전",
     "Đã cài Ứng dụng Android": "Android 앱 설치됨",

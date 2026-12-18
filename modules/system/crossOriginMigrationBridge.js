@@ -757,7 +757,7 @@
 
     if (onLegacy) {
       bar.innerHTML = `
-        <span class="text-xs sm:text-sm font-semibold text-emerald-200">${tr('Tên miền chính thức WebTieuThuyetDang.id.vn — Sao lưu hoặc chuyển toàn bộ truyện 1 chạm')}</span>
+        <span class="text-xs sm:text-sm font-semibold text-emerald-200">${tr('Tên miền chính thức webtieuthuyetdang.pages.dev — Sao lưu hoặc chuyển toàn bộ truyện 1 chạm')}</span>
         <button type="button" id="btn-bns-banner-go-official" class="px-3.5 py-1.5 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer">${tr('Mở Tên Miền Mới / Sao Lưu Chuyển Miền')}</button>
         <button type="button" id="btn-bns-banner-dismiss" class="px-2.5 py-1.5 min-h-[40px] rounded-xl border border-zinc-700 bg-zinc-900/80 text-zinc-300 font-bold text-xs cursor-pointer">✕ ${tr('Đóng')}</button>
       `;

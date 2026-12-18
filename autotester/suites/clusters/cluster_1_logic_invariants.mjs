@@ -891,15 +891,20 @@ export async function runClusterInvariants({ rootDir = process.cwd() } = {}) {
         'Hướng dẫn OAuth2 trên tên miền chính phải gợi ý đúng https://webtieuthuyetdang.id.vn'
       );
 
-      // Giả lập chạy trên file:// -> phải fallback về https://webtieuthuyetdang.id.vn qua runtimeOriginConfig
+      // Giả lập chạy trên file:// -> phải fallback về PRIMARY_CANONICAL_ORIGIN qua runtimeOriginConfig
+      const expectedPrimaryOrigin = NS.runtimeOriginConfig.PRIMARY_CANONICAL_ORIGIN;
+      assert.ok(
+        expectedPrimaryOrigin === 'https://webtieuthuyetdang.pages.dev' || expectedPrimaryOrigin === 'https://webtieuthuyetdang.id.vn',
+        `PRIMARY_CANONICAL_ORIGIN phải hợp lệ (${expectedPrimaryOrigin})`
+      );
       sandbox.location.protocol = 'file:';
       sandbox.location.origin = 'null';
       sandbox.location.hostname = '';
       const oauthHtmlFileFallback = NS.aiGuides.buildGoogleDriveOAuthGuideStepsHtml();
       assert.equal(
-        oauthHtmlFileFallback.includes('https://webtieuthuyetdang.id.vn'),
+        oauthHtmlFileFallback.includes(expectedPrimaryOrigin),
         true,
-        'Khi chạy từ file://, OAuth2 hint phải trả về https://webtieuthuyetdang.id.vn'
+        `Khi chạy từ file://, OAuth2 hint phải trả về ${expectedPrimaryOrigin}`
       );
       sandbox.location.protocol = 'https:';
       sandbox.location.origin = 'https://webtieuthuyetdang.id.vn';

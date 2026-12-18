@@ -25,7 +25,7 @@ const WORKSPACE_ROOT = path.resolve(APP_ROOT, '..', '..');
 const PC_OUT_DIR = path.join(WORKSPACE_ROOT, 'PC_App_Installers');
 const MOBILE_OUT_DIR = path.join(WORKSPACE_ROOT, 'Mobile_App_Installers');
 const WEB_DOWNLOADS_DIR = path.join(APP_ROOT, 'downloads');
-const LIVE_URL = 'https://quycryparis-cyber.github.io/webtieuthuyetreal1/?app=pc';
+const LIVE_URL = 'https://webtieuthuyetdang.pages.dev/?app=pc';
 
 function detectVersion() {
   try {

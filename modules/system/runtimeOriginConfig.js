@@ -16,8 +16,8 @@
 
   const NS = (global.NoirStudio = global.NoirStudio || {});
 
-  const PRIMARY_CANONICAL_ORIGIN = 'https://webtieuthuyetdang.id.vn';
-  const PRIMARY_CANONICAL_URL = 'https://webtieuthuyetdang.id.vn/';
+  const PRIMARY_CANONICAL_ORIGIN = 'https://webtieuthuyetdang.pages.dev';
+  const PRIMARY_CANONICAL_URL = 'https://webtieuthuyetdang.pages.dev/';
   const CLOUDFLARE_FALLBACK_ORIGIN = 'https://webtieuthuyetdang.pages.dev';
   const CLOUDFLARE_FALLBACK_URL = 'https://webtieuthuyetdang.pages.dev/';
   const LEGACY_GITHUB_HOST = 'quycryparis-cyber.github.io';

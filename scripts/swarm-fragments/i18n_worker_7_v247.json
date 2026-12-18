@@ -391,6 +391,13 @@
       "zh-TW": "尚未授予麥克風權限。請在手機設定中開啟麥克風權限以進行錄音。",
       "ko": "마이크 권한이 허용되지 않았습니다. 직접 녹음하려면 휴대폰 설정에서 마이크 권한을 켜세요.",
       "ja": "マイク権限が未許可です。直接録音するには端末の設定でマイク権限をオンにしてください。"
+    },
+    "Tên miền chính thức webtieuthuyetdang.pages.dev — Sao lưu hoặc chuyển toàn bộ truyện 1 chạm": {
+      "en": "Official domain webtieuthuyetdang.pages.dev — Back up or migrate all novels in 1 tap",
+      "zh-CN": "正式域名 webtieuthuyetdang.pages.dev — 一键备份或迁移全部小说",
+      "zh-TW": "正式網域 webtieuthuyetdang.pages.dev — 一鍵備份或遷移全部小說",
+      "ko": "공식 도메인 webtieuthuyetdang.pages.dev — 원탭으로 모든 소설 백업 및 이전",
+      "ja": "公式ドメイン webtieuthuyetdang.pages.dev — ワンタップで全小説をバックアップ・移行"
     }
   }
 }
