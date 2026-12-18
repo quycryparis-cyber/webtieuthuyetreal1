@@ -2956,6 +2956,8 @@
     imageToCanvas,
     rotateCanvas90,
     detectDocumentQuad,
+    computeInverseHomography,
+    clamp255,
     smoothQuad,
     createQuadStabilityTracker,
     smartCropToAspect,

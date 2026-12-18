@@ -3911,19 +3911,20 @@
       const activeKey = this.soundscapeGraph.activePresetKey || 'OFF';
       const preset = SOUNDSCAPE_PRESETS_CATALOG[activeKey] || SOUNDSCAPE_PRESETS_CATALOG.OFF;
 
+      const tr = (s) => (window.NoirStudio?.i18n?.translateText ? window.NoirStudio.i18n.translateText(String(s || '')) : String(s || ''));
       if (labelEl) {
         if (mp3Playing) {
-          const shortTitle = String(this.currentTrackMeta?.name || 'Đang phát MP3').slice(0, 14);
-          labelEl.textContent = `▶ ${shortTitle} • Nền`;
+          const shortTitle = String(this.currentTrackMeta?.name || tr('Đang phát MP3')).slice(0, 14);
+          labelEl.textContent = `${shortTitle} • ${tr('Nền')}`;
         } else if (activeKey !== 'OFF') {
-          labelEl.textContent = `${preset.statusText.slice(0, 13)} (${this.soundscapeGraph.masterVolumePercent}%) • Nền`;
+          labelEl.textContent = `${tr(preset.statusText).slice(0, 13)} (${this.soundscapeGraph.masterVolumePercent}%)`;
         } else {
-          labelEl.textContent = 'Đang tắt';
+          labelEl.textContent = tr('Đang tắt');
         }
       }
 
       if (playPauseBtn) {
-        playPauseBtn.textContent = mp3Playing || activeKey !== 'OFF' ? '⏸ Tạm dừng' : '▶ Phát nhạc';
+        playPauseBtn.textContent = mp3Playing || activeKey !== 'OFF' ? tr('Tạm dừng') : tr('Phát nhạc');
       }
       if (presetSel && presetSel.value !== activeKey) {
         presetSel.value = SOUNDSCAPE_PRESETS_CATALOG[activeKey] ? activeKey : 'OFF';
@@ -3934,7 +3935,7 @@
       }
       if (muteBtn) {
         const isMuted = Boolean(this._isMutedAll || (audioEl && audioEl.muted));
-        muteBtn.textContent = isMuted ? '🔇 Bật tiếng' : '🔊 Tắt tiếng';
+        muteBtn.textContent = isMuted ? tr('Bật tiếng') : tr('Tắt tiếng');
       }
     }
 

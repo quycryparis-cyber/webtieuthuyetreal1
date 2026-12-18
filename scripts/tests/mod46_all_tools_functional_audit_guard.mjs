@@ -27,7 +27,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..', '..');
 
-const SCRATCH_CANTOO = 'C:/Users/fptshop/.gemini/antigravity/brain/1de3c621-9af2-4942-bc8b-66f554cd0193/scratch/cantoo-pdf-lib.min.js';
+const SCRATCH_CANTOO = path.join(ROOT, 'scripts/tests/vendor/cantoo-pdf-lib.min.js');
 if (!fs.existsSync(SCRATCH_CANTOO)) {
   throw new Error(`Thiếu tệp @cantoo/pdf-lib kiểm thử tại ${SCRATCH_CANTOO}`);
 }

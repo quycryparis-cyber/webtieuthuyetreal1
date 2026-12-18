@@ -2570,19 +2570,19 @@
 
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300">
-              <span>🔊 Âm lượng:</span>
+              <span>Âm lượng:</span>
               <input id="mod42-alarm-volume-range" type="range" min="10" max="100" value="${Math.round((Number(state.alarmVolume) || 0.85) * 100)}" class="w-24 accent-emerald-500" />
               <span id="mod42-alarm-volume-label" class="font-monoCode font-bold">${Math.round((Number(state.alarmVolume) || 0.85) * 100)}%</span>
             </div>
-            <button type="button" id="mod42-btn-add-alarm" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow transition">➕ Lưu &amp; Bật Báo Thức</button>
+            <button type="button" id="mod42-btn-add-alarm" class="px-4 py-2 min-h-[46px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow inline-flex items-center justify-center text-center transition cursor-pointer">Lưu &amp; Bật Báo Thức</button>
           </div>
         </div>
 
         <!-- Danh sách các báo thức đang quản lý -->
         <div>
-          <div class="flex items-center justify-between mb-2">
-            <h4 class="text-xs font-extrabold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">📋 Danh Sách Báo Thức (${(state.alarms || []).length})</h4>
-            <button type="button" id="mod42-btn-stop-all-audio" class="px-2.5 py-1 rounded-lg border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300 text-[11px] font-bold">🔕 Tắt mọi chuông đang kêu</button>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">Danh Sách Báo Thức (${(state.alarms || []).length})</h4>
+            <button type="button" id="mod42-btn-stop-all-audio" class="px-3 py-1.5 min-h-[46px] rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300 text-xs font-bold inline-flex items-center justify-center text-center cursor-pointer">Tắt mọi chuông đang kêu</button>
           </div>
           <div id="mod42-alarms-list" class="space-y-2">
             ${alarmsListHtml}
@@ -3065,36 +3065,32 @@
       wrapper.innerHTML = `
         <div id="mod42-modal-card" class="my-auto w-full max-w-4xl max-h-[92dvh] rounded-2xl border border-zinc-300 dark:border-zinc-700/80 bg-studioLightPanel dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
           <!-- Thanh tiêu đề có nút Quay lại 5 Chức Năng (Card Grid) + nút X góc trên bên phải -->
-          <div class="px-4 py-3 border-b border-zinc-300/80 dark:border-zinc-800 bg-zinc-100/80 dark:bg-zinc-900/90 flex items-center justify-between gap-3 shrink-0">
-            <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <span id="mod42-modal-header-icon" class="text-base">🕒</span>
-                <h2 id="mod42-modal-header-title" class="text-sm sm:text-base font-extrabold tracking-tight text-zinc-900 dark:text-white truncate">Múi Giờ &amp; Định Dạng Ngày Giờ</h2>
-              </div>
-              <p id="mod42-modal-header-subtitle" class="text-[11px] text-zinc-600 dark:text-zinc-400 truncate">Chỉnh múi giờ quốc tế và định dạng ngày giờ hiển thị trên thanh đầu trang</p>
+          <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-300/80 dark:border-zinc-800 bg-zinc-100/80 dark:bg-zinc-900/90 shrink-0">
+            <button type="button" id="mod42-btn-back-5cards" data-at-id="mod42-btn-back-5cards" class="px-3 py-1.5 min-h-[46px] rounded-xl border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-700 dark:text-emerald-200 font-bold text-xs cursor-pointer whitespace-nowrap inline-flex items-center justify-center text-center transition" title="Quay về lưới thẻ 5 chức năng thời gian thực">← 5 Chức Năng</button>
+            <div class="min-w-0 text-center">
+              <span id="mod42-modal-header-icon" class="hidden" aria-hidden="true"></span>
+              <h2 id="mod42-modal-header-title" class="text-sm sm:text-base font-extrabold tracking-tight text-zinc-900 dark:text-white text-center">Múi Giờ &amp; Định Dạng Ngày Giờ</h2>
+              <p id="mod42-modal-header-subtitle" class="text-[11px] text-zinc-600 dark:text-zinc-400 text-center">Chỉnh múi giờ quốc tế và định dạng ngày giờ hiển thị trên thanh đầu trang</p>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" id="mod42-btn-back-5cards" data-at-id="mod42-btn-back-5cards" class="px-2.5 py-1.5 min-h-[34px] rounded-xl border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-700 dark:text-emerald-200 font-bold text-[11px] cursor-pointer whitespace-nowrap transition" title="Quay về lưới thẻ 5 chức năng thời gian thực">← 5 Chức Năng</button>
-              <button type="button" id="${CLOSE_BTN_ID}" data-at-id="mod42-btn-close-modal" data-at-expect="closes:#mod42-clock-weather-modal" aria-label="Đóng cửa sổ" title="Đóng cửa sổ (có thể bấm lại dòng chữ trên đầu trang để mở lại bất kỳ lúc nào)" class="w-9 h-9 rounded-xl border border-rose-500/40 bg-rose-500/15 hover:bg-rose-600 hover:text-white text-rose-700 dark:text-rose-300 font-black text-base flex items-center justify-center transition shrink-0 cursor-pointer">✕</button>
-            </div>
+            <button type="button" id="${CLOSE_BTN_ID}" data-at-id="mod42-btn-close-modal" data-at-expect="closes:#mod42-clock-weather-modal" aria-label="Đóng cửa sổ" title="Đóng cửa sổ (có thể bấm lại dòng chữ trên đầu trang để mở lại bất kỳ lúc nào)" class="justify-self-end px-3 py-1.5 min-h-[46px] rounded-xl border border-rose-500/40 bg-rose-500/15 hover:bg-rose-600 hover:text-white text-rose-700 dark:text-rose-300 font-black text-xs flex items-center justify-center text-center transition shrink-0 cursor-pointer">✕ Đóng</button>
           </div>
 
           <!-- v194: Ẩn thanh 5 tab thừa theo kiến trúc Card Grid (chỉ dùng nút ← 5 Chức Năng quay về lưới thẻ) -->
           <div id="mod42-modal-tabs-bar" data-card-grid-hidden="true" class="hidden" aria-hidden="true">
-            <button type="button" data-mod42-tab="timezone" class="mod42-tab-btn">🕒 Múi Giờ &amp; Định Dạng</button>
-            <button type="button" data-mod42-tab="weather" class="mod42-tab-btn">🌤️ Xem Thời Tiết</button>
-            <button type="button" data-mod42-tab="alarm" class="mod42-tab-btn">⏰ Báo Thức &amp; Chuông MP3</button>
-            <button type="button" data-mod42-tab="market" class="mod42-tab-btn">📈 Đầu tư hôm nay</button>
-            <button type="button" data-mod42-tab="wisdom" class="mod42-tab-btn">🧠 30 phút thông thái</button>
+            <button type="button" data-mod42-tab="timezone" class="mod42-tab-btn">Múi Giờ &amp; Định Dạng</button>
+            <button type="button" data-mod42-tab="weather" class="mod42-tab-btn">Xem Thời Tiết</button>
+            <button type="button" data-mod42-tab="alarm" class="mod42-tab-btn">Báo Thức &amp; Chuông MP3</button>
+            <button type="button" data-mod42-tab="market" class="mod42-tab-btn">Đầu tư hôm nay</button>
+            <button type="button" data-mod42-tab="wisdom" class="mod42-tab-btn">30 phút thông thái</button>
           </div>
 
           <!-- Nội dung cuộn -->
           <div id="mod42-modal-body" class="p-3.5 sm:p-4 overflow-y-auto flex-1 space-y-4"></div>
 
           <!-- Footer nhỏ gọn -->
-          <div class="px-4 py-2 border-t border-zinc-300/70 dark:border-zinc-800 bg-zinc-100/70 dark:bg-zinc-900/80 flex items-center justify-between gap-2 text-[11px] text-zinc-600 dark:text-zinc-400 shrink-0">
-            <span class="truncate">Mọi thay đổi múi giờ, định dạng và báo thức đều lưu tự động ngay lập tức.</span>
-            <button type="button" id="mod42-footer-close-btn" class="px-3 py-1 rounded-lg border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-800 font-bold text-zinc-800 dark:text-zinc-200 shrink-0">Đóng cửa sổ</button>
+          <div class="px-4 py-2.5 border-t border-zinc-300/70 dark:border-zinc-800 bg-zinc-100/70 dark:bg-zinc-900/80 flex flex-wrap items-center justify-center sm:justify-between gap-2 text-[11px] text-zinc-600 dark:text-zinc-400 shrink-0">
+            <span class="text-center sm:text-left">Mọi thay đổi múi giờ, định dạng và báo thức đều lưu tự động ngay lập tức.</span>
+            <button type="button" id="mod42-footer-close-btn" class="px-4 py-1.5 min-h-[46px] rounded-xl border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-800 font-bold text-zinc-800 dark:text-zinc-200 inline-flex items-center justify-center text-center shrink-0 cursor-pointer">Đóng cửa sổ</button>
           </div>
         </div>
       `;

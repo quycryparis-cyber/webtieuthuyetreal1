@@ -334,7 +334,7 @@
       this._bindTab1LiveEditWatcher();
       const text = String(rawText || '').trim();
       if (!text) {
-        NS.utils?.showToast?.(`⚠️ ${tr('Chưa có văn bản để đọc.')}`, 'warning', 2500);
+        NS.utils?.showToast?.(`${tr('Chưa có văn bản để đọc.')}`, 'warning', 2500);
         return false;
       }
 
@@ -395,7 +395,7 @@
         ? opts.precomputedDoc
         : buildCanonicalDoc(text, lang, opts.modePreset || 'auto');
       if (!doc.chunks.length) {
-        NS.utils?.showToast?.(`⚠️ ${tr('Không tìm thấy câu hợp lệ để đọc.')}`, 'warning', 2500);
+        NS.utils?.showToast?.(`${tr('Không tìm thấy câu hợp lệ để đọc.')}`, 'warning', 2500);
         return false;
       }
 
@@ -427,8 +427,8 @@
         phase: voiceMode === 'system_ai' ? 'playing' : 'rendering',
         statusLine:
           voiceMode === 'system_ai'
-            ? `🤖 ${tr('Đang đọc tức thì bằng Giọng AI Hệ Thống')} (#${startIdx + 1}/${n})`
-            : `🎙️ ${tr('Đang khởi phát Giọng Đăng')} (#${startIdx + 1}/${n})`,
+            ? `${tr('Đang đọc tức thì bằng Giọng AI Hệ Thống')} (#${startIdx + 1}/${n})`
+            : `${tr('Đang khởi phát Giọng Đăng')} (#${startIdx + 1}/${n})`,
         sourceId: opts.sourceId || 'generic',
         sourceLabel: opts.sourceLabel || tr('Đọc văn bản'),
         getLiveTextFn: typeof opts.getLiveTextFn === 'function' ? opts.getLiveTextFn : null,
@@ -452,7 +452,7 @@
             if (gen !== this._sessionGen || !this._activeSession) return;
             this._activeSession.currentIdx = idx;
             this._activeSession.isPlaying = true;
-            this._activeSession.statusLine = `🤖 ${tr('Giọng AI Hệ Thống')} · #${idx + 1}/${n}`;
+            this._activeSession.statusLine = `${tr('Giọng AI Hệ Thống')} · #${idx + 1}/${n}`;
             this._renderDock();
             this._syncPickerActiveHighlight();
           },
@@ -460,7 +460,7 @@
             if (gen !== this._sessionGen || !this._activeSession) return;
             this._activeSession.isPlaying = false;
             this._activeSession.phase = 'completed';
-            this._activeSession.statusLine = `✅ ${tr('Đã đọc xong')}`;
+            this._activeSession.statusLine = `${tr('Đã đọc xong')}`;
             this._renderDock();
             if (typeof opts.onComplete === 'function') opts.onComplete(info);
           },
@@ -553,7 +553,7 @@
           NS.giongDangOrchestrator.reconfigureRange(0, n - 1, false, true);
           this._renderDock();
           this._syncPickerActiveHighlight();
-          NS.utils?.showToast?.(`⏮️ ${tr('Đang phát lại từ câu đầu tiên (#1)!')}`, 'info', 2200);
+          NS.utils?.showToast?.(`${tr('Đang phát lại từ câu đầu tiên (#1)!')}`, 'info', 2200);
           return true;
         }
         return this.openSessionAndPlay(s.rawText, {
@@ -682,28 +682,28 @@
       dock.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-1.5">
           <div class="flex items-center gap-1.5 min-w-0 flex-1">
-            <span class="text-xs font-extrabold ${isSys ? 'text-amber-300' : 'text-cyan-300'} truncate">${isSys ? '🤖' : '🎙️'} ${esc(isSys ? tr('Giọng AI Hệ Thống') : tr('Giọng Đăng'))}</span>
+            <span class="text-xs font-bold ${isSys ? 'text-amber-300' : 'text-cyan-300'} truncate">${esc(isSys ? tr('Giọng AI Hệ Thống') : tr('Giọng Đăng'))}</span>
             <span class="px-1.5 py-0.5 rounded-md bg-zinc-800 border border-zinc-700 text-[10.5px] font-bold text-zinc-200 whitespace-nowrap shrink-0">${esc(rangeBadge)}</span>
             ${!isSys && s.pct < 100 && s.phase === 'rendering' ? `<span class="px-1.5 py-0.5 rounded-md bg-cyan-950 border border-cyan-500/45 text-[10px] font-bold text-cyan-200 whitespace-nowrap shrink-0">${s.pct}%</span>` : ''}
           </div>
           <div class="flex items-center gap-1 shrink-0">
             ${NS.giongDangLangPicker?.renderHtml ? NS.giongDangLangPicker.renderHtml({ id: 'gd-dock-lang-picker', sourceModule: s.sourceId || 'voice_hub', value: s.lang, compact: true, atId: 'gd-dock-lang-picker' }) : ''}
-            <button type="button" id="btn-gd-dock-jobs-drawer" data-at-id="btn-gd-dock-jobs-drawer" class="px-2 py-1 min-h-[30px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-emerald-500/40 text-emerald-200 text-[11px] font-bold cursor-pointer" title="${esc(tr('Mở Quản lý Đa tác vụ & Kho Audio'))}">📋</button>
-            ${!isSys ? `<button type="button" id="btn-gd-dock-progress" class="px-2 py-1 min-h-[30px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-cyan-500/40 text-cyan-200 text-[11px] font-bold cursor-pointer" title="${esc(tr('Mở bảng tiến độ giọng đọc'))}">📊</button>` : ''}
+            <button type="button" id="btn-gd-dock-jobs-drawer" data-at-id="btn-gd-dock-jobs-drawer" class="px-2 py-1 min-h-[30px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-emerald-500/40 text-emerald-200 text-[11px] font-bold cursor-pointer" title="${esc(tr('Mở Quản lý Đa tác vụ & Kho Audio'))}">${esc(tr('Tác vụ'))}</button>
+            ${!isSys ? `<button type="button" id="btn-gd-dock-progress" class="px-2 py-1 min-h-[30px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-cyan-500/40 text-cyan-200 text-[11px] font-bold cursor-pointer" title="${esc(tr('Mở bảng tiến độ giọng đọc'))}">${esc(tr('Tiến độ'))}</button>` : ''}
             <button type="button" id="btn-gd-dock-close" aria-label="${esc(tr('Dừng & đóng thanh đọc'))}" class="px-2 py-1 min-h-[30px] rounded-lg bg-rose-600/85 hover:bg-rose-500 text-white text-[11px] font-bold cursor-pointer">✕</button>
           </div>
         </div>
         ${s.textDirty ? `
           <div class="flex flex-wrap items-center justify-between gap-1.5 px-2 py-1 rounded-lg bg-amber-950/50 border border-amber-500/45 text-[11px] text-amber-200">
-            <span>📝 ${esc(tr('Văn bản vừa chỉnh sửa'))}</span>
+            <span>${esc(tr('Văn bản vừa chỉnh sửa'))}</span>
             <button type="button" id="btn-gd-dock-refresh-text" class="px-2 py-0.5 rounded-md bg-amber-400 text-zinc-950 font-bold text-[10.5px] cursor-pointer">${esc(tr('Cập nhật danh sách câu'))}</button>
           </div>
         ` : ''}
         <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" id="btn-gd-dock-playpause" class="px-2.5 py-1.5 min-h-[34px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0">${s.isPlaying ? `⏸️ ${esc(tr('Tạm dừng'))}` : `▶️ ${esc(tr('Tiếp tục'))}`}</button>
-          <button type="button" id="btn-gd-dock-restart" data-at-id="btn-gd-dock-restart" class="px-2.5 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0">⏮️ ${esc(tr('Nghe từ đầu'))}</button>
-          <button type="button" id="btn-gd-dock-pick-pos" data-at-id="btn-gd-dock-pick-pos" class="px-2.5 py-1.5 min-h-[34px] rounded-xl bg-sky-600/90 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0">🎯 ${esc(tr('Chọn vị trí cụ thể'))}</button>
-          <button type="button" id="btn-gd-dock-swap-mode" data-at-id="btn-gd-dock-swap-mode" class="px-2.5 py-1.5 min-h-[34px] rounded-xl border ${isSys ? 'border-violet-400/60 bg-violet-950/60 text-violet-200' : 'border-amber-400/60 bg-amber-950/55 text-amber-200'} text-xs font-bold cursor-pointer whitespace-nowrap shrink-0">${isSys ? `🎙️ ${esc(tr('Đổi sang Giọng Đăng'))}` : `🤖 ${esc(tr('Giọng AI Hệ Thống'))}`}</button>
+          <button type="button" id="btn-gd-dock-playpause" class="px-2.5 py-1.5 min-h-[34px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0">${s.isPlaying ? esc(tr('Tạm dừng')) : esc(tr('Tiếp tục'))}</button>
+          <button type="button" id="btn-gd-dock-restart" data-at-id="btn-gd-dock-restart" class="px-2.5 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0">${esc(tr('Nghe từ đầu'))}</button>
+          <button type="button" id="btn-gd-dock-pick-pos" data-at-id="btn-gd-dock-pick-pos" class="px-2.5 py-1.5 min-h-[34px] rounded-xl bg-sky-600/90 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0">${esc(tr('Chọn vị trí cụ thể'))}</button>
+          <button type="button" id="btn-gd-dock-swap-mode" data-at-id="btn-gd-dock-swap-mode" class="px-2.5 py-1.5 min-h-[34px] rounded-xl border ${isSys ? 'border-violet-400/60 bg-violet-950/60 text-violet-200' : 'border-amber-400/60 bg-amber-950/55 text-amber-200'} text-xs font-bold cursor-pointer whitespace-nowrap shrink-0">${isSys ? esc(tr('Đổi sang Giọng Đăng')) : esc(tr('Giọng AI Hệ Thống'))}</button>
         </div>
       `;
 
@@ -738,7 +738,7 @@
       ).trim();
 
       if (!rawText) {
-        NS.utils?.showToast?.(`⚠️ ${tr('Chưa có văn bản để chọn vị trí đọc.')}`, 'warning', 2600);
+        NS.utils?.showToast?.(`${tr('Chưa có văn bản để chọn vị trí đọc.')}`, 'warning', 2600);
         return false;
       }
 
@@ -747,7 +747,7 @@
         ? s.doc
         : buildCanonicalDoc(rawText, lang, opts.modePreset || s?.modePreset || 'auto');
       if (!doc.chunks.length) {
-        NS.utils?.showToast?.(`⚠️ ${tr('Không tìm thấy câu hợp lệ trong văn bản.')}`, 'warning', 2600);
+        NS.utils?.showToast?.(`${tr('Không tìm thấy câu hợp lệ trong văn bản.')}`, 'warning', 2600);
         return false;
       }
 
@@ -781,25 +781,23 @@
 
       modal.innerHTML = `
         <div class="w-full max-w-3xl max-h-[92dvh] rounded-2xl border-2 border-sky-400/55 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
-          <!-- Header -->
-          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-sky-950/85 via-zinc-900 to-violet-950/75 flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <div class="min-w-0 flex-1">
-              <div class="text-sm sm:text-base font-extrabold text-sky-200 leading-tight">🎯 ${esc(tr('Chọn Vị Trí Cụ Thể Để Nghe'))}</div>
-              <div class="text-[11px] text-zinc-300 mt-0.5">${esc(tr('Bấm trực tiếp vào bất kỳ câu nào trong văn bản hoặc chọn nguyên 1 đoạn văn để nghe ngay!'))}</div>
-            </div>
-            <button type="button" id="btn-gd-picker-close-x" data-at-id="btn-gd-picker-close-x" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0">✕ ${esc(tr('Đóng'))}</button>
+          <!-- Header căn giữa chuẩn v246 (.bns-modal-header-bar) -->
+          <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-sky-950/85 via-zinc-900 to-violet-950/75 shrink-0">
+            <span></span>
+            <h3 class="text-sm sm:text-base font-bold text-sky-200 leading-tight text-center">${esc(tr('Chọn Vị Trí Cụ Thể Để Nghe'))}</h3>
+            <button type="button" id="btn-gd-picker-close-x" data-at-id="btn-gd-picker-close-x" class="px-3 py-1.5 min-h-[38px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 justify-self-end">✕ ${esc(tr('Đóng'))}</button>
           </div>
 
           <!-- Controls Bar -->
           <div class="px-3.5 py-2.5 border-b border-zinc-800 bg-zinc-900/85 space-y-2 shrink-0">
             <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" id="btn-gd-pk-voice-real" data-at-id="btn-gd-pk-voice-real" class="px-3 py-1.5 min-h-[34px] rounded-xl border text-xs font-bold cursor-pointer transition">🎙️ ${esc(tr('Giọng Đăng (Giọng của bạn)'))}</button>
-              <button type="button" id="btn-gd-pk-voice-sys" data-at-id="btn-gd-pk-voice-sys" class="px-3 py-1.5 min-h-[34px] rounded-xl border text-xs font-bold cursor-pointer transition">🤖 ${esc(tr('Giọng AI Hệ Thống (Đọc ngay)'))}</button>
+              <button type="button" id="btn-gd-pk-voice-real" data-at-id="btn-gd-pk-voice-real" class="px-3 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer transition">${esc(tr('Giọng Đăng (Giọng của bạn)'))}</button>
+              <button type="button" id="btn-gd-pk-voice-sys" data-at-id="btn-gd-pk-voice-sys" class="px-3 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer transition">${esc(tr('Giọng AI Hệ Thống (Đọc ngay)'))}</button>
               ${NS.giongDangLangPicker?.renderHtml ? NS.giongDangLangPicker.renderHtml({ id: 'gd-pk-lang-picker', sourceModule: opts.sourceId || s?.sourceId || 'voice_hub', value: lang, compact: true, atId: 'gd-pk-lang-picker', wrapClass: 'ml-auto' }) : ''}
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" id="btn-gd-pk-mode-from" data-at-id="btn-gd-pk-mode-from" class="px-3 py-1.5 min-h-[34px] rounded-xl border text-xs font-bold cursor-pointer transition">🎯 ${esc(tr('Nghe từ câu chọn trở đi'))}</button>
-              <button type="button" id="btn-gd-pk-mode-range" data-at-id="btn-gd-pk-mode-range" class="px-3 py-1.5 min-h-[34px] rounded-xl border text-xs font-bold cursor-pointer transition">📑 ${esc(tr('Chỉ nghe đoạn đã chọn (A → B)'))}</button>
+              <button type="button" id="btn-gd-pk-mode-from" data-at-id="btn-gd-pk-mode-from" class="px-3 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer transition">${esc(tr('Nghe từ câu chọn trở đi'))}</button>
+              <button type="button" id="btn-gd-pk-mode-range" data-at-id="btn-gd-pk-mode-range" class="px-3 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold cursor-pointer transition">${esc(tr('Chỉ nghe đoạn đã chọn (A → B)'))}</button>
               <div class="flex items-center gap-1 ml-auto">
                 <input type="number" id="inp-gd-pk-jump" min="1" max="${n}" placeholder="#${n}" class="w-20 px-2 py-1 min-h-[34px] rounded-lg bg-zinc-950 border border-zinc-700 text-xs text-zinc-100 font-bold" />
                 <button type="button" id="btn-gd-pk-jump" class="px-2.5 py-1 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-bold text-zinc-100 cursor-pointer">${esc(tr('Tới câu'))}</button>
@@ -809,14 +807,14 @@
           </div>
 
           <!-- Flowing Inline-Wrapped Text Reader (data-i18n-ignore prevents i18n observer scanning 1000+ spans!) -->
-          <div id="gd-inline-reader" data-i18n-ignore="true" class="p-4 overflow-y-auto flex-1 min-h-0 bg-zinc-950/90 select-none"></div>
+          <div id="gd-inline-reader" data-i18n-ignore="true" data-preserve-glyphs="true" class="p-4 overflow-y-auto flex-1 min-h-0 bg-zinc-950/90 select-none"></div>
 
           <!-- Sticky Footer -->
           <div class="px-3.5 py-3 border-t border-zinc-800 bg-zinc-900/95 flex flex-wrap items-center justify-between gap-2 shrink-0">
             <div id="gd-pk-summary" class="text-xs font-bold text-emerald-300 min-w-0 flex-1"></div>
             <div class="flex flex-wrap items-center gap-2 ml-auto">
-              <button type="button" id="btn-gd-pk-restart-all" data-at-id="btn-gd-pk-restart-all" class="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 font-bold text-xs cursor-pointer">⏮️ ${esc(tr('Nghe từ đầu'))}</button>
-              <button type="button" id="btn-gd-pk-play-selected" data-at-id="btn-gd-pk-play-selected" class="px-4 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-extrabold text-xs sm:text-sm cursor-pointer shadow-lg">▶️ ${esc(tr('Phát từ vị trí đã chọn'))}</button>
+              <button type="button" id="btn-gd-pk-restart-all" data-at-id="btn-gd-pk-restart-all" class="px-4 py-2.5 min-h-[48px] inline-flex items-center justify-center text-center rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 font-bold text-xs cursor-pointer">${esc(tr('Nghe từ đầu'))}</button>
+              <button type="button" id="btn-gd-pk-play-selected" data-at-id="btn-gd-pk-play-selected" class="px-5 py-2.5 min-h-[48px] inline-flex items-center justify-center text-center rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs sm:text-sm cursor-pointer shadow-lg">${esc(tr('Phát từ vị trí đã chọn'))}</button>
             </div>
           </div>
         </div>
@@ -856,10 +854,10 @@
           if (isRange) {
             const cnt = Math.max(1, pickerState.endIdx - pickerState.startIdx + 1);
             summaryEl.textContent = pickerState.awaitingSecondTap
-              ? `📑 ${tr('Đã chọn đầu đoạn')} #${pickerState.startIdx + 1} — ${tr('hãy chạm câu kết thúc (hoặc bấm Phát ngay)!')}`
-              : `📑 ${tr('Chỉ nghe đoạn chọn')}: #${pickerState.startIdx + 1} → #${pickerState.endIdx + 1} (${cnt} ${tr('câu')})`;
+              ? `${tr('Đã chọn đầu đoạn')} #${pickerState.startIdx + 1} — ${tr('hãy chạm câu kết thúc (hoặc bấm Phát ngay)!')}`
+              : `${tr('Chỉ nghe đoạn chọn')}: #${pickerState.startIdx + 1} → #${pickerState.endIdx + 1} (${cnt} ${tr('câu')})`;
           } else {
-            summaryEl.textContent = `🎯 ${tr('Nghe từ câu')} #${pickerState.startIdx + 1} → #${n} (${n - pickerState.startIdx} ${tr('câu')})`;
+            summaryEl.textContent = `${tr('Nghe từ câu')} #${pickerState.startIdx + 1} → #${n} (${n - pickerState.startIdx} ${tr('câu')})`;
           }
         }
       };
@@ -924,7 +922,7 @@
           pBtn.className = 'gd-p-pick';
           pBtn.dataset.pStart = String(pObj.startIdx);
           pBtn.dataset.pEnd = String(pObj.endIdx);
-          pBtn.textContent = `📌 ${tr('Đoạn')} ${blk.startPara + m + 1}`;
+          pBtn.textContent = `${tr('Đoạn')} ${blk.startPara + m + 1}`;
           pEl.appendChild(pBtn);
 
           for (let j = 0; j < pObj.chunks.length; j += 1) {

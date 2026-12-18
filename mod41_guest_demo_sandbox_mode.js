@@ -1184,40 +1184,39 @@
 
       wrap.innerHTML = `
         <div class="my-auto w-full max-w-lg max-h-[92dvh] rounded-2xl border-2 border-amber-400/75 bg-zinc-900 text-zinc-100 shadow-[0_25px_70px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col text-xs">
-          <div class="px-4 sm:px-5 py-3.5 border-b border-zinc-800 bg-gradient-to-r from-amber-950/80 via-zinc-900 to-rose-950/60 flex items-center justify-between gap-2 shrink-0">
-            <div class="flex items-center gap-2 flex-wrap min-w-0">
-              <span id="${ids.RESTRICTION_BADGE}" class="px-2.5 py-0.5 rounded-full border border-amber-400/60 bg-amber-500/20 text-amber-200 font-black text-[10px] uppercase">
-                🔐 CẦN KẾT NỐI TẠI MÀN HÌNH CHÍNH
+          <div class="bns-modal-header-bar px-4 sm:px-5 py-3.5 border-b border-zinc-800 bg-gradient-to-r from-amber-950/80 via-zinc-900 to-rose-950/60 shrink-0">
+            <div aria-hidden="true"></div>
+            <div class="flex items-center justify-center flex-wrap min-w-0">
+              <span id="${ids.RESTRICTION_BADGE}" class="px-2.5 py-0.5 rounded-full border border-amber-400/60 bg-amber-500/20 text-amber-200 font-black text-[10px] uppercase text-center">
+                CẦN KẾT NỐI TẠI MÀN HÌNH CHÍNH
               </span>
             </div>
-            <button type="button" id="${ids.RESTRICTION_CLOSE_BTN}" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-100 font-extrabold transition shrink-0" aria-label="Đóng thông báo">✕</button>
+            <button type="button" id="${ids.RESTRICTION_CLOSE_BTN}" class="justify-self-end px-3 py-1.5 min-h-[46px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-zinc-100 font-extrabold inline-flex items-center justify-center text-center transition shrink-0 cursor-pointer" aria-label="Đóng thông báo">✕ Đóng</button>
           </div>
 
           <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-3.5 leading-relaxed" style="-webkit-overflow-scrolling:touch;">
-            <div class="space-y-1">
+            <div class="space-y-1 text-center">
               <div class="text-[11px] font-bold uppercase text-zinc-400">Tính năng vừa chọn:</div>
-              <h3 id="${ids.RESTRICTION_TITLE}" class="text-sm sm:text-base font-bold text-white"></h3>
+              <h3 id="${ids.RESTRICTION_TITLE}" class="text-sm sm:text-base font-bold text-white text-center"></h3>
             </div>
 
-            <div id="${ids.RESTRICTION_REASON}" class="p-3.5 rounded-xl border border-amber-400/45 bg-amber-500/10 text-amber-100 text-xs sm:text-[13px] font-semibold leading-relaxed"></div>
+            <div id="${ids.RESTRICTION_REASON}" class="p-3.5 rounded-xl border border-amber-400/45 bg-amber-500/10 text-amber-100 text-xs sm:text-[13px] font-semibold leading-relaxed text-center"></div>
 
             <div id="${ids.RESTRICTION_STEPS}" class="p-3 rounded-xl border border-zinc-800 bg-zinc-950/90 space-y-1.5 text-[11px] text-zinc-300">
-              <div class="font-bold text-emerald-300 uppercase text-[10px] tracking-wider">⏱️ 3 BƯỚC MỞ KHÓA TRỌN VẸN (CHƯA ĐẦY 2 PHÚT):</div>
-              <div>1. Bấm nút "🔄 Reload Lại Web Để Kết Nối" bên dưới để quay về màn hình chính.</div>
+              <div class="font-bold text-emerald-300 uppercase text-[10px] tracking-wider text-center">3 BƯỚC MỞ KHÓA TRỌN VẸN (CHƯA ĐẦY 2 PHÚT):</div>
+              <div>1. Bấm nút "Reload Lại Web Để Kết Nối" bên dưới để quay về màn hình chính.</div>
               <div>2. Lấy miễn phí rồi sao chép &amp; dán Gemini API Key tại Bước 1 (Google AI Studio).</div>
               <div>3. Chọn Thư mục làm việc trên máy tính / điện thoại tại Bước 2 — mọi dữ liệu của bạn sẽ được lưu an toàn 100%!</div>
             </div>
           </div>
 
-          <div class="px-4 sm:px-5 py-3.5 border-t border-zinc-800 bg-zinc-950/95 flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <button type="button" id="${ids.RESTRICTION_MATRIX_BTN}" class="px-3 py-2 rounded-xl border border-zinc-700 hover:bg-zinc-800 text-zinc-200 font-bold text-[11px] transition">
-              🗺️ Xem Quyền Guest Mode
+          <div class="px-4 sm:px-5 py-3.5 border-t border-zinc-800 bg-zinc-950/95 flex flex-wrap items-center justify-center gap-2.5 shrink-0">
+            <button type="button" id="${ids.RESTRICTION_MATRIX_BTN}" class="px-3.5 py-2 min-h-[46px] rounded-xl border border-zinc-700 hover:bg-zinc-800 text-zinc-200 font-bold text-xs inline-flex items-center justify-center text-center transition cursor-pointer">
+              Xem Quyền Guest Mode
             </button>
-            <div class="flex flex-wrap items-center gap-2 ml-auto">
-              <button type="button" id="${ids.RESTRICTION_RELOAD_BTN}" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-black text-xs shadow-lg transition">
-                🔄 Reload Lại Web Để Kết Nối (&lt; 2 Phút)
-              </button>
-            </div>
+            <button type="button" id="${ids.RESTRICTION_RELOAD_BTN}" class="px-4 py-2 min-h-[46px] rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-black text-xs shadow-lg inline-flex items-center justify-center text-center transition cursor-pointer">
+              Reload Lại Web Để Kết Nối (&lt; 2 Phút)
+            </button>
           </div>
         </div>
       `;
@@ -1276,20 +1275,21 @@
 
       modal.innerHTML = `
         <div class="my-auto w-full max-w-3xl max-h-[92dvh] rounded-2xl border-2 border-zinc-500/70 bg-zinc-900 text-zinc-100 shadow-2xl flex flex-col overflow-hidden text-xs">
-          <div class="px-4 sm:px-5 py-3.5 border-b border-zinc-800 bg-gradient-to-r from-zinc-800 via-slate-900 to-zinc-900 flex items-center justify-between gap-2 shrink-0">
-            <div class="min-w-0">
-              <h3 class="text-sm sm:text-base font-black uppercase text-white">🗺️ Bản Đồ Tính Năng Chế Độ Khách (Dùng Thử vs Cần Kết Nối)</h3>
-              <p class="text-[11px] text-zinc-300 mt-0.5">Mọi thao tác trong Chế Độ Khách hoàn toàn an toàn, chỉ chạy thử tạm thời và không làm thay đổi tệp trên máy.</p>
+          <div class="bns-modal-header-bar px-4 sm:px-5 py-3.5 border-b border-zinc-800 bg-gradient-to-r from-zinc-800 via-slate-900 to-zinc-900 shrink-0">
+            <div aria-hidden="true"></div>
+            <div class="min-w-0 text-center">
+              <h3 class="text-sm sm:text-base font-black uppercase text-white text-center">Bản Đồ Tính Năng Chế Độ Khách (Dùng Thử vs Cần Kết Nối)</h3>
+              <p class="text-[11px] text-zinc-300 mt-0.5 text-center">Mọi thao tác trong Chế Độ Khách hoàn toàn an toàn, chỉ chạy thử tạm thời và không làm thay đổi tệp trên máy.</p>
             </div>
-            <button type="button" id="${ids.MATRIX_CLOSE_BTN}" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-100 font-extrabold transition shrink-0">✕</button>
+            <button type="button" id="${ids.MATRIX_CLOSE_BTN}" class="justify-self-end px-3 py-1.5 min-h-[46px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-zinc-100 font-extrabold inline-flex items-center justify-center text-center transition shrink-0 cursor-pointer">✕ Đóng</button>
           </div>
           <div class="p-3.5 sm:p-5 overflow-y-auto space-y-2.5 flex-1">
             ${cardsHtml}
           </div>
-          <div class="px-4 sm:px-5 py-3 border-t border-zinc-800 bg-zinc-950 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div class="px-4 sm:px-5 py-3 border-t border-zinc-800 bg-zinc-950 flex flex-wrap items-center justify-center gap-2.5 shrink-0 text-center">
             <span class="text-[11px] text-zinc-400">Muốn mở khóa 100% tính năng? Tải lại trang, dán mã kết nối AI &amp; chọn thư mục (&lt; 2 phút).</span>
-            <button type="button" id="${ids.MATRIX_RELOAD_BTN}" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow transition">
-              🔄 Tải Lại Để Kết Nối Ngay (&lt; 2 Phút)
+            <button type="button" id="${ids.MATRIX_RELOAD_BTN}" class="px-4 py-2 min-h-[46px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow inline-flex items-center justify-center text-center transition cursor-pointer">
+              Tải Lại Để Kết Nối Ngay (&lt; 2 Phút)
             </button>
           </div>
         </div>
@@ -1317,20 +1317,20 @@
       if (!modal || !badgeEl || !titleEl || !reasonEl) return;
 
       const REQ = MOD41_CONSTANTS.REQUIREMENT_TYPES;
-      let badgeText = '🔐📁 CẦN MÃ KẾT NỐI GEMINI & THƯ MỤC LƯU';
+      let badgeText = 'CẦN MÃ KẾT NỐI GEMINI & THƯ MỤC LƯU';
       let badgeColor = 'border-amber-400/60 bg-amber-500/20 text-amber-200';
       let specificLead = '';
 
       if (requirementType === REQ.API_KEY) {
-        badgeText = '🔐 TÍNH NĂNG CẦN MÃ KẾT NỐI GEMINI';
+        badgeText = 'TÍNH NĂNG CẦN MÃ KẾT NỐI GEMINI';
         badgeColor = 'border-amber-400/65 bg-amber-500/20 text-amber-200';
         specificLead = 'Tính năng này cần kết nối mã Gemini miễn phí tại màn hình bắt đầu.';
       } else if (requirementType === REQ.WORKSPACE_FOLDER) {
-        badgeText = '📁 TÍNH NĂNG CẦN CHỌN THƯ MỤC LƯU';
+        badgeText = 'TÍNH NĂNG CẦN CHỌN THƯ MỤC LƯU';
         badgeColor = 'border-rose-400/65 bg-rose-500/20 text-rose-200';
         specificLead = 'Tính năng này cần chọn thư mục lưu bài trên máy của bạn.';
       } else if (requirementType === REQ.CUSTOM_PROMPT_LOCKED) {
-        badgeText = '🧪 CHỈ DÙNG CÂU LỆNH MẪU TRONG CHẾ ĐỘ KHÁCH';
+        badgeText = 'CHỈ DÙNG CÂU LỆNH MẪU TRONG CHẾ ĐỘ KHÁCH';
         badgeColor = 'border-sky-400/65 bg-sky-500/20 text-sky-200';
         specificLead =
           'Ở Chế Độ Khách, bạn không thể tự gõ câu lệnh mới mà hãy chọn các câu lệnh mẫu có sẵn để dùng thử.';
@@ -1528,25 +1528,25 @@
 
       banner.innerHTML = `
         <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-          <span class="animate-pulse px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/85 text-amber-200 font-black text-[10px] uppercase shrink-0 shadow-[0_0_12px_rgba(251,191,36,0.45)]">
-            🧪 CHẾ ĐỘ KHÁCH (DÙNG THỬ)
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/85 text-amber-200 font-black text-[10px] uppercase shrink-0 shadow-[0_0_12px_rgba(251,191,36,0.45)]">
+            CHẾ ĐỘ KHÁCH (DÙNG THỬ)
           </span>
           <span class="text-zinc-200 font-semibold leading-snug">
             Đang chạy bộ truyện mẫu trên trình duyệt
           </span>
         </div>
-        <div class="w-full lg:w-auto flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
-          <button type="button" id="btn-mod41-banner-jump-tab1" class="max-w-full whitespace-normal lg:whitespace-nowrap leading-snug text-center px-2.5 py-1 rounded-lg bg-teal-600/85 hover:bg-teal-500 text-white font-extrabold text-[10.5px] transition">
-            ✍️ Vào Bàn Viết (Tab 1)
+        <div class="w-full lg:w-auto flex flex-wrap items-center justify-center lg:justify-end gap-1.5 min-w-0 max-w-full">
+          <button type="button" id="btn-mod41-banner-jump-tab1" class="max-w-full whitespace-normal lg:whitespace-nowrap leading-snug text-center px-3 py-1.5 min-h-[38px] rounded-lg bg-teal-600/85 hover:bg-teal-500 text-white font-extrabold text-[10.5px] inline-flex items-center justify-center transition cursor-pointer">
+            Vào Bàn Viết (Tab 1)
           </button>
-          <button type="button" id="${ids.BANNER_QUICK_5MODES_BTN}" class="max-w-full whitespace-normal text-center px-2.5 py-1 rounded-lg bg-sky-600/80 hover:bg-sky-500 text-white font-extrabold text-[10.5px] transition">
-            ⚡ Thử Prompt 5 Chế Độ
+          <button type="button" id="${ids.BANNER_QUICK_5MODES_BTN}" class="max-w-full whitespace-normal text-center px-3 py-1.5 min-h-[38px] rounded-lg bg-sky-600/80 hover:bg-sky-500 text-white font-extrabold text-[10.5px] inline-flex items-center justify-center transition cursor-pointer">
+            Thử Prompt 5 Chế Độ
           </button>
-          <button type="button" id="${ids.BANNER_MATRIX_BTN}" class="max-w-full whitespace-normal text-center px-2.5 py-1 rounded-lg bg-zinc-700 hover:bg-zinc-600 border border-zinc-400/50 text-zinc-100 font-bold text-[10.5px] transition">
-            🗺️ Phân Quyền
+          <button type="button" id="${ids.BANNER_MATRIX_BTN}" class="max-w-full whitespace-normal text-center px-3 py-1.5 min-h-[38px] rounded-lg bg-zinc-700 hover:bg-zinc-600 border border-zinc-400/50 text-zinc-100 font-bold text-[10.5px] inline-flex items-center justify-center transition cursor-pointer">
+            Phân Quyền
           </button>
-          <button type="button" id="${ids.BANNER_RELOAD_BTN}" class="max-w-full whitespace-normal text-center px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[10.5px] shadow transition">
-            🔄 Reload Nhập API &amp; Thư Mục (&lt; 2 Phút)
+          <button type="button" id="${ids.BANNER_RELOAD_BTN}" class="max-w-full whitespace-normal text-center px-3 py-1.5 min-h-[38px] rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[10.5px] shadow inline-flex items-center justify-center transition cursor-pointer">
+            Reload Nhập API &amp; Thư Mục (&lt; 2 Phút)
           </button>
         </div>
       `;
@@ -1694,7 +1694,7 @@
       dock.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1.5">
-            <span class="px-2 py-0.5 rounded bg-zinc-700 text-white font-black text-[10px]">🧪 CHẾ ĐỘ KHÁCH — PROMPT MẪU 5 CHẾ ĐỘ</span>
+            <span class="px-2 py-0.5 rounded bg-zinc-700 text-white font-black text-[10px]">CHẾ ĐỘ KHÁCH — PROMPT MẪU 5 CHẾ ĐỘ</span>
             <span class="text-[11px] text-zinc-300 font-semibold">Click bất kỳ mẫu nào bên dưới để chạy mô phỏng tức thì!</span>
           </div>
         </div>
@@ -1747,14 +1747,14 @@
             isCur
               ? 'border-emerald-400 bg-emerald-600/30 text-emerald-200'
               : 'border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200'
-          }">▶ ${p.badge.split('•')[0].trim()}</button>`;
+          }">${p.badge.split('•')[0].trim()}</button>`;
         })
         .join('');
 
       dock.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-[11px] font-extrabold text-sky-300">
-            🔒 Ô Gõ Bị Khóa Trong Chế Độ Khách — Hãy chọn Câu Lệnh Mẫu dưới đây (Chạy Sẵn Cả 5 Chế Độ):
+            Ô Gõ Bị Khóa Trong Chế Độ Khách — Hãy chọn Câu Lệnh Mẫu dưới đây (Chạy Sẵn Cả 5 Chế Độ):
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">${allRow}</div>
@@ -1786,7 +1786,7 @@
       const m5Presets = this.getPresetsByMode('MODE_5_DIAGRAM');
       dock.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-[11px] font-extrabold text-emerald-300">🎨 Câu Lệnh Mẫu Chế Độ 5 (Bấm Là Vẽ Sơ Đồ Ngay):</span>
+          <span class="text-[11px] font-extrabold text-emerald-300">Câu Lệnh Mẫu Chế Độ 5 (Bấm Là Vẽ Sơ Đồ Ngay):</span>
           <button type="button" data-mod41-filter-mode="ALL" class="hidden"></button>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${m5Presets.map((p) => this.buildPresetCardHtml(p, true)).join('')}</div>
@@ -1832,7 +1832,7 @@
 
       bar.innerHTML = `
         <div class="text-[10.5px] font-extrabold text-amber-300">
-          🧪 Câu Hỏi Mẫu Bi Số 8 (Chế Độ Khách khóa gõ tự do — Bấm là trả lời ngay):
+          Câu Hỏi Mẫu Bi Số 8 (Chế Độ Khách khóa gõ tự do — Bấm là trả lời ngay):
         </div>
         <div class="flex flex-wrap items-center gap-1.5">${qHtml}</div>
       `;
@@ -1852,8 +1852,8 @@
       }
 
       const trText = (s) => (NS.i18n?.translateText ? NS.i18n.translateText(String(s || '')) : String(s || ''));
-      if (liveKeyPill) liveKeyPill.textContent = trText('🧪 Chế Độ Khách: Chưa kết nối AI');
-      if (liveFolderPill) liveFolderPill.textContent = trText('🧪 Chế Độ Khách: Chạy thử tạm thời');
+      if (liveKeyPill) liveKeyPill.textContent = trText('Chế Độ Khách: Chưa kết nối AI');
+      if (liveFolderPill) liveFolderPill.textContent = trText('Chế Độ Khách: Chạy thử tạm thời');
       if (planPill) planPill.textContent = trText('CHẾ ĐỘ DÙNG THỬ');
 
       if (!acc1Body) return;
@@ -1868,9 +1868,9 @@
       card.classList.remove('hidden');
       card.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="font-black text-white uppercase text-[11px]">🧪 Bạn đang trong Chế Độ Khách (Chưa kết nối AI &amp; Thư mục lưu)</span>
-          <button type="button" id="btn-mod41-tab6-reload-connect" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[11px] shadow transition">
-            🔄 Tải Lại Để Kết Nối (&lt; 2 Phút)
+          <span class="font-black text-white uppercase text-[11px]">Bạn đang trong Chế Độ Khách (Chưa kết nối AI &amp; Thư mục lưu)</span>
+          <button type="button" id="btn-mod41-tab6-reload-connect" class="px-3.5 py-2 min-h-[46px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow inline-flex items-center justify-center text-center transition cursor-pointer">
+            Tải Lại Để Kết Nối (&lt; 2 Phút)
           </button>
         </div>
         <p class="text-[11px] text-zinc-300 leading-relaxed">
@@ -1962,10 +1962,10 @@
         statsEl.textContent = trText(`${wcStr} từ (Guest Prompt Mẫu)`);
       }
       if (titleEl) {
-        titleEl.textContent = trText(`🧪 RÀ SOÁT PROMPT MẪU (${preset.badge}) — BẤM TIẾP TỤC ĐỂ CHẠY MÔ PHỎNG`);
+        titleEl.textContent = trText(`RÀ SOÁT PROMPT MẪU (${preset.badge}) — BẤM TIẾP TỤC ĐỂ CHẠY MÔ PHỎNG`);
       }
       if (runLabelEl) {
-        runLabelEl.textContent = trText(`▶ Chạy Mô Phỏng ${preset.badge.split('•')[0].trim()} (0 Token / Không Cần API)`);
+        runLabelEl.textContent = trText(`Chạy Mô Phỏng ${preset.badge.split('•')[0].trim()} (0 Token / Không Cần API)`);
       }
 
       document.getElementById('modal-fullscreen-ai-command')?.classList.add('hidden');
@@ -2065,7 +2065,7 @@
         if (reportEl) reportEl.textContent = preset.simulatedOutput;
         const statusEl = document.getElementById('mode5-visual-status');
         if (statusEl) {
-          statusEl.textContent = `🧪 Mô phỏng Mode 5 thành công (${preset.title})`;
+          statusEl.textContent = `Mô phỏng Mode 5 thành công (${preset.title})`;
         }
       }
 
@@ -2077,16 +2077,16 @@
 
       const alertText = document.getElementById('tab3-new-output-alert-text');
       if (alertText) {
-        alertText.textContent = `🧪 Đã chạy mô phỏng "${preset.title}" (${preset.badge})! ${
+        alertText.textContent = `Đã chạy mô phỏng "${preset.title}" (${preset.badge})! ${
           preset.canApplyDiffToTab1
-            ? 'Bạn có thể bấm "📥 Chèn nối tiếp" để thử Duyệt Màu Google Docs bên Tab 1!'
+            ? 'Bạn có thể bấm "Chèn nối tiếp" để thử Duyệt Màu Google Docs bên Tab 1!'
             : 'Xem chi tiết kết quả mô phỏng ngay bên dưới.'
         }`;
       }
 
       this.renderAllPresetDocks();
       NS.uiUtils?.showToast?.(
-        `🧪 Đã chạy mô phỏng ${preset.badge}: "${preset.title}"!`,
+        `Đã chạy mô phỏng ${preset.badge}: "${preset.title}"!`,
         'success',
         3400
       );
@@ -2100,10 +2100,10 @@
       if (!q || !NS.mascotAndChat) return false;
 
       if (typeof NS.mascotAndChat.appendMessage === 'function') {
-        NS.mascotAndChat.appendMessage('user', '🧪 Khách Dùng Thử', q.userText, 'CÂU HỎI MẪU');
+        NS.mascotAndChat.appendMessage('user', 'Khách Dùng Thử', q.userText, 'CÂU HỎI MẪU');
         NS.mascotAndChat.appendMessage(
           'assistant',
-          '🎱 Viên Bi Số 8 (Mô Phỏng Guest)',
+          'Viên Bi Số 8 (Mô Phỏng Guest)',
           q.replyText,
           q.badge
         );
@@ -2549,7 +2549,7 @@
       const tr = (s) => (NS.i18n?.translateText ? NS.i18n.translateText(String(s || '')) : String(s || ''));
       const badge = document.getElementById('autosave-status-badge');
       if (badge) {
-        badge.textContent = tr('🧪 Guest RAM (Không lưu ổ cứng)');
+        badge.textContent = tr('Guest RAM (Không lưu ổ cứng)');
       }
       const dailyPill = document.getElementById('daily-goal-progress-pill');
       if (dailyPill && !dailyPill.textContent.includes('Guest')) {

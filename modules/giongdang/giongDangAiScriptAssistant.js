@@ -538,19 +538,19 @@
     }).length;
 
     let status = 'done';
-    let message = `✅ ${tr('Đạt chuẩn toàn vẹn')} (${Math.round(ratio * 100)}% · ${cleanWords}/${origWords})`;
+    let message = `${tr('Đạt chuẩn toàn vẹn')} (${Math.round(ratio * 100)}% · ${cleanWords}/${origWords})`;
 
     if (!cleaned || cleanWords === 0) {
       status = 'empty';
-      message = `⚠️ ${tr('Chưa có nội dung kịch bản được dán.')}`;
+      message = `${tr('Chưa có nội dung kịch bản được dán.')}`;
     } else if (origWords >= 20 && ratio < INTEGRITY_MIN_RATIO) {
       status = 'warning_short';
       const pctDiff = Math.round((1 - ratio) * 100);
-      message = `⚠️ ${tr('Thiếu khoảng')} ${pctDiff}% ${tr('nội dung')} (${cleanWords}/${origWords}) — ${tr('AI có thể đã tóm tắt hoặc cắt mất đoạn cuối! Kiểm tra lại hoặc bấm Tiếp tục vẫn dùng.')}`;
+      message = `${tr('Thiếu khoảng')} ${pctDiff}% ${tr('nội dung')} (${cleanWords}/${origWords}) — ${tr('AI có thể đã tóm tắt hoặc cắt mất đoạn cuối! Kiểm tra lại hoặc bấm Tiếp tục vẫn dùng.')}`;
     } else if (origWords >= 20 && ratio > INTEGRITY_MAX_RATIO) {
       status = 'warning_long';
       const pctDiff = Math.round((ratio - 1) * 100);
-      message = `⚠️ ${tr('Dư khoảng')} +${pctDiff}% ${tr('nội dung')} (${cleanWords}/${origWords}) — ${tr('Có thể còn lời giải thích thừa của AI. Hãy bấm Dọn lời chào 1 chạm!')}`;
+      message = `${tr('Dư khoảng')} +${pctDiff}% ${tr('nội dung')} (${cleanWords}/${origWords}) — ${tr('Có thể còn lời giải thích thừa của AI. Hãy bấm Dọn lời chào 1 chạm!')}`;
     }
 
     return {
@@ -760,7 +760,7 @@
     if (typeof document === 'undefined') return null;
     const draft = await createOrResumeDraft(opts);
     if (!draft || !draft.parts.length) {
-      NS.utils?.showToast?.(`⚠️ ${tr('Chưa có văn bản để biên soạn kịch bản AI.')}`, 'warning', 2600);
+      NS.utils?.showToast?.(`${tr('Chưa có văn bản để biên soạn kịch bản AI.')}`, 'warning', 2600);
       return null;
     }
 
@@ -789,18 +789,19 @@
         cm.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;inset:0;width:100vw;height:100dvh;z-index:2147483260;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(5,6,11,0.84);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-sizing:border-box;';
         cm.innerHTML = `
           <div class="w-full max-w-md rounded-2xl border-2 border-amber-400/75 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden">
-            <div class="px-4 py-3 border-b border-zinc-800 bg-amber-950/50 flex items-center justify-between gap-2">
-              <div class="text-sm font-extrabold text-amber-200">⚠️ ${esc(tr('Còn thiếu'))} ${missingCount}/${totalCount} ${esc(tr('phần kịch bản AI'))}</div>
-              <button type="button" id="btn-gd-partial-close" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">✕</button>
+            <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-amber-950/50">
+              <span></span>
+              <h3 class="text-sm font-bold text-amber-200 text-center">${esc(tr('Còn thiếu'))} ${missingCount}/${totalCount} ${esc(tr('phần kịch bản AI'))}</h3>
+              <button type="button" id="btn-gd-partial-close" class="px-2.5 py-1 min-h-[34px] rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer justify-self-end">✕ ${esc(tr('Đóng'))}</button>
             </div>
             <div class="p-4 space-y-3 text-xs text-zinc-200 leading-relaxed">
               <p>${esc(tr('Bạn mới hoàn tất'))} <strong class="text-emerald-300">${doneCount}/${totalCount} ${esc(tr('phần'))}</strong> (${esc(tr('còn thiếu'))} <strong class="text-amber-300">${missingCount} ${esc(tr('phần'))}</strong>). ${esc(tr('Xác nhận tiếp tục đọc Giọng Đăng ngay chứ?'))}</p>
               <div class="p-2.5 rounded-xl bg-zinc-900/90 border border-zinc-700/80 text-[11.5px] text-zinc-300">
-                ✨ ${esc(tr('Các phần đã dán sẽ phát đúng kịch bản đạo diễn AI. Các phần chưa dán máy sẽ tự động phân tích ngữ điệu nội câu & phiên âm tiếp tục để đọc liền mạch từ đầu đến cuối!'))}
+                ${esc(tr('Các phần đã dán sẽ phát đúng kịch bản đạo diễn AI. Các phần chưa dán máy sẽ tự động phân tích ngữ điệu nội câu & phiên âm tiếp tục để đọc liền mạch từ đầu đến cuối!'))}
               </div>
-              <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
-                <button type="button" id="btn-gd-partial-back" class="px-3.5 py-2 min-h-[38px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-xs font-bold cursor-pointer">↩️ ${esc(tr('Quay lại biên tập tiếp'))}</button>
-                <button type="button" id="btn-gd-partial-ok" data-at-id="btn-gd-partial-ok" class="px-4 py-2 min-h-[38px] rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-zinc-950 text-xs font-extrabold cursor-pointer shadow-lg">✅ ${esc(tr('Xác nhận & Đọc ngay'))}</button>
+              <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <button type="button" id="btn-gd-partial-back" class="px-4 py-2.5 min-h-[48px] inline-flex items-center justify-center text-center rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-xs font-bold cursor-pointer">← ${esc(tr('Quay lại biên tập tiếp'))}</button>
+                <button type="button" id="btn-gd-partial-ok" data-at-id="btn-gd-partial-ok" class="px-4 py-2.5 min-h-[48px] inline-flex items-center justify-center text-center rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-zinc-950 text-xs font-bold cursor-pointer shadow-lg">${esc(tr('Xác nhận & Đọc ngay'))}</button>
               </div>
             </div>
           </div>
@@ -840,7 +841,7 @@
       const doneCount = draft.parts.filter((p) => p.status === 'done' || p.status === 'accepted_warning').length;
       const allDone = doneCount === total;
       const promptText = buildPromptForPart(draft, curIdx, { phoneticMode: draft.phoneticMode });
-      const langMeta = NS.giongDangLangPicker?.LANG_MAP?.[draft.lang] || { flag: '🌐', label: draft.lang };
+      const langMeta = NS.giongDangLangPicker?.LANG_MAP?.[draft.lang] || { flag: '', label: draft.lang };
 
       const chipsHtml = draft.parts.map((p, idx) => {
         const isCur = idx === curIdx;
@@ -850,7 +851,7 @@
           : isOk
             ? 'border-emerald-500/60 bg-emerald-950/60 text-emerald-200'
             : 'border-zinc-700 bg-zinc-900 text-zinc-400 hover:text-zinc-200';
-        return `<button type="button" data-gd-ai-part="${idx}" class="px-2.5 py-1 min-h-[30px] rounded-lg border text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${cls}">${isOk ? '✅' : '⏳'} ${esc(tr('Phần'))} ${idx + 1}/${total}</button>`;
+        return `<button type="button" data-gd-ai-part="${idx}" class="px-2.5 py-1 min-h-[30px] rounded-lg border text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${cls}">${esc(tr('Phần'))} ${idx + 1}/${total}${isOk ? ' (+)' : ''}</button>`;
       }).join('');
 
       const copyOnlyToggleHtml = NS.geminiBridge?.renderCopyOnlyToggleHtml
@@ -862,13 +863,11 @@
 
       modal.innerHTML = `
         <div class="my-auto w-full max-w-3xl max-h-[93dvh] rounded-2xl border-2 border-cyan-400/60 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
-          <!-- Header -->
-          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-cyan-950/90 via-zinc-900 to-violet-950/85 flex items-center justify-between gap-2 shrink-0">
-            <div class="min-w-0 flex-1">
-              <div class="text-sm sm:text-base font-extrabold text-cyan-200 leading-tight">🎬 ${esc(tr('Trợ Lý Đạo Diễn AI 6 Ngôn Ngữ (Miễn Phí)'))}</div>
-              <div class="text-[11px] text-zinc-300 mt-0.5 truncate">${langMeta.flag} ${esc(tr(langMeta.label))} · ${esc(draft.title)} · ${draft.totalUnits.toLocaleString()} ${esc(tr('đơn vị'))} (${doneCount}/${total} ${esc(tr('phần xong'))})</div>
-            </div>
-            <button type="button" id="btn-gd-ai-close" data-at-id="btn-gd-ai-close" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0">✕ ${esc(tr('Đóng'))}</button>
+          <!-- Header căn giữa chuẩn v246 (.bns-modal-header-bar) -->
+          <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-cyan-950/90 via-zinc-900 to-violet-950/85 shrink-0">
+            <span class="text-[11px] font-bold text-zinc-300 truncate">${esc(tr(langMeta.label))} · ${doneCount}/${total} ${esc(tr('phần xong'))}</span>
+            <h3 class="text-sm sm:text-base font-bold text-cyan-200 leading-tight text-center">${esc(tr('Trợ Lý Đạo Diễn AI 6 Ngôn Ngữ'))}</h3>
+            <button type="button" id="btn-gd-ai-close" data-at-id="btn-gd-ai-close" class="px-3 py-1.5 min-h-[38px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 justify-self-end">✕ ${esc(tr('Đóng'))}</button>
           </div>
 
           <!-- Body -->
@@ -876,7 +875,7 @@
             <!-- Thanh tùy chỉnh chia phần (mặc định ~2.000 từ/phần, hoặc chọn nhanh / nhập số từ / nhập số phần N) -->
             <div class="p-2.5 rounded-xl border border-zinc-800 bg-zinc-900/75 space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="text-[11px] font-bold text-cyan-200">✂️ ${esc(tr('Chia phần văn bản (luôn cắt cuối câu)'))}:</div>
+                <div class="text-[11px] font-bold text-cyan-200">${esc(tr('Chia phần văn bản (luôn cắt cuối câu)'))}:</div>
                 <div class="flex flex-wrap items-center gap-1 text-[11px]">
                   <button type="button" data-gd-split-preset="default" class="px-2 py-1 min-h-[26px] rounded-lg border font-bold cursor-pointer ${curCustomParts === 0 && curTargetUnits === defaultUnitsForLang ? 'border-cyan-400 bg-cyan-600/30 text-cyan-100' : 'border-zinc-700 bg-zinc-950 text-zinc-300 hover:text-white'}">${esc(tr('Mặc định ~2.000 từ'))}</button>
                   <button type="button" data-gd-split-preset="1" class="px-2 py-1 min-h-[26px] rounded-lg border font-bold cursor-pointer ${curCustomParts === 1 ? 'border-cyan-400 bg-cyan-600/30 text-cyan-100' : 'border-zinc-700 bg-zinc-950 text-zinc-300 hover:text-white'}">1 ${esc(tr('phần'))}</button>
@@ -914,42 +913,39 @@
             <!-- Bước 1: Sao chép & Mở Gemini -->
             <div class="p-3 rounded-xl border border-cyan-500/40 bg-cyan-950/20 space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="text-xs font-extrabold text-cyan-200">1️⃣ ${esc(tr('Bước 1: Chép câu lệnh Phần'))} ${curIdx + 1}/${total} (${part.origWords.toLocaleString()} ${esc(tr('đơn vị'))}) ${esc(tr('& Gửi Gemini'))}</div>
-                <button type="button" id="btn-gd-ai-toggle-preview" class="px-2.5 py-1 min-h-[28px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-[11px] font-bold text-zinc-200 cursor-pointer">👁 ${esc(tr('Xem trước câu lệnh'))}</button>
+                <div class="text-xs font-bold text-cyan-200">${esc(tr('Bước 1: Chép câu lệnh Phần'))} ${curIdx + 1}/${total} (${part.origWords.toLocaleString()} ${esc(tr('đơn vị'))}) ${esc(tr('& Gửi Gemini'))}</div>
+                <button type="button" id="btn-gd-ai-toggle-preview" class="px-2.5 py-1 min-h-[30px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-[11px] font-bold text-zinc-200 cursor-pointer">${esc(tr('Xem trước câu lệnh'))}</button>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <button type="button" id="gd-ai-btn-copy-open" data-ai-prompt-cta="true" data-at-id="btn-gd-ai-copy-open" class="flex-1 sm:flex-initial px-4 py-2.5 min-h-[42px] rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white font-extrabold text-xs sm:text-sm cursor-pointer shadow-lg">📋 ${esc(tr('Sao chép lệnh Phần'))} ${curIdx + 1}/${total} ${esc(tr('& Mở Gemini'))}</button>
-                <button type="button" id="btn-gd-ai-split-gemini" data-at-id="btn-gd-ai-split-gemini" class="px-3 py-2.5 min-h-[42px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-violet-400/50 text-violet-200 font-bold text-xs cursor-pointer">🪟 ${esc(tr('Chia đôi màn hình với Gemini'))}</button>
+                <button type="button" id="gd-ai-btn-copy-open" data-ai-prompt-cta="true" data-at-id="btn-gd-ai-copy-open" class="flex-1 sm:flex-initial px-4 py-3 min-h-[48px] inline-flex items-center justify-center text-center rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white font-bold text-xs sm:text-sm cursor-pointer shadow-lg">${esc(tr('Sao chép lệnh Phần'))} ${curIdx + 1}/${total} ${esc(tr('& Mở Gemini'))}</button>
+                <button type="button" id="btn-gd-ai-split-gemini" data-at-id="btn-gd-ai-split-gemini" class="px-3.5 py-3 min-h-[48px] inline-flex items-center justify-center text-center rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-violet-400/50 text-violet-200 font-bold text-xs cursor-pointer">${esc(tr('Chia đôi màn hình với Gemini'))}</button>
               </div>
-              <pre id="gd-ai-prompt-preview" class="hidden max-h-44 overflow-y-auto p-2.5 rounded-lg bg-zinc-950 border border-zinc-800 text-[11px] text-zinc-300 whitespace-pre-wrap break-words">${esc(promptText)}</pre>
+              <pre id="gd-ai-prompt-preview" data-preserve-glyphs="true" class="hidden max-h-44 overflow-y-auto p-2.5 rounded-lg bg-zinc-950 border border-zinc-800 text-[11px] text-zinc-300 whitespace-pre-wrap break-words">${esc(promptText)}</pre>
             </div>
 
             <!-- Bước 2: Dán kết quả AI & Kiểm duyệt vẹn nguyên -->
             <div class="p-3 rounded-xl border border-emerald-500/40 bg-emerald-950/15 space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="text-xs font-extrabold text-emerald-200">2️⃣ ${esc(tr('Bước 2: Dán kịch bản AI trả về cho Phần'))} ${curIdx + 1}/${total}</div>
+                <div class="text-xs font-bold text-emerald-200">${esc(tr('Bước 2: Dán kịch bản AI trả về cho Phần'))} ${curIdx + 1}/${total}</div>
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <button type="button" id="btn-gd-ai-clean-filler" data-at-id="btn-gd-ai-clean-filler" class="px-2.5 py-1 min-h-[30px] rounded-lg bg-amber-600/30 hover:bg-amber-600/45 border border-amber-400/50 text-amber-100 text-[11px] font-bold cursor-pointer">✨ ${esc(tr('Dọn lời chào 1 chạm'))}</button>
-                  <button type="button" id="btn-gd-ai-paste-clip" class="px-2.5 py-1 min-h-[30px] rounded-lg bg-emerald-600/30 hover:bg-emerald-600/45 border border-emerald-400/50 text-emerald-100 text-[11px] font-bold cursor-pointer">📥 ${esc(tr('Dán nhanh'))}</button>
+                  <button type="button" id="btn-gd-ai-clean-filler" data-at-id="btn-gd-ai-clean-filler" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-amber-600/30 hover:bg-amber-600/45 border border-amber-400/50 text-amber-100 text-[11px] font-bold cursor-pointer">${esc(tr('Dọn lời chào 1 chạm'))}</button>
+                  <button type="button" id="btn-gd-ai-paste-clip" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-emerald-600/30 hover:bg-emerald-600/45 border border-emerald-400/50 text-emerald-100 text-[11px] font-bold cursor-pointer">${esc(tr('Dán nhanh'))}</button>
                 </div>
               </div>
-              <div class="text-[11px] text-amber-200/90 bg-amber-950/35 border border-amber-500/35 rounded-lg px-2.5 py-1.5 leading-snug">
-                📱 <strong>${esc(tr('Mẹo trên điện thoại (Samsung / Gboard / iOS)'))}:</strong> ${esc(tr('Bấm nút Sao chép ở cuối câu trả lời của Gemini rồi chạm giữ vào ô dưới chọn Dán để lấy đủ 100% dòng không bị cắt đoạn.'))}
-              </div>
-              <textarea id="ta-gd-ai-output" rows="7" class="w-full p-2.5 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-emerald-400 text-xs sm:text-sm text-zinc-100 leading-relaxed focus:outline-none" placeholder="${esc(tr('Dán toàn bộ kịch bản có nhãn [KE], [nghi_nhe], <len>...</len>, ^từ nhấn^... mà Gemini vừa trả về vào đây...'))}">${esc(part.aiOutput || '')}</textarea>
+              <textarea id="ta-gd-ai-output" data-preserve-glyphs="true" rows="7" class="w-full p-2.5 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-emerald-400 text-xs sm:text-sm text-zinc-100 leading-relaxed focus:outline-none" placeholder="${esc(tr('Dán toàn bộ kịch bản có nhãn [KE], [nghi_nhe], <len>...</len>, ^từ nhấn^... mà Gemini vừa trả về vào đây...'))}">${esc(part.aiOutput || '')}</textarea>
               <div id="gd-ai-integrity-bar" class="text-xs font-bold min-h-[20px]"></div>
             </div>
           </div>
 
           <!-- Footer -->
           <div class="px-4 py-3 border-t border-zinc-800 bg-zinc-900/95 flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <button type="button" id="btn-gd-ai-reset-draft" class="px-3 py-2 min-h-[38px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 text-xs font-bold cursor-pointer">🗑️ ${esc(tr('Làm lại từ đầu'))}</button>
+            <button type="button" id="btn-gd-ai-reset-draft" class="px-3.5 py-2.5 min-h-[42px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 text-xs font-bold cursor-pointer">${esc(tr('Làm lại từ đầu'))}</button>
             <div class="flex flex-wrap items-center gap-2 ml-auto">
               ${curIdx < total - 1
-                ? `<button type="button" id="btn-gd-ai-save-next" data-at-id="btn-gd-ai-save-next" class="px-4 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-extrabold text-xs sm:text-sm cursor-pointer shadow-lg">✅ ${esc(tr('Lưu Phần'))} ${curIdx + 1} ${esc(tr('& Chép sẵn Phần'))} ${curIdx + 2}</button>`
-                : `<button type="button" id="btn-gd-ai-save-part" data-at-id="btn-gd-ai-save-part" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs cursor-pointer">💾 ${esc(tr('Lưu Phần'))} ${curIdx + 1}/${total}</button>`
+                ? `<button type="button" id="btn-gd-ai-save-next" data-at-id="btn-gd-ai-save-next" class="px-4 py-3 min-h-[48px] inline-flex items-center justify-center text-center rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs sm:text-sm cursor-pointer shadow-lg">${esc(tr('Lưu Phần'))} ${curIdx + 1} ${esc(tr('& Chép sẵn Phần'))} ${curIdx + 2}</button>`
+                : `<button type="button" id="btn-gd-ai-save-part" data-at-id="btn-gd-ai-save-part" class="px-4 py-3 min-h-[48px] inline-flex items-center justify-center text-center rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs cursor-pointer">${esc(tr('Lưu Phần'))} ${curIdx + 1}/${total}</button>`
               }
-              <button type="button" id="btn-gd-ai-finish-play" data-at-id="btn-gd-ai-finish-play" class="px-4 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white font-extrabold text-xs sm:text-sm cursor-pointer shadow-lg">🎙️ ${esc(tr('Hoàn tất & Đọc Giọng Đăng ngay'))}${allDone ? '' : ` (${doneCount}/${total})`}</button>
+              <button type="button" id="btn-gd-ai-finish-play" data-at-id="btn-gd-ai-finish-play" class="px-4 py-3 min-h-[48px] inline-flex items-center justify-center text-center rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white font-bold text-xs sm:text-sm cursor-pointer shadow-lg">${esc(tr('Hoàn tất & Đọc Giọng Đăng ngay'))}${allDone ? '' : ` (${doneCount}/${total})`}</button>
             </div>
           </div>
         </div>
@@ -1030,7 +1026,7 @@
         curIdx = 0;
         await saveDraft(draft);
         NS.utils?.showToast?.(
-          `✂️ ${tr('Đã chia lại thành')} ${nextParts.length} ${tr('phần (cắt chuẩn cuối câu, giữ nguyên 100% từ)!')}`,
+          `${tr('Đã chia lại thành')} ${nextParts.length} ${tr('phần (cắt chuẩn cuối câu, giữ nguyên 100% từ)!')}`,
           'success',
           3200
         );
@@ -1052,7 +1048,7 @@
       modal.querySelector('#btn-gd-apply-split-words')?.addEventListener('click', () => {
         const val = parseInt(modal.querySelector('#inp-gd-split-words')?.value || '2000', 10);
         if (!Number.isFinite(val) || val < 200) {
-          NS.utils?.showToast?.(`⚠️ ${tr('Vui lòng nhập số từ/phần từ 200 trở lên.')}`, 'warning', 2600);
+          NS.utils?.showToast?.(`${tr('Vui lòng nhập số từ/phần từ 200 trở lên.')}`, 'warning', 2600);
           return;
         }
         applyResplit({ targetUnits: val, customPartCount: 0 });
@@ -1061,15 +1057,15 @@
       modal.querySelector('#btn-gd-apply-split-parts')?.addEventListener('click', () => {
         const val = parseInt(modal.querySelector('#inp-gd-split-parts')?.value || '1', 10);
         if (!Number.isFinite(val) || val < 1) {
-          NS.utils?.showToast?.(`⚠️ ${tr('Vui lòng nhập số phần N từ 1 trở lên.')}`, 'warning', 2600);
+          NS.utils?.showToast?.(`${tr('Vui lòng nhập số phần N từ 1 trở lên.')}`, 'warning', 2600);
           return;
         }
         applyResplit({ customPartCount: Math.min(200, val) });
       });
 
       modal.querySelector('#gd-ai-btn-copy-open')?.addEventListener('click', async () => {
-        const msg = `✅ ${tr('Đã chép lệnh Phần')} ${curIdx + 1}/${total}! ${tr('Đang mở Gemini để bạn dán...')}`;
-        const copyOnlyMsg = `✅ ${tr('Đã chép lệnh Phần')} ${curIdx + 1}/${total} (${tr('không mở cửa sổ Gemini mới')})!`;
+        const msg = `${tr('Đã chép lệnh Phần')} ${curIdx + 1}/${total}! ${tr('Đang mở Gemini để bạn dán...')}`;
+        const copyOnlyMsg = `${tr('Đã chép lệnh Phần')} ${curIdx + 1}/${total} (${tr('không mở cửa sổ Gemini mới')})!`;
         if (NS.geminiBridge?.copyPromptAndOpenGemini) {
           await NS.geminiBridge.copyPromptAndOpenGemini(promptText, {
             toastMsg: msg,
@@ -1092,14 +1088,14 @@
         } else {
           try { global.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer'); } catch (_e) {}
         }
-        NS.utils?.showToast?.(`🪟 ${tr('Đã chép sẵn lệnh & mở cửa sổ chia đôi với Gemini!')}`, 'info', 3400);
+        NS.utils?.showToast?.(`${tr('Đã chép sẵn lệnh & mở cửa sổ chia đôi với Gemini!')}`, 'info', 3400);
       });
 
       modal.querySelector('#btn-gd-ai-clean-filler')?.addEventListener('click', () => {
         const cleaned = cleanAiPastedOutput(ta.value, part.anchorText);
         ta.value = cleaned;
         updateIntegrityBar();
-        NS.utils?.showToast?.(`✨ ${tr('Đã dọn sạch lời chào thừa & giữ nguyên kịch bản!')}`, 'success', 2400);
+        NS.utils?.showToast?.(`${tr('Đã dọn sạch lời chào thừa & giữ nguyên kịch bản!')}`, 'success', 2400);
       });
 
       modal.querySelector('#btn-gd-ai-paste-clip')?.addEventListener('click', async () => {
@@ -1111,14 +1107,14 @@
           }
         } catch (_e) {
           ta?.focus();
-          NS.utils?.showToast?.(`ℹ️ ${tr('Hãy bấm Ctrl+V hoặc chạm giữ vào khung để dán.')}`, 'info', 2500);
+          NS.utils?.showToast?.(`${tr('Hãy bấm Ctrl+V hoặc chạm giữ vào khung để dán.')}`, 'info', 2500);
         }
       });
 
       const persistCurrentPart = async (allowWarning = true) => {
         const check = updateIntegrityBar();
         if (check.status === 'empty') {
-          NS.utils?.showToast?.(`⚠️ ${tr('Bạn chưa dán kết quả AI cho phần này.')}`, 'warning', 2600);
+          NS.utils?.showToast?.(`${tr('Bạn chưa dán kết quả AI cho phần này.')}`, 'warning', 2600);
           return false;
         }
         if (!check.ok && !allowWarning) return false;
@@ -1137,7 +1133,7 @@
         const nextPrompt = buildPromptForPart(draft, curIdx, { phoneticMode: draft.phoneticMode });
         await copyTextSafe(nextPrompt);
         NS.utils?.showToast?.(
-          `✅ ${tr('Đã lưu Phần')} ${curIdx}/${total} & ${tr('tự động chép sẵn lệnh Phần')} ${curIdx + 1}/${total}!`,
+          `${tr('Đã lưu Phần')} ${curIdx}/${total} & ${tr('tự động chép sẵn lệnh Phần')} ${curIdx + 1}/${total}!`,
           'success',
           4200
         );
@@ -1147,7 +1143,7 @@
       modal.querySelector('#btn-gd-ai-save-part')?.addEventListener('click', async () => {
         const ok = await persistCurrentPart(true);
         if (!ok) return;
-        NS.utils?.showToast?.(`✅ ${tr('Đã lưu Phần')} ${curIdx + 1}/${total}!`, 'success', 2600);
+        NS.utils?.showToast?.(`${tr('Đã lưu Phần')} ${curIdx + 1}/${total}!`, 'success', 2600);
         render();
       });
 
@@ -1200,7 +1196,7 @@
         const fresh = await createOrResumeDraft(opts);
         Object.assign(draft, fresh);
         curIdx = 0;
-        NS.utils?.showToast?.(`🔄 ${tr('Đã đặt lại bản nháp kịch bản AI về ban đầu.')}`, 'info', 2500);
+        NS.utils?.showToast?.(`${tr('Đã đặt lại bản nháp kịch bản AI về ban đầu.')}`, 'info', 2500);
         render();
       });
     };
@@ -1212,7 +1208,7 @@
       try {
         unwatchFocus = NS.geminiBridge.watchClipboardReturn(() => {
           if (!document.getElementById(MODAL_ID)) return;
-          NS.utils?.showToast?.(`📥 ${tr('Đã quay lại từ Gemini! Chạm vào ô Bước 2 để dán kịch bản.')}`, 'info', 2800);
+          NS.utils?.showToast?.(`${tr('Đã quay lại từ Gemini! Chạm vào ô Bước 2 để dán kịch bản.')}`, 'info', 2800);
         });
       } catch (_eW) {}
     }

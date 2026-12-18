@@ -1,0 +1,2491 @@
+{
+  "cluster": "cluster_5",
+  "owner": "worker-5-studios-b",
+  "entries": {
+    "Độ nhấn nhá:": {
+      "en": "Expressive Emphasis:",
+      "zh-CN": "语气强弱：",
+      "zh-TW": "語氣強弱：",
+      "ko": "억양 강조:",
+      "ja": "抑揚の強さ:"
+    },
+    "Đã ghép đôi điện thoại với Trạm Giọng Thật thành công! Giờ bạn có thể bấm đọc truyện ngay.": {
+      "en": "Paired with Real Voice Server successfully! You can tap Speak now.",
+      "zh-CN": "已成功配对真人语音服务器！现在即可点击朗读。",
+      "zh-TW": "已成功配對真人語音伺服器！現在即可點擊朗讀。",
+      "ko": "실제 음성 서버와 연결되었습니다! 이제 바로 읽기를 누르세요.",
+      "ja": "リアル音声サーバーと接続しました！今すぐ朗読を開始できます。"
+    },
+    "Máy Chủ Giọng Thật Đã Nối Sẵn — Chỉ cần bấm mở giọng thật!": {
+      "en": "Real Voice Server Ready — Just tap to speak in your real voice!",
+      "zh-CN": "真人语音服务器已连接就绪 — 点击即可直接朗读！",
+      "zh-TW": "真人語音伺服器已連線就緒 — 點擊即可直接朗讀！",
+      "ko": "실제 목소리 서버 연결 완료 — 누르면 바로 내 목소리로 읽습니다!",
+      "ja": "リアル音声サーバー接続済み — タップするだけですぐ朗読できます！"
+    },
+    "Đã lưu sẵn liên kết Máy Chủ GPU gần nhất": {
+      "en": "Latest GPU Server link already pre-filled",
+      "zh-CN": "已自动预填最近的 GPU 服务器链接",
+      "zh-TW": "已自動預填最近的 GPU 伺服器連結",
+      "ko": "최근 GPU 서버 링크가 이미 입력되어 있습니다",
+      "ja": "最新の GPU サーバーリンクを自動入力済み"
+    },
+    "Tải tệp Colab (.ipynb)": {
+      "en": "Download Colab File (.ipynb)",
+      "zh-CN": "下载 Colab 文件 (.ipynb)",
+      "zh-TW": "下載 Colab 檔案 (.ipynb)",
+      "ko": "Colab 파일 (.ipynb) 받기",
+      "ja": "Colab ファイル (.ipynb) 取得"
+    },
+    "Chế độ Siêu Tốc 20 luồng + Vi nhịp điệu người thật": {
+      "en": "Turbo Mode 20 async streams + Human micro-rhythm",
+      "zh-CN": "极速模式 20 路并发 + 真人微节奏",
+      "zh-TW": "極速模式 20 路並發 + 真人微節奏",
+      "ko": "초고속 모드 20개 병렬 + 사람 미세 리듬",
+      "ja": "超高速モード 20並列 + 自然微リズム"
+    },
+    "Chế độ Nguyên bản 48kHz ngoại tuyến": {
+      "en": "Original 48kHz Offline Mode",
+      "zh-CN": "原版 48kHz 离线模式",
+      "zh-TW": "原版 48kHz 離線模式",
+      "ko": "오리지널 48kHz 오프라인 모드",
+      "ja": "オリジナル 48kHz オフラインモード"
+    },
+    "Mở lại Trạm PC để chạy Siêu Tốc gấp 20 lần": {
+      "en": "Restart PC Engine for 20× Turbo speed",
+      "zh-CN": "重启电脑朗读站以开启 20 倍极速",
+      "zh-TW": "重啟電腦朗讀站以開啟 20 倍極速",
+      "ko": "PC 엔진을 재시작해 20배 초고속을 활성화하세요",
+      "ja": "PC エンジンを再起動して 20 倍超高速を有効化"
+    },
+    "RAM Trạm Đọc:": {
+      "en": "Engine RAM:",
+      "zh-CN": "朗读站内存：",
+      "zh-TW": "朗讀站記憶體：",
+      "ko": "엔진 RAM:",
+      "ja": "読み上げ局 RAM："
+    },
+    "RAM Trình duyệt:": {
+      "en": "Browser RAM:",
+      "zh-CN": "浏览器内存：",
+      "zh-TW": "瀏覽器記憶體：",
+      "ko": "브라우저 RAM:",
+      "ja": "ブラウザ RAM："
+    },
+    "Giới hạn RAM an toàn:": {
+      "en": "Safe RAM cap:",
+      "zh-CN": "安全内存上限：",
+      "zh-TW": "安全記憶體上限：",
+      "ko": "안전 RAM 한도:",
+      "ja": "安全 RAM 上限："
+    },
+    "Máy Chủ GPU Miễn Phí (Colab · Mobile & PC)": {
+      "en": "Free GPU Server (Colab · Mobile & PC)",
+      "zh-CN": "免费 GPU 服务器 (Colab · 手机与电脑)",
+      "zh-TW": "免費 GPU 伺服器 (Colab · 手機與電腦)",
+      "ko": "무료 GPU 서버 (Colab · 모바일 & PC)",
+      "ja": "無料 GPU サーバー (Colab・スマホ & PC)"
+    },
+    "Máy Chủ GPU Miễn Phí (Google Colab T4)": {
+      "en": "Free GPU Server (Google Colab T4)",
+      "zh-CN": "免费 GPU 服务器 (Google Colab T4)",
+      "zh-TW": "免費 GPU 伺服器 (Google Colab T4)",
+      "ko": "무료 GPU 서버 (Google Colab T4)",
+      "ja": "無料 GPU サーバー (Google Colab T4)"
+    },
+    "Mở Google Colab GPU Miễn Phí Ngay": {
+      "en": "Launch Free Google Colab GPU Now",
+      "zh-CN": "立即打开免费 Google Colab GPU",
+      "zh-TW": "立即開啟免費 Google Colab GPU",
+      "ko": "무료 Google Colab GPU 바로 열기",
+      "ja": "無料 Google Colab GPU を今すぐ起動"
+    },
+    "Nối ngay": {
+      "en": "Connect Now",
+      "zh-CN": "立即连接",
+      "zh-TW": "立即連線",
+      "ko": "지금 연결",
+      "ja": "今すぐ接続"
+    },
+    "Kiểm tra kết nối": {
+      "en": "Test Connection",
+      "zh-CN": "测试连接",
+      "zh-TW": "測試連線",
+      "ko": "연결 테스트",
+      "ja": "接続テスト"
+    },
+    "Tốc độ đọc (đổi ngay khi đang nghe):": {
+      "en": "Reading speed (live while listening):",
+      "zh-CN": "朗读语速（收听时实时切换）：",
+      "zh-TW": "朗讀語速（收聽時即時切換）：",
+      "ko": "읽기 속도 (듣는 중 즉시 변경):",
+      "ja": "読み上げ速度（再生中に即時変更）："
+    },
+    "Siêu tốc (50 câu ~20s · Online)": {
+      "en": "Turbo (50 sentences ~20s · Online)",
+      "zh-CN": "极速模式（50 句约 20 秒 · 联网）",
+      "zh-TW": "極速模式（50 句約 20 秒 · 聯網）",
+      "ko": "초고속 (50문장 약 20초 · 온라인)",
+      "ja": "超高速（50文 約20秒・オンライン）"
+    },
+    "Nguyên bản 48kHz (Không mạng)": {
+      "en": "Original 48kHz (Offline)",
+      "zh-CN": "原版 48kHz（离线）",
+      "zh-TW": "原版 48kHz（離線）",
+      "ko": "오리지널 48kHz (오프라인)",
+      "ja": "オリジナル 48kHz（オフライン）"
+    },
+    "RAM Trạm Đọc: đang đo thực tế...": {
+      "en": "Engine RAM: measuring live...",
+      "zh-CN": "朗读站内存：正在实时检测...",
+      "zh-TW": "朗讀站記憶體：正在即時檢測...",
+      "ko": "엔진 RAM: 실시간 측정 중...",
+      "ja": "読み上げ局 RAM：リアルタイム計測中..."
+    },
+    "Tại sao nên dùng Máy Chủ GPU Miễn Phí?": {
+      "en": "Why use the Free Cloud GPU Server?",
+      "zh-CN": "为什么推荐使用免费云端 GPU 服务器？",
+      "zh-TW": "為什麼推薦使用免費雲端 GPU 伺服器？",
+      "ko": "왜 무료 클라우드 GPU 서버를 사용할까요?",
+      "ja": "無料クラウド GPU サーバーを使うメリット"
+    },
+    "Giả PDF Scan CamScanner / ĐăngScammer (Sắc nét chân thực)": {
+      "en": "CamScanner / DangScammer Scan PDF (Crisp Realistic)",
+      "zh-CN": "仿扫描全能王 PDF 纸张（清晰逼真）",
+      "zh-TW": "仿全能掃描王 PDF 紙張（清晰逼真）",
+      "ko": "CamScanner 스캔 PDF 용지 (선명하고 사실적)",
+      "ja": "CamScanner風スキャンPDF用紙（鮮明リアル）"
+    },
+    "Giấy Ngà Cũ / Ố Bẩn Nhẹ Tự Nhiên (Vở dùng thật)": {
+      "en": "Aged Ivory / Light Patina Paper (Real Used Notebook)",
+      "zh-CN": "复古泛黄做旧纸张（自然微污真实笔记本）",
+      "zh-TW": "復古泛黃做舊紙張（自然微污真實筆記本）",
+      "ko": "빈티지 아이보리 / 자연스러운 얼룩 종이 (실제 노트 느낌)",
+      "ja": "ヴィンテージ生成り・自然なシミ用紙（使い込んだノート風）"
+    },
+    "Nhanh · Đề xuất": {
+      "en": "Fast · Recommended",
+      "zh-CN": "快速 · 推荐",
+      "zh-TW": "快速 · 推薦",
+      "ko": "빠름 · 추천",
+      "ja": "高速・おすすめ"
+    },
+    "Giọng thật của bạn trên điện thoại (OpenVoice v2 · 6 ngôn ngữ)": {
+      "en": "Your Real Voice on Mobile (OpenVoice v2 · 6 Languages)",
+      "zh-CN": "手机端您的真实声线（OpenVoice v2 · 6 种语言）",
+      "zh-TW": "手機端您的真實聲線（OpenVoice v2 · 6 種語言）",
+      "ko": "휴대폰에서 내 실제 목소리 (OpenVoice v2 · 6개 언어)",
+      "ja": "スマホであなたの本物の声（OpenVoice v2・6言語）"
+    },
+    "Giọng thật nội bộ trên điện thoại (Cepstral + EQ khớp giọng · Ngoại tuyến)": {
+      "en": "On-Device Offline Voice Match (Cepstral + EQ · Offline)",
+      "zh-CN": "手机端本地离线音色匹配（离线模式）",
+      "zh-TW": "手機端本地離線音色匹配（離線模式）",
+      "ko": "모바일 오프라인 음색 매칭 (오프라인)",
+      "ja": "スマホ端末内オフライン声質マッチ（オフライン）"
+    },
+    "Đưa mã QR trên màn hình máy tính vào khung camera...": {
+      "en": "Point your camera at the QR code on your PC screen...",
+      "zh-CN": "请将电脑屏幕上的二维码对准相机取景框...",
+      "zh-TW": "請將電腦螢幕上的 QR 碼對準相機取景框...",
+      "ko": "PC 화면의 QR 코드를 카메라 프레임에 맞춰주세요...",
+      "ja": "PC画面のQRコードをカメラ枠に合わせてください..."
+    },
+    "Đã áp dụng trọn bộ 30 đặc trưng dáng nét viết tay thật của bạn!": {
+      "en": "Applied all 30 traits of your real handwriting style!",
+      "zh-CN": "已应用您的 30 项真实手写字形特征！",
+      "zh-TW": "已套用您的 30 項真實手寫字形特徵！",
+      "ko": "내 실제 손글씨 30가지 특징이 모두 적용되었습니다!",
+      "ja": "あなたの本物の手書き特徴30項目をすべて適用しました！"
+    },
+    "Giọng thật của bạn trực tiếp trên điện thoại (OpenVoice v2)": {
+      "en": "Your Real Voice Directly on Mobile (OpenVoice v2)",
+      "zh-CN": "手机直接生成您的真实声线（OpenVoice v2）",
+      "zh-TW": "手機直接產生您的真實聲線（OpenVoice v2）",
+      "ko": "휴대폰에서 바로 내 실제 목소리 (OpenVoice v2)",
+      "ja": "スマホで直接あなたの本物の声（OpenVoice v2）"
+    },
+    "Đọc trực tiếp trên thiết bị (6 ngôn ngữ miễn phí)": {
+      "en": "Direct On-Device Reading (6 Languages Free)",
+      "zh-CN": "设备直接朗读（免费支持 6 种语言）",
+      "zh-TW": "裝置直接朗讀（免費支援 6 種語言）",
+      "ko": "기기 직접 낭독 (6개 언어 무료)",
+      "ja": "デバイス直接朗読（6言語無料）"
+    },
+    "Mã QR Kết Nối Điện Thoại (An toàn · Dùng được mọi nơi)": {
+      "en": "Phone Connection QR Code (Secure · Works Anywhere)",
+      "zh-CN": "手机连接二维码（安全加密 · 随时随地可用）",
+      "zh-TW": "手機連線二維碼（安全加密 · 隨時隨地可用）",
+      "ko": "휴대폰 연결 QR 코드 (안전 · 어디서나 사용 가능)",
+      "ja": "スマホ接続QRコード（安全・どこでも利用可能）"
+    },
+    "Trên điện thoại, bạn có thể bấm đọc ngay bằng Chế độ 1 (không cần máy tính), hoặc dán mã nối nhanh từ máy tính / Google Colab để dùng giọng thật 100%.": {
+      "en": "On your phone, tap Mode 1 to read immediately (no PC needed), or paste a quick pair code from your PC / Google Colab for 100% real voice.",
+      "zh-CN": "在手机上可直接点击方式 1 立即朗读（无需电脑），或粘贴来自电脑 / Google Colab 的快速连接码使用 100% 真实人声。",
+      "zh-TW": "在手機上可直接點擊方式 1 立即朗讀（無需電腦），或貼上來自電腦 / Google Colab 的快速連線碼使用 100% 真實人聲。",
+      "ko": "휴대폰에서는 PC 없이 방법 1로 바로 읽거나, PC / Google Colab 빠른 연결 코드를 붙여넣어 100% 실제 목소리를 사용할 수 있습니다.",
+      "ja": "スマホではPC不要の方法1ですぐ朗読するか、PC / Google Colabの接続コードを貼り付けて100%本物の声を使えます。"
+    },
+    "5. Dùng Trên Điện Thoại": {
+      "en": "5. Use On Mobile",
+      "zh-CN": "5. 手机端使用",
+      "zh-TW": "5. 手機端使用",
+      "ko": "5. 모바일 사용",
+      "ja": "5. スマホで使う"
+    },
+    "Dùng Giọng Đăng Ngay Trên Điện Thoại (Không Cần File .BAT)": {
+      "en": "Use Giọng Đăng Directly On Mobile (No .BAT Needed)",
+      "zh-CN": "在手机上直接使用 Giọng Đăng（无需 .BAT 文件）",
+      "zh-TW": "在手機上直接使用 Giọng Đăng（無需 .BAT 檔案）",
+      "ko": "모바일에서 바로 Giọng Đăng 사용 (.BAT 불필요)",
+      "ja": "スマホでそのまま Giọng Đăng を使う（.BAT不要）"
+    },
+    "Chế độ độc lập trên điện thoại": {
+      "en": "Standalone Mobile Mode",
+      "zh-CN": "手机独立运行模式",
+      "zh-TW": "手機獨立運作模式",
+      "ko": "모바일 단독 모드",
+      "ja": "スマホ単独モード"
+    },
+    "Đang nối Trạm từ xa": {
+      "en": "Connected to Remote Station",
+      "zh-CN": "已连接远程语音站",
+      "zh-TW": "已連線遠端語音站",
+      "ko": "원격 음성 스테이션 연결됨",
+      "ja": "リモート音声ステーション接続中"
+    },
+    "1. Đọc ngay trên điện thoại": {
+      "en": "1. Read directly on phone",
+      "zh-CN": "1. 直接在手机朗读",
+      "zh-TW": "1. 直接在手機朗讀",
+      "ko": "1. 휴대폰에서 바로 읽기",
+      "ja": "1. スマホで今すぐ朗読"
+    },
+    "Bật chế độ đọc ngay trên điện thoại": {
+      "en": "Enable standalone mobile reading",
+      "zh-CN": "开启手机直接朗读模式",
+      "zh-TW": "開啟手機直接朗讀模式",
+      "ko": "모바일 바로 읽기 모드 켜기",
+      "ja": "スマホ直接朗読モードを有効化"
+    },
+    "2. Nối máy tính ở nhà qua QR": {
+      "en": "2. Pair home PC via QR",
+      "zh-CN": "2. 扫码连接家中电脑",
+      "zh-TW": "2. 掃碼連線家中電腦",
+      "ko": "2. QR로 집 PC 연결",
+      "ja": "2. QRで自宅PCに接続"
+    },
+    "Quét mã QR": {
+      "en": "Scan QR Code",
+      "zh-CN": "扫描二维码",
+      "zh-TW": "掃描 QR 碼",
+      "ko": "QR 코드 스캔",
+      "ja": "QRコード読み取り"
+    },
+    "Kiểm tra": {
+      "en": "Check Answer",
+      "zh-CN": "检查答案",
+      "zh-TW": "檢查答案",
+      "ko": "정답 확인",
+      "ja": "答え合わせ"
+    },
+    "3. Chạy miễn phí trên Google Colab": {
+      "en": "3. Run free on Google Colab",
+      "zh-CN": "3. 在 Google Colab 免费运行",
+      "zh-TW": "3. 在 Google Colab 免費執行",
+      "ko": "3. Google Colab에서 무료 실행",
+      "ja": "3. Google Colab で無料実行"
+    },
+    "Mở Trạm Google Colab miễn phí": {
+      "en": "Open Free Google Colab Station",
+      "zh-CN": "打开免费 Google Colab 语音站",
+      "zh-TW": "開啟免費 Google Colab 語音站",
+      "ko": "무료 Google Colab 스테이션 열기",
+      "ja": "無料 Google Colab を開く"
+    },
+    "Ghép đôi nhanh cho Điện thoại (Dán mã nối nhanh từ máy tính hoặc Google Colab)": {
+      "en": "Quick Mobile Pairing (Paste quick code from PC or Google Colab)",
+      "zh-CN": "手机快速配对（粘贴来自电脑或 Google Colab 的快速连接码）",
+      "zh-TW": "手機快速配對（貼上來自電腦或 Google Colab 的快速連線碼）",
+      "ko": "모바일 빠른 페어링 (PC 또는 Google Colab 연결 코드 붙여넣기)",
+      "ja": "スマホ簡単ペアリング（PCまたはGoogle Colabの接続コードを貼り付け）"
+    },
+    "Sao chép mã nối nhanh": {
+      "en": "Copy Quick Pair Code",
+      "zh-CN": "复制快速连接码",
+      "zh-TW": "複製快速連線碼",
+      "ko": "빠른 연결 코드 복사",
+      "ja": "接続コードをコピー"
+    },
+    "Học Hình Dáng Chữ Viết Tay Thật Từ 1 Ảnh Vở": {
+      "en": "Learn Your Real Handwriting Shape From 1 Notebook Photo",
+      "zh-CN": "从 1 张作业本照片学习您的真实手写字形",
+      "zh-TW": "從 1 張筆記本照片學習您的真實手寫字形",
+      "ko": "노트 사진 1장으로 내 실제 손글씨 형태 학습",
+      "ja": "ノート写真1枚から本物の手書き字形を学習"
+    },
+    "Bước 1: Chọn 1 Ảnh Trang Vở Viết Tay Của Bạn": {
+      "en": "Step 1: Pick 1 Photo Of Your Handwritten Page",
+      "zh-CN": "第 1 步：选择 1 张您的手写笔记本照片",
+      "zh-TW": "第 1 步：選擇 1 張您的手寫筆記本照片",
+      "ko": "1단계: 내 손글씨 노트 사진 1장 선택",
+      "ja": "ステップ1：手書きノート写真を1枚選択"
+    },
+    "Hoặc tự gõ nhanh 1–2 dòng chữ đầu trong ảnh (Không cần mở AI)": {
+      "en": "Or type the first 1–2 lines from your photo (100% Offline, no AI needed)",
+      "zh-CN": "或手动输入照片前 1–2 行文字（完全离线，无需打开 AI）",
+      "zh-TW": "或手動輸入照片前 1–2 行文字（完全離線，無需開啟 AI）",
+      "ko": "또는 사진 속 첫 1~2줄 직접 입력 (AI 없이 완전 오프라인)",
+      "ja": "または写真の最初の1〜2行を手入力（AI不要・完全オフライン）"
+    },
+    "Dịch Sát Ngữ Cảnh Với Gemini · Miễn Phí (Khuyên dùng)": {
+      "en": "Context-Aware Translation With Gemini · Free (Recommended)",
+      "zh-CN": "使用 Gemini 进行语境精准翻译 · 免费（推荐）",
+      "zh-TW": "使用 Gemini 進行語境精準翻譯 · 免費（推薦）",
+      "ko": "Gemini 문맥 맞춤 번역 · 무료 (추천)",
+      "ja": "Geminiで文脈に合わせた翻訳・無料（推奨）"
+    },
+    "Tự động chia luồng theo bộ nhớ máy": {
+      "en": "Automatically scales parallel lanes to device memory",
+      "zh-CN": "根据设备内存自动分配并行处理速度",
+      "zh-TW": "依據裝置記憶體自動分配並行處理速度",
+      "ko": "기기 메모리에 맞춰 병렬 처리 속도 자동 조절",
+      "ja": "端末のメモリ容量に合わせて並列処理を自動最適化"
+    },
+    "Tiết kiệm": {
+      "en": "Eco",
+      "zh-CN": "节能",
+      "zh-TW": "節能",
+      "ko": "절전",
+      "ja": "省メモリ"
+    },
+    "Siêu tốc": {
+      "en": "Turbo",
+      "zh-CN": "极速",
+      "zh-TW": "極速",
+      "ko": "초고속",
+      "ja": "ターボ"
+    },
+    "Đang chuẩn bị câu tiếp theo...": {
+      "en": "Preparing next sentence...",
+      "zh-CN": "正在准备下一句...",
+      "zh-TW": "正在準備下一句...",
+      "ko": "다음 문장을 준비하는 중...",
+      "ja": "次の文を準備中..."
+    },
+    "Đang nạp câu sau...": {
+      "en": "Loading next sentence...",
+      "zh-CN": "正在加载下一句...",
+      "zh-TW": "正在載入下一句...",
+      "ko": "다음 문장 불러오는 중...",
+      "ja": "次の文を読み込み中..."
+    },
+    "Máy đang tạo giọng bằng CPU nên hơi chậm — bạn nên bấm «Đợi làm xong hết 100%» rồi ẩn xuống góc để nghe 1 mạch thật êm!": {
+      "en": "Your PC is generating voice on CPU so it is slightly slower — click \"Wait until 100% done\" and minimize to corner for smooth uninterrupted listening!",
+      "zh-CN": "当前电脑使用 CPU 生成语音速度稍慢 — 建议点击「全部处理完 100% 后通知我」并收起到角落，完成后即可一气呵成流畅收听！",
+      "zh-TW": "目前電腦使用 CPU 生成語音速度稍慢 — 建議點擊「全部處理完 100% 後通知我」並收起到角落，完成後即可一氣呵成流暢收聽！",
+      "ko": "현재 PC가 CPU로 음성을 생성해 다소 느립니다 — \"100% 완료 후 알려주세요\"를 누르고 숨겨두시면 끊김 없이 한 번에 들으실 수 있습니다!",
+      "ja": "現在 CPU で音声を生成しているため少し時間がかかります —「100% 完了したら通知する」を選んで最小化すると、完了後に途切れず一気に聴けます！"
+    },
+    "Đang chuẩn bị giọng đọc liền mạch": {
+      "en": "Preparing Seamless Voice Reading",
+      "zh-CN": "正在准备流畅语音朗读",
+      "zh-TW": "正在準備流暢語音朗讀",
+      "ko": "끊김 없는 음성 낭독 준비 중",
+      "ja": "途切れない音声読み上げを準備中"
+    },
+    "Giọng đọc đã sẵn sàng 100%": {
+      "en": "Voice Reading 100% Ready",
+      "zh-CN": "语音朗读已 100% 就绪",
+      "zh-TW": "語音朗讀已 100% 就緒",
+      "ko": "음성 낭독 100% 준비 완료",
+      "ja": "音声読み上げが 100% 完了しました"
+    },
+    "Nghe ngay khi vừa đủ đọc": {
+      "en": "Play as soon as ready",
+      "zh-CN": "缓冲就绪立即播放",
+      "zh-TW": "緩衝就緒立即播放",
+      "ko": "준비되는 대로 바로 듣기",
+      "ja": "準備でき次第すぐ再生"
+    },
+    "Đợi làm xong hết 100% rồi báo tôi": {
+      "en": "Wait until 100% done, then notify me",
+      "zh-CN": "全部处理完 100% 后通知我",
+      "zh-TW": "全部處理完 100% 後通知我",
+      "ko": "100% 완료 후 알려주세요",
+      "ja": "100% 完了したら通知する"
+    },
+    "Nghe ngay": {
+      "en": "Listen Now",
+      "zh-CN": "立即收听",
+      "zh-TW": "立即收聽",
+      "ko": "지금 듣기",
+      "ja": "今すぐ聴く"
+    },
+    "Nghe tiếp": {
+      "en": "Resume",
+      "zh-CN": "继续播放",
+      "zh-TW": "繼續播放",
+      "ko": "이어 듣기",
+      "ja": "再生を再開"
+    },
+    "Tạm dừng": {
+      "en": "Paused",
+      "zh-CN": "已暂停",
+      "zh-TW": "已暫停",
+      "ko": "일시정지",
+      "ja": "一時停止"
+    },
+    "Tải âm thanh": {
+      "en": "Download Audio",
+      "zh-CN": "下载音频",
+      "zh-TW": "下載音訊",
+      "ko": "오디오 저장",
+      "ja": "音声を保存"
+    },
+    "Thử tạo lại câu lỗi": {
+      "en": "Retry Failed Sentences",
+      "zh-CN": "重试失败句子",
+      "zh-TW": "重試失敗句子",
+      "ko": "실패한 문장 다시 생성",
+      "ja": "失敗した文を再生成"
+    },
+    "Ẩn xuống góc (vẫn chạy tiếp)": {
+      "en": "Minimize to Corner (Keeps Running)",
+      "zh-CN": "收起到角落（继续运行）",
+      "zh-TW": "收起到角落（繼續執行）",
+      "ko": "모서리로 숨기기 (계속 실행)",
+      "ja": "隅に隠す（バックグラウンド継続）"
+    },
+    "Dừng & Hủy": {
+      "en": "Stop & Cancel",
+      "zh-CN": "停止并取消",
+      "zh-TW": "停止並取消",
+      "ko": "중지 및 취소",
+      "ja": "停止してキャンセル"
+    },
+    "Giọng đọc xong 100% · Bấm để mở": {
+      "en": "Voice 100% Ready · Click to open",
+      "zh-CN": "语音已 100% 完成 · 点击打开",
+      "zh-TW": "語音已 100% 完成 · 點擊開啟",
+      "ko": "음성 100% 완료 · 클릭하여 열기",
+      "ja": "音声 100% 完了 · クリックで開く"
+    },
+    "Giọng đọc đã xử lý xong hoàn toàn 100%!": {
+      "en": "Voice reading is 100% complete!",
+      "zh-CN": "语音朗读已 100% 全部处理完成！",
+      "zh-TW": "語音朗讀已 100% 全部處理完成！",
+      "ko": "음성 낭독이 100% 완전히 처리되었습니다!",
+      "ja": "音声読み上げの処理が 100% 完了しました！"
+    },
+    "Đọc trực tiếp trên máy (100% miễn phí)": {
+      "en": "On-Device Seamless Voice (100% Free)",
+      "zh-CN": "本地设备流畅朗读（100% 免费）",
+      "zh-TW": "本機裝置流暢朗讀（100% 免費）",
+      "ko": "기기 내 끊김 없는 낭독 (100% 무료)",
+      "ja": "端末内シームレス朗読（完全無料）"
+    },
+    "Máy tính cá nhân (Giọng thật liền mạch)": {
+      "en": "Personal PC (Seamless Personal Voice)",
+      "zh-CN": "本地电脑（高保真连贯人声）",
+      "zh-TW": "本機電腦（高傳真連貫人聲）",
+      "ko": "개인 PC (자연스러운 연속 음성)",
+      "ja": "ローカル PC（途切れない自然な声）"
+    },
+    "Đang đóng gói tệp âm thanh .WAV trọn bài...": {
+      "en": "Packaging full .WAV audio file...",
+      "zh-CN": "正在打包完整 .WAV 音频文件...",
+      "zh-TW": "正在打包完整 .WAV 音訊檔案...",
+      "ko": "전체 .WAV 오디오 파일 패키징 중...",
+      "ja": "全編の .WAV 音声ファイルを作成中..."
+    },
+    "Đang đóng gói tệp âm thanh .MP3 gọn nhẹ (không tốn bộ nhớ)...": {
+      "en": "Packaging lightweight .MP3 audio file...",
+      "zh-CN": "正在打包轻量 .MP3 音频文件...",
+      "zh-TW": "正在打包輕量 .MP3 音訊檔案...",
+      "ko": "경량 .MP3 오디오 파일 패키징 중...",
+      "ja": "軽量な .MP3 音声ファイルを作成中..."
+    },
+    "Nghe giọng mẫu": {
+      "en": "Play sample voice",
+      "zh-CN": "试听示例声音",
+      "zh-TW": "試聽範例聲音",
+      "ko": "샘플 음성 듣기",
+      "ja": "サンプル音声を再生"
+    },
+    "Tự động điều chỉnh cảm xúc (Khuyên dùng)": {
+      "en": "Auto-adjust emotion (Recommended)",
+      "zh-CN": "自动调节情感（推荐）",
+      "zh-TW": "自動調節情感（推薦）",
+      "ko": "감정 자동 조절(추천)",
+      "ja": "感情を自動調整（おすすめ）"
+    },
+    "Chép câu lệnh": {
+      "en": "Copy prompt",
+      "zh-CN": "复制指令",
+      "zh-TW": "複製指令",
+      "ko": "명령 복사",
+      "ja": "指示をコピー"
+    },
+    "3. Dùng Cho Toàn Ứng Dụng": {
+      "en": "3. Use Across Entire App",
+      "zh-CN": "3. 全局应用语音",
+      "zh-TW": "3. 全應用程式套用",
+      "ko": "3. 앱 전체에 적용",
+      "ja": "3. アプリ全体で使用"
+    },
+    "Dùng Giọng Của Bạn Cho Toàn Ứng Dụng": {
+      "en": "Use Your Voice Across the Entire App",
+      "zh-CN": "将您的声音应用于整个应用",
+      "zh-TW": "將您的聲音套用於整個應用程式",
+      "ko": "앱 전체에서 내 목소리 사용",
+      "ja": "自分の声をアプリ全体で使用"
+    },
+    "Xem cách ngắt nghỉ từng câu": {
+      "en": "Preview sentence phrasing & pauses",
+      "zh-CN": "查看逐句停顿与节奏",
+      "zh-TW": "檢視逐句停頓與節奏",
+      "ko": "문장별 쉼표·호흡 보기",
+      "ja": "文ごとの間とリズムを確認"
+    },
+    "Luôn dùng giọng của bạn (không tự đổi giọng máy)": {
+      "en": "Always keep your voice (no auto-switch to system voice)",
+      "zh-CN": "始终使用您的声音（不自动切换系统音）",
+      "zh-TW": "始終使用您的聲音（不自動切換系統音）",
+      "ko": "항상 내 목소리 유지(기계음 자동 전환 방지)",
+      "ja": "常に自分の声を維持（機械音へ自動切替しない）"
+    },
+    "Đã giữ nguyên giọng thật của bạn": {
+      "en": "Your real voice is protected",
+      "zh-CN": "已锁定保护您的真实声音",
+      "zh-TW": "已鎖定保護您的真實聲音",
+      "ko": "내 실제 목소리 보호됨",
+      "ja": "自分の声を保護中"
+    },
+    "Dịch Vụ Đọc Giọng Chất Lượng Cao (Tùy chọn)": {
+      "en": "High-Quality Voice Services (Optional)",
+      "zh-CN": "高品质语音服务（可选）",
+      "zh-TW": "高品質語音服務（選填）",
+      "ko": "고품질 음성 서비스(선택)",
+      "ja": "高品質音声サービス（任意）"
+    },
+    "Dịch vụ giọng đọc ElevenLabs": {
+      "en": "ElevenLabs Voice Service",
+      "zh-CN": "ElevenLabs 语音服务",
+      "zh-TW": "ElevenLabs 語音服務",
+      "ko": "ElevenLabs 음성 서비스",
+      "ja": "ElevenLabs 音声サービス"
+    },
+    "Dịch vụ giọng đọc Fish Audio": {
+      "en": "Fish Audio Voice Service",
+      "zh-CN": "Fish Audio 语音服务",
+      "zh-TW": "Fish Audio 語音服務",
+      "ko": "Fish Audio 음성 서비스",
+      "ja": "Fish Audio 音声サービス"
+    },
+    "Dịch vụ giọng đọc Cartesia": {
+      "en": "Cartesia Voice Service",
+      "zh-CN": "Cartesia 语音服务",
+      "zh-TW": "Cartesia 語音服務",
+      "ko": "Cartesia 음성 서비스",
+      "ja": "Cartesia 音声サービス"
+    },
+    "Dịch vụ giọng đọc Google Gemini": {
+      "en": "Google Gemini Voice Service",
+      "zh-CN": "Google Gemini 语音服务",
+      "zh-TW": "Google Gemini 語音服務",
+      "ko": "Google Gemini 음성 서비스",
+      "ja": "Google Gemini 音声サービス"
+    },
+    "Đọc không cần mạng": {
+      "en": "Offline reading",
+      "zh-CN": "离线朗读",
+      "zh-TW": "離線朗讀",
+      "ko": "오프라인 낭독",
+      "ja": "オフライン読み上げ"
+    },
+    "Đọc trực tiếp trên điện thoại / trình duyệt": {
+      "en": "Read directly on phone / browser",
+      "zh-CN": "直接在手机/浏览器朗读",
+      "zh-TW": "直接在手機／瀏覽器朗讀",
+      "ko": "휴대폰/브라우저에서 바로 낭독",
+      "ja": "スマホ・ブラウザで直接読み上げ"
+    },
+    "ElevenLabs (Giọng tự nhiên nhất)": {
+      "en": "ElevenLabs (Most natural)",
+      "zh-CN": "ElevenLabs（最自然）",
+      "zh-TW": "ElevenLabs（最自然）",
+      "ko": "ElevenLabs (가장 자연스러움)",
+      "ja": "ElevenLabs（最も自然）"
+    },
+    "Fish Audio (Tốt cho tiếng Việt)": {
+      "en": "Fish Audio (Great for Vietnamese)",
+      "zh-CN": "Fish Audio（适合越南语）",
+      "zh-TW": "Fish Audio（適合越南語）",
+      "ko": "Fish Audio (베트남어 우수)",
+      "ja": "Fish Audio（ベトナム語に最適）"
+    },
+    "Cartesia (Phản hồi nhanh)": {
+      "en": "Cartesia (Fast response)",
+      "zh-CN": "Cartesia（响应快）",
+      "zh-TW": "Cartesia（回應快）",
+      "ko": "Cartesia (빠른 응답)",
+      "ja": "Cartesia（高速応答）"
+    },
+    "Xem giọng đã có": {
+      "en": "View saved voices",
+      "zh-CN": "查看已有声音",
+      "zh-TW": "檢視已有聲音",
+      "ko": "저장된 목소리 보기",
+      "ja": "保存済みの声を見る"
+    },
+    "Lưu cài đặt": {
+      "en": "Save settings",
+      "zh-CN": "保存设置",
+      "zh-TW": "儲存設定",
+      "ko": "설정 저장",
+      "ja": "設定を保存"
+    },
+    "Tải gói đọc tiếng Việt ngoại tuyến": {
+      "en": "Download offline Vietnamese voice pack",
+      "zh-CN": "下载越南语离线朗读包",
+      "zh-TW": "下載越南語離線朗讀包",
+      "ko": "오프라인 베트남어 음성 팩 다운로드",
+      "ja": "オフラインベトナム語音声パックをダウンロード"
+    },
+    "Đang tải gói đọc tiếng Việt ngoại tuyến...": {
+      "en": "Downloading offline Vietnamese voice pack...",
+      "zh-CN": "正在下载越南语离线朗读包...",
+      "zh-TW": "正在下載越南語離線朗讀包...",
+      "ko": "오프라인 베트남어 음성 팩 다운로드 중...",
+      "ja": "オフラインベトナム語音声パックをダウンロード中..."
+    },
+    "Đã tải xong gói đọc tiếng Việt ngoại tuyến! Từ giờ bạn có thể nghe bài dài miễn phí không cần mạng.": {
+      "en": "Offline Vietnamese voice pack ready! You can now listen to long texts offline for free.",
+      "zh-CN": "越南语离线朗读包下载完成！现在可免费离线听长文。",
+      "zh-TW": "越南語離線朗讀包下載完成！現在可免費離線聆聽長文。",
+      "ko": "오프라인 베트남어 음성 팩 다운로드 완료! 이제 인터넷 없이 긴 글을 무료로 들을 수 있습니다.",
+      "ja": "オフラインベトナム語音声パックの準備完了！長い文章もオフラインで無料再生できます。"
+    },
+    "Đang tạo giọng...": {
+      "en": "Creating voice...",
+      "zh-CN": "正在生成声音...",
+      "zh-TW": "正在建立聲音...",
+      "ko": "목소리 생성 중...",
+      "ja": "音声を作成中..."
+    },
+    "Giọng đọc rất sống động · Nghe rõ & sạch tiếng": {
+      "en": "Expressive voice · Crisp & clean audio",
+      "zh-CN": "声音生动自然 · 清晰干净",
+      "zh-TW": "聲音生動自然 · 清晰乾淨",
+      "ko": "생생한 목소리 · 깨끗한 음질",
+      "ja": "生き生きとした声 · クリアな音質"
+    },
+    "Giọng hơi đều, thử đọc nhấn nhá hơn": {
+      "en": "Slightly flat tone, try adding more expression",
+      "zh-CN": "语气稍平，可尝试更有起伏地朗读",
+      "zh-TW": "語氣稍平，可嘗試更有起伏地朗讀",
+      "ko": "억양이 약간 단조로워요. 강약을 넣어 읽어보세요",
+      "ja": "やや平坦です。抑揚をつけて読んでみてください"
+    },
+    "Bước 10/10: Thêm Câu Đọc Riêng (Tùy Chọn · Không Bắt Buộc)": {
+      "en": "Step 10/10: Add Custom Sample Sentence (Optional)",
+      "zh-CN": "第 10/10 步：添加自定义朗读句（可选）",
+      "zh-TW": "第 10/10 步：新增自訂朗讀句（選填）",
+      "ko": "10/10단계: 나만의 샘플 문장 추가(선택)",
+      "ja": "ステップ10/10：オリジナル例文を追加（任意）"
+    },
+    "Thêm câu mẫu riêng của bạn (bổ sung giọng nhân vật / tình huống đặc biệt)": {
+      "en": "Add your own sample sentence (for character voices or special scenes)",
+      "zh-CN": "添加您的自定义样本句（补充角色声音或特殊场景）",
+      "zh-TW": "新增您的自訂樣本句（補充角色聲音或特殊情境）",
+      "ko": "나만의 샘플 문장 추가(캐릭터/특수 상황용)",
+      "ja": "オリジナル例文を追加（キャラ声や特別な場面用）"
+    },
+    "Đã thêm câu đọc riêng!": {
+      "en": "Added custom sample sentence!",
+      "zh-CN": "已添加自定义朗读句！",
+      "zh-TW": "已新增自訂朗讀句！",
+      "ko": "샘플 문장이 추가되었습니다!",
+      "ja": "例文を追加しました！"
+    },
+    "Đã thêm câu mẫu riêng!": {
+      "en": "Added custom sample!",
+      "zh-CN": "已添加自定义样本句！",
+      "zh-TW": "已新增自訂樣本句！",
+      "ko": "샘플 문장이 추가되었습니다!",
+      "ja": "サンプル文を追加しました！"
+    },
+    "Nhập câu đọc riêng trước hoặc bấm Lưu & Tải luôn bên dưới.": {
+      "en": "Enter a custom sentence first, or click Save & Download below.",
+      "zh-CN": "请先输入自定义句子，或直接点击下方保存并下载。",
+      "zh-TW": "請先輸入自訂句子，或直接點擊下方儲存並下載。",
+      "ko": "먼저 문장을 입력하거나 아래 저장 및 다운로드를 누르세요.",
+      "ja": "先に例文を入力するか、下の保存＆ダウンロードを押してください。"
+    },
+    "Bạn đã thu đủ 9/9 mẫu giọng — Bấm \"Lưu, tạo và tải gói giọng (Đuôi .zip)\" ngay!": {
+      "en": "All 9/9 voice samples recorded — Click \"Save, Create & Download (.zip)\" now!",
+      "zh-CN": "已录满 9/9 个声音样本——请立即点击「保存、创建并下载语音包（.zip）」！",
+      "zh-TW": "已錄滿 9/9 個聲音樣本——請立即點擊「儲存、建立並下載語音包（.zip）」！",
+      "ko": "9/9 음성 샘플 녹음 완료 — 지금 바로 '.zip 저장 및 생성'을 누르세요!",
+      "ja": "9/9個の音声サンプル収録完了！「保存・作成・ダウンロード(.zip)」を押してください！"
+    },
+    "Tùy Chọn Nâng Cao (Không Bắt Buộc): Đọc Bằng Máy Tính Cá Nhân": {
+      "en": "Advanced Option (Optional): Read via Personal Computer",
+      "zh-CN": "高级选项（可选）：使用个人电脑朗读",
+      "zh-TW": "進階選項（選填）：使用個人電腦朗讀",
+      "ko": "고급 옵션(선택): 개인 PC로 낭독",
+      "ja": "高度なオプション（任意）：パソコンで読み上げ"
+    },
+    "Tải Tệp Khởi Động": {
+      "en": "Download Launcher",
+      "zh-CN": "下载启动文件",
+      "zh-TW": "下載啟動檔案",
+      "ko": "실행 파일 다운로드",
+      "ja": "起動ファイルをダウンロード"
+    },
+    "Đang đọc trực tiếp trên trình duyệt (không cần cài thêm).": {
+      "en": "Reading directly in your browser (no extra setup needed).",
+      "zh-CN": "当前直接在浏览器朗读（无需额外安装）。",
+      "zh-TW": "目前直接在瀏覽器朗讀（無需額外安裝）。",
+      "ko": "브라우저에서 바로 낭독 중(추가 설치 불필요).",
+      "ja": "ブラウザ上で直接読み上げ中（追加設定不要）。"
+    },
+    "Lưu ý: Chế độ máy tính cá nhân hoạt động trực tiếp trên chính máy tính đang chạy tệp khởi động.": {
+      "en": "Note: Personal computer mode runs directly on the PC executing the launcher file.",
+      "zh-CN": "注意：个人电脑模式直接在运行启动文件的电脑上生效。",
+      "zh-TW": "注意：個人電腦模式直接在執行啟動檔案的電腦上生效。",
+      "ko": "참고: 개인 PC 모드는 실행 파일이 켜진 컴퓨터에서 작동합니다.",
+      "ja": "注意：PCモードは起動ファイルを実行中のパソコンで動作します。"
+    },
+    "Đang chia đoạn nghỉ hơi & nhịp đọc từng câu...": {
+      "en": "Splitting natural pauses & sentence pacing...",
+      "zh-CN": "正在划分逐句停顿与朗读节奏...",
+      "zh-TW": "正在劃分逐句停頓與朗讀節奏...",
+      "ko": "문장별 호흡과 리듬을 나누는 중...",
+      "ja": "文ごとの息継ぎとリズムを調整中..."
+    },
+    "Đang kiểm tra chất lượng âm thanh và độ rõ của giọng nói...": {
+      "en": "Checking audio quality and voice clarity...",
+      "zh-CN": "正在检测录音质量与人声清晰度...",
+      "zh-TW": "正在檢測錄音品質與人聲清晰度...",
+      "ko": "음질과 목소리 선명도 확인 중...",
+      "ja": "音質と声の明瞭度を確認中..."
+    },
+    "Đã lưu cài đặt giọng đọc bảo mật ngay trên máy bạn!": {
+      "en": "Voice settings saved securely on your device!",
+      "zh-CN": "语音设置已安全保存在您的本机！",
+      "zh-TW": "語音設定已安全儲存在您的本機！",
+      "ko": "음성 설정이 기기에 안전하게 저장되었습니다!",
+      "ja": "音声設定を端末に安全に保存しました！"
+    },
+    "Giọng mặc định trình duyệt": {
+      "en": "Browser default voice",
+      "zh-CN": "浏览器默认语音",
+      "zh-TW": "瀏覽器預設語音",
+      "ko": "브라우저 기본 음성",
+      "ja": "ブラウザ標準音声"
+    },
+    "Giọng đọc trình duyệt (mô phỏng)": {
+      "en": "Browser simulated voice",
+      "zh-CN": "浏览器模拟语音",
+      "zh-TW": "瀏覽器模擬語音",
+      "ko": "브라우저 시뮬레이션 음성",
+      "ja": "ブラウザ模擬音声"
+    },
+    "Dịch ngay (Miễn phí)": {
+      "en": "Translate now (Free)",
+      "zh-CN": "立即翻译（免费）",
+      "zh-TW": "立即翻譯（免費）",
+      "ko": "지금 번역(무료)",
+      "ja": "今すぐ翻訳（無料）"
+    },
+    "Đã kết nối Gemini (Đổi mã)": {
+      "en": "Gemini Connected (Change code)",
+      "zh-CN": "已连接 Gemini（更换密钥）",
+      "zh-TW": "已連線 Gemini（更換金鑰）",
+      "ko": "Gemini 연결됨(코드 변경)",
+      "ja": "Gemini接続済み（コード変更）"
+    },
+    "Nhập mã kết nối Gemini": {
+      "en": "Enter Gemini connection code",
+      "zh-CN": "输入 Gemini 连接密钥",
+      "zh-TW": "輸入 Gemini 連線金鑰",
+      "ko": "Gemini 연결 코드 입력",
+      "ja": "Gemini接続コードを入力"
+    },
+    "Đang phát lại liền mạch ngay từ bộ nhớ đã lưu!": {
+      "en": "Playing seamlessly right from saved cache!",
+      "zh-CN": "正从本地缓存立即连贯播放！",
+      "zh-TW": "正從本機快取立即連貫播放！",
+      "ko": "저장된 캐시에서 즉시 끊김 없이 재생 중!",
+      "ja": "保存済みキャッシュから即座に途切れず再生中！"
+    },
+    "Đang chuẩn bị giọng đọc mượt mà...": {
+      "en": "Preparing smooth voice playback...",
+      "zh-CN": "正在准备流畅朗读...",
+      "zh-TW": "正在準備流暢朗讀...",
+      "ko": "매끄러운 음성 재생 준비 중...",
+      "ja": "スムーズな音声再生を準備中..."
+    },
+    "Bước 1: Chọn Cách Tạo Nét Chữ Viết Tay Của Bạn": {
+      "en": "Step 1: Choose How to Create Your Handwriting Style",
+      "zh-CN": "第1步：选择创建您手写笔迹的方式",
+      "zh-TW": "第1步：選擇建立您手寫筆跡的方式",
+      "ko": "1단계: 나만의 손글씨 스타일 만들기 선택",
+      "ja": "ステップ1：手書き文字の作成方法を選択"
+    },
+    "1 · In Tờ Mẫu Giấy A4 (105 Ô)": {
+      "en": "1 · Print A4 Handwriting Sheet (105 Cells)",
+      "zh-CN": "1 · 打印 A4 手写样张（105 格）",
+      "zh-TW": "1 · 列印 A4 手寫樣張（105 格）",
+      "ko": "1 · A4 손글씨 양식 인쇄 (105칸)",
+      "ja": "1 · A4手書き用紙を印刷（105マス）"
+    },
+    "2 · Vẽ Thẳng Lên Màn Hình": {
+      "en": "2 · Draw Directly on Screen",
+      "zh-CN": "2 · 直接在屏幕上书写",
+      "zh-TW": "2 · 直接在螢幕上書寫",
+      "ko": "2 · 화면에 직접 글씨 쓰기",
+      "ja": "2 · 画面に直接手書きする"
+    },
+    "3 · Chụp 1 Trang Vở Mẫu": {
+      "en": "3 · Snap 1 Notebook Page",
+      "zh-CN": "3 · 拍摄 1 页手写笔记",
+      "zh-TW": "3 · 拍攝 1 頁手寫筆記",
+      "ko": "3 · 공책 1페이지 사진 촬영",
+      "ja": "3 · ノート1ページを撮影"
+    },
+    "In Tờ Mẫu Giấy A4 105 Ô (Lấy Nét Chữ Thật)": {
+      "en": "Print A4 105-Cell Sheet (Capture Real Handwriting)",
+      "zh-CN": "打印 A4 105 格手写样张（提取真实笔迹）",
+      "zh-TW": "列印 A4 105 格手寫樣張（擷取真實筆跡）",
+      "ko": "A4 105칸 손글씨 양식 인쇄 (실제 필체 추출)",
+      "ja": "A4 105マス用紙印刷（本物の筆跡を取得）"
+    },
+    "Tải PDF tờ mẫu A4 (105 ô)": {
+      "en": "Download A4 Sample Sheet PDF (105 Cells)",
+      "zh-CN": "下载 A4 样张 PDF（105 格）",
+      "zh-TW": "下載 A4 樣張 PDF（105 格）",
+      "ko": "A4 양식 PDF 다운로드 (105칸)",
+      "ja": "A4用紙PDFをダウンロード（105マス）"
+    },
+    "Đổi nhẹ kiểu viết": {
+      "en": "Vary strokes",
+      "zh-CN": "微调笔迹变化",
+      "zh-TW": "微調筆跡變化",
+      "ko": "필체 자연스럽게 변경",
+      "ja": "筆跡の揺らぎを変更"
+    },
+    "3 · Nét Chữ Tự Nhiên": {
+      "en": "3 · Natural Strokes",
+      "zh-CN": "3 · 自然笔迹",
+      "zh-TW": "3 · 自然筆跡",
+      "ko": "3 · 자연스러운 필체",
+      "ja": "3 · 自然な筆跡"
+    },
+    "Bắt Đầu Với Giọng Đăng (Đọc Bằng Chính Giọng Của Bạn)": {
+      "en": "Start with Giọng Đăng (Read in Your Own Voice)",
+      "zh-CN": "开始使用 Giọng Đăng（用您自己的声音朗读）",
+      "zh-TW": "開始使用 Giọng Đăng（用您自己的聲音朗讀）",
+      "ko": "Giọng Đăng 시작하기 (내 목소리로 읽기)",
+      "ja": "Giọng Đăng を始める（自分の声で朗読）"
+    },
+    "Chọn tệp giọng (.zip)": {
+      "en": "Choose Voice File (.zip)",
+      "zh-CN": "选择语音文件（.zip）",
+      "zh-TW": "選擇語音檔案（.zip）",
+      "ko": "음성 파일 선택 (.zip)",
+      "ja": "音声ファイルを選択 (.zip)"
+    },
+    "Đặc điểm giọng của bạn": {
+      "en": "Your Voice Summary",
+      "zh-CN": "您的声音特征",
+      "zh-TW": "您的聲音特徵",
+      "ko": "내 목소리 특징",
+      "ja": "あなたの声の特徴"
+    },
+    "Kiểm tra chất lượng giọng": {
+      "en": "Check Voice Quality",
+      "zh-CN": "检查声音质量",
+      "zh-TW": "檢查聲音品質",
+      "ko": "목소리 품질 확인",
+      "ja": "声の品質をチェック"
+    },
+    "Tải file giọng chuẩn (.WAV)": {
+      "en": "Download Clean Voice File (.WAV)",
+      "zh-CN": "下载标准语音文件（.WAV）",
+      "zh-TW": "下載標準語音檔案（.WAV）",
+      "ko": "표준 음성 파일 다운로드 (.WAV)",
+      "ja": "標準音声ファイルをダウンロード (.WAV)"
+    },
+    "Nghe lại giọng gốc của bạn": {
+      "en": "Play Your Original Sample",
+      "zh-CN": "回放您的原始录音",
+      "zh-TW": "回放您的原始錄音",
+      "ko": "원본 녹음 다시 듣기",
+      "ja": "自分の元音声を再生"
+    },
+    "Tự động chọn cách đọc tốt nhất (Khuyên dùng)": {
+      "en": "Auto-select Best Reading Mode (Recommended)",
+      "zh-CN": "自动选择最佳朗读方式（推荐）",
+      "zh-TW": "自動選擇最佳朗讀方式（推薦）",
+      "ko": "최적의 읽기 방식 자동 선택 (권장)",
+      "ja": "最適な朗読方式を自動選択（推奨）"
+    },
+    "Đọc bằng máy tính cá nhân (Chất lượng cao, miễn phí)": {
+      "en": "Read via Personal PC (High Quality, Free)",
+      "zh-CN": "使用个人电脑朗读（高音质、免费）",
+      "zh-TW": "使用個人電腦朗讀（高音質、免費）",
+      "ko": "개인 PC로 읽기 (고음질, 무료)",
+      "ja": "PCローカルで朗読（高音質・無料）"
+    },
+    "Chụp / Chọn Ảnh Đã Viết": {
+      "en": "Snap / Upload Filled Sheet",
+      "zh-CN": "拍照 / 上传已书写页",
+      "zh-TW": "拍照 / 上傳手寫完稿圖",
+      "ko": "작성된 용지 촬영 / 업로드",
+      "ja": "記入済み用紙を撮影 / 選択"
+    },
+    "Xuất PDF Nhanh (150 DPI)": {
+      "en": "Quick Export PDF (150 DPI)",
+      "zh-CN": "快速导出 PDF (150 DPI)",
+      "zh-TW": "快速匯出 PDF (150 DPI)",
+      "ko": "빠른 PDF 내보내기 (150 DPI)",
+      "ja": "高速 PDF 出力 (150 DPI)"
+    },
+    "Chưa Có Dữ Liệu Giọng Của Bạn": {
+      "en": "No Voice Pack Loaded Yet",
+      "zh-CN": "尚未导入您的声音包",
+      "zh-TW": "尚未匯入您的聲音包",
+      "ko": "목소리 패키지가 없습니다",
+      "ja": "音声パックがまだ読み込まれていません"
+    },
+    "Lưu, tạo và tải gói giọng (Đuôi .zip)": {
+      "en": "Save, Create & Download Voice Pack (.zip)",
+      "zh-CN": "保存、生成并下载声音包 (.zip)",
+      "zh-TW": "儲存、建立並下載聲音包 (.zip)",
+      "ko": "저장, 생성 및 목소리 패키지 다운로드 (.zip)",
+      "ja": "保存・作成して音声パックをダウンロード (.zip)"
+    },
+    "Dùng giọng bạn làm giọng đọc mặc định toàn App": {
+      "en": "Use your voice as default reading voice app-wide",
+      "zh-CN": "将您的声音设为全应用默认朗读声音",
+      "zh-TW": "將您的聲音設為全應用預設朗讀聲音",
+      "ko": "내 목소리를 앱 전체 기본 낭독 음성으로 사용",
+      "ja": "あなたの声をアプリ全体の標準読み上げ音声にする"
+    },
+    "Đọc soát lỗi": {
+      "en": "Read Aloud",
+      "zh-CN": "朗读校对",
+      "zh-TW": "朗讀校對",
+      "ko": "낭독 검수",
+      "ja": "読み上げ校正"
+    },
+    "Lưu và Tạo Giọng": {
+      "en": "Save & Create My Voice",
+      "zh-CN": "保存并生成专属声音",
+      "zh-TW": "儲存並建立專屬聲音",
+      "ko": "저장하고 내 목소리 생성",
+      "ja": "保存して自分の声を作成"
+    },
+    "Nhập gói giọng (.giongdang.zip)": {
+      "en": "Import Voice Pack (.giongdang.zip)",
+      "zh-CN": "导入声音资源包 (.giongdang.zip)",
+      "zh-TW": "匯入聲音資源包 (.giongdang.zip)",
+      "ko": "목소리 패키지 불러오기 (.giongdang.zip)",
+      "ja": "音声パックを読み込む (.giongdang.zip)"
+    },
+    "Nghe thử giọng thật": {
+      "en": "Preview My Real Voice",
+      "zh-CN": "试听我的真实声音",
+      "zh-TW": "試聽我的真實聲音",
+      "ko": "내 실제 목소리 미리듣기",
+      "ja": "自分のリアル音声を試聴"
+    },
+    "Tạo kịch bản đối thoại": {
+      "en": "Generate Dialogue Script",
+      "zh-CN": "生成双人对话脚本",
+      "zh-TW": "生成雙人對話腳本",
+      "ko": "대담 대본 생성",
+      "ja": "対話スクリプト作成"
+    },
+    "Phát Podcast 2 Giọng": {
+      "en": "Play 2-Host Podcast",
+      "zh-CN": "播放双人播客",
+      "zh-TW": "播放雙人 Podcast",
+      "ko": "2인 팟캐스트 재생",
+      "ja": "2人ポッドキャスト再生"
+    },
+    "Đang ghi âm mẫu — Đọc tự nhiên, nhấn vào chữ vàng nổi bật...": {
+      "en": "Recording sample — Read naturally, emphasize highlighted words...",
+      "zh-CN": "正在录音 — 请自然朗读并重读高亮词语…",
+      "zh-TW": "正在錄音 — 請自然朗讀並重讀高亮詞語…",
+      "ko": "녹음 중 — 강조된 단어를 살려 자연스럽게 읽어 주세요...",
+      "ja": "録音中 — ハイライト語を強調して自然に読んでください…"
+    },
+    "Hướng dẫn đọc:": {
+      "en": "Delivery coach:",
+      "zh-CN": "朗读指导：",
+      "zh-TW": "朗讀指導：",
+      "ko": "낭독 가이드:",
+      "ja": "読み方ガイド："
+    },
+    "Nạp file âm thanh": {
+      "en": "Upload audio",
+      "zh-CN": "导入音频",
+      "zh-TW": "匯入音訊",
+      "ko": "오디오 불러오기",
+      "ja": "音声読込"
+    },
+    "Dừng & Phân tích": {
+      "en": "Stop & Analyze",
+      "zh-CN": "停止并分析",
+      "zh-TW": "停止並分析",
+      "ko": "중지 및 분석",
+      "ja": "停止して分析"
+    },
+    "Thu lại": {
+      "en": "Re-record",
+      "zh-CN": "重录",
+      "zh-TW": "重錄",
+      "ko": "다시 녹음",
+      "ja": "録り直す"
+    },
+    "Bắt đầu ghi âm": {
+      "en": "Start Recording",
+      "zh-CN": "开始录音",
+      "zh-TW": "開始錄音",
+      "ko": "녹음 시작",
+      "ja": "録音開始"
+    },
+    "Nghe lại": {
+      "en": "Play",
+      "zh-CN": "试听",
+      "zh-TW": "試聽",
+      "ko": "듣기",
+      "ja": "再生"
+    },
+    "Nội dung cần đọc bằng Giọng Đăng": {
+      "en": "Text to Read with Giọng Đăng",
+      "zh-CN": "使用 Giọng Đăng 朗读的内容",
+      "zh-TW": "使用 Giọng Đăng 朗讀的內容",
+      "ko": "Giọng Đăng으로 읽을 내용",
+      "ja": "Giọng Đăngで読み上げる内容"
+    },
+    "Nạp file (.TXT/.MD/.DOCX/.PDF)": {
+      "en": "Import File (.TXT/.MD/.DOCX/.PDF)",
+      "zh-CN": "导入文件（.TXT/.MD/.DOCX/.PDF）",
+      "zh-TW": "匯入檔案（.TXT/.MD/.DOCX/.PDF）",
+      "ko": "파일 불러오기 (.TXT/.MD/.DOCX/.PDF)",
+      "ja": "ファイル読込（.TXT/.MD/.DOCX/.PDF）"
+    },
+    "Lấy chương Tab 1": {
+      "en": "Pull Tab 1 Chapter",
+      "zh-CN": "导入第1栏章节",
+      "zh-TW": "匯入第1欄章節",
+      "ko": "탭 1 챕터 가져오기",
+      "ja": "タブ1の章を取込"
+    },
+    "Lấy Báo cáo Đầu tư": {
+      "en": "Load Invest Report",
+      "zh-CN": "导入投资报告",
+      "zh-TW": "匯入投資報告",
+      "ko": "투자 보고서 가져오기",
+      "ja": "投資レポート取込"
+    },
+    "Lấy Tin tức Hôm nay": {
+      "en": "Load Today’s News",
+      "zh-CN": "导入今日新闻",
+      "zh-TW": "匯入今日新聞",
+      "ko": "오늘의 뉴스 가져오기",
+      "ja": "今日のニュース取込"
+    },
+    "Tải .WAV": {
+      "en": "Save .WAV",
+      "zh-CN": "下载 .WAV",
+      "zh-TW": "下載 .WAV",
+      "ko": ".WAV 저장",
+      "ja": ".WAV保存"
+    },
+    "Tải .MP3": {
+      "en": "Save .MP3",
+      "zh-CN": "下载 .MP3",
+      "zh-TW": "下載 .MP3",
+      "ko": ".MP3 저장",
+      "ja": ".MP3保存"
+    },
+    "Bật chế độ \"Đọc to chức năng lên\"": {
+      "en": "Enable \"Read Features Aloud\" mode",
+      "zh-CN": "开启“朗读界面功能”模式",
+      "zh-TW": "開啟「朗讀介面功能」模式",
+      "ko": "\"기능 소리 내어 읽기\" 모드 켜기",
+      "ja": "「機能読み上げ」モードを有効化"
+    },
+    "Đã mở nhanh phòng thu Giọng Đăng!": {
+      "en": "Quick-opened Giọng Đăng Voice Studio!",
+      "zh-CN": "已快速打开 Giọng Đăng 语音工作室！",
+      "zh-TW": "已快速開啟 Giọng Đăng 語音工作室！",
+      "ko": "Giọng Đăng 보이스 스튜디오를 빠르게 열었습니다!",
+      "ja": "Giọng Đăng音声スタジオをすぐ開きました！"
+    },
+    "NHÁP": {
+      "en": "DRAFT",
+      "zh-CN": "草稿",
+      "zh-TW": "草稿",
+      "ko": "초고",
+      "ja": "下書き"
+    },
+    "Dấu câu": {
+      "en": "Punctuation",
+      "zh-CN": "快捷标点",
+      "zh-TW": "快捷標點",
+      "ko": "문장부호",
+      "ja": "記号入力"
+    },
+    "Chép": {
+      "en": "Copy",
+      "zh-CN": "复制",
+      "zh-TW": "複製",
+      "ko": "복사",
+      "ja": "コピー"
+    },
+    "Đang phát": {
+      "en": "Playing",
+      "zh-CN": "正在播放",
+      "zh-TW": "正在播放",
+      "ko": "재생 중",
+      "ja": "再生中"
+    },
+    "-5s": {
+      "en": "-5s",
+      "zh-CN": "后退5秒",
+      "zh-TW": "倒轉5秒",
+      "ko": "-5초",
+      "ja": "-5秒"
+    },
+    "Bắt đầu": {
+      "en": "Start",
+      "zh-CN": "开始专注",
+      "zh-TW": "開始計時",
+      "ko": "시작",
+      "ja": "スタート"
+    },
+    "Phát": {
+      "en": "Play",
+      "zh-CN": "播放",
+      "zh-TW": "播放",
+      "ko": "재생",
+      "ja": "再生"
+    },
+    "Nền": {
+      "en": "BG",
+      "zh-CN": "后台",
+      "zh-TW": "背景",
+      "ko": "백그라운드",
+      "ja": "背景"
+    },
+    "Đọc": {
+      "en": "Read Aloud",
+      "zh-CN": "朗读",
+      "zh-TW": "朗讀",
+      "ko": "읽기",
+      "ja": "読み上げ"
+    },
+    "Tiếp": {
+      "en": "Next",
+      "zh-CN": "下一段",
+      "zh-TW": "下一段",
+      "ko": "다음",
+      "ja": "次へ"
+    },
+    "Nghe thử giọng": {
+      "en": "Test Voice",
+      "zh-CN": "试听语音",
+      "zh-TW": "試聽語音",
+      "ko": "음성 미리듣기",
+      "ja": "音声を試聴"
+    },
+    "Mở": {
+      "en": "Open",
+      "zh-CN": "打开",
+      "zh-TW": "開啟",
+      "ko": "열기",
+      "ja": "開く"
+    },
+    "Cập nhật": {
+      "en": "Refresh",
+      "zh-CN": "刷新",
+      "zh-TW": "更新",
+      "ko": "새로고침",
+      "ja": "更新"
+    },
+    "Nghe thử": {
+      "en": "Preview",
+      "zh-CN": "试听",
+      "zh-TW": "試聽",
+      "ko": "미리듣기",
+      "ja": "試聴"
+    },
+    "Dừng": {
+      "en": "Stop",
+      "zh-CN": "停止",
+      "zh-TW": "停止",
+      "ko": "정지",
+      "ja": "停止"
+    },
+    "Gemini Web": {
+      "en": "Gemini Web",
+      "zh-CN": "Gemini 网页版",
+      "zh-TW": "Gemini 網頁版",
+      "ko": "Gemini 웹",
+      "ja": "Gemini Web"
+    },
+    "Mặc Định": {
+      "en": "Default",
+      "zh-CN": "默认",
+      "zh-TW": "預設",
+      "ko": "기본값",
+      "ja": "デフォルト"
+    },
+    "Sáng": {
+      "en": "Light",
+      "zh-CN": "浅色",
+      "zh-TW": "淺色",
+      "ko": "밝게",
+      "ja": "ライト"
+    },
+    "Tối": {
+      "en": "Dark",
+      "zh-CN": "深色",
+      "zh-TW": "深色",
+      "ko": "어둡게",
+      "ja": "ダーク"
+    },
+    "Tải PNG": {
+      "en": "Save PNG",
+      "zh-CN": "导出 PNG",
+      "zh-TW": "匯出 PNG",
+      "ko": "PNG 저장",
+      "ja": "PNG保存"
+    },
+    "Ảnh": {
+      "en": "Image",
+      "zh-CN": "图片",
+      "zh-TW": "圖片",
+      "ko": "이미지",
+      "ja": "画像"
+    },
+    "+ Bảng": {
+      "en": "+ Table",
+      "zh-CN": "+ 表格",
+      "zh-TW": "+ 表格",
+      "ko": "+ 표",
+      "ja": "+ 表"
+    },
+    "Tải PDF": {
+      "en": "Download PDF",
+      "zh-CN": "下载 PDF",
+      "zh-TW": "下載 PDF",
+      "ko": "PDF 다운로드",
+      "ja": "PDFをダウンロード"
+    },
+    "Tải": {
+      "en": "Download",
+      "zh-CN": "下载",
+      "zh-TW": "下載",
+      "ko": "다운로드",
+      "ja": "ダウンロード"
+    },
+    "Sau": {
+      "en": "Next",
+      "zh-CN": "下一页",
+      "zh-TW": "下一頁",
+      "ko": "다음",
+      "ja": "次へ"
+    },
+    "Bút vẽ": {
+      "en": "Draw",
+      "zh-CN": "自由画笔",
+      "zh-TW": "自由畫筆",
+      "ko": "그리기",
+      "ja": "ペン描画"
+    },
+    "Mũi tên": {
+      "en": "Arrow",
+      "zh-CN": "箭头标注",
+      "zh-TW": "箭頭標註",
+      "ko": "화살표",
+      "ja": "矢印"
+    },
+    "Chèn ảnh": {
+      "en": "Insert Image",
+      "zh-CN": "插入图片",
+      "zh-TW": "插入圖片",
+      "ko": "이미지 삽입",
+      "ja": "画像挿入"
+    },
+    "Thử": {
+      "en": "Test",
+      "zh-CN": "试听",
+      "zh-TW": "試聽",
+      "ko": "테스트",
+      "ja": "テスト"
+    },
+    "Dán từ Clipboard": {
+      "en": "Paste from Clipboard",
+      "zh-CN": "从剪贴板粘贴",
+      "zh-TW": "從剪貼簿貼上",
+      "ko": "클립보드에서 붙여넣기",
+      "ja": "クリップボードから貼り付け"
+    },
+    "Mở Gemini": {
+      "en": "Open Gemini",
+      "zh-CN": "打开 Gemini",
+      "zh-TW": "開啟 Gemini",
+      "ko": "Gemini 열기",
+      "ja": "Geminiを開く"
+    },
+    "Dịch ngay (0-Token)": {
+      "en": "Translate Now (0-Token)",
+      "zh-CN": "立即翻译 (0-Token)",
+      "zh-TW": "立即翻譯 (0-Token)",
+      "ko": "지금 번역 (0-Token)",
+      "ja": "今すぐ翻訳（0-Token）"
+    },
+    "Dán": {
+      "en": "Paste",
+      "zh-CN": "粘贴",
+      "zh-TW": "貼上",
+      "ko": "붙여넣기",
+      "ja": "貼付"
+    },
+    "Nghe": {
+      "en": "Speak",
+      "zh-CN": "朗读",
+      "zh-TW": "朗讀",
+      "ko": "듣기",
+      "ja": "再生"
+    },
+    "Cần dịch sát ngữ cảnh, sắc thái trêu đùa / kính ngữ / văn học mà Google Dịch dễ dịch sai nghĩa đen?": {
+      "en": "Need context-accurate translation for teasing, honorifics, or literary nuance that literal translators miss?",
+      "zh-CN": "需要兼顾语境、开玩笑语气、敬语或文学色彩，避免直译闹笑话？",
+      "zh-TW": "需要兼顧語境、開玩笑語氣、敬語或文學色彩，避免直譯出錯？",
+      "ko": "장난스러운 뉘앙스, 경어, 문학 표현 등 직역하면 어색한 문장을 문맥에 맞게 번역하고 싶나요?",
+      "ja": "冗談・敬語・文学表現など直訳では伝わりにくいニュアンスを文脈どおりに訳したいですか？"
+    },
+    "Từ, câu hoặc đoạn văn cần dịch:": {
+      "en": "Word, sentence or paragraph to translate:",
+      "zh-CN": "需要翻译的词句或段落：",
+      "zh-TW": "需要翻譯的詞句或段落：",
+      "ko": "번역할 단어, 문장 또는 문단:",
+      "ja": "翻訳したい単語・文章："
+    },
+    "Trêu đùa bạn thân": {
+      "en": "Playful teasing (Close friends)",
+      "zh-CN": "好友间开玩笑",
+      "zh-TW": "好友間開玩笑",
+      "ko": "친한 친구 장난",
+      "ja": "親友との冗談"
+    },
+    "Công việc / Sếp": {
+      "en": "Work / Boss Email",
+      "zh-CN": "工作 / 上司沟通",
+      "zh-TW": "工作 / 主管溝通",
+      "ko": "업무 / 상사 보고",
+      "ja": "仕事・上司への連絡"
+    },
+    "Người yêu / Lãng mạn": {
+      "en": "Romantic / Partner",
+      "zh-CN": "恋人 / 浪漫对话",
+      "zh-TW": "戀人 / 浪漫對話",
+      "ko": "연인 / 로맨틱",
+      "ja": "恋人・ロマンチック"
+    },
+    "Tranh cãi / Căng thẳng": {
+      "en": "Argument / Tense",
+      "zh-CN": "争执 / 严肃紧张",
+      "zh-TW": "爭執 / 嚴肅緊張",
+      "ko": "다툼 / 진지한 갈등",
+      "ja": "口論・緊迫した場面"
+    },
+    "Tiểu thuyết / Văn học": {
+      "en": "Novel / Literary",
+      "zh-CN": "小说 / 文学台词",
+      "zh-TW": "小說 / 文學台詞",
+      "ko": "소설 / 문학 표현",
+      "ja": "小説・文学表現"
+    },
+    "Học thuật / Chuyên ngành": {
+      "en": "Academic / Technical",
+      "zh-CN": "学术 / 专业文献",
+      "zh-TW": "學術 / 專業文獻",
+      "ko": "학술 / 전문 분야",
+      "ja": "学術・専門分野"
+    },
+    "Biến thể vùng miền / Khẩu ngữ:": {
+      "en": "Regional Variety / Register:",
+      "zh-CN": "地区习惯与口语变体：",
+      "zh-TW": "地區習慣與口語變體：",
+      "ko": "지역 변형 / 구어체:",
+      "ja": "地域バリエーション・話し方："
+    },
+    "Định dạng kết quả đầu ra:": {
+      "en": "Desired Output Format:",
+      "zh-CN": "期望输出格式：",
+      "zh-TW": "期望輸出格式：",
+      "ko": "원하는 출력 형식:",
+      "ja": "出力形式："
+    },
+    "Từ giữ nguyên / Tên riêng / Quy ước dịch bắt buộc (tùy chọn):": {
+      "en": "Glossary / Proper Nouns / Keep-Original Rules (Optional):",
+      "zh-CN": "保留原词 / 专有名词 / 固定译法（可选）：",
+      "zh-TW": "保留原詞 / 專有名詞 / 固定譯法（可選）：",
+      "ko": "원문 유지 단어 / 고유명사 / 번역 규칙 (선택):",
+      "ja": "固有名詞・訳語指定ルール（任意）："
+    },
+    "Xem khung câu lệnh đầy đủ sẽ gửi": {
+      "en": "Preview complete prompt to send",
+      "zh-CN": "预览即将发送的完整提示词",
+      "zh-TW": "預覽即將發送的完整提示詞",
+      "ko": "보낼 전체 프롬프트 미리보기",
+      "ja": "送信する完全プロンプトを確認"
+    },
+    "Dịch Nâng Cao Tự Động 1 Chạm (Gemini API)": {
+      "en": "1-Tap Auto Context Translate (Gemini API)",
+      "zh-CN": "一键自动语境精译 (Gemini API)",
+      "zh-TW": "一鍵自動語境精譯 (Gemini API)",
+      "ko": "원터치 자동 문맥 번역 (Gemini API)",
+      "ja": "1タップ自動文脈翻訳（Gemini API）"
+    },
+    "Kết quả Dịch Nâng Cao (Gemini API):": {
+      "en": "Advanced Translation Result (Gemini API):",
+      "zh-CN": "高级语境翻译结果 (Gemini API)：",
+      "zh-TW": "進階語境翻譯結果 (Gemini API)：",
+      "ko": "고급 문맥 번역 결과 (Gemini API):",
+      "ja": "高度文脈翻訳の結果（Gemini API）："
+    },
+    "Chép kết quả": {
+      "en": "Copy Result",
+      "zh-CN": "复制结果",
+      "zh-TW": "複製結果",
+      "ko": "결과 복사",
+      "ja": "結果をコピー"
+    },
+    "Lưu lịch sử": {
+      "en": "Save History",
+      "zh-CN": "保存历史",
+      "zh-TW": "儲存歷史",
+      "ko": "기록 저장",
+      "ja": "履歴に保存"
+    },
+    "Đổi nét": {
+      "en": "Reroll Jitter",
+      "zh-CN": "随机笔迹",
+      "zh-TW": "隨機筆跡",
+      "ko": "필체 랜덤",
+      "ja": "筆跡シャッフル"
+    },
+    "Vẽ lại": {
+      "en": "Redraw",
+      "zh-CN": "重绘",
+      "zh-TW": "重繪",
+      "ko": "다시 그리기",
+      "ja": "再描画"
+    },
+    "Tải Trang Hiện Tại (.JPG)": {
+      "en": "Download Current Page (.JPG)",
+      "zh-CN": "下载当前页 (.JPG)",
+      "zh-TW": "下載目前頁 (.JPG)",
+      "ko": "현재 페이지 저장 (.JPG)",
+      "ja": "現在のページを保存 (.JPG)"
+    },
+    "In Ngay (Khổ A4)": {
+      "en": "Print Now (A4)",
+      "zh-CN": "立即打印 (A4)",
+      "zh-TW": "立即列印 (A4)",
+      "ko": "지금 인쇄 (A4)",
+      "ja": "今すぐ印刷 (A4)"
+    },
+    "Magic Pro": {
+      "en": "Magic Pro",
+      "zh-CN": "魔术色彩 Pro",
+      "zh-TW": "魔術色彩 Pro",
+      "ko": "매직 프로",
+      "ja": "マジック Pro"
+    },
+    "Cam": {
+      "en": "Flip",
+      "zh-CN": "切换镜头",
+      "zh-TW": "切換鏡頭",
+      "ko": "전환",
+      "ja": "切替"
+    },
+    "Gọn": {
+      "en": "Compact",
+      "zh-CN": "精简",
+      "zh-TW": "精簡",
+      "ko": "모바일",
+      "ja": "モバイル"
+    },
+    "2 Cột": {
+      "en": "2-Col",
+      "zh-CN": "双栏",
+      "zh-TW": "雙欄",
+      "ko": "2열",
+      "ja": "2列"
+    },
+    "Đổi nét tự nhiên": {
+      "en": "Reroll Handwriting",
+      "zh-CN": "切换自然笔迹",
+      "zh-TW": "切換自然筆跡",
+      "ko": "자연스러운 필체 변경",
+      "ja": "筆跡をランダム変更"
+    },
+    "Lưu Kho Scan": {
+      "en": "Save to Scan Vault",
+      "zh-CN": "保存到扫描库",
+      "zh-TW": "儲存至掃描庫",
+      "ko": "스캔 보관함 저장",
+      "ja": "スキャン庫へ保存"
+    },
+    "Xem trang viết tay": {
+      "en": "Preview Page",
+      "zh-CN": "预览手写页",
+      "zh-TW": "預覽手寫頁",
+      "ko": "손글씨 미리보기",
+      "ja": "手書きプレビュー"
+    },
+    "Phiên âm Nhật/Trung/Hàn": {
+      "en": "JP/CN/KR Phonetics",
+      "zh-CN": "日/中/韩离线注音",
+      "zh-TW": "日/中/韓離線標音",
+      "ko": "일/중/한 오프라인 발음",
+      "ja": "日/中/韓オフライン発音"
+    },
+    "Bút bi chuẩn (Nét tròn đều, thanh gọn)": {
+      "en": "Ballpoint Pen (Smooth Crisp Strokes)",
+      "zh-CN": "标准圆珠笔（圆润流畅）",
+      "zh-TW": "標準原子筆（圓潤流暢）",
+      "ko": "표준 볼펜 (깔끔하고 균일한 선)",
+      "ja": "標準ボールペン（滑らかで均整）"
+    },
+    "Bút gel đậm mượt (Mực dày, vuốt cuối mềm)": {
+      "en": "Gel Ink Pen (Rich Bold Ink, Soft Taper)",
+      "zh-CN": "顺滑中性笔（墨色饱满，收笔柔和）",
+      "zh-TW": "順滑中性筆（墨色飽滿，收筆柔和）",
+      "ko": "젤 잉크 펜 (진하고 부드러운 끝처리)",
+      "ja": "ゲルインクペン（濃密で柔らかな払い）"
+    },
+    "Bút chì 2B (Nét hạt mờ mềm tự nhiên)": {
+      "en": "2B Pencil (Soft Natural Graphite Grain)",
+      "zh-CN": "2B 铅笔（自然柔和石墨颗粒感）",
+      "zh-TW": "2B 鉛筆（自然柔和石墨顆粒感）",
+      "ko": "2B 연필 (부드럽고 자연스러운 흑연 질감)",
+      "ja": "2B鉛筆（柔らかく自然な鉛筆タッチ）"
+    },
+    "Đặt lại": {
+      "en": "Reset",
+      "zh-CN": "重置",
+      "zh-TW": "重設",
+      "ko": "초기화",
+      "ja": "リセット"
+    },
+    "Đang xử lý tệp...": {
+      "en": "Processing file...",
+      "zh-CN": "正在处理文件...",
+      "zh-TW": "正在處理檔案...",
+      "ko": "파일 처리 중...",
+      "ja": "ファイルを処理中..."
+    },
+    "Đang xử lý tệp của bạn...": {
+      "en": "Processing your file...",
+      "zh-CN": "正在处理您的文件...",
+      "zh-TW": "正在處理您的檔案...",
+      "ko": "파일을 처리하는 중...",
+      "ja": "ファイルを処理しています..."
+    },
+    "Đã hủy đọc tệp tài liệu.": {
+      "en": "Document import cancelled.",
+      "zh-CN": "已取消读取文档文件。",
+      "zh-TW": "已取消讀取文件檔案。",
+      "ko": "문서 파일 읽기를 취소했습니다.",
+      "ja": "ドキュメントの読み込みを中止しました。"
+    },
+    "Đã hủy nạp font riêng.": {
+      "en": "Custom font import cancelled.",
+      "zh-CN": "已取消加载自定义字体。",
+      "zh-TW": "已取消載入自訂字體。",
+      "ko": "사용자 글꼴 불러오기를 취소했습니다.",
+      "ja": "カスタムフォントの読み込みを中止しました。"
+    },
+    "Đọc chữ": {
+      "en": "Read Text",
+      "zh-CN": "识别文字",
+      "zh-TW": "辨識文字",
+      "ko": "글자 읽기",
+      "ja": "文字読み取り"
+    },
+    "Tiếng Anh": {
+      "en": "English",
+      "zh-CN": "英语",
+      "zh-TW": "英語",
+      "ko": "영어",
+      "ja": "英語"
+    },
+    "Tiếng Nhật": {
+      "en": "Japanese",
+      "zh-CN": "日语",
+      "zh-TW": "日語",
+      "ko": "일본어",
+      "ja": "日本語"
+    },
+    "Tiếng Hàn": {
+      "en": "Korean",
+      "zh-CN": "韩语",
+      "zh-TW": "韓語",
+      "ko": "한국어",
+      "ja": "韓国語"
+    },
+    "Bút máy thanh đậm (nhấn đậm – nhạt tự nhiên)": {
+      "en": "Fountain Pen (Natural Thick & Thin Pressure)",
+      "zh-CN": "钢笔粗细笔锋（自然轻重压感）",
+      "zh-TW": "鋼筆粗細筆鋒（自然輕重壓感）",
+      "ko": "만년필 강약 조절 (자연스러운 필압)",
+      "ja": "万年筆（自然な強弱・筆圧表現）"
+    },
+    "Sao chép câu lệnh": {
+      "en": "Copy Prompt",
+      "zh-CN": "复制提示词",
+      "zh-TW": "複製提示詞",
+      "ko": "프롬프트 복사",
+      "ja": "プロンプトをコピー"
+    },
+    "Tải ZIP": {
+      "en": "Download ZIP",
+      "zh-CN": "下载 ZIP",
+      "zh-TW": "下載 ZIP",
+      "ko": "ZIP 다운로드",
+      "ja": "ZIP保存"
+    },
+    "Ảnh chụp điện thoại tự nhiên (Ánh đèn + vân giấy)": {
+      "en": "Natural Phone Photo (Lamp lighting + paper grain)",
+      "zh-CN": "自然手机实拍（灯光 + 纸纹）",
+      "zh-TW": "自然手機實拍（燈光 + 紙紋）",
+      "ko": "자연스러운 폰 촬영 (조명 + 종이 질감)",
+      "ja": "自然なスマホ撮影風（照明＋紙の質感）"
+    },
+    "Giả lập bản Photo / Scan Đen Trắng (B&W)": {
+      "en": "Photocopy / B&W Scan Style",
+      "zh-CN": "黑白复印 / 扫描风格 (B&W)",
+      "zh-TW": "黑白影印 / 掃描風格 (B&W)",
+      "ko": "흑백 복사 / 스캔 스타일 (B&W)",
+      "ja": "モノクロコピー・白黒スキャン風（B&W）"
+    },
+    "Sạch gọn kỹ thuật số (Không bóng / không nhiễu)": {
+      "en": "Clean Digital Look (No shadow / no grain)",
+      "zh-CN": "干净数字版（无阴影 / 无噪点）",
+      "zh-TW": "乾淨數位版（無陰影 / 無噪點）",
+      "ko": "깔끔한 디지털 스타일 (그림자/노이즈 없음)",
+      "ja": "クリアデジタル（影なし・ノイズなし）"
+    },
+    "Chọn ảnh": {
+      "en": "Choose Photo",
+      "zh-CN": "选择图片",
+      "zh-TW": "選擇圖片",
+      "ko": "사진 선택",
+      "ja": "写真を選択"
+    },
+    "Lưu Kho": {
+      "en": "Save Vault",
+      "zh-CN": "保存到库",
+      "zh-TW": "儲存至庫",
+      "ko": "보관함 저장",
+      "ja": "ライブラリ保存"
+    },
+    "Tải gói hỗ trợ để giả nét chữ viết tay thật & tách nền ảnh mẫu đẹp hơn?": {
+      "en": "Download support pack for realistic handwriting strokes & cleaner background removal?",
+      "zh-CN": "下载支持包以获得更逼真的手写笔迹与更干净的去背景效果？",
+      "zh-TW": "下載支援包以獲得更逼真的手寫筆跡與更乾淨的去背景效果？",
+      "ko": "더욱 자연스러운 손글씨 필체와 깔끔한 배경 제거를 위해 지원 팩을 다운로드할까요?",
+      "ja": "より自然な手書き筆跡ときれいな背景切り抜きのサポートパックをダウンロードしますか？"
+    },
+    "Đang cập nhật bản xem trước chữ viết tay...": {
+      "en": "Updating handwriting preview...",
+      "zh-CN": "正在更新手写预览...",
+      "zh-TW": "正在更新手寫預覽...",
+      "ko": "손글씨 미리보기 업데이트 중...",
+      "ja": "手書きプレビューを更新中..."
+    },
+    "Đang thu gọn & tách nền ảnh mẫu chữ viết tay...": {
+      "en": "Resizing & removing background from handwriting sample...",
+      "zh-CN": "正在压缩并去除手写样本图片背景...",
+      "zh-TW": "正在縮放並去除手寫樣本圖片背景...",
+      "ko": "손글씨 샘플 이미지 크기 조정 및 배경 제거 중...",
+      "ja": "手書きサンプル画像をリサイズ・背景除去中..."
+    },
+    "Đã hủy phân tích ảnh mẫu.": {
+      "en": "Sample image analysis cancelled.",
+      "zh-CN": "已取消样本图片分析。",
+      "zh-TW": "已取消樣本圖片分析。",
+      "ko": "샘플 이미지 분석이 취소되었습니다.",
+      "ja": "サンプル画像の解析をキャンセルしました。"
+    },
+    "Đang nạp bộ xuất PDF — vui lòng thử lại.": {
+      "en": "Loading PDF exporter — please try again.",
+      "zh-CN": "正在加载 PDF 导出引擎 — 请重试。",
+      "zh-TW": "正在載入 PDF 匯出引擎 — 請重試。",
+      "ko": "PDF 내보내기 엔진 로딩 중 — 잠시 후 다시 시도하세요.",
+      "ja": "PDF書き出しエンジンを読み込み中 — もう一度お試しください。"
+    },
+    "Đã vào Chế Độ Khách & mở ngay ĐăngLườiChépTay!": {
+      "en": "Entered Guest Mode & opened ĐăngLườiChépTay!",
+      "zh-CN": "已进入访客模式并立即打开 ĐăngLườiChépTay！",
+      "zh-TW": "已進入訪客模式並立即開啟 ĐăngLườiChépTay！",
+      "ko": "게스트 모드로 진입하고 ĐăngLườiChépTay를 열었습니다!",
+      "ja": "ゲストモードに入り、ĐăngLườiChépTayを開きました！"
+    },
+    "Phát ngay": {
+      "en": "Play Now",
+      "zh-CN": "立即播放",
+      "zh-TW": "立即播放",
+      "ko": "지금 재생",
+      "ja": "今すぐ再生"
+    },
+    "Đã bật phiên âm": {
+      "en": "Phonetics On",
+      "zh-CN": "已开启注音",
+      "zh-TW": "已開啟注音",
+      "ko": "발음 표기 켜짐",
+      "ja": "読み仮名オン"
+    },
+    "Nhập Word / PDF / TXT": {
+      "en": "Import Word / PDF / TXT",
+      "zh-CN": "导入 Word / PDF / TXT",
+      "zh-TW": "匯入 Word / PDF / TXT",
+      "ko": "Word / PDF / TXT 불러오기",
+      "ja": "Word / PDF / TXT を読み込む"
+    },
+    "Lưu Dự Án / PDF Vào Kho": {
+      "en": "Save Project / PDF to Vault",
+      "zh-CN": "保存项目 / PDF 到库",
+      "zh-TW": "儲存專案 / PDF 至庫",
+      "ko": "프로젝트 / PDF 보관함 저장",
+      "ja": "プロジェクト / PDF を保存"
+    },
+    "Lưu bản PDF vào Kho": {
+      "en": "Save PDF to Vault",
+      "zh-CN": "保存 PDF 到库",
+      "zh-TW": "儲存 PDF 至庫",
+      "ko": "PDF를 보관함에 저장",
+      "ja": "PDF をライブラリへ保存"
+    },
+    "Đọc Bằng Giọng Của Bạn": {
+      "en": "Read With Your Voice",
+      "zh-CN": "用您的声音朗读",
+      "zh-TW": "用您的聲音朗讀",
+      "ko": "내 목소리로 읽기",
+      "ja": "自分の声で読み上げ"
+    },
+    "Podcast 2 Giọng Người Thật": {
+      "en": "2-Real-Voice Podcast",
+      "zh-CN": "双真人声音播客",
+      "zh-TW": "雙真人聲音播客",
+      "ko": "2인 실제 목소리 팟캐스트",
+      "ja": "2人の実声ポッドキャスト"
+    },
+    "Nhập .zip Người 2": {
+      "en": "Import Speaker 2 .zip",
+      "zh-CN": "导入第 2 人语音包 .zip",
+      "zh-TW": "匯入第 2 人語音包 .zip",
+      "ko": "화자 2 .zip 불러오기",
+      "ja": "話者2の.zipを読み込む"
+    },
+    "Tạo Giọng Người 2": {
+      "en": "Create Speaker 2 Voice",
+      "zh-CN": "创建第 2 人声音",
+      "zh-TW": "建立第 2 人聲音",
+      "ko": "화자 2 목소리 만들기",
+      "ja": "話者2の声を作成"
+    },
+    "Độ nghiêng nét chữ:": {
+      "en": "Letter slant:",
+      "zh-CN": "字迹倾斜度：",
+      "zh-TW": "字跡傾斜度：",
+      "ko": "글씨 기울기:",
+      "ja": "文字の傾き:"
+    },
+    "Chạy 100% Trình Duyệt (Mực Thật NFD · 0 cần cài đặt)": {
+      "en": "100% In-Browser (Real-Ink NFD · Zero Install)",
+      "zh-CN": "100% 浏览器运行（真墨 NFD · 零安装）",
+      "zh-TW": "100% 瀏覽器運行（真墨 NFD · 零安裝）",
+      "ko": "100% 브라우저 실행 (리얼잉크 NFD · 설치 불필요)",
+      "ja": "100%ブラウザ動作（リアルインクNFD・設定不要）"
+    },
+    "Chuyển ngay": {
+      "en": "Go Now",
+      "zh-CN": "立即跳转",
+      "zh-TW": "立即跳轉",
+      "ko": "바로 이동",
+      "ja": "今すぐ移動"
+    },
+    "Mở màn hình tạo giọng →": {
+      "en": "Open Voice Creator →",
+      "zh-CN": "打开语音创建界面 →",
+      "zh-TW": "開啟語音建立介面 →",
+      "ko": "음성 제작 화면 열기 →",
+      "ja": "音声作成画面を開く →"
+    },
+    "Tiếp tục dùng giọng này →": {
+      "en": "Continue With This Voice →",
+      "zh-CN": "继续使用此语音 →",
+      "zh-TW": "繼續使用此語音 →",
+      "ko": "이 음성으로 계속하기 →",
+      "ja": "この音声を使い続ける →"
+    },
+    "Vào đọc ngay →": {
+      "en": "Start Reading Now →",
+      "zh-CN": "立即开始朗读 →",
+      "zh-TW": "立即開始朗讀 →",
+      "ko": "바로 읽기 시작 →",
+      "ja": "今すぐ読み上げへ →"
+    },
+    "2. Podcast 2 Giọng": {
+      "en": "2. Dual-Voice Podcast",
+      "zh-CN": "2. 双人真人播客",
+      "zh-TW": "2. 雙人真人播客",
+      "ko": "2. 2인 팟캐스트",
+      "ja": "2. 2人対話ポッドキャスト"
+    },
+    "4. Quản Lý / Thu Mẫu Giọng": {
+      "en": "4. Manage / Record Voice Samples",
+      "zh-CN": "4. 管理与录制语音样本",
+      "zh-TW": "4. 管理與錄製語音樣本",
+      "ko": "4. 음성 샘플 관리 / 녹음",
+      "ja": "4. 音声サンプル管理・録音"
+    },
+    "Nhẹ tay (Nét mảnh thanh)": {
+      "en": "Light Pressure (Fine & Crisp)",
+      "zh-CN": "轻压运笔（细锐清爽）",
+      "zh-TW": "輕壓運筆（細銳清爽）",
+      "ko": "가벼운 필압 (가는 선)",
+      "ja": "弱めの筆圧（細く繊細）"
+    },
+    "Vừa tay (Tự nhiên)": {
+      "en": "Normal Pressure (Natural)",
+      "zh-CN": "适中力度（自然流畅）",
+      "zh-TW": "適中力道（自然流暢）",
+      "ko": "보통 필압 (자연스러움)",
+      "ja": "標準の筆圧（自然）"
+    },
+    "Ghì mạnh ngòi (Nét đậm sâu)": {
+      "en": "Heavy Pressure (Deep Bold Ink)",
+      "zh-CN": "重压笔尖（墨色浓厚）",
+      "zh-TW": "重壓筆尖（墨色濃厚）",
+      "ko": "강한 필압 (진하고 굵게)",
+      "ja": "強めの筆圧（濃く太く）"
+    },
+    "Xoay": {
+      "en": "Rotate",
+      "zh-CN": "旋转",
+      "zh-TW": "旋轉",
+      "ko": "회전",
+      "ja": "回転"
+    },
+    "Miền Bắc (Hà Nội chuẩn · Khóa cố định)": {
+      "en": "Northern (Standard Hanoi · Locked)",
+      "zh-CN": "北部口音（河内标准 · 固定）",
+      "zh-TW": "北部口音（河內標準 · 固定）",
+      "ko": "북부 억양 (하노이 표준 · 고정)",
+      "ja": "北部アクセント（標準ハノイ・固定）"
+    },
+    "Đã khóa cứng vùng miền giọng đọc!": {
+      "en": "Regional voice accent locked!",
+      "zh-CN": "已锁定语音地区口音！",
+      "zh-TW": "已鎖定語音地區口音！",
+      "ko": "음성 지역 억양이 고정되었습니다!",
+      "ja": "音声の地域アクセントを固定しました！"
+    },
+    "Lấy danh sách giọng có sẵn": {
+      "en": "Fetch Available Voices",
+      "zh-CN": "获取已有语音列表",
+      "zh-TW": "取得已有語音清單",
+      "ko": "사용 가능한 음성 목록 불러오기",
+      "ja": "利用可能な音声一覧を取得"
+    },
+    "Đọc tạm AI": {
+      "en": "Temp AI Preview",
+      "zh-CN": "临时 AI 试听",
+      "zh-TW": "臨時 AI 試聽",
+      "ko": "임시 AI 미리듣기",
+      "ja": "一時AI試聴"
+    },
+    "Đang khởi phát trực tuyến & chuyển đổi sang GIỌNG THẬT của bạn...": {
+      "en": "Starting real-time stream & switching to your REAL VOICE...",
+      "zh-CN": "正在启动实时流式传输并切换至您的真实声音...",
+      "zh-TW": "正在啟動即時串流並切換至您的真實聲音...",
+      "ko": "실시간 스트리밍을 시작하고 내 실제 음성으로 전환하는 중...",
+      "ja": "リアルタイム配信を開始し、あなたのリアル音声に切り替えています..."
+    },
+    "Đang phát trọn bài liền mạch bằng GIỌNG THẬT 48kHz của bạn!": {
+      "en": "Playing full text seamlessly with YOUR REAL 48kHz VOICE!",
+      "zh-CN": "正在使用您的 48kHz 真实声音无缝连贯朗读全文！",
+      "zh-TW": "正在使用您的 48kHz 真實聲音無縫連貫朗讀全文！",
+      "ko": "내 실제 48kHz 음성으로 전체 글을 끊김 없이 자연스럽게 낭독 중!",
+      "ja": "あなたのリアル48kHz音声で全文を途切れなく滑らかに朗読中！"
+    },
+    "Tải video": {
+      "en": "Download video",
+      "zh-CN": "下载视频",
+      "zh-TW": "下載影片",
+      "ko": "동영상 다운로드",
+      "ja": "動画を保存"
+    },
+    "Tự nhận diện ngôn ngữ": {
+      "en": "Auto-detect language",
+      "zh-CN": "自动检测语言",
+      "zh-TW": "自動偵測語言",
+      "ko": "언어 자동 감지",
+      "ja": "言語を自動検出"
+    },
+    "Tiếng Việt": {
+      "en": "Vietnamese",
+      "zh-CN": "越南语 (Tiếng Việt)",
+      "zh-TW": "越南語 (Tiếng Việt)",
+      "ko": "베트남어",
+      "ja": "ベトナム語"
+    },
+    "Tiếng Anh (English)": {
+      "en": "English",
+      "zh-CN": "英语 (English)",
+      "zh-TW": "英語 (English)",
+      "ko": "영어 (English)",
+      "ja": "英語 (English)"
+    },
+    "Tiếng Trung Giản thể (简体中文)": {
+      "en": "Chinese Simplified (简体中文)",
+      "zh-CN": "简体中文",
+      "zh-TW": "簡體中文",
+      "ko": "중국어 간체 (简体中文)",
+      "ja": "中国語・簡体字 (简体中文)"
+    },
+    "Tiếng Trung Phồn thể (繁體中文)": {
+      "en": "Chinese Traditional (繁體中文)",
+      "zh-CN": "繁体中文",
+      "zh-TW": "繁體中文",
+      "ko": "중국어 번체 (繁體中文)",
+      "ja": "中国語・繁体字 (繁體中文)"
+    },
+    "Tiếng Hàn (한국어)": {
+      "en": "Korean (한국어)",
+      "zh-CN": "韩语 (한국어)",
+      "zh-TW": "韓語 (한국어)",
+      "ko": "한국어",
+      "ja": "韓国語 (한국어)"
+    },
+    "Tiếng Nhật (日本語)": {
+      "en": "Japanese (日本語)",
+      "zh-CN": "日语 (日本語)",
+      "zh-TW": "日語 (日本語)",
+      "ko": "일본어 (日本語)",
+      "ja": "日本語"
+    },
+    "Tiếng Pháp (Français)": {
+      "en": "French (Français)",
+      "zh-CN": "法语 (Français)",
+      "zh-TW": "法語 (Français)",
+      "ko": "프랑스어 (Français)",
+      "ja": "フランス語 (Français)"
+    },
+    "Tiếng Đức (Deutsch)": {
+      "en": "German (Deutsch)",
+      "zh-CN": "德语 (Deutsch)",
+      "zh-TW": "德語 (Deutsch)",
+      "ko": "독일어 (Deutsch)",
+      "ja": "ドイツ語 (Deutsch)"
+    },
+    "Tiếng Tây Ban Nha (Español)": {
+      "en": "Spanish (Español)",
+      "zh-CN": "西班牙语 (Español)",
+      "zh-TW": "西班牙語 (Español)",
+      "ko": "스페인어 (Español)",
+      "ja": "スペイン語 (Español)"
+    },
+    "Tiếng Nga (Русский)": {
+      "en": "Russian (Русский)",
+      "zh-CN": "俄语 (Русский)",
+      "zh-TW": "俄語 (Русский)",
+      "ko": "러시아어 (Русский)",
+      "ja": "ロシア語 (Русский)"
+    },
+    "Tiếng Thái (ไทย)": {
+      "en": "Thai (ไทย)",
+      "zh-CN": "泰语 (ไทย)",
+      "zh-TW": "泰語 (ไทย)",
+      "ko": "태국어 (ไทย)",
+      "ja": "タイ語 (ไทย)"
+    },
+    "Tiếng Ý (Italiano)": {
+      "en": "Italian (Italiano)",
+      "zh-CN": "意大利语 (Italiano)",
+      "zh-TW": "義大利語 (Italiano)",
+      "ko": "이탈리아어 (Italiano)",
+      "ja": "イタリア語 (Italiano)"
+    },
+    "Tiếng Bồ Đào Nha (Português)": {
+      "en": "Portuguese (Português)",
+      "zh-CN": "葡萄牙语 (Português)",
+      "zh-TW": "葡萄牙語 (Português)",
+      "ko": "포르투갈어 (Português)",
+      "ja": "ポルトガル語 (Português)"
+    },
+    "Tiếng Indonesia": {
+      "en": "Indonesian",
+      "zh-CN": "印度尼西亚语",
+      "zh-TW": "印尼語",
+      "ko": "인도네시아어",
+      "ja": "インドネシア語"
+    },
+    "Tiếng Ả Rập (العربية)": {
+      "en": "Arabic (العربية)",
+      "zh-CN": "阿拉伯语 (العربية)",
+      "zh-TW": "阿拉伯語 (العربية)",
+      "ko": "아랍어 (العربية)",
+      "ja": "アラビア語 (العربية)"
+    },
+    "Tiếng Hindi (हिन्दी)": {
+      "en": "Hindi (हिन्दी)",
+      "zh-CN": "印地语 (हिन्दी)",
+      "zh-TW": "印地語 (हिन्दी)",
+      "ko": "힌디어 (हिन्दी)",
+      "ja": "ヒンディー語 (हिन्दी)"
+    },
+    "Tiếng Hà Lan (Nederlands)": {
+      "en": "Dutch (Nederlands)",
+      "zh-CN": "荷兰语 (Nederlands)",
+      "zh-TW": "荷蘭語 (Nederlands)",
+      "ko": "네덜란드어 (Nederlands)",
+      "ja": "オランダ語 (Nederlands)"
+    },
+    "Tiếng Ba Lan (Polski)": {
+      "en": "Polish (Polski)",
+      "zh-CN": "波兰语 (Polski)",
+      "zh-TW": "波蘭語 (Polski)",
+      "ko": "폴란드어 (Polski)",
+      "ja": "ポーランド語 (Polski)"
+    },
+    "Tiếng Thổ Nhĩ Kỳ (Türkçe)": {
+      "en": "Turkish (Türkçe)",
+      "zh-CN": "土耳其语 (Türkçe)",
+      "zh-TW": "土耳其語 (Türkçe)",
+      "ko": "튀르키예어 (Türkçe)",
+      "ja": "トルコ語 (Türkçe)"
+    },
+    "Tiếng Thụy Điển (Svenska)": {
+      "en": "Swedish (Svenska)",
+      "zh-CN": "瑞典语 (Svenska)",
+      "zh-TW": "瑞典語 (Svenska)",
+      "ko": "스웨덴어 (Svenska)",
+      "ja": "スウェーデン語 (Svenska)"
+    },
+    "Tiếng Khmer (ភាសាខ្មែរ)": {
+      "en": "Khmer (ភាសាខ្មែរ)",
+      "zh-CN": "高棉语 (ភាសាខ្មែរ)",
+      "zh-TW": "高棉語 (ភាសាខ្មែរ)",
+      "ko": "크메르어 (ភាសាខ្មែរ)",
+      "ja": "クメール語 (ភាសាខ្មែរ)"
+    },
+    "Tiếng Lào (ລາວ)": {
+      "en": "Lao (ລາວ)",
+      "zh-CN": "老挝语 (ລາວ)",
+      "zh-TW": "寮語 (ລາວ)",
+      "ko": "라오어 (ລາວ)",
+      "ja": "ラオ語 (ລາວ)"
+    },
+    "Văn bản cần dịch": {
+      "en": "Source Text",
+      "zh-CN": "待翻译文本",
+      "zh-TW": "待翻譯文本",
+      "ko": "번역할 원문",
+      "ja": "翻訳する原文"
+    },
+    "Kết quả dịch": {
+      "en": "Translation Result",
+      "zh-CN": "翻译结果",
+      "zh-TW": "翻譯結果",
+      "ko": "번역 결과",
+      "ja": "翻訳結果"
+    },
+    "Nghĩa từ điển tham khảo:": {
+      "en": "Dictionary Reference:",
+      "zh-CN": "词典参考释义：",
+      "zh-TW": "詞典參考釋義：",
+      "ko": "사전 참고 뜻풀이:",
+      "ja": "辞書の参考訳："
+    },
+    "Chuyển ngay sang Prompt Thủ Công 0-Token": {
+      "en": "Switch to 0-Token Manual Prompt",
+      "zh-CN": "立即切换为 0-Token 手动提示词",
+      "zh-TW": "立即切換為 0-Token 手動提示詞",
+      "ko": "0-Token 수동 프롬프트로 바로 전환",
+      "ja": "0トークン手動プロンプトに切替"
+    },
+    "Đang dịch...": {
+      "en": "Translating...",
+      "zh-CN": "正在翻译……",
+      "zh-TW": "正在翻譯……",
+      "ko": "번역 중...",
+      "ja": "翻訳中..."
+    },
+    "Gemini API đang phân tích ngữ cảnh & dịch sát nghĩa bản xứ...": {
+      "en": "Gemini API is analyzing context & translating natively...",
+      "zh-CN": "Gemini API 正在分析语境并生成地道译文……",
+      "zh-TW": "Gemini API 正在分析語境並生成地道譯文……",
+      "ko": "Gemini API가 문맥을 분석해 원어민 어조로 번역 중...",
+      "ja": "Gemini APIが文脈を解析し自然な表現へ翻訳中..."
+    },
+    "Thử đọc →": {
+      "en": "Try Reading →",
+      "zh-CN": "试听朗读 →",
+      "zh-TW": "試聽朗讀 →",
+      "ko": "낭독 테스트 →",
+      "ja": "朗読テストへ →"
+    },
+    "Tiểu thuyết Tab 1": {
+      "en": "Tab 1 Novel Desk",
+      "zh-CN": "第一栏小说创作",
+      "zh-TW": "第一欄小說創作",
+      "ko": "탭 1 소설 집필",
+      "ja": "タブ1 小説執筆"
+    },
+    "Tin Tức Hôm Nay": {
+      "en": "Today's News & Wisdom",
+      "zh-CN": "今日新闻与智慧",
+      "zh-TW": "今日新聞與智慧",
+      "ko": "오늘의 뉴스 & 지혜",
+      "ja": "今日のニュース＆教養"
+    },
+    "Trợ lý AI & Bi": {
+      "en": "AI Assistant & Bi",
+      "zh-CN": "AI 助手与 Bi",
+      "zh-TW": "AI 助手與 Bi",
+      "ko": "AI 어시스턴트 & Bi",
+      "ja": "AIアシスタント＆Bi"
+    },
+    "Hướng dẫn Tutorial": {
+      "en": "Interactive Tutorials",
+      "zh-CN": "互动教程语音",
+      "zh-TW": "互動教學語音",
+      "ko": "인터랙티브 튜토리얼",
+      "ja": "チュートリアル音声"
+    },
+    "Học Ngoại Ngữ & Dịch": {
+      "en": "Languages & Translator",
+      "zh-CN": "外语学习与翻译",
+      "zh-TW": "外語學習與翻譯",
+      "ko": "외국어 학습 & 번역",
+      "ja": "語学学習＆翻訳"
+    },
+    "Xóa vẽ lại": {
+      "en": "Clear & Redraw",
+      "zh-CN": "清空重绘",
+      "zh-TW": "清空重繪",
+      "ko": "지우고 다시 그리기",
+      "ja": "消して描き直す"
+    },
+    "Tải Tất Cả Trang Ảnh (.ZIP)": {
+      "en": "Download All Pages (.ZIP)",
+      "zh-CN": "打包下载全部页面图片 (.ZIP)",
+      "zh-TW": "打包下載全部頁面圖片 (.ZIP)",
+      "ko": "모든 페이지 이미지 다운로드 (.ZIP)",
+      "ja": "全ページ画像をダウンロード (.ZIP)"
+    },
+    "Ghép 1 Ảnh Dài (.PNG)": {
+      "en": "Merge Single Long Image (.PNG)",
+      "zh-CN": "拼接为一张长图 (.PNG)",
+      "zh-TW": "拼接為一張長圖 (.PNG)",
+      "ko": "한 장의 긴 이미지로 합치기 (.PNG)",
+      "ja": "1枚の縦長画像に結合 (.PNG)"
+    },
+    "Gắn chữ ký": {
+      "en": "Apply Signature",
+      "zh-CN": "放置签名",
+      "zh-TW": "放置簽名",
+      "ko": "서명 적용",
+      "ja": "署名を配置"
+    },
+    "Dừng lại": {
+      "en": "Stop",
+      "zh-CN": "停止",
+      "zh-TW": "停止",
+      "ko": "중지",
+      "ja": "停止"
+    },
+    "Chưa có văn bản để đọc phát âm.": {
+      "en": "No text available to pronounce.",
+      "zh-CN": "暂无可朗读发音的文本。",
+      "zh-TW": "暫無可朗讀發音的文本。",
+      "ko": "발음을 읽을 텍스트가 없습니다.",
+      "ja": "発音を読み上げるテキストがありません。"
+    },
+    "Vui lòng nhập nội dung cần dịch trước!": {
+      "en": "Please enter text to translate first!",
+      "zh-CN": "请先输入需要翻译的内容！",
+      "zh-TW": "請先輸入需要翻譯的內容！",
+      "ko": "먼저 번역할 내용을 입력하세요!",
+      "ja": "先に翻訳したい内容を入力してください！"
+    },
+    "Đã sao chép bản dịch!": {
+      "en": "Translation copied!",
+      "zh-CN": "已复制译文！",
+      "zh-TW": "已複製譯文！",
+      "ko": "번역이 복사되었습니다!",
+      "ja": "翻訳をコピーしました！"
+    },
+    "Đã nạp nguyên văn chương hiện tại từ Tab 1!": {
+      "en": "Imported current chapter text from Tab 1!",
+      "zh-CN": "已从第1栏导入当前章节原文！",
+      "zh-TW": "已從第1欄匯入目前章節原文！",
+      "ko": "탭 1에서 현재 챕터 본문을 불러왔습니다!",
+      "ja": "タブ1から現在の章本文を取り込みました！"
+    },
+    "Server Cục Bộ đang chạy (Đang dùng NFD Mực Thật trên trình duyệt)": {
+      "en": "Local Server running (Using Browser NFD True-Ink)",
+      "zh-CN": "本地服务器运行中（使用浏览器 NFD 真墨引擎）",
+      "zh-TW": "本機伺服器執行中（使用瀏覽器 NFD 真墨引擎）",
+      "ko": "로컬 서버 실행 중 (브라우저 NFD 실제 잉크 사용)",
+      "ja": "ローカルサーバー稼働中（ブラウザNFD本物インク使用）"
+    },
+    "Bắt buộc thu bước này": {
+      "en": "Required step",
+      "zh-CN": "本步必录",
+      "zh-TW": "本步必錄",
+      "ko": "필수 녹음 단계",
+      "ja": "必須録音ステップ"
+    },
+    "Dừng & Lưu bước này": {
+      "en": "Stop & Save Step",
+      "zh-CN": "停止并保存此步",
+      "zh-TW": "停止並儲存此步",
+      "ko": "중지 및 이 단계 저장",
+      "ja": "停止してこのステップを保存"
+    },
+    "Thu lại bước này": {
+      "en": "Re-record Step",
+      "zh-CN": "重录此步",
+      "zh-TW": "重錄此步",
+      "ko": "이 단계 다시 녹음",
+      "ja": "このステップを再録音"
+    },
+    "ElevenLabs (Giọng trầm ấm, lấy hơi & nối chữ tự nhiên nhất)": {
+      "en": "ElevenLabs (Warmest timbre, natural breathing & phrasing)",
+      "zh-CN": "ElevenLabs（声线温润，换气与连读最自然）",
+      "zh-TW": "ElevenLabs（聲線溫潤，換氣與連讀最自然）",
+      "ko": "ElevenLabs (가장 따뜻한 음색, 자연스러운 호흡과 연결)",
+      "ja": "ElevenLabs（温かみがあり息遣い・連結が最も自然）"
+    },
+    "Fish Audio (OpenAudio S1 · Mạnh Tiếng Việt, rẻ hơn ~5x)": {
+      "en": "Fish Audio (OpenAudio S1 · Great Asian Languages, ~5x Cheaper)",
+      "zh-CN": "Fish Audio（OpenAudio S1 · 亚洲语种强，便宜约 5 倍）",
+      "zh-TW": "Fish Audio（OpenAudio S1 · 亞洲語種強，便宜約 5 倍）",
+      "ko": "Fish Audio (OpenAudio S1 · 아시아 언어 강점, 약 5배 저렴)",
+      "ja": "Fish Audio（OpenAudio S1・アジア言語に強く約5倍お得）"
+    },
+    "Cartesia Sonic (Độ trễ <90ms · Clone chỉ từ 10 giây)": {
+      "en": "Cartesia Sonic (<90ms Latency · Clone in 10s)",
+      "zh-CN": "Cartesia Sonic（<90ms 低延迟 · 10秒极速克隆）",
+      "zh-TW": "Cartesia Sonic（<90ms 低延遲 · 10秒極速複製）",
+      "ko": "Cartesia Sonic (<90ms 초저지연 · 10초 복제)",
+      "ja": "Cartesia Sonic（遅延90ms未満・10秒で複製）"
+    },
+    "Gemini Voices API (Voice Design từ 12 chỉ số âm học / Voice Replication)": {
+      "en": "Gemini Voices API (12-Metric Acoustic Design / Replication)",
+      "zh-CN": "Gemini Voices API（12 项声学指标定制 / 复刻）",
+      "zh-TW": "Gemini Voices API（12 項聲學指標客製 / 複刻）",
+      "ko": "Gemini Voices API (12개 음향 지표 기반 보이스 디자인/복제)",
+      "ja": "Gemini Voices API（12音響指標ベース設計・複製）"
+    },
+    "Chụp": {
+      "en": "Capture",
+      "zh-CN": "拍摄",
+      "zh-TW": "拍攝",
+      "ko": "촬영",
+      "ja": "撮影"
+    },
+    "Mở Gemini Web": {
+      "en": "Open Gemini Web",
+      "zh-CN": "打开 Gemini 网页",
+      "zh-TW": "開啟 Gemini 網頁",
+      "ko": "Gemini 웹 열기",
+      "ja": "Gemini Webを開く"
+    },
+    "Tài liệu": {
+      "en": "Documents",
+      "zh-CN": "文档",
+      "zh-TW": "文件",
+      "ko": "문서",
+      "ja": "文書"
+    },
+    "Xem": {
+      "en": "View",
+      "zh-CN": "查看",
+      "zh-TW": "檢視",
+      "ko": "보기",
+      "ja": "表示"
+    },
+    "Đang hậu kỳ phòng thu & ghép mượt nhịp thở...": {
+      "en": "Applying studio mastering & natural breath crossfades...",
+      "zh-CN": "正在进行录音室母带处理与自然呼吸衔接...",
+      "zh-TW": "正在進行錄音室母帶處理與自然呼吸銜接...",
+      "ko": "스튜디오 마스터링 및 자연스러운 호흡 연결 중...",
+      "ja": "スタジオマスタリング＆自然な呼吸つなぎを処理中..."
+    },
+    "Đang ghép đối thoại & hậu kỳ chuẩn Podcast...": {
+      "en": "Stitching dialogue & mastering Podcast audio...",
+      "zh-CN": "正在拼接对话并进行播客级母带处理...",
+      "zh-TW": "正在拼接對話並進行播客級母帶處理...",
+      "ko": "대화 병합 및 팟캐스트 마스터링 중...",
+      "ja": "会話を結合してポッドキャスト音質にマスタリング中..."
+    },
+    "Bút vẽ bù": {
+      "en": "Repair Brush",
+      "zh-CN": "补笔画笔",
+      "zh-TW": "補筆畫筆",
+      "ko": "보정 브러시",
+      "ja": "描き足しペン"
+    },
+    "Xóa trắng": {
+      "en": "Clear All",
+      "zh-CN": "清空画布",
+      "zh-TW": "清空畫布",
+      "ko": "모두 지우기",
+      "ja": "全消去"
+    },
+    "Tách Chữ Ký riêng": {
+      "en": "Extract Signature Only",
+      "zh-CN": "单独提取签名",
+      "zh-TW": "單獨提取簽名",
+      "ko": "서명만 별도 추출",
+      "ja": "署名のみ抽出"
+    },
+    "Mở thanh chỉnh nhanh trực tiếp (Loại giấy, Cỡ chữ, Ngòi, Màu)": {
+      "en": "Open Quick Direct Controls (Paper, Size, Nib, Ink Color)",
+      "zh-CN": "展开快捷调节栏（纸张、字号、笔尖、墨色）",
+      "zh-TW": "展開快捷調節列（紙張、字號、筆尖、墨色）",
+      "ko": "빠른 직접 조절 열기 (용지, 글꼴 크기, 펜촉, 색상)",
+      "ja": "クイック調整バーを開く（用紙・サイズ・ペン先・色）"
+    },
+    "Độ đậm nét:": {
+      "en": "Stroke Weight:",
+      "zh-CN": "笔画粗细：",
+      "zh-TW": "筆畫粗細：",
+      "ko": "획 굵기:",
+      "ja": "線の太さ:"
+    },
+    "Giãn dòng:": {
+      "en": "Line Spacing:",
+      "zh-CN": "行距：",
+      "zh-TW": "行距：",
+      "ko": "줄 간격:",
+      "ja": "行間:"
+    },
+    "Đã tải xong file": {
+      "en": "File downloaded",
+      "zh-CN": "文件下载完成",
+      "zh-TW": "檔案下載完成",
+      "ko": "파일 다운로드 완료",
+      "ja": "ファイルのダウンロード完了"
+    },
+    "Đọc ngay bằng AI Hệ Thống": {
+      "en": "Read Now with System AI",
+      "zh-CN": "用系统 AI 立即朗读",
+      "zh-TW": "用系統 AI 立即朗讀",
+      "ko": "시스템 AI로 바로 읽기",
+      "ja": "システムAIで今すぐ朗読"
+    },
+    "Chọn vị trí": {
+      "en": "Pick Position",
+      "zh-CN": "选择位置",
+      "zh-TW": "選擇位置",
+      "ko": "위치 선택",
+      "ja": "位置を選択"
+    },
+    "Hãy bấm \"Cho phép / Mở (Allow)\" ở hộp thoại trình duyệt vừa bật lên ở góc trên màn hình để chạy Bộ Đọc Trên Máy!": {
+      "en": "Please click \"Allow / Open\" in the browser pop-up at the top of your screen to launch the Desktop Voice Reader!",
+      "zh-CN": "请在屏幕上方弹出的浏览器对话框中点击“允许 / 打开（Allow）”以启动本机语音朗读器！",
+      "zh-TW": "請在螢幕上方彈出的瀏覽器對話框中點擊「允許 / 開啟（Allow）」以啟動本機語音朗讀器！",
+      "ko": "화면 상단에 뜬 브라우저 창에서 \"허용 / 열기(Allow)\"를 눌러 PC 음성 리더를 실행하세요!",
+      "ja": "画面上部に表示されたブラウザのダイアログで「許可 / 開く（Allow）」をクリックしてPC音声リーダーを起動してください！"
+    },
+    "Đã tự nâng cấp tạm gói giọng cũ lên chuẩn mới v220! Bạn nên bấm \"Lưu & Xuất tệp .giongdang.zip mới\" để giữ trọn chất giọng trầm ấm & ngữ điệu mượt nhất.": {
+      "en": "Auto-upgraded your older voice pack to v220 in memory! We recommend exporting a fresh .giongdang.zip (v3) to keep your warmest deep tone and smooth prosody.",
+      "zh-CN": "已自动在内存中将旧版语音包升级至 v220 标准！建议点击“保存并导出新版 .giongdang.zip”以完整保留浑厚音色与自然语调。",
+      "zh-TW": "已自動在記憶體中將舊版語音包升級至 v220 標準！建議點擊「儲存並匯出新版 .giongdang.zip」以完整保留渾厚音色與自然語調。",
+      "ko": "이전 음성 팩을 v220 규격으로 자동 업그레이드했습니다! 깊은 음색과 자연스러운 억양을 유지하려면 새 .giongdang.zip을 다시 저장해 두세요.",
+      "ja": "旧バージョンの音声パックをメモリ上で v220 基準へ自動アップグレードしました！深みのある声質と自然な抑揚を保つため、新しい .giongdang.zip の書き出しをおすすめします。"
+    },
+    "Bạn chưa nhập hoặc tạo mẫu giọng — hãy chọn Nhập tệp giọng hoặc Tạo giọng mới!": {
+      "en": "You have not imported or created a voice sample yet — please choose Import Voice File or Create New Voice!",
+      "zh-CN": "您尚未导入或创建声音样本 — 请选择导入语音文件或创建新声音！",
+      "zh-TW": "您尚未匯入或建立聲音樣本 — 請選擇匯入語音檔案或建立新聲音！",
+      "ko": "아직 음성 샘플이 없습니다 — 음성 파일 불러오기 또는 새 음성 만들기를 선택하세요!",
+      "ja": "まだ音声サンプルがありません — 音声ファイルを読み込むか新しい声を作成してください！"
+    },
+    "Giả lập CamScanner Magic Pro (Mặc định · Sắc nét nhất)": {
+      "en": "CamScanner Magic Pro Simulation (Default · Sharpest)",
+      "zh-CN": "模拟 CamScanner 增强增亮扫描（默认 · 最清晰）",
+      "zh-TW": "模擬 CamScanner 增強增亮掃描（預設 · 最清晰）",
+      "ko": "CamScanner 매직 프로 스캔 시뮬레이션 (기본 · 가장 선명)",
+      "ja": "CamScanner マジックプロ風スキャン（既定・最も鮮明）"
+    },
+    "Giả lập CamScanner Magic Color (Giữ màu mực đậm)": {
+      "en": "CamScanner Magic Color Simulation (Vivid Ink)",
+      "zh-CN": "模拟 CamScanner 彩色增强扫描（保留浓墨色）",
+      "zh-TW": "模擬 CamScanner 彩色增強掃描（保留濃墨色）",
+      "ko": "CamScanner 매직 컬러 스캔 시뮬레이션 (진한 잉크 유지)",
+      "ja": "CamScanner マジックカラー風スキャン（濃いインク保持）"
+    },
+    "Biên tập kịch bản AI (6 ngôn ngữ)": {
+      "en": "AI Script Director (6 languages)",
+      "zh-CN": "AI 导演剧本编辑（6种语言）",
+      "zh-TW": "AI 導演劇本編輯（6種語言）",
+      "ko": "AI 연출 대본 편집 (6개 언어)",
+      "ja": "AI演出台本エディタ（6言語）"
+    },
+    "Đa tác vụ & Kho Audio": {
+      "en": "Multi-Job & Audio Vault",
+      "zh-CN": "多任务与音频库",
+      "zh-TW": "多工任務與音訊庫",
+      "ko": "멀티 작업 & 오디오 보관함",
+      "ja": "マルチタスク＆音声庫"
+    },
+    "Tác vụ": {
+      "en": "Jobs",
+      "zh-CN": "任务",
+      "zh-TW": "任務",
+      "ko": "작업",
+      "ja": "タスク"
+    },
+    "Tiến độ": {
+      "en": "Progress",
+      "zh-CN": "进度",
+      "zh-TW": "進度",
+      "ko": "진행률",
+      "ja": "進捗"
+    },
+    "Chọn tệp .zip": {
+      "en": "Choose .zip File",
+      "zh-CN": "选择 .zip 文件",
+      "zh-TW": "選擇 .zip 檔案",
+      "ko": ".zip 파일 선택",
+      "ja": ".zip ファイルを選択"
+    },
+    "Đã thu đủ 5 câu mẫu": {
+      "en": "All 5 voice samples recorded",
+      "zh-CN": "已录满 5 句样本",
+      "zh-TW": "已錄滿 5 句樣本",
+      "ko": "샘플 5문장 녹음 완료",
+      "ja": "サンプル5文の録音完了"
+    }
+  }
+}

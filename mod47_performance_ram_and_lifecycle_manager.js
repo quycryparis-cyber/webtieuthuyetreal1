@@ -1494,12 +1494,13 @@
       modal.setAttribute('aria-modal', 'true');
       modal.innerHTML = `
         <div class="w-full max-w-2xl max-h-[92dvh] rounded-2xl border border-cyan-500/50 bg-zinc-950 shadow-2xl flex flex-col overflow-hidden">
-          <div class="px-4 py-3 border-b border-zinc-800 bg-zinc-900 flex items-center justify-between gap-2 shrink-0">
-            <div class="min-w-0">
-              <h3 class="text-sm sm:text-base font-bold text-cyan-200 truncate">${f.icon} ${escHtml(f.name)}</h3>
-              <div class="text-[11px] text-zinc-400 truncate">📁 ${escHtml(f.fullPath || f.folder)}</div>
+          <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-zinc-900 shrink-0">
+            <div aria-hidden="true"></div>
+            <div class="min-w-0 text-center">
+              <h3 class="text-sm sm:text-base font-bold text-cyan-200 text-center">${escHtml(f.name)}</h3>
+              <div class="text-[11px] text-zinc-400 truncate text-center">${escHtml(f.fullPath || f.folder)}</div>
             </div>
-            <button type="button" id="btn-mod47-insp-close" data-at-expect="closes:#modal-mod47-file-inspector" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shrink-0 cursor-pointer">✕ Đóng</button>
+            <button type="button" id="btn-mod47-insp-close" data-at-expect="closes:#modal-mod47-file-inspector" class="px-3.5 py-2 min-h-[48px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shrink-0 cursor-pointer inline-flex items-center justify-center text-center">✕ Đóng</button>
           </div>
           <div class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 text-xs">
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1513,9 +1514,9 @@
               ${previewHtml}
             </div>
           </div>
-          <div class="px-4 py-2.5 border-t border-zinc-800 bg-zinc-900/90 flex items-center justify-end gap-2 shrink-0">
-            ${blob ? '<button type="button" id="btn-mod47-insp-dl" class="px-3.5 py-2 min-h-[36px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">⬇️ Tải bản sao</button>' : ''}
-            ${f.deletable ? '<button type="button" id="btn-mod47-insp-del" class="px-3.5 py-2 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">🗑️ Xóa tệp này</button>' : ''}
+          <div class="px-4 py-2.5 border-t border-zinc-800 bg-zinc-900/90 flex flex-wrap items-center justify-center sm:justify-end gap-2 shrink-0">
+            ${blob ? '<button type="button" id="btn-mod47-insp-dl" class="px-4 py-2 min-h-[48px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer inline-flex items-center justify-center text-center">Tải bản sao</button>' : ''}
+            ${f.deletable ? '<button type="button" id="btn-mod47-insp-del" class="px-4 py-2 min-h-[48px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer inline-flex items-center justify-center text-center">Xóa tệp này</button>' : ''}
           </div>
         </div>
       `;
@@ -1643,22 +1644,22 @@
           </div>
 
           <!-- Dải nút thao tác đặt sẵn (tự xuống dòng gọn trên Mobile, không bị cắt mép) -->
-          <div class="w-full max-w-full min-w-0 flex flex-wrap items-center gap-1.5 pb-1">
-            <button type="button" id="btn-mod47-oss-check" ${oss.checking || isBusy ? 'disabled' : ''} class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs font-bold cursor-pointer">
-              ${oss.checking ? '⏳ Đang kiểm tra...' : '🔍 Kiểm tra gói đã tải'}
+          <div class="w-full max-w-full min-w-0 flex flex-wrap items-center justify-center gap-2 pb-1">
+            <button type="button" id="btn-mod47-oss-check" data-at-id="btn-mod47-oss-check" data-at-safe="true" ${oss.checking || isBusy ? 'disabled' : ''} class="shrink-0 whitespace-nowrap px-3.5 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs font-bold cursor-pointer">
+              ${oss.checking ? 'Đang kiểm tra...' : 'Kiểm tra gói đã tải'}
             </button>
-            <button type="button" id="btn-mod47-oss-dl-essential" ${isBusy ? 'disabled' : ''} class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer shadow">
-              ⬇️ Tải Gói Cơ Bản
+            <button type="button" id="btn-mod47-oss-dl-essential" data-at-id="btn-mod47-oss-dl-essential" data-at-safe="true" ${isBusy ? 'disabled' : ''} class="shrink-0 whitespace-nowrap px-3.5 py-2 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer shadow">
+              Tải Gói Cơ Bản
             </button>
-            <button type="button" id="btn-mod47-oss-dl-all" ${isBusy ? 'disabled' : ''} class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer">
-              📦 Tải toàn bộ (${libs.length} gói)
+            <button type="button" id="btn-mod47-oss-dl-all" data-at-id="btn-mod47-oss-dl-all" data-at-safe="true" ${isBusy ? 'disabled' : ''} class="shrink-0 whitespace-nowrap px-3.5 py-2 min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer">
+              Tải toàn bộ (${libs.length} gói)
             </button>
-            ${isBusy ? '<button type="button" id="btn-mod47-oss-cancel" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold cursor-pointer">✕ Hủy tải</button>' : ''}
-            <button type="button" id="btn-mod47-oss-del-all" ${isBusy || downloadedCount === 0 ? 'disabled' : ''} class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl border text-xs font-bold cursor-pointer ${downloadedCount > 0 ? 'bg-rose-950/75 hover:bg-rose-600 border-rose-500/50 text-rose-200' : 'bg-zinc-900 border-zinc-800 text-zinc-500 cursor-not-allowed'}">
-              🗑️ Xóa Hết Đã Tải
+            ${isBusy ? '<button type="button" id="btn-mod47-oss-cancel" data-at-id="btn-mod47-oss-cancel" data-at-safe="true" class="shrink-0 whitespace-nowrap px-3.5 py-2 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold cursor-pointer">✕ Hủy tải</button>' : ''}
+            <button type="button" id="btn-mod47-oss-del-all" data-at-id="btn-mod47-oss-del-all" data-at-safe="true" ${isBusy || downloadedCount === 0 ? 'disabled' : ''} class="shrink-0 whitespace-nowrap px-3.5 py-2 min-h-[44px] rounded-xl border text-xs font-bold cursor-pointer ${downloadedCount > 0 ? 'bg-rose-950/75 hover:bg-rose-600 border-rose-500/50 text-rose-200' : 'bg-zinc-900 border-zinc-800 text-zinc-500 cursor-not-allowed'}">
+              Xóa Hết Đã Tải
             </button>
-            <button type="button" id="btn-mod47-oss-toggle-prompts" class="shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-xl border text-xs font-bold cursor-pointer ${suppressed ? 'bg-amber-950/70 hover:bg-amber-600 border-amber-500/50 text-amber-200' : 'bg-zinc-900 hover:bg-zinc-800 border-cyan-500/40 text-cyan-200'}">
-              ${suppressed ? '🔔 Bật lại gợi ý tải gói' : '🔕 Tắt gợi ý tải gói'}
+            <button type="button" id="btn-mod47-oss-toggle-prompts" data-at-id="btn-mod47-oss-toggle-prompts" data-at-safe="true" class="shrink-0 whitespace-nowrap px-3.5 py-2 min-h-[44px] rounded-xl border text-xs font-bold cursor-pointer ${suppressed ? 'bg-amber-950/70 hover:bg-amber-600 border-amber-500/50 text-amber-200' : 'bg-zinc-900 hover:bg-zinc-800 border-cyan-500/40 text-cyan-200'}">
+              ${suppressed ? 'Bật lại gợi ý tải gói' : 'Tắt gợi ý tải gói'}
             </button>
           </div>
 
@@ -1973,57 +1974,42 @@
       const ramCapBannerHtml = `
         <div class="w-full max-w-full min-w-0 p-3 rounded-xl bg-zinc-950/85 border border-emerald-500/35 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="min-w-0 flex-1 space-y-0.5">
-            <div class="font-bold text-emerald-300">🛡️ ${escHtml(ramText)}</div>
+            <div class="font-bold text-emerald-300">${escHtml(ramText)}</div>
             <div class="text-[11px] text-zinc-400">${govSnap ? `Tự động bảo vệ dưới 1/12 bộ nhớ máy (${govSnap.deviceRamGB} GB) để không bao giờ sập trang.` : 'Tự động giữ bộ nhớ nhẹ nhàng và mượt mà trên mọi thiết bị.'}</div>
           </div>
-          <button type="button" id="btn-mod47-cleanup-ram-now" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow cursor-pointer shrink-0">🧹 Làm Nhẹ Ngay</button>
+          <button type="button" id="btn-mod47-cleanup-ram-now" class="px-4 py-2 min-h-[48px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow cursor-pointer shrink-0 inline-flex items-center justify-center text-center">Làm Nhẹ Ngay</button>
         </div>
       `;
 
       const hubCardsHtml = `
         ${ramCapBannerHtml}
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <button type="button" data-mod47-card="perf" class="group text-left p-4 rounded-2xl border border-cyan-500/45 bg-cyan-950/30 hover:bg-cyan-900/40 hover:border-cyan-300 transition space-y-1.5 cursor-pointer shadow">
-            <div class="flex items-center justify-between gap-2">
-              <span class="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/45 flex items-center justify-center text-xl shrink-0">⚡</span>
-              <span class="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 text-[10px] font-bold">Hiệu năng</span>
-            </div>
+          <button type="button" data-mod47-card="perf" class="group text-center p-4 min-h-[96px] rounded-2xl border border-cyan-500/45 bg-cyan-950/30 hover:bg-cyan-900/40 hover:border-cyan-300 transition flex flex-col items-center justify-center space-y-1.5 cursor-pointer shadow">
+            <span class="px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 text-[10px] font-bold">Hiệu năng</span>
             <div class="text-sm font-bold text-cyan-200 group-hover:text-white">Làm mượt máy &amp; Tiết kiệm pin</div>
             <p class="text-[11px] text-zinc-300 leading-relaxed">Bật chế độ tự ngủ khi ẩn trang, tắt hiệu ứng thừa và dọn bộ nhớ tức thì.</p>
           </button>
 
-          <button type="button" data-mod47-card="speed" class="group text-left p-4 rounded-2xl border border-sky-500/45 bg-sky-950/30 hover:bg-sky-900/40 hover:border-sky-300 transition space-y-1.5 cursor-pointer shadow">
-            <div class="flex items-center justify-between gap-2">
-              <span class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/45 flex items-center justify-center text-xl shrink-0">📶</span>
-              <span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 text-[10px] font-bold">Kết nối</span>
-            </div>
+          <button type="button" data-mod47-card="speed" class="group text-center p-4 min-h-[96px] rounded-2xl border border-sky-500/45 bg-sky-950/30 hover:bg-sky-900/40 hover:border-sky-300 transition flex flex-col items-center justify-center space-y-1.5 cursor-pointer shadow">
+            <span class="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-200 text-[10px] font-bold">Kết nối</span>
             <div class="text-sm font-bold text-sky-200 group-hover:text-white">Kiểm tra tốc độ mạng</div>
             <p class="text-[11px] text-zinc-300 leading-relaxed">Đo độ trễ mạng và tốc độ tải thực tế để chọn chế độ chạy mượt nhất.</p>
           </button>
 
-          <button type="button" data-mod47-card="storage_app" class="group text-left p-4 rounded-2xl border border-emerald-500/45 bg-emerald-950/30 hover:bg-emerald-900/40 hover:border-emerald-300 transition space-y-1.5 cursor-pointer shadow">
-            <div class="flex items-center justify-between gap-2">
-              <span class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/45 flex items-center justify-center text-xl shrink-0">💾</span>
-              <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 text-[10px] font-bold">6 cụm tiện ích</span>
-            </div>
+          <button type="button" data-mod47-card="storage_app" class="group text-center p-4 min-h-[96px] rounded-2xl border border-emerald-500/45 bg-emerald-950/30 hover:bg-emerald-900/40 hover:border-emerald-300 transition flex flex-col items-center justify-center space-y-1.5 cursor-pointer shadow">
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 text-[10px] font-bold">6 cụm tiện ích</span>
             <div class="text-sm font-bold text-emerald-200 group-hover:text-white">Bộ Nhớ &amp; Gói Ngoại Tuyến</div>
             <p class="text-[11px] text-zinc-300 leading-relaxed">Tải trước các gói tiện ích miễn phí về máy để dùng mượt ngay cả khi mất mạng.</p>
           </button>
 
-          <button type="button" data-mod47-card="storage_app" class="group text-left p-4 rounded-2xl border border-violet-500/45 bg-violet-950/30 hover:bg-violet-900/40 hover:border-violet-300 transition space-y-1.5 cursor-pointer shadow">
-            <div class="flex items-center justify-between gap-2">
-              <span class="w-10 h-10 rounded-xl bg-violet-500/20 border border-violet-400/45 flex items-center justify-center text-xl shrink-0">📱</span>
-              <span class="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 text-[10px] font-bold">Dung lượng App</span>
-            </div>
+          <button type="button" data-mod47-card="storage_app" class="group text-center p-4 min-h-[96px] rounded-2xl border border-violet-500/45 bg-violet-950/30 hover:bg-violet-900/40 hover:border-violet-300 transition flex flex-col items-center justify-center space-y-1.5 cursor-pointer shadow">
+            <span class="px-2.5 py-0.5 rounded-full bg-violet-500/20 text-violet-200 text-[10px] font-bold">Dung lượng App</span>
             <div class="text-sm font-bold text-violet-200 group-hover:text-white">Bộ Nhớ Ứng Dụng &amp; Tiện Ích</div>
             <p class="text-[11px] text-zinc-300 leading-relaxed">Xem phân bổ dung lượng ứng dụng, gói tiện ích và bộ đệm cục bộ.</p>
           </button>
 
-          <button type="button" data-mod47-card="storage_machine" class="group text-left p-4 rounded-2xl border border-amber-500/45 bg-amber-950/30 hover:bg-amber-900/40 hover:border-amber-300 transition space-y-1.5 cursor-pointer shadow">
-            <div class="flex items-center justify-between gap-2">
-              <span class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/45 flex items-center justify-center text-xl shrink-0">🖥️</span>
-              <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 text-[10px] font-bold">Soi &amp; Dọn tệp</span>
-            </div>
+          <button type="button" data-mod47-card="storage_machine" class="group text-center p-4 min-h-[96px] rounded-2xl border border-amber-500/45 bg-amber-950/30 hover:bg-amber-900/40 hover:border-amber-300 transition flex flex-col items-center justify-center space-y-1.5 cursor-pointer shadow">
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 text-[10px] font-bold">Soi &amp; Dọn tệp</span>
             <div class="text-sm font-bold text-amber-200 group-hover:text-white">Quản Lý Tệp Trên Máy</div>
             <p class="text-[11px] text-zinc-300 leading-relaxed">Quét nhẹ từng tệp đã lưu, xem chi tiết, tải về hoặc xóa bớt tệp không dùng.</p>
           </button>
@@ -2032,11 +2018,11 @@
 
       const subTabsHtml = tab === 'hub' ? '' : `
         <div class="w-full max-w-full min-w-0 flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-800">
-          <button type="button" data-mod47-subtab="hub" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer">← Quay lại 5 mục</button>
+          <button type="button" data-mod47-subtab="hub" class="px-3.5 py-2 min-h-[48px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold cursor-pointer inline-flex items-center justify-center text-center">← Quay lại 5 mục</button>
           <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" data-mod47-subtab="perf" class="px-2.5 py-1 min-h-[32px] rounded-lg text-[11px] font-bold transition cursor-pointer ${tab === 'perf' ? 'bg-cyan-500 text-zinc-950 shadow' : 'bg-zinc-900 border border-zinc-700 text-zinc-300'}">⚡ Làm mượt máy</button>
-            <button type="button" data-mod47-subtab="speed" class="px-2.5 py-1 min-h-[32px] rounded-lg text-[11px] font-bold transition cursor-pointer ${tab === 'speed' ? 'bg-sky-500 text-zinc-950 shadow' : 'bg-zinc-900 border border-zinc-700 text-zinc-300'}">📶 Tốc độ mạng</button>
-            <button type="button" data-mod47-subtab="storage" class="px-2.5 py-1 min-h-[32px] rounded-lg text-[11px] font-bold transition cursor-pointer ${tab === 'storage' ? 'bg-emerald-500 text-zinc-950 shadow' : 'bg-zinc-900 border border-zinc-700 text-zinc-300'}">💾 Bộ nhớ &amp; Tệp</button>
+            <button type="button" data-mod47-subtab="perf" class="px-3 py-2 min-h-[48px] rounded-lg text-[11px] font-bold transition cursor-pointer inline-flex items-center justify-center text-center ${tab === 'perf' ? 'bg-cyan-500 text-zinc-950 shadow' : 'bg-zinc-900 border border-zinc-700 text-zinc-300'}">Làm mượt máy</button>
+            <button type="button" data-mod47-subtab="speed" class="px-3 py-2 min-h-[48px] rounded-lg text-[11px] font-bold transition cursor-pointer inline-flex items-center justify-center text-center ${tab === 'speed' ? 'bg-sky-500 text-zinc-950 shadow' : 'bg-zinc-900 border border-zinc-700 text-zinc-300'}">Tốc độ mạng</button>
+            <button type="button" data-mod47-subtab="storage" class="px-3 py-2 min-h-[48px] rounded-lg text-[11px] font-bold transition cursor-pointer inline-flex items-center justify-center text-center ${tab === 'storage' ? 'bg-emerald-500 text-zinc-950 shadow' : 'bg-zinc-900 border border-zinc-700 text-zinc-300'}">Bộ nhớ &amp; Tệp</button>
           </div>
         </div>
       `;

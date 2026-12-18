@@ -349,7 +349,7 @@
             const bin = atob(res.base64);
             bytes = new Uint8Array(bin.length);
             for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-            badge = `🎯 Khớp 100% Font máy: ${meta.cleanFontFamily}`;
+            badge = `Khớp 100% Font máy: ${meta.cleanFontFamily}`;
           }
         } catch (_eElec) {}
       }
@@ -369,7 +369,7 @@
           if (match && typeof match.blob === 'function') {
             const blob = await match.blob();
             bytes = new Uint8Array(await blob.arrayBuffer());
-            badge = `🎯 Khớp 100% Font máy: ${match.family}`;
+            badge = `Khớp 100% Font máy: ${match.family}`;
           }
         } catch (_eLoc) {}
       }
@@ -444,22 +444,22 @@
       <!-- Thanh công cụ trên cùng -->
       <div class="px-2.5 sm:px-4 py-2 border-b border-zinc-800 bg-zinc-900/95 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2 min-w-0">
-          <button type="button" id="btn-mod46-pv-sidebar" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer" title="Mở/Đóng cột Ảnh thu nhỏ & Mục lục">📑 Trang</button>
-          <span class="text-xs sm:text-sm font-black text-sky-300 truncate max-w-[160px] sm:max-w-[260px]" title="${escHtml(resItem.name)}">👁️ ${escHtml(resItem.name)}</span>
+          <button type="button" id="btn-mod46-pv-sidebar" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer" title="Mở/Đóng cột Ảnh thu nhỏ & Mục lục">Trang</button>
+          <span class="text-xs sm:text-sm font-bold text-sky-300 truncate max-w-[160px] sm:max-w-[260px]" title="${escHtml(resItem.name)}">${escHtml(resItem.name)}</span>
           <span class="hidden md:inline-block px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 text-[10px] font-bold">${formatBytes(resItem.size)}</span>
         </div>
 
         <!-- Điều hướng trang & Zoom -->
-        <div class="flex items-center gap-1 flex-wrap">
-          <button type="button" id="btn-mod46-pv-prev" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer">◀ Trước</button>
-          <span id="mod46-pv-page-info" class="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-zinc-950/90 border border-zinc-700 text-xs font-extrabold text-amber-300 whitespace-nowrap" title="Bấm vào số trang để nhập và nhảy thẳng tới trang bất kỳ">
+        <div class="flex items-center justify-center gap-1 flex-wrap">
+          <button type="button" id="btn-mod46-pv-prev" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer">◀ Trước</button>
+          <span id="mod46-pv-page-info" class="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-zinc-950/90 border border-zinc-700 text-xs font-bold text-amber-300 whitespace-nowrap" title="Bấm vào số trang để nhập và nhảy thẳng tới trang bất kỳ">
             <span>Trang</span>
             <span id="mod46-pv-page-sr" class="sr-only">1</span>
-            <input id="inp-mod46-pv-page" type="number" min="1" max="1" value="1" inputmode="numeric" aria-label="Số trang hiện tại" class="w-12 px-1 py-0.5 rounded-lg bg-zinc-900 border border-amber-400/50 text-center text-xs font-black text-amber-300 focus:outline-none focus:border-amber-300 focus:ring-1 focus:ring-amber-400" />
+            <input id="inp-mod46-pv-page" type="number" min="1" max="1" value="1" inputmode="numeric" aria-label="Số trang hiện tại" class="w-12 px-1 py-0.5 rounded-lg bg-zinc-900 border border-amber-400/50 text-center text-xs font-bold text-amber-300 focus:outline-none focus:border-amber-300 focus:ring-1 focus:ring-amber-400" />
             <span id="mod46-pv-page-total" class="text-zinc-300 font-bold">/ ...</span>
           </span>
-          <button type="button" id="btn-mod46-pv-next" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer">Sau ▶</button>
-          <button type="button" id="btn-mod46-pv-zoom-out" class="px-2 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer" title="Thu nhỏ">➖</button>
+          <button type="button" id="btn-mod46-pv-next" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer">Sau ▶</button>
+          <button type="button" id="btn-mod46-pv-zoom-out" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer" title="Thu nhỏ">−</button>
           <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-xl bg-zinc-950/90 border border-zinc-700" title="Nhập hoặc chọn % phóng to (25% – 400%)">
             <span id="mod46-pv-zoom-val" class="sr-only">100%</span>
             <input id="inp-mod46-pv-zoom-pct" type="number" min="25" max="400" step="5" value="100" inputmode="numeric" aria-label="Tỷ lệ phóng to (%)" class="w-12 bg-transparent text-center text-[11px] font-bold text-amber-300 focus:outline-none" />
@@ -475,27 +475,27 @@
               <option value="300">300%</option>
             </select>
           </span>
-          <button type="button" id="btn-mod46-pv-zoom-in" class="px-2 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer" title="Phóng to">➕</button>
-          <button type="button" id="btn-mod46-pv-rotate" class="px-2 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer" title="Xoay góc nhìn 90°">↻</button>
-          <select id="sel-mod46-pv-layout" class="px-2 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-[11px] font-bold text-zinc-100" title="Chọn chế độ hiển thị trang">
-            <option value="scroll" selected>📜 Cuộn liên tục</option>
-            <option value="spread">📖 2 trang sách</option>
-            <option value="single">📄 1 trang đơn</option>
+          <button type="button" id="btn-mod46-pv-zoom-in" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer" title="Phóng to">+</button>
+          <button type="button" id="btn-mod46-pv-rotate" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer" title="Xoay góc nhìn 90°">↻</button>
+          <select id="sel-mod46-pv-layout" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-[11px] font-bold text-zinc-100" title="Chọn chế độ hiển thị trang">
+            <option value="scroll" selected>Cuộn liên tục</option>
+            <option value="spread">2 trang sách</option>
+            <option value="single">1 trang đơn</option>
           </select>
-          <button type="button" id="btn-mod46-pv-dark" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-indigo-600 text-xs font-bold cursor-pointer" title="Đảo màu đọc ban đêm thông minh">🌙</button>
+          <button type="button" id="btn-mod46-pv-dark" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-indigo-600 text-xs font-bold cursor-pointer" title="Đảo màu đọc ban đêm thông minh">Nền tối</button>
         </div>
 
         <!-- Tìm kiếm Ctrl+F + Tải + Đóng -->
         <div class="flex items-center gap-1.5 flex-wrap">
-          <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-zinc-950 border border-zinc-700">
-            <input id="inp-mod46-pv-search" type="text" placeholder="🔍 Tìm chữ (Ctrl+F)..." class="w-28 sm:w-36 bg-transparent text-xs text-zinc-100 focus:outline-none" />
+          <div class="flex items-center gap-1 px-2 py-1 min-h-[38px] rounded-xl bg-zinc-950 border border-zinc-700">
+            <input id="inp-mod46-pv-search" type="text" placeholder="Tìm chữ (Ctrl+F)..." class="w-28 sm:w-36 bg-transparent text-xs text-zinc-100 focus:outline-none" />
             <label class="text-[10px] text-zinc-400 flex items-center gap-0.5 cursor-pointer" title="Tìm theo Regex"><input id="chk-mod46-pv-regex" type="checkbox" class="accent-amber-400" />.*</label>
             <span id="mod46-pv-search-stat" class="text-[10px] font-bold text-amber-300"></span>
             <button type="button" id="btn-mod46-pv-find-next" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-amber-600 text-[10px] font-bold cursor-pointer">▼</button>
           </div>
-          <button type="button" id="btn-mod46-pv-ai-manual" data-ai-prompt-cta="true" class="px-2.5 py-1.5 rounded-xl border border-sky-500/55 bg-sky-950/45 hover:bg-sky-900/65 text-sky-200 text-xs font-bold cursor-pointer" title="Sao chép câu lệnh gửi sang Gemini miễn phí">📋 Chép sang Gemini (Miễn phí)</button>
-          <a href="${resItem.url}" download="${escHtml(resItem.name)}" class="px-3 py-1.5 min-h-[36px] inline-flex items-center rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0 whitespace-nowrap">⬇️ Tải</a>
-          <button type="button" id="btn-mod46-pv-close" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
+          <button type="button" id="btn-mod46-pv-ai-manual" data-ai-prompt-cta="true" class="min-h-[40px] px-3 py-1.5 rounded-xl border border-sky-500/55 bg-sky-950/45 hover:bg-sky-900/65 text-sky-200 text-xs font-bold cursor-pointer inline-flex items-center justify-center" title="Sao chép câu lệnh gửi sang Gemini miễn phí">Chép sang Gemini (Miễn phí)</button>
+          <a href="${resItem.url}" download="${escHtml(resItem.name)}" class="px-3.5 py-2 min-h-[40px] inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0 whitespace-nowrap">Tải xuống</a>
+          <button type="button" id="btn-mod46-pv-close" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
         </div>
       </div>
 
@@ -503,15 +503,15 @@
       <div class="flex-1 min-h-0 w-full flex overflow-hidden" style="flex:1;min-height:0;width:100%;display:flex;">
         <aside id="mod46-pv-sidebar" class="hidden w-44 sm:w-56 border-r border-zinc-800 bg-zinc-900/95 flex-col shrink-0 overflow-hidden">
           <div class="grid grid-cols-2 border-b border-zinc-800 text-[11px] font-bold">
-            <button type="button" data-pv-stab="thumbs" class="py-2 bg-zinc-800 text-emerald-300 cursor-pointer">🖼️ Trang nhỏ</button>
-            <button type="button" data-pv-stab="outline" class="py-2 text-zinc-400 hover:text-white cursor-pointer">📑 Mục lục</button>
+            <button type="button" data-pv-stab="thumbs" class="min-h-[40px] py-2 bg-zinc-800 text-emerald-300 cursor-pointer">Trang nhỏ</button>
+            <button type="button" data-pv-stab="outline" class="min-h-[40px] py-2 text-zinc-400 hover:text-white cursor-pointer">Mục lục</button>
           </div>
           <div id="mod46-pv-thumbs-list" class="flex-1 overflow-y-auto p-2 space-y-2"></div>
           <div id="mod46-pv-outline-list" class="hidden flex-1 overflow-y-auto p-2 space-y-1 text-xs"></div>
         </aside>
 
         <div id="mod46-pv-stage" class="flex-1 min-w-0 min-h-0 w-full overflow-auto py-3 sm:py-5 px-2 sm:px-6 flex flex-col items-center gap-4 bg-zinc-950/95" style="flex:1;min-width:0;min-height:0;width:100%;">
-          <div class="py-12 text-sm font-bold text-sky-300 animate-pulse">⏳ Đang khởi động nhân đọc PDF 4 lớp ngay trên máy...</div>
+          <div class="py-12 text-sm font-bold text-sky-300">Đang khởi động nhân đọc PDF 4 lớp ngay trên máy...</div>
         </div>
       </div>
     `;
@@ -576,7 +576,7 @@
           drawer.className = 'fixed right-4 top-16 z-[2147483170] w-[min(92vw,420px)] max-h-[75dvh] rounded-2xl border border-emerald-500/50 bg-zinc-900/98 text-zinc-100 shadow-2xl flex flex-col overflow-hidden';
           drawer.innerHTML = `
             <div class="px-3.5 py-2.5 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between gap-2">
-              <span class="text-xs font-bold text-emerald-300">🤖 Tóm tắt PDF (Gemini Thủ công)</span>
+              <span class="text-xs font-bold text-emerald-300">Tóm tắt PDF (Gemini Thủ công)</span>
               <button type="button" id="btn-pv-ai-drawer-close" class="px-2 py-0.5 rounded bg-zinc-800 hover:bg-rose-600 text-xs font-bold cursor-pointer">✕</button>
             </div>
             <div class="p-3.5 overflow-y-auto text-xs leading-relaxed whitespace-pre-wrap text-zinc-200"></div>
@@ -595,7 +595,7 @@
         return;
       }
       if (!pdfDoc) return;
-      const loader = gBridge.showAiFullLoadingOverlay?.('🤖 AI đang đọc & tóm tắt tài liệu PDF...', 'Tổng hợp ý chính, số liệu quan trọng và các điểm cần lưu ý');
+      const loader = gBridge.showAiFullLoadingOverlay?.('AI đang đọc & tóm tắt tài liệu PDF...', 'Tổng hợp ý chính, số liệu quan trọng và các điểm cần lưu ý');
       const showViewerSummaryDrawer = (summaryText) => {
         pv.querySelector('#mod46-pv-ai-drawer')?.remove();
         const drawer = document.createElement('div');
@@ -603,7 +603,7 @@
         drawer.className = 'fixed right-4 top-16 z-[2147483170] w-[min(92vw,420px)] max-h-[75dvh] rounded-2xl border border-emerald-500/50 bg-zinc-900/98 text-zinc-100 shadow-2xl flex flex-col overflow-hidden';
         drawer.innerHTML = `
           <div class="px-3.5 py-2.5 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between gap-2">
-            <span class="text-xs font-bold text-emerald-300">🤖 Tóm tắt nhanh bằng Gemini AI</span>
+            <span class="text-xs font-bold text-emerald-300">Tóm tắt nhanh bằng Gemini AI</span>
             <button type="button" id="btn-pv-ai-drawer-close" class="px-2 py-0.5 rounded bg-zinc-800 hover:bg-rose-600 text-xs font-bold cursor-pointer">✕</button>
           </div>
           <div class="p-3.5 overflow-y-auto text-xs leading-relaxed whitespace-pre-wrap text-zinc-200"></div>
@@ -699,7 +699,7 @@
       stage?.removeEventListener('scroll', onStageScroll);
       document.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('resize', onResizeViewer);
-      pv.querySelectorAll('canvas').forEach((c) => { c.width = 0; c.height = 0; });
+      pv.querySelectorAll('canvas').forEach((c) => { c.width = 1; c.height = 1; });
       const docRef = pdfDoc;
       pdfDoc = null;
       pv.remove();
@@ -903,7 +903,7 @@
         .sort((a, b) => Math.abs(b[0] - currentPage) - Math.abs(a[0] - currentPage));
       while (renderedSlots.size > MAX_LIVE_CANVASES && entries.length) {
         const [evictNo, info] = entries.shift();
-        info.slotEl.querySelectorAll('canvas').forEach((c) => { c.width = 0; c.height = 0; });
+        info.slotEl.querySelectorAll('canvas').forEach((c) => { c.width = 1; c.height = 1; });
         info.slotEl.innerHTML = `<div class="w-full h-full flex items-center justify-center text-xs font-bold text-zinc-400 select-none">Trang ${evictNo}</div>`;
         renderedSlots.delete(evictNo);
       }
@@ -1222,7 +1222,7 @@
           if (outlineList) {
             if (outlines && outlines.length) {
               outlineList.innerHTML = outlines
-                .map((o, idx) => `<button type="button" data-out-idx="${idx}" class="w-full text-left px-2 py-1.5 rounded-lg hover:bg-zinc-800 text-zinc-200 truncate cursor-pointer">🔖 ${escHtml(o.title || 'Mục')}</button>`)
+                .map((o, idx) => `<button type="button" data-out-idx="${idx}" class="w-full text-left px-2 py-1.5 rounded-lg hover:bg-zinc-800 text-zinc-200 truncate cursor-pointer">${escHtml(o.title || 'Mục')}</button>`)
                 .join('');
               outlineList.querySelectorAll('[data-out-idx]').forEach((btn) => {
                 btn.addEventListener('click', async () => {
@@ -1255,14 +1255,15 @@
               tc.width = Math.round(tvp.width);
               tc.height = Math.round(tvp.height);
               await pg.render({ canvasContext: tc.getContext('2d'), viewport: tvp, intent: 'display' }).promise;
-              if (isClosed || !pv.isConnected) { tc.width = tc.height = 0; break; }
+              if (isClosed || !pv.isConnected) { tc.width = tc.height = 1; try { pg.cleanup?.(); } catch (_eClT) {} break; }
               const itemBtn = document.createElement('button');
               itemBtn.type = 'button';
               itemBtn.setAttribute('data-thumb-page', String(i));
               const isCur = i === currentPage;
               itemBtn.className = `w-full p-1.5 rounded-xl border ${isCur ? 'border-amber-400 ring-1 ring-amber-400' : 'border-zinc-700'} hover:border-emerald-400 bg-zinc-950 flex flex-col items-center gap-1 cursor-pointer`;
               itemBtn.innerHTML = `<img src="${tc.toDataURL('image/jpeg', 0.86)}" class="w-full rounded bg-white" /><span class="text-[10px] font-bold text-zinc-300">Trang ${i}</span>`;
-              tc.width = tc.height = 0;
+              tc.width = tc.height = 1;
+              try { pg.cleanup?.(); } catch (_eClT2) {}
               itemBtn.addEventListener('click', () => goToPage(i, { smooth: true }));
               thumbsList.appendChild(itemBtn);
             } catch (_eThumbCancel) {
@@ -1274,9 +1275,8 @@
     } catch (err) {
       stage.innerHTML = `
         <div class="p-6 text-center space-y-3 max-w-md">
-          <div class="text-3xl">⚠️</div>
           <div class="text-sm font-bold text-rose-300">Không dựng được xem trước trực tiếp: ${escHtml(err?.message || err)}</div>
-          <a href="${resItem.url}" target="_blank" rel="noopener" class="inline-block px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-black">↗️ Mở trong tab mới</a>
+          <a href="${resItem.url}" target="_blank" rel="noopener" class="min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-sky-600 text-white text-xs font-bold">Mở trong tab mới</a>
         </div>
       `;
     }
@@ -1354,28 +1354,28 @@
       container.innerHTML = `
         <div id="mod46-true-editor-wrap" class="space-y-2.5">
           <!-- Thanh 10 Công cụ Chỉnh sửa PDF thực thụ -->
-          <div class="p-2 rounded-2xl border border-emerald-500/40 bg-zinc-950/90 flex flex-wrap items-center gap-1.5 text-[11px]">
-            <button type="button" data-ed-tool="edit_text" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white font-extrabold cursor-pointer">🔤 Sửa chữ gốc</button>
-            <button type="button" data-ed-tool="add_text" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">➕ Chèn chữ</button>
-            <button type="button" data-ed-tool="highlight" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">🖍️ Tô sáng</button>
-            <button type="button" data-ed-tool="ink" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">✏️ Bút vẽ</button>
-            <button type="button" data-ed-tool="rect" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">⬜ Khung</button>
-            <button type="button" data-ed-tool="arrow" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">↗️ Mũi tên</button>
-            <button type="button" data-ed-tool="measure" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">📏 Đo CAD</button>
-            <button type="button" data-ed-tool="stamp" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">🔖 Con dấu động</button>
-            <button type="button" data-ed-tool="redact" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">⬛ Che đen</button>
-            <label class="px-2.5 py-1.5 rounded-xl bg-indigo-600/80 hover:bg-indigo-500 text-white font-bold cursor-pointer">
-              🖼️ Chèn ảnh
+          <div class="p-2 rounded-2xl border border-emerald-500/40 bg-zinc-950/90 flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
+            <button type="button" data-ed-tool="edit_text" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">Sửa chữ gốc</button>
+            <button type="button" data-ed-tool="add_text" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">Chèn chữ</button>
+            <button type="button" data-ed-tool="highlight" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">Tô sáng</button>
+            <button type="button" data-ed-tool="ink" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">Bút vẽ</button>
+            <button type="button" data-ed-tool="rect" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">Khung</button>
+            <button type="button" data-ed-tool="arrow" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">Mũi tên</button>
+            <button type="button" data-ed-tool="measure" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">Đo CAD</button>
+            <button type="button" data-ed-tool="stamp" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">Con dấu động</button>
+            <button type="button" data-ed-tool="redact" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">Che đen</button>
+            <label class="min-h-[38px] px-3 py-1.5 rounded-xl bg-indigo-600/80 hover:bg-indigo-500 text-white font-bold cursor-pointer inline-flex items-center justify-center">
+              Chèn ảnh
               <input type="file" id="inp-mod46-ed-img" accept="image/png,image/jpeg,image/webp" class="hidden" />
             </label>
-            <button type="button" id="btn-mod46-ed-undo" class="px-2 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer" title="Hoàn tác">↩️</button>
-            <button type="button" id="btn-mod46-ed-redo" class="px-2 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer" title="Làm lại">↪️</button>
-            <button type="button" id="btn-mod46-ed-clear-page" class="px-2 py-1.5 rounded-xl bg-rose-900/70 hover:bg-rose-600 text-rose-100 font-bold cursor-pointer">🧹 Xóa trang này</button>
+            <button type="button" id="btn-mod46-ed-undo" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer" title="Hoàn tác">Hoàn tác</button>
+            <button type="button" id="btn-mod46-ed-redo" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer" title="Làm lại">Làm lại</button>
+            <button type="button" id="btn-mod46-ed-clear-page" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-rose-900/70 hover:bg-rose-600 text-rose-100 font-bold cursor-pointer">Xóa trang này</button>
           </div>
           <!-- Thanh trợ lý gửi Gemini miễn phí (v207: gỡ nút AI tự động API) -->
-          <div class="p-2 rounded-2xl border border-cyan-500/35 bg-zinc-950/90 flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span class="px-2 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 font-bold">✨ Trợ lý Gemini (Miễn phí):</span>
-            <button type="button" id="btn-mod46-ai-ed-manual" data-ai-prompt-cta="true" class="px-3 py-1.5 rounded-xl border border-sky-400/60 bg-sky-950/60 hover:bg-sky-800 text-sky-100 font-bold cursor-pointer">📋 Chép trang này sang Gemini hỗ trợ sửa / dịch / bóc bảng (Miễn phí)</button>
+          <div class="p-2 rounded-2xl border border-cyan-500/35 bg-zinc-950/90 flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
+            <span class="px-2 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 font-bold">Trợ lý Gemini (Miễn phí):</span>
+            <button type="button" id="btn-mod46-ai-ed-manual" data-ai-prompt-cta="true" class="min-h-[44px] px-3.5 py-1.5 rounded-xl border border-sky-400/60 bg-sky-950/60 hover:bg-sky-800 text-sky-100 font-bold cursor-pointer inline-flex items-center justify-center text-center">Chép trang này sang Gemini hỗ trợ sửa / dịch / bóc bảng (Miễn phí)</button>
           </div>
 
           <!-- Thanh thuộc tính kiểu Word + Điều hướng trang -->
@@ -1383,7 +1383,7 @@
             <div class="flex flex-wrap items-center gap-1.5">
               <label class="flex items-center gap-1">Phông:
                 <select id="sel-mod46-ed-font" class="px-1.5 py-0.5 rounded bg-zinc-950 border border-emerald-500/50 text-emerald-200 font-bold max-w-[175px]" title="Mặc định ưu tiên khớp phông chữ gốc xung quanh trong PDF">
-                  <option value="auto" selected>🎯 Tự khớp font gốc (Ưu tiên)</option>
+                  <option value="auto" selected>Tự khớp font gốc (Ưu tiên)</option>
                   <option value='"Times New Roman", Georgia, serif'>Times New Roman</option>
                   <option value='Arial, Helvetica, sans-serif'>Arial / Helvetica</option>
                   <option value='"Be Vietnam Pro", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", system-ui, sans-serif'>Be Vietnam Pro / Hiện đại</option>
@@ -1394,7 +1394,7 @@
               </label>
               <label class="flex items-center gap-1">Cỡ: <input id="inp-mod46-ed-fsize" type="number" min="7" max="72" value="14" class="w-12 px-1 py-0.5 rounded bg-zinc-950 border border-zinc-700 text-center font-bold" /></label>
               <label class="flex items-center gap-1">Màu: <input id="inp-mod46-ed-color" type="color" value="#dc2626" class="w-6 h-6 rounded bg-transparent border border-zinc-600 cursor-pointer" /></label>
-              <button type="button" id="btn-mod46-ed-bold" class="px-2 py-0.5 rounded border border-zinc-700 bg-zinc-950 hover:bg-zinc-800 font-black cursor-pointer" title="In đậm (Bold)">B</button>
+              <button type="button" id="btn-mod46-ed-bold" class="px-2 py-0.5 rounded border border-zinc-700 bg-zinc-950 hover:bg-zinc-800 font-bold cursor-pointer" title="In đậm (Bold)">B</button>
               <button type="button" id="btn-mod46-ed-italic" class="px-2 py-0.5 rounded border border-zinc-700 bg-zinc-950 hover:bg-zinc-800 italic font-serif font-bold cursor-pointer" title="In nghiêng (Italic)">I</button>
               <button type="button" id="btn-mod46-ed-underline" class="px-2 py-0.5 rounded border border-zinc-700 bg-zinc-950 hover:bg-zinc-800 underline font-bold cursor-pointer" title="Gạch chân (Underline)">U</button>
               <label class="flex items-center gap-1">Dấu:
@@ -1405,18 +1405,18 @@
                   <option value="ĐÃ KIỂM TRA">ĐÃ KIỂM TRA</option>
                 </select>
               </label>
-              <span id="mod46-ed-font-badge" class="px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 font-bold text-[10px]">🎯 Sẵn sàng khớp font gốc 3 tầng</span>
-              <button type="button" id="btn-mod46-ed-local-fonts" class="px-2 py-0.5 rounded-lg border border-sky-500/40 bg-sky-950/60 hover:bg-sky-700 text-sky-200 font-bold text-[10px] cursor-pointer" title="Cấp quyền đọc font thật cài trên Windows/Mac để đồng bộ 100%">🖥️ Font máy</button>
-              <span id="mod46-ed-hint" class="text-emerald-300 font-bold">💡 Bấm trực tiếp vào bất kỳ dòng chữ gốc nào (viền nét đứt xanh) để sửa — tự ưu tiên khớp phông &amp; màu chữ xung quanh!</span>
+              <span id="mod46-ed-font-badge" class="px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 font-bold text-[10px]">Sẵn sàng khớp font gốc 3 tầng</span>
+              <button type="button" id="btn-mod46-ed-local-fonts" class="px-2 py-0.5 rounded-lg border border-sky-500/40 bg-sky-950/60 hover:bg-sky-700 text-sky-200 font-bold text-[10px] cursor-pointer" title="Cấp quyền đọc font thật cài trên Windows/Mac để đồng bộ 100%">Font máy</button>
+              <span id="mod46-ed-hint" class="text-emerald-300 font-bold">Bấm trực tiếp vào bất kỳ dòng chữ gốc nào (viền nét đứt xanh) để sửa — tự ưu tiên khớp phông &amp; màu chữ xung quanh!</span>
             </div>
             <div class="flex items-center gap-1.5 flex-wrap">
-              <button type="button" id="btn-mod46-ed-zoom-out" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-black cursor-pointer" title="Thu nhỏ trang chỉnh sửa">➖</button>
+              <button type="button" id="btn-mod46-ed-zoom-out" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer" title="Thu nhỏ trang chỉnh sửa">−</button>
               <span id="mod46-ed-zoom-val" class="text-[10.5px] font-bold text-zinc-300 w-9 text-center">100%</span>
-              <button type="button" id="btn-mod46-ed-zoom-in" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-black cursor-pointer" title="Phóng to siêu nét để sửa chữ nhỏ">➕</button>
+              <button type="button" id="btn-mod46-ed-zoom-in" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer" title="Phóng to siêu nét để sửa chữ nhỏ">+</button>
               <button type="button" id="btn-mod46-ed-prev" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer">◀</button>
-              <span id="mod46-ed-pg-info" class="inline-flex items-center gap-1 font-extrabold text-amber-300" title="Bấm vào số trang để nhập và nhảy thẳng tới trang muốn sửa">
+              <span id="mod46-ed-pg-info" class="inline-flex items-center gap-1 font-bold text-amber-300" title="Bấm vào số trang để nhập và nhảy thẳng tới trang muốn sửa">
                 <span>Trang</span>
-                <input id="inp-mod46-ed-page" type="number" min="1" max="1" value="1" inputmode="numeric" class="w-11 px-1 py-0.5 rounded bg-zinc-950 border border-amber-400/50 text-center text-[11px] font-black text-amber-300 focus:outline-none focus:border-amber-300" />
+                <input id="inp-mod46-ed-page" type="number" min="1" max="1" value="1" inputmode="numeric" class="w-11 px-1 py-0.5 rounded bg-zinc-950 border border-amber-400/50 text-center text-[11px] font-bold text-amber-300 focus:outline-none focus:border-amber-300" />
                 <span id="mod46-ed-pg-total" class="text-zinc-300">/ 1</span>
               </span>
               <button type="button" id="btn-mod46-ed-next" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer">▶</button>
@@ -1451,7 +1451,7 @@
         const totalObjs = Object.values(this.objectsByPage).reduce((s, arr) => s + arr.length, 0);
         if (summaryEl) {
           summaryEl.textContent = totalObjs
-            ? `✅ Đang có ${totalObjs} chỉnh sửa trực quan sẵn sàng ghi vào PDF (Bấm nút đỏ bên phải để xuất file!).`
+            ? `Đang có ${totalObjs} chỉnh sửa trực quan sẵn sàng ghi vào PDF (Bấm nút đỏ bên phải để xuất file!).`
             : 'Chưa có thay đổi nào — bấm lên trang PDF ở trên để sửa chữ hoặc thêm đối tượng.';
         }
       };

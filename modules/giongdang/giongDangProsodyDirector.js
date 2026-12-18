@@ -1277,7 +1277,7 @@
             this.isPlaying = false;
             onComplete({
               engine: scRes.engine || 'vieneu_tts_vi',
-              engineLabel: scRes.engineLabel || `🖥️ Máy tính cá nhân (Giọng thật liền mạch)`,
+              engineLabel: scRes.engineLabel || `Máy tính cá nhân (Giọng thật liền mạch)`,
               isCloned: Boolean(scRes.isCloned),
               hasDownloadableAudio: Boolean(scRes.hasDownloadableAudio || this.lastRenderedWavBlob),
               jobHash: scRes.jobHash || '',
@@ -1324,7 +1324,7 @@
         const ov2 = NS.giongDangOpenVoiceOnnx;
         if (ov2?.canRunNeuralVcOnDevice?.().ok && clips.length > 0 && myToken === this.activeToken) {
           try {
-            onProgress({ pct: 6, label: '🧬 Đang học dấu vân giọng thật từ các đoạn thu của bạn...' });
+            onProgress({ pct: 6, label: 'Đang học dấu vân giọng thật từ các đoạn thu của bạn...' });
             const embRes = await ov2.extractSpeakerEmbeddingFromClips(clips, {
               profileId: profile?.id || 'default',
               onProgress,
@@ -1367,8 +1367,8 @@
             this.isPlaying = false;
             const realNeuralConverted = Boolean(oRes.isCloned || oRes.anyClonedChunk);
             const honestLabel = realNeuralConverted
-              ? '🧬 Giọng thật của bạn trên điện thoại (OpenVoice v2 · 6 ngôn ngữ)'
-              : '🎙️ Giọng thật nội bộ trên điện thoại (Cepstral + EQ khớp giọng · Ngoại tuyến)';
+              ? 'Giọng thật của bạn trên điện thoại (OpenVoice v2 · 6 ngôn ngữ)'
+              : 'Giọng thật nội bộ trên điện thoại (Cepstral + EQ khớp giọng · Ngoại tuyến)';
             onComplete({
               engine: realNeuralConverted ? 'mobile_openvoice_v2_onnx' : 'mobile_offline_wasm_dsp',
               engineLabel: honestLabel,
@@ -1407,7 +1407,7 @@
             this.isPlaying = false;
             onComplete({
               engine: 'mobile_locked_acoustic_wsola',
-              engineLabel: '📱 Chế độ đọc trực tiếp trên điện thoại / trình duyệt (Giọng của bạn)',
+              engineLabel: 'Chế độ đọc trực tiếp trên điện thoại / trình duyệt (Giọng của bạn)',
               isCloned: true,
               isSimulatedTimbre: true,
               hasDownloadableAudio: Boolean(bRes.hasDownloadableAudio || this.lastRenderedWavBlob),
@@ -1426,10 +1426,10 @@
         const lockedReason =
           cloudFailureReason ||
           sidecarFailureReason ||
-          '🔒 Chưa kết nối được chế độ đọc giọng thật. Bạn có thể chọn "Đọc trực tiếp trên điện thoại / trình duyệt" trong Cài đặt đọc, hoặc kết nối dịch vụ giọng đọc nâng cao.';
+          'Chưa kết nối được chế độ đọc giọng thật. Bạn có thể chọn "Đọc trực tiếp trên điện thoại / trình duyệt" trong Cài đặt đọc, hoặc kết nối dịch vụ giọng đọc nâng cao.';
         onComplete({
           engine: 'blocked_no_real_clone',
-          engineLabel: '🔒 Đã giữ nguyên giọng thật của bạn',
+          engineLabel: 'Đã giữ nguyên giọng thật của bạn',
           isCloned: false,
           blocked: true,
           errorCode: cloudFailureCode || 'STRICT_REAL_VOICE_REQUIRED',
@@ -1478,7 +1478,7 @@
           this.isPlaying = false;
           onComplete({
             engine: offRes.engine || 'offline_wasm_simulated',
-            engineLabel: offRes.engineLabel || '📶 Chế độ đọc ngoại tuyến liền mạch trên máy',
+            engineLabel: offRes.engineLabel || 'Chế độ đọc ngoại tuyến liền mạch trên máy',
             isCloned: false,
             isSimulatedTimbre: true,
             fallbackNote: 'Đang đọc liền mạch 100% trực tiếp trên máy (không cần mạng).',
@@ -1498,7 +1498,7 @@
       let timbreProfile = profile?.timbreProfile || null;
       if (!timbreProfile && clips.length > 0 && bt?.extractTimbreProfileFromClips) {
         try {
-          onProgress({ pct: 8, label: '🔬 Đang trích xuất hồ sơ âm sắc từ mẫu giọng của bạn...' });
+          onProgress({ pct: 8, label: 'Đang trích xuất hồ sơ âm sắc từ mẫu giọng của bạn...' });
           timbreProfile = await bt.extractTimbreProfileFromClips(clips);
           if (profile) profile.timbreProfile = timbreProfile;
         } catch (_eTp) {}
@@ -1530,7 +1530,7 @@
           this.isPlaying = false;
           onComplete({
             engine: 'browser_timbre_transfer',
-            engineLabel: '🔊 Giọng đọc trình duyệt (mô phỏng)',
+            engineLabel: 'Giọng đọc trình duyệt (mô phỏng)',
             isCloned: false,
             isSimulatedTimbre: true,
             fallbackNote: 'Đang đọc bằng giọng mô phỏng trực tiếp trên trình duyệt.',
@@ -1574,7 +1574,7 @@
           this.isPlaying = false;
           onComplete({
             engine: offAutoRes.engine || 'offline_wasm_simulated',
-            engineLabel: '📶 Giọng đọc ngoại tuyến liền mạch trên máy',
+            engineLabel: 'Giọng đọc ngoại tuyến liền mạch trên máy',
             isCloned: false,
             isSimulatedTimbre: true,
             fallbackNote: 'Đang đọc liền mạch trực tiếp trên máy (không cần mạng).',
@@ -1591,7 +1591,7 @@
         try {
           onProgress({
             pct: 45,
-            label: '⚡ Đang chuyển sang Giọng Dự Phòng trình duyệt (do bạn đã tắt khóa Chỉ dùng Giọng Thật)...',
+            label: 'Đang chuyển sang Giọng Dự Phòng trình duyệt (do bạn đã tắt khóa Chỉ dùng Giọng Thật)...',
           });
           const fbRes = await this._runViaLockedSingleVoiceFallback(plan, {
             lang,
@@ -1606,7 +1606,7 @@
             const note = 'Đang đọc bằng giọng mặc định của trình duyệt.';
             onComplete({
               engine: fbRes.engine || 'zero_key_neural_fallback',
-              engineLabel: '🔊 Giọng mặc định trình duyệt',
+              engineLabel: 'Giọng mặc định trình duyệt',
               isCloned: false,
               fallbackNote: note,
               hasDownloadableAudio: false,
@@ -1691,7 +1691,7 @@
           if (att < retryWaits.length) {
             ctx.onProgress({
               pct: Math.round(10 + ((bIdx + 0.35) / batches.length) * 82),
-              label: `⏳ ${pMeta.shortLabel} tạm bận — thử lại lần ${att + 1}/${retryWaits.length} (giữ nguyên giọng thật)...`,
+              label: `${pMeta.shortLabel} tạm bận — thử lại lần ${att + 1}/${retryWaits.length} (giữ nguyên giọng thật)...`,
             });
             await new Promise((r) => setTimeout(r, retryWaits[att]));
           }
@@ -1746,10 +1746,10 @@
         ctx.onProgress({
           pct: Math.round(10 + ((b + 0.35) / batches.length) * 82),
           label: stitchWholeBeforePlay
-            ? `⏳ Đang chuẩn bị giọng đọc liền mạch (${b + 1}/${batches.length})...`
+            ? `Đang chuẩn bị giọng đọc liền mạch (${b + 1}/${batches.length})...`
             : startedPlaying
-            ? `🎙️ Đang đọc liền mạch & tải trước đoạn ${b + 1}/${batches.length}...`
-            : `⏳ Đang chuẩn bị giọng đọc qua ${pMeta.shortLabel} (${b + 1}/${batches.length})...`,
+            ? `Đang đọc liền mạch & tải trước đoạn ${b + 1}/${batches.length}...`
+            : `Đang chuẩn bị giọng đọc qua ${pMeta.shortLabel} (${b + 1}/${batches.length})...`,
         });
 
         const res = await ensureBatchPromise(b);
@@ -1828,8 +1828,8 @@
         }
       }
 
-      const engineLabel = `🏆 ${pMeta.shortLabel} (Giọng của bạn)`;
-      ctx.onProgress({ pct: 100, label: `🔊 Đang đọc liền mạch từ đầu tới cuối bằng giọng của bạn!` });
+      const engineLabel = `${pMeta.shortLabel} (Giọng của bạn)`;
+      ctx.onProgress({ pct: 100, label: `Đang đọc liền mạch từ đầu tới cuối bằng giọng của bạn!` });
       await scheduler.waitDone();
       return { ok: true, engine: `cloud_${provider}`, engineLabel, isCloned: true };
     }
@@ -1855,8 +1855,8 @@
           isStaleFn: ctx.isStaleFn,
           backendTier: 'browser_piper_wasm',
           engineLabel: ctx.targetSpeakerEmbedding
-            ? '🎙️ Giọng thật của bạn trực tiếp trên điện thoại (OpenVoice v2)'
-            : '📱 Đọc trực tiếp trên thiết bị (6 ngôn ngữ miễn phí)',
+            ? 'Giọng thật của bạn trực tiếp trên điện thoại (OpenVoice v2)'
+            : 'Đọc trực tiếp trên thiết bị (6 ngôn ngữ miễn phí)',
           playMode: ctx.playMode || 'stream_when_ready',
           showLoadingModal: ctx.showLoadingModal !== false,
           onProgress: ctx.onProgress,
@@ -1941,10 +1941,10 @@
         ctx.onProgress({
           pct: Math.round(8 + ((b + 0.3) / Math.max(1, batches.length)) * 84),
           label: stitchWholeBeforePlay
-            ? `⏳ Đang chuẩn bị giọng đọc liền mạch (${b + 1}/${batches.length})...`
+            ? `Đang chuẩn bị giọng đọc liền mạch (${b + 1}/${batches.length})...`
             : startedPlaying
-            ? `🎙️ Đang đọc liền mạch đoạn ${b + 1}/${batches.length}...`
-            : `⏳ Đang chuẩn bị đọc trên máy (${b + 1}/${batches.length})...`,
+            ? `Đang đọc liền mạch đoạn ${b + 1}/${batches.length}...`
+            : `Đang chuẩn bị đọc trên máy (${b + 1}/${batches.length})...`,
         });
 
         const res = await nextPromise;
@@ -1995,8 +1995,8 @@
         scheduler.enqueueSamples(stitched, sampleRate, effectiveSpeed, () => ctx.onSentenceActive(plan[0]?.index || 0));
       }
 
-      const engineLabel = '📱 Chế độ đọc trực tiếp trên máy (miễn phí)';
-      ctx.onProgress({ pct: 100, label: `🔊 Đang đọc liền mạch trọn bài (${plan.length} câu)!` });
+      const engineLabel = 'Chế độ đọc trực tiếp trên máy (miễn phí)';
+      ctx.onProgress({ pct: 100, label: `Đang đọc liền mạch trọn bài (${plan.length} câu)!` });
       await scheduler.waitDone();
       return { ok: true, engine: `offline_${usedEngineName}`, engineLabel, isCloned: true, sentencesPlayed: chunks.length };
     }
@@ -2027,8 +2027,8 @@
           isStaleFn: ctx.isStaleFn,
           backendTier: 'local_7865',
           engineLabel: /^https:\/\//i.test(String(ctx.sidecarUrl || ''))
-            ? '🔗 Trạm Giọng Thật từ xa (HTTPS · Giọng thật 100%)'
-            : '🖥️ Máy tính cá nhân (Giọng thật liền mạch)',
+            ? 'Trạm Giọng Thật từ xa (HTTPS · Giọng thật 100%)'
+            : 'Máy tính cá nhân (Giọng thật liền mạch)',
           requireRealClone: Boolean(ctx.requireRealClone),
           playMode: ctx.playMode || 'stream_when_ready',
           showLoadingModal: ctx.showLoadingModal !== false,
@@ -2096,7 +2096,7 @@
         if (cachedWav && ctx.myToken === this.activeToken) {
           const schedulerC = this._createGaplessScheduler(ctx.myToken);
           this.lastRenderedWavBlob = cachedWav;
-          ctx.onProgress({ pct: 100, label: '⚡ Đang phát lại liền mạch ngay từ bộ nhớ đã lưu!' });
+          ctx.onProgress({ pct: 100, label: 'Đang phát lại liền mạch ngay từ bộ nhớ đã lưu!' });
           await schedulerC.enqueueBlob(cachedWav, playbackRate, () => ctx.onSentenceActive(plan[0]?.index || 0));
           await schedulerC.waitDone();
           return { ok: true, engine: 'vieneu_tts_vi_cached', isCloned: true };
@@ -2151,7 +2151,7 @@
                 activatedFirst = true;
                 ctx.onProgress({
                   pct: 72,
-                  label: `🎙️ Đang đọc liền mạch từ đầu tới cuối bằng giọng của bạn!`,
+                  label: `Đang đọc liền mạch từ đầu tới cuối bằng giọng của bạn!`,
                 });
               }
               scheduler.enqueueSamples(
@@ -2166,7 +2166,7 @@
 
           ctx.onProgress({
             pct: 16,
-            label: `⏳ Đang chuẩn bị giọng đọc mượt mà...`,
+            label: `Đang chuẩn bị giọng đọc mượt mà...`,
           });
 
           while (true) {
@@ -2214,7 +2214,7 @@
                 const bufPct = Math.min(68, Math.round(16 + (bufferedAudioSec / Math.max(0.5, minPrebufferSec)) * 52));
                 ctx.onProgress({
                   pct: bufPct,
-                  label: `⏳ Đang chuẩn bị giọng đọc mượt mà (${bufPct}%)...`,
+                  label: `Đang chuẩn bị giọng đọc mượt mà (${bufPct}%)...`,
                 });
                 if (bufferedAudioSec >= minPrebufferSec) {
                   flushPendingFrames();
@@ -2245,7 +2245,7 @@
                 canonicalAudioCache.put(localCacheKey, this.lastRenderedWavBlob).catch(() => {});
               }
             }
-            ctx.onProgress({ pct: 100, label: '🎙️ Đang đọc liền mạch trọn bài bằng giọng của bạn!' });
+            ctx.onProgress({ pct: 100, label: 'Đang đọc liền mạch trọn bài bằng giọng của bạn!' });
             await scheduler.waitDone();
             return { ok: true, engine: engineHeader.replace('_stream', ''), isCloned };
           }
@@ -2329,7 +2329,7 @@
           if (ctx.myToken !== this.activeToken) return { ok: false, reason: 'Đã dừng.' };
           ctx.onProgress({
             pct: Math.round(10 + ((g + 0.4) / chunkGroups.length) * 85),
-            label: `🎙️ Trạm Local 48kHz đang phát & tổng hợp song song đoạn ${g + 1}/${chunkGroups.length}...`,
+            label: `Trạm Local 48kHz đang phát & tổng hợp song song đoạn ${g + 1}/${chunkGroups.length}...`,
           });
           const res = await ensureGroup(g);
           inflight.delete(g);
@@ -2365,7 +2365,7 @@
           this.lastRenderedRate = sampleRate;
           this.lastRenderedWavBlob = NS.giongDangAudio.encodeFloat32ToWavBlob(merged, sampleRate);
         }
-        ctx.onProgress({ pct: 100, label: '🎙️ Đang phát trọn bài liền mạch bằng GIỌNG THẬT 48kHz của bạn!' });
+        ctx.onProgress({ pct: 100, label: 'Đang phát trọn bài liền mạch bằng GIỌNG THẬT 48kHz của bạn!' });
         await scheduler.waitDone();
         return { ok: true, engine: lastEngine, isCloned: lastCloned };
       } catch (err) {
@@ -2438,7 +2438,7 @@
             onRetryWait: (rAtt, rMax) => {
               ctx.onProgress({
                 pct: Math.round(10 + ((bIdx + 0.2) / batches.length) * 82),
-                label: `⏳ Đang chờ giãn nhịp API (thử lại ${rAtt}/${rMax}) — giữ nguyên giọng của bạn...`,
+                label: `Đang chờ giãn nhịp API (thử lại ${rAtt}/${rMax}) — giữ nguyên giọng của bạn...`,
               });
             },
           });
@@ -2446,7 +2446,7 @@
           if (att < retryWaits.length && ctx.myToken === this.activeToken) {
             ctx.onProgress({
               pct: Math.round(10 + ((bIdx + 0.25) / batches.length) * 82),
-              label: `⏳ Tạm giãn nhịp đoạn ${bIdx + 1}/${batches.length} (lần ${att + 1}/${retryWaits.length}) để giữ 100% giọng cố định...`,
+              label: `Tạm giãn nhịp đoạn ${bIdx + 1}/${batches.length} (lần ${att + 1}/${retryWaits.length}) để giữ 100% giọng cố định...`,
             });
             await new Promise((r) => setTimeout(r, retryWaits[att]));
           }
@@ -2490,10 +2490,10 @@
         ctx.onProgress({
           pct: Math.round(10 + ((b + 0.35) / batches.length) * 82),
           label: stitchWholeBeforePlay
-            ? `⏳ Đang chuẩn bị giọng đọc liền mạch (${b + 1}/${batches.length})...`
+            ? `Đang chuẩn bị giọng đọc liền mạch (${b + 1}/${batches.length})...`
             : startedPlaying
-            ? `🎙️ Đang đọc liền mạch & tải trước đoạn ${b + 1}/${batches.length}...`
-            : `⏳ Đang chuẩn bị giọng đọc (${b + 1}/${batches.length})...`,
+            ? `Đang đọc liền mạch & tải trước đoạn ${b + 1}/${batches.length}...`
+            : `Đang chuẩn bị giọng đọc (${b + 1}/${batches.length})...`,
         });
 
         const res = await pendingNext;
@@ -2561,7 +2561,7 @@
         scheduler.enqueueSamples(stitched, sampleRate, effectivePlaybackSpeed, () => ctx.onSentenceActive(plan[0]?.index || 0));
       }
 
-      ctx.onProgress({ pct: 100, label: '🔊 Đang đọc liền mạch trọn bài bằng giọng của bạn!' });
+      ctx.onProgress({ pct: 100, label: 'Đang đọc liền mạch trọn bài bằng giọng của bạn!' });
       await scheduler.waitDone();
       return { ok: true, engine: 'browser_timbre_transfer', isCloned: true };
     }
@@ -2607,7 +2607,7 @@
         const batch = batches[b];
         ctx.onProgress({
           pct: Math.round(((b + 0.3) / batches.length) * 85),
-          label: `🎙️ Đang chuẩn bị giọng đọc đoạn ${b + 1}/${batches.length} (${EMOTION_STYLE_MAP[batch.emotionTag]?.label || 'Tự nhiên'})...`,
+          label: `Đang chuẩn bị giọng đọc đoạn ${b + 1}/${batches.length} (${EMOTION_STYLE_MAP[batch.emotionTag]?.label || 'Tự nhiên'})...`,
         });
 
         // Chỉ đạo ngắn gọn + đọc chính xác nội dung, giữ nhất quán 1 người nói
@@ -2664,7 +2664,7 @@
 
       if (!synthesizedChunks.length || ctx.myToken !== this.activeToken) return false;
 
-      ctx.onProgress({ pct: 92, label: '🎚️ Đang hậu kỳ phòng thu & ghép mượt nhịp thở...' });
+      ctx.onProgress({ pct: 92, label: 'Đang hậu kỳ phòng thu & ghép mượt nhịp thở...' });
       const stitched = stitchChunksWithCrossfadeAndRoomTone(synthesizedChunks, detectedRate);
       const mastered = await masterVoiceAudioWithProfile(
         stitched,
@@ -2680,7 +2680,7 @@
       this.lastRenderedWavBlob = wavBlob;
 
       if (!wavBlob || ctx.myToken !== this.activeToken) return false;
-      ctx.onProgress({ pct: 100, label: '🔊 Đang phát bản đọc Giọng Đăng!' });
+      ctx.onProgress({ pct: 100, label: 'Đang phát bản đọc Giọng Đăng!' });
       ctx.onSentenceActive(0);
       await this._playAudioBlob(wavBlob, ctx.baseSpeed, ctx.myToken);
       return true;

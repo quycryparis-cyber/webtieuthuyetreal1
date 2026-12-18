@@ -22,7 +22,7 @@
   <meta name="msapplication-TileColor" content="#09090b" />
   <meta name="msapplication-TileImage" content="assets/app-icon-144.png?v=4402" />
   <link rel="manifest" href="manifest.json?v=4402" />
-  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v245)</title>
+  <title>✍️ Web Viết Tiểu Thuyết Của Bi — Studio Sáng Tác Đa Nền Tảng (v246)</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -459,10 +459,11 @@
         white-space: nowrap !important;
         flex-shrink: 0 !important;
       }
-      /* Chống menu thả xuống trên thanh trên cùng bị cắt mép trái trên điện thoại */
+      /* Chống menu thả xuống trên thanh trên cùng bị cắt mép trên điện thoại — căn chính giữa 100% */
       #header-tools-collapsible-group {
-        left: 0 !important;
+        left: 50% !important;
         right: auto !important;
+        transform: translateX(-50%) !important;
         max-width: calc(100vw - 16px) !important;
       }
     }
@@ -1856,8 +1857,8 @@
       } catch (_eSub) {}
       try {
         // v212: Chuẩn hóa phiên bản OTA cục bộ & KHÔNG xóa nhầm Staging Cache bản mới khi khởi động (việc dọn cache chỉ do sw.js activate phụ trách!)
-        window.__BI_APP_VERSION__ = 245;
-        window.__BI_APP_VERSION_TAG__ = 'v245';
+        window.__BI_APP_VERSION__ = 246;
+        window.__BI_APP_VERSION_TAG__ = 'v246';
         window.__noirAppUserEntered = false;
         if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
           if (typeof navigator.serviceWorker.getRegistrations === 'function') {
@@ -2011,9 +2012,9 @@
     <div style="text-align:center;max-width:360px;">
       <div style="display:inline-flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;">
         <span style="font-size:15px;font-weight:700;color:#ecfdf5;letter-spacing:0.01em;">Sổ Tay Tiểu Thuyết Của Bi</span>
-        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v245</span>
+        <span id="app-boot-splash-version" style="padding:2px 9px;border-radius:9999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.65);font-size:11px;font-weight:700;color:#6ee7b7;letter-spacing:0.04em;">v246</span>
       </div>
-      <div id="app-boot-splash-status" style="margin-top:6px;font-size:12px;font-weight:600;color:#a7f3d0;">⏳ Đang tải toàn bộ tài nguyên &amp; 56 module Studio (v245)...</div>
+      <div id="app-boot-splash-status" style="margin-top:6px;font-size:12px;font-weight:600;color:#a7f3d0;">⏳ Đang tải toàn bộ tài nguyên &amp; 56 module Studio (v246)...</div>
       <div id="app-boot-splash-offline-note" style="margin-top:10px;padding:8px 12px;border-radius:12px;background:rgba(16,185,129,0.12);border:1px solid rgba(52,211,153,0.35);font-size:11.5px;line-height:1.45;color:#d1fae5;max-width:340px;">
         💡 Lưu ý: Các chức năng chạy offline ví dụ nhạc các kiểu hãy bật mạng, wifi, hay 5G và chờ load xong là bạn có thể dùng thoải mái nha!
       </div>
@@ -2120,7 +2121,7 @@
             <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-[10px] uppercase tracking-wider">
               <span>🔐 Cổng Kết Nối An Toàn Trước Khi Sáng Tác</span>
             </div>
-            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v245</span>
+            <span id="gate-app-version-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-bold text-[10px] tracking-wide" title="Phiên bản Studio hiện tại">v246</span>
           </div>
           <div class="flex items-center gap-3 min-w-0">
             <img id="gate-brand-app-logo" src="assets/app-icon-144.png" alt="Logo Studio Tiểu Thuyết Của Bi" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border-2 border-emerald-400/75 shadow-lg shadow-emerald-950/60 shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
@@ -2239,7 +2240,7 @@
           <span id="fs-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981] transition-colors shrink-0"></span>
           <img id="header-brand-app-logo" src="assets/app-icon-48.png" alt="Icon Web Viết Tiểu Thuyết Của Bi" class="w-4 h-4 sm:w-5 sm:h-5 rounded-md object-cover border border-emerald-400/75 shadow-sm shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
           <span id="brand-title-text" class="font-extrabold text-[11px] sm:text-xs leading-tight tracking-tight text-emerald-600 dark:text-emerald-400 truncate">Web viết tiểu thuyết của Bi</span>
-          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v245</span>
+          <span id="header-app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-monoCode font-bold text-[9.5px] leading-none shrink-0" title="Phiên bản Studio hiện tại">v246</span>
           <span id="fs-status-text" class="hidden sm:inline-block text-[9.5px] leading-tight font-monoCode text-zinc-500 dark:text-zinc-400 border-l border-zinc-700 pl-1.5 truncate">Đã lưu tự động</span>
         </div>
         <div id="mod42-header-clock-dock" class="flex items-center pl-3.5 min-w-0 max-w-full leading-tight">
@@ -2295,7 +2296,6 @@
         class="px-2 sm:px-2.5 py-1.5 rounded-lg border border-sky-400/55 bg-sky-500/15 hover:bg-sky-500/25 text-sky-700 dark:text-sky-200 text-[11px] font-bold inline-flex items-center gap-1 transition shadow-sm shrink-0"
         title="Chuyển ngôn ngữ giao diện toàn trang web"
       >
-        <span aria-hidden="true">🌐</span>
         <span data-i18n-active-name="short" class="sm:hidden">VI</span>
         <span data-i18n-active-name="full" class="hidden sm:inline">Tiếng Việt</span>
         <span aria-hidden="true" class="text-[9px] opacity-80">▾</span>
@@ -2320,24 +2320,20 @@
           <span id="header-tools-dropdown-arrow" class="text-[9px] opacity-85">▾</span>
         </button>
         <div id="header-tools-collapsible-group" role="menu" class="hidden noir-vertical-tools-menu absolute right-0 top-full mt-2 z-[95] w-56 max-w-[calc(100vw-16px)] p-1.5 rounded-2xl border border-emerald-500/45 bg-studioLightPanel dark:bg-zinc-950/95 backdrop-blur-xl shadow-2xl flex flex-col items-stretch gap-1">
-          <button type="button" id="btn-connect-local-folder" role="menuitem" class="bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs flex items-center gap-2 shadow transition cursor-pointer" title="Kết nối thư mục ổ cứng máy tính để tự động sao lưu file thật">
-            <span>📁</span>
+          <button type="button" id="btn-connect-local-folder" role="menuitem" class="bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs flex items-center justify-center text-center gap-2 shadow transition cursor-pointer" title="Kết nối thư mục ổ cứng máy tính để tự động sao lưu file thật">
             <span>Kết nối thư mục Ổ cứng</span>
           </button>
-          <button type="button" id="btn-open-scratchpad" role="menuitem" class="border border-studioLightBorder dark:border-zinc-800 hover:border-amber-500/60 hover:bg-amber-500/10 text-xs flex items-center gap-2 transition cursor-pointer" title="Bảng trắng ghi nhanh ý tưởng chợt lóe">
-            <span>💡</span>
+          <button type="button" id="btn-open-scratchpad" role="menuitem" class="border border-studioLightBorder dark:border-zinc-800 hover:border-amber-500/60 hover:bg-amber-500/10 text-xs flex items-center justify-center text-center gap-2 transition cursor-pointer" title="Bảng trắng ghi nhanh ý tưởng chợt lóe">
             <span>Bảng trắng Nháp nhanh</span>
           </button>
-          <button type="button" id="btn-header-quick-versions" role="menuitem" class="border border-indigo-500/35 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 text-xs flex items-center gap-2 transition cursor-pointer" title="Xem lịch sử phiên bản &amp; khôi phục trạng thái cũ">
-            <span>🕒</span>
+          <button type="button" id="btn-header-quick-versions" role="menuitem" class="border border-indigo-500/35 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 text-xs flex items-center justify-center text-center gap-2 transition cursor-pointer" title="Xem lịch sử phiên bản &amp; khôi phục trạng thái cũ">
             <span>Lịch sử Phiên bản</span>
           </button>
-          <button type="button" id="btn-toggle-zen-mode" role="menuitem" class="border border-studioLightBorder dark:border-zinc-800 hover:bg-zinc-800/80 text-xs flex items-center gap-2 transition cursor-pointer" title="Toàn màn hình (Zen Mode - Phím F11)">
-            <span>🧘</span>
+          <button type="button" id="btn-toggle-zen-mode" role="menuitem" class="border border-studioLightBorder dark:border-zinc-800 hover:bg-zinc-800/80 text-xs flex items-center justify-center text-center gap-2 transition cursor-pointer" title="Toàn màn hình (Zen Mode - Phím F11)">
             <span>Toàn màn hình (Zen)</span>
           </button>
-          <button type="button" id="btn-toggle-theme" role="menuitem" class="border border-studioLightBorder dark:border-zinc-800 hover:bg-zinc-800/80 text-xs flex items-center gap-2 transition cursor-pointer" title="Đổi giao diện Sáng (Giấy kem) / Tối (Noir)">
-            <span id="theme-icon-label">🌙</span>
+          <button type="button" id="btn-toggle-theme" role="menuitem" class="border border-studioLightBorder dark:border-zinc-800 hover:bg-zinc-800/80 text-xs flex items-center justify-center text-center gap-2 transition cursor-pointer" title="Đổi giao diện Sáng (Giấy kem) / Tối (Noir)">
+            <span id="theme-icon-label" class="hidden" aria-hidden="true"></span>
             <span>Đổi nền Sáng / Tối</span>
           </button>
         </div>
@@ -2352,18 +2348,18 @@
 
   <div id="tab1-detail-4tabs-subnav" class="hidden relative z-30 w-full px-2.5 sm:px-4 py-1.5 border-b border-emerald-500/35 bg-zinc-950/95 backdrop-blur-md flex items-center justify-between gap-2 shrink-0 text-xs">
     <div class="relative flex items-center gap-2 min-w-0 flex-1">
-      <span class="px-2 py-0.5 rounded-lg bg-indigo-500/20 border border-indigo-400/50 text-indigo-200 font-bold text-[10.5px] shrink-0">🧰 Chi Tiết</span>
+      <span class="px-2 py-0.5 rounded-lg bg-indigo-500/20 border border-indigo-400/50 text-indigo-200 font-bold text-[10.5px] shrink-0">Chi Tiết</span>
       <!-- v216: Gom 4 tab chế độ Chi Tiết thành Trình đơn thả xuống (Dropdown) gọn đẹp cả Desktop & Mobile -->
       <div class="relative min-w-0">
         <button type="button" id="btn-detail-4tabs-dropdown-trigger" aria-haspopup="menu" aria-expanded="false" class="px-3 py-1.5 min-h-[34px] rounded-xl border border-emerald-500/55 bg-zinc-900 hover:bg-zinc-800 text-emerald-200 font-bold text-xs flex items-center gap-2 transition cursor-pointer shadow max-w-full">
-          <span id="detail-4tabs-dropdown-current-label" class="truncate">✍️ 1. Bàn Viết</span>
+          <span id="detail-4tabs-dropdown-current-label" class="truncate">1. Bàn Viết</span>
           <span class="text-[10px] opacity-80 shrink-0">▾</span>
         </button>
         <div id="detail-4tabs-dropdown-menu" role="menu" class="hidden absolute left-0 top-full mt-1.5 z-50 w-56 max-w-[calc(100vw-24px)] rounded-2xl border border-emerald-500/55 bg-zinc-950 backdrop-blur-md shadow-2xl p-1.5 space-y-1" style="background-color:#0b0f17;">
-          <button type="button" role="menuitem" data-s14-tab="SCREEN_1_WRITE" data-detail-subtab="true" class="s14-nav-tab w-full text-left px-3 py-2 min-h-[36px] rounded-xl border border-transparent hover:border-emerald-500/40 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-100 font-bold text-xs transition cursor-pointer">✍️ 1. Bàn Viết</button>
-          <button type="button" role="menuitem" data-s14-tab="SCREEN_2_FILES" data-detail-subtab="true" class="s14-nav-tab w-full text-left px-3 py-2 min-h-[36px] rounded-xl border border-transparent hover:border-emerald-500/40 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-100 font-bold text-xs transition cursor-pointer">📂 2. Chương &amp; Nguồn</button>
-          <button type="button" role="menuitem" data-s14-tab="SCREEN_3_AI" data-detail-subtab="true" class="s14-nav-tab w-full text-left px-3 py-2 min-h-[36px] rounded-xl border border-transparent hover:border-emerald-500/40 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-100 font-bold text-xs transition cursor-pointer">🤖 3. Trợ Lý AI</button>
-          <button type="button" role="menuitem" data-s14-tab="SCREEN_4_BIBLE" data-detail-subtab="true" class="s14-nav-tab w-full text-left px-3 py-2 min-h-[36px] rounded-xl border border-transparent hover:border-emerald-500/40 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-100 font-bold text-xs transition cursor-pointer">🏛️ 4. Sổ Cốt Truyện</button>
+          <button type="button" role="menuitem" data-s14-tab="SCREEN_1_WRITE" data-detail-subtab="true" class="s14-nav-tab w-full text-center px-3 py-2 min-h-[36px] rounded-xl border border-transparent hover:border-emerald-500/40 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-100 font-bold text-xs transition cursor-pointer">1. Bàn Viết</button>
+          <button type="button" role="menuitem" data-s14-tab="SCREEN_2_FILES" data-detail-subtab="true" class="s14-nav-tab w-full text-center px-3 py-2 min-h-[36px] rounded-xl border border-transparent hover:border-emerald-500/40 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-100 font-bold text-xs transition cursor-pointer">2. Chương &amp; Nguồn</button>
+          <button type="button" role="menuitem" data-s14-tab="SCREEN_3_AI" data-detail-subtab="true" class="s14-nav-tab w-full text-center px-3 py-2 min-h-[36px] rounded-xl border border-transparent hover:border-emerald-500/40 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-100 font-bold text-xs transition cursor-pointer">3. Trợ Lý AI</button>
+          <button type="button" role="menuitem" data-s14-tab="SCREEN_4_BIBLE" data-detail-subtab="true" class="s14-nav-tab w-full text-center px-3 py-2 min-h-[36px] rounded-xl border border-transparent hover:border-emerald-500/40 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-100 font-bold text-xs transition cursor-pointer">4. Sổ Cốt Truyện</button>
         </div>
       </div>
     </div>
@@ -4321,13 +4317,13 @@
   <!-- Thanh Pomodoro nổi góc dưới trái (Hiển thị sẵn Tạm dừng/Chạy & Reset đồng bộ 2 chiều với Tab 5, kéo di chuyển tự do & đóng được) -->
   <div id="s15-floating-pomodoro-pill" data-floating-bar="pomo" class="fixed bottom-16 lg:bottom-4 left-2 sm:left-3 z-[38] flex items-center gap-1 px-2 py-1.5 rounded-2xl border border-amber-500/40 bg-studioLightPanel/95 dark:bg-zinc-900/95 backdrop-blur-md shadow-2xl text-xs transition-shadow select-none max-w-[calc(100vw-16px)]">
     <span data-floating-drag-handle="pomo" class="cursor-grab active:cursor-grabbing text-zinc-500 hover:text-zinc-200 px-0.5 text-[11px] touch-none" title="Giữ và kéo để di chuyển thanh Pomodoro tự do">⠿</span>
-    <button type="button" id="btn-floating-pomo-collapse" class="text-zinc-300 hover:text-white font-bold px-0.5" title="Mở rộng / Thu gọn thêm công cụ Pomodoro">🍅</button>
+    <button type="button" id="btn-floating-pomo-collapse" class="text-zinc-300 hover:text-white font-bold px-1 text-[11px]" title="Mở rộng / Thu gọn thêm công cụ Pomodoro">Pomo</button>
     <span id="floating-pomo-time" class="font-monoCode font-extrabold text-xs sm:text-sm text-emerald-400">25:00</span>
-    <button type="button" id="btn-floating-pomo-toggle" class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px]" title="Bắt đầu / Tạm dừng đồng hồ Pomodoro (Đồng bộ với Tab 5)">▶</button>
+    <button type="button" id="btn-floating-pomo-toggle" class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px]" title="Bắt đầu / Tạm dừng đồng hồ Pomodoro (Đồng bộ với Tab 5)">Chạy</button>
     <button type="button" id="btn-floating-pomo-reset" class="px-1.5 py-0.5 rounded-lg border border-zinc-700 hover:bg-zinc-800 text-[11px] font-bold" title="Đặt lại đồng hồ Pomodoro về ban đầu (Đồng bộ với Tab 5)">↺</button>
     <div id="floating-pomo-controls" class="hidden flex items-center gap-1">
-      <button type="button" id="btn-floating-pomo-phase-switch" class="px-1.5 py-0.5 rounded-lg border border-amber-500/40 bg-amber-500/15 text-amber-300 font-bold text-[10px]" title="Đổi nhanh chế độ Tập trung / Nghỉ ngơi">☕</button>
-      <button type="button" id="btn-floating-pomo-open-tab5" class="px-1.5 py-0.5 rounded-lg border border-zinc-700 hover:bg-zinc-800 text-[10px] font-bold" title="Mở cài đặt Pomodoro ở Tab 5">⚙️</button>
+      <button type="button" id="btn-floating-pomo-phase-switch" class="px-1.5 py-0.5 rounded-lg border border-amber-500/40 bg-amber-500/15 text-amber-300 font-bold text-[10px]" title="Đổi nhanh chế độ Tập trung / Nghỉ ngơi">Đổi</button>
+      <button type="button" id="btn-floating-pomo-open-tab5" class="px-1.5 py-0.5 rounded-lg border border-zinc-700 hover:bg-zinc-800 text-[10px] font-bold" title="Mở cài đặt Pomodoro ở Tab 5">Mở</button>
     </div>
     <button type="button" id="btn-close-floating-pomo" class="ml-0.5 px-1 py-0.5 rounded-full text-zinc-400 hover:text-white hover:bg-rose-600/80 text-[10px] font-bold transition" title="Đóng thanh Pomodoro (Có thể mở lại ở Tab 5)">✕</button>
   </div>
@@ -4336,26 +4332,25 @@
   <div id="s15-floating-audio-pill" data-floating-bar="audio" class="fixed bottom-28 lg:bottom-4 left-2 sm:left-48 z-[38] flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-2xl border border-emerald-500/40 bg-studioLightPanel/95 dark:bg-zinc-900/95 backdrop-blur-md shadow-2xl text-xs transition-shadow select-none max-w-[calc(100vw-16px)]">
     <span data-floating-drag-handle="audio" class="cursor-grab active:cursor-grabbing text-zinc-400 hover:text-white px-1 py-0.5 text-[11px] touch-none" title="Giữ và kéo để di chuyển thanh Âm Nhạc quanh màn hình (Laptop &amp; Mobile)">⠿</span>
     <button type="button" id="btn-floating-audio-collapse" class="flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-bold touch-none" title="Mở rộng / Thu gọn thanh Âm Nhạc nhanh">
-      <span>🎵</span>
       <span id="floating-audio-status-label" class="font-semibold text-[11px] text-zinc-200 max-w-[90px] sm:max-w-[140px] truncate">Nhạc</span>
       <span id="floating-audio-arrow" class="text-[10px] text-emerald-400">▸</span>
     </button>
     <button type="button" id="btn-floating-audio-jump-tab5" class="px-2 py-0.5 rounded-full border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-200 font-bold text-[10px] transition shrink-0" title="Bấm để mở ngay Phòng Thu Nhạc MP3 &amp; Âm Thanh Nền ở Tab 5">
-      Mở Tab 5 ↗
+      Mở Tab 5
     </button>
     <div id="floating-audio-controls" class="hidden flex flex-wrap items-center gap-1 max-w-full">
       <select id="select-floating-audio-preset" class="noir-dark-select max-w-[135px] px-2 py-0.5 rounded-lg border border-emerald-500/45 bg-zinc-950 text-white font-bold text-[11px] focus:outline-none" title="Chọn âm thanh không gian (Đồng bộ 2 chiều với Tab 5)">
-        <option value="OFF">🔇 Tắt âm nền</option>
-        <option value="RAIN">🌧️ Mưa Đêm</option>
-        <option value="PIANO">🎹 Piano Dịu</option>
-        <option value="NOIR_MIX">🎷 Mưa + Piano</option>
-        <option value="FIREPLACE">🔥 Lửa Trại</option>
-        <option value="OCEAN">🌊 Sóng Biển</option>
+        <option value="OFF">Tắt âm nền</option>
+        <option value="RAIN">Mưa Đêm</option>
+        <option value="PIANO">Piano Dịu</option>
+        <option value="NOIR_MIX">Mưa + Piano</option>
+        <option value="FIREPLACE">Lửa Trại</option>
+        <option value="OCEAN">Sóng Biển</option>
       </select>
-      <button type="button" id="btn-floating-audio-playpause" class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px]" title="Phát / Tạm dừng nhạc MP3 hoặc âm thanh nền">▶</button>
-      <button type="button" id="btn-floating-audio-rain" class="px-2 py-0.5 rounded-lg border border-indigo-500/40 bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 font-bold text-[11px]" title="Bật / tắt nhanh tiếng Mưa Đêm">🌧️</button>
-      <button type="button" id="btn-floating-audio-mute" class="px-1.5 py-0.5 rounded-lg border border-zinc-700 hover:bg-rose-600/30 text-[11px] font-bold" title="Tắt / bật toàn bộ âm thanh nền">🔇</button>
-      <button type="button" id="btn-floating-audio-open-tab5" class="px-1.5 py-0.5 rounded-lg border border-zinc-700 hover:bg-zinc-800 text-[11px] font-bold" title="Mở Phòng Thu Nhạc Tab 5">⚙️</button>
+      <button type="button" id="btn-floating-audio-playpause" class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px]" title="Phát / Tạm dừng nhạc MP3 hoặc âm thanh nền">Phát</button>
+      <button type="button" id="btn-floating-audio-rain" class="px-2 py-0.5 rounded-lg border border-indigo-500/40 bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 font-bold text-[11px]" title="Bật / tắt nhanh tiếng Mưa Đêm">Mưa</button>
+      <button type="button" id="btn-floating-audio-mute" class="px-1.5 py-0.5 rounded-lg border border-zinc-700 hover:bg-rose-600/30 text-[11px] font-bold" title="Tắt / bật toàn bộ âm thanh nền">Tắt tiếng</button>
+      <button type="button" id="btn-floating-audio-open-tab5" class="px-1.5 py-0.5 rounded-lg border border-zinc-700 hover:bg-zinc-800 text-[11px] font-bold" title="Mở Phòng Thu Nhạc Tab 5">Mở</button>
     </div>
     <button type="button" id="btn-close-floating-audio" class="ml-0.5 px-1 py-0.5 rounded-full text-zinc-400 hover:text-white hover:bg-rose-600/80 text-[10px] font-bold transition" title="Đóng thanh Âm Nhạc (Có thể mở lại ở Tab 5)">✕</button>
   </div>
@@ -4396,20 +4391,19 @@
       }
     }
   </style>
-  <div id="s11-mascot-bi-corner" data-floating-bar="ai" class="fixed bottom-16 lg:bottom-4 right-2 sm:right-3 z-40 flex items-center select-none bg-transparent border-0 p-0 transition-all">
-    <button type="button" id="btn-close-floating-ai" class="absolute -top-1.5 -left-1.5 z-20 w-5 h-5 rounded-full bg-zinc-900/95 hover:bg-rose-600 border border-zinc-400/75 text-white text-[10px] font-black shadow-lg flex items-center justify-center leading-none transition" title="Đóng Viên Bi Số 8 (Có thể mở lại ở Tab 6)">✕</button>
+  <div id="s11-mascot-bi-corner" data-floating-bar="ai" class="fixed bottom-16 lg:bottom-4 right-3 z-40 flex items-center select-none bg-transparent border-0 p-0 transition-all">
+    <button type="button" id="btn-close-floating-ai" class="absolute -top-1.5 -left-1.5 z-20 w-5 h-5 rounded-full bg-zinc-900/95 hover:bg-rose-600 border border-zinc-400/75 text-white text-[10px] font-bold shadow-lg flex items-center justify-center leading-none transition" title="Đóng Viên Bi Số 8 (Có thể mở lại ở Tab 6)">✕</button>
     <div id="floating-ai-controls" class="hidden flex items-center gap-1.5 pr-1">
-      <button type="button" id="btn-floating-ai-command" class="px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[11px] shadow transition" title="Mở nhanh Cửa sổ Lệnh AI 5 Chế độ">
-        🎛️ AI 5 Chế độ
+      <button type="button" id="btn-floating-ai-command" class="px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] shadow transition" title="Mở nhanh Cửa sổ Lệnh AI 5 Chế độ">
+        AI 5 Chế độ
       </button>
-      <button type="button" id="btn-s11-open-bi-hub" class="px-2.5 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-[11px] shadow flex items-center gap-1 transition" title="Trợ lý Linh vật Viên Bi Số 8 & Chat Gemini Tự Do">
-        <span>🎱</span>
+      <button type="button" id="btn-s11-open-bi-hub" class="px-2.5 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px] shadow flex items-center gap-1 transition" title="Trợ lý Linh vật Viên Bi Số 8 &amp; Chat Gemini Tự Do">
         <span>Chat Bi</span>
       </button>
     </div>
     <span id="floating-ai-drag-handle" data-floating-drag-handle="ai" class="hidden cursor-grab active:cursor-grabbing text-zinc-400 hover:text-zinc-200 px-0.5 text-[11px] touch-none" title="Giữ và kéo để di chuyển thanh AI tự do">⠿</span>
-    <button type="button" id="btn-floating-ai-collapse" class="flex items-center justify-center bg-transparent border-0 p-0 focus:outline-none hover:scale-105 active:scale-95 transition-transform" title="Chạm Viên Bi Số 8 để mở rộng / thu gọn Trợ lý AI">
-      <span id="s11-mascot-bi-svg-wrap" class="inline-flex items-center justify-center drop-shadow-[0_6px_14px_rgba(0,0,0,0.65)]">🎱</span>
+    <button type="button" id="btn-floating-ai-collapse" class="px-3 py-1.5 min-w-[44px] min-h-[34px] rounded-full bg-indigo-600/95 hover:bg-indigo-500 border border-indigo-300/60 text-white font-bold text-[11px] shadow-lg flex items-center justify-center focus:outline-none transition" title="Chạm Viên Bi Số 8 để mở rộng / thu gọn Trợ lý AI">
+      <span id="s11-mascot-bi-svg-wrap" class="inline-flex items-center justify-center">Bi 8</span>
       <span id="floating-ai-arrow" class="sr-only">▴</span>
     </button>
   </div>

@@ -767,27 +767,30 @@
         'hidden fixed inset-0 z-[97] bg-black/80 backdrop-blur-md flex items-start justify-center p-3 sm:p-6 overflow-y-auto font-sansUI';
       modal.innerHTML = `
         <div class="my-auto w-full max-w-4xl rounded-3xl border border-emerald-500/40 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]">
-          <div class="px-5 py-4 border-b border-zinc-800 bg-zinc-900/90 flex flex-wrap items-center justify-between gap-3 shrink-0">
-            <div>
-              <h3 class="font-extrabold text-sm sm:text-base text-emerald-400">
-                🗂️ Trung Tâm Quản Trị Cây Bản Thảo & Phẫu Thuật Chương
+          <div class="bns-modal-header-bar px-5 py-4 border-b border-zinc-800 bg-zinc-900/90 shrink-0">
+            <div aria-hidden="true"></div>
+            <div class="text-center">
+              <h3 class="font-extrabold text-sm sm:text-base text-emerald-400 text-center">
+                Trung Tâm Quản Trị Cây Bản Thảo &amp; Phẫu Thuật Chương
               </h3>
               <p id="mod08-studio-modal-subtitle" class="text-[11px] text-zinc-400 mt-0.5"></p>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" data-mod08-tab="OVERVIEW" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">
-                📊 Thống Kê Độ Dài
-              </button>
-              <button type="button" data-mod08-tab="MERGE_SPLIT" class="px-3 py-1.5 rounded-xl bg-zinc-800 text-zinc-300 hover:text-white font-bold text-xs">
-                ✂️ Gộp & Tách Chương
-              </button>
-              <button type="button" data-mod08-tab="AUDIT_LOG" class="px-3 py-1.5 rounded-xl bg-zinc-800 text-zinc-300 hover:text-white font-bold text-xs">
-                📜 Nhật Ký Duyệt
-              </button>
-              <button type="button" id="btn-mod08-close-studio-modal" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-rose-600 text-zinc-300 hover:text-white font-bold text-xs ml-1">
-                ✕
+            <div class="flex items-center justify-end">
+              <button type="button" id="btn-mod08-close-studio-modal" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-zinc-100 font-bold text-xs text-center inline-flex items-center justify-center cursor-pointer">
+                ✕ Đóng
               </button>
             </div>
+          </div>
+          <div class="px-5 py-2.5 border-b border-zinc-800 bg-zinc-950/90 flex flex-wrap items-center justify-center gap-2 shrink-0">
+            <button type="button" data-mod08-tab="OVERVIEW" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-extrabold text-xs text-center inline-flex items-center justify-center">
+              Thống Kê Độ Dài
+            </button>
+            <button type="button" data-mod08-tab="MERGE_SPLIT" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-zinc-800 text-zinc-300 hover:text-white font-bold text-xs text-center inline-flex items-center justify-center">
+              Gộp &amp; Tách Chương
+            </button>
+            <button type="button" data-mod08-tab="AUDIT_LOG" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-zinc-800 text-zinc-300 hover:text-white font-bold text-xs text-center inline-flex items-center justify-center">
+              Nhật Ký Duyệt
+            </button>
           </div>
           <div id="mod08-studio-modal-body" class="p-5 overflow-y-auto space-y-4 text-xs flex-1"></div>
         </div>
@@ -2306,16 +2309,19 @@
       modal.className = 'fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
       modal.innerHTML = `
         <div class="w-full max-w-md max-h-[92dvh] rounded-2xl border-2 border-emerald-500/65 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden text-xs">
-          <div class="px-4 py-3 border-b border-zinc-800 bg-emerald-950/60 flex items-center justify-between gap-2 shrink-0">
-            <div class="font-bold text-sm text-emerald-300 truncate">${esc(title)}</div>
-            <button type="button" id="btn-mod08-rename-close" class="px-2.5 py-1 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-rose-600 text-white font-bold shrink-0">✕</button>
+          <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-emerald-950/60 shrink-0">
+            <div aria-hidden="true"></div>
+            <h3 class="font-bold text-sm text-emerald-300 text-center">${esc(title)}</h3>
+            <div class="flex items-center justify-end">
+              <button type="button" id="btn-mod08-rename-close" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-white font-bold shrink-0 text-center inline-flex items-center justify-center">✕ Đóng</button>
+            </div>
           </div>
           <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3" style="-webkit-overflow-scrolling:touch;">
-            <p class="text-[11.5px] text-zinc-300 leading-relaxed">${esc(subtitle)}</p>
-            <input id="input-mod08-rename-value" type="text" value="${esc(initialValue)}" class="w-full px-3 py-2.5 rounded-xl border-2 border-emerald-500/50 bg-zinc-900 text-sm font-bold text-white focus:outline-none focus:border-emerald-400 select-text" />
-            <div class="flex items-center justify-end gap-2 pt-1">
-              <button type="button" id="btn-mod08-rename-cancel" class="px-3.5 py-2 rounded-xl border border-zinc-700 hover:bg-zinc-800 text-zinc-200 font-bold">Hủy</button>
-              <button type="button" id="btn-mod08-rename-save" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow">✅ Lưu Tên &amp; Đồng Bộ File</button>
+            <p class="text-[11.5px] text-zinc-300 leading-relaxed text-center">${esc(subtitle)}</p>
+            <input id="input-mod08-rename-value" type="text" value="${esc(initialValue)}" class="w-full px-3 py-2.5 min-h-[48px] rounded-xl border-2 border-emerald-500/50 bg-zinc-900 text-sm font-bold text-white focus:outline-none focus:border-emerald-400 select-text" />
+            <div class="flex items-center justify-center gap-2 pt-1">
+              <button type="button" id="btn-mod08-rename-cancel" class="min-h-[48px] px-4 py-2.5 rounded-xl border border-zinc-700 hover:bg-zinc-800 text-zinc-200 font-bold text-center inline-flex items-center justify-center">Hủy</button>
+              <button type="button" id="btn-mod08-rename-save" class="min-h-[48px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow text-center inline-flex items-center justify-center">Lưu Tên &amp; Đồng Bộ File</button>
             </div>
           </div>
         </div>
@@ -2349,7 +2355,7 @@
       if (!chap) return;
       const current = chap.displayTitle || chap.title || '';
       this.openInAppRenameModal({
-        title: '✏️ Đổi Tên Chương / Cảnh',
+        title: 'Đổi Tên Chương / Cảnh',
         subtitle: 'Tên mới sẽ được cập nhật ngay trên giao diện và đồng bộ thẳng với tên file trong thư mục công việc trên máy tính.',
         initialValue: current,
         onConfirm: (nextVal) => this.renameChapter(chapterId, nextVal)
@@ -2359,7 +2365,7 @@
     promptInlineRenameGroup(level, oldGroupName) {
       const levelVi = level === 'volume' ? 'Quyển' : level === 'chapter' ? 'Chương' : 'Cảnh';
       this.openInAppRenameModal({
-        title: `✏️ Đổi Tên ${levelVi}`,
+        title: `Đổi Tên ${levelVi}`,
         subtitle: `Tên mới cho ${levelVi} "${oldGroupName}" sẽ tự động đồng bộ lại tên thư mục tương ứng trên ổ cứng.`,
         initialValue: oldGroupName,
         onConfirm: (nextVal) => this.renameHierarchyGroup(level, oldGroupName, nextVal)
@@ -2455,6 +2461,7 @@
       const tr = (s) => (window.NoirNovel?.i18n?.translateText ? window.NoirNovel.i18n.translateText(String(s || '')) : String(s || ''));
       const fmtNum = (n) => (window.NoirNovel?.i18n?.formatNumber ? window.NoirNovel.i18n.formatNumber(n) : Number(n || 0).toLocaleString('vi-VN'));
       switcher.dataset.i18nIgnore = '1';
+      switcher.setAttribute('data-preserve-glyphs', 'true');
       switcher.title = tr('Chuyển nhanh giữa các chương');
       switcher.innerHTML =
         this.chapters
@@ -2484,18 +2491,21 @@
           'hidden fixed inset-0 z-[108] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
         modal.innerHTML = `
           <div class="w-full max-w-md rounded-2xl border-2 border-emerald-500/60 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden">
-            <div class="px-4 py-3 border-b border-zinc-800 bg-emerald-950/50 flex items-center justify-between gap-2">
-              <h3 class="text-sm font-bold text-emerald-300">➕ ${tr('Tạo Chương Mới')}</h3>
-              <button type="button" id="btn-close-quick-create-chapter" data-at-expect="closes:#modal-quick-create-chapter" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer">✕ Đóng</button>
+            <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-emerald-950/50">
+              <div aria-hidden="true"></div>
+              <h3 class="text-sm font-bold text-emerald-300 text-center">${tr('Tạo Chương Mới')}</h3>
+              <div class="flex items-center justify-end">
+                <button type="button" id="btn-close-quick-create-chapter" data-at-expect="closes:#modal-quick-create-chapter" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs text-center inline-flex items-center justify-center cursor-pointer">✕ Đóng</button>
+              </div>
             </div>
             <form id="form-quick-create-chapter" class="p-4 space-y-3.5">
               <div class="space-y-1.5">
                 <label for="input-quick-create-chapter-title" class="block text-xs font-bold text-zinc-200">${tr('Tên chương mới')}</label>
-                <input id="input-quick-create-chapter-title" type="text" class="w-full px-3 py-2.5 rounded-xl border border-emerald-500/45 bg-zinc-950 text-sm text-zinc-100 focus:outline-none focus:border-emerald-400 select-text" placeholder="${tr('Ví dụ: Chương 5: Bí Mật Dưới Mưa')}" />
+                <input id="input-quick-create-chapter-title" type="text" class="w-full px-3 py-2.5 min-h-[48px] rounded-xl border border-emerald-500/45 bg-zinc-950 text-sm text-zinc-100 focus:outline-none focus:border-emerald-400 select-text" placeholder="${tr('Ví dụ: Chương 5: Bí Mật Dưới Mưa')}" />
               </div>
-              <div class="flex items-center justify-end gap-2 pt-1">
-                <button type="button" id="btn-cancel-quick-create-chapter" class="px-3.5 py-2 min-h-[36px] rounded-xl border border-zinc-700 hover:bg-zinc-800 text-zinc-200 font-bold text-xs cursor-pointer">${tr('Hủy')}</button>
-                <button type="submit" id="btn-confirm-quick-create-chapter" class="px-4 py-2 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow cursor-pointer">✨ ${tr('Tạo chương')}</button>
+              <div class="flex items-center justify-center gap-2 pt-1">
+                <button type="button" id="btn-cancel-quick-create-chapter" class="min-h-[48px] px-4 py-2.5 rounded-xl border border-zinc-700 hover:bg-zinc-800 text-zinc-200 font-bold text-xs sm:text-sm text-center inline-flex items-center justify-center cursor-pointer">${tr('Hủy')}</button>
+                <button type="submit" id="btn-confirm-quick-create-chapter" class="min-h-[48px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm shadow text-center inline-flex items-center justify-center cursor-pointer">${tr('Tạo chương')}</button>
               </div>
             </form>
           </div>`;
@@ -2569,6 +2579,7 @@
 
       const treeContainer = document.getElementById('chapter-tree-container');
       if (!treeContainer) return;
+      treeContainer.setAttribute('data-preserve-glyphs', 'true');
 
       const filtered = this.chapters.filter((c) => {
         if (filter === 'APPROVED') return c.status === 'APPROVED';
@@ -2672,7 +2683,7 @@
                   <div class="min-w-0 flex-1" data-action="select-chap" data-chap-id="${esc(chap.id)}">
                     <div class="flex items-center gap-1.5">
                       <span class="text-[10px] font-mono text-zinc-500 shrink-0">#${displayIdx + 1}</span>
-                      <span data-i18n-ignore="true" data-action="dblclick-rename-chap" data-chap-id="${esc(chap.id)}" title="Double-click để đổi tên chương / cảnh nhanh" class="text-xs font-bold truncate ${isActive ? 'text-emerald-200' : 'text-zinc-200'}">${esc(this.localizeDefaultChapterTitle(chap.displayTitle || chap.title))}</span>
+                      <span data-i18n-ignore="true" data-preserve-glyphs="true" data-action="dblclick-rename-chap" data-chap-id="${esc(chap.id)}" title="Double-click để đổi tên chương / cảnh nhanh" class="text-xs font-bold truncate ${isActive ? 'text-emerald-200' : 'text-zinc-200'}">${esc(this.localizeDefaultChapterTitle(chap.displayTitle || chap.title))}</span>
                     </div>
                     <div class="flex items-center gap-2 mt-1 text-[10px] text-zinc-400 flex-wrap">
                       <span class="${isApproved ? 'text-emerald-400' : 'text-amber-400'} font-semibold">${isApproved ? '✅ Đã duyệt' : '📝 Nháp'}</span>
@@ -3237,6 +3248,14 @@
   window.NoirStudio.ChapterManuscriptExporter = ChapterManuscriptExporter;
   window.NoirStudio.ChapterGlobalSearchAndOutlineMatrix = ChapterGlobalSearchAndOutlineMatrix;
   window.NoirStudio.ChapterRegistryAndApprovalGate = ChapterRegistryAndApprovalGate;
+  chapterManager.migrationUpsertChapter = async function (chapterObj) {
+    if (typeof window.NoirStudio?.migrationUpsertChapter === 'function') {
+      const res = await window.NoirStudio.migrationUpsertChapter(chapterObj);
+      chapterManager.renderChapterTreeAndQuickSwitcher?.();
+      return res;
+    }
+    return { ok: false, reason: 'migration_upsert_not_ready' };
+  };
   window.NoirStudio.chapterManager = chapterManager;
   window.NoirStudio.chapterTree = chapterManager;
 

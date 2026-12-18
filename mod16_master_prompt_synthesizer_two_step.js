@@ -35,6 +35,7 @@
   'use strict';
 
   window.NoirStudio = window.NoirStudio || {};
+  const NS = window.NoirStudio;
 
   // ==========================================================================
   // PHẦN 1: DANH MỤC MẪU CÂU LỆNH SÁNG TÁC & CẤU HÌNH VĂN PHONG CHUYÊN SÂU
@@ -3774,9 +3775,12 @@
 
       modal.innerHTML = `
         <div class="my-auto w-full max-w-lg max-h-[92dvh] rounded-2xl border-2 border-amber-400/75 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden text-xs">
-          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-amber-950/75 to-rose-950/50 flex items-center justify-between gap-2 shrink-0">
-            <div class="font-bold text-sm text-amber-300">⚠️ Phát Hiện Nội Dung Chương Truyện Vừa Thay Đổi</div>
-            <button type="button" id="btn-close-v105-m1-warn" class="px-2.5 py-1 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-rose-600 text-white font-bold shrink-0">✕</button>
+          <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-amber-950/75 to-rose-950/50 shrink-0">
+            <div aria-hidden="true"></div>
+            <h3 class="font-bold text-sm text-amber-300 text-center">Phát Hiện Nội Dung Chương Truyện Vừa Thay Đổi</h3>
+            <div class="flex items-center justify-end">
+              <button type="button" id="btn-close-v105-m1-warn" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-white font-bold shrink-0 text-center inline-flex items-center justify-center">✕ Đóng</button>
+            </div>
           </div>
           <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3.5" style="-webkit-overflow-scrolling:touch;">
             <p class="text-[12.5px] leading-relaxed text-zinc-100">
@@ -3790,15 +3794,15 @@
               <input type="checkbox" id="chk-v105-skip-m1-warn" class="accent-amber-400 w-4 h-4 shrink-0" />
               <span>Không hiện cảnh báo này cho lần sau</span>
             </label>
-            <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
-              <button type="button" id="btn-v105-m1-go-bible" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold shadow transition">
-                🏛️ Qua Story Bible Ngay
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button type="button" id="btn-v105-m1-go-bible" class="min-h-[48px] px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold shadow transition text-center inline-flex items-center justify-center">
+                Qua Story Bible Ngay
               </button>
-              <button type="button" id="btn-v105-m1-go-mode2" class="px-3 py-2 rounded-xl border border-cyan-500/50 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 font-bold transition">
-                🧭 Qua Chế Độ 2
+              <button type="button" id="btn-v105-m1-go-mode2" class="min-h-[48px] px-4 py-2.5 rounded-xl border border-cyan-500/50 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 font-bold transition text-center inline-flex items-center justify-center">
+                Qua Chế Độ 2
               </button>
-              <button type="button" id="btn-v105-m1-proceed" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow transition">
-                🚀 Vẫn Chạy Prompt
+              <button type="button" id="btn-v105-m1-proceed" class="min-h-[48px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow transition text-center inline-flex items-center justify-center">
+                Vẫn Chạy Prompt
               </button>
             </div>
           </div>
@@ -3864,9 +3868,12 @@
 
       modal.innerHTML = `
         <div class="my-auto w-full max-w-md max-h-[92dvh] rounded-2xl border-2 border-amber-400/75 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden text-xs">
-          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-amber-950/75 to-zinc-950 flex items-center justify-between gap-2 shrink-0">
-            <div class="font-bold text-sm text-amber-300">⚠️ Story Bible Chưa Được Cập Nhật</div>
-            <button type="button" id="btn-close-v105-m2-warn" class="px-2.5 py-1 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-rose-600 text-white font-bold shrink-0">✕</button>
+          <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-amber-950/75 to-zinc-950 shrink-0">
+            <div aria-hidden="true"></div>
+            <h3 class="font-bold text-sm text-amber-300 text-center">Story Bible Chưa Được Cập Nhật</h3>
+            <div class="flex items-center justify-end">
+              <button type="button" id="btn-close-v105-m2-warn" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-white font-bold shrink-0 text-center inline-flex items-center justify-center">✕ Đóng</button>
+            </div>
           </div>
           <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3.5" style="-webkit-overflow-scrolling:touch;">
             <p class="text-[12.5px] leading-relaxed text-zinc-100">
@@ -3876,12 +3883,12 @@
               <input type="checkbox" id="chk-v105-skip-m2-warn" class="accent-amber-400 w-4 h-4 shrink-0" />
               <span>Không hiện cảnh báo này cho lần sau</span>
             </label>
-            <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
-              <button type="button" id="btn-v105-m2-go-bible" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold shadow transition">
-                🏛️ Cập Nhật Story Bible Ngay
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button type="button" id="btn-v105-m2-go-bible" class="min-h-[48px] px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold shadow transition text-center inline-flex items-center justify-center">
+                Cập Nhật Story Bible Ngay
               </button>
-              <button type="button" id="btn-v105-m2-proceed" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow transition">
-                🧭 Vẫn Chạy Chế Độ 2
+              <button type="button" id="btn-v105-m2-proceed" class="min-h-[48px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow transition text-center inline-flex items-center justify-center">
+                Vẫn Chạy Chế Độ 2
               </button>
             </div>
           </div>
@@ -4234,8 +4241,8 @@
         'fixed inset-0 z-[192] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto';
 
       const targetTitle = isNotebook
-        ? '🪟 Chia Đôi Màn Hình Với Google NotebookLM'
-        : '🪟 Chia Đôi Màn Hình Với Gemini Web / App';
+        ? 'Chia Đôi Màn Hình Với Google NotebookLM'
+        : 'Chia Đôi Màn Hình Với Gemini Web / App';
       const modelReminderHtml = isNotebook
         ? `<div class="p-3 rounded-xl border border-sky-400/55 bg-sky-950/40 text-sky-100 font-bold leading-relaxed">
              🧠 <strong>Gợi ý Google NotebookLM:</strong> Câu lệnh chi tiết đã được tự động copy sẵn vào bộ nhớ tạm! Bạn chỉ cần dán (Ctrl+V / Dán) vào Google NotebookLM (kèm file PDF các chương nếu cần đối chiếu toàn truyện).
@@ -4266,9 +4273,12 @@
 
       modal.innerHTML = `
         <div class="my-auto w-full max-w-2xl rounded-2xl border-2 border-indigo-400/75 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden text-xs">
-          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-indigo-950/80 via-violet-950/60 to-zinc-950 flex items-center justify-between gap-2">
-            <div class="font-extrabold text-sm text-indigo-200">${targetTitle}</div>
-            <button type="button" id="btn-close-split-bridge-modal" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-rose-600 text-white font-bold">✕</button>
+          <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-indigo-950/80 via-violet-950/60 to-zinc-950">
+            <div aria-hidden="true"></div>
+            <h3 class="font-extrabold text-sm text-indigo-200 text-center">${targetTitle}</h3>
+            <div class="flex items-center justify-end">
+              <button type="button" id="btn-close-split-bridge-modal" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-white font-bold text-center inline-flex items-center justify-center">✕ Đóng</button>
+            </div>
           </div>
           <div class="p-4 space-y-3 max-h-[82vh] overflow-y-auto">
             <div class="p-2.5 rounded-xl border border-emerald-500/50 bg-emerald-950/35 text-emerald-100 font-bold space-y-2">
@@ -4792,24 +4802,27 @@
       modal.className = 'fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto';
       modal.innerHTML = `
         <div class="my-auto w-full max-w-md max-h-[92dvh] rounded-2xl border-2 border-amber-400/80 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden text-xs">
-          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-amber-950/80 to-violet-950/60 flex items-center justify-between gap-2 shrink-0">
-            <div class="font-bold text-sm text-amber-300">🖼️ Bạn Đang Có Nhiều Ảnh (${count} ảnh)</div>
-            <button type="button" id="btn-close-v106-img-pdf" class="px-2.5 py-1 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-rose-600 text-white font-bold shrink-0">✕</button>
+          <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-amber-950/80 to-violet-950/60 shrink-0">
+            <div aria-hidden="true"></div>
+            <h3 class="font-bold text-sm text-amber-300 text-center">Bạn Đang Có Nhiều Ảnh (${count} ảnh)</h3>
+            <div class="flex items-center justify-end">
+              <button type="button" id="btn-close-v106-img-pdf" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-white font-bold shrink-0 text-center inline-flex items-center justify-center">✕ Đóng</button>
+            </div>
           </div>
           <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3.5" style="-webkit-overflow-scrolling:touch;">
             <p class="text-[12.5px] leading-relaxed text-zinc-100">
               Bạn đang có nhiều ảnh (<strong class="text-amber-300">${count} ảnh</strong> — vượt giới hạn <strong>10 ảnh/câu lệnh</strong> của Gemini). Bạn muốn mình <strong class="text-emerald-300">gộp &amp; convert mớ ảnh này thẳng qua 1 file PDF</strong> tải về máy để bạn gửi cho Gemini quét không?
             </p>
             <p class="text-[11px] text-zinc-400">
-              ⚡ Xử lý 100% ngay trên máy bạn (tải thẳng về thư mục Downloads, KHÔNG ghi vào thư mục công việc truyện).
+              Xử lý 100% ngay trên máy bạn (tải thẳng về thư mục Downloads, KHÔNG ghi vào thư mục công việc truyện).
             </p>
             <label class="flex items-center gap-2 p-2.5 rounded-xl border border-zinc-800 bg-zinc-900/80 text-[11px] text-zinc-300 cursor-pointer select-none">
               <input type="checkbox" id="chk-v106-skip-img-pdf" class="accent-amber-400 w-4 h-4 shrink-0" />
               <span>Không hiện hộp thoại này ở lần sau</span>
             </label>
-            <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
-              <button type="button" id="btn-v106-img-pdf-cancel" class="px-3.5 py-2 rounded-xl border border-zinc-700 hover:bg-zinc-800 text-zinc-200 font-bold transition">Không, giữ nguyên</button>
-              <button type="button" id="btn-v106-img-pdf-confirm" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-emerald-500 hover:from-amber-400 hover:to-emerald-400 text-zinc-950 font-black shadow-lg transition">✅ Có, Gộp Ảnh Thành PDF &amp; Tải Về</button>
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button type="button" id="btn-v106-img-pdf-cancel" class="min-h-[48px] px-4 py-2.5 rounded-xl border border-zinc-700 hover:bg-zinc-800 text-zinc-200 font-bold transition text-center inline-flex items-center justify-center">Không, giữ nguyên</button>
+              <button type="button" id="btn-v106-img-pdf-confirm" class="min-h-[48px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-emerald-500 hover:from-amber-400 hover:to-emerald-400 text-zinc-950 font-black shadow-lg transition text-center inline-flex items-center justify-center">Có, Gộp Ảnh Thành PDF &amp; Tải Về</button>
             </div>
           </div>
         </div>
@@ -5203,18 +5216,19 @@
       modal.className = 'fixed inset-0 bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto';
       modal.innerHTML = `
         <div class="my-auto w-full max-w-5xl max-h-[92dvh] rounded-2xl border-2 border-amber-400/75 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden text-xs">
-          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-amber-950/75 to-zinc-900 flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <div>
-              <div class="font-extrabold text-sm text-amber-300">🏛️ CỬA SỔ NỔI TOÀN BỘ STORY BIBLE (CHUẨN WORD · GIỮ TRỌN BẢNG &amp; ẢNH NHƯ TAB 4 MỤC 2)</div>
+          <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-amber-950/75 to-zinc-900 shrink-0">
+            <div aria-hidden="true"></div>
+            <div class="text-center">
+              <h3 class="font-extrabold text-sm text-amber-300 text-center">CỬA SỔ NỔI TOÀN BỘ STORY BIBLE (CHUẨN WORD · GIỮ TRỌN BẢNG &amp; ẢNH NHƯ TAB 4 MỤC 2)</h3>
               <div class="text-[11px] text-amber-100/80">
-                ${linkedFile?.fileName ? `📄 File đang liên kết: <strong>${this.escapeHtml(linkedFile.fileName)}</strong> (${(linkedFile.text || '').length.toLocaleString('vi-VN')} ký tự) · ` : ''}Nội dung Story Bible: ${rawBibleText.length.toLocaleString('vi-VN')} ký tự (giữ nguyên 100%, không vỡ bảng/ảnh)
+                ${linkedFile?.fileName ? `File đang liên kết: <strong>${this.escapeHtml(linkedFile.fileName)}</strong> (${(linkedFile.text || '').length.toLocaleString('vi-VN')} ký tự) · ` : ''}Nội dung Story Bible: ${rawBibleText.length.toLocaleString('vi-VN')} ký tự (giữ nguyên 100%, không vỡ bảng/ảnh)
               </div>
             </div>
-            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-              <button type="button" id="btn-v108-bible-download-pdf" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold shadow transition">📄 Tải PDF</button>
-              <button type="button" id="btn-v106-bible-save-inline" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow transition">💾 Lưu Story Bible</button>
-              <button type="button" id="btn-v106-bible-goto-tab4" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold transition">🏛️ Qua Tab 4</button>
-              <button type="button" id="btn-v106-bible-close" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-rose-600 text-white font-bold">✕ Đóng</button>
+            <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+              <button type="button" id="btn-v108-bible-download-pdf" class="px-3 py-2 min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold shadow transition text-center inline-flex items-center justify-center">Tải PDF</button>
+              <button type="button" id="btn-v106-bible-save-inline" class="px-3 py-2 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow transition text-center inline-flex items-center justify-center">Lưu Story Bible</button>
+              <button type="button" id="btn-v106-bible-goto-tab4" class="px-3 py-2 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold transition text-center inline-flex items-center justify-center">Qua Tab 4</button>
+              <button type="button" id="btn-v106-bible-close" class="px-3 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-white font-bold text-center inline-flex items-center justify-center">✕ Đóng</button>
             </div>
           </div>
           <div class="p-4 overflow-y-auto flex-1 space-y-4">
@@ -5320,11 +5334,12 @@
       modal.className = 'fixed inset-0 bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-5 overflow-y-auto';
       modal.innerHTML = `
         <div class="my-auto w-full max-w-5xl max-h-[92dvh] rounded-2xl border-2 border-cyan-400/75 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden text-xs">
-          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-cyan-950/75 to-indigo-950/70 flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <div class="font-extrabold text-sm text-cyan-300">🧭 CHỌN NGUỒN THAM MƯU CỐT TRUYỆN CHO CHẾ ĐỘ 1 (CHUẨN WORD · GIỮ TRỌN BẢNG &amp; ẢNH)</div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" id="btn-v108-plot-download-pdf" class="px-3 py-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold shadow transition">📄 Tải PDF</button>
-              <button type="button" id="btn-v106-plot-close" class="px-2.5 py-1 rounded-xl bg-zinc-800 hover:bg-rose-600 text-white font-bold">✕ Đóng</button>
+          <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-cyan-950/75 to-indigo-950/70 shrink-0">
+            <div aria-hidden="true"></div>
+            <h3 class="font-extrabold text-sm text-cyan-300 text-center">CHỌN NGUỒN THAM MƯU CỐT TRUYỆN CHO CHẾ ĐỘ 1 (CHUẨN WORD · GIỮ TRỌN BẢNG &amp; ẢNH)</h3>
+            <div class="flex items-center justify-end gap-1.5 shrink-0">
+              <button type="button" id="btn-v108-plot-download-pdf" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold shadow transition text-center inline-flex items-center justify-center">Tải PDF</button>
+              <button type="button" id="btn-v106-plot-close" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-white font-bold text-center inline-flex items-center justify-center">✕ Đóng</button>
             </div>
           </div>
           <div class="p-4 overflow-y-auto flex-1 space-y-3">
@@ -5351,8 +5366,8 @@
             </div>
           </div>
           <div class="px-4 py-3 border-t border-zinc-800 bg-zinc-950 flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <span class="text-[11px] text-zinc-400">✅ Toàn bộ nội dung bạn tick chọn sẽ được ghép nguyên văn 100% vào Prompt Chế độ 1.</span>
-            <button type="button" id="btn-v106-plot-save" class="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 text-white font-extrabold shadow-lg transition">💾 Lưu &amp; Áp Dụng Vào Chế Độ 1</button>
+            <span class="text-[11px] text-zinc-400">Toàn bộ nội dung bạn tick chọn sẽ được ghép nguyên văn 100% vào Prompt Chế độ 1.</span>
+            <button type="button" id="btn-v106-plot-save" class="min-h-[48px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 text-white font-extrabold shadow-lg transition text-center inline-flex items-center justify-center">Lưu &amp; Áp Dụng Vào Chế Độ 1</button>
           </div>
         </div>
       `;
@@ -5865,16 +5880,18 @@
 
       modal.innerHTML = `
         <div class="w-full max-w-5xl h-[92vh] rounded-2xl border-2 border-emerald-400/75 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
-          <div class="px-4 py-2.5 border-b border-zinc-800 bg-zinc-900/95 flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-black text-xs truncate">
-                ✍️ Phóng To Ô Nhập Lệnh — ${esc(modeTitle)}
-              </span>
+          <div class="bns-modal-header-bar px-4 py-2.5 border-b border-zinc-800 bg-zinc-900/95 shrink-0">
+            <div class="flex items-center justify-start">
               <span id="v111-expand-char-count" class="text-[11px] font-mono text-zinc-400">0 ký tự</span>
             </div>
-            <button type="button" id="btn-close-v111-expanded-cmd" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow transition cursor-pointer">
-              ✕ Đóng
-            </button>
+            <h3 class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-black text-xs text-center">
+              Phóng To Ô Nhập Lệnh — ${esc(modeTitle)}
+            </h3>
+            <div class="flex items-center justify-end">
+              <button type="button" id="btn-close-v111-expanded-cmd" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow transition cursor-pointer text-center inline-flex items-center justify-center">
+                ✕ Đóng
+              </button>
+            </div>
           </div>
 
           <div class="px-3 py-2 border-b border-zinc-800 bg-zinc-950 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
@@ -6602,9 +6619,13 @@
 
     buildGoogleDriveOAuthGuideStepsHtml() {
       const curOrigin =
-        typeof window !== 'undefined' && /^https?:/i.test(window.location?.origin || '')
+        NS.runtimeOriginConfig?.getOAuthOriginHint?.() ||
+        (typeof window !== 'undefined' &&
+        (String(window.location?.protocol || '').toLowerCase() === 'https:' ||
+          (String(window.location?.protocol || '').toLowerCase() === 'http:' &&
+            (window.location?.hostname === 'localhost' || window.location?.hostname === '127.0.0.1')))
           ? window.location.origin
-          : 'https://quycryparis-cyber.github.io';
+          : 'https://webtieuthuyetdang.id.vn');
       const lang = this._getLangCode();
       if (lang !== 'vi') {
         const D = {

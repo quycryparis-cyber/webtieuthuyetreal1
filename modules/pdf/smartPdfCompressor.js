@@ -60,6 +60,89 @@
     }),
   });
 
+  const PREFLIGHT_WINDOW_BYTES = 65536; // 64KB
+
+  function _bytesToLatin1Window(u8) {
+    if (!u8 || !u8.byteLength) return '';
+    if (typeof TextDecoder !== 'undefined') {
+      try {
+        return new TextDecoder('latin1').decode(u8);
+      } catch (_eTd) {}
+    }
+    let s = '';
+    const CHUNK = 8192;
+    for (let i = 0; i < u8.length; i += CHUNK) {
+      const sub = u8.subarray(i, Math.min(u8.length, i + CHUNK));
+      let part = '';
+      for (let j = 0; j < sub.length; j += 1) part += String.fromCharCode(sub[j]);
+      s += part;
+    }
+    return s;
+  }
+
+  function preflightValidatePdfBytes(u8, { allowEncrypted = false } = {}) {
+    if (typeof NS.pdfToolkitHelpers?.preflightValidatePdfBytes === 'function') {
+      return NS.pdfToolkitHelpers.preflightValidatePdfBytes(u8, { allowEncrypted });
+    }
+    let bytes;
+    if (u8 instanceof Uint8Array) {
+      bytes = u8;
+    } else if (u8 instanceof ArrayBuffer || ArrayBuffer.isView(u8)) {
+      bytes = ArrayBuffer.isView(u8)
+        ? new Uint8Array(u8.buffer, u8.byteOffset, u8.byteLength)
+        : new Uint8Array(u8);
+    } else if (Array.isArray(u8)) {
+      bytes = new Uint8Array(u8);
+    } else {
+      bytes = new Uint8Array(0);
+    }
+
+    const totalLen = bytes.byteLength;
+    const headLen = Math.min(totalLen, PREFLIGHT_WINDOW_BYTES);
+    const headStr = _bytesToLatin1Window(bytes.subarray(0, headLen));
+    const headerOffset = headStr.indexOf('%PDF-');
+    if (totalLen < 8 || headerOffset === -1) {
+      return {
+        ok: false,
+        code: 'INVALID_PDF_HEADER',
+        isEncrypted: false,
+        scannedHeadBytes: headLen,
+        scannedTailBytes: 0,
+        message: 'Tệp không có chữ ký định dạng %PDF- hợp lệ trong 64KB đầu tiên.',
+      };
+    }
+
+    const tailStart = Math.max(0, totalLen - PREFLIGHT_WINDOW_BYTES);
+    const tailSlice = tailStart === 0 && totalLen <= PREFLIGHT_WINDOW_BYTES
+      ? null
+      : bytes.subarray(tailStart, totalLen);
+    const tailStr = tailSlice ? _bytesToLatin1Window(tailSlice) : '';
+    const encryptRe = /\/Encrypt(?![A-Za-z0-9_])/;
+    const isEncrypted = encryptRe.test(headStr) || (tailStr ? encryptRe.test(tailStr) : false);
+
+    if (isEncrypted && !allowEncrypted) {
+      return {
+        ok: false,
+        code: 'ENCRYPTED_PDF',
+        isEncrypted: true,
+        headerOffset,
+        scannedHeadBytes: headLen,
+        scannedTailBytes: tailSlice ? tailSlice.byteLength : headLen,
+        message: 'Tệp PDF đang được bảo vệ bằng mật khẩu (/Encrypt). Vui lòng mở khóa trước khi xử lý.',
+      };
+    }
+
+    return {
+      ok: true,
+      code: 'OK',
+      isEncrypted,
+      headerOffset,
+      scannedHeadBytes: headLen,
+      scannedTailBytes: tailSlice ? tailSlice.byteLength : headLen,
+      message: 'OK',
+    };
+  }
+
   function _getZlibInflate() {
     if (global.fflate?.unzlibSync) return (u8) => global.fflate.unzlibSync(u8);
     if (global.pako?.inflate) return (u8) => global.pako.inflate(u8);
@@ -198,8 +281,8 @@
       const tctx = tmp.getContext('2d');
       tctx.putImageData(new ImageData(srcBitmapOrRgba, srcW, srcH), 0, 0);
       ctx.drawImage(tmp, 0, 0, tw, th);
-      tmp.width = 0;
-      tmp.height = 0;
+      tmp.width = 1;
+      tmp.height = 1;
     } else {
       ctx.drawImage(srcBitmapOrRgba, 0, 0, tw, th);
     }
@@ -224,8 +307,8 @@
 
     const jpgUrl = canvas.toDataURL('image/jpeg', quality);
     const bytes = _dataUrlToUint8(jpgUrl);
-    canvas.width = 0;
-    canvas.height = 0;
+    canvas.width = 1;
+    canvas.height = 1;
     if (!bytes || bytes.length < 64) return null;
     return { bytes, width: tw, height: th, isGray };
   }
@@ -350,7 +433,7 @@
 
       onProgress(
         10 + Math.round(((idx + 1) / Math.max(1, imageTargets.length)) * 62),
-        `🗜️ Đang tối ưu ảnh nhúng ${idx + 1}/${imageTargets.length} (giữ 100% chữ gốc)...`
+        `Đang tối ưu ảnh nhúng ${idx + 1}/${imageTargets.length} (giữ 100% chữ gốc)...`
       );
 
       const filters = _getFilterNames(dict, ctx, PDFName);
@@ -448,7 +531,7 @@
       }
     }
 
-    onProgress(78, '📦 Đang đóng gói nén cấu trúc PDF (Object Streams)...');
+    onProgress(78, 'Đang đóng gói nén cấu trúc PDF (Object Streams)...');
     const savedBytes = await pdfDoc.save({
       useObjectStreams: true,
       addDefaultPage: false,
@@ -482,73 +565,91 @@
     const onProgress = typeof options.onProgress === 'function' ? options.onProgress : () => {};
     const isCancelled = typeof options.isCancelled === 'function' ? options.isCancelled : () => false;
 
-    const pdf = await pdfjsLib.getDocument({ data: origBytes.slice() }).promise;
-    const numPages = pdf.numPages || 1;
-    const targetBytesPerPage = (origBytes.length * preset.targetRatio) / numPages;
-    let curScale = preset.rasterScale;
-    let curQual = preset.rasterQuality;
+    const pdfDoc = await pdfjsLib.getDocument({ data: origBytes.slice() }).promise;
+    try {
+      const numPages = pdfDoc.numPages || 1;
+      const targetBytesPerPage = (origBytes.length * preset.targetRatio) / numPages;
+      let curScale = preset.rasterScale;
+      let curQual = preset.rasterQuality;
 
-    const outDoc = await PDFDocument.create();
-    let accBytes = 0;
+      const outDoc = await PDFDocument.create();
+      let accBytes = 0;
 
-    for (let i = 1; i <= numPages; i += 1) {
-      if (isCancelled()) return null;
-      onProgress(
-        78 + Math.round((i / numPages) * 18),
-        `🗜️ Đang nén sâu thích ứng trang ${i}/${numPages}...`
-      );
-      const page = await pdf.getPage(i);
-      const baseVp = page.getViewport({ scale: 1 });
-      const renderVp = page.getViewport({ scale: curScale });
-      const maxCap = preset.maxImgDim;
-      const capRatio = Math.min(1, maxCap / Math.max(1, renderVp.width, renderVp.height));
-      const tw = Math.max(32, Math.round(renderVp.width * capRatio));
-      const th = Math.max(32, Math.round(renderVp.height * capRatio));
+      for (let i = 1; i <= numPages; i += 1) {
+        if (isCancelled()) return null;
+        onProgress(
+          78 + Math.round((i / numPages) * 18),
+          `Đang nén sâu thích ứng trang ${i}/${numPages}...`
+        );
+        const page = await pdfDoc.getPage(i);
+        let canvas = null;
+        let jpgBytes = null;
+        let pageW = 595.28;
+        let pageH = 841.89;
+        try {
+          const baseVp = page.getViewport({ scale: 1 });
+          pageW = baseVp.width;
+          pageH = baseVp.height;
+          const renderVp = page.getViewport({ scale: curScale });
+          const maxCap = preset.maxImgDim;
+          const capRatio = Math.min(1, maxCap / Math.max(1, renderVp.width, renderVp.height));
+          const tw = Math.max(32, Math.round(renderVp.width * capRatio));
+          const th = Math.max(32, Math.round(renderVp.height * capRatio));
 
-      const c = document.createElement('canvas');
-      c.width = tw;
-      c.height = th;
-      const ctx2d = c.getContext('2d', { willReadFrequently: Boolean(options.forceGrayscale) });
-      ctx2d.fillStyle = '#ffffff';
-      ctx2d.fillRect(0, 0, tw, th);
-      const finalVp = page.getViewport({ scale: curScale * capRatio });
-      await page.render({ canvasContext: ctx2d, viewport: finalVp }).promise;
+          canvas = document.createElement('canvas');
+          canvas.width = tw;
+          canvas.height = th;
+          const ctx2d = canvas.getContext('2d', { willReadFrequently: Boolean(options.forceGrayscale) });
+          if (!ctx2d) return null;
+          ctx2d.fillStyle = '#ffffff';
+          ctx2d.fillRect(0, 0, tw, th);
+          const finalVp = page.getViewport({ scale: curScale * capRatio });
+          await page.render({ canvasContext: ctx2d, viewport: finalVp }).promise;
 
-      if (options.forceGrayscale) {
-        const im = ctx2d.getImageData(0, 0, tw, th);
-        const d = im.data;
-        for (let k = 0; k < d.length; k += 4) {
-          const g = (0.299 * d[k] + 0.587 * d[k + 1] + 0.114 * d[k + 2]) | 0;
-          d[k] = g;
-          d[k + 1] = g;
-          d[k + 2] = g;
+          if (options.forceGrayscale) {
+            const im = ctx2d.getImageData(0, 0, tw, th);
+            const d = im.data;
+            for (let k = 0; k < d.length; k += 4) {
+              const g = (0.299 * d[k] + 0.587 * d[k + 1] + 0.114 * d[k + 2]) | 0;
+              d[k] = g;
+              d[k + 1] = g;
+              d[k + 2] = g;
+            }
+            ctx2d.putImageData(im, 0, 0);
+          }
+
+          jpgBytes = _dataUrlToUint8(canvas.toDataURL('image/jpeg', curQual));
+          // Nếu trang đầu vượt ngân sách đích > 20%, hạ chất lượng nhẹ ngay để bảo đảm nhỏ hơn gốc!
+          if (i <= 2 && jpgBytes.length > targetBytesPerPage * 1.2 && curQual > 0.34) {
+            curQual = Math.max(0.32, Number((curQual - 0.14).toFixed(2)));
+            curScale = Math.max(0.72, Number((curScale * 0.88).toFixed(2)));
+            jpgBytes = _dataUrlToUint8(canvas.toDataURL('image/jpeg', curQual));
+          }
+        } finally {
+          if (canvas) {
+            canvas.width = 1;
+            canvas.height = 1;
+          }
+          try { page?.cleanup?.(); } catch (_ePageClean) {}
         }
-        ctx2d.putImageData(im, 0, 0);
+
+        accBytes += jpgBytes.length;
+        // Thoát sớm nếu tổng byte raster đã vượt 96% kích thước file gốc (khỏi phí thời gian!)
+        if (accBytes > origBytes.length * 0.96) {
+          return null;
+        }
+
+        const emb = await outDoc.embedJpg(jpgBytes);
+        const np = outDoc.addPage([pageW, pageH]);
+        np.drawImage(emb, { x: 0, y: 0, width: pageW, height: pageH });
       }
 
-      let jpgBytes = _dataUrlToUint8(c.toDataURL('image/jpeg', curQual));
-      // Nếu trang đầu vượt ngân sách đích > 20%, hạ chất lượng nhẹ ngay để bảo đảm nhỏ hơn gốc!
-      if (i <= 2 && jpgBytes.length > targetBytesPerPage * 1.2 && curQual > 0.34) {
-        curQual = Math.max(0.32, Number((curQual - 0.14).toFixed(2)));
-        curScale = Math.max(0.72, Number((curScale * 0.88).toFixed(2)));
-        jpgBytes = _dataUrlToUint8(c.toDataURL('image/jpeg', curQual));
-      }
-      c.width = 0;
-      c.height = 0;
-
-      accBytes += jpgBytes.length;
-      // Thoát sớm nếu tổng byte raster đã vượt 96% kích thước file gốc (khỏi phí thời gian!)
-      if (accBytes > origBytes.length * 0.96) {
-        return null;
-      }
-
-      const emb = await outDoc.embedJpg(jpgBytes);
-      const np = outDoc.addPage([baseVp.width, baseVp.height]);
-      np.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+      const saved = await outDoc.save({ useObjectStreams: true, addDefaultPage: false, objectsPerTick: 100 });
+      return saved instanceof Uint8Array ? saved : new Uint8Array(saved);
+    } finally {
+      try { await pdfDoc?.cleanup?.(); } catch (_eDocClean) {}
+      try { await pdfDoc?.destroy?.(); } catch (_eDocDestroy) {}
     }
-
-    const saved = await outDoc.save({ useObjectStreams: true, addDefaultPage: false, objectsPerTick: 100 });
-    return saved instanceof Uint8Array ? saved : new Uint8Array(saved);
   }
 
   /**
@@ -557,76 +658,99 @@
   async function compressPdf(inputBytes, options = {}) {
     const origBytes = inputBytes instanceof Uint8Array ? inputBytes : new Uint8Array(inputBytes || []);
     const origSize = origBytes.byteLength;
+    const preflight = preflightValidatePdfBytes(origBytes, { allowEncrypted: Boolean(options.allowEncrypted) });
+    if (!preflight.ok) {
+      const err = new Error(preflight.message);
+      err.code = preflight.code;
+      err.preflight = preflight;
+      throw err;
+    }
+
     const level = COMPRESS_PRESETS[options.level] ? options.level : 'medium';
     const preserveVectorText = options.preserveVectorText !== false;
     const allowRasterFallback = Boolean(options.allowRasterFallback) || !preserveVectorText;
     const onProgress = typeof options.onProgress === 'function' ? options.onProgress : () => {};
 
-    onProgress(5, '🔍 Đang phân tích cấu trúc & ảnh nhúng bên trong PDF...');
-
-    // TẦNG 1: Tái nén cấu trúc & ảnh XObject TẠI CHỖ (luôn chạy đầu tiên, giữ 100% chữ gốc!)
-    let tier1 = null;
+    const gov = NS.ramGovernor || global.BiRamGovernor || null;
+    const leaseId = `pdf_compress_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const estBytes = Math.max(4 * 1024 * 1024, Math.round(origSize * 2.1));
+    const hardLimitBytes = Number(gov?.hardLimitBytes) || Math.floor(((8 * 1024) / 12) * 1024 * 1024);
     try {
-      tier1 = await compressPdfInPlace(origBytes, { ...options, level });
-    } catch (_eT1) {
-      tier1 = null;
-    }
+      gov?.requestBudget?.('pdf_batch_export', Math.max(16, Math.ceil(estBytes / (1024 * 1024))));
+    } catch (_eBudget) {}
+    const leaseGranted = gov?.acquire ? Boolean(gov.acquire(leaseId, 'pdf_compress', estBytes)) : true;
+    const underRamCeilingForRaster = leaseGranted && estBytes <= hardLimitBytes * 0.75;
 
-    let bestBytes = origBytes;
-    let modeUsed = 'original_already_optimal';
-    let preservedVector = true;
-    const imagesScanned = tier1?.imagesScanned || 0;
-    const imagesRecompressed = tier1?.imagesRecompressed || 0;
+    onProgress(5, 'Đang phân tích cấu trúc và ảnh nhúng bên trong PDF...');
 
-    if (tier1?.bytes && tier1.bytes.byteLength > 0 && tier1.bytes.byteLength < bestBytes.byteLength) {
-      bestBytes = tier1.bytes;
-      modeUsed = 'in_place_xobject_vector';
-      preservedVector = true;
-    }
-
-    const tier1SavedPct = origSize > 0 ? ((origSize - bestBytes.byteLength) / origSize) * 100 : 0;
-
-    // TẦNG 2: CHỈ chạy nếu được phép (mức Vừa/Mạnh + bật Ép nén sâu hoặc bỏ giữ chữ gốc) VÀ Tầng 1 giảm < 12%
-    if (allowRasterFallback && (level !== 'light' || !preserveVectorText) && tier1SavedPct < 12) {
-      const tier2Bytes = await compressPdfAdaptiveRaster(origBytes, { ...options, level });
-      if (tier2Bytes && tier2Bytes.byteLength > 0 && tier2Bytes.byteLength < bestBytes.byteLength * 0.96) {
-        bestBytes = tier2Bytes;
-        modeUsed = 'adaptive_budget_raster';
-        preservedVector = false;
+    try {
+      // TẦNG 1: Tái nén cấu trúc & ảnh XObject TẠI CHỖ (luôn chạy đầu tiên, giữ 100% chữ gốc!)
+      let tier1 = null;
+      try {
+        tier1 = await compressPdfInPlace(origBytes, { ...options, level });
+      } catch (_eT1) {
+        tier1 = null;
       }
+
+      let bestBytes = origBytes;
+      let modeUsed = 'original_already_optimal';
+      let preservedVector = true;
+      const imagesScanned = tier1?.imagesScanned || 0;
+      const imagesRecompressed = tier1?.imagesRecompressed || 0;
+
+      if (tier1?.bytes && tier1.bytes.byteLength > 0 && tier1.bytes.byteLength < bestBytes.byteLength) {
+        bestBytes = tier1.bytes;
+        modeUsed = 'in_place_xobject_vector';
+        preservedVector = true;
+      }
+
+      const tier1SavedPct = origSize > 0 ? ((origSize - bestBytes.byteLength) / origSize) * 100 : 0;
+
+      // TẦNG 2: CHỈ chạy nếu được phép (mức Vừa/Mạnh + bật Ép nén sâu hoặc bỏ giữ chữ gốc), dưới trần 1/12 RAM VÀ Tầng 1 giảm < 12%
+      if (allowRasterFallback && underRamCeilingForRaster && (level !== 'light' || !preserveVectorText) && tier1SavedPct < 12) {
+        const tier2Bytes = await compressPdfAdaptiveRaster(origBytes, { ...options, level });
+        if (tier2Bytes && tier2Bytes.byteLength > 0 && tier2Bytes.byteLength < bestBytes.byteLength * 0.96) {
+          bestBytes = tier2Bytes;
+          modeUsed = 'adaptive_budget_raster';
+          preservedVector = false;
+        }
+      }
+
+      // TẦNG 3: ZERO-BLOAT GUARANTEE — Tuyệt đối không bao giờ trả file lớn hơn file gốc!
+      const alreadyOptimal = bestBytes === origBytes || bestBytes.byteLength >= origSize;
+      if (alreadyOptimal) {
+        bestBytes = origBytes;
+        modeUsed = 'original_already_optimal';
+        preservedVector = true;
+      }
+
+      const outSize = bestBytes.byteLength;
+      const savedBytes = Math.max(0, origSize - outSize);
+      const savedPct = origSize > 0 ? Number(((savedBytes / origSize) * 100).toFixed(1)) : 0;
+
+      onProgress(100, alreadyOptimal ? 'Tệp gốc đã tối ưu tối đa — giữ nguyên bản gốc.' : `Nén xong! Giảm ${savedPct}% dung lượng.`);
+
+      return {
+        bytes: bestBytes,
+        origBytes: origSize,
+        outBytes: outSize,
+        savedBytes,
+        savedPct,
+        modeUsed,
+        level,
+        imagesScanned,
+        imagesRecompressed,
+        preservedVectorText: preservedVector,
+        alreadyOptimal,
+      };
+    } finally {
+      try { gov?.release?.(leaseId); } catch (_eRel) {}
     }
-
-    // TẦNG 3: ZERO-BLOAT GUARANTEE — Tuyệt đối không bao giờ trả file lớn hơn file gốc!
-    const alreadyOptimal = bestBytes === origBytes || bestBytes.byteLength >= origSize;
-    if (alreadyOptimal) {
-      bestBytes = origBytes;
-      modeUsed = 'original_already_optimal';
-      preservedVector = true;
-    }
-
-    const outSize = bestBytes.byteLength;
-    const savedBytes = Math.max(0, origSize - outSize);
-    const savedPct = origSize > 0 ? Number(((savedBytes / origSize) * 100).toFixed(1)) : 0;
-
-    onProgress(100, alreadyOptimal ? '✅ File gốc đã tối ưu tối đa — giữ nguyên bản gốc!' : `✅ Nén xong! Giảm ${savedPct}% dung lượng.`);
-
-    return {
-      bytes: bestBytes,
-      origBytes: origSize,
-      outBytes: outSize,
-      savedBytes,
-      savedPct,
-      modeUsed,
-      level,
-      imagesScanned,
-      imagesRecompressed,
-      preservedVectorText: preservedVector,
-      alreadyOptimal,
-    };
   }
 
   const api = Object.freeze({
     COMPRESS_PRESETS,
+    preflightValidatePdfBytes,
     compressPdfInPlace,
     compressPdfAdaptiveRaster,
     compressPdf,

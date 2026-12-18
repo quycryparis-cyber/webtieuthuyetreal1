@@ -1152,17 +1152,20 @@
         'hidden fixed inset-0 z-[85] bg-black/85 backdrop-blur-md flex items-start justify-center p-2 sm:p-4 overflow-y-auto';
       modal.innerHTML = `
         <div class="my-auto w-full max-w-4xl max-h-[92dvh] rounded-2xl border border-emerald-500/40 bg-zinc-900 text-zinc-100 shadow-2xl flex flex-col overflow-hidden text-xs">
-          <div class="px-5 py-3.5 border-b border-zinc-800 bg-emerald-950/60 flex items-center justify-between gap-2 shrink-0">
-            <div>
-              <h3 class="font-extrabold uppercase text-sm text-emerald-400">🛡️ Trung Tâm Kiểm Định Toàn Vẹn 30 Module (Bootloader v38.0)</h3>
-              <p class="text-[11px] text-zinc-400">Theo dõi sức khỏe từng tệp JS, DOM đa thiết bị, Pomodoro sync & phục hồi nhanh nếu có lỗi trình duyệt.</p>
+          <div class="bns-modal-header-bar px-5 py-3.5 border-b border-zinc-800 bg-emerald-950/60 shrink-0">
+            <div aria-hidden="true"></div>
+            <div class="text-center">
+              <h3 class="font-extrabold uppercase text-sm text-emerald-400 text-center">Trung Tâm Kiểm Định Toàn Vẹn Hệ Thống (Bootloader)</h3>
+              <p class="text-[11px] text-zinc-400">Theo dõi sức khỏe từng tệp JS, DOM đa thiết bị, Pomodoro sync &amp; phục hồi nhanh nếu có lỗi trình duyệt.</p>
             </div>
-            <button type="button" id="mod30-diag-close-btn" class="px-3 py-1 rounded-xl bg-zinc-800 hover:bg-rose-600 text-white font-bold">✕</button>
+            <div class="flex items-center justify-end">
+              <button type="button" id="mod30-diag-close-btn" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-white font-bold text-center inline-flex items-center justify-center">✕ Đóng</button>
+            </div>
           </div>
           <div id="mod30-diag-body" class="p-4 overflow-y-auto flex-1 space-y-4 select-text"></div>
-          <div class="px-5 py-3 border-t border-zinc-800 bg-zinc-950 flex flex-wrap items-center justify-between gap-2">
-            <button type="button" id="mod30-diag-heal-btn" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold">🛠️ Tự Sửa Lỗi Giao Diện & Đồng Bộ</button>
-            <button type="button" id="mod30-diag-refresh-btn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold">🔄 Quét Lại Hệ Thống</button>
+          <div class="px-5 py-3 border-t border-zinc-800 bg-zinc-950 flex flex-wrap items-center justify-center sm:justify-between gap-2">
+            <button type="button" id="mod30-diag-heal-btn" class="min-h-[48px] px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-center inline-flex items-center justify-center">Tự Sửa Lỗi Giao Diện &amp; Đồng Bộ</button>
+            <button type="button" id="mod30-diag-refresh-btn" class="min-h-[48px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-center inline-flex items-center justify-center">Quét Lại Hệ Thống</button>
           </div>
         </div>
       `;
@@ -2998,7 +3001,7 @@
         '#mod27-chat-messages-box',
         '#rag-search-results button',
         '#rag-search-results .rag-snippet-body',
-        '#version-preview-content-box',
+        '#version-preview-content-box [data-i18n-ignore]',
         '#scratchpad-textarea',
         '#chapter-tree-container .chapter-title-text',
         '#chapter-tree-container input',
@@ -3220,6 +3223,17 @@
       return /[A-Za-zÀ-ỹ\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/.test(str);
     }
 
+    _stripPictographsForI18nKey(str) {
+      if (!str || typeof str !== 'string') return '';
+      if (NS.cleanUiGuard?.stripDecorativeEmoji) {
+        return NS.cleanUiGuard.stripDecorativeEmoji(str).replace(/\s+/g, ' ').trim();
+      }
+      return str
+        .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\uFE0E\u200D]/gu, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
     _ensureReverseExactMap() {
       if (this._reverseExactMap) return this._reverseExactMap;
       const rev = new Map();
@@ -3238,6 +3252,13 @@
           if (!rev.has(normTr)) rev.set(normTr, viKey);
           const lowTr = normTr.toLowerCase();
           if (!revLower.has(lowTr)) revLower.set(lowTr, viKey);
+          const strippedTr = this._stripPictographsForI18nKey(normTr);
+          const strippedVi = this._stripPictographsForI18nKey(viKey);
+          if (strippedTr && strippedVi) {
+            if (!rev.has(strippedTr)) rev.set(strippedTr, strippedVi);
+            const lowStrippedTr = strippedTr.toLowerCase();
+            if (!revLower.has(lowStrippedTr)) revLower.set(lowStrippedTr, strippedVi);
+          }
         }
       }
       this._reverseExactMap = { exact: rev, lower: revLower };
@@ -3354,6 +3375,14 @@
             lowerMap[lk] = exactMap[exactKeys[i]];
           }
         }
+        // v246: Fallback khớp chuỗi đã gỡ emoji trang trí (0-Emoji UI) sang bản dịch sạch tương ứng
+        for (let i = 0; i < exactKeys.length; i++) {
+          const sk = this._stripPictographsForI18nKey(exactKeys[i]).toLowerCase();
+          if (sk && !Object.prototype.hasOwnProperty.call(lowerMap, sk)) {
+            const sv = this._stripPictographsForI18nKey(exactMap[exactKeys[i]]);
+            lowerMap[sk] = sv || exactMap[exactKeys[i]];
+          }
+        }
         this.lowerExactCache[code] = lowerMap;
       }
       const lowerNorm = norm.toLowerCase();
@@ -3363,6 +3392,203 @@
       }
 
       // [DYN_I18N_PATTERNS_V43]
+      const mTimeMachineSave = norm.match(/^(?:🕒\s*)?Lưu mốc:\s*(.+?)\s*\(([\d.,]+)\s*từ\)$/i);
+      if (mTimeMachineSave) {
+        const innerTitle = this.translateText(mTimeMachineSave[1].trim(), code);
+        const w = mTimeMachineSave[2];
+        const map = {
+          en: `Snapshot: ${innerTitle} (${w} words)`,
+          'zh-CN': `保存快照：${innerTitle}（${w} 字）`,
+          'zh-TW': `儲存快照：${innerTitle}（${w} 字）`,
+          ko: `스냅샷 저장: ${innerTitle} (${w}단어)`,
+          ja: `スナップショット保存：${innerTitle}（${w}語）`,
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+      const mChapParen = norm.match(/^\((\d+)\s*chương\)$/i);
+      if (mChapParen) {
+        const n = mChapParen[1];
+        const map = {
+          en: `(${n} chapters)`,
+          'zh-CN': `（${n} 章）`,
+          'zh-TW': `（${n} 章）`,
+          ko: `(${n}개 챕터)`,
+          ja: `（${n}章）`,
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+      const mTimeMachineMeta = norm.match(/^Thời điểm:\s*([\s\S]+?)\s*•\s*Tổng\s*(\d+)\s*chương\s*\((.+)\)$/i);
+      if (mTimeMachineMeta) {
+        const [, ts, cnt, wordsPart] = mTimeMachineMeta;
+        const trWords = this.translateText(wordsPart.trim(), code);
+        const map = {
+          en: `Timestamp: ${ts} • Total ${cnt} chapters (${trWords})`,
+          'zh-CN': `时间：${ts} • 共 ${cnt} 章（${trWords}）`,
+          'zh-TW': `時間：${ts} • 共 ${cnt} 章（${trWords}）`,
+          ko: `시점: ${ts} • 총 ${cnt}개 챕터 (${trWords})`,
+          ja: `日時：${ts} • 合計 ${cnt}章（${trWords}）`,
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+      const mTrainBanner = norm.match(/^Đã thu\s*(\d+)\/(\d+)\s*mẫu giọng\s*[—–-]\s*Bấm nút lớn ở trên để thu đủ\s*(\d+)\s*bước rồi lưu thành gói\s*\.zip!$/i);
+      if (mTrainBanner) {
+        const [, a, b, st] = mTrainBanner;
+        const map = {
+          en: `Recorded ${a}/${b} voice clips — Click the main button above to complete all ${st} steps and save your .zip pack!`,
+          'zh-CN': `已录制 ${a}/${b} 段声音样本 — 点击上方大按钮完成全部 ${st} 步并保存为 .zip 声音包！`,
+          'zh-TW': `已錄製 ${a}/${b} 段聲音樣本 — 點擊上方大按鈕完成全部 ${st} 步並儲存為 .zip 聲音包！`,
+          ko: `음성 샘플 ${a}/${b}개 녹음됨 — 위쪽 큰 버튼을 눌러 ${st}단계를 모두 완료한 뒤 .zip 팩으로 저장하세요!`,
+          ja: `音声サンプル ${a}/${b} 件録音済み — 上の大きなボタンを押して全${st}ステップを完了し .zip パックとして保存しましょう！`,
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+      const mM54Nib = norm.match(/^Ngòi\s*([\d.]+)mm\s*·\s*([\d.]+)x(?:\s*·)?$/i);
+      if (mM54Nib) {
+        const [, mm, th] = mM54Nib;
+        const map = {
+          en: `Nib ${mm}mm · ${th}x ·`,
+          'zh-CN': `笔尖 ${mm}mm · ${th}x ·`,
+          'zh-TW': `筆尖 ${mm}mm · ${th}x ·`,
+          ko: `펜촉 ${mm}mm · ${th}x ·`,
+          ja: `ペン先 ${mm}mm · ${th}x ·`,
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+      const mM54Kine = norm.match(/^Nối\s*(-?\d+)%\s*·\s*Nghiêng\s*(-?[\d.]+)°\s*·\s*Tự nhiên\s*(-?\d+)%$/i);
+      if (mM54Kine) {
+        const [, c, sl, j] = mM54Kine;
+        const map = {
+          en: `Join ${c}% · Slant ${sl}° · Organic ${j}%`,
+          'zh-CN': `连笔 ${c}% · 倾斜 ${sl}° · 自然度 ${j}%`,
+          'zh-TW': `連筆 ${c}% · 傾斜 ${sl}° · 自然度 ${j}%`,
+          ko: `이음 ${c}% · 기울기 ${sl}° · 자연스러움 ${j}%`,
+          ja: `連綿 ${c}% · 傾き ${sl}° · 自然度 ${j}%`,
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+      const mM54Opt = norm.match(/^Đèn\s*(\d+)%\s*·\s*Hằn mực\s*(Bật|Tắt)\s*·\s*Cong gáy\s*(Bật|Phẳng)$/i);
+      if (mM54Opt) {
+        const [, l, gh, cu] = mM54Opt;
+        const ghOn = /Bật/i.test(gh);
+        const cuOn = /Bật/i.test(cu);
+        const map = {
+          en: `Light ${l}% · Bleed ${ghOn ? 'On' : 'Off'} · Spine Curl ${cuOn ? 'On' : 'Flat'}`,
+          'zh-CN': `光照 ${l}% · 透墨 ${ghOn ? '开' : '关'} · 书脊弯曲 ${cuOn ? '开' : '平展'}`,
+          'zh-TW': `光照 ${l}% · 透墨 ${ghOn ? '開' : '關'} · 書脊彎曲 ${cuOn ? '開' : '平展'}`,
+          ko: `조명 ${l}% · 잉크 비침 ${ghOn ? '켜짐' : '꺼짐'} · 제본 굴곡 ${cuOn ? '켜짐' : '평면'}`,
+          ja: `照明 ${l}% · 裏写り ${ghOn ? 'オン' : 'オフ'} · 背表紙湾曲 ${cuOn ? 'オン' : 'フラット'}`,
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+      const mM54Cont = norm.match(/^Tiêu đề riêng:\s*(Bật|Tắt)\s*·\s*Số trang:\s*(Bật|Tắt)$/i);
+      if (mM54Cont) {
+        const hOn = /Bật/i.test(mM54Cont[1]);
+        const pOn = /Bật/i.test(mM54Cont[2]);
+        const map = {
+          en: `Heading ink: ${hOn ? 'On' : 'Off'} · Page numbers: ${pOn ? 'On' : 'Off'}`,
+          'zh-CN': `独立标题墨色：${hOn ? '开' : '关'} · 页码：${pOn ? '开' : '关'}`,
+          'zh-TW': `獨立標題墨色：${hOn ? '開' : '關'} · 頁碼：${pOn ? '開' : '關'}`,
+          ko: `제목 전용 잉크: ${hOn ? '켜짐' : '꺼짐'} · 페이지 번호: ${pOn ? '켜짐' : '꺼짐'}`,
+          ja: `見出し別インク：${hOn ? 'オン' : 'オフ'} · ページ番号：${pOn ? 'オン' : 'オフ'}`,
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+      const mOutMode = norm.match(/^Đầu ra riêng:\s*(.+)$/i);
+      if (mOutMode) {
+        const inner = this.translateText(mOutMode[1].trim(), code);
+        const map = {
+          en: `Dedicated output: ${inner}`,
+          'zh-CN': `独立输出：${inner}`,
+          'zh-TW': `獨立輸出：${inner}`,
+          ko: `모드별 출력: ${inner}`,
+          ja: `個別出力：${inner}`,
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+      const mOutHist = norm.match(/^Lịch sử đầu ra chế độ này\s*\((\d+)\)$/i);
+      if (mOutHist) {
+        const n = mOutHist[1];
+        const map = {
+          en: `Output history for this mode (${n})`,
+          'zh-CN': `此模式输出历史 (${n})`,
+          'zh-TW': `此模式輸出歷史 (${n})`,
+          ko: `이 모드 출력 기록 (${n})`,
+          ja: `このモードの出力履歴 (${n})`,
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+      const mStreamProbe = norm.match(/^Đang dò\s*&\s*đệm luồng:\s*(\d+)s$/i);
+      if (mStreamProbe) {
+        const s = mStreamProbe[1];
+        const map = {
+          en: `Probing & buffering stream: ${s}s`,
+          'zh-CN': `正在探测并缓冲流：${s}s`,
+          'zh-TW': `正在探測並緩衝串流：${s}s`,
+          ko: `스트림 탐색 및 버퍼링: ${s}s`,
+          ja: `ストリーム検出・バッファ中: ${s}s`,
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+      const mSoundDeck = norm.match(/^Kho Âm Thanh\s*&\s*Bối Cảnh 5 Cụm\s*\((\d+)\s*âm thanh\s*·\s*([\d.,]+)\s*MB\)$/i);
+      if (mSoundDeck) {
+        const [, cnt, mb] = mSoundDeck;
+        const map = {
+          en: `5-Cluster Soundscape Library (${cnt} sounds · ${mb} MB)`,
+          'zh-CN': `5大场景音效库（${cnt} 种音效 · ${mb} MB）`,
+          'zh-TW': `5大場景音效庫（${cnt} 種音效 · ${mb} MB）`,
+          ko: `5개 그룹 사운드스케이프 라이브러리 (${cnt}개 사운드 · ${mb} MB)`,
+          ja: `5グループ環境音ライブラリ（${cnt}種 · ${mb} MB）`,
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+      const mLinkedChars = norm.match(/^Đã liên kết\s*\(([\d.,]+)\s*ký tự\)\s*·\s*Xem$/i);
+      if (mLinkedChars) {
+        const cnt = mLinkedChars[1];
+        const map = {
+          en: `Linked (${cnt} chars) · View`,
+          'zh-CN': `已关联（${cnt} 字符）· 查看`,
+          'zh-TW': `已關聯（${cnt} 字元）· 查看`,
+          ko: `연결됨 (${cnt}자) · 보기`,
+          ja: `連携済み（${cnt}文字）· 表示`,
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+      const mStepSetup = norm.match(/^Thiết lập\s*\(Bước\s*(\d+)\)$/i);
+      if (mStepSetup) {
+        const st = mStepSetup[1];
+        const map = {
+          en: `Setup (Step ${st})`,
+          'zh-CN': `设置（第 ${st} 步）`,
+          'zh-TW': `設定（第 ${st} 步）`,
+          ko: `설정 (${st}단계)`,
+          ja: `設定（ステップ ${st}）`,
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+      const mSheet45 = norm.match(/^Tờ Mẫu Nhanh 45 Ô\s*\(6 Ngôn Ngữ\)\s*&\s*Lưới Kiểm Tra Độ Phủ\s*\((\d+)\/45\)$/i);
+      if (mSheet45) {
+        const n = mSheet45[1];
+        const map = {
+          en: `45-Cell Quick Sample Sheet (6 Languages) & Coverage Grid (${n}/45)`,
+          'zh-CN': `45格快速字帖模板（6种语言）与覆盖率网格 (${n}/45)`,
+          'zh-TW': `45格快速字帖範本（6種語言）與覆蓋率網格 (${n}/45)`,
+          ko: `45칸 빠른 샘플 시트 (6개 국어) 및 커버리지 그리드 (${n}/45)`,
+          ja: `45マス高速サンプルシート（6言語）＆網羅率グリッド (${n}/45)`,
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
+      const mSendSamples = norm.match(/^Gửi\s*(\d+)\s*đoạn mẫu để tạo giọng$/i);
+      if (mSendSamples) {
+        const n = mSendSamples[1];
+        const map = {
+          en: `Send ${n} sample clips to create voice`,
+          'zh-CN': `发送 ${n} 段样本创建声音`,
+          'zh-TW': `傳送 ${n} 段樣本建立聲音`,
+          ko: `샘플 ${n}개 전송하여 음성 생성`,
+          ja: `${n}件のサンプルを送信して音声作成`,
+        };
+        if (map[code]) return lead + map[code] + trail;
+      }
       const mCropReadout = norm.match(/^X:\s*(\d+)%\s*•\s*Y:\s*(\d+)%\s*•\s*Rộng:\s*(\d+)%\s*•\s*Cao:\s*(\d+)%$/i);
       if (mCropReadout) {
         const [, x, y, w, h] = mCropReadout;
@@ -4522,15 +4748,17 @@
         if (map[code]) return lead + map[code] + trail;
       }
 
-      const mOssDlRest = norm.match(/^⬇️\s*Tải nốt\s+(\d+)\s+gói còn thiếu$/iu);
+      const mOssDlRest = norm.match(/^(?:⬇️\s*)?Tải nốt\s+(\d+)\s+gói còn thiếu$/iu);
       if (mOssDlRest) {
         const n = mOssDlRest[1];
+        const hasIcon = norm.startsWith('⬇️');
+        const pfx = hasIcon ? '⬇️ ' : '';
         const map = {
-          en: `⬇️ Download Remaining ${n} Packs`,
-          'zh-CN': `⬇️ 下载剩余 ${n} 个扩展包`,
-          'zh-TW': `⬇️ 下載剩餘 ${n} 個擴充包`,
-          ko: `⬇️ 남은 ${n}개 팩 다운로드`,
-          ja: `⬇️ 残り ${n} パックをダウンロード`
+          en: `${pfx}Download Remaining ${n} Packs`,
+          'zh-CN': `${pfx}下载剩余 ${n} 个扩展包`,
+          'zh-TW': `${pfx}下載剩餘 ${n} 個擴充包`,
+          ko: `${pfx}남은 ${n}개 팩 다운로드`,
+          ja: `${pfx}残り ${n} パックをダウンロード`
         };
         if (map[code]) return lead + map[code] + trail;
       }
@@ -4556,15 +4784,16 @@
         if (map[code]) return lead + map[code] + trail;
       }
 
-      const mM54Step1 = norm.match(/^📥\s*Bước 1:\s*Nạp Mẫu\s*\((\d+)\/(\d+)\s*chữ thật\)$/iu);
+      const mM54Step1 = norm.match(/^(?:📥\s*)?Bước 1:\s*Nạp Mẫu\s*\((\d+)\/(\d+)\s*chữ thật\)$/iu);
       if (mM54Step1) {
         const [, a, b] = mM54Step1;
+        const pfx = norm.startsWith('📥') ? '📥 ' : '';
         const map = {
-          en: `📥 Step 1: Load Sample (${a}/${b} real glyphs)`,
-          'zh-CN': `📥 第 1 步：导入样本（${a}/${b} 真实手写字）`,
-          'zh-TW': `📥 第 1 步：匯入樣本（${a}/${b} 真實手寫字）`,
-          ko: `📥 1단계: 샘플 불러오기 (${a}/${b} 실제 글자)`,
-          ja: `📥 ステップ1：見本読込（${a}/${b} 文字）`
+          en: `${pfx}Step 1: Load Sample (${a}/${b} real glyphs)`,
+          'zh-CN': `${pfx}第 1 步：导入样本（${a}/${b} 真实手写字）`,
+          'zh-TW': `${pfx}第 1 步：匯入樣本（${a}/${b} 真實手寫字）`,
+          ko: `${pfx}1단계: 샘플 불러오기 (${a}/${b} 실제 글자)`,
+          ja: `${pfx}ステップ1：見本読込（${a}/${b} 文字）`
         };
         if (map[code]) return lead + map[code] + trail;
       }

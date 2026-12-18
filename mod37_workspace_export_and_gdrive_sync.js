@@ -2228,17 +2228,15 @@
         <div class="space-y-4 w-full min-w-0">
           <!-- BƯỚC 1: ĐẶT TÊN THƯ MỤC & CHỌN PHƯƠNG THỨC ĐỒNG BỘ (2 CARD GRID) -->
           <div id="mod37-wizard-step1" class="space-y-4">
-            <div class="rounded-xl border border-teal-500/35 bg-zinc-950/85 p-3.5 sm:p-4 space-y-3">
-              <div class="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <h4 class="text-xs sm:text-sm font-bold text-teal-300 uppercase tracking-wide flex items-center gap-1.5">
-                    <span>🗂️ Bước 1: Đặt Tên Thư Mục Kết Quả Làm Việc</span>
-                  </h4>
-                  <p class="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">
-                    Tên này sẽ được dùng để đặt tên file .ZIP khi tải về máy và tên Thư mục tạo trực tiếp trên Google Drive của bạn.
-                  </p>
-                </div>
-                <span id="mod37-live-stats-pill" class="px-2.5 py-1 rounded-full border border-teal-500/40 bg-teal-950/60 text-teal-200 text-[10px] font-bold">
+            <div class="rounded-xl border border-teal-500/35 bg-zinc-950/85 p-3.5 sm:p-4 space-y-3 text-center">
+              <div class="flex flex-col items-center justify-center gap-2 text-center">
+                <h4 class="text-xs sm:text-sm font-bold text-teal-300 uppercase tracking-wide text-center">
+                  Bước 1: Đặt Tên Thư Mục Kết Quả Làm Việc
+                </h4>
+                <p class="text-[11px] text-zinc-400 leading-relaxed max-w-xl mx-auto">
+                  Tên này sẽ được dùng để đặt tên file .ZIP khi tải về máy và tên Thư mục tạo trực tiếp trên Google Drive của bạn.
+                </p>
+                <span id="mod37-live-stats-pill" class="px-3 py-1 rounded-full border border-teal-500/40 bg-teal-950/60 text-teal-200 text-[10px] font-bold">
                   Đang tính dữ liệu...
                 </span>
               </div>
@@ -2252,46 +2250,51 @@
                     maxlength="96"
                     value="${escapeHtmlSafe(savedFolderName)}"
                     placeholder="Ví dụ: Tieu_Thuyet_Vuot_Kho_Tap_1"
-                    class="w-full min-w-0 px-3 py-2 rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-100 text-xs sm:text-sm font-semibold focus:border-teal-400 focus:outline-none"
+                    class="w-full min-w-0 min-h-[48px] px-3 py-2 rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-100 text-xs sm:text-sm font-semibold text-center sm:text-left focus:border-teal-400 focus:outline-none"
                   />
                 </div>
                 <button
                   type="button"
                   id="btn-mod37-suggest-folder-name"
-                  class="px-3 py-2 rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-[11px] font-bold shrink-0 transition cursor-pointer"
+                  class="px-4 py-2 min-h-[48px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-bold shrink-0 inline-flex items-center justify-center text-center transition cursor-pointer"
                 >
-                  ✨ Gợi ý theo ngày
+                  Gợi ý theo ngày
                 </button>
               </div>
 
-              <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-emerald-300/90 bg-emerald-950/30 border border-emerald-500/25 rounded-lg px-2.5 py-1.5">
-                <span>🔒 An toàn tuyệt đối: Mọi mã kết nối và đăng nhập cá nhân sẽ tự động được gỡ bỏ khi đóng gói tệp chia sẻ .ZIP.</span>
+              <div class="flex flex-wrap items-center justify-center gap-2 text-[10.5px] text-emerald-300/90 bg-emerald-950/30 border border-emerald-500/25 rounded-lg px-3 py-2 text-center">
+                <span>An toàn tuyệt đối: Mọi mã kết nối và đăng nhập cá nhân sẽ tự động được gỡ bỏ khi đóng gói tệp chia sẻ .ZIP.</span>
                 <span id="mod37-preview-zip-name" class="font-mono text-teal-300 truncate max-w-full"></span>
               </div>
             </div>
 
             <!-- Chọn cách đồng bộ (Bước 2A hoặc Bước 2B) -->
-            <div class="space-y-2">
-              <div class="text-xs font-bold text-zinc-200">👇 Chọn cách đồng bộ dữ liệu sang máy khác:</div>
+            <div class="space-y-3 text-center">
+              <div class="text-xs font-bold text-zinc-200 text-center">Chọn cách đồng bộ dữ liệu sang máy khác:</div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button type="button" id="btn-mod37-choose-step2a" class="group text-left p-4 rounded-2xl border-2 border-emerald-500/50 bg-emerald-950/35 hover:bg-emerald-900/45 hover:border-emerald-300 transition space-y-2 cursor-pointer shadow-lg">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="w-10 h-10 rounded-xl bg-emerald-500/25 border border-emerald-400/50 flex items-center justify-center text-xl shrink-0">📁</span>
-                    <span class="px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 text-[10px] font-bold">Bước 2A · Tải tệp</span>
-                  </div>
-                  <div class="text-sm font-bold text-emerald-200 group-hover:text-white">Tải Thư Mục / Tệp Về Máy (.ZIP)</div>
-                  <p class="text-[11px] text-zinc-300 leading-relaxed">Nhanh, nhưng đồng bộ qua máy khác hơi rườm rà 1 xíu (tải file rồi mở lại ở máy kia).</p>
+                <button type="button" id="btn-mod37-choose-step2a" class="group text-center flex flex-col items-center justify-center min-h-[48px] p-4 rounded-2xl border-2 border-emerald-500/50 bg-emerald-950/35 hover:bg-emerald-900/45 hover:border-emerald-300 transition space-y-2 cursor-pointer shadow-lg">
+                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 text-[10px] font-bold">Bước 2A · Tải tệp</span>
+                  <div class="text-sm font-bold text-emerald-200 group-hover:text-white text-center">Tải Thư Mục / Tệp Về Máy (.ZIP)</div>
+                  <p class="text-[11px] text-zinc-300 leading-relaxed text-center">Nhanh, nhưng đồng bộ qua máy khác hơi rườm rà 1 xíu (tải file rồi mở lại ở máy kia).</p>
                   <div class="text-[11px] font-bold text-emerald-300 pt-1">Mở Bước 2A →</div>
                 </button>
 
-                <button type="button" id="btn-mod37-choose-step2b" class="group text-left p-4 rounded-2xl border-2 border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/45 hover:border-sky-300 transition space-y-2 cursor-pointer shadow-lg">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="w-10 h-10 rounded-xl bg-sky-500/25 border border-sky-400/50 flex items-center justify-center text-xl shrink-0">☁️</span>
-                    <span class="px-2 py-0.5 rounded-full bg-sky-500/25 text-sky-200 text-[10px] font-bold">Bước 2B · Tự động</span>
-                  </div>
-                  <div class="text-sm font-bold text-sky-200 group-hover:text-white">Đồng Bộ Dữ Liệu Lên Google Drive</div>
-                  <p class="text-[11px] text-zinc-300 leading-relaxed">Thiết lập lâu và phức tạp hơn nhưng sẽ tự động khi chuyển qua máy khác.</p>
+                <button type="button" id="btn-mod37-choose-step2b" class="group text-center flex flex-col items-center justify-center min-h-[48px] p-4 rounded-2xl border-2 border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/45 hover:border-sky-300 transition space-y-2 cursor-pointer shadow-lg">
+                  <span class="px-2.5 py-0.5 rounded-full bg-sky-500/25 text-sky-200 text-[10px] font-bold">Bước 2B · Tự động</span>
+                  <div class="text-sm font-bold text-sky-200 group-hover:text-white text-center">Đồng Bộ Dữ Liệu Lên Google Drive</div>
+                  <p class="text-[11px] text-zinc-300 leading-relaxed text-center">Thiết lập lâu và phức tạp hơn nhưng sẽ tự động khi chuyển qua máy khác.</p>
                   <div class="text-[11px] font-bold text-sky-300 pt-1">Mở Bước 2B →</div>
+                </button>
+              </div>
+
+              <div class="pt-1 flex justify-center">
+                <button
+                  type="button"
+                  id="btn-mod37-open-origin-migrator"
+                  data-at-id="mod37-btn-open-origin-migrator"
+                  class="w-full sm:w-auto px-5 py-3 min-h-[48px] rounded-xl border border-amber-400/60 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 font-bold text-xs sm:text-sm inline-flex items-center justify-center text-center transition cursor-pointer"
+                >
+                  Chuyển dữ liệu từ địa chỉ github.io cũ
                 </button>
               </div>
             </div>
@@ -2300,12 +2303,12 @@
           <!-- KHỐI 2A (KHUNG NỔI BƯỚC 2A): TẢI VỀ MÁY (.ZIP / .JSON) & KHÔI PHỤC ĐA THIẾT BỊ -->
           <div id="mod37-wizard-step2a" class="hidden rounded-xl border border-emerald-500/45 bg-zinc-950/90 p-3.5 sm:p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-800">
-              <button type="button" id="btn-mod37-back-from-2a" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 font-bold text-xs cursor-pointer">← Quay lại Bước 1</button>
+              <button type="button" id="btn-mod37-back-from-2a" class="px-3.5 py-2 min-h-[46px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 font-bold text-xs inline-flex items-center justify-center text-center cursor-pointer">← Quay lại Bước 1</button>
               <span class="text-[10px] font-bold text-emerald-300">Bước 2A · Dùng không cần mạng</span>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h4 class="text-xs sm:text-sm font-bold text-emerald-300 uppercase tracking-wide">
-                💾 Bước 2A: Tải Về Máy &amp; Chuyển Dự Án Sang Thiết Bị Khác
+            <div class="flex flex-wrap items-center justify-center gap-2 text-center">
+              <h4 class="text-xs sm:text-sm font-bold text-emerald-300 uppercase tracking-wide text-center">
+                Bước 2A: Tải Về Máy &amp; Chuyển Dự Án Sang Thiết Bị Khác
               </h4>
             </div>
 
@@ -2313,34 +2316,34 @@
               <button
                 type="button"
                 id="btn-mod37-export-zip"
-                class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg flex items-center justify-center gap-1.5 transition"
+                class="px-3.5 py-2.5 min-h-[48px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg flex items-center justify-center text-center gap-1.5 transition cursor-pointer"
               >
-                <span>📦 Tải Thư Mục Về Máy (.ZIP)</span>
+                <span>Tải Thư Mục Về Máy (.ZIP)</span>
               </button>
 
               <button
                 type="button"
                 id="btn-mod37-export-json"
-                class="px-3.5 py-2.5 rounded-xl border border-emerald-500/45 bg-emerald-950/40 hover:bg-emerald-900/50 text-emerald-200 font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                class="px-3.5 py-2.5 min-h-[48px] rounded-xl border border-emerald-500/45 bg-emerald-950/40 hover:bg-emerald-900/50 text-emerald-200 font-bold text-xs flex items-center justify-center text-center gap-1.5 transition cursor-pointer"
               >
-                <span>🧬 Tải Bản Sao Lưu Nhanh</span>
+                <span>Tải Bản Sao Lưu Nhanh</span>
               </button>
 
               <button
                 type="button"
                 id="btn-mod37-import-trigger"
-                class="px-3.5 py-2.5 rounded-xl border border-sky-500/45 bg-sky-950/40 hover:bg-sky-900/50 text-sky-200 font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                class="px-3.5 py-2.5 min-h-[48px] rounded-xl border border-sky-500/45 bg-sky-950/40 hover:bg-sky-900/50 text-sky-200 font-bold text-xs flex items-center justify-center text-center gap-1.5 transition cursor-pointer"
               >
-                <span>📥 Khôi Phục Từ Bản Sao Lưu</span>
+                <span>Khôi Phục Từ Bản Sao Lưu</span>
               </button>
 
               <button
                 type="button"
                 id="btn-mod37-qr-share"
                 data-at-id="mod37-btn-qr-share"
-                class="px-3.5 py-2.5 min-h-[38px] rounded-xl border border-teal-500/45 bg-teal-950/40 hover:bg-teal-900/50 text-teal-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition"
+                class="px-3.5 py-2.5 min-h-[48px] rounded-xl border border-teal-500/45 bg-teal-950/40 hover:bg-teal-900/50 text-teal-200 font-bold text-xs flex items-center justify-center text-center gap-1.5 cursor-pointer transition"
               >
-                <span>📱 Tạo Mã QR Chia Sẻ Nhanh</span>
+                <span>Tạo Mã QR Chia Sẻ Nhanh</span>
               </button>
               <input id="mod37-input-import-file" type="file" accept=".zip,.json" class="hidden" />
             </div>
@@ -2351,13 +2354,13 @@
           <!-- KHỐI 2B (KHUNG NỔI BƯỚC 2B): KẾT NỐI & ĐỒNG BỘ TRỰC TIẾP LÊN GOOGLE DRIVE -->
           <div id="mod37-wizard-step2b" class="hidden rounded-xl border border-sky-500/45 bg-zinc-950/90 p-3.5 sm:p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-800">
-              <button type="button" id="btn-mod37-back-from-2b" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 font-bold text-xs cursor-pointer">← Quay lại Bước 1</button>
+              <button type="button" id="btn-mod37-back-from-2b" class="px-3.5 py-2 min-h-[46px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 font-bold text-xs inline-flex items-center justify-center text-center cursor-pointer">← Quay lại Bước 1</button>
               <span class="text-[10px] font-bold text-sky-300">Bước 2B · Đồng bộ tự động Google Drive</span>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-col items-center justify-center gap-2 text-center">
               <div>
-                <h4 class="text-xs sm:text-sm font-bold text-sky-300 uppercase tracking-wide flex items-center gap-1.5">
-                  <span>☁️ Bước 2B: Tải Thẳng Lên Google Drive &amp; Lấy Link Chia Sẻ</span>
+                <h4 class="text-xs sm:text-sm font-bold text-sky-300 uppercase tracking-wide text-center">
+                  Bước 2B: Tải Thẳng Lên Google Drive &amp; Lấy Link Chia Sẻ
                 </h4>
                 <p class="text-[11px] text-zinc-400 mt-0.5">
                   Tạo ngay thư mục chứa toàn bộ chương truyện, Sổ Cốt Truyện và gói .ZIP trên Google Drive cá nhân, kèm tùy chọn lấy link chia sẻ nhanh.
@@ -2367,7 +2370,7 @@
                 type="button"
                 id="btn-mod37-toggle-cloud-guide"
                 aria-expanded="${guideOpen ? 'true' : 'false'}"
-                class="px-2.5 py-1.5 rounded-lg border border-sky-500/40 bg-sky-950/40 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold transition"
+                class="px-3.5 py-2 min-h-[46px] rounded-xl border border-sky-500/40 bg-sky-950/40 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold inline-flex items-center justify-center text-center transition cursor-pointer"
               >
                 ${guideOpen ? '▴ Ẩn hướng dẫn kết nối Drive' : '▾ Hướng dẫn lấy mã kết nối Drive'}
               </button>
@@ -2402,9 +2405,9 @@
                 <button
                   type="button"
                   id="btn-mod37-copy-origin"
-                  class="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[10px] font-extrabold shrink-0"
+                  class="px-3 py-2 min-h-[46px] rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold shrink-0 inline-flex items-center justify-center text-center cursor-pointer"
                 >
-                  📋 Chép Origin
+                  Chép Origin
                 </button>
               </div>
             </div>
@@ -2412,7 +2415,7 @@
             ${
               !httpReady
                 ? `<div class="rounded-lg border border-amber-500/40 bg-amber-950/35 px-3 py-2 text-[11px] text-amber-200">
-                    ⚠️ Bạn đang mở trang dạng <code>file://</code>. Google OAuth2 trên trình duyệt chỉ hoạt động qua <code>http://localhost</code> hoặc <code>https://</code>; còn tính năng <strong>Tải .ZIP về máy</strong> &amp; <strong>Kiểm tra API Key</strong> vẫn chạy bình thường.
+                    Lưu ý: Bạn đang mở trang dạng <code>file://</code>. Google OAuth2 trên trình duyệt chỉ hoạt động qua <code>http://localhost</code> hoặc <code>https://</code>; còn tính năng <strong>Tải .ZIP về máy</strong> &amp; <strong>Kiểm tra API Key</strong> vẫn chạy bình thường.
                   </div>`
                 : ''
             }
@@ -2421,7 +2424,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div class="space-y-1.5">
                 <label for="mod37-input-drive-api-key" class="block text-[11px] font-bold text-zinc-300">
-                  🔑 Mã kết nối Google Drive (Tùy chọn kiểm tra kết nối)
+                  Mã kết nối Google Drive (Tùy chọn kiểm tra kết nối)
                 </label>
                 <div class="flex gap-1.5">
                   <input
@@ -2430,21 +2433,21 @@
                     autocomplete="off"
                     value="${escapeHtmlSafe(savedDriveKey)}"
                     placeholder="Dán AIza... (từ Google Cloud Credentials)"
-                    class="flex-1 min-w-0 px-2.5 py-2 rounded-lg border border-zinc-700 bg-zinc-900 text-zinc-100 text-xs focus:border-sky-400 focus:outline-none"
+                    class="flex-1 min-w-0 min-h-[46px] px-2.5 py-2 rounded-lg border border-zinc-700 bg-zinc-900 text-zinc-100 text-xs focus:border-sky-400 focus:outline-none"
                   />
                   <button
                     type="button"
                     id="btn-mod37-verify-drive-key"
-                    class="px-2.5 py-2 rounded-lg border border-sky-500/50 bg-sky-900/50 hover:bg-sky-800 text-sky-100 text-[11px] font-bold shrink-0 transition"
+                    class="px-3 py-2 min-h-[46px] rounded-lg border border-sky-500/50 bg-sky-900/50 hover:bg-sky-800 text-sky-100 text-xs font-bold shrink-0 inline-flex items-center justify-center text-center transition cursor-pointer"
                   >
-                    🔍 Xác Thực
+                    Xác Thực
                   </button>
                 </div>
               </div>
 
               <div class="space-y-1.5">
                 <label for="mod37-input-oauth-client-id" class="block text-[11px] font-bold text-zinc-300">
-                  🛡️ Mã ứng dụng Google Drive (Để tải thư mục lên Drive)
+                  Mã ứng dụng Google Drive (Để tải thư mục lên Drive)
                 </label>
                 <input
                   id="mod37-input-oauth-client-id"
@@ -2452,7 +2455,7 @@
                   autocomplete="off"
                   value="${escapeHtmlSafe(savedClientId)}"
                   placeholder="...apps.googleusercontent.com"
-                  class="w-full min-w-0 px-2.5 py-2 rounded-lg border border-zinc-700 bg-zinc-900 text-zinc-100 text-xs focus:border-sky-400 focus:outline-none"
+                  class="w-full min-w-0 min-h-[46px] px-2.5 py-2 rounded-lg border border-zinc-700 bg-zinc-900 text-zinc-100 text-xs focus:border-sky-400 focus:outline-none"
                 />
               </div>
             </div>
@@ -2466,7 +2469,7 @@
                 <span>Mở quyền <strong>Bất kỳ ai có link đều xem được</strong> (dễ gửi chuyển máy)</span>
               </label>
               <span id="mod37-auth-status-badge" class="px-2.5 py-1 rounded-full border border-zinc-700 bg-zinc-900 text-zinc-300 text-[10px] font-bold">
-                ⚪ Chưa đăng nhập Google Drive
+                Chưa đăng nhập Google Drive
               </span>
             </div>
 
@@ -2474,17 +2477,17 @@
               <button
                 type="button"
                 id="btn-mod37-google-signin"
-                class="px-3.5 py-2.5 rounded-xl border border-indigo-500/50 bg-indigo-950/50 hover:bg-indigo-900/60 text-indigo-100 font-extrabold text-xs flex items-center justify-center gap-1.5 transition"
+                class="px-3.5 py-2.5 min-h-[48px] rounded-xl border border-indigo-500/50 bg-indigo-950/50 hover:bg-indigo-900/60 text-indigo-100 font-extrabold text-xs flex items-center justify-center text-center gap-1.5 transition cursor-pointer"
               >
-                <span>🔐 Đăng Nhập Google (drive.file)</span>
+                <span>Đăng Nhập Google (drive.file)</span>
               </button>
 
               <button
                 type="button"
                 id="btn-mod37-upload-gdrive"
-                class="px-3.5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-xs shadow-lg flex items-center justify-center gap-1.5 transition"
+                class="px-3.5 py-2.5 min-h-[48px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-xs shadow-lg flex items-center justify-center text-center gap-1.5 transition cursor-pointer"
               >
-                <span>🚀 Tạo Folder &amp; Tải Lên Google Drive</span>
+                <span>Tạo Folder &amp; Tải Lên Google Drive</span>
               </button>
             </div>
 
@@ -2502,13 +2505,13 @@
             <!-- Hộp hiển thị Link Google Drive sau khi đồng bộ xong -->
             <div id="mod37-gdrive-result-box" class="hidden rounded-xl border border-emerald-500/50 bg-emerald-950/35 p-3 space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-extrabold text-emerald-300">✅ Đã đồng bộ thư mục lên Google Drive thành công!</span>
+                <span class="text-xs font-extrabold text-emerald-300">Đã đồng bộ thư mục lên Google Drive thành công!</span>
                 <button
                   type="button"
                   id="btn-mod37-copy-gdrive-link"
-                  class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold transition"
+                  class="px-3 py-1.5 min-h-[46px] rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold inline-flex items-center justify-center text-center transition cursor-pointer"
                 >
-                  📋 Sao chép Link
+                  Sao chép Link
                 </button>
               </div>
               <a
@@ -2527,15 +2530,15 @@
               <button
                 type="button"
                 id="btn-mod37-toggle-history"
-                class="text-left text-[11px] font-extrabold text-zinc-300 hover:text-teal-300 flex items-center gap-1.5"
+                class="text-left text-[11px] font-extrabold text-zinc-300 hover:text-teal-300 flex items-center gap-1.5 min-h-[46px]"
               >
-                <span>📜 Nhật ký xuất .ZIP / Google Drive &amp; Khôi phục</span>
+                <span>Nhật ký xuất .ZIP / Google Drive &amp; Khôi phục</span>
                 <span id="mod37-history-count-badge" class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 text-[10px]">0</span>
               </button>
               <button
                 type="button"
                 id="btn-mod37-clear-history"
-                class="text-[10px] text-zinc-500 hover:text-rose-300 font-semibold"
+                class="text-[11px] text-zinc-400 hover:text-rose-300 font-semibold min-h-[46px] px-2.5 inline-flex items-center justify-center text-center"
               >
                 Xóa nhật ký
               </button>
@@ -2582,6 +2585,16 @@
       if (back2b && !back2b.dataset.mod37Bound) {
         back2b.dataset.mod37Bound = '1';
         back2b.addEventListener('click', () => this.setWizardStep('step1'));
+      }
+      const btnMigrator = document.getElementById('btn-mod37-open-origin-migrator');
+      if (btnMigrator && !btnMigrator.dataset.mod37Bound) {
+        btnMigrator.dataset.mod37Bound = '1';
+        btnMigrator.addEventListener('click', () => {
+          const opened = NS.crossOriginMigrator?.openMigrationAssistantModal?.();
+          if (opened === undefined && !NS.crossOriginMigrator?.openMigrationAssistantModal) {
+            notifyToast('Cầu nối Di cư Tên miền đang khởi tạo, vui lòng thử lại sau giây lát.', 'info', 2800);
+          }
+        });
       }
       const folderInput = document.getElementById(MOD37_CONSTANTS.INPUT_FOLDER_NAME_ID);
       if (folderInput && !folderInput.dataset.mod37Bound) {
@@ -2642,7 +2655,7 @@
         const gdriveLink = document.getElementById('mod37-gdrive-link-input')?.value?.trim() || '';
         const text = gdriveLink || `${folderName}\n${window.location?.href || ''}`.trim();
         window.NoirStudio?.ossEnhancements?.openQrShareModal?.({
-          title: '📱 Tạo Mã QR Chia Sẻ Dự Án / Ghi Chú',
+          title: 'Tạo Mã QR Chia Sẻ Dự Án / Ghi Chú',
           text,
           filePrefix: folderName,
         });
@@ -2741,7 +2754,7 @@
         const feedbackEl = document.getElementById('mod37-local-export-feedback');
         if (feedbackEl) {
           feedbackEl.classList.remove('hidden');
-          feedbackEl.innerHTML = `✅ Đã đóng gói xong <strong>${escapeHtmlSafe(
+          feedbackEl.innerHTML = `Đã đóng gói xong <strong>${escapeHtmlSafe(
             pkg.downloadFilename
           )}</strong> (${pkg.zipResult.totalFiles} tệp, ${formatBytesReadable(
             pkg.zipResult.totalBytes
@@ -2756,7 +2769,7 @@
         });
         this.renderSyncHistoryUI();
         notifyToast(
-          `📦 Đã tải ${pkg.downloadFilename} (${pkg.zipResult.totalFiles} tệp)!`,
+          `Đã tải ${pkg.downloadFilename} (${pkg.zipResult.totalFiles} tệp)!`,
           'success',
           4200
         );
@@ -2780,7 +2793,7 @@
         const feedbackEl = document.getElementById('mod37-local-export-feedback');
         if (feedbackEl) {
           feedbackEl.classList.remove('hidden');
-          feedbackEl.innerHTML = `🧬 Đã xuất tệp khôi phục <strong>${escapeHtmlSafe(
+          feedbackEl.innerHTML = `Đã xuất tệp khôi phục <strong>${escapeHtmlSafe(
             filename
           )}</strong> (${formatBytesReadable(blob.size)}). Mang tệp này sang máy mới và bấm "Khôi phục từ .ZIP / .JSON" để tiếp tục viết.`;
         }
@@ -2792,7 +2805,7 @@
           note: `Đã xuất ${filename}`,
         });
         this.renderSyncHistoryUI();
-        notifyToast(`🧬 Đã tải tệp trạng thái ${filename}!`, 'success', 3800);
+        notifyToast(`Đã tải tệp trạng thái ${filename}!`, 'success', 3800);
         return { snapshot, filename, size: blob.size };
       } catch (err) {
         notifyToast(`Lỗi xuất .JSON: ${err?.message || 'Không xác định'}`, 'error', 5000);
@@ -2816,7 +2829,7 @@
 
         if (feedbackEl) {
           feedbackEl.classList.remove('hidden');
-          feedbackEl.innerHTML = `📥 <strong>Khôi phục thành công</strong> từ <code>${escapeHtmlSafe(
+          feedbackEl.innerHTML = `<strong>Khôi phục thành công</strong> từ <code>${escapeHtmlSafe(
             summary.sourceLabel
           )}</code>: Đã nạp lại <strong>${
             summary.chaptersRestored
@@ -2825,7 +2838,7 @@
           } vào Studio!`;
         }
         notifyToast(
-          `✅ Đã khôi phục xong ${summary.chaptersRestored} chương từ "${fileObj.name}"!`,
+          `Đã khôi phục xong ${summary.chaptersRestored} chương từ "${fileObj.name}"!`,
           'success',
           4600
         );
@@ -2833,7 +2846,7 @@
       } catch (err) {
         if (feedbackEl) {
           feedbackEl.classList.remove('hidden');
-          feedbackEl.innerHTML = `❌ Lỗi khôi phục: ${escapeHtmlSafe(err?.message || '')}`;
+          feedbackEl.innerHTML = `Lỗi khôi phục: ${escapeHtmlSafe(err?.message || '')}`;
         }
         notifyToast(`Không thể khôi phục tệp: ${err?.message || 'Lỗi định dạng'}`, 'error', 5000);
         return null;
@@ -2850,25 +2863,25 @@
       if (btn) btn.disabled = true;
       if (statusBox) {
         statusBox.classList.remove('hidden');
-        statusBox.innerHTML = '⏳ Đang kiểm định Google Drive API Key & Gemini Flash-Lite...';
+        statusBox.innerHTML = 'Đang kiểm định Google Drive API Key & Gemini Flash-Lite...';
       }
 
       try {
         const report = await this.authClient.verifyDriveApiKeyAndGeminiReadiness(driveKey);
         if (statusBox) {
-          const driveIcon = report.driveDiscoveryOk ? '🟢' : '🟠';
+          const driveTag = report.driveDiscoveryOk ? '[OK]' : '[Chú ý]';
           const geminiPart = report.geminiFlashLiteChecked
-            ? `<div class="mt-1">${report.geminiFlashLiteOk ? '🟢' : '🟠'} <strong>Gemini Flash-Lite:</strong> ${escapeHtmlSafe(
+            ? `<div class="mt-1">${report.geminiFlashLiteOk ? '[OK]' : '[Chú ý]'} <strong>Gemini Flash-Lite:</strong> ${escapeHtmlSafe(
                 report.geminiNote
               )}</div>`
-            : `<div class="mt-1 text-zinc-400">ℹ️ ${escapeHtmlSafe(report.geminiNote)}</div>`;
-          statusBox.innerHTML = `<div>${driveIcon} <strong>Google Drive API:</strong> ${escapeHtmlSafe(
+            : `<div class="mt-1 text-zinc-400">${escapeHtmlSafe(report.geminiNote)}</div>`;
+          statusBox.innerHTML = `<div>${driveTag} <strong>Google Drive API:</strong> ${escapeHtmlSafe(
             report.driveStatusLabel
           )}</div>${geminiPart}`;
         }
         notifyToast(
           report.driveDiscoveryOk
-            ? '🟢 Google Drive API Key hoạt động chuẩn xác!'
+            ? 'Google Drive API Key hoạt động chuẩn xác!'
             : report.driveStatusLabel,
           report.driveDiscoveryOk ? 'success' : 'warning',
           4200
@@ -2887,7 +2900,7 @@
       try {
         await this.authClient.requestOAuthAccessToken(clientId, 'consent');
         this.renderAuthStatusBadge();
-        notifyToast('🔐 Đăng nhập Google Drive thành công! Bạn có thể bấm Tải lên ngay.', 'success', 4200);
+        notifyToast('Đăng nhập Google Drive thành công! Bạn có thể bấm Tải lên ngay.', 'success', 4200);
         return true;
       } catch (err) {
         this.renderAuthStatusBadge();
@@ -2959,7 +2972,7 @@
         this.renderSyncHistoryUI();
 
         notifyToast(
-          `☁️ Đã đưa thư mục "${uploadResult.folderName}" (${uploadResult.uploadedCount} tệp) lên Google Drive!`,
+          `Đã đưa thư mục "${uploadResult.folderName}" (${uploadResult.uploadedCount} tệp) lên Google Drive!`,
           'success',
           5000
         );
@@ -2981,11 +2994,11 @@
         const mins = Math.max(1, Math.round(this.authClient.getTokenRemainingSeconds() / 60));
         badge.className =
           'px-2.5 py-1 rounded-full border border-emerald-500/45 bg-emerald-950/60 text-emerald-300 text-[10px] font-bold';
-        badge.textContent = tr(`🟢 Đã đăng nhập Google Drive (~${mins} phút)`);
+        badge.textContent = tr(`Đã đăng nhập Google Drive (~${mins} phút)`);
       } else {
         badge.className =
           'px-2.5 py-1 rounded-full border border-zinc-700 bg-zinc-900 text-zinc-300 text-[10px] font-bold';
-        badge.textContent = tr('⚪ Chưa đăng nhập Google Drive');
+        badge.textContent = tr('Chưa đăng nhập Google Drive');
       }
     }
 
@@ -3005,18 +3018,18 @@
 
       listEl.innerHTML = records
         .map((rec) => {
-          const icon =
+          const kindLabel =
             rec.kind === 'GDRIVE_UPLOAD'
-              ? '☁️'
+              ? '[Drive]'
               : rec.kind === 'CROSS_RESTORE'
-                ? '📥'
+                ? '[Khôi phục]'
                 : rec.kind === 'JSON_EXPORT'
-                  ? '🧬'
-                  : '📦';
+                  ? '[JSON]'
+                  : '[ZIP]';
           return `
             <div class="p-2 rounded-lg border border-zinc-800 bg-zinc-900/80 flex flex-wrap items-center justify-between gap-2">
               <div class="min-w-0">
-                <div class="font-bold text-zinc-200 truncate" data-i18n-ignore="true">${icon} ${escapeHtmlSafe(
+                <div class="font-bold text-zinc-200 truncate" data-i18n-ignore="true">${kindLabel} ${escapeHtmlSafe(
             rec.folderName
           )}</div>
                 <div class="text-[10px] text-zinc-400">
@@ -3095,6 +3108,9 @@
   // ==========================================================================
   const workspaceSyncController = new WorkspaceExportAndGDriveController();
   NS.workspaceSync = workspaceSyncController;
+  NS.gdriveSync = Object.freeze({
+    openSyncModal: () => workspaceSyncController.openWorkspaceSyncModal(),
+  });
   NS.Mod37WorkspaceSyncConstants = MOD37_CONSTANTS;
   NS.Mod37PureJsZipWriter = PureJsWorkspaceZipWriter;
   NS.Mod37PureJsZipReader = PureJsWorkspaceZipReader;

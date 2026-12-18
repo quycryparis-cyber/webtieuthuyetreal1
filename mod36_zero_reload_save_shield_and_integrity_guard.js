@@ -387,6 +387,7 @@
       if (NS.autoSaver && typeof NS.autoSaver.triggerSave === 'function' && !NS.autoSaver._mod36Wrapped) {
         const origTriggerSave = NS.autoSaver.triggerSave.bind(NS.autoSaver);
         NS.autoSaver.triggerSave = async (...args) => {
+          if (global.NoirStudio?.migrationState?.active) return false;
           this.markActiveSaveWindow();
           return origTriggerSave(...args);
         };
@@ -396,6 +397,7 @@
       if (NS.fsEngine && typeof NS.fsEngine.syncAllNow === 'function' && !NS.fsEngine._mod36Wrapped) {
         const origSyncNow = NS.fsEngine.syncAllNow.bind(NS.fsEngine);
         NS.fsEngine.syncAllNow = async (...args) => {
+          if (global.NoirStudio?.migrationState?.active) return false;
           this.markActiveSaveWindow();
           const res = await origSyncNow(...args);
           await this.inspectDirectoryHandleForSourceOverlap();
@@ -1181,6 +1183,7 @@
     }
 
     captureEmergencySnapshotNow(triggerSource) {
+      if (global.NoirStudio?.migrationState?.active) return false;
       if (typeof document === 'undefined') return false;
       const editor =
         document.getElementById('textarea-chapter-content') ||
@@ -1258,6 +1261,7 @@
         );
 
         document.addEventListener('visibilitychange', () => {
+          if (global.NoirStudio?.migrationState?.active) return;
           if (document.visibilityState === 'hidden' && this.isDirty) {
             this.captureEmergencySnapshotNow('visibilitychange_hidden');
             try {
@@ -1269,12 +1273,14 @@
       }
 
       window.addEventListener('pagehide', () => {
+        if (global.NoirStudio?.migrationState?.active) return;
         if (this.isDirty) {
           this.captureEmergencySnapshotNow('pagehide');
         }
       });
 
       window.addEventListener('beforeunload', (evt) => {
+        if (global.NoirStudio?.migrationState?.active) return;
         if (this.isDirty) {
           this.captureEmergencySnapshotNow('beforeunload');
         }

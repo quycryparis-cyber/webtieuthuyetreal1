@@ -1210,6 +1210,7 @@
       const toggleBtn = document.getElementById('btn-ai-diff-toggle-edit-view');
 
       if (!chap || !toolbar || !surface || !textarea) return;
+      surface.setAttribute('data-preserve-glyphs', 'true');
 
       const diffState = this.chapterDiffMap[chap.id];
       const aiSegments = diffState
@@ -1247,13 +1248,13 @@
         surface.classList.add('hidden');
         textarea.classList.remove('hidden');
         if (toggleBtn) {
-          toggleBtn.textContent = trText('👁️ Xem màu phân biệt AI / Người viết');
+          toggleBtn.textContent = trText('Xem màu phân biệt AI / Người viết');
         }
         return;
       }
 
       if (toggleBtn) {
-        toggleBtn.textContent = trText('✏️ Sửa tay trực tiếp');
+        toggleBtn.textContent = trText('Sửa tay trực tiếp');
       }
       surface.classList.remove('hidden');
       textarea.classList.add('hidden');
@@ -1329,33 +1330,33 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-extrabold text-[11px]">
-                📊 Tổng quan bản duyệt: ${aiSegments.length} đoạn AI (${(NS.i18n?.formatNumber ? NS.i18n.formatNumber(totalAiWords) : totalAiWords.toLocaleString('vi-VN'))} từ) • ${humanCount} đoạn Người viết
+                Tổng quan bản duyệt: ${aiSegments.length} đoạn AI (${(NS.i18n?.formatNumber ? NS.i18n.formatNumber(totalAiWords) : totalAiWords.toLocaleString('vi-VN'))} từ) • ${humanCount} đoạn Người viết
               </span>
               <span class="px-2 py-0.5 rounded-lg bg-teal-500/15 border border-teal-500/30 text-teal-300 text-[11px] font-semibold">
-                ✨ ${totalSensoryRich}/${aiSegments.length} đoạn giàu ngũ quan
+                ${totalSensoryRich}/${aiSegments.length} đoạn giàu ngũ quan
               </span>
               ${
                 totalCliches > 0
-                  ? `<span class="px-2 py-0.5 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[11px] font-bold">⚠️ Phát hiện ${totalCliches} cụm từ sáo rỗng</span>`
-                  : `<span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-semibold">✅ 0 từ sáo rỗng</span>`
+                  ? `<span class="px-2 py-0.5 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[11px] font-bold">Phát hiện ${totalCliches} cụm từ sáo rỗng</span>`
+                  : `<span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-semibold">0 từ sáo rỗng</span>`
               }
             </div>
 
             <div class="flex items-center gap-1.5 flex-wrap">
-              <button type="button" data-diff-batch-action="NORMALIZE_ALL_DIALOGUE" class="px-2.5 py-1 rounded-lg border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-bold text-[11px] transition" title="Tự động chuẩn hóa mọi câu thoại trong các đoạn AI về đúng chuẩn: - Câu thoại (Tên nhân vật)">
-                🧹 Chuẩn hóa thoại AI ${totalNonStdDialogue > 0 ? `(${totalNonStdDialogue})` : ''}
+              <button type="button" data-diff-batch-action="NORMALIZE_ALL_DIALOGUE" class="px-2.5 py-1.5 min-h-[36px] rounded-lg border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-bold text-[11px] transition" title="Tự động chuẩn hóa mọi câu thoại trong các đoạn AI về đúng chuẩn: - Câu thoại (Tên nhân vật)">
+                Chuẩn hóa thoại AI ${totalNonStdDialogue > 0 ? `(${totalNonStdDialogue})` : ''}
               </button>
-              <button type="button" data-diff-batch-action="POLISH_ALL_CLICHES" class="px-2.5 py-1 rounded-lg border border-teal-500/40 bg-teal-500/15 hover:bg-teal-500/25 text-teal-300 font-bold text-[11px] transition" title="Tự động thay thế các cụm từ sáo rỗng AI bằng hình ảnh văn học tinh tế">
-                ✨ Khử sáo rỗng tự động ${totalCliches > 0 ? `(${totalCliches})` : ''}
+              <button type="button" data-diff-batch-action="POLISH_ALL_CLICHES" class="px-2.5 py-1.5 min-h-[36px] rounded-lg border border-teal-500/40 bg-teal-500/15 hover:bg-teal-500/25 text-teal-300 font-bold text-[11px] transition" title="Tự động thay thế các cụm từ sáo rỗng AI bằng hình ảnh văn học tinh tế">
+                Khử sáo rỗng tự động ${totalCliches > 0 ? `(${totalCliches})` : ''}
               </button>
               <button type="button" data-diff-batch-action="UNDO_LAST_DECISION" ${
                 canUndoDecision ? '' : 'disabled'
-              } class="px-2.5 py-1 rounded-lg border ${
+              } class="px-2.5 py-1.5 min-h-[36px] rounded-lg border ${
                 canUndoDecision
                   ? 'border-indigo-500/50 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300'
                   : 'border-zinc-800 bg-zinc-900 text-zinc-600 cursor-not-allowed'
               } font-bold text-[11px] transition" title="Hoàn tác thao tác Chấp nhận / Từ chối / Sửa đoạn vừa thực hiện">
-                ↩️ Hoàn tác thao tác đoạn (${this.undoSegmentDecisionStack.length})
+                Hoàn tác thao tác đoạn (${this.undoSegmentDecisionStack.length})
               </button>
             </div>
           </div>
@@ -1382,7 +1383,7 @@
 
             <div class="flex items-center gap-2">
               <button type="button" data-diff-batch-action="TOGGLE_QUALITY_BADGES" class="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold">
-                ${this.showQualityBadges ? '👁️ Ẩn nhãn phân tích ngũ quan' : '👁️ Hiện nhãn phân tích ngũ quan'}
+                ${this.showQualityBadges ? 'Ẩn nhãn phân tích ngũ quan' : 'Hiện nhãn phân tích ngũ quan'}
               </button>
             </div>
           </div>
@@ -1399,16 +1400,16 @@
           seg.id
         )}">
           <div class="hidden group-hover:flex items-center justify-between text-[10px] font-sansUI text-zinc-500 mb-1 select-none">
-            <span>✍️ Đoạn chính thức của tác giả #${idx + 1} (${this.utils.countVietnameseWords(
+            <span>Đoạn chính thức của tác giả #${idx + 1} (${this.utils.countVietnameseWords(
               seg.text
             )} từ)</span>
             <button type="button" data-reopen-ai-review="${this.utils.escapeHtml(
               seg.id
             )}" class="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold">
-              🔄 Chuyển lại sang trạng thái chờ duyệt
+              Chuyển lại sang trạng thái chờ duyệt
             </button>
           </div>
-          <div class="text-studioLightText dark:text-zinc-200 leading-relaxed whitespace-pre-wrap" data-i18n-ignore="true">${this.utils.escapeHtml(
+          <div class="text-studioLightText dark:text-zinc-200 leading-relaxed whitespace-pre-wrap" data-i18n-ignore="true" data-preserve-glyphs="true">${this.utils.escapeHtml(
             seg.text
           )}</div>
         </div>
@@ -1483,13 +1484,13 @@
             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <button type="button" data-inline-save-accept="${segIdEsc}" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold">
-                  💾 Lưu & Chấp nhận thành văn bản chính thức
+                  Lưu &amp; Chấp nhận thành văn bản chính thức
                 </button>
                 <button type="button" data-inline-save-keep-ai="${segIdEsc}" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold">
-                  ✏️ Lưu bản sửa (Giữ màu AI để duyệt tiếp)
+                  Lưu bản sửa (Giữ màu AI để duyệt tiếp)
                 </button>
                 <button type="button" data-inline-split-seg="${segIdEsc}" class="px-2.5 py-1.5 rounded-lg border border-indigo-400/50 bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-200 font-bold" title="Tách đoạn văn này làm 2 đoạn độc lập theo dòng xuống hàng">
-                  ✂️ Tách làm 2 đoạn
+                  Tách làm 2 đoạn
                 </button>
               </div>
               <button type="button" data-inline-cancel-edit="${segIdEsc}" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold">
@@ -1507,15 +1508,15 @@
         bodySectionHtml = `
           <div class="p-3 rounded-xl border border-indigo-500/40 bg-zinc-950/90 space-y-2">
             <div class="flex items-center justify-between font-sansUI text-[11px] text-indigo-300 border-b border-zinc-800 pb-1.5">
-              <span>🔍 <strong>So sánh vết sửa từng từ (LCS Word Diff):</strong> +${diffResult.insertedWords} từ mới / -${diffResult.deletedWords} từ xóa</span>
+              <span><strong>So sánh vết sửa từng từ (LCS Word Diff):</strong> +${diffResult.insertedWords} từ mới / -${diffResult.deletedWords} từ xóa</span>
               <button type="button" data-compare-seg-diff="${segIdEsc}" class="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold">Đóng so sánh</button>
             </div>
-            <div class="leading-relaxed whitespace-pre-wrap" data-i18n-ignore="true">${diffResult.html}</div>
+            <div class="leading-relaxed whitespace-pre-wrap" data-i18n-ignore="true" data-preserve-glyphs="true">${diffResult.html}</div>
           </div>
         `;
       } else {
         bodySectionHtml = `
-          <div class="text-emerald-700 dark:text-emerald-200 leading-relaxed whitespace-pre-wrap" data-i18n-ignore="true">${this.utils.escapeHtml(
+          <div class="text-emerald-700 dark:text-emerald-200 leading-relaxed whitespace-pre-wrap" data-i18n-ignore="true" data-preserve-glyphs="true">${this.utils.escapeHtml(
             seg.text
           )}</div>
         `;
@@ -1546,7 +1547,7 @@
         <div class="mb-4 p-3.5 rounded-2xl border-2 border-emerald-500/60 bg-emerald-500/10 dark:bg-emerald-950/40 transition shadow-sm" data-ai-seg-box="${segIdEsc}">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-1.5 border-b border-emerald-500/30 font-sansUI text-[11px]">
             <span class="font-extrabold text-emerald-400 flex items-center gap-1.5 flex-wrap">
-              <span>🤖 Đoạn do AI viết #${idx + 1}</span>
+              <span>Đoạn do AI viết #${idx + 1}</span>
               <span class="font-monoCode text-[10px] text-emerald-300/80">(${analysis.wordCount} từ • ${
         analysis.sentenceCount
       } câu)</span>
@@ -1556,16 +1557,16 @@
             </span>
             <div class="flex items-center gap-1.5 flex-wrap">
               <button type="button" data-accept-seg="${segIdEsc}" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold transition">
-                ✓ Chấp nhận đoạn này
+                Chấp nhận đoạn này
               </button>
               <button type="button" data-edit-seg="${segIdEsc}" class="px-2.5 py-1 rounded-lg border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 font-bold transition">
-                ✏️ Sửa nhanh
+                Sửa nhanh
               </button>
               <button type="button" data-inline-open-edit="${segIdEsc}" class="px-2 py-1 rounded-lg border border-indigo-400/40 bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-200 font-bold transition" title="Mở khung soạn thảo nhiều dòng ngay trong thẻ này">
-                📝 Sửa tại chỗ
+                Sửa tại chỗ
               </button>
               <button type="button" data-add-seg-comment="${segIdEsc}" class="px-2 py-1 rounded-lg border border-zinc-700 bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 font-semibold transition" title="Gắn ghi chú bên lề cho đoạn này">
-                📌 Ghi chú
+                Ghi chú
               </button>
               <button type="button" data-reject-seg="${segIdEsc}" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-extrabold transition">
                 ✕ Từ chối (Xóa đoạn này)

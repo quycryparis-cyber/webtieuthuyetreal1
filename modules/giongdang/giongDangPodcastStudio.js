@@ -21,19 +21,19 @@
   const PODCAST_STYLES = Object.freeze([
     {
       id: 'notebooklm_deep_dive',
-      icon: '🎧',
+      icon: '',
       name: 'Trò chuyện phân tích sâu (NotebookLM)',
       desc: 'Tung hứng tự nhiên, giải thích dễ hiểu, có ví dụ gần gũi và câu hỏi mở.',
     },
     {
       id: 'morning_brief',
-      icon: '☕',
+      icon: '',
       name: 'Bản tin sáng Đầu Tư & Thời sự',
       desc: 'Nhịp gọn gàng, súc tích, làm rõ con số vàng/chứng khoán & góc nhìn thực tế.',
     },
     {
       id: 'novel_review',
-      icon: '📖',
+      icon: '',
       name: 'Bình luận cốt truyện & Nhân vật',
       desc: 'Phân tích tâm lý nhân vật, nút thắt phục bút và dự đoán diễn biến chương sau.',
     },
@@ -407,7 +407,7 @@
       }
       if (!timbreProfileB) {
         this.isPlaying = false;
-        const reason = 'Podcast 2 giọng cần thêm Giọng Người Thứ 2 (Host B) — tuyệt đối không lồng giọng AI hệ thống. Hãy bấm "📦 Nhập .zip Người 2" hoặc "➕ Tạo Giọng Người 2" ở ngay phía trên!';
+        const reason = 'Podcast 2 giọng cần thêm Giọng Người Thứ 2 (Host B) — tuyệt đối không lồng giọng AI hệ thống. Hãy bấm "Nhập .zip Người 2" hoặc "+ Tạo Giọng Người 2" ở ngay phía trên!';
         onComplete({ engine: 'missing_host_b', isCloned: false, blocked: true, errorCode: 'MISSING_HOST_B', reason, hasDownloadableAudio: false });
         return { ok: false, blocked: true, errorCode: 'MISSING_HOST_B', reason };
       }
@@ -481,7 +481,7 @@
 
     async _runViaLocalSidecar(turns, ctx) {
       try {
-        ctx.onProgress({ pct: 12, label: `⚡ Đang dựng Podcast 2 giọng thật (${ctx.profile?.name || 'Người 1'} & ${ctx.profileB?.name || 'Người 2'})...` });
+        ctx.onProgress({ pct: 12, label: `Đang dựng Podcast 2 giọng thật (${ctx.profile?.name || 'Người 1'} & ${ctx.profileB?.name || 'Người 2'})...` });
         const fd = new FormData();
         fd.append('profile_id', ctx.profile?.id || 'voice_giongdang_primary');
         if (ctx.profileB?.id) fd.append('profile_id_host_b', ctx.profileB.id);
@@ -510,7 +510,7 @@
         const wavBlob = await res.blob();
         if (!wavBlob || wavBlob.size < 1000) return { ok: false };
         this.lastPodcastWavBlob = wavBlob;
-        ctx.onProgress({ pct: 96, label: '🎧 Đang phát Podcast 2 giọng thật...' });
+        ctx.onProgress({ pct: 96, label: 'Đang phát Podcast 2 giọng thật...' });
         ctx.onTurnActive(0);
         await this._playBlob(wavBlob, ctx.baseSpeed, ctx.myToken);
         return { ok: true, isCloned, engine };
@@ -570,8 +570,8 @@
         ctx.onProgress({
           pct: Math.round(8 + ((i + 0.35) / turns.length) * 84),
           label: startedPlaying
-            ? `🎧 Đang phát & ráp lượt ${i + 1}/${turns.length} (${spkName})...`
-            : `🎙️ Đang ráp giọng ${spkName} lượt ${i + 1}/${turns.length}...`,
+            ? `Đang phát & ráp lượt ${i + 1}/${turns.length} (${spkName})...`
+            : `Đang ráp giọng ${spkName} lượt ${i + 1}/${turns.length}...`,
         });
 
         const guideRes = await bt.fetchGeminiGuideAudioWithRetry({
@@ -586,7 +586,7 @@
           onRetryWait: (att, maxAtt) => {
             ctx.onProgress({
               pct: Math.round(8 + ((i + 0.2) / turns.length) * 84),
-              label: `⏳ Giãn nhịp API lượt ${i + 1}/${turns.length} (thử lại ${att}/${maxAtt})...`,
+              label: `Giãn nhịp API lượt ${i + 1}/${turns.length} (thử lại ${att}/${maxAtt})...`,
             });
           },
         });
@@ -626,7 +626,7 @@
       this.lastPodcastRate = sampleRate;
       this.lastPodcastWavBlob = wavBlob;
 
-      ctx.onProgress({ pct: 100, label: `🎧 Đang phát Podcast 2 giọng thật (${hostALabel} & ${hostBLabel})!` });
+      ctx.onProgress({ pct: 100, label: `Đang phát Podcast 2 giọng thật (${hostALabel} & ${hostBLabel})!` });
       await playbackChain;
       return { ok: true, engine: 'browser_timbre_2real_hosts', isCloned: true };
     }
@@ -643,7 +643,7 @@
         const voiceName = turn.speaker === 'host_b' ? hostBVoice : hostAVoice;
         ctx.onProgress({
           pct: Math.round(((i + 0.3) / turns.length) * 86),
-          label: `🎧 Đang thu lượt ${i + 1}/${turns.length} (${turn.speakerName})...`,
+          label: `Đang thu lượt ${i + 1}/${turns.length} (${turn.speakerName})...`,
         });
 
         const promptText = `[Podcast host delivery: ${turn.styleInstruction} Language: ${ctx.lang}.]\n${turn.text}`;
@@ -696,7 +696,7 @@
       }
 
       if (!chunks.length || ctx.myToken !== this.activeToken) return false;
-      ctx.onProgress({ pct: 93, label: '🎚️ Đang ghép đối thoại & hậu kỳ chuẩn Podcast...' });
+      ctx.onProgress({ pct: 93, label: 'Đang ghép đối thoại & hậu kỳ chuẩn Podcast...' });
       const stitched = NS.giongDangDirector.stitchChunksWithCrossfadeAndRoomTone(chunks, sampleRate);
       const mastered = await NS.giongDangDirector.masterVoiceAudioWithProfile(
         stitched,
@@ -711,7 +711,7 @@
       ) || null;
 
       if (!this.lastPodcastWavBlob || ctx.myToken !== this.activeToken) return false;
-      ctx.onProgress({ pct: 100, label: '🎧 Đang phát tập Podcast 2 giọng Giọng Đăng & Bi!' });
+      ctx.onProgress({ pct: 100, label: 'Đang phát tập Podcast 2 giọng Giọng Đăng & Bi!' });
       ctx.onTurnActive(0);
       await this._playBlob(this.lastPodcastWavBlob, ctx.baseSpeed, ctx.myToken);
       return true;

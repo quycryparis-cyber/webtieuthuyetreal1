@@ -1,0 +1,3419 @@
+{
+  "timestamp": "2026-12-18T11:35:15.459Z",
+  "appVersion": "v246",
+  "urlsChecked": {
+    "mirror": {
+      "href": "http://127.0.0.1:8765/webtieuthuyetreal1/#tab=1",
+      "version": "v246",
+      "hasNoirStudio": true,
+      "hasCardHub": true
+    },
+    "primary": {
+      "url": "http://127.0.0.1:8765/",
+      "consoleErrors": [],
+      "failedResponses": []
+    }
+  },
+  "autotester": {
+    "bridgePresent": true,
+    "capabilitiesCount": 0
+  },
+  "checks": {
+    "item1_cards_and_labels": [
+      {
+        "contextName": "home_4hubs",
+        "viewport": "mobile_360x800",
+        "count": 6,
+        "minHeight": 70,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-ent_youtube",
+            "text": "YouTube Không Quảng Cáo",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 20,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-ent_music_soundscape",
+            "text": "Nhạc MP3 & Âm Thư Giãn",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-ent_background_studio",
+            "text": "Hình Nền & Không Gian Động",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 21,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-ent_attendance",
+            "text": "Điểm Danh & Huy Hiệu",
+            "cardWidth": 330,
+            "cardHeight": 70,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 16,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-ent_misc_fun",
+            "text": "Tri ân những người ủng hộ web đời đầu",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 29,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-ent_mascot_floating",
+            "text": "Bé Bi Số 8 & Thanh Nổi",
+            "cardWidth": 330,
+            "cardHeight": 70,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 16,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "hub_2_entertainment",
+        "viewport": "mobile_360x800",
+        "count": 6,
+        "minHeight": 70,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-ent_youtube",
+            "text": "YouTube Không Quảng Cáo",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 20,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-ent_music_soundscape",
+            "text": "Nhạc MP3 & Âm Thư Giãn",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-ent_background_studio",
+            "text": "Hình Nền & Không Gian Động",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 21,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-ent_attendance",
+            "text": "Điểm Danh & Huy Hiệu",
+            "cardWidth": 330,
+            "cardHeight": 70,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 16,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-ent_misc_fun",
+            "text": "Tri ân những người ủng hộ web đời đầu",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 29,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-ent_mascot_floating",
+            "text": "Bé Bi Số 8 & Thanh Nổi",
+            "cardWidth": 330,
+            "cardHeight": 70,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 16,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "hub_3_learning",
+        "viewport": "mobile_360x800",
+        "count": 8,
+        "minHeight": 70,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-learn_invest",
+            "text": "Đầu Tư Hôm Nay",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-learn_wisdom20",
+            "text": "30 Phút Thông Thái",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 15,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-learn_language",
+            "text": "Học Ngoại Ngữ",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-learn_translator",
+            "text": "Dịch Ngôn Ngữ Thông Minh",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 20,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-learn_casio_desmos",
+            "text": "Casio FX-570 & Đồ Thị",
+            "cardWidth": 330,
+            "cardHeight": 70,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-learn_weather_clock",
+            "text": "Thời Tiết, Múi Giờ & Báo Thức",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 23,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "hub_4_worksystem",
+        "viewport": "mobile_360x800",
+        "count": 14,
+        "minHeight": 70,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-work_danglovepdf",
+            "text": "ĐăngLovePDF",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangscammer",
+            "text": "ĐăngScammer",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangluoicheptay",
+            "text": "ĐăngLườiChépTay",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 15,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_giongdang",
+            "text": "Giọng Đăng",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 9,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_export_book",
+            "text": "Xuất Truyện PDF / Word",
+            "cardWidth": 330,
+            "cardHeight": 70,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 18,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_local_compute",
+            "text": "Xưởng Tài Liệu Cục Bộ",
+            "cardWidth": 330,
+            "cardHeight": 70,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "danglovepdf_7groups",
+        "viewport": "mobile_360x800",
+        "count": 21,
+        "minHeight": 70,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-work_danglovepdf",
+            "text": "ĐăngLovePDF",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangscammer",
+            "text": "ĐăngScammer",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangluoicheptay",
+            "text": "ĐăngLườiChépTay",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 15,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_giongdang",
+            "text": "Giọng Đăng",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 9,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_export_book",
+            "text": "Xuất Truyện PDF / Word",
+            "cardWidth": 330,
+            "cardHeight": 70,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 18,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_local_compute",
+            "text": "Xưởng Tài Liệu Cục Bộ",
+            "cardWidth": 330,
+            "cardHeight": 70,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "danglovepdf_group_tools",
+        "viewport": "mobile_360x800",
+        "count": 25,
+        "minHeight": 70,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-work_danglovepdf",
+            "text": "ĐăngLovePDF",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangscammer",
+            "text": "ĐăngScammer",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangluoicheptay",
+            "text": "ĐăngLườiChépTay",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 15,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_giongdang",
+            "text": "Giọng Đăng",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 9,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_export_book",
+            "text": "Xuất Truyện PDF / Word",
+            "cardWidth": 330,
+            "cardHeight": 70,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 18,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_local_compute",
+            "text": "Xưởng Tài Liệu Cục Bộ",
+            "cardWidth": 330,
+            "cardHeight": 70,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "dangscammer_5groups",
+        "viewport": "mobile_360x800",
+        "count": 19,
+        "minHeight": 70,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-work_danglovepdf",
+            "text": "ĐăngLovePDF",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangscammer",
+            "text": "ĐăngScammer",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangluoicheptay",
+            "text": "ĐăngLườiChépTay",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 15,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_giongdang",
+            "text": "Giọng Đăng",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 9,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_export_book",
+            "text": "Xuất Truyện PDF / Word",
+            "cardWidth": 330,
+            "cardHeight": 70,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 18,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_local_compute",
+            "text": "Xưởng Tài Liệu Cục Bộ",
+            "cardWidth": 330,
+            "cardHeight": 70,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "dangscammer_group_tools",
+        "viewport": "mobile_360x800",
+        "count": 24,
+        "minHeight": 70,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-work_danglovepdf",
+            "text": "ĐăngLovePDF",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangscammer",
+            "text": "ĐăngScammer",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangluoicheptay",
+            "text": "ĐăngLườiChépTay",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 15,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_giongdang",
+            "text": "Giọng Đăng",
+            "cardWidth": 330,
+            "cardHeight": 78.6,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 9,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_export_book",
+            "text": "Xuất Truyện PDF / Word",
+            "cardWidth": 330,
+            "cardHeight": 70,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 18,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_local_compute",
+            "text": "Xưởng Tài Liệu Cục Bộ",
+            "cardWidth": 330,
+            "cardHeight": 70,
+            "labelWidth": 290,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "home_4hubs",
+        "viewport": "tablet_768x1024",
+        "count": 14,
+        "minHeight": 70,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-work_danglovepdf",
+            "text": "ĐăngLovePDF",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangscammer",
+            "text": "ĐăngScammer",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangluoicheptay",
+            "text": "ĐăngLườiChépTay",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 15,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_giongdang",
+            "text": "Giọng Đăng",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 9,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_export_book",
+            "text": "Xuất Truyện PDF / Word",
+            "cardWidth": 355,
+            "cardHeight": 70,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 18,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_local_compute",
+            "text": "Xưởng Tài Liệu Cục Bộ",
+            "cardWidth": 355,
+            "cardHeight": 70,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "hub_2_entertainment",
+        "viewport": "tablet_768x1024",
+        "count": 6,
+        "minHeight": 78.6,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-ent_youtube",
+            "text": "YouTube Không Quảng Cáo",
+            "cardWidth": 358,
+            "cardHeight": 78.6,
+            "labelWidth": 318,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 20,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-ent_music_soundscape",
+            "text": "Nhạc MP3 & Âm Thư Giãn",
+            "cardWidth": 358,
+            "cardHeight": 78.6,
+            "labelWidth": 318,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-ent_background_studio",
+            "text": "Hình Nền & Không Gian Động",
+            "cardWidth": 358,
+            "cardHeight": 78.6,
+            "labelWidth": 318,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 21,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-ent_attendance",
+            "text": "Điểm Danh & Huy Hiệu",
+            "cardWidth": 358,
+            "cardHeight": 78.6,
+            "labelWidth": 318,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 16,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-ent_misc_fun",
+            "text": "Tri ân những người ủng hộ web đời đầu",
+            "cardWidth": 358,
+            "cardHeight": 78.6,
+            "labelWidth": 318,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 29,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-ent_mascot_floating",
+            "text": "Bé Bi Số 8 & Thanh Nổi",
+            "cardWidth": 358,
+            "cardHeight": 78.6,
+            "labelWidth": 318,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 16,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "hub_3_learning",
+        "viewport": "tablet_768x1024",
+        "count": 8,
+        "minHeight": 78.6,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-learn_invest",
+            "text": "Đầu Tư Hôm Nay",
+            "cardWidth": 358,
+            "cardHeight": 78.6,
+            "labelWidth": 318,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-learn_wisdom20",
+            "text": "30 Phút Thông Thái",
+            "cardWidth": 358,
+            "cardHeight": 78.6,
+            "labelWidth": 318,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 15,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-learn_language",
+            "text": "Học Ngoại Ngữ",
+            "cardWidth": 358,
+            "cardHeight": 78.6,
+            "labelWidth": 318,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-learn_translator",
+            "text": "Dịch Ngôn Ngữ Thông Minh",
+            "cardWidth": 358,
+            "cardHeight": 78.6,
+            "labelWidth": 318,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 20,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-learn_casio_desmos",
+            "text": "Casio FX-570 & Đồ Thị",
+            "cardWidth": 358,
+            "cardHeight": 78.6,
+            "labelWidth": 318,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-learn_weather_clock",
+            "text": "Thời Tiết, Múi Giờ & Báo Thức",
+            "cardWidth": 358,
+            "cardHeight": 78.6,
+            "labelWidth": 318,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 23,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "hub_4_worksystem",
+        "viewport": "tablet_768x1024",
+        "count": 14,
+        "minHeight": 70,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-work_danglovepdf",
+            "text": "ĐăngLovePDF",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangscammer",
+            "text": "ĐăngScammer",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangluoicheptay",
+            "text": "ĐăngLườiChépTay",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 15,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_giongdang",
+            "text": "Giọng Đăng",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 9,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_export_book",
+            "text": "Xuất Truyện PDF / Word",
+            "cardWidth": 355,
+            "cardHeight": 70,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 18,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_local_compute",
+            "text": "Xưởng Tài Liệu Cục Bộ",
+            "cardWidth": 355,
+            "cardHeight": 70,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "danglovepdf_7groups",
+        "viewport": "tablet_768x1024",
+        "count": 21,
+        "minHeight": 70,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-work_danglovepdf",
+            "text": "ĐăngLovePDF",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangscammer",
+            "text": "ĐăngScammer",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangluoicheptay",
+            "text": "ĐăngLườiChépTay",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 15,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_giongdang",
+            "text": "Giọng Đăng",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 9,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_export_book",
+            "text": "Xuất Truyện PDF / Word",
+            "cardWidth": 355,
+            "cardHeight": 70,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 18,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_local_compute",
+            "text": "Xưởng Tài Liệu Cục Bộ",
+            "cardWidth": 355,
+            "cardHeight": 70,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "danglovepdf_group_tools",
+        "viewport": "tablet_768x1024",
+        "count": 25,
+        "minHeight": 70,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-work_danglovepdf",
+            "text": "ĐăngLovePDF",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangscammer",
+            "text": "ĐăngScammer",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangluoicheptay",
+            "text": "ĐăngLườiChépTay",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 15,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_giongdang",
+            "text": "Giọng Đăng",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 9,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_export_book",
+            "text": "Xuất Truyện PDF / Word",
+            "cardWidth": 355,
+            "cardHeight": 70,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 18,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_local_compute",
+            "text": "Xưởng Tài Liệu Cục Bộ",
+            "cardWidth": 355,
+            "cardHeight": 70,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "dangscammer_5groups",
+        "viewport": "tablet_768x1024",
+        "count": 19,
+        "minHeight": 70,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-work_danglovepdf",
+            "text": "ĐăngLovePDF",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangscammer",
+            "text": "ĐăngScammer",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangluoicheptay",
+            "text": "ĐăngLườiChépTay",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 15,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_giongdang",
+            "text": "Giọng Đăng",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 9,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_export_book",
+            "text": "Xuất Truyện PDF / Word",
+            "cardWidth": 355,
+            "cardHeight": 70,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 18,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_local_compute",
+            "text": "Xưởng Tài Liệu Cục Bộ",
+            "cardWidth": 355,
+            "cardHeight": 70,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "dangscammer_group_tools",
+        "viewport": "tablet_768x1024",
+        "count": 24,
+        "minHeight": 70,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-work_danglovepdf",
+            "text": "ĐăngLovePDF",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangscammer",
+            "text": "ĐăngScammer",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangluoicheptay",
+            "text": "ĐăngLườiChépTay",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 15,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_giongdang",
+            "text": "Giọng Đăng",
+            "cardWidth": 355,
+            "cardHeight": 78.6,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 9,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_export_book",
+            "text": "Xuất Truyện PDF / Word",
+            "cardWidth": 355,
+            "cardHeight": 70,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 18,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_local_compute",
+            "text": "Xưởng Tài Liệu Cục Bộ",
+            "cardWidth": 355,
+            "cardHeight": 70,
+            "labelWidth": 315,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "home_4hubs",
+        "viewport": "desktop_1440x900",
+        "count": 14,
+        "minHeight": 80.6,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-work_danglovepdf",
+            "text": "ĐăngLovePDF",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangscammer",
+            "text": "ĐăngScammer",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangluoicheptay",
+            "text": "ĐăngLườiChépTay",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 15,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_giongdang",
+            "text": "Giọng Đăng",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 9,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_export_book",
+            "text": "Xuất Truyện PDF / Word",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 18,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_local_compute",
+            "text": "Xưởng Tài Liệu Cục Bộ",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "hub_2_entertainment",
+        "viewport": "desktop_1440x900",
+        "count": 6,
+        "minHeight": 80.6,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-ent_youtube",
+            "text": "YouTube Không Quảng Cáo",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 20,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-ent_music_soundscape",
+            "text": "Nhạc MP3 & Âm Thư Giãn",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-ent_background_studio",
+            "text": "Hình Nền & Không Gian Động",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 21,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-ent_attendance",
+            "text": "Điểm Danh & Huy Hiệu",
+            "cardWidth": 298.7,
+            "cardHeight": 102.9,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 16,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-ent_misc_fun",
+            "text": "Tri ân những người ủng hộ web đời đầu",
+            "cardWidth": 298.7,
+            "cardHeight": 102.9,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 2,
+            "avgCharsPerLine": 14.5,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-ent_mascot_floating",
+            "text": "Bé Bi Số 8 & Thanh Nổi",
+            "cardWidth": 298.7,
+            "cardHeight": 102.9,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 16,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "hub_3_learning",
+        "viewport": "desktop_1440x900",
+        "count": 8,
+        "minHeight": 80.6,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-learn_invest",
+            "text": "Đầu Tư Hôm Nay",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-learn_wisdom20",
+            "text": "30 Phút Thông Thái",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 15,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-learn_language",
+            "text": "Học Ngoại Ngữ",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-learn_translator",
+            "text": "Dịch Ngôn Ngữ Thông Minh",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 20,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-learn_casio_desmos",
+            "text": "Casio FX-570 & Đồ Thị",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-learn_weather_clock",
+            "text": "Thời Tiết, Múi Giờ & Báo Thức",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 23,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "hub_4_worksystem",
+        "viewport": "desktop_1440x900",
+        "count": 14,
+        "minHeight": 80.6,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-work_danglovepdf",
+            "text": "ĐăngLovePDF",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangscammer",
+            "text": "ĐăngScammer",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangluoicheptay",
+            "text": "ĐăngLườiChépTay",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 15,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_giongdang",
+            "text": "Giọng Đăng",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 9,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_export_book",
+            "text": "Xuất Truyện PDF / Word",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 18,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_local_compute",
+            "text": "Xưởng Tài Liệu Cục Bộ",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "danglovepdf_7groups",
+        "viewport": "desktop_1440x900",
+        "count": 21,
+        "minHeight": 80.6,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-work_danglovepdf",
+            "text": "ĐăngLovePDF",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangscammer",
+            "text": "ĐăngScammer",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangluoicheptay",
+            "text": "ĐăngLườiChépTay",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 15,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_giongdang",
+            "text": "Giọng Đăng",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 9,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_export_book",
+            "text": "Xuất Truyện PDF / Word",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 18,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_local_compute",
+            "text": "Xưởng Tài Liệu Cục Bộ",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "danglovepdf_group_tools",
+        "viewport": "desktop_1440x900",
+        "count": 25,
+        "minHeight": 80.6,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-work_danglovepdf",
+            "text": "ĐăngLovePDF",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangscammer",
+            "text": "ĐăngScammer",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangluoicheptay",
+            "text": "ĐăngLườiChépTay",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 15,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_giongdang",
+            "text": "Giọng Đăng",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 9,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_export_book",
+            "text": "Xuất Truyện PDF / Word",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 18,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_local_compute",
+            "text": "Xưởng Tài Liệu Cục Bộ",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "dangscammer_5groups",
+        "viewport": "desktop_1440x900",
+        "count": 19,
+        "minHeight": 80.6,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-work_danglovepdf",
+            "text": "ĐăngLovePDF",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangscammer",
+            "text": "ĐăngScammer",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangluoicheptay",
+            "text": "ĐăngLườiChépTay",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 15,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_giongdang",
+            "text": "Giọng Đăng",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 9,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_export_book",
+            "text": "Xuất Truyện PDF / Word",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 18,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_local_compute",
+            "text": "Xưởng Tài Liệu Cục Bộ",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      },
+      {
+        "contextName": "dangscammer_group_tools",
+        "viewport": "desktop_1440x900",
+        "count": 24,
+        "minHeight": 70,
+        "badHeight": [],
+        "badAlign": [],
+        "verticalBreaks": [],
+        "badgeIssues": [],
+        "sample": [
+          {
+            "id": "hub-card-work_danglovepdf",
+            "text": "ĐăngLovePDF",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangscammer",
+            "text": "ĐăngScammer",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 11,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_dangluoicheptay",
+            "text": "ĐăngLườiChépTay",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 15,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_giongdang",
+            "text": "Giọng Đăng",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 9,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_export_book",
+            "text": "Xuất Truyện PDF / Word",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 18,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          },
+          {
+            "id": "hub-card-work_local_compute",
+            "text": "Xưởng Tài Liệu Cục Bộ",
+            "cardWidth": 298.7,
+            "cardHeight": 80.6,
+            "labelWidth": 258.7,
+            "textAlign": "center",
+            "lineCount": 1,
+            "avgCharsPerLine": 17,
+            "isVerticalBreak": false,
+            "badgeOverlapOrSide": false
+          }
+        ]
+      }
+    ],
+    "item2_orphan_row_symmetry": [
+      {
+        "contextName": "danglovepdf_7groups",
+        "viewport": "tablet_768x1024",
+        "dataCount": "5plus",
+        "totalCards": 7,
+        "rowIndex": 3,
+        "rowCards": 1,
+        "maxCols": 2,
+        "leftGap": 176,
+        "rightGap": 176,
+        "diff": 0,
+        "pass": true
+      },
+      {
+        "contextName": "dangscammer_5groups",
+        "viewport": "tablet_768x1024",
+        "dataCount": "5plus",
+        "totalCards": 5,
+        "rowIndex": 2,
+        "rowCards": 1,
+        "maxCols": 2,
+        "leftGap": 176,
+        "rightGap": 176,
+        "diff": 0,
+        "pass": true
+      },
+      {
+        "contextName": "hub_3_learning",
+        "viewport": "desktop_1440x900",
+        "dataCount": "5plus",
+        "totalCards": 8,
+        "rowIndex": 2,
+        "rowCards": 2,
+        "maxCols": 3,
+        "leftGap": 155.34,
+        "rightGap": 155.34,
+        "diff": 0,
+        "pass": true
+      },
+      {
+        "contextName": "hub_4_worksystem",
+        "viewport": "desktop_1440x900",
+        "dataCount": "5plus",
+        "totalCards": 8,
+        "rowIndex": 2,
+        "rowCards": 2,
+        "maxCols": 3,
+        "leftGap": 155.34,
+        "rightGap": 155.34,
+        "diff": 0,
+        "pass": true
+      },
+      {
+        "contextName": "danglovepdf_7groups",
+        "viewport": "desktop_1440x900",
+        "dataCount": "5plus",
+        "totalCards": 8,
+        "rowIndex": 2,
+        "rowCards": 2,
+        "maxCols": 3,
+        "leftGap": 155.34,
+        "rightGap": 155.34,
+        "diff": 0,
+        "pass": true
+      },
+      {
+        "contextName": "danglovepdf_7groups",
+        "viewport": "desktop_1440x900",
+        "dataCount": "5plus",
+        "totalCards": 7,
+        "rowIndex": 2,
+        "rowCards": 1,
+        "maxCols": 3,
+        "leftGap": 288,
+        "rightGap": 288.02,
+        "diff": 0.02,
+        "pass": true
+      },
+      {
+        "contextName": "dangscammer_5groups",
+        "viewport": "desktop_1440x900",
+        "dataCount": "5plus",
+        "totalCards": 8,
+        "rowIndex": 2,
+        "rowCards": 2,
+        "maxCols": 3,
+        "leftGap": 155.34,
+        "rightGap": 155.34,
+        "diff": 0,
+        "pass": true
+      },
+      {
+        "contextName": "dangscammer_5groups",
+        "viewport": "desktop_1440x900",
+        "dataCount": "5plus",
+        "totalCards": 5,
+        "rowIndex": 1,
+        "rowCards": 2,
+        "maxCols": 3,
+        "leftGap": 144.02,
+        "rightGap": 144.02,
+        "diff": 0,
+        "pass": true
+      }
+    ],
+    "item3_modal_titles_and_scammer_vault": [
+      {
+        "viewport": "mobile_360x800",
+        "label": "writing_mode_chooser",
+        "visible": true,
+        "text": "Viết Tiểu Thuyết",
+        "textAlign": "center",
+        "centerOffsetPx": 0,
+        "overlapBack": false,
+        "overlapClose": false,
+        "titleWidth": 300,
+        "titleHeight": 18.2
+      },
+      {
+        "viewport": "mobile_360x800",
+        "label": "universal_modal_danglovepdf_7groups",
+        "visible": true,
+        "text": "ĐăngLovePDF — 7 Nhóm Công Cụ",
+        "textAlign": "center",
+        "centerOffsetPx": 0,
+        "overlapBack": false,
+        "overlapClose": false,
+        "titleWidth": 312,
+        "titleHeight": 18.2
+      },
+      {
+        "viewport": "mobile_360x800",
+        "label": "universal_modal_danglovepdf_tools_with_back",
+        "visible": true,
+        "text": "1. Tổ chức, Tách/Gộp & Sắp xếp trang PDF",
+        "textAlign": "center",
+        "centerOffsetPx": 0,
+        "overlapBack": false,
+        "overlapClose": false,
+        "titleWidth": 312,
+        "titleHeight": 18.2
+      },
+      {
+        "label": "dangscammer_vault_btn",
+        "viewport": "mobile_360x800",
+        "found": true,
+        "text": "Kho tài liệu đã quét",
+        "height": 44,
+        "width": 160.5,
+        "centeredInParent": true,
+        "leftGap": 77.8,
+        "rightGap": 77.8
+      },
+      {
+        "viewport": "mobile_360x800",
+        "label": "mod52_studio",
+        "visible": true,
+        "text": "Quét Tài Liệu",
+        "textAlign": "center",
+        "centerOffsetPx": 0,
+        "overlapBack": false,
+        "overlapClose": false,
+        "titleWidth": 92.6,
+        "titleHeight": 18.2
+      },
+      {
+        "viewport": "mobile_360x800",
+        "label": "mod46_studio",
+        "visible": true,
+        "text": "ĐăngLovePDF",
+        "textAlign": "center",
+        "centerOffsetPx": 0,
+        "overlapBack": false,
+        "overlapClose": false,
+        "titleWidth": 322,
+        "titleHeight": 18.2
+      },
+      {
+        "viewport": "mobile_360x800",
+        "label": "mod54_studio",
+        "visible": true,
+        "text": "ĐăngLườiChépTay",
+        "textAlign": "center",
+        "centerOffsetPx": 0,
+        "overlapBack": false,
+        "overlapClose": false,
+        "titleWidth": 130,
+        "titleHeight": 18.2
+      },
+      {
+        "viewport": "mobile_360x800",
+        "label": "mod55_studio",
+        "visible": true,
+        "text": "Giọng Đăng",
+        "textAlign": "center",
+        "centerOffsetPx": 0,
+        "overlapBack": false,
+        "overlapClose": false,
+        "titleWidth": 82.9,
+        "titleHeight": 18.2
+      },
+      {
+        "viewport": "tablet_768x1024",
+        "label": "writing_mode_chooser",
+        "visible": true,
+        "text": "Viết Tiểu Thuyết",
+        "textAlign": "center",
+        "centerOffsetPx": 0,
+        "overlapBack": false,
+        "overlapClose": false,
+        "titleWidth": 272,
+        "titleHeight": 20.8
+      },
+      {
+        "viewport": "tablet_768x1024",
+        "label": "universal_modal_danglovepdf_7groups",
+        "visible": true,
+        "text": "ĐăngLovePDF — 7 Nhóm Công Cụ",
+        "textAlign": "center",
+        "centerOffsetPx": 7.9,
+        "overlapBack": false,
+        "overlapClose": false,
+        "titleWidth": 484.3,
+        "titleHeight": 20.8
+      },
+      {
+        "viewport": "tablet_768x1024",
+        "label": "universal_modal_danglovepdf_tools_with_back",
+        "visible": true,
+        "text": "1. Tổ chức, Tách/Gộp & Sắp xếp trang PDF",
+        "textAlign": "center",
+        "centerOffsetPx": 7.9,
+        "overlapBack": false,
+        "overlapClose": false,
+        "titleWidth": 484.3,
+        "titleHeight": 20.8
+      },
+      {
+        "label": "dangscammer_vault_btn",
+        "viewport": "tablet_768x1024",
+        "found": true,
+        "text": "Kho tài liệu đã quét",
+        "height": 44,
+        "width": 160.5,
+        "centeredInParent": true,
+        "leftGap": 265.8,
+        "rightGap": 265.8
+      },
+      {
+        "viewport": "tablet_768x1024",
+        "label": "mod52_studio",
+        "visible": true,
+        "text": "Quét Tài Liệu",
+        "textAlign": "center",
+        "centerOffsetPx": 3.2,
+        "overlapBack": false,
+        "overlapClose": false,
+        "titleWidth": 503.6,
+        "titleHeight": 20.8
+      },
+      {
+        "viewport": "tablet_768x1024",
+        "label": "mod46_studio",
+        "visible": true,
+        "text": "ĐăngLovePDF",
+        "textAlign": "center",
+        "centerOffsetPx": 18.2,
+        "overlapBack": false,
+        "overlapClose": false,
+        "titleWidth": 252.3,
+        "titleHeight": 20.8
+      },
+      {
+        "viewport": "tablet_768x1024",
+        "label": "mod54_studio",
+        "visible": true,
+        "text": "ĐăngLườiChépTay",
+        "textAlign": "center",
+        "centerOffsetPx": 11,
+        "overlapBack": false,
+        "overlapClose": false,
+        "titleWidth": 396.9,
+        "titleHeight": 20.8
+      },
+      {
+        "viewport": "tablet_768x1024",
+        "label": "mod55_studio",
+        "visible": true,
+        "text": "Giọng Đăng",
+        "textAlign": "center",
+        "centerOffsetPx": 9.1,
+        "overlapBack": false,
+        "overlapClose": false,
+        "titleWidth": 432.1,
+        "titleHeight": 20.8
+      },
+      {
+        "viewport": "desktop_1440x900",
+        "label": "writing_mode_chooser",
+        "visible": true,
+        "text": "Viết Tiểu Thuyết",
+        "textAlign": "center",
+        "centerOffsetPx": 0,
+        "overlapBack": false,
+        "overlapClose": false,
+        "titleWidth": 272,
+        "titleHeight": 20.8
+      },
+      {
+        "viewport": "desktop_1440x900",
+        "label": "universal_modal_danglovepdf_7groups",
+        "visible": true,
+        "text": "ĐăngLovePDF — 7 Nhóm Công Cụ",
+        "textAlign": "center",
+        "centerOffsetPx": 7.9,
+        "overlapBack": false,
+        "overlapClose": false,
+        "titleWidth": 644.3,
+        "titleHeight": 20.8
+      },
+      {
+        "viewport": "desktop_1440x900",
+        "label": "universal_modal_danglovepdf_tools_with_back",
+        "visible": true,
+        "text": "1. Tổ chức, Tách/Gộp & Sắp xếp trang PDF",
+        "textAlign": "center",
+        "centerOffsetPx": 7.9,
+        "overlapBack": false,
+        "overlapClose": false,
+        "titleWidth": 644.3,
+        "titleHeight": 20.8
+      },
+      {
+        "label": "dangscammer_vault_btn",
+        "viewport": "desktop_1440x900",
+        "found": true,
+        "text": "Kho tài liệu đã quét",
+        "height": 44,
+        "width": 160.5,
+        "centeredInParent": true,
+        "leftGap": 345.8,
+        "rightGap": 345.8
+      },
+      {
+        "viewport": "desktop_1440x900",
+        "label": "mod52_studio",
+        "visible": true,
+        "text": "Quét Tài Liệu",
+        "textAlign": "center",
+        "centerOffsetPx": 3.2,
+        "overlapBack": false,
+        "overlapClose": false,
+        "titleWidth": 1139.6,
+        "titleHeight": 20.8
+      },
+      {
+        "viewport": "desktop_1440x900",
+        "label": "mod46_studio",
+        "visible": true,
+        "text": "ĐăngLovePDF",
+        "textAlign": "center",
+        "centerOffsetPx": 18.2,
+        "overlapBack": false,
+        "overlapClose": false,
+        "titleWidth": 924.3,
+        "titleHeight": 20.8
+      },
+      {
+        "viewport": "desktop_1440x900",
+        "label": "mod54_studio",
+        "visible": true,
+        "text": "ĐăngLườiChépTay",
+        "textAlign": "center",
+        "centerOffsetPx": 15.3,
+        "overlapBack": false,
+        "overlapClose": false,
+        "titleWidth": 1077.5,
+        "titleHeight": 20.8
+      },
+      {
+        "viewport": "desktop_1440x900",
+        "label": "mod55_studio",
+        "visible": true,
+        "text": "Giọng Đăng",
+        "textAlign": "center",
+        "centerOffsetPx": 9.1,
+        "overlapBack": false,
+        "overlapClose": false,
+        "titleWidth": 976.1,
+        "titleHeight": 20.8
+      }
+    ],
+    "item4_mobile_header_6langs": [
+      {
+        "scale": "normal_100",
+        "lang": "vi",
+        "navHeight": 197.5,
+        "brandRect": {
+          "top": -43,
+          "bottom": 144,
+          "right": 352
+        },
+        "rightCtrlRect": {
+          "top": 196,
+          "bottom": 240,
+          "left": 8,
+          "right": 352,
+          "width": 344
+        },
+        "saveVisible": true,
+        "saveText": "Lưu trạng thái",
+        "saveRect": {
+          "left": 126,
+          "top": 76,
+          "right": 234,
+          "bottom": 120,
+          "height": 44
+        },
+        "saveHeight": 44,
+        "toolsVisible": true,
+        "toolsText": "Công cụ\n▾",
+        "toolsRect": {
+          "left": 204,
+          "top": 196,
+          "right": 289,
+          "bottom": 240,
+          "height": 44
+        },
+        "toolsHeight": 44,
+        "menuOpen": true,
+        "menuRect": {
+          "left": 50,
+          "right": 310,
+          "width": 260
+        },
+        "menuRightOverflow": -50,
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "horizontalOverflow": false
+      },
+      {
+        "scale": "normal_100",
+        "lang": "en",
+        "navHeight": 197.5,
+        "brandRect": {
+          "top": -43,
+          "bottom": 144,
+          "right": 352
+        },
+        "rightCtrlRect": {
+          "top": 196,
+          "bottom": 240,
+          "left": 8,
+          "right": 352,
+          "width": 344
+        },
+        "saveVisible": true,
+        "saveText": "Save State",
+        "saveRect": {
+          "left": 135,
+          "top": 76,
+          "right": 225,
+          "bottom": 120,
+          "height": 44
+        },
+        "saveHeight": 44,
+        "toolsVisible": true,
+        "toolsText": "Tools\n▾",
+        "toolsRect": {
+          "left": 214,
+          "top": 196,
+          "right": 283,
+          "bottom": 240,
+          "height": 44
+        },
+        "toolsHeight": 44,
+        "menuOpen": true,
+        "menuRect": {
+          "left": 50,
+          "right": 310,
+          "width": 260
+        },
+        "menuRightOverflow": -50,
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "horizontalOverflow": false
+      },
+      {
+        "scale": "normal_100",
+        "lang": "zh-CN",
+        "navHeight": 202.2,
+        "brandRect": {
+          "top": -43,
+          "bottom": 148,
+          "right": 352
+        },
+        "rightCtrlRect": {
+          "top": 200,
+          "bottom": 244,
+          "left": 8,
+          "right": 352,
+          "width": 344
+        },
+        "saveVisible": true,
+        "saveText": "保存状态",
+        "saveRect": {
+          "left": 144,
+          "top": 80,
+          "right": 216,
+          "bottom": 124,
+          "height": 44
+        },
+        "saveHeight": 44,
+        "toolsVisible": true,
+        "toolsText": "工具栏\n▾",
+        "toolsRect": {
+          "left": 216,
+          "top": 200,
+          "right": 288,
+          "bottom": 244,
+          "height": 44
+        },
+        "toolsHeight": 44,
+        "menuOpen": true,
+        "menuRect": {
+          "left": 50,
+          "right": 310,
+          "width": 260
+        },
+        "menuRightOverflow": -50,
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "horizontalOverflow": false
+      },
+      {
+        "scale": "normal_100",
+        "lang": "zh-TW",
+        "navHeight": 202.2,
+        "brandRect": {
+          "top": -43,
+          "bottom": 148,
+          "right": 352
+        },
+        "rightCtrlRect": {
+          "top": 200,
+          "bottom": 244,
+          "left": 8,
+          "right": 352,
+          "width": 344
+        },
+        "saveVisible": true,
+        "saveText": "儲存狀態",
+        "saveRect": {
+          "left": 144,
+          "top": 80,
+          "right": 216,
+          "bottom": 124,
+          "height": 44
+        },
+        "saveHeight": 44,
+        "toolsVisible": true,
+        "toolsText": "工具列\n▾",
+        "toolsRect": {
+          "left": 216,
+          "top": 200,
+          "right": 288,
+          "bottom": 244,
+          "height": 44
+        },
+        "toolsHeight": 44,
+        "menuOpen": true,
+        "menuRect": {
+          "left": 50,
+          "right": 310,
+          "width": 260
+        },
+        "menuRightOverflow": -50,
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "horizontalOverflow": false
+      },
+      {
+        "scale": "normal_100",
+        "lang": "ko",
+        "navHeight": 201.8,
+        "brandRect": {
+          "top": -43,
+          "bottom": 148,
+          "right": 352
+        },
+        "rightCtrlRect": {
+          "top": 200,
+          "bottom": 244,
+          "left": 8,
+          "right": 352,
+          "width": 344
+        },
+        "saveVisible": true,
+        "saveText": "상태 저장",
+        "saveRect": {
+          "left": 144,
+          "top": 80,
+          "right": 216,
+          "bottom": 124,
+          "height": 44
+        },
+        "saveHeight": 44,
+        "toolsVisible": true,
+        "toolsText": "도구\n▾",
+        "toolsRect": {
+          "left": 219,
+          "top": 200,
+          "right": 278,
+          "bottom": 244,
+          "height": 44
+        },
+        "toolsHeight": 44,
+        "menuOpen": true,
+        "menuRect": {
+          "left": 50,
+          "right": 310,
+          "width": 260
+        },
+        "menuRightOverflow": -50,
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "horizontalOverflow": false
+      },
+      {
+        "scale": "normal_100",
+        "lang": "ja",
+        "navHeight": 202.2,
+        "brandRect": {
+          "top": -43,
+          "bottom": 148,
+          "right": 352
+        },
+        "rightCtrlRect": {
+          "top": 200,
+          "bottom": 244,
+          "left": 8,
+          "right": 352,
+          "width": 344
+        },
+        "saveVisible": true,
+        "saveText": "状態を保存",
+        "saveRect": {
+          "left": 138,
+          "top": 80,
+          "right": 222,
+          "bottom": 124,
+          "height": 44
+        },
+        "saveHeight": 44,
+        "toolsVisible": true,
+        "toolsText": "ツール\n▾",
+        "toolsRect": {
+          "left": 211,
+          "top": 200,
+          "right": 284,
+          "bottom": 244,
+          "height": 44
+        },
+        "toolsHeight": 44,
+        "menuOpen": true,
+        "menuRect": {
+          "left": 50,
+          "right": 310,
+          "width": 260
+        },
+        "menuRightOverflow": -50,
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "horizontalOverflow": false
+      },
+      {
+        "scale": "xlarge_preset",
+        "lang": "vi",
+        "navHeight": 212.5,
+        "brandRect": {
+          "top": -43,
+          "bottom": 159,
+          "right": 352
+        },
+        "rightCtrlRect": {
+          "top": 211,
+          "bottom": 255,
+          "left": 8,
+          "right": 352,
+          "width": 344
+        },
+        "saveVisible": true,
+        "saveText": "Lưu trạng thái",
+        "saveRect": {
+          "left": 115,
+          "top": 91,
+          "right": 245,
+          "bottom": 135,
+          "height": 44
+        },
+        "saveHeight": 44,
+        "toolsVisible": true,
+        "toolsText": "Công cụ\n▾",
+        "toolsRect": {
+          "left": 203,
+          "top": 211,
+          "right": 307,
+          "bottom": 255,
+          "height": 44
+        },
+        "toolsHeight": 44,
+        "menuOpen": true,
+        "menuRect": {
+          "left": 50,
+          "right": 310,
+          "width": 260
+        },
+        "menuRightOverflow": -50,
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "horizontalOverflow": false
+      },
+      {
+        "scale": "xlarge_preset",
+        "lang": "en",
+        "navHeight": 212.5,
+        "brandRect": {
+          "top": -43,
+          "bottom": 159,
+          "right": 352
+        },
+        "rightCtrlRect": {
+          "top": 211,
+          "bottom": 255,
+          "left": 8,
+          "right": 352,
+          "width": 344
+        },
+        "saveVisible": true,
+        "saveText": "Save State",
+        "saveRect": {
+          "left": 126,
+          "top": 91,
+          "right": 234,
+          "bottom": 135,
+          "height": 44
+        },
+        "saveHeight": 44,
+        "toolsVisible": true,
+        "toolsText": "Tools\n▾",
+        "toolsRect": {
+          "left": 216,
+          "top": 211,
+          "right": 299,
+          "bottom": 255,
+          "height": 44
+        },
+        "toolsHeight": 44,
+        "menuOpen": true,
+        "menuRect": {
+          "left": 50,
+          "right": 310,
+          "width": 260
+        },
+        "menuRightOverflow": -50,
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "horizontalOverflow": false
+      },
+      {
+        "scale": "xlarge_preset",
+        "lang": "zh-CN",
+        "navHeight": 212.5,
+        "brandRect": {
+          "top": -43,
+          "bottom": 159,
+          "right": 352
+        },
+        "rightCtrlRect": {
+          "top": 211,
+          "bottom": 255,
+          "left": 8,
+          "right": 352,
+          "width": 344
+        },
+        "saveVisible": true,
+        "saveText": "保存状态",
+        "saveRect": {
+          "left": 136,
+          "top": 91,
+          "right": 224,
+          "bottom": 135,
+          "height": 44
+        },
+        "saveHeight": 44,
+        "toolsVisible": true,
+        "toolsText": "工具栏\n▾",
+        "toolsRect": {
+          "left": 218,
+          "top": 211,
+          "right": 305,
+          "bottom": 255,
+          "height": 44
+        },
+        "toolsHeight": 44,
+        "menuOpen": true,
+        "menuRect": {
+          "left": 50,
+          "right": 310,
+          "width": 260
+        },
+        "menuRightOverflow": -50,
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "horizontalOverflow": false
+      },
+      {
+        "scale": "xlarge_preset",
+        "lang": "zh-TW",
+        "navHeight": 212.5,
+        "brandRect": {
+          "top": -43,
+          "bottom": 159,
+          "right": 352
+        },
+        "rightCtrlRect": {
+          "top": 211,
+          "bottom": 255,
+          "left": 8,
+          "right": 352,
+          "width": 344
+        },
+        "saveVisible": true,
+        "saveText": "儲存狀態",
+        "saveRect": {
+          "left": 136,
+          "top": 91,
+          "right": 224,
+          "bottom": 135,
+          "height": 44
+        },
+        "saveHeight": 44,
+        "toolsVisible": true,
+        "toolsText": "工具列\n▾",
+        "toolsRect": {
+          "left": 218,
+          "top": 211,
+          "right": 305,
+          "bottom": 255,
+          "height": 44
+        },
+        "toolsHeight": 44,
+        "menuOpen": true,
+        "menuRect": {
+          "left": 50,
+          "right": 310,
+          "width": 260
+        },
+        "menuRightOverflow": -50,
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "horizontalOverflow": false
+      },
+      {
+        "scale": "xlarge_preset",
+        "lang": "ko",
+        "navHeight": 212.5,
+        "brandRect": {
+          "top": -43,
+          "bottom": 159,
+          "right": 352
+        },
+        "rightCtrlRect": {
+          "top": 211,
+          "bottom": 255,
+          "left": 8,
+          "right": 352,
+          "width": 344
+        },
+        "saveVisible": true,
+        "saveText": "상태 저장",
+        "saveRect": {
+          "left": 137,
+          "top": 91,
+          "right": 223,
+          "bottom": 135,
+          "height": 44
+        },
+        "saveHeight": 44,
+        "toolsVisible": true,
+        "toolsText": "도구\n▾",
+        "toolsRect": {
+          "left": 222,
+          "top": 211,
+          "right": 293,
+          "bottom": 255,
+          "height": 44
+        },
+        "toolsHeight": 44,
+        "menuOpen": true,
+        "menuRect": {
+          "left": 50,
+          "right": 310,
+          "width": 260
+        },
+        "menuRightOverflow": -50,
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "horizontalOverflow": false
+      },
+      {
+        "scale": "xlarge_preset",
+        "lang": "ja",
+        "navHeight": 212.5,
+        "brandRect": {
+          "top": -43,
+          "bottom": 159,
+          "right": 352
+        },
+        "rightCtrlRect": {
+          "top": 211,
+          "bottom": 255,
+          "left": 8,
+          "right": 352,
+          "width": 344
+        },
+        "saveVisible": true,
+        "saveText": "状態を保存",
+        "saveRect": {
+          "left": 129,
+          "top": 91,
+          "right": 231,
+          "bottom": 135,
+          "height": 44
+        },
+        "saveHeight": 44,
+        "toolsVisible": true,
+        "toolsText": "ツール\n▾",
+        "toolsRect": {
+          "left": 212,
+          "top": 211,
+          "right": 300,
+          "bottom": 255,
+          "height": 44
+        },
+        "toolsHeight": 44,
+        "menuOpen": true,
+        "menuRect": {
+          "left": 50,
+          "right": 310,
+          "width": 260
+        },
+        "menuRightOverflow": -50,
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "horizontalOverflow": false
+      },
+      {
+        "scale": "forced_150",
+        "lang": "vi",
+        "navHeight": 227.8,
+        "brandRect": {
+          "top": -44,
+          "bottom": 173,
+          "right": 352
+        },
+        "rightCtrlRect": {
+          "top": 225,
+          "bottom": 271,
+          "left": 8,
+          "right": 352,
+          "width": 344
+        },
+        "saveVisible": true,
+        "saveText": "Lưu trạng thái",
+        "saveRect": {
+          "left": 100,
+          "top": 103,
+          "right": 260,
+          "bottom": 148,
+          "height": 45.5
+        },
+        "saveHeight": 45.5,
+        "toolsVisible": true,
+        "toolsText": "Công cụ\n▾",
+        "toolsRect": {
+          "left": 206,
+          "top": 225,
+          "right": 334,
+          "bottom": 271,
+          "height": 45.5
+        },
+        "toolsHeight": 45.5,
+        "menuOpen": true,
+        "menuRect": {
+          "left": 50,
+          "right": 310,
+          "width": 260
+        },
+        "menuRightOverflow": -50,
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "horizontalOverflow": false
+      },
+      {
+        "scale": "forced_150",
+        "lang": "en",
+        "navHeight": 227.8,
+        "brandRect": {
+          "top": -44,
+          "bottom": 173,
+          "right": 352
+        },
+        "rightCtrlRect": {
+          "top": 225,
+          "bottom": 271,
+          "left": 8,
+          "right": 352,
+          "width": 344
+        },
+        "saveVisible": true,
+        "saveText": "Save State",
+        "saveRect": {
+          "left": 113,
+          "top": 103,
+          "right": 247,
+          "bottom": 148,
+          "height": 45.5
+        },
+        "saveHeight": 45.5,
+        "toolsVisible": true,
+        "toolsText": "Tools\n▾",
+        "toolsRect": {
+          "left": 221,
+          "top": 225,
+          "right": 325,
+          "bottom": 271,
+          "height": 45.5
+        },
+        "toolsHeight": 45.5,
+        "menuOpen": true,
+        "menuRect": {
+          "left": 50,
+          "right": 310,
+          "width": 260
+        },
+        "menuRightOverflow": -50,
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "horizontalOverflow": false
+      },
+      {
+        "scale": "forced_150",
+        "lang": "zh-CN",
+        "navHeight": 240.1,
+        "brandRect": {
+          "top": -48,
+          "bottom": 181,
+          "right": 352
+        },
+        "rightCtrlRect": {
+          "top": 237,
+          "bottom": 287,
+          "left": 8,
+          "right": 352,
+          "width": 344
+        },
+        "saveVisible": true,
+        "saveText": "保存状态",
+        "saveRect": {
+          "left": 127,
+          "top": 105,
+          "right": 234,
+          "bottom": 155,
+          "height": 49.7
+        },
+        "saveHeight": 49.7,
+        "toolsVisible": true,
+        "toolsText": "工具栏\n▾",
+        "toolsRect": {
+          "left": 222,
+          "top": 237,
+          "right": 331,
+          "bottom": 287,
+          "height": 49.7
+        },
+        "toolsHeight": 49.7,
+        "menuOpen": true,
+        "menuRect": {
+          "left": 50,
+          "right": 310,
+          "width": 260
+        },
+        "menuRightOverflow": -50,
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "horizontalOverflow": false
+      },
+      {
+        "scale": "forced_150",
+        "lang": "zh-TW",
+        "navHeight": 240.1,
+        "brandRect": {
+          "top": -48,
+          "bottom": 181,
+          "right": 352
+        },
+        "rightCtrlRect": {
+          "top": 237,
+          "bottom": 287,
+          "left": 8,
+          "right": 352,
+          "width": 344
+        },
+        "saveVisible": true,
+        "saveText": "儲存狀態",
+        "saveRect": {
+          "left": 127,
+          "top": 105,
+          "right": 234,
+          "bottom": 155,
+          "height": 49.7
+        },
+        "saveHeight": 49.7,
+        "toolsVisible": true,
+        "toolsText": "工具列\n▾",
+        "toolsRect": {
+          "left": 222,
+          "top": 237,
+          "right": 331,
+          "bottom": 287,
+          "height": 49.7
+        },
+        "toolsHeight": 49.7,
+        "menuOpen": true,
+        "menuRect": {
+          "left": 50,
+          "right": 310,
+          "width": 260
+        },
+        "menuRightOverflow": -50,
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "horizontalOverflow": false
+      },
+      {
+        "scale": "forced_150",
+        "lang": "ko",
+        "navHeight": 238.1,
+        "brandRect": {
+          "top": -47,
+          "bottom": 180,
+          "right": 352
+        },
+        "rightCtrlRect": {
+          "top": 235,
+          "bottom": 284,
+          "left": 8,
+          "right": 352,
+          "width": 344
+        },
+        "saveVisible": true,
+        "saveText": "상태 저장",
+        "saveRect": {
+          "left": 127,
+          "top": 105,
+          "right": 233,
+          "bottom": 154,
+          "height": 49
+        },
+        "saveHeight": 49,
+        "toolsVisible": true,
+        "toolsText": "도구\n▾",
+        "toolsRect": {
+          "left": 228,
+          "top": 235,
+          "right": 316,
+          "bottom": 284,
+          "height": 49
+        },
+        "toolsHeight": 49,
+        "menuOpen": true,
+        "menuRect": {
+          "left": 50,
+          "right": 310,
+          "width": 260
+        },
+        "menuRightOverflow": -50,
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "horizontalOverflow": false
+      },
+      {
+        "scale": "forced_150",
+        "lang": "ja",
+        "navHeight": 240.1,
+        "brandRect": {
+          "top": -48,
+          "bottom": 181,
+          "right": 352
+        },
+        "rightCtrlRect": {
+          "top": 237,
+          "bottom": 287,
+          "left": 8,
+          "right": 352,
+          "width": 344
+        },
+        "saveVisible": true,
+        "saveText": "状態を保存",
+        "saveRect": {
+          "left": 118,
+          "top": 105,
+          "right": 242,
+          "bottom": 155,
+          "height": 49.7
+        },
+        "saveHeight": 49.7,
+        "toolsVisible": true,
+        "toolsText": "ツール\n▾",
+        "toolsRect": {
+          "left": 216,
+          "top": 237,
+          "right": 325,
+          "bottom": 287,
+          "height": 49.7
+        },
+        "toolsHeight": 49.7,
+        "menuOpen": true,
+        "menuRect": {
+          "left": 50,
+          "right": 310,
+          "width": 260
+        },
+        "menuRightOverflow": -50,
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "horizontalOverflow": false
+      }
+    ],
+    "item5_mod05_storage_modal_and_opfs": {
+      "hasFsManager": true,
+      "hasPromptWebRealStorageFallbackModal": true,
+      "hasOpenDeviceWorkspaceFolderPickerModal": true,
+      "modal05Metrics": {
+        "opened": true,
+        "titleText": "Chọn Nơi Lưu Dữ Liệu Thật",
+        "titleCentered": true,
+        "btn1Text": "Kết nối thư mục Google Drive thật",
+        "btn1Height": 48,
+        "btn2Text": "Tải ứng dụng Android / iOS / PC để mở ổ đĩa thật",
+        "btn2Height": 48
+      },
+      "gdriveOpened": true,
+      "downloadHubOpened": {
+        "ok": true,
+        "ids": [
+          "modal-v210-app-download-hub"
+        ]
+      },
+      "opfsAfterReload": {
+        "connected": false,
+        "folderName": "",
+        "opfsActive": false
+      }
+    },
+    "item6_emoji_and_protected_modules": {
+      "emojiHitsCount": 0,
+      "emojiHits": [],
+      "casioCheck": {
+        "opened": true,
+        "modalId": "mod45-fx570-desmos-modal",
+        "keyCount": 54,
+        "missing": [],
+        "minKeyHeight": 14,
+        "maxKeyHeight": 32,
+        "notInflated": true
+      },
+      "paintCheck": {
+        "opened": true,
+        "hasCompactRaw": true,
+        "canvases": [
+          {
+            "id": "m56-display-canvas",
+            "w": 1100,
+            "h": 798
+          },
+          {
+            "id": "m56-overlay-canvas",
+            "w": 1100,
+            "h": 798
+          }
+        ],
+        "topBtns": [
+          {
+            "text": "Tệp\n▾",
+            "h": 36
+          },
+          {
+            "text": "Sửa\n▾",
+            "h": 36
+          },
+          {
+            "text": "Tiện ích\n▾",
+            "h": 36
+          },
+          {
+            "text": "↶",
+            "h": 36
+          },
+          {
+            "text": "↷",
+            "h": 36
+          },
+          {
+            "text": "100%",
+            "h": 36
+          },
+          {
+            "text": "Lưu",
+            "h": 36
+          },
+          {
+            "text": "✕\nĐóng",
+            "h": 36
+          }
+        ],
+        "compactTopBtns": true
+      },
+      "imeCheck": {
+        "found": true,
+        "editorId": "textarea-chapter-content",
+        "expected": "Tiếng Việt có dấu: ă â đ ê ô ơ ư ế ồ ử ỹ ạ — Emoji tác giả: ✍️🌟🔥📖",
+        "actual": "Tiếng Việt có dấu: ă â đ ê ô ơ ư ế ồ ử ỹ ạ — Emoji tác giả: ✍️🌟🔥📖",
+        "preserved": true
+      }
+    }
+  },
+  "screenshots": [
+    {
+      "path": "C:\\Users\\fptshop\\.gemini\\antigravity\\brain\\fcf2f82a-7ac4-4a7b-833a-2880f0a8399a\\ux_r2_home_4hubs_desktop.png",
+      "desc": "Trang chu 4 cum sach dep tren Desktop 1440x900"
+    },
+    {
+      "path": "C:\\Users\\fptshop\\.gemini\\antigravity\\brain\\fcf2f82a-7ac4-4a7b-833a-2880f0a8399a\\ux_danglovepdf_7groups_desktop.png",
+      "desc": "DangLovePDF 7 nhom can giua hang le Desktop"
+    },
+    {
+      "path": "C:\\Users\\fptshop\\.gemini\\antigravity\\brain\\fcf2f82a-7ac4-4a7b-833a-2880f0a8399a\\ux_dangscammer_5groups_desktop.png",
+      "desc": "DangScammer 5 nhom can giua hang le Desktop"
+    },
+    {
+      "path": "C:\\Users\\fptshop\\.gemini\\antigravity\\brain\\fcf2f82a-7ac4-4a7b-833a-2880f0a8399a\\ux_r2_mod46_studio_header.png",
+      "desc": "Header mod46 studio can giua chuan v246 Desktop"
+    },
+    {
+      "path": "C:\\Users\\fptshop\\.gemini\\antigravity\\brain\\fcf2f82a-7ac4-4a7b-833a-2880f0a8399a\\ux_r3_mobile_360_header_menu.png",
+      "desc": "Menu Cong cu Mobile 360x800 can giua khong bi cat"
+    },
+    {
+      "path": "C:\\Users\\fptshop\\.gemini\\antigravity\\brain\\fcf2f82a-7ac4-4a7b-833a-2880f0a8399a\\ux_r3_mod05_storage_modal.png",
+      "desc": "Hop thoai mod05 chon noi luu du lieu that nut 48px"
+    },
+    {
+      "path": "C:\\Users\\fptshop\\.gemini\\antigravity\\brain\\fcf2f82a-7ac4-4a7b-833a-2880f0a8399a\\ux_r3_home_clean_pomo.png",
+      "desc": "Trang chu Desktop sach emoji ke ca thanh Pomodoro noi"
+    },
+    {
+      "path": "C:\\Users\\fptshop\\.gemini\\antigravity\\brain\\fcf2f82a-7ac4-4a7b-833a-2880f0a8399a\\ux_casio_mod45.png",
+      "desc": "Casio mod45 phim so va phep tinh nguyen ven"
+    },
+    {
+      "path": "C:\\Users\\fptshop\\.gemini\\antigravity\\brain\\fcf2f82a-7ac4-4a7b-833a-2880f0a8399a\\ux_paint_mod56.png",
+      "desc": "Xuong ve Paint mod56 giu nguyen mat do chuan"
+    }
+  ],
+  "failures": [],
+  "verdict": "APPROVE"
+}

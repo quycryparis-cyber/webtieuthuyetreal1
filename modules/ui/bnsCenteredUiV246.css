@@ -192,6 +192,55 @@
   }
 }
 
+:is(
+  html[data-at-sim-viewport="mobile"],
+  html[data-at-sim-viewport="320"],
+  html[data-at-sim-viewport="360"],
+  html[data-at-sim-viewport="375"],
+  html[data-at-sim-viewport="414"]
+) .bns-modal-header-bar {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 8px !important;
+}
+:is(
+  html[data-at-sim-viewport="mobile"],
+  html[data-at-sim-viewport="320"],
+  html[data-at-sim-viewport="360"],
+  html[data-at-sim-viewport="375"],
+  html[data-at-sim-viewport="414"]
+) .bns-modal-header-bar > div[aria-hidden="true"]:empty {
+  display: none !important;
+}
+:is(
+  html[data-at-sim-viewport="mobile"],
+  html[data-at-sim-viewport="320"],
+  html[data-at-sim-viewport="360"],
+  html[data-at-sim-viewport="375"],
+  html[data-at-sim-viewport="414"]
+) .bns-compact-grid > .bns-compact-card,
+:is(
+  html[data-at-sim-viewport="mobile"],
+  html[data-at-sim-viewport="320"],
+  html[data-at-sim-viewport="360"],
+  html[data-at-sim-viewport="375"],
+  html[data-at-sim-viewport="414"]
+) .bns-compact-grid > .noir-hub-card-minimal,
+:is(
+  html[data-at-sim-viewport="mobile"],
+  html[data-at-sim-viewport="320"],
+  html[data-at-sim-viewport="360"],
+  html[data-at-sim-viewport="375"],
+  html[data-at-sim-viewport="414"]
+) .bns-compact-grid > button {
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
 /* Thanh nút phụ bên trong Nested Modal (VD: Kho tài liệu đã quét, Quay lại) luôn căn giữa & nút lớn */
 .bns-nested-toolbar-centered {
   display: flex !important;
@@ -201,7 +250,7 @@
   gap: 10px !important;
 }
 
-/* 5. HEADER CHÍNH TÁCH 2 HÀNG CĂN GIỮA THÔNG THOÁNG TRÊN MOBILE < 640PX (3A) */
+/* 5. HEADER CHÍNH TÁCH 2 HÀNG CĂN GIỮA THÔNG THOÁNG TRÊN MOBILE < 640PX & GIẢ LẬP AUTOTESTER (3A) */
 #s14-master-top-nav button {
   min-height: 44px !important;
 }
@@ -209,14 +258,21 @@
 @media (max-width: 639px) {
   #s14-master-top-nav {
     flex-direction: column !important;
+    flex-wrap: nowrap !important;
     align-items: center !important;
     justify-content: center !important;
     gap: 8px !important;
-    padding: 8px 10px !important;
+    padding: 8px 8px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
   }
 
   #header-brand-wrapper {
+    flex: 0 0 auto !important;
     width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
     justify-content: center !important;
     flex-wrap: wrap !important;
     gap: 6px !important;
@@ -226,27 +282,166 @@
     align-items: center !important;
     text-align: center !important;
     flex: 0 1 auto !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
   }
 
   #brand-autosave-row1,
   #mod42-header-clock-dock {
     justify-content: center !important;
     padding-left: 0 !important;
+    max-width: 100% !important;
   }
 
   #header-top-right-controls {
+    flex: 0 0 auto !important;
     width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    flex-wrap: wrap !important;
     justify-content: center !important;
     gap: 6px !important;
   }
+
+  #header-right-tools-desktop-container {
+    position: static !important;
+  }
+
+  #header-tools-collapsible-group {
+    position: absolute !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    top: calc(100% + 4px) !important;
+    width: min(260px, calc(100% - 16px)) !important;
+    max-width: calc(100vw - 16px) !important;
+  }
+}
+
+:is(
+  html[data-at-sim-viewport="mobile"],
+  html[data-at-sim-viewport="320"],
+  html[data-at-sim-viewport="360"],
+  html[data-at-sim-viewport="375"],
+  html[data-at-sim-viewport="414"]
+) #s14-master-top-nav {
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  padding: 6px 6px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+:is(
+  html[data-at-sim-viewport="mobile"],
+  html[data-at-sim-viewport="320"],
+  html[data-at-sim-viewport="360"],
+  html[data-at-sim-viewport="375"],
+  html[data-at-sim-viewport="414"]
+) #header-brand-wrapper,
+:is(
+  html[data-at-sim-viewport="mobile"],
+  html[data-at-sim-viewport="320"],
+  html[data-at-sim-viewport="360"],
+  html[data-at-sim-viewport="375"],
+  html[data-at-sim-viewport="414"]
+) #header-top-right-controls {
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  gap: 5px !important;
+}
+:is(
+  html[data-at-sim-viewport="mobile"],
+  html[data-at-sim-viewport="320"],
+  html[data-at-sim-viewport="360"],
+  html[data-at-sim-viewport="375"],
+  html[data-at-sim-viewport="414"]
+) #brand-autosave-pill {
+  align-items: center !important;
+  text-align: center !important;
+  flex: 0 1 auto !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+:is(
+  html[data-at-sim-viewport="mobile"],
+  html[data-at-sim-viewport="320"],
+  html[data-at-sim-viewport="360"],
+  html[data-at-sim-viewport="375"],
+  html[data-at-sim-viewport="414"]
+) #header-right-tools-desktop-container {
+  position: static !important;
+}
+:is(
+  html[data-at-sim-viewport="mobile"],
+  html[data-at-sim-viewport="320"],
+  html[data-at-sim-viewport="360"],
+  html[data-at-sim-viewport="375"],
+  html[data-at-sim-viewport="414"]
+) #header-tools-collapsible-group {
+  position: absolute !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  top: calc(100% + 4px) !important;
+  width: min(250px, calc(100% - 16px)) !important;
 }
 
 /* 6. PHÓNG TO & CĂN GIỮA NÚT THAO TÁC TRONG CỬA SỔ NỔI (MIỄN TRỪ CASIO / PAINT / COMPACT-RAW) */
-[role="dialog"]:not([data-ui-density="compact-raw"]):not(#modal-mod45-calculator):not(#modal-mod56-paint)
+[role="dialog"]:not([data-ui-density="compact-raw"]):not(#modal-mod45-calculator):not(#mod45-fx570-desmos-modal):not(#modal-mod56-paint)
   button:not(.bns-compact-card):not([data-ui-density="compact-raw"] *):not([id^="fx570-"]):not([class*="fx570"]):not([class*="p56-"]) {
-  min-height: 46px;
+  min-height: 48px;
   justify-content: center;
   text-align: center;
+}
+
+#btn-real-folder-open-gdrive,
+#btn-real-folder-download-app {
+  min-height: 48px !important;
+}
+
+#bi-global-tooltip:not(.is-visible),
+#noir-smart-delayed-tooltip:not(.is-visible) {
+  left: -9999px !important;
+  top: -9999px !important;
+  max-width: 280px !important;
+}
+:is(
+  html[data-at-sim-viewport="mobile"],
+  html[data-at-sim-viewport="320"],
+  html[data-at-sim-viewport="360"],
+  html[data-at-sim-viewport="375"],
+  html[data-at-sim-viewport="414"]
+) #s11-mascot-bi-corner {
+  width: auto !important;
+  left: auto !important;
+  right: 10px !important;
+}
+:is(
+  html[data-at-sim-viewport="mobile"],
+  html[data-at-sim-viewport="320"],
+  html[data-at-sim-viewport="360"],
+  html[data-at-sim-viewport="375"],
+  html[data-at-sim-viewport="414"]
+) #s15-floating-pomodoro-pill,
+:is(
+  html[data-at-sim-viewport="mobile"],
+  html[data-at-sim-viewport="320"],
+  html[data-at-sim-viewport="360"],
+  html[data-at-sim-viewport="375"],
+  html[data-at-sim-viewport="414"]
+) #s15-floating-audio-pill {
+  width: auto !important;
+  right: auto !important;
+  left: 8px !important;
+  max-width: calc(100% - 80px) !important;
 }
 
 #btn-noir-nested-extra,

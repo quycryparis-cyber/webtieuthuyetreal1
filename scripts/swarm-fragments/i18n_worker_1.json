@@ -1,0 +1,48 @@
+{
+  "cluster": "cluster_1",
+  "owner": "worker-1-writing",
+  "entries": {
+    "Trung Tâm Kiểm Định Toàn Vẹn Hệ Thống (Bootloader)": {
+      "en": "System Integrity Audit Center (Bootloader)",
+      "zh-CN": "系统完整性校验中心（Bootloader）",
+      "zh-TW": "系統完整性校驗中心（Bootloader）",
+      "ko": "시스템 무결성 검증 센터 (Bootloader)",
+      "ja": "システム整合性検証センター（Bootloader）"
+    },
+    "Tự Sửa Lỗi Giao Diện & Đồng Bộ": {
+      "en": "Auto-Heal UI & Sync",
+      "zh-CN": "自动修复界面与同步",
+      "zh-TW": "自動修復介面與同步",
+      "ko": "UI 및 동기화 자동 복구",
+      "ja": "UIと同期を自動修復"
+    },
+    "Quét Lại Hệ Thống": {
+      "en": "Rescan System",
+      "zh-CN": "重新扫描系统",
+      "zh-TW": "重新掃描系統",
+      "ko": "시스템 다시 스캔",
+      "ja": "システムを再ス캔"
+    },
+    "Chọn Nơi Lưu Dữ Liệu Thật": {
+      "en": "Choose Real Data Storage Location",
+      "zh-CN": "选择真实数据存储位置",
+      "zh-TW": "選擇真實資料儲存位置",
+      "ko": "실제 데이터 저장 위치 선택",
+      "ja": "実データの保存先を選択"
+    },
+    "Kết nối thư mục Google Drive thật": {
+      "en": "Connect Real Google Drive Folder",
+      "zh-CN": "连接真实 Google Drive 文件夹",
+      "zh-TW": "連接真實 Google Drive 資料夾",
+      "ko": "실제 Google Drive 폴더 연결",
+      "ja": "Google Drive 実フォルダを接続"
+    },
+    "Tải ứng dụng Android / iOS / PC để mở ổ đĩa thật": {
+      "en": "Download Android / iOS / PC App for Real Disk Access",
+      "zh-CN": "下载 Android / iOS / PC 应用以访问真实磁盘",
+      "zh-TW": "下載 Android / iOS / PC 應用以存取真實磁碟",
+      "ko": "실제 디스크 접근용 Android / iOS / PC 앱 다운로드",
+      "ja": "実ディスク接続用 Android / iOS / PC アプリを入手"
+    }
+  }
+}

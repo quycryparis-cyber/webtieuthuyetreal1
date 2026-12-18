@@ -291,7 +291,7 @@
               const langName = LANG_DISPLAY_VI[lang] || 'đa ngôn ngữ';
               onProgress({
                 pct,
-                label: `📥 Đang tải gói đọc ${langName} ngoại tuyến — ${pct}% (chỉ tải 1 lần, dùng mãi mãi không cần mạng)...`,
+                label: `Đang tải gói đọc ${langName} ngoại tuyến — ${pct}% (chỉ tải 1 lần, dùng mãi mãi không cần mạng)...`,
               });
             }
           });
@@ -319,7 +319,7 @@
         progress_callback: (info) => {
           if (typeof onProgress === 'function' && info?.status === 'progress') {
             const pct = Math.min(99, Math.round(Number(info.progress || 0)));
-            onProgress({ pct, label: `📥 Đang tải gói đọc tiếng Nhật ngoại tuyến (${pct}%) — chỉ tải 1 lần...` });
+            onProgress({ pct, label: `Đang tải gói đọc tiếng Nhật ngoại tuyến (${pct}%) — chỉ tải 1 lần...` });
           }
         },
       });
@@ -352,7 +352,7 @@
           _lastStatus = { ready: false, engine: 'mms_tts_wasm', voiceId: modelId, downloadedPct: pct };
           onProgress({
             pct,
-            label: `📥 Đang tải gói đọc dự phòng (${pct}%) — chỉ tải 1 lần...`,
+            label: `Đang tải gói đọc dự phòng (${pct}%) — chỉ tải 1 lần...`,
           });
         }
       },

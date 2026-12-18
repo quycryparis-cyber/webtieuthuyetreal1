@@ -3679,7 +3679,7 @@
         .join('');
 
       return `
-        <div class="fx570-chassis" data-fx-chassis tabindex="0" aria-label="Máy tính khoa học Casio fx-570VN PLUS">
+        <div class="fx570-chassis" data-fx-chassis data-ui-density="compact-raw" tabindex="0" aria-label="Máy tính khoa học Casio fx-570VN PLUS">
           <div class="fx570-brand-row">
             <span class="fx570-brand-casio">CASIO</span>
             <span class="fx570-brand-model">fx-570VN PLUS</span>
@@ -4886,17 +4886,19 @@
       modal.id = MOD45_MODAL_ID;
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('data-ui-density', 'compact-raw');
       modal.className =
         'fixed inset-0 z-[185] bg-black/80 backdrop-blur-sm flex items-start justify-center p-2 sm:p-4 overflow-y-auto';
 
       const hasMathOss = Boolean(NS.ossCluster6?.isMathOssInstalled?.());
       modal.innerHTML = `
         <div class="my-auto w-full max-w-6xl rounded-2xl border-2 border-sky-400/70 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[94dvh]">
-          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-slate-900 via-indigo-950 to-emerald-950 flex items-center justify-between gap-2 shrink-0">
-            <h3 class="font-bold text-xs sm:text-sm text-sky-200 uppercase truncate">
-              🧮 Máy Tính Khoa Học &amp; Vẽ Đồ Thị (Casio fx-570)
+          <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-slate-900 via-indigo-950 to-emerald-950 shrink-0">
+            <div aria-hidden="true"></div>
+            <h3 class="font-bold text-xs sm:text-sm text-sky-200 uppercase text-center">
+              Máy Tính Khoa Học &amp; Vẽ Đồ Thị (Casio fx-570)
             </h3>
-            <button type="button" id="btn-close-mod45-modal" data-at-expect="closes:#${MOD45_MODAL_ID}" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition cursor-pointer shrink-0">✕ Đóng</button>
+            <button type="button" id="btn-close-mod45-modal" data-at-expect="closes:#${MOD45_MODAL_ID}" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition cursor-pointer shrink-0 inline-flex items-center justify-center text-center">✕ Đóng</button>
           </div>
           <div id="mod45-modal-mount-body" class="p-3 sm:p-4 overflow-y-auto flex-1"></div>
         </div>

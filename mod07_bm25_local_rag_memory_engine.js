@@ -1030,24 +1030,27 @@
         'hidden fixed inset-0 z-[97] bg-black/80 backdrop-blur-md flex items-start justify-center p-3 sm:p-6 overflow-y-auto font-sansUI';
       modal.innerHTML = `
         <div class="my-auto w-full max-w-3xl rounded-3xl border border-amber-500/40 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]">
-          <div class="px-5 py-4 border-b border-zinc-800 bg-zinc-900/90 flex items-center justify-between gap-3 shrink-0">
-            <div>
-              <h3 id="mod07-inspector-title" class="font-extrabold text-sm sm:text-base text-amber-400">
-                🧠 Chi Tiết Đoạn Truyện Tìm Được
+          <div class="bns-modal-header-bar px-5 py-4 border-b border-zinc-800 bg-zinc-900/90 shrink-0">
+            <div aria-hidden="true"></div>
+            <div class="text-center">
+              <h3 id="mod07-inspector-title" class="font-extrabold text-sm sm:text-base text-amber-400 text-center">
+                Chi Tiết Đoạn Truyện Tìm Được
               </h3>
               <p id="mod07-inspector-subtitle" class="text-[11px] text-zinc-400 mt-0.5"></p>
             </div>
-            <button type="button" id="btn-mod07-close-inspector" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-bold text-zinc-300 hover:text-white transition">
-              ✕ Đóng
-            </button>
+            <div class="flex items-center justify-end">
+              <button type="button" id="btn-mod07-close-inspector" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-bold text-zinc-100 transition text-center inline-flex items-center justify-center cursor-pointer">
+                ✕ Đóng
+              </button>
+            </div>
           </div>
-          <div id="mod07-inspector-body" class="p-5 overflow-y-auto space-y-4 text-xs flex-1"></div>
-          <div class="px-5 py-3.5 border-t border-zinc-800 bg-zinc-900/90 flex items-center justify-between gap-3">
-            <button type="button" id="btn-mod07-copy-chunk" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs transition">
-              📋 Sao chép đoạn ký ức này
+          <div id="mod07-inspector-body" data-preserve-glyphs="true" class="p-5 overflow-y-auto space-y-4 text-xs flex-1"></div>
+          <div class="px-5 py-3.5 border-t border-zinc-800 bg-zinc-900/90 flex flex-wrap items-center justify-center sm:justify-between gap-3">
+            <button type="button" id="btn-mod07-copy-chunk" class="min-h-[48px] px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs sm:text-sm transition text-center inline-flex items-center justify-center cursor-pointer">
+              Sao chép đoạn ký ức này
             </button>
-            <button type="button" id="btn-mod07-jump-to-chapter" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-xs shadow-lg transition">
-              📖 Mở Chương Này Tại Bàn Viết (Tab 1)
+            <button type="button" id="btn-mod07-jump-to-chapter" class="min-h-[48px] px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-xs sm:text-sm shadow-lg transition text-center inline-flex items-center justify-center cursor-pointer">
+              Mở Chương Này Tại Bàn Viết (Tab 1)
             </button>
           </div>
         </div>
@@ -2032,16 +2035,19 @@
           'hidden fixed inset-0 z-[97] bg-black/80 backdrop-blur-md flex items-start justify-center p-3 sm:p-6 overflow-y-auto font-sansUI';
         modal.innerHTML = `
           <div class="my-auto w-full max-w-4xl rounded-3xl border border-amber-500/40 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]">
-            <div class="px-5 py-4 border-b border-zinc-800 bg-zinc-900/90 flex items-center justify-between gap-3 shrink-0">
-              <div>
-                <h3 class="font-extrabold text-sm sm:text-base text-amber-400">
-                  🧭 Trung Tâm Tìm Kiếm Chi Tiết &amp; Mạng Lưới Nhân Vật
+            <div class="bns-modal-header-bar px-5 py-4 border-b border-zinc-800 bg-zinc-900/90 shrink-0">
+              <div aria-hidden="true"></div>
+              <div class="text-center">
+                <h3 class="font-extrabold text-sm sm:text-base text-amber-400 text-center">
+                  Trung Tâm Tìm Kiếm Chi Tiết &amp; Mạng Lưới Nhân Vật
                 </h3>
                 <p id="mod07-dashboard-subtitle" class="text-[11px] text-zinc-400 mt-0.5"></p>
               </div>
-              <button type="button" id="btn-mod07-close-dashboard" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-bold text-zinc-300 hover:text-white transition">
-                ✕ Đóng
-              </button>
+              <div class="flex items-center justify-end">
+                <button type="button" id="btn-mod07-close-dashboard" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-bold text-zinc-100 transition text-center inline-flex items-center justify-center cursor-pointer">
+                  ✕ Đóng
+                </button>
+              </div>
             </div>
             <div id="mod07-dashboard-body" class="p-5 overflow-y-auto space-y-5 text-xs flex-1"></div>
           </div>

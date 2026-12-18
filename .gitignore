@@ -19,3 +19,4 @@ scripts/giong-dang-server/.venv/
 scripts/giong-dang-server/__pycache__/
 scripts/giong-dang-server/models_cache/
 scripts/giong-dang-server/voice_bank_cache/
+bug-reports/

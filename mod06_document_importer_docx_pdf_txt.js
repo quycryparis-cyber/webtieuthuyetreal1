@@ -1976,18 +1976,21 @@
         'hidden fixed inset-0 z-[98] bg-black/80 backdrop-blur-md flex items-start justify-center p-3 sm:p-6 overflow-y-auto font-sansUI';
       modal.innerHTML = `
         <div class="my-auto w-full max-w-4xl rounded-3xl border border-emerald-500/40 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]">
-          <div class="px-5 py-4 border-b border-zinc-800 bg-zinc-900/90 flex items-center justify-between gap-3 shrink-0">
-            <div>
-              <h3 id="mod06-import-modal-title" class="font-extrabold text-sm sm:text-base text-emerald-400 flex items-center gap-2">
-                📥 Trình Nhập & Phân Tách Bản Thảo Thông Minh (0 Token)
+          <div class="bns-modal-header-bar px-5 py-4 border-b border-zinc-800 bg-zinc-900/90 shrink-0">
+            <div aria-hidden="true"></div>
+            <div class="text-center">
+              <h3 id="mod06-import-modal-title" class="font-extrabold text-sm sm:text-base text-emerald-400 text-center">
+                Trình Nhập &amp; Phân Tách Bản Thảo Thông Minh (0 Token)
               </h3>
               <p id="mod06-import-modal-subtitle" class="text-[11px] text-zinc-400 mt-0.5">
                 Tự động chuẩn hóa Tiếng Việt NFC, phát hiện ranh giới chương và trích xuất tóm tắt cốt truyện.
               </p>
             </div>
-            <button type="button" id="btn-mod06-close-import-modal" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-bold text-zinc-300 hover:text-white transition">
-              ✕ Đóng
-            </button>
+            <div class="flex items-center justify-end">
+              <button type="button" id="btn-mod06-close-import-modal" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-bold text-zinc-100 transition text-center inline-flex items-center justify-center cursor-pointer">
+                ✕ Đóng
+              </button>
+            </div>
           </div>
 
           <div id="mod06-import-modal-body" class="p-5 overflow-y-auto space-y-4 text-xs flex-1"></div>
@@ -1997,12 +2000,12 @@
               <input type="checkbox" id="chk-mod06-auto-sync-entities" checked class="accent-emerald-500 rounded" />
               <span>Tự động bổ sung Nhân vật mới phát hiện vào Hồ sơ Story Bible (Tab 4)</span>
             </label>
-            <div class="flex items-center gap-2">
-              <button type="button" id="btn-mod06-import-as-single" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs transition">
-                📄 Gộp thành 1 Chương Duy Nhất
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <button type="button" id="btn-mod06-import-as-single" class="min-h-[48px] px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs sm:text-sm transition text-center inline-flex items-center justify-center cursor-pointer">
+                Gộp thành 1 Chương Duy Nhất
               </button>
-              <button type="button" id="btn-mod06-confirm-split-import" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-lg transition">
-                ✨ Nhập Toàn Bộ Các Chương Đã Chọn
+              <button type="button" id="btn-mod06-confirm-split-import" class="min-h-[48px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm shadow-lg transition text-center inline-flex items-center justify-center cursor-pointer">
+                Nhập Toàn Bộ Các Chương Đã Chọn
               </button>
             </div>
           </div>

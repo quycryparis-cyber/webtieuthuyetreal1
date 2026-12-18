@@ -37,61 +37,61 @@
   const TOOL_GROUPS = Object.freeze([
     {
       id: 'organize',
-      icon: '📚',
+      icon: '',
       title: 'Cụm 1: Gộp, Tách & Sắp xếp trang PDF',
       accent: 'emerald',
       tools: [
-        { id: 'merge', icon: '🧩', name: 'Gộp PDF', badge: 'Nhiều PDF → 1 PDF', desc: 'Nối nhiều file PDF thành 1 file, kéo đổi thứ tự dễ dàng.', accept: '.pdf', multiple: true, minFiles: 2, actionLabel: 'Gộp PDF ngay' },
-        { id: 'split', icon: '✂️', name: 'Tách PDF', badge: '1 PDF → Nhiều PDF', desc: 'Cắt theo khoảng trang (vd: 1-3, 5) hoặc tách lẻ từng trang.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Tách PDF ngay' },
-        { id: 'organize', icon: '🗂️', name: 'Sắp xếp, Xoay & Xóa trang', badge: 'PDF → PDF', desc: 'Xem từng trang nhỏ, xoay 90°, đổi thứ tự, xóa hoặc thêm trang trắng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Lưu bản PDF mới' },
-        { id: 'crop', icon: '🔲', name: 'Cắt viền thừa PDF', badge: 'PDF → PDF', desc: 'Cắt gọn 4 mép lề trống xung quanh các trang PDF.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Cắt viền & Lưu' }
+        { id: 'merge', icon: '', name: 'Gộp PDF', badge: 'Nhiều PDF → 1 PDF', desc: 'Nối nhiều file PDF thành 1 file, kéo đổi thứ tự dễ dàng.', accept: '.pdf', multiple: true, minFiles: 2, actionLabel: 'Gộp PDF ngay' },
+        { id: 'split', icon: '', name: 'Tách PDF', badge: '1 PDF → Nhiều PDF', desc: 'Cắt theo khoảng trang (vd: 1-3, 5) hoặc tách lẻ từng trang.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Tách PDF ngay' },
+        { id: 'organize', icon: '', name: 'Sắp xếp, Xoay & Xóa trang', badge: 'PDF → PDF', desc: 'Xem từng trang nhỏ, xoay 90°, đổi thứ tự, xóa hoặc thêm trang trắng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Lưu bản PDF mới' },
+        { id: 'crop', icon: '', name: 'Cắt viền thừa PDF', badge: 'PDF → PDF', desc: 'Cắt gọn 4 mép lề trống xung quanh các trang PDF.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Cắt viền & Lưu' }
       ]
     },
     {
       id: 'edit',
-      icon: '✨',
+      icon: '',
       title: 'Cụm 2: Làm gọn, Đánh số, Đóng dấu & Ký tên',
       accent: 'amber',
       tools: [
-        { id: 'compress', icon: '🗜️', name: 'Nén nhỏ PDF', badge: 'Giảm dung lượng', desc: 'Làm nhẹ file PDF với 3 mức nén (Nhẹ, Vừa, Mạnh).', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Nén PDF ngay' },
-        { id: 'page_numbers', icon: '🔢', name: 'Đánh số trang', badge: 'PDF → PDF', desc: 'Tự động thêm số trang vào 6 vị trí trên/dưới cực gọn.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Thêm số trang' },
-        { id: 'watermark', icon: '💧', name: 'Đóng dấu chữ / Logo', badge: 'PDF → PDF', desc: 'Đóng chữ bản quyền hoặc logo mờ chìm lên trang PDF.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Đóng dấu ngay' },
-        { id: 'sign_edit', icon: '✍️', name: 'Ký tên & Viết thêm', badge: 'PDF → PDF', desc: 'Vẽ chữ ký tay, chèn chữ mới hoặc khung che thông tin nhạy cảm.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Áp dụng & Xuất PDF' },
-        { id: 'flatten', icon: '🔒', name: 'Khóa chỉnh sửa (Làm phẳng)', badge: 'PDF → PDF', desc: 'Khóa cứng ô nhập liệu & ghi chú để file không bị chỉnh sửa.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Làm phẳng PDF' }
+        { id: 'compress', icon: '', name: 'Nén nhỏ PDF', badge: 'Giảm dung lượng', desc: 'Làm nhẹ file PDF với 3 mức nén (Nhẹ, Vừa, Mạnh).', accept: '.pdf', multiple: true, minFiles: 1, actionLabel: 'Nén PDF ngay' },
+        { id: 'page_numbers', icon: '', name: 'Đánh số trang', badge: 'PDF → PDF', desc: 'Tự động thêm số trang vào 6 vị trí trên/dưới cực gọn.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Thêm số trang' },
+        { id: 'watermark', icon: '', name: 'Đóng dấu chữ / Logo', badge: 'PDF → PDF', desc: 'Đóng chữ bản quyền hoặc logo mờ chìm lên trang PDF.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Đóng dấu ngay' },
+        { id: 'sign_edit', icon: '', name: 'Ký tên & Viết thêm', badge: 'PDF → PDF', desc: 'Vẽ chữ ký tay, chèn chữ mới hoặc khung che thông tin nhạy cảm.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Áp dụng & Xuất PDF' },
+        { id: 'flatten', icon: '', name: 'Khóa chỉnh sửa (Làm phẳng)', badge: 'PDF → PDF', desc: 'Khóa cứng ô nhập liệu & ghi chú để file không bị chỉnh sửa.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Làm phẳng PDF' }
       ]
     },
     {
       id: 'media',
-      icon: '🖼️',
+      icon: '',
       title: 'Cụm 3: Ảnh & Slide ↔ PDF',
       accent: 'sky',
       tools: [
-        { id: 'pdf_to_img', icon: '🖼️', name: 'PDF → Ảnh (JPG / PNG / WEBP)', badge: 'PDF → ẢNH', desc: 'Xuất từng trang PDF thành ảnh sắc nét theo độ phân giải chọn.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Xuất thành Ảnh' },
-        { id: 'img_to_pdf', icon: '📸', name: 'Ảnh → PDF', badge: 'ẢNH → PDF', desc: 'Gộp nhiều ảnh JPG/PNG/WEBP thành 1 cuốn PDF chuẩn khổ A4.', accept: 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp', multiple: true, minFiles: 1, actionLabel: 'Tạo PDF từ Ảnh' },
-        { id: 'extract_images', icon: '📥', name: 'Tách ảnh từ PDF', badge: 'PDF → ZIP Ảnh', desc: 'Lưu nhanh hình ảnh chất lượng cao từ các trang PDF vào file .ZIP.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Trích xuất ảnh' },
-        { id: 'pdf_pptx', icon: '📽️', name: 'PDF ↔ Slide PowerPoint', badge: 'PDF ↔ PPTX', desc: 'Đổi PDF thành bài chiếu .pptx hoặc rút chữ từ .pptx ra PDF/TXT.', accept: '.pdf,.pptx', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi ngay' }
+        { id: 'pdf_to_img', icon: '', name: 'PDF → Ảnh (JPG / PNG / WEBP)', badge: 'PDF → ẢNH', desc: 'Xuất từng trang PDF thành ảnh sắc nét theo độ phân giải chọn.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Xuất thành Ảnh' },
+        { id: 'img_to_pdf', icon: '', name: 'Ảnh → PDF', badge: 'ẢNH → PDF', desc: 'Gộp nhiều ảnh JPG/PNG/WEBP thành 1 cuốn PDF chuẩn khổ A4.', accept: 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp', multiple: true, minFiles: 1, actionLabel: 'Tạo PDF từ Ảnh' },
+        { id: 'extract_images', icon: '', name: 'Tách ảnh từ PDF', badge: 'PDF → ZIP Ảnh', desc: 'Lưu nhanh hình ảnh chất lượng cao từ các trang PDF vào file .ZIP.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Trích xuất ảnh' },
+        { id: 'pdf_pptx', icon: '', name: 'PDF ↔ Slide PowerPoint', badge: 'PDF ↔ PPTX', desc: 'Đổi PDF thành bài chiếu .pptx hoặc rút chữ từ .pptx ra PDF/TXT.', accept: '.pdf,.pptx', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi ngay' }
       ]
     },
     {
       id: 'office',
-      icon: '📝',
+      icon: '',
       title: 'Cụm 4: Word, Văn bản & Bảng tính ↔ PDF',
       accent: 'violet',
       tools: [
-        { id: 'docx_convert', icon: '📘', name: 'Word (.DOCX) → PDF / TXT / MD', badge: 'DOCX → PDF/TXT/MD', desc: 'Đổi file Word sang PDF chuẩn tiếng Việt, văn bản thuần hoặc Markdown.', accept: '.docx', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi file Word' },
-        { id: 'pdf_to_docx', icon: '📄', name: 'PDF → Word (.DOCX) / TXT', badge: 'PDF → DOCX/TXT', desc: 'Lấy nội dung từ file PDF sang file Word (.docx) hoặc .txt để sửa lại.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chuyển sang Word / TXT' },
-        { id: 'text_to_pdf_docx', icon: '✍️', name: 'Văn bản (TXT / MD / HTML) → PDF / Word', badge: 'TXT/MD/HTML → PDF/DOCX', desc: 'Đóng gói ghi chú, Markdown hoặc trang HTML sang PDF / Word sạch đẹp.', accept: '.txt,.md,.html,.htm', multiple: false, minFiles: 1, actionLabel: 'Xuất file ngay' },
-        { id: 'sheet_convert', icon: '📊', name: 'Excel / CSV / JSON ↔ Qua lại & PDF', badge: 'XLSX ↔ CSV ↔ JSON ↔ PDF', desc: 'Đổi nhanh giữa Excel, CSV (không lỗi tiếng Việt), JSON và bảng PDF.', accept: '.xlsx,.xls,.csv,.json', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi Bảng tính' }
+        { id: 'docx_convert', icon: '', name: 'Word (.DOCX) → PDF / TXT / MD', badge: 'DOCX → PDF/TXT/MD', desc: 'Đổi file Word sang PDF chuẩn tiếng Việt, văn bản thuần hoặc Markdown.', accept: '.docx', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi file Word' },
+        { id: 'pdf_to_docx', icon: '', name: 'PDF → Word (.DOCX) / TXT', badge: 'PDF → DOCX/TXT', desc: 'Lấy nội dung từ file PDF sang file Word (.docx) hoặc .txt để sửa lại.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chuyển sang Word / TXT' },
+        { id: 'text_to_pdf_docx', icon: '', name: 'Văn bản (TXT / MD / HTML) → PDF / Word', badge: 'TXT/MD/HTML → PDF/DOCX', desc: 'Đóng gói ghi chú, Markdown hoặc trang HTML sang PDF / Word sạch đẹp.', accept: '.txt,.md,.html,.htm', multiple: false, minFiles: 1, actionLabel: 'Xuất file ngay' },
+        { id: 'sheet_convert', icon: '', name: 'Excel / CSV / JSON ↔ Qua lại & PDF', badge: 'XLSX ↔ CSV ↔ JSON ↔ PDF', desc: 'Đổi nhanh giữa Excel, CSV (không lỗi tiếng Việt), JSON và bảng PDF.', accept: '.xlsx,.xls,.csv,.json', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi Bảng tính' }
       ]
     },
     {
       id: 'security',
-      icon: '🔐',
+      icon: '',
       title: 'Cụm 5: Đọc chữ từ ảnh & Làm sạch PDF',
       accent: 'rose',
       tools: [
-        { id: 'ocr_pdf', icon: '👁️', name: 'Đọc chữ từ PDF chụp / Ảnh', badge: 'PDF/ẢNH → TXT', desc: 'Tự đọc chữ Tiếng Việt & Tiếng Anh từ tài liệu chụp ảnh hoặc scan.', accept: '.pdf,image/jpeg,image/png,image/webp', multiple: false, minFiles: 1, actionLabel: 'Quét nhận diện chữ' },
-        { id: 'clean_meta', icon: '🛡️', name: 'Làm sạch & Kiểm tra bảo vệ PDF', badge: 'PDF → PDF Sạch', desc: 'Xóa thông tin tác giả/lịch sử ẩn và kiểm tra khóa mật khẩu của file PDF.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Làm sạch & Lưu PDF' }
+        { id: 'ocr_pdf', icon: '', name: 'Đọc chữ từ PDF chụp / Ảnh', badge: 'PDF/ẢNH → TXT', desc: 'Tự đọc chữ Tiếng Việt & Tiếng Anh từ tài liệu chụp ảnh hoặc scan.', accept: '.pdf,image/jpeg,image/png,image/webp', multiple: false, minFiles: 1, actionLabel: 'Quét nhận diện chữ' },
+        { id: 'clean_meta', icon: '', name: 'Làm sạch & Kiểm tra bảo vệ PDF', badge: 'PDF → PDF Sạch', desc: 'Xóa thông tin tác giả/lịch sử ẩn và kiểm tra khóa mật khẩu của file PDF.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Làm sạch & Lưu PDF' }
       ]
     }
   ]);
@@ -266,7 +266,7 @@
     ).join('');
     return `
       <div class="p-2.5 rounded-xl border border-sky-500/35 bg-zinc-950/90 space-y-2" data-word-style-bar="${prefix}">
-        <div class="text-[11px] font-black text-sky-300">🔤 Định dạng kiểu Word (Phông, Cỡ, Màu, B / I / U):</div>
+        <div class="text-[11px] font-bold text-sky-300">Định dạng kiểu Word (Phông, Cỡ, Màu, B / I / U):</div>
         <label class="block space-y-1">
           <span class="text-[11px] text-zinc-300 font-bold">Phông chữ:</span>
           <select id="opt-${prefix}-font" class="w-full px-2 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-xs text-zinc-100">${fontOpts}</select>
@@ -276,7 +276,7 @@
           <label class="space-y-1"><span class="text-[10.5px] text-zinc-300">Màu chữ:</span><input id="opt-${prefix}-color" type="color" value="${color}" class="w-full h-8 rounded-lg bg-zinc-900 border border-zinc-700 cursor-pointer" /></label>
           <div class="flex items-center gap-1">
             <label class="flex-1 flex items-center justify-center py-1.5 rounded-lg border border-zinc-700 bg-zinc-900 cursor-pointer has-[:checked]:bg-sky-600 has-[:checked]:border-sky-400" title="In đậm (Bold)">
-              <input id="opt-${prefix}-bold" type="checkbox" ${bold ? 'checked' : ''} class="sr-only" /><span class="font-black text-xs">B</span>
+              <input id="opt-${prefix}-bold" type="checkbox" ${bold ? 'checked' : ''} class="sr-only" /><span class="font-bold text-xs">B</span>
             </label>
             <label class="flex-1 flex items-center justify-center py-1.5 rounded-lg border border-zinc-700 bg-zinc-900 cursor-pointer has-[:checked]:bg-sky-600 has-[:checked]:border-sky-400" title="In nghiêng (Italic)">
               <input id="opt-${prefix}-italic" type="checkbox" ${italic ? 'checked' : ''} class="sr-only" /><span class="italic font-serif font-bold text-xs">I</span>
@@ -646,16 +646,18 @@
       modal.setAttribute('data-at-id', 'mod46-pdf-chooser-modal');
       modal.innerHTML = `
         <div class="w-full max-w-5xl max-h-[92dvh] rounded-3xl border border-amber-400/50 bg-zinc-900 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
-          <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-zinc-800 bg-gradient-to-r from-amber-950/60 via-zinc-900 to-emerald-950/60 flex items-center justify-between gap-2.5 shrink-0">
-            <div class="min-w-0">
-              <h2 class="text-sm sm:text-base font-bold text-amber-200 leading-snug">📕 Xuất Truyện PDF, ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay &amp; Giọng Đăng</h2>
-              <p class="text-[11.5px] sm:text-xs text-zinc-300 mt-0.5">Chọn nhanh công cụ bạn muốn dùng ngay bên dưới:</p>
+          <div class="bns-modal-header-bar border-b border-zinc-800 bg-gradient-to-r from-amber-950/60 via-zinc-900 to-emerald-950/60 shrink-0">
+            <div class="bns-modal-header-spacer"></div>
+            <div class="bns-modal-header-title-wrap">
+              <h2 class="text-sm sm:text-base font-bold text-amber-200 leading-snug text-center">Xuất Truyện PDF, ĐăngLovePDF, ĐăngScammer, ĐăngLườiChépTay &amp; Giọng Đăng</h2>
+              <p class="text-[11.5px] sm:text-xs text-zinc-300 mt-0.5 text-center">Chọn nhanh công cụ bạn muốn dùng ngay bên dưới</p>
             </div>
-            <button type="button" id="btn-mod46-chooser-close" data-at-id="mod46-chooser-close" data-at-expect="closes:#modal-mod46-pdf-chooser" aria-label="Đóng hộp thoại chọn công cụ" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
+            <div class="bns-modal-header-actions">
+              <button type="button" id="btn-mod46-chooser-close" data-at-id="mod46-chooser-close" data-at-expect="closes:#modal-mod46-pdf-chooser" aria-label="Đóng hộp thoại chọn công cụ" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
+            </div>
           </div>
           <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 pb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 content-start" style="-webkit-overflow-scrolling:touch;">
-            <button type="button" id="btn-mod46-choice-export-novel" data-at-id="mod46-choice-export-novel" class="group text-left p-4 rounded-2xl border-2 border-amber-500/50 hover:border-amber-300 bg-gradient-to-br from-amber-950/50 to-zinc-900 hover:from-amber-900/50 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
-              <div class="text-3xl">📖</div>
+            <button type="button" id="btn-mod46-choice-export-novel" data-at-id="mod46-choice-export-novel" class="group text-center items-center justify-center p-4 min-h-[48px] rounded-2xl border-2 border-amber-500/50 hover:border-amber-300 bg-gradient-to-br from-amber-950/50 to-zinc-900 hover:from-amber-900/50 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
               <div class="text-sm font-bold text-amber-200 group-hover:text-white">Xuất truyện đã viết qua PDF</div>
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Mở cửa sổ xuất truyện PDF &amp; Bản in (tùy chỉnh font sách in, bìa sách, mục lục, .DOCX / .TXT).</p>
             </button>
@@ -667,26 +669,23 @@
               <div class="text-sm font-bold text-rose-200 group-hover:text-white">ĐăngLovePDF ( ͡° ͜ʖ ͡°)</div>
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Đủ mọi tính năng: Gộp, tách, nén, dàn trang sách, đọc chữ từ ảnh, che đen vĩnh viễn, so sánh PDF &amp; đổi mọi định dạng!</p>
             </button>
-            <button type="button" id="btn-mod46-choice-dangscammer" data-at-id="mod46-choice-dangscammer" class="group text-left p-4 rounded-2xl border-2 border-emerald-500/65 hover:border-emerald-300 bg-gradient-to-br from-emerald-950/65 via-zinc-900 to-teal-950/60 hover:from-emerald-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
-              <div class="flex items-center justify-between gap-2">
-                <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 border-2 border-emerald-300/80 shadow-md flex items-center justify-center text-2xl shrink-0">📸</span>
-                <span class="px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-bold shadow">📱 Hiệu quả nhất ở điện thoại</span>
+            <button type="button" id="btn-mod46-choice-dangscammer" data-at-id="mod46-choice-dangscammer" class="group text-center items-center justify-center p-4 min-h-[48px] rounded-2xl border-2 border-emerald-500/65 hover:border-emerald-300 bg-gradient-to-br from-emerald-950/65 via-zinc-900 to-teal-950/60 hover:from-emerald-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
+              <div class="flex items-center justify-center gap-2">
+                <span class="px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-bold shadow">Hiệu quả nhất ở điện thoại</span>
               </div>
               <div class="text-sm font-bold text-emerald-200 group-hover:text-white">ĐăngScammer - Camscanner siêu vip pro</div>
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Quét tài liệu 4 góc, Thẻ ID 2 mặt, Ảnh thẻ 3×4, Xóa dấu, Xóa thông minh, CountCam, Dịch ảnh, Quét QR, Ảnh dài &amp; Kho Tập Tin!</p>
             </button>
-            <button type="button" id="btn-mod46-choice-dangluoicheptay" data-at-id="mod46-choice-dangluoicheptay" class="group text-left p-4 rounded-2xl border-2 border-indigo-400/65 hover:border-indigo-300 bg-gradient-to-br from-indigo-950/65 via-zinc-900 to-amber-950/55 hover:from-indigo-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
-              <div class="flex items-center justify-between gap-2">
-                <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-rose-600 border-2 border-amber-300/80 shadow-md flex items-center justify-center text-2xl shrink-0">✍️</span>
+            <button type="button" id="btn-mod46-choice-dangluoicheptay" data-at-id="mod46-choice-dangluoicheptay" class="group text-center items-center justify-center p-4 min-h-[48px] rounded-2xl border-2 border-indigo-400/65 hover:border-indigo-300 bg-gradient-to-br from-indigo-950/65 via-zinc-900 to-amber-950/55 hover:from-indigo-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
+              <div class="flex items-center justify-center gap-2">
                 <span class="px-2 py-0.5 rounded-full bg-indigo-500/25 border border-indigo-300/60 text-indigo-200 text-[10px] font-bold">Font Riêng &amp; Scan Thật</span>
               </div>
               <div class="text-sm font-bold text-amber-200 group-hover:text-white">ĐăngLườiChépTay</div>
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Biến văn bản đánh máy &amp; bảng biểu thành PDF chữ viết tay siêu thật: nạp font viết tay riêng, ô ly/kẻ ngang, ánh sáng, bóng gáy &amp; màu mực!</p>
             </button>
-            <button type="button" id="btn-mod46-choice-giongdang" data-at-id="mod46-choice-giongdang" class="group text-left p-4 rounded-2xl border-2 border-violet-400/65 hover:border-violet-300 bg-gradient-to-br from-violet-950/65 via-zinc-900 to-fuchsia-950/55 hover:from-violet-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-600 border-2 border-violet-300/80 shadow-md flex items-center justify-center text-2xl shrink-0">🎙️</span>
-                <span class="px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-bold shadow">💻 Tốt nhất khi dùng laptop, PC</span>
+            <button type="button" id="btn-mod46-choice-giongdang" data-at-id="mod46-choice-giongdang" class="group text-center items-center justify-center p-4 min-h-[48px] rounded-2xl border-2 border-violet-400/65 hover:border-violet-300 bg-gradient-to-br from-violet-950/65 via-zinc-900 to-fuchsia-950/55 hover:from-violet-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
+              <div class="flex items-center justify-center gap-2 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-bold shadow">Tốt nhất khi dùng laptop, PC</span>
               </div>
               <div class="text-sm font-bold text-violet-200 group-hover:text-white">Giọng Đăng</div>
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Thu 9 mẫu giọng và tạo giọng đọc tự nhiên như podcast: đọc file, đọc tiểu thuyết, báo cáo đầu tư, tin tức &amp; đọc to chức năng 6 ngôn ngữ!</p>
@@ -752,12 +751,15 @@
       modal.setAttribute('data-at-id', 'gate-3tools-chooser-modal');
       modal.innerHTML = `
         <div class="w-full max-w-4xl max-h-[92dvh] rounded-3xl border border-amber-400/55 bg-zinc-900 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
-          <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-zinc-800 bg-gradient-to-r from-rose-950/65 via-zinc-900 to-emerald-950/65 flex items-center justify-between gap-2.5 shrink-0">
-            <div class="min-w-0">
-              <h2 class="text-sm sm:text-base font-bold text-amber-200 leading-snug">🚀 Chọn Công Cụ Mở Nhanh (100% Nội Bộ Trên Máy)</h2>
-              <p class="text-[11.5px] sm:text-xs text-zinc-300 mt-0.5">Chọn 1 trong 4 công cụ bên dưới để dùng ngay không cần đăng nhập:</p>
+          <div class="bns-modal-header-bar border-b border-zinc-800 bg-gradient-to-r from-rose-950/65 via-zinc-900 to-emerald-950/65 shrink-0">
+            <div class="bns-modal-header-spacer"></div>
+            <div class="bns-modal-header-title-wrap">
+              <h2 class="text-sm sm:text-base font-bold text-amber-200 leading-snug text-center">Chọn Công Cụ Mở Nhanh (100% Nội Bộ Trên Máy)</h2>
+              <p class="text-[11.5px] sm:text-xs text-zinc-300 mt-0.5 text-center">Chọn 1 trong 4 công cụ bên dưới để dùng ngay không cần đăng nhập</p>
             </div>
-            <button type="button" id="btn-gate-3choice-close" data-at-id="gate-3choice-close" data-at-expect="closes:#modal-gate-3tools-chooser" aria-label="Đóng bảng chọn công cụ" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
+            <div class="bns-modal-header-actions">
+              <button type="button" id="btn-gate-3choice-close" data-at-id="gate-3choice-close" data-at-expect="closes:#modal-gate-3tools-chooser" aria-label="Đóng bảng chọn công cụ" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
+            </div>
           </div>
           <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 pb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 content-start" style="-webkit-overflow-scrolling:touch;">
             <button type="button" id="btn-gate-3choice-danglovepdf" data-at-id="gate-3choice-danglovepdf" class="group text-left p-4 rounded-2xl border-2 border-rose-500/60 hover:border-rose-300 bg-gradient-to-br from-rose-950/60 to-zinc-900 hover:from-rose-900/50 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
@@ -768,26 +770,23 @@
               <div class="text-sm font-bold text-rose-200 group-hover:text-white">ĐăngLovePDF ( ͡° ͜ʖ ͡°)</div>
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Xử lý PDF, Word, Excel, Ảnh, đọc chữ từ ảnh, gộp/tách/nén &amp; phối màu 10 kiểu báo cáo ngay trên máy.</p>
             </button>
-            <button type="button" id="btn-gate-3choice-dangscammer" data-at-id="gate-3choice-dangscammer" class="group text-left p-4 rounded-2xl border-2 border-emerald-500/65 hover:border-emerald-300 bg-gradient-to-br from-emerald-950/65 via-zinc-900 to-teal-950/60 hover:from-emerald-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
-              <div class="flex items-center justify-between gap-2">
-                <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 border-2 border-emerald-300/80 shadow-md flex items-center justify-center text-2xl shrink-0">📸</span>
-                <span class="px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-bold shadow">📱 Hiệu quả nhất ở điện thoại</span>
+            <button type="button" id="btn-gate-3choice-dangscammer" data-at-id="gate-3choice-dangscammer" class="group text-center items-center justify-center p-4 min-h-[48px] rounded-2xl border-2 border-emerald-500/65 hover:border-emerald-300 bg-gradient-to-br from-emerald-950/65 via-zinc-900 to-teal-950/60 hover:from-emerald-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
+              <div class="flex items-center justify-center gap-2">
+                <span class="px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-bold shadow">Hiệu quả nhất ở điện thoại</span>
               </div>
               <div class="text-sm font-bold text-emerald-200 group-hover:text-white">ĐăngScammer - Camscanner siêu vip pro</div>
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Quét tài liệu 4 góc, Thẻ ID 2 mặt, Ảnh thẻ 3×4, Xóa dấu, CountCam, Dịch ảnh, Quét QR &amp; Kho Tập Tin.</p>
             </button>
-            <button type="button" id="btn-gate-3choice-dangluoi" data-at-id="gate-3choice-dangluoi" class="group text-left p-4 rounded-2xl border-2 border-indigo-400/65 hover:border-indigo-300 bg-gradient-to-br from-indigo-950/65 via-zinc-900 to-amber-950/55 hover:from-indigo-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
-              <div class="flex items-center justify-between gap-2">
-                <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-rose-600 border-2 border-amber-300/80 shadow-md flex items-center justify-center text-2xl shrink-0">✍️</span>
+            <button type="button" id="btn-gate-3choice-dangluoi" data-at-id="gate-3choice-dangluoi" class="group text-center items-center justify-center p-4 min-h-[48px] rounded-2xl border-2 border-indigo-400/65 hover:border-indigo-300 bg-gradient-to-br from-indigo-950/65 via-zinc-900 to-amber-950/55 hover:from-indigo-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
+              <div class="flex items-center justify-center gap-2">
                 <span class="px-2 py-0.5 rounded-full bg-indigo-500/25 border border-indigo-300/60 text-indigo-200 text-[10px] font-bold">Font Riêng &amp; Scan</span>
               </div>
               <div class="text-sm font-bold text-amber-200 group-hover:text-white">ĐăngLườiChépTay</div>
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Biến văn bản đánh máy thành PDF chữ viết tay siêu thật: nạp font viết tay riêng, bảng vẽ tay, ô ly &amp; ánh sáng scan!</p>
             </button>
-            <button type="button" id="btn-gate-3choice-giongdang" data-at-id="gate-3choice-giongdang" class="group text-left p-4 rounded-2xl border-2 border-violet-400/65 hover:border-violet-300 bg-gradient-to-br from-violet-950/65 via-zinc-900 to-fuchsia-950/55 hover:from-violet-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-600 border-2 border-violet-300/80 shadow-md flex items-center justify-center text-2xl shrink-0">🎙️</span>
-                <span class="px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-bold shadow">💻 Tốt nhất khi dùng laptop, PC</span>
+            <button type="button" id="btn-gate-3choice-giongdang" data-at-id="gate-3choice-giongdang" class="group text-center items-center justify-center p-4 min-h-[48px] rounded-2xl border-2 border-violet-400/65 hover:border-violet-300 bg-gradient-to-br from-violet-950/65 via-zinc-900 to-fuchsia-950/55 hover:from-violet-900/55 transition space-y-2 cursor-pointer shadow-lg flex flex-col shrink-0">
+              <div class="flex items-center justify-center gap-2 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-bold shadow">Tốt nhất khi dùng laptop, PC</span>
               </div>
               <div class="text-sm font-bold text-violet-200 group-hover:text-white">Giọng Đăng</div>
               <p class="text-[11.5px] text-zinc-300 leading-relaxed">Thu 9 mẫu giọng &amp; tạo giọng đọc tự nhiên như podcast: đọc file, tiểu thuyết, báo cáo đầu tư, tin tức &amp; đọc to chức năng!</p>
@@ -840,34 +839,28 @@
         modal.setAttribute('aria-modal', 'true');
         modal.innerHTML = `
           <div class="${isStandalone ? 'w-full h-[100dvh] rounded-none border-0' : 'w-full max-w-[1440px] h-[96dvh] sm:h-[94dvh] mx-auto rounded-2xl border border-zinc-700/80'} bg-zinc-950 shadow-2xl flex flex-col overflow-hidden" style="background-color:#09090b;">
-            <!-- Header gọn gàng căn giữa đầy đủ (relative z-20 chống bị che phủ nút Đóng!) -->
-            <div class="relative z-20 w-full px-3 sm:px-6 py-2.5 border-b border-zinc-800 bg-zinc-900/95 flex items-center justify-between gap-2 shrink-0">
-              <div class="flex items-center gap-2 min-w-0 shrink">
-                <img src="assets/app-icon-192.png" alt="Logo ĐăngLovePDF" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-cover border-2 border-rose-400/80 shadow-md shrink-0" />
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <h2 class="text-sm sm:text-base font-bold text-rose-300 tracking-tight whitespace-nowrap truncate">ĐăngLovePDF <span class="hidden sm:inline whitespace-nowrap">( ͡° ͜ʖ ͡°)</span></h2>
-                    <span class="hidden md:inline-block px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold">🔒 49 Công cụ PDF · Xử lý ngay trên máy</span>
-                    ${isStandalone ? '<span class="hidden md:inline-block px-2 py-0.5 rounded-full bg-teal-500/15 border border-teal-400/50 text-teal-200 text-[10px] font-bold">🌐 Web Riêng · Tự động đồng bộ Web Gốc</span>' : ''}
-                  </div>
-                </div>
+            <!-- Header 3 cột đối xứng căn giữa tuyệt đối (v246) -->
+            <div class="bns-modal-header-bar relative z-20 w-full px-3 sm:px-6 py-2.5 border-b border-zinc-800 bg-zinc-900/95 shrink-0">
+              <div class="flex items-center gap-1.5 min-w-0 justify-start flex-wrap">
+                <img src="assets/app-icon-192.png" alt="Logo ĐăngLovePDF" class="w-8 h-8 rounded-xl object-cover border-2 border-rose-400/80 shadow-md shrink-0" />
+                <button type="button" id="btn-mod46-back-hub" class="hidden shrink-0 whitespace-nowrap px-3.5 py-2 min-h-[44px] rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer">← Danh mục</button>
+                <button type="button" id="btn-mod46-header-save-vault" data-at-id="mod46-save-vault-top" class="hidden shrink-0 whitespace-nowrap px-3.5 py-2 min-h-[44px] rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 text-xs font-bold cursor-pointer shadow-lg ring-2 ring-amber-300/70">Lưu Kho</button>
+                <button type="button" id="btn-mod46-header-new-file" class="hidden shrink-0 whitespace-nowrap px-3.5 py-2 min-h-[44px] rounded-xl border border-emerald-500/60 bg-emerald-500/15 hover:bg-emerald-600 text-emerald-200 hover:text-white text-xs font-bold cursor-pointer">Tệp mới</button>
               </div>
-              <div class="flex items-center gap-2 min-w-0 flex-1 justify-end">
+              <h2 class="text-sm sm:text-base font-bold text-rose-300 tracking-tight text-center justify-self-center">ĐăngLovePDF</h2>
+              <div class="flex items-center gap-1.5 min-w-0 justify-end justify-self-end">
                 <div class="noir-m-scroll-x flex items-center gap-1.5 overflow-x-auto flex-nowrap min-w-0 max-w-full">
-                  <button type="button" id="btn-mod46-back-hub" class="hidden shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer">← Danh mục</button>
-                  <button type="button" id="btn-mod46-header-save-vault" data-at-id="mod46-save-vault-top" class="hidden shrink-0 whitespace-nowrap px-3.5 py-1.5 min-h-[36px] rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 text-xs font-bold cursor-pointer shadow-lg ring-2 ring-amber-300/70">💾 Lưu Kho</button>
-                  <button type="button" id="btn-mod46-header-new-file" class="hidden shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] rounded-xl border border-emerald-500/60 bg-emerald-500/15 hover:bg-emerald-600 text-emerald-200 hover:text-white text-xs font-bold cursor-pointer">🔄 Tệp mới</button>
                   ${
                     isStandalone
-                      ? `<button type="button" id="btn-mod46-copy-standalone-link" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 min-h-[36px] rounded-xl border border-sky-500/50 bg-sky-500/15 hover:bg-sky-600 text-sky-200 hover:text-white text-xs font-bold cursor-pointer">🔗 Chép Link</button>
-                         <a href="index.html" data-noir-internal-nav="1" class="shrink-0 whitespace-nowrap inline-flex items-center px-2.5 sm:px-3 py-1.5 min-h-[36px] rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-600 text-amber-200 hover:text-white text-xs font-bold">📖 Web Truyện</a>`
-                      : `<a href="danglovepdf.html" target="_blank" rel="noopener noreferrer" class="shrink-0 whitespace-nowrap inline-flex items-center px-2.5 sm:px-3 py-1.5 min-h-[36px] rounded-xl border border-teal-500/50 bg-teal-500/15 hover:bg-teal-600 text-teal-200 hover:text-white text-xs font-bold" title="Mở trang web riêng chỉ dành cho ĐăngLovePDF (tự đồng bộ cập nhật)">🌐 <span class="hidden sm:inline ml-1">Mở Web Riêng</span><span class="sm:hidden ml-1">Web riêng</span></a>`
+                      ? `<button type="button" id="btn-mod46-copy-standalone-link" class="shrink-0 whitespace-nowrap px-3 py-2 min-h-[44px] rounded-xl border border-sky-500/50 bg-sky-500/15 hover:bg-sky-600 text-sky-200 hover:text-white text-xs font-bold cursor-pointer">Chép Link</button>
+                         <a href="index.html" data-noir-internal-nav="1" class="shrink-0 whitespace-nowrap inline-flex items-center justify-center px-3 py-2 min-h-[44px] rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-600 text-amber-200 hover:text-white text-xs font-bold">Web Truyện</a>`
+                      : `<a href="danglovepdf.html" target="_blank" rel="noopener noreferrer" class="shrink-0 whitespace-nowrap inline-flex items-center justify-center px-3 py-2 min-h-[44px] rounded-xl border border-teal-500/50 bg-teal-500/15 hover:bg-teal-600 text-teal-200 hover:text-white text-xs font-bold" title="Mở trang web riêng chỉ dành cho ĐăngLovePDF (tự đồng bộ cập nhật)"><span class="hidden sm:inline">Mở Web Riêng</span><span class="sm:hidden">Web riêng</span></a>`
                   }
                 </div>
                 ${
                   isStandalone
-                    ? `<button type="button" data-noir-exit-trigger="1" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">🚪 Thoát</button>`
-                    : `<button type="button" id="btn-mod46-close-studio" data-at-id="mod46-studio-close" data-at-expect="closes:#modal-mod46-danglovepdf-studio" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>`
+                    ? `<button type="button" data-noir-exit-trigger="1" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">Thoát</button>`
+                    : `<button type="button" id="btn-mod46-close-studio" data-at-id="mod46-studio-close" data-at-expect="closes:#modal-mod46-danglovepdf-studio" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>`
                 }
               </div>
             </div>
@@ -887,7 +880,11 @@
         };
 
         const guardMod46Exit = async (proceedFn) => {
-          if (hasUnsavedWork() && NS.docVault?.confirmSaveBeforeExit) {
+          const isAutoTestActive = Boolean(
+            global.NoirAutoTester?.isRunning ||
+            global.__NoirAutoTesterNS?.driver?.isRunning
+          );
+          if (!isAutoTestActive && hasUnsavedWork() && NS.docVault?.confirmSaveBeforeExit) {
             const firstRes = this.resultZipItem || this.resultItems?.[0];
             const firstIn = this.files?.[0];
             const summary = firstRes
@@ -1087,33 +1084,32 @@
         gridHtml = `
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             ${matched.map((t) => `
-              <button type="button" data-mod46-tool="${t.id}" class="text-left p-3.5 rounded-2xl border border-zinc-700/80 hover:border-rose-400 bg-zinc-900/90 hover:bg-zinc-800/90 transition flex items-start gap-3 cursor-pointer">
-                <span class="text-2xl leading-none shrink-0 mt-0.5">${t.icon}</span>
-                <div class="min-w-0 flex-1 space-y-1">
-                  <div class="text-xs sm:text-sm font-bold text-zinc-100">${escHtml(t.name)}</div>
-                  <p class="text-[11px] text-zinc-400 leading-snug">${escHtml(t.desc)}</p>
-                </div>
+              <button type="button" data-mod46-tool="${t.id}" class="text-center p-4 min-h-[48px] rounded-2xl border border-zinc-700/80 hover:border-rose-400 bg-zinc-900/90 hover:bg-zinc-800/90 transition flex flex-col items-center justify-center gap-1.5 cursor-pointer">
+                <div class="text-xs sm:text-sm font-bold text-zinc-100">${escHtml(t.name)}</div>
+                <p class="text-[11px] text-zinc-400 leading-snug">${escHtml(t.desc)}</p>
               </button>
             `).join('') || '<div class="col-span-full text-center py-10 text-zinc-400 text-sm">Không tìm thấy công cụ phù hợp.</div>'}
           </div>
         `;
       } else if (selectedGroup) {
         gridHtml = `
-          <div class="flex items-center justify-between gap-2 pb-1">
-            <button type="button" id="btn-mod46-grid-back-7" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-emerald-950 hover:bg-emerald-800 border border-emerald-500/45 text-emerald-200 text-xs font-bold cursor-pointer">← 7 Nhóm ĐăngLovePDF</button>
-            <span class="text-xs sm:text-sm font-bold text-zinc-100">${selectedGroup.icon} ${escHtml(selectedGroup.title)}</span>
+          <div class="bns-modal-header-bar pb-1">
+            <div class="flex items-center">
+              <button type="button" id="btn-mod46-grid-back-7" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-emerald-950 hover:bg-emerald-800 border border-emerald-500/45 text-emerald-200 text-xs font-bold cursor-pointer">← 7 Nhóm ĐăngLovePDF</button>
+            </div>
+            <div class="bns-modal-header-title-wrap">
+              <span class="text-xs sm:text-sm font-bold text-zinc-100 text-center">${escHtml(selectedGroup.title)}</span>
+            </div>
+            <div class="bns-modal-header-spacer"></div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             ${(selectedGroup.tools || []).map((t) => `
-              <button type="button" data-mod46-tool="${t.id}" class="text-left p-3.5 rounded-2xl border ${accentCard[selectedGroup.accent] || 'border-zinc-700 bg-zinc-900'} transition flex items-start gap-3 cursor-pointer">
-                <span class="text-2xl leading-none shrink-0 mt-0.5">${t.icon}</span>
-                <div class="min-w-0 flex-1 space-y-1">
-                  <div class="flex items-center justify-between gap-1.5 flex-wrap">
-                    <span class="text-xs sm:text-sm font-bold text-zinc-100">${escHtml(t.name)}</span>
-                    ${t.badge ? `<span class="px-1.5 py-0.5 rounded-md bg-zinc-950 border border-zinc-700 font-bold text-amber-300 text-[9.5px]">${escHtml(t.badge)}</span>` : ''}
-                  </div>
-                  <p class="text-[11px] text-zinc-400 leading-snug">${escHtml(t.desc)}</p>
+              <button type="button" data-mod46-tool="${t.id}" class="text-center p-4 min-h-[48px] rounded-2xl border ${accentCard[selectedGroup.accent] || 'border-zinc-700 bg-zinc-900'} transition flex flex-col items-center justify-center gap-1.5 cursor-pointer">
+                <div class="flex items-center justify-center gap-1.5 flex-wrap">
+                  <span class="text-xs sm:text-sm font-bold text-zinc-100">${escHtml(t.name)}</span>
+                  ${t.badge ? `<span class="px-1.5 py-0.5 rounded-md bg-zinc-950 border border-zinc-700 font-bold text-amber-300 text-[9.5px]">${escHtml(t.badge)}</span>` : ''}
                 </div>
+                <p class="text-[11px] text-zinc-400 leading-snug">${escHtml(t.desc)}</p>
               </button>
             `).join('')}
           </div>
@@ -1124,11 +1120,8 @@
             ${activeGroups.map((grp, idx) => {
               const isConv = grp.id === 'convert' || idx === 1;
               return `
-                <button type="button" data-mod46-open-group="${grp.id}" class="text-left p-4 rounded-2xl border ${accentCard[grp.accent] || 'border-zinc-700 bg-zinc-900'} transition flex flex-col gap-2 cursor-pointer">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-2xl leading-none">${grp.icon || '📄'}</span>
-                    <span class="px-2 py-0.5 rounded-full bg-zinc-950/90 border border-zinc-700 text-[10.5px] font-bold text-amber-300">${isConv ? '2 cột đa tệp' : `${(grp.tools || []).length} công cụ`}</span>
-                  </div>
+                <button type="button" data-mod46-open-group="${grp.id}" class="text-center p-4 min-h-[48px] rounded-2xl border ${accentCard[grp.accent] || 'border-zinc-700 bg-zinc-900'} transition flex flex-col items-center justify-center gap-2 cursor-pointer">
+                  <span class="px-2 py-0.5 rounded-full bg-zinc-950/90 border border-zinc-700 text-[10.5px] font-bold text-amber-300">${isConv ? '2 cột đa tệp' : `${(grp.tools || []).length} công cụ`}</span>
                   <div class="text-xs sm:text-sm font-bold text-zinc-100">${escHtml(grp.title)}</div>
                   <p class="text-[11px] text-zinc-400 leading-snug">${escHtml(isConv ? 'Tải nhiều tệp — tự nhận diện định dạng & chọn mọi định dạng đích theo độ phổ biến.' : (grp.tools || []).slice(0, 3).map((t) => t.name).join(' · '))}</p>
                 </button>
@@ -1141,11 +1134,11 @@
       body.innerHTML = `
         <div class="max-w-5xl mx-auto space-y-4">
           <div class="flex items-center gap-2 p-3 rounded-2xl border border-zinc-800 bg-zinc-900/80">
-            <input id="input-mod46-search" type="text" value="${escHtml(searchQuery)}" placeholder="🔍 Tìm nhanh: gộp, tách, nén, word, ảnh, excel, ký tên, đọc chữ..." class="w-full px-3.5 py-2 rounded-xl border border-zinc-700 bg-zinc-950 text-xs sm:text-sm text-zinc-100 focus:outline-none focus:border-rose-400" />
+            <input id="input-mod46-search" type="text" value="${escHtml(searchQuery)}" placeholder="Tìm nhanh: gộp, tách, nén, word, ảnh, excel, ký tên, đọc chữ..." class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-zinc-700 bg-zinc-950 text-xs sm:text-sm text-zinc-100 text-center focus:outline-none focus:border-rose-400" />
           </div>
           <div id="mod46-saved-projects-section" class="hidden rounded-2xl border border-amber-500/45 bg-amber-950/15 p-3 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs sm:text-sm font-bold text-amber-200">📂 Dự Án PDF Đã Lưu Của Bạn</span>
+              <span class="text-xs sm:text-sm font-bold text-amber-200">Dự Án PDF Đã Lưu Của Bạn</span>
               <span id="mod46-saved-projects-count" class="text-[11px] font-bold text-zinc-400"></span>
             </div>
             <div id="mod46-saved-projects-host"></div>
@@ -1327,12 +1320,30 @@
         };
         const isImgFile = String(f.type || '').toLowerCase().startsWith('image/') || IMAGE_EXT_RE.test(String(f.name || ''));
         if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
-          const headStr = String.fromCharCode(...bytes.slice(0, 8));
-          if (!headStr.includes('%PDF') && tool.id !== 'repair_pdf') {
-            const msg = `⚠️ Tệp "${f.name}" không đúng ruột định dạng PDF thật (%PDF) nên đã tự động từ chối an toàn.`;
-            this.toast(msg, 'warning', 3600);
-            showDropzoneFeedback(msg);
-            continue;
+          const preflightFn = NS.pdfToolkitHelpers?.preflightValidatePdfBytes || NS.smartPdfCompressor?.preflightValidatePdfBytes;
+          const allowEncryptedTool = tool.id === 'protect_unlock_pdf' || tool.id === 'repair_pdf';
+          if (typeof preflightFn === 'function') {
+            const pf = preflightFn(bytes, { allowEncrypted: allowEncryptedTool });
+            if (!pf.ok && pf.code === 'INVALID_PDF_HEADER' && tool.id !== 'repair_pdf') {
+              const msg = `Tệp "${f.name}" không đúng chữ ký định dạng PDF thật (%PDF-) nên đã tự động từ chối an toàn.`;
+              this.toast(msg, 'warning', 3600);
+              showDropzoneFeedback(msg);
+              continue;
+            }
+            if (!pf.ok && pf.code === 'ENCRYPTED_PDF' && !allowEncryptedTool) {
+              const msg = `Tệp "${f.name}" đang bị mã hóa mật khẩu (/Encrypt). Hãy mở khóa tại công cụ Khóa / Mở khóa PDF trước khi xử lý.`;
+              this.toast(msg, 'warning', 4200);
+              showDropzoneFeedback(msg);
+              if (tool.id === 'compress') continue;
+            }
+          } else {
+            const headStr = String.fromCharCode(...bytes.slice(0, 8));
+            if (!headStr.includes('%PDF') && tool.id !== 'repair_pdf') {
+              const msg = `Tệp "${f.name}" không đúng ruột định dạng PDF thật (%PDF) nên đã tự động từ chối an toàn.`;
+              this.toast(msg, 'warning', 3600);
+              showDropzoneFeedback(msg);
+              continue;
+            }
           }
           try {
             const { PDFDocument } = await ensurePdfLib();
@@ -1340,7 +1351,7 @@
             rec.pageCount = doc.getPageCount();
           } catch (err) {
             if (/encrypt/i.test(String(err?.message || err))) {
-              this.toast(`🔒 Tệp "${f.name}" đang bị khóa mật khẩu! Hãy mở khóa bằng mật khẩu trước khi chỉnh sửa.`, 'warning', 4200);
+              this.toast(`Tệp "${f.name}" đang bị khóa mật khẩu! Hãy mở khóa bằng mật khẩu trước khi chỉnh sửa.`, 'warning', 4200);
             }
           }
         } else if (isImgFile) {
@@ -1397,22 +1408,22 @@
       modal.style.cssText = 'position:fixed;inset:0;z-index:2147483615;background:rgba(5,9,18,0.82);backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;padding:16px;';
       modal.innerHTML = `
         <div class="w-full max-w-lg rounded-3xl border border-emerald-500/45 bg-zinc-950 p-5 sm:p-6 shadow-2xl space-y-3.5 text-center">
-          <div class="flex items-center justify-between gap-2 text-left">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="text-2xl">${tool.icon || '✨'}</span>
-              <div class="min-w-0">
-                <div class="text-sm font-bold text-emerald-300 truncate">Đã nạp tệp: ${escHtml(f0?.name || '')}</div>
-                <div class="text-[11px] text-zinc-400">Chọn cách xử lý cho "${escHtml(tool.name)}":</div>
-              </div>
+          <div class="bns-modal-header-bar px-0 py-0">
+            <div class="bns-modal-header-spacer"></div>
+            <div class="bns-modal-header-title-wrap">
+              <div class="text-sm font-bold text-emerald-300 truncate text-center">Đã nạp tệp: ${escHtml(f0?.name || '')}</div>
+              <div class="text-[11px] text-zinc-400 text-center">Chọn cách xử lý cho "${escHtml(tool.name)}"</div>
             </div>
-            <button type="button" id="btn-mod46-choice-close" class="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold cursor-pointer shrink-0">✕</button>
+            <div class="bns-modal-header-actions">
+              <button type="button" id="btn-mod46-choice-close" class="px-3 py-1.5 min-h-[38px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer shrink-0">✕ Đóng</button>
+            </div>
           </div>
           <div class="space-y-2.5 pt-1">
-            <button type="button" id="btn-mod46-choice-ai-manual" data-ai-prompt-cta="true" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs sm:text-sm shadow-xl cursor-pointer transition">
-              📋 Copy câu lệnh chuẩn &amp; Gửi file sang Gemini (Miễn phí · Khuyên dùng)
+            <button type="button" id="btn-mod46-choice-ai-manual" data-ai-prompt-cta="true" class="w-full min-h-[48px] py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs sm:text-sm shadow-xl cursor-pointer transition inline-flex items-center justify-center text-center">
+              Copy câu lệnh chuẩn &amp; Gửi file sang Gemini (Miễn phí · Khuyên dùng)
             </button>
-            <button type="button" id="btn-mod46-choice-no-ai" class="w-full py-2.5 px-4 rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-semibold cursor-pointer transition">
-              ⚡ Xử lý ngay trên máy (Không cần mở AI)
+            <button type="button" id="btn-mod46-choice-no-ai" class="w-full min-h-[48px] py-2.5 px-4 rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-semibold cursor-pointer transition inline-flex items-center justify-center text-center">
+              Xử lý ngay trên máy (Không cần mở AI)
             </button>
           </div>
         </div>
@@ -1512,43 +1523,62 @@
         const pdfjsLib = await ensurePdfJs();
         if (tool.id === 'organize' && this.files[0]) {
           const pdf = await pdfjsLib.getDocument({ data: this.files[0].bytes.slice() }).promise;
-          this.files[0].pageCount = pdf.numPages;
-          const limit = Math.min(pdf.numPages, 36);
-          for (let i = 0; i < limit; i++) {
-            if (this.activeTool?.id !== 'organize') return;
-            const page = await pdf.getPage(i + 1);
-            const vp = page.getViewport({ scale: 0.55 });
-            const c = document.createElement('canvas');
-            c.width = Math.round(vp.width);
-            c.height = Math.round(vp.height);
-            await page.render({ canvasContext: c.getContext('2d'), viewport: vp, intent: 'display' }).promise;
-            const url = c.toDataURL('image/jpeg', 0.86);
-            c.width = c.height = 0;
-            const st = this.pagesState.find((p) => !p.isBlank && p.pageIndex === i);
-            if (st) {
-              st.thumbUrl = url;
-              const imgEl = document.querySelector(`[data-mod46-page-thumb="${st.uid}"]`);
-              if (imgEl) imgEl.src = url;
+          try {
+            this.files[0].pageCount = pdf.numPages;
+            const limit = Math.min(pdf.numPages, 36);
+            for (let i = 0; i < limit; i++) {
+              if (this.activeTool?.id !== 'organize') return;
+              const page = await pdf.getPage(i + 1);
+              const c = document.createElement('canvas');
+              let url = '';
+              try {
+                const vp = page.getViewport({ scale: 0.55 });
+                c.width = Math.round(vp.width);
+                c.height = Math.round(vp.height);
+                await page.render({ canvasContext: c.getContext('2d'), viewport: vp, intent: 'display' }).promise;
+                url = c.toDataURL('image/jpeg', 0.86);
+              } finally {
+                c.width = 1;
+                c.height = 1;
+                try { page.cleanup?.(); } catch (_eCl) {}
+              }
+              const st = this.pagesState.find((p) => !p.isBlank && p.pageIndex === i);
+              if (st) {
+                st.thumbUrl = url;
+                const imgEl = document.querySelector(`[data-mod46-page-thumb="${st.uid}"]`);
+                if (imgEl) imgEl.src = url;
+              }
             }
+          } finally {
+            try { await pdf.destroy?.(); } catch (_eDs) {}
           }
           return;
         }
         for (const rec of this.files) {
           if (!/\.pdf$/i.test(rec.name) && rec.file.type !== 'application/pdf') continue;
           const pdf = await pdfjsLib.getDocument({ data: rec.bytes.slice() }).promise;
-          rec.pageCount = pdf.numPages;
-          const page = await pdf.getPage(1);
-          const vp = page.getViewport({ scale: tool.id === 'crop' || tool.id === 'sign_edit' ? 1.15 : 0.58 });
-          const c = document.createElement('canvas');
-          c.width = Math.round(vp.width);
-          c.height = Math.round(vp.height);
-          await page.render({ canvasContext: c.getContext('2d'), viewport: vp, intent: 'display' }).promise;
-          rec.thumbUrl = c.toDataURL('image/jpeg', 0.88);
-          c.width = c.height = 0;
-          const imgEl = document.querySelector(`[data-mod46-file-thumb="${rec.id}"]`);
-          if (imgEl) imgEl.src = rec.thumbUrl;
-          const pgEl = document.querySelector(`[data-mod46-file-pages="${rec.id}"]`);
-          if (pgEl) pgEl.textContent = `${rec.pageCount} trang`;
+          try {
+            rec.pageCount = pdf.numPages;
+            const page = await pdf.getPage(1);
+            const c = document.createElement('canvas');
+            try {
+              const vp = page.getViewport({ scale: tool.id === 'crop' || tool.id === 'sign_edit' ? 1.15 : 0.58 });
+              c.width = Math.round(vp.width);
+              c.height = Math.round(vp.height);
+              await page.render({ canvasContext: c.getContext('2d'), viewport: vp, intent: 'display' }).promise;
+              rec.thumbUrl = c.toDataURL('image/jpeg', 0.88);
+            } finally {
+              c.width = 1;
+              c.height = 1;
+              try { page.cleanup?.(); } catch (_eCl1) {}
+            }
+            const imgEl = document.querySelector(`[data-mod46-file-thumb="${rec.id}"]`);
+            if (imgEl) imgEl.src = rec.thumbUrl;
+            const pgEl = document.querySelector(`[data-mod46-file-pages="${rec.id}"]`);
+            if (pgEl) pgEl.textContent = `${rec.pageCount} trang`;
+          } finally {
+            try { await pdf.destroy?.(); } catch (_eDs1) {}
+          }
         }
       } catch (_eThumb) {}
     }
@@ -1564,9 +1594,9 @@
 
       const themeHeadingNoticeHtml =
         (tool.id === 'beautify_10_themes' || tool.id === 'auto_toc' || tool.id === 'theme_report')
-          ? `<div id="mod46-theme-heading-notice" class="rounded-2xl border-2 border-amber-400/80 bg-gradient-to-r from-amber-950/75 via-rose-950/60 to-amber-950/75 px-4 py-3 text-left shadow-[0_0_24px_rgba(245,158,11,0.3)] animate-pulse">
-               <div class="text-xs sm:text-sm font-black text-amber-200 leading-relaxed">
-                 ✨ Lưu ý quan trọng để AI nhận diện &amp; lọc đề mục chuẩn 100%: Bạn phải có đề mục rõ ràng từ số La Mã như I. II. III. IV. tới 1. 1.1. 1.2. vân vân thì AI mới tạo đề mục, lọc đề mục chính xác; đề mục là Chương 1, Chương 2... hay Phần 1, Phần 2... thì cũng phải rõ ràng, cách dòng đầy đủ nha!
+          ? `<div id="mod46-theme-heading-notice" class="rounded-2xl border-2 border-amber-400/80 bg-gradient-to-r from-amber-950/75 via-rose-950/60 to-amber-950/75 px-4 py-3 text-center shadow-[0_0_24px_rgba(245,158,11,0.22)]">
+               <div class="text-xs sm:text-sm font-bold text-amber-200 leading-relaxed">
+                 Lưu ý quan trọng để AI nhận diện &amp; lọc đề mục chuẩn 100%: Bạn phải có đề mục rõ ràng từ số La Mã như I. II. III. IV. tới 1. 1.1. 1.2. vân vân thì AI mới tạo đề mục, lọc đề mục chính xác; đề mục là Chương 1, Chương 2... hay Phần 1, Phần 2... thì cũng phải rõ ràng, cách dòng đầy đủ nha!
                </div>
              </div>`
           : '';
@@ -1578,23 +1608,23 @@
         const hasGKey = Boolean(geminiBridge?.hasApiKey?.());
 
         const aiHelperBarHtml = isTheme10
-          ? `<div id="mod46-ai-helper-bar" class="rounded-2xl border border-cyan-500/35 bg-zinc-900/85 p-3 flex flex-wrap items-center justify-between gap-2">
+          ? `<div id="mod46-ai-helper-bar" class="rounded-2xl border border-cyan-500/35 bg-zinc-900/85 p-3.5 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-center sm:text-left">
                <div class="text-xs font-bold text-cyan-200">
-                 💡 Dùng miễn phí hoàn toàn: Xử lý trực tiếp trên máy hoặc sao chép sẵn câu lệnh gửi sang Gemini!
+                 Dùng miễn phí hoàn toàn: Xử lý trực tiếp trên máy hoặc sao chép sẵn câu lệnh gửi sang Gemini!
                </div>
-               <div class="flex flex-wrap items-center gap-2">
-                 <button type="button" id="btn-mod46-view-std-prompt" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer transition">👁️ Xem câu lệnh chuẩn</button>
+               <div class="flex flex-wrap items-center justify-center gap-2">
+                 <button type="button" id="btn-mod46-view-std-prompt" class="min-h-[44px] px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer transition inline-flex items-center justify-center text-center">Xem câu lệnh chuẩn</button>
                </div>
              </div>`
           : '';
 
         const theme10CtaBelowDropzoneHtml = isTheme10
           ? `<div id="mod46-theme10-ai-cta-box" class="rounded-2xl border border-zinc-800 bg-zinc-900/85 p-4 space-y-2.5 text-center">
-               <button type="button" id="btn-mod46-theme10-manual-ai" data-ai-prompt-cta="true" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs sm:text-sm shadow-xl cursor-pointer transition">
-                 📋 Copy câu lệnh chuẩn &amp; Gửi file sang Gemini (Miễn phí · Không cần API Key)
+               <button type="button" id="btn-mod46-theme10-manual-ai" data-ai-prompt-cta="true" class="w-full min-h-[48px] py-3 px-5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs sm:text-sm shadow-xl cursor-pointer transition inline-flex items-center justify-center text-center">
+                 Copy câu lệnh chuẩn &amp; Gửi file sang Gemini (Miễn phí · Không cần API Key)
                </button>
-               <button type="button" id="btn-mod46-skip-ai" class="w-full py-2 px-4 rounded-xl border border-zinc-700 bg-zinc-950/80 hover:bg-zinc-800 text-zinc-300 text-xs font-semibold cursor-pointer transition">
-                 ⚡ Xử lý trực tiếp trên máy (Không cần mở AI)
+               <button type="button" id="btn-mod46-skip-ai" class="w-full min-h-[48px] py-2.5 px-4 rounded-xl border border-zinc-700 bg-zinc-950/80 hover:bg-zinc-800 text-zinc-200 text-xs font-semibold cursor-pointer transition inline-flex items-center justify-center text-center">
+                 Xử lý trực tiếp trên máy (Không cần mở AI)
                </button>
              </div>`
           : '';
@@ -1602,14 +1632,14 @@
         const isMergeOrSplit = tool.id === 'merge' || tool.id === 'split';
         const otherFormatBtnHtml = isMergeOrSplit
           ? `
-              <div class="flex justify-center">
+              <div class="flex justify-center w-full">
                 <button
                   type="button"
                   id="btn-mod46-other-formats"
                   data-at-id="btn-mod46-other-formats"
                   data-bi-tip-title="Định dạng khác"
                   data-bi-tip-desc="Tự động nhận diện DOCX, XLSX, PPTX, EPUB, ảnh, TXT, JSON, CBZ hoặc trộn nhiều định dạng để gộp hoặc tách ngay trên máy."
-                  class="w-full max-w-[280px] min-h-[44px] px-5 py-2.5 rounded-xl border border-emerald-400/55 bg-emerald-950/50 hover:bg-emerald-900/60 text-emerald-200 font-bold text-sm transition cursor-pointer"
+                  class="w-full max-w-[300px] min-h-[48px] px-5 py-2.5 rounded-xl border border-emerald-400/55 bg-emerald-950/50 hover:bg-emerald-900/60 text-emerald-200 font-bold text-sm transition cursor-pointer inline-flex items-center justify-center text-center"
                 >
                   Định dạng khác
                 </button>
@@ -1619,7 +1649,7 @@
         body.innerHTML = `
           <div class="max-w-2xl mx-auto py-3 space-y-3.5">
             <div class="bns-sec-title" data-bi-tip-title="${escHtml(tool.name)}" data-bi-tip-desc="${escHtml(tool.desc)}">
-              <h3 class="bns-sec-title-text text-zinc-100">${escHtml(tool.name)}</h3>
+              <h3 class="bns-sec-title-text text-zinc-100 text-center">${escHtml(tool.name)}</h3>
             </div>
 
             ${themeHeadingNoticeHtml}
@@ -1629,7 +1659,7 @@
               <div class="text-sm font-bold text-zinc-200">Kéo thả tệp vào đây hoặc bấm nút bên dưới</div>
               <div class="flex flex-col items-center gap-2.5">
                 <input id="input-mod46-file-picker" type="file" accept="${escHtml(tool.accept)}" ${tool.multiple ? 'multiple' : ''} class="hidden" />
-                <button type="button" id="btn-mod46-select-files" data-bi-tip-title="Chọn tệp từ máy tính" data-bi-tip-desc="${escHtml(tool.desc)}" class="w-full max-w-[280px] min-h-[44px] px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-lg transition cursor-pointer">
+                <button type="button" id="btn-mod46-select-files" data-bi-tip-title="Chọn tệp từ máy tính" data-bi-tip-desc="${escHtml(tool.desc)}" class="w-full max-w-[300px] min-h-[48px] px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-lg transition cursor-pointer inline-flex items-center justify-center text-center">
                   Chọn tệp từ máy tính
                 </button>
                 ${otherFormatBtnHtml}
@@ -1831,26 +1861,25 @@
       body.innerHTML = `
         <div class="max-w-6xl mx-auto space-y-3">
           ${themeHeadingNoticeHtml}
-          ${over300Mb ? `<div class="px-3.5 py-2 rounded-xl border border-amber-400/60 bg-amber-950/45 text-amber-200 text-xs font-bold">⚠️ Tổng dung lượng tệp (${formatBytes(totalBytes)}) vượt 300 MB — nên chia nhỏ để trình duyệt xử lý mượt nhất.</div>` : ''}
+          ${over300Mb ? `<div class="px-3.5 py-2 rounded-xl border border-amber-400/60 bg-amber-950/45 text-amber-200 text-xs font-bold text-center">Tổng dung lượng tệp (${formatBytes(totalBytes)}) vượt 300 MB — nên chia nhỏ để trình duyệt xử lý mượt nhất.</div>` : ''}
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             <!-- CỘT TRÁI (70% -> 8/12): XEM TRƯỚC & THAO TÁC TRỰC QUAN -->
             <div class="lg:col-span-8 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3.5 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-800">
-                <div class="text-xs sm:text-sm font-black text-zinc-100 flex items-center gap-2">
-                  <span>${tool.icon}</span>
+                <div class="text-xs sm:text-sm font-bold text-zinc-100 flex items-center gap-2">
                   <span>${escHtml(tool.name)}</span>
                   <span class="text-xs font-bold text-zinc-400">(${this.files.length} tệp · ${formatBytes(totalBytes)})</span>
                 </div>
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <input id="input-mod46-add-more" type="file" accept="${escHtml(tool.accept)}" ${tool.multiple ? 'multiple' : ''} class="hidden" />
-                  ${tool.multiple ? `<button type="button" id="btn-mod46-add-more" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer">+ Thêm tệp</button>` : ''}
+                  ${tool.multiple ? `<button type="button" id="btn-mod46-add-more" class="min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer inline-flex items-center justify-center">+ Thêm tệp</button>` : ''}
                   ${tool.multiple && this.files.length > 1 ? `
-                    <button type="button" id="btn-mod46-sort-az" class="px-2 py-1 rounded-lg border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold cursor-pointer">A → Z</button>
-                    <button type="button" id="btn-mod46-sort-za" class="px-2 py-1 rounded-lg border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold cursor-pointer">Z → A</button>
+                    <button type="button" id="btn-mod46-sort-az" class="min-h-[38px] px-2.5 py-1.5 rounded-lg border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold cursor-pointer inline-flex items-center justify-center">A → Z</button>
+                    <button type="button" id="btn-mod46-sort-za" class="min-h-[38px] px-2.5 py-1.5 rounded-lg border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold cursor-pointer inline-flex items-center justify-center">Z → A</button>
                   ` : ''}
-                  ${tool.id === 'organize' ? `<button type="button" id="btn-mod46-add-blank-page" class="px-2.5 py-1 rounded-lg border border-emerald-500/50 bg-emerald-500/15 text-emerald-200 text-[11px] font-bold cursor-pointer">+ Trang trắng</button>` : ''}
-                  <button type="button" id="btn-mod46-clear-files" class="px-2.5 py-1 rounded-lg border border-rose-500/40 bg-rose-500/10 hover:bg-rose-600 text-rose-200 hover:text-white text-[11px] font-bold cursor-pointer">🗑️ Xóa hết</button>
+                  ${tool.id === 'organize' ? `<button type="button" id="btn-mod46-add-blank-page" class="min-h-[38px] px-3 py-1.5 rounded-lg border border-emerald-500/50 bg-emerald-500/15 text-emerald-200 text-[11px] font-bold cursor-pointer inline-flex items-center justify-center">+ Trang trắng</button>` : ''}
+                  <button type="button" id="btn-mod46-clear-files" class="min-h-[38px] px-3 py-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 hover:bg-rose-600 text-rose-200 hover:text-white text-[11px] font-bold cursor-pointer inline-flex items-center justify-center">Xóa hết</button>
                 </div>
               </div>
 
@@ -1861,30 +1890,30 @@
 
             <!-- CỘT PHẢI (30% -> 4/12): TÙY CHỌN & NÚT THỰC HIỆN -->
             <div class="lg:col-span-4 rounded-2xl border border-zinc-800 bg-zinc-900/90 p-4 space-y-4 lg:sticky lg:top-2">
-              <div class="text-xs font-black uppercase tracking-wider text-amber-300 border-b border-zinc-800 pb-2">⚙️ Tùy chọn nhanh</div>
+              <div class="text-xs font-bold uppercase tracking-wider text-amber-300 border-b border-zinc-800 pb-2 text-center">Tùy chọn nhanh</div>
               <div id="mod46-options-panel" class="space-y-3 text-xs">${this.buildOptionsPanelHtml()}</div>
               <div class="pt-2 border-t border-zinc-800 space-y-2">
-                <button type="button" id="btn-mod46-run-primary" ${canRun ? '' : 'disabled'} data-at-id="mod46-run-primary" class="w-full py-3 rounded-2xl font-bold text-sm shadow-xl transition ${canRun ? 'bg-rose-600 hover:bg-rose-500 text-white cursor-pointer' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'}">
-                  🚀 ${escHtml(tool.actionLabel)}
+                <button type="button" id="btn-mod46-run-primary" ${canRun ? '' : 'disabled'} data-at-id="mod46-run-primary" class="w-full min-h-[48px] px-4 py-3 rounded-2xl font-bold text-sm shadow-xl transition inline-flex items-center justify-center text-center ${canRun ? 'bg-rose-600 hover:bg-rose-500 text-white cursor-pointer' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'}">
+                  ${escHtml(tool.actionLabel)}
                 </button>
                 ${tool.id === 'ocr_pdf' ? `
-                  <button type="button" id="btn-pro-manual-ai-ocr" data-ai-prompt-cta="true" data-at-id="mod46-ocr-manual-ai" class="w-full py-2.5 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
-                    📋 Chép câu lệnh gửi Gemini (Miễn phí)
+                  <button type="button" id="btn-pro-manual-ai-ocr" data-ai-prompt-cta="true" data-at-id="mod46-ocr-manual-ai" class="w-full min-h-[48px] py-2.5 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer inline-flex items-center justify-center text-center">
+                    Chép câu lệnh gửi Gemini (Miễn phí)
                   </button>
                 ` : ''}
                 ${tool.id === 'compare_pdf' ? `
-                  <button type="button" id="btn-pro-manual-ai-compare" data-ai-prompt-cta="true" ${canRun ? '' : 'disabled'} data-at-id="mod46-compare-manual-ai" class="w-full py-2.5 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
-                    📋 Chép bản so sánh gửi Gemini (Miễn phí)
+                  <button type="button" id="btn-pro-manual-ai-compare" data-ai-prompt-cta="true" ${canRun ? '' : 'disabled'} data-at-id="mod46-compare-manual-ai" class="w-full min-h-[48px] py-2.5 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer inline-flex items-center justify-center text-center">
+                    Chép bản so sánh gửi Gemini (Miễn phí)
                   </button>
                 ` : ''}
                 ${tool.id === 'pdf_to_excel' ? `
-                  <button type="button" id="btn-pro-manual-ai-p2x" data-ai-prompt-cta="true" ${canRun ? '' : 'disabled'} data-at-id="mod46-p2x-manual-ai" class="w-full py-2.5 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
-                    📋 Chép sang Gemini bóc bảng → Excel (Miễn phí)
+                  <button type="button" id="btn-pro-manual-ai-p2x" data-ai-prompt-cta="true" ${canRun ? '' : 'disabled'} data-at-id="mod46-p2x-manual-ai" class="w-full min-h-[48px] py-2.5 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer inline-flex items-center justify-center text-center">
+                    Chép sang Gemini bóc bảng → Excel (Miễn phí)
                   </button>
                 ` : ''}
                 ${tool.id === 'pdf_to_docx' ? `
-                  <button type="button" id="btn-pro-manual-ai-p2d" data-ai-prompt-cta="true" ${canRun ? '' : 'disabled'} data-at-id="mod46-p2d-manual-ai" class="w-full py-2.5 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer">
-                    📋 Chép sang Gemini đổi PDF → Word (Miễn phí)
+                  <button type="button" id="btn-pro-manual-ai-p2d" data-ai-prompt-cta="true" ${canRun ? '' : 'disabled'} data-at-id="mod46-p2d-manual-ai" class="w-full min-h-[48px] py-2.5 px-3 rounded-xl border border-sky-500/55 bg-sky-950/40 hover:bg-sky-900/60 text-sky-100 text-[11.5px] font-bold cursor-pointer inline-flex items-center justify-center text-center">
+                    Chép sang Gemini đổi PDF → Word (Miễn phí)
                   </button>
                 ` : ''}
                 ${!canRun ? `<div class="text-[11px] text-amber-300 text-center">Cần ít nhất ${tool.minFiles} tệp để thực hiện.</div>` : ''}
@@ -1919,7 +1948,7 @@
                 <div class="flex items-center justify-between gap-1 text-[10px]">
                   <button type="button" data-pg-act="left" data-pg-uid="${pg.uid}" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 font-bold" title="Đổi sang trái">◀</button>
                   <button type="button" data-pg-act="rot" data-pg-uid="${pg.uid}" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-amber-600 font-bold" title="Xoay 90°">↻</button>
-                  <button type="button" data-pg-act="dup" data-pg-uid="${pg.uid}" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-emerald-600 font-bold" title="Nhân bản trang">📋</button>
+                  <button type="button" data-pg-act="dup" data-pg-uid="${pg.uid}" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-emerald-600 font-bold" title="Nhân bản trang">+</button>
                   <button type="button" data-pg-act="right" data-pg-uid="${pg.uid}" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 font-bold" title="Đổi sang phải">▶</button>
                   <button type="button" data-pg-act="del" data-pg-uid="${pg.uid}" class="px-1.5 py-0.5 rounded bg-rose-900/70 hover:bg-rose-600 font-bold" title="Xóa trang">✕</button>
                 </div>
@@ -1932,7 +1961,7 @@
 
       // Chế độ True Interactive PDF Editor (Mod 46C)
       if (tool.id === 'annotate_edit' && this.files[0]) {
-        return `<div id="mod46-true-editor-mount" class="min-h-[320px] flex items-center justify-center text-xs text-emerald-300 font-bold">⏳ Đang nạp Trình Chỉnh sửa PDF Trực Quan (Sửa chữ gốc, Vẽ, Ảnh, CAD)...</div>`;
+        return `<div id="mod46-true-editor-mount" class="min-h-[320px] flex items-center justify-center text-xs text-emerald-300 font-bold">Đang nạp Trình Chỉnh sửa PDF Trực Quan (Sửa chữ gốc, Vẽ, Ảnh, CAD)...</div>`;
       }
 
       // Chế độ Cắt xén lề thừa trực quan (Crop kéo khung trực tiếp + đồng bộ %)
@@ -1940,7 +1969,7 @@
         return `
           <div class="space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span class="font-extrabold text-emerald-300">✂️ Kéo trực tiếp 4 cạnh khung màu xanh trên trang giấy hoặc nhập % bên phải:</span>
+              <span class="font-bold text-emerald-300">Kéo trực tiếp 4 cạnh khung màu xanh trên trang giấy hoặc nhập % bên phải:</span>
               <span id="mod46-crop-live-badge" class="px-2 py-0.5 rounded bg-zinc-950 border border-zinc-700 text-[11px] font-bold text-amber-300">Trái 5% · Phải 5% · Trên 5% · Dưới 5%</span>
             </div>
             <div class="rounded-xl border border-zinc-800 bg-zinc-950 p-3 flex justify-center overflow-auto">
@@ -1964,12 +1993,12 @@
         return `
           <div class="space-y-3">
             <div class="rounded-xl border border-zinc-800 bg-zinc-950 p-3 space-y-2">
-              <div class="text-xs font-extrabold text-emerald-300">✍️ 1. Vẽ chữ ký bằng chuột / cảm ứng (hoặc gõ tên ở cột phải):</div>
+              <div class="text-xs font-bold text-emerald-300">1. Vẽ chữ ký bằng chuột / cảm ứng (hoặc gõ tên ở cột phải):</div>
               <canvas id="canvas-mod46-sig-pad" width="460" height="120" class="w-full h-28 rounded-xl bg-white border-2 border-emerald-500/50 cursor-crosshair touch-none"></canvas>
               <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                <button type="button" id="btn-mod46-sig-clear" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer">🧹 Xóa nét vẽ</button>
-                <label class="px-2.5 py-1 rounded-lg bg-indigo-600/80 hover:bg-indigo-500 text-white font-bold cursor-pointer">
-                  📷 Tải ảnh chữ ký (tự xóa nền trắng)
+                <button type="button" id="btn-mod46-sig-clear" class="min-h-[38px] px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer inline-flex items-center justify-center">Xóa nét vẽ</button>
+                <label class="min-h-[38px] px-3 py-1.5 rounded-lg bg-indigo-600/80 hover:bg-indigo-500 text-white font-bold cursor-pointer inline-flex items-center justify-center">
+                  Tải ảnh chữ ký (tự xóa nền trắng)
                   <input type="file" id="input-mod46-sig-img" accept="image/*" class="hidden" />
                 </label>
               </div>
@@ -1977,7 +2006,7 @@
 
             <div class="rounded-xl border border-zinc-800 bg-zinc-950 p-3 space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span class="font-extrabold text-sky-300">📍 2. Bấm hoặc kéo thả khung chữ ký trực tiếp lên đúng chỗ muốn đặt trên trang PDF:</span>
+                <span class="font-bold text-sky-300">2. Bấm hoặc kéo thả khung chữ ký trực tiếp lên đúng chỗ muốn đặt trên trang PDF:</span>
                 <span id="mod46-sig-pos-badge" class="text-[11px] font-bold text-amber-300">Trang 1</span>
               </div>
               <div class="flex justify-center overflow-auto">
@@ -1985,7 +2014,7 @@
                   <canvas id="canvas-mod46-sig-page-preview" class="block max-w-full"></canvas>
                   <div id="mod46-sig-drag-box" class="absolute border-2 border-dashed border-rose-500 bg-rose-500/15 rounded-lg flex items-center justify-center cursor-move px-1" style="left:64%;top:80%;width:28%;height:10%;">
                     <img id="img-mod46-sig-live-preview" alt="" class="hidden max-w-full max-h-full object-contain pointer-events-none" />
-                    <span id="lbl-mod46-sig-placeholder" class="text-[10px] font-black text-rose-700 pointer-events-none">✍️ Kéo thả chữ ký</span>
+                    <span id="lbl-mod46-sig-placeholder" class="text-[10px] font-bold text-rose-700 pointer-events-none">Kéo thả chữ ký</span>
                   </div>
                 </div>
               </div>
@@ -2000,15 +2029,15 @@
         return `
           <div class="rounded-2xl border border-sky-500/40 bg-zinc-950 p-3 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span class="font-black text-sky-300">📄 Mô phỏng trang giấy trực quan — ${isToc ? 'Xem trước trang Mục lục chuẩn A4' : 'Bấm / kéo thả chữ & số vào bất kỳ vị trí nào trên trang!'}</span>
+              <span class="font-bold text-sky-300">Mô phỏng trang giấy trực quan — ${isToc ? 'Xem trước trang Mục lục chuẩn A4' : 'Bấm / kéo thả chữ & số vào bất kỳ vị trí nào trên trang!'}</span>
               <span id="mod46-papersim-badge" class="px-2 py-0.5 rounded-full bg-zinc-800 text-[10.5px] font-bold text-amber-300">Sẵn sàng</span>
             </div>
             ${!isToc ? `
               <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                <button type="button" id="btn-papersim-mode-place" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-extrabold cursor-pointer">📍 Đặt / Kéo vị trí chữ &amp; số</button>
-                <button type="button" id="btn-papersim-mode-erase" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-200 font-bold cursor-pointer">🧹 Kéo khung che xóa chữ/số cũ</button>
-                <button type="button" id="btn-papersim-undo-erase" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold cursor-pointer" title="Bỏ khung che vừa vẽ">↩️ Hoàn tác che</button>
-                <button type="button" id="btn-papersim-clear-erase" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold cursor-pointer" title="Xóa tất cả khung che trắng">🗑️ Xóa khung che</button>
+                <button type="button" id="btn-papersim-mode-place" class="min-h-[36px] px-3 py-1 rounded-lg bg-sky-600 text-white font-bold cursor-pointer inline-flex items-center justify-center">Đặt / Kéo vị trí chữ &amp; số</button>
+                <button type="button" id="btn-papersim-mode-erase" class="min-h-[36px] px-3 py-1 rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-200 font-bold cursor-pointer inline-flex items-center justify-center">Kéo khung che xóa chữ/số cũ</button>
+                <button type="button" id="btn-papersim-undo-erase" class="min-h-[36px] px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold cursor-pointer inline-flex items-center justify-center" title="Bỏ khung che vừa vẽ">Hoàn tác che</button>
+                <button type="button" id="btn-papersim-clear-erase" class="min-h-[36px] px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold cursor-pointer inline-flex items-center justify-center" title="Xóa tất cả khung che trắng">Xóa khung che</button>
                 <label class="ml-auto flex items-center gap-1 text-zinc-400">Xem trang mẫu:
                   <input id="inp-papersim-page" type="number" min="1" value="1" class="w-12 px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-700 text-center text-amber-300 font-bold" />
                 </label>
@@ -2026,7 +2055,7 @@
                 ` : ''}
               </div>
             </div>
-            <p class="text-[11px] text-zinc-400">${isToc ? '💡 Mọi thay đổi về Phông chữ, Cỡ chữ, Màu, Đậm/Nghiêng/Gạch chân và Kiểu mục lục bên cột phải sẽ cập nhật trực tiếp ngay trên tờ A4 mẫu ở trên.' : '💡 Mẹo: Chọn chế độ <strong>🧹 Kéo khung che xóa chữ/số cũ</strong> để khoanh trắng xóa số trang/tiêu đề cũ của file gốc, sau đó đặt số mới chuẩn xác vào vị trí mong muốn!'}</p>
+            <p class="text-[11px] text-zinc-400">${isToc ? 'Mọi thay đổi về Phông chữ, Cỡ chữ, Màu, Đậm/Nghiêng/Gạch chân và Kiểu mục lục bên cột phải sẽ cập nhật trực tiếp ngay trên tờ A4 mẫu ở trên.' : 'Mẹo: Chọn chế độ <strong>Kéo khung che xóa chữ/số cũ</strong> để khoanh trắng xóa số trang/tiêu đề cũ của file gốc, sau đó đặt số mới chuẩn xác vào vị trí mong muốn!'}</p>
           </div>
         `;
       }
@@ -2037,12 +2066,12 @@
           <div class="rounded-2xl border border-emerald-500/40 bg-zinc-950 p-3.5 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="text-xs font-bold text-emerald-300">
-                🗒️ Xem trước trực tiếp ${hasF ? `— Phủ ô ly/dòng kẻ lên "${escHtml(this.files[0].name)}"` : '— Sổ ghi chú PDF mới'}
+                Xem trước trực tiếp ${hasF ? `— Phủ ô ly/dòng kẻ lên "${escHtml(this.files[0].name)}"` : '— Sổ ghi chú PDF mới'}
               </div>
               <div class="flex items-center gap-1.5 flex-wrap">
                 <input id="input-mod46-blank-existing-pdf" type="file" accept=".pdf" class="hidden" />
-                <button type="button" id="btn-mod46-blank-pick-pdf" data-at-id="mod46-blank-pick-pdf" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold cursor-pointer">
-                  ${hasF ? '🔄 Đổi tệp PDF cũ' : '📂 Chèn PDF cũ để phủ ô ly (Tùy chọn)'}
+                <button type="button" id="btn-mod46-blank-pick-pdf" data-at-id="mod46-blank-pick-pdf" class="min-h-[38px] px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold cursor-pointer inline-flex items-center justify-center">
+                  ${hasF ? 'Đổi tệp PDF cũ' : 'Chèn PDF cũ để phủ ô ly (Tùy chọn)'}
                 </button>
               </div>
             </div>
@@ -2072,7 +2101,7 @@
               <div class="relative aspect-[4/3] rounded-lg bg-zinc-900 overflow-hidden flex items-center justify-center">
                 ${f.thumbUrl || /\.pdf$/i.test(f.name)
                   ? `<img data-mod46-file-thumb="${f.id}" src="${f.thumbUrl || ''}" alt="" class="max-w-full max-h-full object-contain" />`
-                  : `<div class="text-3xl">${tool.icon}</div>`}
+                  : `<div class="text-xs font-bold text-zinc-400 uppercase px-2 py-1 rounded bg-zinc-800">${escHtml((f.name || 'TỆP').split('.').pop() || 'TỆP')}</div>`}
                 <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-bold text-emerald-300">#${idx + 1}</span>
               </div>
               <div class="min-w-0">
@@ -2087,7 +2116,7 @@
                   <button type="button" data-file-act="up" data-file-id="${f.id}" class="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 font-bold" title="Đưa lên trước">◀</button>
                   <button type="button" data-file-act="down" data-file-id="${f.id}" class="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 font-bold" title="Đưa ra sau">▶</button>
                 ` : '<span></span>'}
-                <button type="button" data-file-act="del" data-file-id="${f.id}" class="px-2 py-0.5 rounded bg-rose-900/70 hover:bg-rose-600 text-rose-100 font-bold">🗑️ Xóa</button>
+                <button type="button" data-file-act="del" data-file-id="${f.id}" class="px-2.5 py-1 rounded bg-rose-900/70 hover:bg-rose-600 text-rose-100 font-bold">Xóa</button>
               </div>
             </div>`
             )
@@ -2122,7 +2151,7 @@
           </div>`;
       }
       if (id === 'organize') {
-        return `<p class="text-zinc-300 leading-relaxed">Dùng các nút <strong>◀ / ▶</strong> để đổi chỗ, <strong>↻</strong> xoay 90°, <strong>📋</strong> nhân bản trang, <strong>✕</strong> bỏ trang thừa hoặc bấm <strong>+ Trang trắng</strong> ở trên.</p>`;
+        return `<p class="text-zinc-300 leading-relaxed">Dùng các nút <strong>◀ / ▶</strong> để đổi chỗ, <strong>↻</strong> xoay 90°, <strong>+</strong> nhân bản trang, <strong>✕</strong> bỏ trang thừa hoặc bấm <strong>+ Trang trắng</strong> ở trên.</p>`;
       }
       if (id === 'crop') {
         return `
@@ -2182,7 +2211,7 @@
               <option value="top-center">Giữa trên trang</option>
               <option value="top-right">Góc trên bên phải</option>
               <option value="top-left">Góc trên bên trái</option>
-              <option value="custom">🎯 Tự do (theo vị trí kéo trên mô phỏng)</option>
+              <option value="custom">Tự do (theo vị trí kéo trên mô phỏng)</option>
             </select>
           </label>
           <label class="block space-y-1"><span class="font-bold">Kiểu hiển thị:</span>
@@ -2326,13 +2355,13 @@
       if (id === 'ocr_pdf') {
         const hasG = Boolean((global.NoirGeminiBridge || NS.geminiBridge)?.hasApiKey?.());
         const langOpts = (global.NoirOssCluster2Pdf || NS.ossCluster2Pdf)?.OCR_LANGUAGE_OPTIONS || [
-          { code: 'vie+eng', label: '🇻🇳🇺🇸 Tiếng Việt + Tiếng Anh (Khuyên dùng)' },
-          { code: 'vie', label: '🇻🇳 Tiếng Việt (vie)' },
-          { code: 'eng', label: '🇺🇸 Tiếng Anh (eng)' },
-          { code: 'chi_sim+eng', label: '🇨🇳 Tiếng Trung Giản Thể + Anh (chi_sim)' },
-          { code: 'chi_tra+eng', label: '🇹🇼 Tiếng Trung Phồn Thể + Anh (chi_tra)' },
-          { code: 'jpn+eng', label: '🇯🇵 Tiếng Nhật + Anh (jpn)' },
-          { code: 'kor+eng', label: '🇰🇷 Tiếng Hàn + Anh (kor)' },
+          { code: 'vie+eng', label: 'Tiếng Việt + Tiếng Anh (Khuyên dùng)' },
+          { code: 'vie', label: 'Tiếng Việt (vie)' },
+          { code: 'eng', label: 'Tiếng Anh (eng)' },
+          { code: 'chi_sim+eng', label: 'Tiếng Trung Giản Thể + Anh (chi_sim)' },
+          { code: 'chi_tra+eng', label: 'Tiếng Trung Phồn Thể + Anh (chi_tra)' },
+          { code: 'jpn+eng', label: 'Tiếng Nhật + Anh (jpn)' },
+          { code: 'kor+eng', label: 'Tiếng Hàn + Anh (kor)' },
         ];
         return `
           <label class="block space-y-1"><span class="font-bold">Ngôn ngữ nhận diện (6 ngôn ngữ chuẩn: Việt/Anh/Trung/Nhật/Hàn):</span>
@@ -2342,8 +2371,8 @@
           </label>
           <label class="block space-y-1"><span class="font-bold">Chế độ nhận diện chữ:</span>
             <select id="opt-ocr-engine-mode" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700">
-              <option value="tesseract_wasm">⚡ Đọc chữ ngay trên máy (Không cần mạng)</option>
-              <option value="paddle_vietocr">🚀 Chế độ chuyên sâu tiếng Việt (Máy chủ nội bộ)</option>
+              <option value="tesseract_wasm">Đọc chữ ngay trên máy (Không cần mạng)</option>
+              <option value="paddle_vietocr">Chế độ chuyên sâu tiếng Việt (Máy chủ nội bộ)</option>
             </select>
           </label>
           <label class="block space-y-1"><span class="font-bold">Định dạng tệp kết quả:</span>
@@ -2355,10 +2384,10 @@
             </select>
           </label>
           <label class="flex items-center gap-2"><input id="opt-ocr-smart-skip" type="checkbox" checked class="accent-teal-400" /><span>Tự động giữ nguyên chữ gốc với trang đã bôi đen được</span></label>
-          <label class="flex items-center gap-2"><input id="opt-ocr-denoise" type="checkbox" checked class="accent-teal-400" /><span>✨ Làm sạch ảnh trước khi đọc (Cắt viền, tẩy nền ố vàng, khử bóng &amp; làm nét chữ)</span></label>
-          <label class="flex items-center gap-2"><input id="opt-ocr-pica-compress" type="checkbox" checked class="accent-cyan-400" /><span>🗜️ Nén nhẹ ảnh nhưng vẫn giữ chữ sắc nét</span></label>
-          <label class="flex items-center gap-2"><input id="opt-ocr-ai-polish" type="checkbox" ${hasG ? 'checked' : ''} class="accent-emerald-400" /><span>🤖 Sửa lỗi dấu tiếng Việt tự động bằng Gemini sau khi đọc xong</span></label>
-          <p class="text-[11px] text-zinc-400">Bấm nút đỏ <strong>🚀 Chạy đọc chữ ngay</strong> để xử lý trực tiếp trên máy bạn, hoặc dùng <strong>⚡ Đọc chữ nhanh bằng AI</strong> / <strong>📋 AI Thủ công</strong> ngay bên dưới.</p>`;
+          <label class="flex items-center gap-2"><input id="opt-ocr-denoise" type="checkbox" checked class="accent-teal-400" /><span>Làm sạch ảnh trước khi đọc (Cắt viền, tẩy nền ố vàng, khử bóng &amp; làm nét chữ)</span></label>
+          <label class="flex items-center gap-2"><input id="opt-ocr-pica-compress" type="checkbox" checked class="accent-cyan-400" /><span>Nén nhẹ ảnh nhưng vẫn giữ chữ sắc nét</span></label>
+          <label class="flex items-center gap-2"><input id="opt-ocr-ai-polish" type="checkbox" ${hasG ? 'checked' : ''} class="accent-emerald-400" /><span>Sửa lỗi dấu tiếng Việt tự động bằng Gemini sau khi đọc xong</span></label>
+          <p class="text-[11px] text-zinc-400">Bấm nút đỏ <strong>Chạy đọc chữ ngay</strong> để xử lý trực tiếp trên máy bạn, hoặc dùng <strong>AI Thủ công</strong> ngay bên dưới.</p>`;
       }
       const proOpt = NS.dangLovePdfPro?.buildProOptionsHtml?.(this, id);
       if (proOpt) return proOpt;
@@ -4170,14 +4199,14 @@
             const confScore = cm?.overallConfidence ?? null;
             const confRec = cm?.recommendation || '';
             const confBadgeHtml = confScore !== null
-              ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold ${confScore >= 88 ? 'bg-emerald-950/70 border border-emerald-500/50 text-emerald-300' : confScore >= 65 ? 'bg-amber-950/70 border border-amber-500/50 text-amber-200' : 'bg-rose-950/70 border border-rose-500/50 text-rose-200'}">🎯 Độ tin cậy mã thuần: ${confScore}%${confRec === 'CODE_READY' ? ' · Xuất đẹp ngay không cần AI' : confRec === 'AI_OPTIONAL' ? ' · Khuyên dùng AI chốt mục nhập nhằng' : ' · Nên dùng AI định vị'}</span>`
+              ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold ${confScore >= 88 ? 'bg-emerald-950/70 border border-emerald-500/50 text-emerald-300' : confScore >= 65 ? 'bg-amber-950/70 border border-amber-500/50 text-amber-200' : 'bg-rose-950/70 border border-rose-500/50 text-rose-200'}">Độ tin cậy mã thuần: ${confScore}%${confRec === 'CODE_READY' ? ' · Xuất đẹp ngay không cần AI' : confRec === 'AI_OPTIONAL' ? ' · Khuyên dùng AI chốt mục nhập nhằng' : ' · Nên dùng AI định vị'}</span>`
               : '';
             const profilePillsHtml = cm?.profileCounts
               ? `<div class="flex flex-wrap items-center gap-1.5 text-[10.5px] text-zinc-300">
-                  <span class="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700/80">📄 ${cm.totalPages || '?'} trang (Sạch: ${cm.profileCounts.clean || 0}${cm.profileCounts.multiCol ? ` · Nhiều cột XY-Cut: ${cm.profileCounts.multiCol}` : ''}${cm.profileCounts.hybrid ? ` · Ảnh+Chữ: ${cm.profileCounts.hybrid}` : ''}${cm.profileCounts.scanOrCorrupt ? ` · Scan/Lỗi font: ${cm.profileCounts.scanOrCorrupt}` : ''})</span>
-                  ${cm.ambiguousHeadings?.length ? `<span class="px-2 py-0.5 rounded bg-amber-950/50 border border-amber-500/40 text-amber-200">⚠️ ${cm.ambiguousHeadings.length} tiêu đề nhập nhằng</span>` : ''}
-                  ${cm.lowConfidenceTables?.length ? `<span class="px-2 py-0.5 rounded bg-sky-950/50 border border-sky-500/40 text-sky-200">📊 ${cm.lowConfidenceTables.length} bảng cần AI tinh chỉnh</span>` : ''}
-                  <span class="px-2 py-0.5 rounded bg-emerald-950/40 border border-emerald-500/35 text-emerald-200">💾 Đã lưu AST (Đổi 10 Theme tức thì không cần quét lại)</span>
+                  <span class="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700/80">${cm.totalPages || '?'} trang (Sạch: ${cm.profileCounts.clean || 0}${cm.profileCounts.multiCol ? ` · Nhiều cột XY-Cut: ${cm.profileCounts.multiCol}` : ''}${cm.profileCounts.hybrid ? ` · Ảnh+Chữ: ${cm.profileCounts.hybrid}` : ''}${cm.profileCounts.scanOrCorrupt ? ` · Scan/Lỗi font: ${cm.profileCounts.scanOrCorrupt}` : ''})</span>
+                  ${cm.ambiguousHeadings?.length ? `<span class="px-2 py-0.5 rounded bg-amber-950/50 border border-amber-500/40 text-amber-200">${cm.ambiguousHeadings.length} tiêu đề nhập nhằng</span>` : ''}
+                  ${cm.lowConfidenceTables?.length ? `<span class="px-2 py-0.5 rounded bg-sky-950/50 border border-sky-500/40 text-sky-200">${cm.lowConfidenceTables.length} bảng cần AI tinh chỉnh</span>` : ''}
+                  <span class="px-2 py-0.5 rounded bg-emerald-950/40 border border-emerald-500/35 text-emerald-200">Đã lưu AST (Đổi 10 Theme tức thì không cần quét lại)</span>
                 </div>`
               : '';
 
@@ -4185,12 +4214,12 @@
               <div class="rounded-2xl border ${(comp?.recommendGeminiVision || confRec === 'AI_RECOMMENDED') ? 'border-amber-400/70 bg-amber-950/25' : 'border-cyan-500/35 bg-zinc-950/80'} p-3 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="text-xs font-bold text-amber-200 flex flex-wrap items-center gap-1.5">
-                    <span>🔬 Triage &amp; Đánh giá PDF: ${comp?.level === 'hard' ? '⚠️ Tài liệu khó (nhiều bảng/công thức/scan)' : comp?.level === 'medium' ? '🟡 Trung bình' : '✅ Chuẩn'}</span>
+                    <span>Triage &amp; Đánh giá PDF: ${comp?.level === 'hard' ? 'Tài liệu khó (nhiều bảng/công thức/scan)' : comp?.level === 'medium' ? 'Trung bình' : 'Chuẩn'}</span>
                     ${confBadgeHtml}
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5">
-                    <button type="button" id="btn-mod46-vision-manual-ai" data-ai-prompt-cta="true" data-at-id="mod46-vision-manual-ai" class="px-3 py-1.5 rounded-lg border border-sky-400/65 bg-sky-950/60 hover:bg-sky-800/80 text-sky-100 text-[11px] font-bold shadow cursor-pointer">
-                      📋 Chép sang Gemini chỉnh bố cục chuẩn (Miễn phí)
+                    <button type="button" id="btn-mod46-vision-manual-ai" data-ai-prompt-cta="true" data-at-id="mod46-vision-manual-ai" class="min-h-[44px] px-3.5 py-1.5 rounded-lg border border-sky-400/65 bg-sky-950/60 hover:bg-sky-800/80 text-sky-100 text-[11px] font-bold shadow cursor-pointer inline-flex items-center justify-center text-center">
+                      Chép sang Gemini chỉnh bố cục chuẩn (Miễn phí)
                     </button>
                   </div>
                 </div>
@@ -4213,7 +4242,7 @@
               ${visionCardHtml}
               <div id="mod46-interactive-toc-editor" class="rounded-2xl border border-emerald-500/35 bg-zinc-950/75 p-3 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="text-xs font-bold text-emerald-300">🧭 Trình Chỉnh Sửa Mục Lục &amp; Khổ Giấy Tự Động (${headingIndices.filter((x) => x.b.includeInToc !== false).length}/${headingIndices.length} mục)</div>
+                  <div class="text-xs font-bold text-emerald-300">Trình Chỉnh Sửa Mục Lục &amp; Khổ Giấy Tự Động (${headingIndices.filter((x) => x.b.includeInToc !== false).length}/${headingIndices.length} mục)</div>
                   <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
                     <select id="opt-pro-theme10-toc-depth" class="px-2 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-100 font-bold">
                       <option value="compact" ${curDepth === 'compact' ? 'selected' : ''}>Mục lục: Gọn (Cấp 1–2)</option>
@@ -4221,12 +4250,12 @@
                       <option value="exam" ${curDepth === 'exam' ? 'selected' : ''}>Mục lục: Đầy đủ / Đề thi (Cấp 1–4)</option>
                     </select>
                     <select id="opt-pro-theme10-orient" class="px-2 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-100 font-bold">
-                      <option value="portrait" ${curOrient === 'portrait' ? 'selected' : ''}>📄 A4 Dọc (Portrait)</option>
-                      <option value="landscape" ${curOrient === 'landscape' ? 'selected' : ''}>📐 A4 Ngang (Landscape)</option>
+                      <option value="portrait" ${curOrient === 'portrait' ? 'selected' : ''}>A4 Dọc (Portrait)</option>
+                      <option value="landscape" ${curOrient === 'landscape' ? 'selected' : ''}>A4 Ngang (Landscape)</option>
                     </select>
                   </div>
                 </div>
-                ${suggestLandscape ? '<div class="px-2.5 py-1 rounded-lg bg-amber-950/40 border border-amber-400/50 text-[11px] text-amber-200 font-bold">📐 Phát hiện bảng rộng (&gt; 8 cột) — hệ thống tự gợi ý khổ giấy A4 Ngang để không bị bóp cột!</div>' : ''}
+                ${suggestLandscape ? '<div class="px-2.5 py-1 rounded-lg bg-amber-950/40 border border-amber-400/50 text-[11px] text-amber-200 font-bold">Phát hiện bảng rộng (&gt; 8 cột) — hệ thống tự gợi ý khổ giấy A4 Ngang để không bị bóp cột!</div>' : ''}
                 <div class="max-h-48 overflow-y-auto pr-1 space-y-0.5">${tocRowsHtml}</div>
               </div>
             `;
@@ -4380,7 +4409,7 @@
           if (this._theme10AnalyzedCache?.fileId === primaryFile.id && this._theme10AnalyzedCache.blocks) {
             renderV2TocAndVision(this._theme10AnalyzedCache.blocks, this._theme10AnalyzedCache.ast?.meta || {});
           } else if (typeof NS.dangLovePdfPro?.extractStructuredBlocksFromFile === 'function') {
-            v2Host.innerHTML = '<div class="text-[11px] text-zinc-400 px-2 py-1">⏳ Đang phân tích Mục lục, Bảng biểu &amp; Công thức từ tệp...</div>';
+            v2Host.innerHTML = '<div class="text-[11px] text-zinc-400 px-2 py-1">Đang phân tích Mục lục, Bảng biểu &amp; Công thức từ tệp...</div>';
             NS.dangLovePdfPro
               .extractStructuredBlocksFromFile(primaryFile, { ensurePdfJs, ensureJsZip, ensureXlsx })
               .then((parsedBlocks) => {
@@ -4412,7 +4441,7 @@
             </div>
             <div id="mod46-progress-text" class="text-xs font-bold text-emerald-300">Đang chuẩn bị...</div>
             <div>
-              <button type="button" id="btn-mod46-cancel-job" class="px-4 py-2 rounded-xl border border-rose-500/50 bg-rose-950/50 hover:bg-rose-600 text-rose-200 hover:text-white text-xs font-extrabold cursor-pointer">✕ Hủy tác vụ</button>
+              <button type="button" id="btn-mod46-cancel-job" class="min-h-[48px] px-5 py-2.5 rounded-xl border border-rose-500/50 bg-rose-950/50 hover:bg-rose-600 text-rose-200 hover:text-white text-xs font-bold cursor-pointer inline-flex items-center justify-center text-center">✕ Hủy tác vụ</button>
             </div>
           </div>
         `;
@@ -4652,50 +4681,62 @@
           const pdfLib = await ensurePdfLib();
           const pdfjsLib = (opts.compressDeepRaster || !opts.compressKeepVector) ? await ensurePdfJs() : null;
           const smartComp = NS.smartPdfCompressor || global.BiSmartPdfCompressor;
-          const origBytes = this.files[0].bytes instanceof Uint8Array
-            ? this.files[0].bytes
-            : new Uint8Array(this.files[0].bytes || []);
-          let res;
-          if (smartComp?.compressPdf) {
-            res = await smartComp.compressPdf(origBytes, {
+          if (!smartComp?.compressPdf) {
+            throw new Error('Bộ nén PDF 3 mức (NS.smartPdfCompressor.compressPdf) chưa sẵn sàng.');
+          }
+          const totalFiles = this.files.length;
+          let totalOrigBytes = 0;
+          let totalOutBytes = 0;
+          let anyPreservedVector = true;
+          for (let fi = 0; fi < totalFiles; fi++) {
+            if (this.cancelled) return;
+            const fileRec = this.files[fi];
+            const fBase = String(fileRec.name || `File_${fi + 1}`).replace(/\.[^.]+$/, '');
+            const origBytes = fileRec.bytes instanceof Uint8Array
+              ? fileRec.bytes
+              : new Uint8Array(fileRec.bytes || []);
+            const res = await smartComp.compressPdf(origBytes, {
               level: opts.compressLvl || 'medium',
               preserveVectorText: opts.compressKeepVector !== false,
               allowRasterFallback: Boolean(opts.compressDeepRaster),
               forceGrayscale: Boolean(opts.compressGray),
               pdfLib,
               pdfjsLib,
-              onProgress: (p, msg) => prog(10 + Math.round(p * 0.85), msg),
+              onProgress: (p, msg) => {
+                const slicePct = ((fi + (Number(p) || 0) / 100) / Math.max(1, totalFiles)) * 85;
+                prog(10 + Math.round(slicePct), totalFiles > 1 ? `[${fi + 1}/${totalFiles}] ${msg}` : msg);
+              },
               isCancelled: () => Boolean(this.cancelled),
             });
-          } else {
-            const doc = await pdfLib.PDFDocument.load(origBytes, { ignoreEncryption: true, updateMetadata: false });
-            const saved = await doc.save({ useObjectStreams: true, addDefaultPage: false });
-            const outBytes = saved.length < origBytes.length ? saved : origBytes;
-            res = {
-              bytes: outBytes,
-              origBytes: origBytes.length,
-              outBytes: outBytes.length,
-              savedPct: Number((((origBytes.length - outBytes.length) / Math.max(1, origBytes.length)) * 100).toFixed(1)),
-              alreadyOptimal: outBytes.length >= origBytes.length,
-              preservedVectorText: true,
-              imagesRecompressed: 0,
-            };
+            if (this.cancelled) return;
+            const candidateBytes = res?.bytes instanceof Uint8Array ? res.bytes : origBytes;
+            const finalBytes = (candidateBytes.byteLength > 0 && candidateBytes.byteLength < origBytes.byteLength)
+              ? candidateBytes
+              : origBytes;
+            totalOrigBytes += origBytes.byteLength;
+            totalOutBytes += finalBytes.byteLength;
+            if (res && res.preservedVectorText === false && finalBytes !== origBytes) {
+              anyPreservedVector = false;
+            }
+            outputs.push({
+              name: `${fBase}_DaNen.pdf`,
+              blob: new Blob([finalBytes], { type: 'application/pdf' }),
+            });
           }
-          if (this.cancelled) return;
-          if (res.alreadyOptimal) {
+          if (totalOutBytes >= totalOrigBytes) {
             this.toast(
-              `✅ File gốc (${formatBytes(res.origBytes)}) đã tối ưu tối đa — giữ nguyên bản gốc để không làm phình dung lượng!`,
+              `Tệp gốc (${formatBytes(totalOrigBytes)}) đã tối ưu tối đa — giữ nguyên byte gốc (0 byte phình dung lượng).`,
               'info',
               5200
             );
           } else {
+            const savedPctAll = Number((((totalOrigBytes - totalOutBytes) / Math.max(1, totalOrigBytes)) * 100).toFixed(1));
             this.toast(
-              `🗜️ Nén thành công: ${formatBytes(res.origBytes)} → ${formatBytes(res.outBytes)} (Giảm ${res.savedPct}%${res.preservedVectorText ? ' · Giữ nguyên 100% chữ gốc' : ''})!`,
+              `Nén hoàn tất (${totalFiles} tệp): ${formatBytes(totalOrigBytes)} → ${formatBytes(totalOutBytes)} (Giảm ${savedPctAll}%${anyPreservedVector ? ' · Giữ nguyên 100% chữ gốc' : ''}).`,
               'success',
               5500
             );
           }
-          outputs.push({ name: `${baseName}_DaNen.pdf`, blob: new Blob([res.bytes], { type: 'application/pdf' }) });
         } else if (tool.id === 'page_numbers') {
           const { PDFDocument, rgb } = await ensurePdfLib();
           const doc = await PDFDocument.load(this.files[0].bytes);
@@ -4928,46 +4969,64 @@
             );
             const pdfjsLib = await ensurePdfJs();
             const pdf = await pdfjsLib.getDocument({ data: this.files[0].bytes.slice() }).promise;
-            for (let i = 1; i <= pdf.numPages; i++) {
-              if (this.cancelled) return;
-              prog(20 + (i / pdf.numPages) * 72, `Đang xuất ảnh trang ${i}/${pdf.numPages}...`);
-              const page = await pdf.getPage(i);
-              const vp = page.getViewport({ scale: 2.0 });
-              const c = document.createElement('canvas');
-              c.width = Math.round(vp.width);
-              c.height = Math.round(vp.height);
-              const ctx = c.getContext('2d');
-              ctx.fillStyle = '#ffffff';
-              ctx.fillRect(0, 0, c.width, c.height);
-              await page.render({ canvasContext: ctx, viewport: vp }).promise;
-              const blob = await new Promise((resolve) => c.toBlob(resolve, 'image/png'));
-              c.width = 0;
-              c.height = 0;
-              outputs.push({ name: `${baseName}_Trang_${i}.png`, blob });
+            try {
+              for (let i = 1; i <= pdf.numPages; i++) {
+                if (this.cancelled) return;
+                prog(20 + (i / pdf.numPages) * 72, `Đang xuất ảnh trang ${i}/${pdf.numPages}...`);
+                const page = await pdf.getPage(i);
+                const c = document.createElement('canvas');
+                let blob = null;
+                try {
+                  const vp = page.getViewport({ scale: 2.0 });
+                  c.width = Math.round(vp.width);
+                  c.height = Math.round(vp.height);
+                  const ctx = c.getContext('2d');
+                  ctx.fillStyle = '#ffffff';
+                  ctx.fillRect(0, 0, c.width, c.height);
+                  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+                  blob = await new Promise((resolve) => c.toBlob(resolve, 'image/png'));
+                } finally {
+                  c.width = 1;
+                  c.height = 1;
+                  try { page.cleanup?.(); } catch (_eClEx) {}
+                }
+                outputs.push({ name: `${baseName}_Trang_${i}.png`, blob });
+              }
+            } finally {
+              try { await pdf.destroy?.(); } catch (_eDsEx) {}
             }
           }
         } else if (tool.id === 'pdf_to_img') {
           const pdfjsLib = await ensurePdfJs();
           const pdf = await pdfjsLib.getDocument({ data: this.files[0].bytes.slice() }).promise;
-          const mime = opts.imgFmt;
-          const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
-          const scale = opts.imgDpi;
-          for (let i = 1; i <= pdf.numPages; i++) {
-            if (this.cancelled) return;
-            prog(10 + (i / pdf.numPages) * 82, `Đang xuất ảnh trang ${i}/${pdf.numPages}...`);
-            const page = await pdf.getPage(i);
-            const vp = page.getViewport({ scale });
-            const c = document.createElement('canvas');
-            c.width = Math.round(vp.width);
-            c.height = Math.round(vp.height);
-            const ctx = c.getContext('2d');
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, c.width, c.height);
-            await page.render({ canvasContext: ctx, viewport: vp }).promise;
-            const blob = await new Promise((resolve) => c.toBlob(resolve, mime, 0.90));
-            c.width = 0;
-            c.height = 0;
-            outputs.push({ name: `${baseName}_Trang_${i}.${ext}`, blob });
+          try {
+            const mime = opts.imgFmt;
+            const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+            const scale = opts.imgDpi;
+            for (let i = 1; i <= pdf.numPages; i++) {
+              if (this.cancelled) return;
+              prog(10 + (i / pdf.numPages) * 82, `Đang xuất ảnh trang ${i}/${pdf.numPages}...`);
+              const page = await pdf.getPage(i);
+              const c = document.createElement('canvas');
+              let blob = null;
+              try {
+                const vp = page.getViewport({ scale });
+                c.width = Math.round(vp.width);
+                c.height = Math.round(vp.height);
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, c.width, c.height);
+                await page.render({ canvasContext: ctx, viewport: vp }).promise;
+                blob = await new Promise((resolve) => c.toBlob(resolve, mime, 0.90));
+              } finally {
+                c.width = 1;
+                c.height = 1;
+                try { page.cleanup?.(); } catch (_eClImg) {}
+              }
+              outputs.push({ name: `${baseName}_Trang_${i}.${ext}`, blob });
+            }
+          } finally {
+            try { await pdf.destroy?.(); } catch (_eDsImg) {}
           }
         } else if (tool.id === 'img_to_pdf') {
           const { PDFDocument } = await ensurePdfLib();
@@ -5009,8 +5068,8 @@
               ctx.fillRect(0, 0, imgW, imgH);
               ctx.drawImage(imgEl, 0, 0);
               const jpgUrl = c.toDataURL('image/jpeg', 0.88);
-              c.width = 0;
-              c.height = 0;
+              c.width = 1;
+              c.height = 1;
               const bin = atob(jpgUrl.split(',')[1]);
               const jpgBytes = new Uint8Array(bin.length);
               for (let k = 0; k < bin.length; k++) jpgBytes[k] = bin.charCodeAt(k);
@@ -5064,23 +5123,32 @@
             const pdf = await pdfjsLib.getDocument({ data: this.files[0].bytes.slice() }).promise;
             const pptx = new PptxGenJS();
             pptx.layout = 'LAYOUT_16x9';
-            for (let i = 1; i <= pdf.numPages; i++) {
-              if (this.cancelled) return;
-              prog(12 + (i / pdf.numPages) * 78, `Đang tạo Slide ${i}/${pdf.numPages}...`);
-              const page = await pdf.getPage(i);
-              const vp = page.getViewport({ scale: 1.6 });
-              const c = document.createElement('canvas');
-              c.width = Math.round(vp.width);
-              c.height = Math.round(vp.height);
-              const ctx = c.getContext('2d');
-              ctx.fillStyle = '#ffffff';
-              ctx.fillRect(0, 0, c.width, c.height);
-              await page.render({ canvasContext: ctx, viewport: vp }).promise;
-              const slideData = c.toDataURL('image/jpeg', 0.86);
-              c.width = 0;
-              c.height = 0;
-              const slide = pptx.addSlide();
-              slide.addImage({ data: slideData, x: 0, y: 0, w: '100%', h: '100%', sizing: { type: 'contain', w: 10, h: 5.625 } });
+            try {
+              for (let i = 1; i <= pdf.numPages; i++) {
+                if (this.cancelled) return;
+                prog(12 + (i / pdf.numPages) * 78, `Đang tạo Slide ${i}/${pdf.numPages}...`);
+                const page = await pdf.getPage(i);
+                const c = document.createElement('canvas');
+                let slideData = '';
+                try {
+                  const vp = page.getViewport({ scale: 1.6 });
+                  c.width = Math.round(vp.width);
+                  c.height = Math.round(vp.height);
+                  const ctx = c.getContext('2d');
+                  ctx.fillStyle = '#ffffff';
+                  ctx.fillRect(0, 0, c.width, c.height);
+                  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+                  slideData = c.toDataURL('image/jpeg', 0.86);
+                } finally {
+                  c.width = 1;
+                  c.height = 1;
+                  try { page.cleanup?.(); } catch (_eClPpt) {}
+                }
+                const slide = pptx.addSlide();
+                slide.addImage({ data: slideData, x: 0, y: 0, w: '100%', h: '100%', sizing: { type: 'contain', w: 10, h: 5.625 } });
+              }
+            } finally {
+              try { await pdf.destroy?.(); } catch (_eDsPpt) {}
             }
             const blob = await pptx.write({ outputType: 'blob' });
             outputs.push({ name: `${baseName}.pptx`, blob });
@@ -5114,64 +5182,72 @@
           const mdLines = [];
           const jsonPages = [];
           let totalExtractedChars = 0;
-          for (let i = 1; i <= pdf.numPages; i++) {
-            if (this.cancelled) return;
-            prog(12 + (i / pdf.numPages) * 75, `Đang trích chữ trang ${i}/${pdf.numPages}...`);
-            const page = await pdf.getPage(i);
-            const tc = await page.getTextContent();
-            const pageItems = [];
-            if (helpers?.reconstructReadingOrderLines) {
-              const ordered = helpers.reconstructReadingOrderLines(tc.items);
-              totalExtractedChars += ordered.totalChars;
-              for (const ln of ordered.lines) {
-                paragraphs.push(ln.text);
-                mdLines.push(ln.avgH >= 18 ? `# ${ln.text}` : ln.avgH >= 14.5 ? `## ${ln.text}` : ln.text);
-                for (const it of ln.items) {
-                  pageItems.push({ text: it.str, x: Math.round(it.x), y: Math.round(it.y), fontSize: Math.round(it.h) });
-                }
-              }
-            } else {
-              let lastY = null;
-              let curLine = '';
-              let curFontSize = 12;
-              const flushLine = () => {
-                const t = curLine.trim();
-                if (!t) return;
-                totalExtractedChars += t.length;
-                paragraphs.push(t);
-                mdLines.push(curFontSize >= 18 ? `# ${t}` : curFontSize >= 14.5 ? `## ${t}` : t);
-              };
-              for (const item of tc.items) {
-                const y = Math.round(item.transform?.[5] || 0);
-                const x = Math.round(item.transform?.[4] || 0);
-                const fSize = Math.round(Math.hypot(item.transform?.[0] || 12, item.transform?.[1] || 0));
-                if (item.str.trim()) pageItems.push({ text: item.str, x, y, fontSize: fSize });
-                if (lastY !== null && Math.abs(y - lastY) > 6) {
-                  flushLine();
-                  curLine = item.str;
-                  curFontSize = fSize;
+          try {
+            for (let i = 1; i <= pdf.numPages; i++) {
+              if (this.cancelled) return;
+              prog(12 + (i / pdf.numPages) * 75, `Đang trích chữ trang ${i}/${pdf.numPages}...`);
+              const page = await pdf.getPage(i);
+              try {
+                const tc = await page.getTextContent();
+                const pageItems = [];
+                if (helpers?.reconstructReadingOrderLines) {
+                  const ordered = helpers.reconstructReadingOrderLines(tc.items);
+                  totalExtractedChars += ordered.totalChars;
+                  for (const ln of ordered.lines) {
+                    paragraphs.push(ln.text);
+                    mdLines.push(ln.avgH >= 18 ? `# ${ln.text}` : ln.avgH >= 14.5 ? `## ${ln.text}` : ln.text);
+                    for (const it of ln.items) {
+                      pageItems.push({ text: it.str, x: Math.round(it.x), y: Math.round(it.y), fontSize: Math.round(it.h) });
+                    }
+                  }
                 } else {
-                  curLine += (curLine && !curLine.endsWith(' ') && !item.str.startsWith(' ') ? ' ' : '') + item.str;
-                  curFontSize = Math.max(curFontSize, fSize);
+                  let lastY = null;
+                  let curLine = '';
+                  let curFontSize = 12;
+                  const flushLine = () => {
+                    const t = curLine.trim();
+                    if (!t) return;
+                    totalExtractedChars += t.length;
+                    paragraphs.push(t);
+                    mdLines.push(curFontSize >= 18 ? `# ${t}` : curFontSize >= 14.5 ? `## ${t}` : t);
+                  };
+                  for (const item of tc.items) {
+                    const y = Math.round(item.transform?.[5] || 0);
+                    const x = Math.round(item.transform?.[4] || 0);
+                    const fSize = Math.round(Math.hypot(item.transform?.[0] || 12, item.transform?.[1] || 0));
+                    if (item.str.trim()) pageItems.push({ text: item.str, x, y, fontSize: fSize });
+                    if (lastY !== null && Math.abs(y - lastY) > 6) {
+                      flushLine();
+                      curLine = item.str;
+                      curFontSize = fSize;
+                    } else {
+                      curLine += (curLine && !curLine.endsWith(' ') && !item.str.startsWith(' ') ? ' ' : '') + item.str;
+                      curFontSize = Math.max(curFontSize, fSize);
+                    }
+                    lastY = y;
+                  }
+                  flushLine();
                 }
-                lastY = y;
+                paragraphs.push('');
+                mdLines.push('');
+                jsonPages.push({ page: i, items: pageItems });
+              } finally {
+                try { page.cleanup?.(); } catch (_eClP2d) {}
               }
-              flushLine();
             }
-            paragraphs.push('');
-            mdLines.push('');
-            jsonPages.push({ page: i, items: pageItems });
+          } finally {
+            try { await pdf.destroy?.(); } catch (_eDsP2d) {}
           }
           if (totalExtractedChars < 20) {
             this.toast(
-              '⚠️ PDF này gần như không có lớp chữ (có thể là PDF ảnh chụp/scan) — hãy dùng công cụ OCR PDF để nhận dạng chữ trước khi xuất Word!',
+              'PDF này gần như không có lớp chữ (có thể là PDF ảnh chụp/scan) — hãy dùng công cụ OCR PDF để nhận dạng chữ trước khi xuất Word!',
               'warn',
               6500
             );
           }
           if (opts.p2dAiPolish && (global.NoirGeminiBridge || NS.geminiBridge)?.hasApiKey?.() && paragraphs.length) {
             try {
-              prog(89, '🤖 AI đang nối câu & chuẩn hóa chính tả...');
+              prog(89, 'AI đang nối câu & chuẩn hóa chính tả...');
               const gBridge = global.NoirGeminiBridge || NS.geminiBridge;
               const sample = paragraphs.slice(0, 120).join('\n');
               const refined = await gBridge.callGeminiText(
@@ -5291,36 +5367,51 @@
           if (/\.pdf$/i.test(this.files[0].name)) {
             const pdfjsLib = await ensurePdfJs();
             const pdf = await pdfjsLib.getDocument({ data: this.files[0].bytes.slice() }).promise;
-            for (let i = 1; i <= pdf.numPages; i++) {
-              if (this.cancelled) return;
-              const page = await pdf.getPage(i);
-              let existingText = '';
-              if (pro.ocrSmartSkip) {
+            try {
+              for (let i = 1; i <= pdf.numPages; i++) {
+                if (this.cancelled) return;
+                const page = await pdf.getPage(i);
                 try {
-                  const tc = await page.getTextContent();
-                  existingText = tc.items.map((x) => x.str).join(' ').trim();
-                } catch (_eTc) {}
+                  let existingText = '';
+                  if (pro.ocrSmartSkip) {
+                    try {
+                      const tc = await page.getTextContent();
+                      existingText = tc.items.map((x) => x.str).join(' ').trim();
+                    } catch (_eTc) {}
+                  }
+                  if (pro.ocrSmartSkip && existingText.length >= 25 && !wantSearchablePdf) {
+                    prog(10 + (i / pdf.numPages) * 80, `Smart Skip trang ${i}/${pdf.numPages} (đã có lớp chữ gốc)...`);
+                    fullTextParts.push(`--- TRANG ${i} ---\n${existingText}`);
+                    continue;
+                  }
+                  prog(10 + ((i - 1) / pdf.numPages) * 76, `Đang quét OCR (${opts.ocrLang}) trang ${i}/${pdf.numPages}...`);
+                  const vp = page.getViewport({ scale: 2.3 });
+                  const c = document.createElement('canvas');
+                  c.width = Math.round(vp.width);
+                  c.height = Math.round(vp.height);
+                  await page.render({ canvasContext: c.getContext('2d'), viewport: vp, intent: 'print' }).promise;
+                  const cleanForOcr = preprocessScanCanvas(c);
+                  const ocrRes = await recognizeCanvas(cleanForOcr, `Trang ${i}`);
+                  if (cleanForOcr && cleanForOcr !== c) {
+                    cleanForOcr.width = 1;
+                    cleanForOcr.height = 1;
+                  }
+                  fullTextParts.push(`--- TRANG ${i} ---\n${ocrRes.text}`);
+                  if (wantSearchablePdf) {
+                    searchablePages.push({ canvas: c, words: ocrRes.words, text: ocrRes.text });
+                  } else {
+                    c.width = 1;
+                    c.height = 1;
+                  }
+                } finally {
+                  try { page.cleanup?.(); } catch (_eClOcr) {}
+                }
               }
-              if (pro.ocrSmartSkip && existingText.length >= 25 && !wantSearchablePdf) {
-                prog(10 + (i / pdf.numPages) * 80, `⚡ Smart Skip trang ${i}/${pdf.numPages} (đã có lớp chữ gốc)...`);
-                fullTextParts.push(`--- TRANG ${i} ---\n${existingText}`);
-                continue;
-              }
-              prog(10 + ((i - 1) / pdf.numPages) * 76, `🔤 Đang quét OCR (${opts.ocrLang}) trang ${i}/${pdf.numPages}...`);
-              const vp = page.getViewport({ scale: 2.3 });
-              const c = document.createElement('canvas');
-              c.width = Math.round(vp.width);
-              c.height = Math.round(vp.height);
-              await page.render({ canvasContext: c.getContext('2d'), viewport: vp, intent: 'print' }).promise;
-              const cleanForOcr = preprocessScanCanvas(c);
-              const ocrRes = await recognizeCanvas(cleanForOcr, `Trang ${i}`);
-              fullTextParts.push(`--- TRANG ${i} ---\n${ocrRes.text}`);
-              if (wantSearchablePdf) {
-                searchablePages.push({ canvas: c, words: ocrRes.words, text: ocrRes.text });
-              }
+            } finally {
+              try { await pdf.destroy?.(); } catch (_eDsOcr) {}
             }
           } else {
-            prog(30, `🔤 Đang tiền xử lý ảnh & nhận diện chữ OCR (${opts.ocrLang})...`);
+            prog(30, `Đang tiền xử lý ảnh & nhận diện chữ OCR (${opts.ocrLang})...`);
             const im = await new Promise((resolve, reject) => {
               const el = new Image();
               el.onload = () => resolve(el);
@@ -5478,10 +5569,13 @@
         body.innerHTML = `
           <div class="max-w-4xl mx-auto py-3 space-y-4">
             <div class="rounded-3xl border-2 border-amber-400/60 bg-zinc-900/95 p-5 space-y-4 shadow-2xl">
-              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3">
-                <h3 class="text-base sm:text-lg font-black text-amber-300">${escHtml(rep.reportTitle || '🔬 Kết quả Kiểm tra Kỹ thuật Trước Khi In')}</h3>
-                <div class="flex items-center gap-2">
-                  <button type="button" id="btn-mod46-do-another" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs cursor-pointer">🔄 Kiểm tra tệp khác</button>
+              <div class="bns-modal-header-bar border-b border-zinc-800 pb-3 px-0">
+                <div class="bns-modal-header-spacer"></div>
+                <div class="bns-modal-header-title-wrap">
+                  <h3 class="text-base sm:text-lg font-bold text-amber-300 text-center">${escHtml(rep.reportTitle || 'Kết quả Kiểm tra Kỹ thuật Trước Khi In')}</h3>
+                </div>
+                <div class="bns-modal-header-actions">
+                  <button type="button" id="btn-mod46-do-another" class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer inline-flex items-center justify-center text-center">Kiểm tra tệp khác</button>
                 </div>
               </div>
               ${rep.reportHtml}
@@ -5519,35 +5613,35 @@
             <div>
               <h3 class="text-lg font-bold text-emerald-300">${escHtml(tr('Xử lý hoàn tất 100% trên máy!'))}</h3>
               <p class="text-xs text-zinc-300 mt-1 font-bold">${escHtml(primary.name)} · ${formatBytes(primary.size)}</p>
-              ${savedPct !== null ? `<div class="inline-block mt-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-black">${escHtml(savedPct >= 0 ? tr(`Đã giảm ${savedPct}%`) : tr('Đã tối ưu'))} (${formatBytes(inputTotalSize)} → ${formatBytes(primary.size)})</div>` : ''}
+              ${savedPct !== null ? `<div class="inline-block mt-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-bold">${escHtml(savedPct >= 0 ? tr(`Đã giảm ${savedPct}%`) : tr('Đã tối ưu'))} (${formatBytes(inputTotalSize)} → ${formatBytes(primary.size)})</div>` : ''}
               ${this.lastPreFlightReport && this.activeTool?.id === 'beautify_10_themes' ? `
                 <div id="mod46-preflight-badge" class="mt-2.5 mx-auto max-w-lg px-3 py-2 rounded-xl border ${this.lastPreFlightReport.ok ? 'border-emerald-500/45 bg-emerald-950/35 text-emerald-200' : 'border-amber-500/50 bg-amber-950/35 text-amber-200'} text-[11px] font-bold leading-relaxed">
-                  🛡️ ${escHtml(this.lastPreFlightReport.summaryLine || '')}
+                  ${escHtml(this.lastPreFlightReport.summaryLine || '')}
                 </div>` : ''}
             </div>
 
             <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-              <a href="${primary.url}" download="${escHtml(primary.name)}" class="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm shadow-xl transition">
-                ⬇️ ${escHtml(this.resultZipItem ? tr('Tải tất cả (.ZIP)') : tr('Tải xuống tệp ngay'))}
+              <a href="${primary.url}" download="${escHtml(primary.name)}" class="min-h-[48px] px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-xl transition inline-flex items-center justify-center text-center">
+                ${escHtml(this.resultZipItem ? tr('Tải tất cả (.ZIP)') : tr('Tải xuống tệp ngay'))}
               </a>
-              <button type="button" id="btn-mod46-result-save-vault" data-at-id="mod46-result-save-vault" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 font-bold text-xs shadow-lg ring-2 ring-amber-300/75 cursor-pointer">${escHtml(tr('💾 Lưu Kho Dự Án'))}</button>
-              ${canPreviewPrimary ? `<button type="button" id="btn-mod46-preview-result" class="px-4 py-3 rounded-2xl border border-sky-400/60 bg-sky-500/15 hover:bg-sky-500/30 text-sky-200 font-extrabold text-xs cursor-pointer">👁️ ${escHtml(isSinglePdf ? tr('Xem trước PDF') : tr('Xem trước kết quả'))}</button>` : ''}
-              <button type="button" id="btn-mod46-do-another" class="px-4 py-3 rounded-2xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-extrabold text-xs cursor-pointer">${escHtml(tr('🔄 Làm tệp mới'))}</button>
+              <button type="button" id="btn-mod46-result-save-vault" data-at-id="mod46-result-save-vault" class="min-h-[48px] px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 font-bold text-xs shadow-lg ring-2 ring-amber-300/75 cursor-pointer inline-flex items-center justify-center text-center">${escHtml(tr('Lưu Kho Dự Án'))}</button>
+              ${canPreviewPrimary ? `<button type="button" id="btn-mod46-preview-result" class="min-h-[48px] px-4 py-3 rounded-2xl border border-sky-400/60 bg-sky-500/15 hover:bg-sky-500/30 text-sky-200 font-bold text-xs cursor-pointer inline-flex items-center justify-center text-center">${escHtml(isSinglePdf ? tr('Xem trước PDF') : tr('Xem trước kết quả'))}</button>` : ''}
+              <button type="button" id="btn-mod46-do-another" class="min-h-[48px] px-4 py-3 rounded-2xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs cursor-pointer inline-flex items-center justify-center text-center">${escHtml(tr('Làm tệp mới'))}</button>
             </div>
 
             ${isSinglePdf ? `
               <div class="pt-3 border-t border-zinc-800 flex flex-wrap items-center justify-center gap-2 text-xs">
-                <span class="text-zinc-400 font-bold">${escHtml(tr('✨ Tiếp tục xử lý tệp này với:'))}</span>
-                <select id="sel-mod46-chain-tool" class="px-2.5 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100 font-bold">
-                  ${chainTools.map((ct) => `<option value="${ct.id}">${ct.icon} ${escHtml(tr(ct.name))}</option>`).join('')}
+                <span class="text-zinc-400 font-bold">${escHtml(tr('Tiếp tục xử lý tệp này với:'))}</span>
+                <select id="sel-mod46-chain-tool" class="min-h-[44px] px-2.5 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100 font-bold">
+                  ${chainTools.map((ct) => `<option value="${ct.id}">${escHtml(tr(ct.name))}</option>`).join('')}
                 </select>
-                <button type="button" id="btn-mod46-chain-go" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold cursor-pointer">${escHtml(tr('Đi tới →'))}</button>
+                <button type="button" id="btn-mod46-chain-go" class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold cursor-pointer inline-flex items-center justify-center">${escHtml(tr('Đi tới →'))}</button>
               </div>` : ''}
           </div>
 
           ${this.resultItems.length > 1 ? `
             <div class="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3.5 space-y-2">
-              <div class="text-xs font-extrabold text-zinc-300">${escHtml(tr(`📂 Hoặc xem trước / tải lẻ từng tệp (${this.resultItems.length} tệp):`))}</div>
+              <div class="text-xs font-bold text-zinc-300 text-center">${escHtml(tr(`Hoặc xem trước / tải lẻ từng tệp (${this.resultItems.length} tệp):`))}</div>
               <div class="max-h-56 overflow-y-auto space-y-1.5">
                 ${this.resultItems
                   .map(
@@ -5555,8 +5649,8 @@
                   <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs">
                     <span class="truncate text-zinc-200 font-semibold">${escHtml(it.name)} <span class="text-zinc-500">(${formatBytes(it.size)})</span></span>
                     <div class="flex items-center gap-1.5 shrink-0">
-                      ${/\.(pdf|html?|txt|md|json|csv|png|jpe?g|webp)$/i.test(it.name) ? `<button type="button" data-mod46-preview-idx="${idx}" class="px-2 py-1 rounded-lg bg-sky-900/60 hover:bg-sky-600 text-sky-100 font-bold cursor-pointer">${escHtml(tr('👁️ Xem'))}</button>` : ''}
-                      <a href="${it.url}" download="${escHtml(it.name)}" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-emerald-600 text-zinc-100 font-bold">${escHtml(tr('⬇️ Tải'))}</a>
+                      ${/\.(pdf|html?|txt|md|json|csv|png|jpe?g|webp)$/i.test(it.name) ? `<button type="button" data-mod46-preview-idx="${idx}" class="min-h-[36px] px-2.5 py-1 rounded-lg bg-sky-900/60 hover:bg-sky-600 text-sky-100 font-bold cursor-pointer">${escHtml(tr('Xem'))}</button>` : ''}
+                      <a href="${it.url}" download="${escHtml(it.name)}" class="min-h-[36px] px-3 py-1 rounded-lg bg-zinc-800 hover:bg-emerald-600 text-zinc-100 font-bold inline-flex items-center justify-center">${escHtml(tr('Tải'))}</a>
                     </div>
                   </div>`
                   )
@@ -5620,21 +5714,26 @@
       pv.setAttribute('data-at-id', 'mod46-result-preview-modal');
       pv.innerHTML = `
         <div class="flex flex-col gap-2 pb-2.5 border-b border-zinc-800 shrink-0 w-full min-w-0">
-          <div class="flex items-center justify-between gap-2 w-full min-w-0">
-            <div class="flex items-center gap-2 min-w-0 flex-1">
-              <span class="text-sm sm:text-base font-bold text-sky-300 truncate">👁️ Xem trước: ${escHtml(resItem.name)}</span>
-              <span id="mod46-pv-meta" class="px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 text-[10.5px] font-bold shrink-0">${formatBytes(resItem.size)}</span>
+          <div class="bns-modal-header-bar px-0 py-0">
+            <div class="bns-modal-header-spacer"></div>
+            <div class="bns-modal-header-title-wrap">
+              <div class="flex items-center justify-center gap-2 min-w-0 flex-wrap">
+                <span class="text-sm sm:text-base font-bold text-sky-300 truncate text-center">Xem trước: ${escHtml(resItem.name)}</span>
+                <span id="mod46-pv-meta" class="px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 text-[10.5px] font-bold shrink-0">${formatBytes(resItem.size)}</span>
+              </div>
             </div>
-            <button type="button" id="btn-mod46-pv-close" data-at-id="mod46-preview-close" data-at-expect="closes:#mod46-result-preview-modal" aria-label="Đóng xem trước" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
+            <div class="bns-modal-header-actions">
+              <button type="button" id="btn-mod46-pv-close" data-at-id="mod46-preview-close" data-at-expect="closes:#mod46-result-preview-modal" aria-label="Đóng xem trước" class="px-3.5 py-2 min-h-[40px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
+            </div>
           </div>
-          <div class="flex items-center gap-1.5 flex-wrap w-full min-w-0">
+          <div class="flex items-center justify-center gap-1.5 flex-wrap w-full min-w-0">
             ${isPdf ? `
-              <button type="button" id="btn-mod46-pv-prev" class="px-2.5 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer">◀ Trước</button>
+              <button type="button" id="btn-mod46-pv-prev" class="px-3 py-1.5 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer">◀ Trước</button>
               <span id="mod46-pv-page-info" class="px-2 py-1 text-xs font-bold text-amber-300">Đang dựng...</span>
-              <button type="button" id="btn-mod46-pv-next" class="px-2.5 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer">Sau ▶</button>
+              <button type="button" id="btn-mod46-pv-next" class="px-3 py-1.5 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer">Sau ▶</button>
             ` : ''}
             <div class="inline-flex items-center gap-1 bg-zinc-900/90 border border-zinc-700 rounded-xl px-1.5 py-0.5">
-              <button type="button" id="btn-mod46-pv-zoom-out" aria-label="Thu nhỏ" class="px-2 py-1 min-h-[30px] rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer" title="Thu nhỏ (-15%)">➖</button>
+              <button type="button" id="btn-mod46-pv-zoom-out" aria-label="Thu nhỏ" class="px-2.5 py-1 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer" title="Thu nhỏ (-15%)">−</button>
               <input id="inp-mod46-pv-zoom-pct" list="mod46-pv-zoom-presets" type="number" min="25" max="400" step="5" value="100" aria-label="Tỷ lệ phóng to (%)" class="w-14 px-1.5 py-1 rounded-lg bg-zinc-950 border border-zinc-700 text-center text-xs font-bold text-emerald-300" title="Nhập hoặc chọn % phóng to (25% – 400%)" />
               <span class="text-[11px] font-bold text-zinc-400">%</span>
               <datalist id="mod46-pv-zoom-presets">
@@ -5650,13 +5749,13 @@
                 <option value="250">250%</option>
                 <option value="300">300%</option>
               </select>
-              <button type="button" id="btn-mod46-pv-zoom-in" aria-label="Phóng to" class="px-2 py-1 min-h-[30px] rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer" title="Phóng to (+15%)">➕</button>
+              <button type="button" id="btn-mod46-pv-zoom-in" aria-label="Phóng to" class="px-2.5 py-1 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer" title="Phóng to (+15%)">+</button>
             </div>
-            <a href="${resItem.url}" download="${escHtml(resItem.name)}" data-at-id="mod46-preview-download" data-at-expect="download:file" class="ml-auto px-3 py-1.5 min-h-[36px] inline-flex items-center rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold whitespace-nowrap">⬇️ Tải</a>
+            <a href="${resItem.url}" download="${escHtml(resItem.name)}" data-at-id="mod46-preview-download" data-at-expect="download:file" class="px-4 py-2 min-h-[40px] inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold whitespace-nowrap">Tải xuống</a>
           </div>
         </div>
         <div id="mod46-pv-stage" class="flex-1 min-h-0 overflow-auto py-4 px-2 flex flex-col items-center gap-4 bg-zinc-900/70 rounded-2xl mt-2 border border-zinc-800">
-          <div class="py-12 text-sm font-bold text-sky-300 animate-pulse">⏳ Đang dựng hình xem trước sắc nét ngay trên máy...</div>
+          <div class="py-12 text-sm font-bold text-sky-300">Đang dựng hình xem trước sắc nét ngay trên máy...</div>
         </div>
       `;
       document.body.appendChild(pv);
@@ -5664,7 +5763,7 @@
 
       let pdfDoc = null;
       const closePreview = () => {
-        pv.querySelectorAll('canvas').forEach((c) => { c.width = 0; c.height = 0; });
+        pv.querySelectorAll('canvas').forEach((c) => { c.width = 1; c.height = 1; });
         pv.querySelectorAll('img').forEach((im) => { im.removeAttribute('src'); });
         try { pdfDoc?.destroy?.(); } catch (_e) {}
         pdfDoc = null;
@@ -5782,9 +5881,8 @@
       } catch (err) {
         stage.innerHTML = `
           <div class="p-6 text-center space-y-3 max-w-md">
-            <div class="text-3xl">⚠️</div>
             <div class="text-sm font-bold text-rose-300">Không dựng được xem trước trực tiếp: ${escHtml(err?.message || err)}</div>
-            <a href="${resItem.url}" target="_blank" rel="noopener" class="inline-block px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-black">↗️ Mở trong tab mới</a>
+            <a href="${resItem.url}" target="_blank" rel="noopener" class="min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-sky-600 text-white text-xs font-bold">Mở trong tab mới</a>
           </div>
         `;
       }
@@ -5794,6 +5892,7 @@
     // NÂNG CẤP NÚT TAB 6 (CÓ ICON MEME) + NÚT VÀO NHANH DƯỚI CHẾ ĐỘ KHÁCH
     // ------------------------------------------------------------------------
     upgradeExportPdfButton() {
+      if (typeof document === 'undefined') return;
       const btn = document.getElementById('btn-tab6-top-export-pdf');
       if (btn) {
         btn.classList.add('noir-danglovepdf-glow-btn');
@@ -5830,7 +5929,7 @@
           NS.guestMode.enterGuestMode({
             targetScreen: 'SCREEN_6_SYSTEM',
             skipDefaultTab5: true,
-            customToast: '❤️ Đã vào Chế Độ Khách và mở ngay ĐăngLovePDF (41 công cụ 100% nội bộ)!',
+            customToast: 'Đã vào Chế Độ Khách và mở ngay ĐăngLovePDF (49+ công cụ 100% nội bộ)!',
           });
         } else {
           document.getElementById('btn-gate-enter-guest-mode')?.click();

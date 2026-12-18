@@ -1272,7 +1272,7 @@
           >
             <div class="flex items-center gap-2 flex-wrap">
               <span class="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/45 text-rose-300 font-extrabold text-[10px]">
-                🐞 MODULE 34
+                MODULE 34
               </span>
               <h3 class="text-sm sm:text-base font-extrabold text-rose-300 group-hover:text-rose-200 transition">
                 Báo lỗi, góp ý và kiểm thử Web/App
@@ -1292,19 +1292,19 @@
               <button
                 type="button"
                 id="btn-mod34-quick-open-form"
-                class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow transition"
+                class="px-3.5 py-2 min-h-[46px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow inline-flex items-center justify-center text-center transition cursor-pointer"
               >
-                ✍️ Viết Báo Lỗi
+                Viết Báo Lỗi
               </button>
             </div>
             <button
               type="button"
               id="btn-mod48-open-autotester"
               data-open-autotester="true"
-              class="w-full px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 border border-emerald-300/60 text-white font-extrabold text-xs shadow-lg transition cursor-pointer"
+              class="w-full px-3.5 py-2 min-h-[46px] rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 border border-emerald-300/60 text-white font-extrabold text-xs shadow-lg inline-flex items-center justify-center text-center transition cursor-pointer"
               title="Mở Bác sĩ App — Autotester nội bộ tự dò lỗi 100% trên máy (Laptop & Điện thoại)"
             >
-              🩺 Autotester nội bộ
+              Autotester nội bộ
             </button>
           </div>
         </div>
@@ -1314,9 +1314,9 @@
           <div id="mod34-thank-you-banner" class="hidden rounded-2xl border-2 border-emerald-500/60 bg-emerald-950/45 p-4 space-y-2.5 shadow-lg">
             <div class="flex items-start justify-between gap-2">
               <div class="font-extrabold text-sm text-emerald-300">
-                💖 Mình cảm ơn bạn đã report bug giúp mình nhé!
+                Mình cảm ơn bạn đã report bug giúp mình nhé!
               </div>
-              <button type="button" id="btn-mod34-dismiss-thanks" class="px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 text-[11px] text-zinc-300">
+              <button type="button" id="btn-mod34-dismiss-thanks" class="px-3 py-1.5 min-h-[46px] rounded-xl bg-zinc-900 hover:bg-zinc-800 text-xs text-zinc-300 inline-flex items-center justify-center text-center cursor-pointer">
                 ✕ Đóng
               </button>
             </div>
@@ -1324,12 +1324,12 @@
               Mình cảm ơn bạn đã report bug giúp mình nhé, đây là động lực để mình phát triển trang web tốt hơn nữa trong tương lai!
             </p>
             <div id="mod34-delivery-truth-line" class="text-[11px] text-zinc-200 bg-zinc-950/80 border border-zinc-800 rounded-xl p-2.5"></div>
-            <div class="flex flex-wrap items-center gap-2 pt-1">
-              <button type="button" id="btn-mod34-copy-last-report" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold text-[11px] transition">
-                📋 Chép nội dung báo lỗi
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button type="button" id="btn-mod34-copy-last-report" class="px-3.5 py-2 min-h-[46px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold text-xs inline-flex items-center justify-center text-center transition cursor-pointer">
+                Chép nội dung báo lỗi
               </button>
-              <a id="link-mod34-gmail-fallback" href="mailto:${esc(MOD34_CONSTANTS.AUTHOR_CONTACT_EMAIL)}" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[11px] transition inline-flex items-center gap-1.5">
-                ✉️ Gửi thẳng qua Gmail (${esc(MOD34_CONSTANTS.AUTHOR_CONTACT_EMAIL)})
+              <a id="link-mod34-gmail-fallback" href="mailto:${esc(MOD34_CONSTANTS.AUTHOR_CONTACT_EMAIL)}" class="px-3.5 py-2 min-h-[46px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs transition inline-flex items-center justify-center text-center gap-1.5">
+                Gửi thẳng qua Gmail (${esc(MOD34_CONSTANTS.AUTHOR_CONTACT_EMAIL)})
               </a>
             </div>
           </div>
@@ -1402,20 +1402,20 @@
                 <span>Đính kèm thông số kỹ thuật an toàn (Màn hình, Tab, Trình duyệt — Không gửi API Key hay truyện)</span>
               </label>
 
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center justify-center gap-2">
                 <button
                   type="button"
                   id="btn-mod34-clear-form"
-                  class="px-3 py-2 rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-bold text-xs transition"
+                  class="px-3.5 py-2 min-h-[46px] rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-bold text-xs inline-flex items-center justify-center text-center transition cursor-pointer"
                 >
-                  🧹 Xóa nháp
+                  Xóa nháp
                 </button>
                 <button
                   type="button"
                   id="btn-mod34-submit-report"
-                  class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow-lg transition flex items-center gap-1.5"
+                  class="px-4 py-2 min-h-[46px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow-lg transition flex items-center justify-center text-center gap-1.5 cursor-pointer"
                 >
-                  <span>📨 Gửi Báo Lỗi Ngay</span>
+                  <span>Gửi Báo Lỗi Ngay</span>
                 </button>
               </div>
             </div>
@@ -1426,20 +1426,20 @@
           <!-- Lịch sử biên nhận báo lỗi đã gửi (Lưu riêng trên máy người dùng) -->
           <div class="pt-3 border-t border-zinc-800/80 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="font-bold text-zinc-300 text-[11px]">📋 Biên nhận báo lỗi đã ghi nhận gần đây:</span>
-              <div class="flex items-center gap-1.5">
-                <button type="button" id="btn-mod34-toggle-relay-config" class="px-2.5 py-1 rounded-lg border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 font-bold text-[10px] transition">
-                  📊 Kết Nối Google Sheet 2 Cột (Apps Script)
+              <span class="font-bold text-zinc-300 text-[11px]">Biên nhận báo lỗi đã ghi nhận gần đây:</span>
+              <div class="flex flex-wrap items-center justify-center gap-1.5">
+                <button type="button" id="btn-mod34-toggle-relay-config" class="px-3 py-1.5 min-h-[46px] rounded-xl border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 font-bold text-[11px] inline-flex items-center justify-center text-center transition cursor-pointer">
+                  Kết Nối Google Sheet 2 Cột (Apps Script)
                 </button>
-                <button type="button" id="btn-mod34-export-outbox-json" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-[10px] transition">
-                  ⬇️ Tải nhật ký lỗi (.JSON)
+                <button type="button" id="btn-mod34-export-outbox-json" class="px-3 py-1.5 min-h-[46px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-[11px] inline-flex items-center justify-center text-center transition cursor-pointer">
+                  Tải nhật ký lỗi (.JSON)
                 </button>
               </div>
             </div>
 
             <!-- Cài đặt gửi thẳng vào Google Sheets 2 cột qua Apps Script Web App -->
             <div id="mod34-relay-config-drawer" class="hidden p-3 rounded-xl border border-sky-500/35 bg-zinc-950/90 space-y-2 text-[11px]">
-              <div class="font-extrabold text-sky-300">📊 Thiết Lập Gửi Báo Lỗi Thẳng Về Google Sheets 2 Cột (Thời gian | Nội dung Bug)</div>
+              <div class="font-extrabold text-sky-300 text-center">Thiết Lập Gửi Báo Lỗi Thẳng Về Google Sheets 2 Cột (Thời gian | Nội dung Bug)</div>
               <p class="text-zinc-400 leading-relaxed">
                 Tạo Google Sheets có 2 cột ở dòng 1 (<code class="text-amber-300">Thời gian</code>, <code class="text-amber-300">Nội dung Bug</code>), mở <strong>Tiện ích mở rộng → Apps Script</strong>, dán đoạn mã dựng sẵn bên dưới và Triển khai dạng Web App (<code class="text-emerald-300">Anyone / Bất kỳ ai</code>) rồi dán link <code class="text-emerald-300">/exec</code> vào ô này:
               </p>
@@ -1449,17 +1449,17 @@
                   type="url"
                   value="${esc(this.transport.getCustomRelayOverrideUrl())}"
                   placeholder="${this.transport.defaultRelayEndpoint ? 'Đã nhúng sẵn kênh Google Sheet mặc định (chỉ điền nếu muốn ghi đè URL khác)' : 'Dán URL Google Apps Script Web App (https://script.google.com/macros/s/.../exec)'}"
-                  class="flex-1 min-w-[210px] px-2.5 py-1.5 rounded-lg border border-zinc-700 bg-zinc-900 text-zinc-100 text-[11px] select-text focus:outline-none focus:border-sky-400"
+                  class="flex-1 min-w-[210px] min-h-[46px] px-2.5 py-1.5 rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-100 text-[11px] select-text focus:outline-none focus:border-sky-400"
                 />
-                <button type="button" id="btn-mod34-save-relay-url" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-[11px] transition">
-                  💾 Lưu URL Apps Script
+                <button type="button" id="btn-mod34-save-relay-url" class="px-3.5 py-2 min-h-[46px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs inline-flex items-center justify-center text-center transition cursor-pointer">
+                  Lưu URL Apps Script
                 </button>
-                <button type="button" id="btn-mod34-copy-apps-script" class="px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 font-bold text-[11px] transition">
-                  📋 Chép Mã Apps Script 2 Cột (Sheet)
+                <button type="button" id="btn-mod34-copy-apps-script" class="px-3.5 py-2 min-h-[46px] rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 font-bold text-xs inline-flex items-center justify-center text-center transition cursor-pointer">
+                  Chép Mã Apps Script 2 Cột (Sheet)
                 </button>
               </div>
               <div id="mod34-relay-config-status" class="text-[10px] text-zinc-400">
-                ${this.transport.getCustomRelayOverrideUrl() ? '✅ Đã lưu URL Google Apps Script Web App tùy chỉnh (Google Sheets 2 cột).' : (this.transport.defaultRelayEndpoint ? '✅ Đã nhúng cứng sẵn kênh Google Sheets 2 cột mặc định — bấm "Gửi Báo Lỗi Ngay" là tự động ghi dòng mới.' : 'ℹ️ Hiện đang lưu an toàn cục bộ + hỗ trợ gửi Gmail 1 chạm.')}
+                ${this.transport.getCustomRelayOverrideUrl() ? 'Đã lưu URL Google Apps Script Web App tùy chỉnh (Google Sheets 2 cột).' : (this.transport.defaultRelayEndpoint ? 'Đã nhúng cứng sẵn kênh Google Sheets 2 cột mặc định — bấm "Gửi Báo Lỗi Ngay" là tự động ghi dòng mới.' : 'Hiện đang lưu an toàn cục bộ + hỗ trợ gửi Gmail 1 chạm.')}
               </div>
             </div>
 

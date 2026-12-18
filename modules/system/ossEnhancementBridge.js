@@ -596,10 +596,10 @@
       if (ev.key === 'Escape') closeQr();
     };
     const closeQr = () => {
-      document.removeEventListener('keydown', onEsc);
+      document.removeEventListener('keydown', onEsc, true);
       modal.remove();
     };
-    document.addEventListener('keydown', onEsc);
+    document.addEventListener('keydown', onEsc, true);
     modal.addEventListener('click', (ev) => {
       if (ev.target === modal) closeQr();
     });

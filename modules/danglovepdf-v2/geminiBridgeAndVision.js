@@ -729,20 +729,25 @@
     modal.className = 'fixed inset-0 z-[2147483170] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
     modal.innerHTML = `
       <div class="w-full max-w-2xl rounded-2xl border border-amber-400/50 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]">
-        <div class="px-4 py-3 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between gap-2">
-          <div class="font-bold text-sm text-amber-300">👁️ Câu Lệnh Chỉnh Tiêu Đề &amp; Bố Cục Chuẩn (Miễn phí · Chép 1 chạm)</div>
-          <button type="button" id="noir-std-prompt-close" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-100 text-xs font-bold cursor-pointer">✕</button>
+        <div class="bns-modal-header-bar bg-zinc-950 border-b border-zinc-800">
+          <div class="bns-modal-header-spacer"></div>
+          <div class="bns-modal-header-title-wrap">
+            <div class="font-bold text-sm text-amber-300 text-center">Câu Lệnh Chỉnh Tiêu Đề &amp; Bố Cục Chuẩn (Miễn phí · Chép 1 chạm)</div>
+          </div>
+          <div class="bns-modal-header-actions">
+            <button type="button" id="noir-std-prompt-close" class="px-3 py-1.5 min-h-[38px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-zinc-100 text-xs font-bold cursor-pointer">✕ Đóng</button>
+          </div>
         </div>
         <div class="p-4 overflow-y-auto space-y-3">
-          <p class="text-xs text-zinc-300 leading-relaxed">
+          <p class="text-xs text-zinc-300 leading-relaxed text-center">
             Dán câu lệnh này cùng tài liệu của bạn vào <b>Gemini</b> (miễn phí), sau đó sao chép kết quả và dán lại vào mục <b>"Dán Văn Bản Từ AI"</b>.
           </p>
           <textarea id="noir-std-prompt-ta" readonly rows="13" class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-mono text-emerald-200 leading-relaxed"></textarea>
         </div>
-        <div class="px-4 py-3 bg-zinc-950 border-t border-zinc-800 flex flex-wrap items-center justify-end gap-2">
-          <button type="button" id="noir-std-prompt-copy" data-ai-prompt-cta="true" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">📋 Chép câu lệnh</button>
-          <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold">🚀 Mở Gemini Web</a>
-          <button type="button" id="noir-std-prompt-ok" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-bold cursor-pointer">Đóng</button>
+        <div class="px-4 py-3 bg-zinc-950 border-t border-zinc-800 flex flex-wrap items-center justify-center gap-2">
+          <button type="button" id="noir-std-prompt-copy" data-ai-prompt-cta="true" class="min-h-[48px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer inline-flex items-center justify-center text-center">Chép câu lệnh</button>
+          <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" class="min-h-[48px] px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold inline-flex items-center justify-center text-center">Mở Gemini Web</a>
+          <button type="button" id="noir-std-prompt-ok" class="min-h-[48px] px-5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-bold cursor-pointer inline-flex items-center justify-center text-center">Đóng</button>
         </div>
       </div>
     `;
@@ -768,9 +773,14 @@
     modal.className = 'fixed inset-0 z-[2147483170] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
     modal.innerHTML = `
       <div class="w-full max-w-lg max-h-[92dvh] rounded-2xl border border-emerald-500/45 bg-zinc-900 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
-        <div class="px-4 py-3 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between gap-2 shrink-0">
-          <div class="font-bold text-sm text-emerald-300">🔑 Kết nối Mã Gemini Dùng Chung (Tự đồng bộ toàn ứng dụng)</div>
-          <button type="button" id="noir-gkey-close" class="px-2.5 py-1 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-100 text-xs font-bold cursor-pointer shrink-0">✕</button>
+        <div class="bns-modal-header-bar bg-zinc-950 border-b border-zinc-800 shrink-0">
+          <div class="bns-modal-header-spacer"></div>
+          <div class="bns-modal-header-title-wrap">
+            <div class="font-bold text-sm text-emerald-300 text-center">Kết nối Mã Gemini Dùng Chung (Tự đồng bộ toàn ứng dụng)</div>
+          </div>
+          <div class="bns-modal-header-actions">
+            <button type="button" id="noir-gkey-close" class="px-3 py-1.5 min-h-[38px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-zinc-100 text-xs font-bold cursor-pointer shrink-0">✕ Đóng</button>
+          </div>
         </div>
         <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3 text-xs" style="-webkit-overflow-scrolling:touch;">
           <div class="p-2.5 rounded-xl border border-cyan-500/35 bg-cyan-950/25 text-cyan-100 leading-relaxed">
@@ -779,21 +789,21 @@
           <div class="space-y-1">
             <label for="noir-gkey-input" class="font-bold text-zinc-200 block">Nhập hoặc dán mã kết nối Google Gemini:</label>
             <div class="flex items-center gap-1.5">
-              <input id="noir-gkey-input" type="password" autocomplete="off" placeholder="AIzaSy... hoặc AQ..." class="flex-1 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100 text-xs font-mono" />
-              <button type="button" id="noir-gkey-toggle-vis" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold cursor-pointer" title="Hiện / Ẩn key">👁️</button>
+              <input id="noir-gkey-input" type="password" autocomplete="off" placeholder="AIzaSy... hoặc AQ..." class="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-zinc-100 text-xs font-mono" />
+              <button type="button" id="noir-gkey-toggle-vis" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer" title="Hiện / Ẩn key">Hiện</button>
             </div>
           </div>
           <div id="noir-gkey-status" class="hidden p-2.5 rounded-xl border text-xs font-bold leading-relaxed"></div>
-          <div class="flex items-center justify-between gap-2 text-[11px] text-zinc-400">
-            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-amber-300 hover:underline font-bold">🔑 Lấy mã kết nối AI miễn phí tại Google AI Studio ↗</a>
+          <div class="flex items-center justify-between gap-2 text-[11px] text-zinc-400 flex-wrap">
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-amber-300 hover:underline font-bold">Lấy mã kết nối AI miễn phí tại Google AI Studio ↗</a>
             ${current ? (isApiKeyVerified(current) ? '<span class="text-emerald-400 font-bold">● Đã xác minh &amp; lưu bền vững trên máy</span>' : '<span class="text-amber-300 font-bold">● Đã lưu (Bấm Lưu để xác minh)</span>') : '<span class="text-zinc-400">○ Chưa có Key</span>'}
           </div>
         </div>
         <div class="px-4 py-3 bg-zinc-950 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-2">
-          <button type="button" id="noir-gkey-clear" class="px-3 py-2 rounded-xl border border-rose-500/40 bg-rose-950/30 hover:bg-rose-600 text-rose-200 hover:text-white text-xs font-bold cursor-pointer">🗑️ Xóa Key</button>
+          <button type="button" id="noir-gkey-clear" class="min-h-[48px] px-4 py-2.5 rounded-xl border border-rose-500/40 bg-rose-950/30 hover:bg-rose-600 text-rose-200 hover:text-white text-xs font-bold cursor-pointer inline-flex items-center justify-center">Xóa Key</button>
           <div class="flex items-center gap-2">
-            <button type="button" id="noir-gkey-cancel" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer">Hủy</button>
-            <button type="button" id="noir-gkey-save" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">🔍 Xác minh &amp; Lưu vĩnh viễn</button>
+            <button type="button" id="noir-gkey-cancel" class="min-h-[48px] px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer inline-flex items-center justify-center">Hủy</button>
+            <button type="button" id="noir-gkey-save" class="min-h-[48px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer inline-flex items-center justify-center">Xác minh &amp; Lưu vĩnh viễn</button>
           </div>
         </div>
       </div>
@@ -819,30 +829,30 @@
       const val = String(inp?.value || '').trim();
       if (stBox) {
         stBox.className = 'p-2.5 rounded-xl border border-sky-500/45 bg-sky-950/40 text-sky-200 text-xs font-bold';
-        stBox.textContent = '⏳ Đang xác minh API Key thật với Google Gemini...';
+        stBox.textContent = 'Đang xác minh API Key thật với Google Gemini...';
       }
-      if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '⏳ Đang xác minh...'; }
+      if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Đang xác minh...'; }
       try {
         const chk = await verifyApiKeyLive(val);
         if (!chk.ok) {
           if (stBox) {
             stBox.className = 'p-2.5 rounded-xl border border-rose-500/55 bg-rose-950/45 text-rose-200 text-xs font-bold';
-            stBox.textContent = `❌ ${chk.message}`;
+            stBox.textContent = chk.message;
           }
-          if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '🔍 Xác minh & Lưu vĩnh viễn'; }
+          if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Xác minh & Lưu vĩnh viễn'; }
           inp?.focus();
           return;
         }
         setApiKey(val, { verified: true, modelEndpoint: chk.modelEndpoint });
-        NS.utils?.showToast?.(`✅ ${chk.message} Đã lưu vĩnh viễn vào máy!`, 'success', 3800);
+        NS.utils?.showToast?.(`${chk.message} Đã lưu vĩnh viễn vào máy!`, 'success', 3800);
         close();
         if (typeof onSaved === 'function') onSaved(val);
       } catch (err) {
         if (stBox) {
           stBox.className = 'p-2.5 rounded-xl border border-rose-500/55 bg-rose-950/45 text-rose-200 text-xs font-bold';
-          stBox.textContent = `❌ Lỗi xác minh: ${err?.message || err}`;
+          stBox.textContent = `Lỗi xác minh: ${err?.message || err}`;
         }
-        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '🔍 Xác minh & Lưu vĩnh viễn'; }
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Xác minh & Lưu vĩnh viễn'; }
       }
     });
   }
@@ -1414,7 +1424,7 @@
         <div id="noir-ai-load-pct" style="font-size:12px;font-weight:700;color:#38bdf8;margin-bottom:12px;">14%</div>
         <div id="noir-ai-load-log" style="display:none;text-align:left;max-height:155px;overflow-y:auto;background:rgba(2,6,23,0.75);border:1px solid rgba(148,163,184,0.22);border-radius:12px;padding:9px 11px;font-size:11.5px;line-height:1.55;color:#e2e8f0;margin-bottom:10px;"></div>
         <div id="noir-ai-load-cancel-wrap" style="display:flex;justify-content:center;margin-top:4px;">
-          <button type="button" id="noir-ai-load-cancel-btn" style="padding:9px 18px;min-height:38px;border-radius:12px;border:1px solid rgba(244,63,94,0.65);background:rgba(159,18,57,0.72);color:#ffe4e6;font-size:12.5px;font-weight:700;cursor:pointer;">✕ Hủy tác vụ / Thoát</button>
+          <button type="button" id="noir-ai-load-cancel-btn" style="padding:11px 20px;min-height:48px;border-radius:12px;border:1px solid rgba(244,63,94,0.65);background:rgba(159,18,57,0.72);color:#ffe4e6;font-size:12.5px;font-weight:700;cursor:pointer;">✕ Hủy tác vụ / Thoát</button>
         </div>
         <div id="noir-ai-load-actions" style="display:none;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;"></div>
       </div>
@@ -1484,8 +1494,8 @@
         if (titleEl) {
           titleEl.style.color = is429 ? '#fcd34d' : '#fda4af';
           titleEl.textContent = is429
-            ? '⚡ Tạm hết lượt gọi AI miễn phí trong phút này'
-            : String(errTitle || '⚠️ AI gặp lỗi khi xử lý');
+            ? 'Tạm hết lượt gọi AI miễn phí trong phút này'
+            : String(errTitle || 'AI gặp lỗi khi xử lý');
         }
         if (subEl) {
           subEl.style.color = is429 ? '#fef3c7' : '#fecdd3';
@@ -1502,7 +1512,7 @@
             b.type = 'button';
             b.textContent = txt;
             if (pulse) b.className = 'noir-ai-blink-btn';
-            b.style.cssText = `${fullWidth ? 'width:100%;padding:12px 16px;font-size:13.5px;' : 'padding:9px 14px;font-size:12.5px;'}border-radius:12px;border:none;background:${bg};color:#fff;font-weight:700;cursor:pointer;`;
+            b.style.cssText = `${fullWidth ? 'width:100%;padding:12px 16px;font-size:13.5px;' : 'padding:10px 16px;font-size:12.5px;'}min-height:48px;display:inline-flex;align-items:center;justify-content:center;text-align:center;border-radius:12px;border:none;background:${bg};color:#fff;font-weight:700;cursor:pointer;`;
             b.addEventListener('click', cb);
             actEl.appendChild(b);
           };
@@ -1512,7 +1522,7 @@
               ? ` (Kèm gửi tệp "${mf.attachFileName}")`
               : '';
             mkBtn(
-              `📋 Chép câu lệnh & Mở Gemini ngay (Miễn phí)${fileTip}`,
+              `Chép câu lệnh & Mở Gemini ngay (Miễn phí)${fileTip}`,
               'linear-gradient(90deg,#10b981,#0284c7)',
               async () => {
                 const skipOpen = isCopyOnlyNoNewTab();
@@ -1526,7 +1536,7 @@
                     }
                   } catch (_eOpen) {}
                 } else {
-                  NS.utils?.showToast?.('✅ Đã sao chép câu lệnh (không mở cửa sổ Gemini mới)!', 'success', 3200);
+                  NS.utils?.showToast?.('Đã sao chép câu lệnh (không mở cửa sổ Gemini mới)!', 'success', 3200);
                 }
                 overlay.remove();
                 openManualPasteResultModal({ ...mf, alreadyCopied: true });
@@ -1536,9 +1546,9 @@
             );
           }
           if (typeof handlers.onRetry === 'function') {
-            mkBtn('🔄 Thử lại API', '#059669', () => { overlay.remove(); handlers.onRetry(); });
+            mkBtn('Thử lại API', '#059669', () => { overlay.remove(); handlers.onRetry(); });
           }
-          mkBtn('🔑 Kiểm tra / Đổi API Key', '#0284c7', () => {
+          mkBtn('Kiểm tra / Đổi API Key', '#0284c7', () => {
             overlay.remove();
             openApiKeyQuickModal({ onSaved: handlers.onChangeKey || handlers.onRetry });
           });
@@ -1586,26 +1596,25 @@
     modal.setAttribute('aria-modal', 'true');
     modal.style.cssText = 'position:fixed;inset:0;z-index:2147483620;background:rgba(5,9,18,0.86);backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:"Be Vietnam Pro",system-ui,-apple-system,sans-serif;';
     modal.innerHTML = `
-      <div style="max-width:480px;width:100%;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:linear-gradient(160deg,#0f172a,#1e1b4b 130%);border:1.5px solid rgba(52,211,153,0.5);border-radius:22px;padding:20px;color:#f8fafc;box-shadow:0 24px 64px rgba(0,0,0,0.65);position:relative;box-sizing:border-box;">
-        <button type="button" id="noir-upsell-close-x" aria-label="Đóng" style="position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;border:1px solid rgba(148,163,184,0.3);background:rgba(15,23,42,0.8);color:#cbd5e1;font-size:15px;font-weight:700;cursor:pointer;">✕</button>
-        <div style="font-size:28px;margin-bottom:6px;">🚀</div>
-        <h3 style="margin:0 0 8px;font-size:18px;font-weight:700;color:#6ee7b7;line-height:1.35;">Bạn muốn nâng tối đa trải nghiệm của mình không?</h3>
+      <div style="max-width:480px;width:100%;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:linear-gradient(160deg,#0f172a,#1e1b4b 130%);border:1.5px solid rgba(52,211,153,0.5);border-radius:22px;padding:20px;color:#f8fafc;box-shadow:0 24px 64px rgba(0,0,0,0.65);position:relative;box-sizing:border-box;text-align:center;">
+        <button type="button" id="noir-upsell-close-x" aria-label="Đóng" style="position:absolute;top:12px;right:12px;min-height:36px;padding:4px 10px;border-radius:10px;border:1px solid rgba(148,163,184,0.3);background:rgba(15,23,42,0.8);color:#cbd5e1;font-size:12px;font-weight:700;cursor:pointer;">✕ Đóng</button>
+        <h3 style="margin:24px 0 8px;font-size:18px;font-weight:700;color:#6ee7b7;line-height:1.35;text-align:center;">Bạn muốn nâng tối đa trải nghiệm của mình không?</h3>
         <p style="margin:0 0 14px;font-size:13px;color:#cbd5e1;line-height:1.55;">
           Hãy liên kết API miễn phí ở ngay dưới đây để mở khóa AI 1 chạm tự động chuẩn hóa tài liệu, đọc bảng biểu chính xác, quét mục lục thông minh và xuất báo cáo PDF hoàn chỉnh!
         </p>
-        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:10px 14px;margin-bottom:12px;border-radius:12px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.5);color:#7dd3fc;font-size:13px;font-weight:700;text-decoration:none;box-sizing:border-box;">
-          🔗 Lấy Gemini API Key miễn phí (Google AI Studio — 1 chạm)
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;padding:10px 14px;margin-bottom:12px;border-radius:12px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.5);color:#7dd3fc;font-size:13px;font-weight:700;text-decoration:none;box-sizing:border-box;">
+          Lấy Gemini API Key miễn phí (Google AI Studio — 1 chạm)
         </a>
         <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
-          <input id="noir-upsell-api-input" type="password" autocomplete="off" placeholder="Dán mã API Key (AIzaSy... hoặc AQ...) vào đây" style="flex:1;padding:11px 13px;border-radius:12px;border:1px solid rgba(148,163,184,0.35);background:#090d16;color:#f8fafc;font-size:13px;box-sizing:border-box;font-family:ui-monospace,Consolas,monospace;" />
-          <button type="button" id="noir-upsell-toggle-vis" title="Hiện / Ẩn API Key" aria-label="Hiện hoặc ẩn API Key" style="padding:10px 12px;border-radius:12px;border:1px solid rgba(148,163,184,0.35);background:#1e293b;color:#f8fafc;font-size:14px;font-weight:700;cursor:pointer;flex-shrink:0;">👁️</button>
+          <input id="noir-upsell-api-input" type="password" autocomplete="off" placeholder="Dán mã API Key (AIzaSy... hoặc AQ...) vào đây" style="flex:1;min-height:44px;padding:11px 13px;border-radius:12px;border:1px solid rgba(148,163,184,0.35);background:#090d16;color:#f8fafc;font-size:13px;box-sizing:border-box;font-family:ui-monospace,Consolas,monospace;" />
+          <button type="button" id="noir-upsell-toggle-vis" title="Hiện / Ẩn API Key" aria-label="Hiện hoặc ẩn API Key" style="min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid rgba(148,163,184,0.35);background:#1e293b;color:#f8fafc;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;">Hiện</button>
         </div>
         <div id="noir-upsell-err" style="display:none;font-size:12px;color:#fda4af;margin-bottom:8px;"></div>
         <div style="display:flex;flex-direction:column;gap:8px;">
-          <button type="button" id="noir-upsell-save-btn" style="width:100%;padding:11px 14px;border-radius:12px;border:none;background:linear-gradient(90deg,#10b981,#059669);color:#ffffff;font-size:13.5px;font-weight:700;cursor:pointer;">
-            ✅ Lưu & Kích hoạt AI ngay
+          <button type="button" id="noir-upsell-save-btn" style="width:100%;min-height:48px;padding:11px 14px;border-radius:12px;border:none;background:linear-gradient(90deg,#10b981,#059669);color:#ffffff;font-size:13.5px;font-weight:700;cursor:pointer;">
+            Lưu &amp; Kích hoạt AI ngay
           </button>
-          <button type="button" id="noir-upsell-later-btn" style="width:100%;padding:9px 14px;border-radius:12px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.65);color:#cbd5e1;font-size:12.5px;font-weight:600;cursor:pointer;">
+          <button type="button" id="noir-upsell-later-btn" style="width:100%;min-height:48px;padding:9px 14px;border-radius:12px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.65);color:#cbd5e1;font-size:12.5px;font-weight:600;cursor:pointer;">
             Để sau (Tiếp tục không cần AI)
           </button>
         </div>
@@ -1626,7 +1635,7 @@
       if (!inp) return;
       const show = inp.type === 'password';
       inp.type = show ? 'text' : 'password';
-      if (eyeBtn) eyeBtn.textContent = show ? '🙈' : '👁️';
+      if (eyeBtn) eyeBtn.textContent = show ? 'Ẩn' : 'Hiện';
     });
     modal.addEventListener('click', (ev) => {
       if (ev.target === modal) dismiss();
@@ -3151,64 +3160,72 @@
       attachFileBlob = null,
       alreadyCopied = true,
       pastePlaceholder = 'PC: nhấn Ctrl + V | Mobile: CHẠM GIỮ 1–2 giây vào khung này rồi bấm "Dán"...',
-      applyBtnLabel = '✅ Áp dụng kết quả & Hoàn tất ngay',
+      applyBtnLabel = 'Áp dụng kết quả & Hoàn tất ngay',
       onApplyPasted = null,
     } = opts;
 
+    const cleanApplyBtnLabel = String(applyBtnLabel || 'Áp dụng kết quả & Hoàn tất ngay').replace(/^[\s✅📋⚡🚀✨]+/u, '');
     const modal = doc.createElement('div');
     modal.id = 'noir-manual-paste-result-modal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
     modal.style.cssText = 'position:fixed;inset:0;z-index:2147483642;background:rgba(5,9,18,0.9);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:14px;font-family:"Be Vietnam Pro",system-ui,-apple-system,sans-serif;';
     modal.innerHTML = `
       <div style="max-width:680px;width:100%;max-height:92dvh;display:flex;flex-direction:column;background:linear-gradient(155deg,#0f172a,#111827);border:1.5px solid rgba(52,211,153,0.55);border-radius:22px;color:#f8fafc;box-shadow:0 26px 70px rgba(0,0,0,0.75);overflow:hidden;">
-        <div style="padding:14px 18px;background:#090d16;border-bottom:1px solid rgba(148,163,184,0.2);display:flex;align-items:center;justify-content:space-between;gap:10px;">
-          <div style="font-size:15px;font-weight:700;color:#6ee7b7;">📋 ${String(taskTitle).replace(/</g, '&lt;')}</div>
-          <button type="button" id="noir-mp-close" style="padding:5px 10px;border-radius:9px;border:1px solid rgba(148,163,184,0.3);background:#1e293b;color:#f8fafc;font-size:12px;font-weight:700;cursor:pointer;">✕ Đóng</button>
+        <div class="bns-modal-header-bar" style="padding:14px 18px;background:#090d16;border-bottom:1px solid rgba(148,163,184,0.2);">
+          <div class="bns-modal-header-spacer"></div>
+          <div class="bns-modal-header-title-wrap">
+            <div style="font-size:15px;font-weight:700;color:#6ee7b7;text-align:center;">${String(taskTitle).replace(/</g, '&lt;')}</div>
+          </div>
+          <div class="bns-modal-header-actions">
+            <button type="button" id="noir-mp-close" style="min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid rgba(148,163,184,0.3);background:#1e293b;color:#f8fafc;font-size:12px;font-weight:700;cursor:pointer;">✕ Đóng</button>
+          </div>
         </div>
 
         <div style="padding:16px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:11px;font-size:12.5px;">
           ${alreadyCopied ? `
             <div style="padding:10px 12px;border-radius:12px;background:rgba(16,185,129,0.14);border:1px solid rgba(52,211,153,0.45);color:#a7f3d0;line-height:1.5;">
-              <b>✅ Đã tự động sao chép câu lệnh đầy đủ &amp; mở Gemini!</b><br/>
-              Sang tab Gemini → <b>Dán (Ctrl+V / chạm giữ → Dán)</b> → Gửi → Cuối câu trả lời bấm nút <b>📋 Sao chép phản hồi</b> rồi quay lại đây dán vào ô dưới!
+              <b>Đã tự động sao chép câu lệnh đầy đủ &amp; mở Gemini!</b><br/>
+              Sang tab Gemini → <b>Dán (Ctrl+V / chạm giữ → Dán)</b> → Gửi → Cuối câu trả lời bấm nút <b>Sao chép phản hồi</b> rồi quay lại đây dán vào ô dưới!
             </div>
           ` : `
-            <div style="padding:11px 13px;border-radius:14px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.45);display:flex;flex-direction:column;gap:8px;">
+            <div style="padding:11px 13px;border-radius:14px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.45);display:flex;flex-direction:column;gap:8px;text-align:center;">
               <div style="font-weight:700;color:#7dd3fc;">Bước 1: Copy câu lệnh cấu trúc chuẩn &amp; Mở thẳng sang Gemini (Miễn phí 0-Token)</div>
-              <button type="button" id="noir-mp-copy-and-go" data-ai-prompt-cta="true" class="noir-ai-blink-btn" style="width:100%;padding:12px 16px;border-radius:12px;border:none;background:linear-gradient(90deg,#0284c7,#7c3aed);color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;">
-                🚀 Copy sẵn câu lệnh &amp; Điều hướng sang Gemini ngay
+              <button type="button" id="noir-mp-copy-and-go" data-ai-prompt-cta="true" class="noir-ai-blink-btn" style="width:100%;min-height:48px;padding:12px 16px;border-radius:12px;border:none;background:linear-gradient(90deg,#0284c7,#7c3aed);color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;">
+                Copy sẵn câu lệnh &amp; Điều hướng sang Gemini ngay
               </button>
               ${renderCopyOnlyToggleHtml({ id: 'noir-mp-copy-only-cb', compact: true })}
-              <button type="button" id="noir-mp-toggle-prompt-view" style="align-self:flex-start;padding:5px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.35);background:#1e293b;color:#cbd5e1;font-size:11.5px;font-weight:700;cursor:pointer;">👁️ Xem khung câu lệnh chuẩn sẽ gửi</button>
-              <textarea id="noir-mp-prompt-preview" readonly rows="5" style="display:none;width:100%;padding:9px;border-radius:10px;border:1px solid rgba(148,163,184,0.3);background:#090d16;color:#94a3b8;font-size:11px;font-family:ui-monospace,Consolas,monospace;box-sizing:border-box;"></textarea>
+              <button type="button" id="noir-mp-toggle-prompt-view" style="align-self:center;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid rgba(148,163,184,0.35);background:#1e293b;color:#cbd5e1;font-size:11.5px;font-weight:700;cursor:pointer;">Xem khung câu lệnh chuẩn sẽ gửi</button>
+              <textarea id="noir-mp-prompt-preview" readonly rows="5" style="display:none;width:100%;padding:9px;border-radius:10px;border:1px solid rgba(148,163,184,0.3);background:#090d16;color:#94a3b8;font-size:11px;font-family:ui-monospace,Consolas,monospace;box-sizing:border-box;text-align:left;"></textarea>
             </div>
           `}
 
           ${attachFileName ? `
             <div class="noir-ai-blink-btn" style="padding:12px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(245,158,11,0.28),rgba(244,63,94,0.24));border:2px solid #fbbf24;color:#fef3c7;line-height:1.55;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 0 22px rgba(251,191,36,0.38);">
-              <span>🚨 <b>LƯU Ý BẮT BUỘC TRÊN GEMINI:</b> Sau khi bấm mở Gemini, hãy <b>bấm dấu (+)</b> trong khung chat để <b>NẠP TỆP "${String(attachFileName).replace(/</g, '&lt;')}"</b> của bạn lên cùng câu lệnh vừa copy thì Gemini mới đọc được đúng tài liệu!</span>
-              ${attachFileBlob ? '<button type="button" id="noir-mp-dl-file" style="padding:7px 11px;border-radius:9px;border:none;background:#d97706;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">⬇️ Tải bản sao tệp</button>' : ''}
+              <span><b>LƯU Ý BẮT BUỘC TRÊN GEMINI:</b> Sau khi bấm mở Gemini, hãy <b>bấm dấu (+)</b> trong khung chat để <b>NẠP TỆP "${String(attachFileName).replace(/</g, '&lt;')}"</b> của bạn lên cùng câu lệnh vừa copy thì Gemini mới đọc được đúng tài liệu!</span>
+              ${attachFileBlob ? '<button type="button" id="noir-mp-dl-file" style="min-height:40px;padding:7px 12px;border-radius:9px;border:none;background:#d97706;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">Tải bản sao tệp</button>' : ''}
             </div>
           ` : ''}
 
           <div id="noir-mp-return-banner" style="display:none;padding:9px 12px;border-radius:12px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.55);color:#bae6fd;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <span>✨ Bạn vừa quay lại từ Gemini! Bấm nút bên cạnh để dán nhanh kết quả:</span>
-            <button type="button" id="noir-mp-quick-paste-btn" style="padding:6px 12px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">📋 Dán nhanh ngay</button>
+            <span>Bạn vừa quay lại từ Gemini! Bấm nút bên cạnh để dán nhanh kết quả:</span>
+            <button type="button" id="noir-mp-quick-paste-btn" style="min-height:40px;padding:6px 12px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Dán nhanh ngay</button>
           </div>
 
-          <div style="font-weight:700;color:#6ee7b7;margin-top:2px;">Bước 2: Dán câu trả lời từ Gemini vào khung dưới để trang web tự đọc &amp; thực hiện:</div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;">
-            <button type="button" id="noir-mp-paste-clip" style="padding:8px 12px;border-radius:10px;border:none;background:#0284c7;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">📋 Dán từ Clipboard</button>
-            <button type="button" id="noir-mp-recopy" data-ai-prompt-cta="true" style="padding:8px 12px;border-radius:10px;border:1px solid rgba(148,163,184,0.35);background:#1e293b;color:#e2e8f0;font-size:12px;font-weight:700;cursor:pointer;">🔁 Chép lại Prompt</button>
-            <button type="button" id="noir-mp-reopen-gemini" data-ai-prompt-cta="true" style="padding:8px 12px;border-radius:10px;border:1px solid rgba(167,139,250,0.45);background:#4c1d95;color:#ede9fe;font-size:12px;font-weight:700;cursor:pointer;">🚀 Mở lại Gemini</button>
+          <div style="font-weight:700;color:#6ee7b7;margin-top:2px;text-align:center;">Bước 2: Dán câu trả lời từ Gemini vào khung dưới để trang web tự đọc &amp; thực hiện:</div>
+          <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
+            <button type="button" id="noir-mp-paste-clip" style="min-height:44px;padding:8px 14px;border-radius:10px;border:none;background:#0284c7;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Dán từ Clipboard</button>
+            <button type="button" id="noir-mp-recopy" data-ai-prompt-cta="true" style="min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid rgba(148,163,184,0.35);background:#1e293b;color:#e2e8f0;font-size:12px;font-weight:700;cursor:pointer;">Chép lại Prompt</button>
+            <button type="button" id="noir-mp-reopen-gemini" data-ai-prompt-cta="true" style="min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid rgba(167,139,250,0.45);background:#4c1d95;color:#ede9fe;font-size:12px;font-weight:700;cursor:pointer;">Mở lại Gemini</button>
           </div>
 
           <textarea id="noir-manual-paste-input" rows="7" placeholder="${String(pastePlaceholder).replace(/"/g, '&quot;')}" style="width:100%;padding:12px;border-radius:14px;border:1.5px solid rgba(56,189,248,0.45);background:#090d16;color:#f8fafc;font-size:12.5px;font-family:ui-monospace,Consolas,monospace;line-height:1.5;box-sizing:border-box;resize:vertical;"></textarea>
-          <div id="noir-mp-err" style="display:none;color:#fda4af;font-size:12px;font-weight:700;"></div>
+          <div id="noir-mp-err" style="display:none;color:#fda4af;font-size:12px;font-weight:700;text-align:center;"></div>
         </div>
 
-        <div style="padding:12px 18px;background:#090d16;border-top:1px solid rgba(148,163,184,0.2);display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;">
-          <button type="button" id="noir-mp-cancel" style="padding:10px 14px;border-radius:12px;border:1px solid rgba(148,163,184,0.3);background:#1e293b;color:#cbd5e1;font-size:12.5px;font-weight:700;cursor:pointer;">Hủy</button>
-          <button type="button" id="noir-manual-paste-apply" class="noir-ai-blink-btn" style="padding:10px 18px;border-radius:12px;border:none;background:linear-gradient(90deg,#10b981,#059669);color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;">${String(applyBtnLabel).replace(/</g, '&lt;')}</button>
+        <div style="padding:12px 18px;background:#090d16;border-top:1px solid rgba(148,163,184,0.2);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
+          <button type="button" id="noir-mp-cancel" style="min-height:48px;padding:10px 18px;border-radius:12px;border:1px solid rgba(148,163,184,0.3);background:#1e293b;color:#cbd5e1;font-size:12.5px;font-weight:700;cursor:pointer;">Hủy</button>
+          <button type="button" id="noir-manual-paste-apply" class="noir-ai-blink-btn" style="min-height:48px;padding:10px 20px;border-radius:12px;border:none;background:linear-gradient(90deg,#10b981,#059669);color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;">${cleanApplyBtnLabel.replace(/</g, '&lt;')}</button>
         </div>
       </div>
     `;

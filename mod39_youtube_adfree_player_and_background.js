@@ -10223,13 +10223,11 @@
         <form id="mod39-hero-search-card" class="mod39-hero-search-blink p-3.5 sm:p-5 rounded-2xl bg-gradient-to-br from-rose-950/60 via-zinc-950/95 to-amber-950/45 border-2 border-rose-400 shadow-2xl space-y-3" action="javascript:void(0);" onsubmit="return false;" novalidate>
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-rose-600 to-amber-500 text-white text-[10.5px] font-black uppercase tracking-wide shadow">
-              <span>🔥</span>
               <span>Khung Tìm Kiếm &amp; Phát Video YouTube Không Quảng Cáo</span>
             </span>
             <span class="text-[10.5px] font-bold text-amber-200/95">Dán link hoặc gõ tên bài hát rồi bấm Enter</span>
           </div>
           <div class="relative flex items-center">
-            <span class="pointer-events-none absolute left-4 text-base sm:text-lg text-amber-300" aria-hidden="true">🔎</span>
             <input
               type="search"
               enterkeyhint="search"
@@ -10237,30 +10235,30 @@
               autocomplete="off"
               spellcheck="false"
               placeholder="Gõ từ khóa tìm video (vd: lofi mưa đêm, sáo trúc, anime ost...) hoặc dán link YouTube rồi bấm Enter..."
-              class="w-full pl-11 sm:pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl bg-zinc-900/95 border-2 border-amber-400/70 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/30 focus:outline-none text-sm sm:text-base font-medium text-white placeholder-zinc-300 shadow-inner transition"
+              class="w-full px-4 py-3.5 sm:py-4 rounded-2xl bg-zinc-900/95 border-2 border-amber-400/70 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/30 focus:outline-none text-sm sm:text-base font-medium text-white placeholder-zinc-300 shadow-inner transition"
             />
           </div>
-          <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex flex-wrap items-center justify-center gap-2.5">
             <button
               type="button"
               id="btn-mod39-step2-load"
-              class="mod39-load-btn-blink flex-1 sm:flex-initial min-w-[140px] px-5 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-zinc-950 text-sm font-black shadow-lg shadow-emerald-950/50 transition cursor-pointer"
-            >🔍 Tìm / ▶ Phát Ngay</button>
+              class="mod39-load-btn-blink flex-1 sm:flex-initial min-w-[160px] min-h-[46px] px-5 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-zinc-950 text-sm font-black shadow-lg shadow-emerald-950/50 inline-flex items-center justify-center text-center transition cursor-pointer"
+            >Tìm / Phát Ngay</button>
           </div>
         </form>
 
         <!-- Thanh Chuyển Mục Phụ Tách Riêng -->
-        <div class="flex flex-wrap items-center gap-2 pt-0.5 min-w-0 max-w-full">
+        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-0.5 min-w-0 max-w-full">
           <button
             type="button"
             data-mod39-subtab="FAVORITES"
-            class="mod39-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white transition"
-          >⭐ Đã Lưu (<span id="mod39-fav-count">0</span>)</button>
+            class="mod39-subtab-btn px-3.5 py-2 min-h-[46px] rounded-xl text-xs font-bold border border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white inline-flex items-center justify-center text-center transition cursor-pointer"
+          >Đã Lưu (<span id="mod39-fav-count">0</span>)</button>
           <button
             type="button"
             data-mod39-subtab="DISCOVER"
-            class="mod39-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white transition"
-          >🔎 Chủ Đề Nhạc/Cảnh Hay</button>
+            class="mod39-subtab-btn px-3.5 py-2 min-h-[46px] rounded-xl text-xs font-bold border border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white inline-flex items-center justify-center text-center transition cursor-pointer"
+          >Chủ Đề Nhạc/Cảnh Hay</button>
         </div>
 
         <!-- KHU 1: TÌM KIẾM TẠI CHỖ + TRÌNH PHÁT + VÒNG LẶP A-B + CÀI BACKGROUND -->
@@ -10268,33 +10266,33 @@
           <!-- CẢNH BÁO TRÌNH DUYỆT TRONG ỨNG DỤNG (MESSENGER / ZALO / FACEBOOK WEBVIEW) -->
           <div id="mod39-inapp-webview-banner" class="${this.playerCtrl?.mobileBgAudio?.isInAppWebView?.() ? '' : 'hidden '}rounded-2xl border border-amber-400/70 bg-amber-950/75 p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-lg">
             <div class="text-xs text-amber-100 leading-relaxed">
-              <strong class="text-amber-300">⚠️ Bạn đang mở web trong trình duyệt thu gọn (Messenger / Zalo):</strong> <span>Trình duyệt nội bộ này khóa tính năng chạy nhạc nền khi tắt màn hình và cửa sổ nổi (PiP). Hãy bấm nút bên cạnh để mở thẳng trong Chrome hoặc Safari!</span>
+              <strong class="text-amber-300">Bạn đang mở web trong trình duyệt thu gọn (Messenger / Zalo):</strong> <span>Trình duyệt nội bộ này khóa tính năng chạy nhạc nền khi tắt màn hình và cửa sổ nổi (PiP). Hãy bấm nút bên cạnh để mở thẳng trong Chrome hoặc Safari!</span>
             </div>
             <button
               type="button"
               id="btn-mod39-open-external-browser"
-              class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold shadow transition shrink-0 cursor-pointer"
-            >🌐 Mở bằng Chrome / Safari (Chạy nền &amp; PiP 100%)</button>
+              class="px-4 py-2 min-h-[46px] rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold shadow inline-flex items-center justify-center text-center transition shrink-0 cursor-pointer"
+            >Mở bằng Chrome / Safari (Chạy nền &amp; PiP 100%)</button>
           </div>
 
           <!-- KẾT QUẢ TÌM KIẾM TRỰC TIẾP TRONG WEB (INVIDIOUS + PIPED FALLBACK) -->
           <div id="mod39-search-results-section" class="hidden rounded-2xl border border-rose-500/35 bg-zinc-950/80 p-3 sm:p-4 space-y-3">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div id="mod39-search-status-msg" class="text-xs font-bold text-zinc-200 flex items-center gap-2 flex-wrap">
-                <span>🔎 Kết quả tìm kiếm video YouTube</span>
+                <span>Kết quả tìm kiếm video YouTube</span>
               </div>
-              <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <div class="flex flex-wrap items-center justify-center gap-2 shrink-0">
                 <a
                   id="link-mod39-search-fallback-yt"
                   href="${MOD39_CONSTANTS.YOUTUBE_HOME_URL}"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-[11px] font-bold transition"
+                  class="px-3 py-2 min-h-[46px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-xs font-bold inline-flex items-center justify-center text-center transition"
                 >Mở Kết Quả YouTube ↗</a>
                 <button
                   type="button"
                   id="btn-mod39-clear-search-results"
-                  class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-rose-600/80 border border-zinc-600 text-zinc-200 hover:text-white text-[11px] font-bold transition"
+                  class="px-3 py-2 min-h-[46px] rounded-xl bg-zinc-800 hover:bg-rose-600/80 border border-zinc-600 text-zinc-200 hover:text-white text-xs font-bold inline-flex items-center justify-center text-center transition cursor-pointer"
                 >✕ Đóng Kết Quả</button>
               </div>
             </div>
@@ -10329,20 +10327,20 @@
                   <div class="relative z-10 max-w-md w-full rounded-2xl border border-emerald-400/50 bg-zinc-950/88 backdrop-blur-md p-3.5 sm:p-4 shadow-2xl space-y-2.5">
                     <div class="flex items-center justify-center gap-2">
                       <span class="inline-block w-4 h-4 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin shrink-0"></span>
-                      <span id="mod39-wait-overlay-title" class="text-xs sm:text-sm font-black text-emerald-300">⏳ Đang kết nối luồng phát công cộng cho Mobile...</span>
+                      <span id="mod39-wait-overlay-title" class="text-xs sm:text-sm font-black text-emerald-300">Đang kết nối luồng phát công cộng cho Mobile...</span>
                     </div>
                     <p id="mod39-wait-overlay-desc" class="text-[11px] sm:text-xs text-zinc-200 leading-relaxed">
                       Hệ thống đang cố gắng kết nối luồng phát công cộng để bạn có thể <strong class="text-emerald-300">phát nhạc trong nền (tắt màn hình)</strong> và chạy <strong class="text-cyan-300">Cửa sổ nổi</strong> trên điện thoại. Vui lòng đợi vài giây...
                     </p>
                     <div id="mod39-wait-elapsed-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-[10.5px] font-mono text-amber-300">
-                      ⏱️ Đang dò &amp; đệm luồng: 0s
+                      Đang dò &amp; đệm luồng: 0s
                     </div>
                     <div class="pt-1 space-y-1">
                       <button
                         type="button"
                         id="btn-mod39-cancel-public-stream-now"
-                        class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-[11.5px] shadow-lg transition cursor-pointer"
-                      >⚡ Tắt dò luồng · Dùng ngay YouTube No-Cookie (Không quảng cáo)</button>
+                        class="w-full sm:w-auto px-4 py-2 min-h-[46px] rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-xs shadow-lg inline-flex items-center justify-center text-center transition cursor-pointer"
+                      >Tắt dò luồng · Dùng ngay YouTube No-Cookie (Không quảng cáo)</button>
                       <div class="text-[10px] text-zinc-400 leading-snug">
                         (Xem ngay lập tức không cần chờ, nhưng trên điện thoại sẽ không thể phát trong nền &amp; cửa sổ nổi)
                       </div>
@@ -11923,48 +11921,49 @@
 
       modal.innerHTML = `
         <div class="my-auto w-full max-w-xl max-h-[92dvh] rounded-2xl border-2 border-amber-400/75 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden text-xs">
-          <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-amber-950/70 via-rose-950/50 to-zinc-950 flex items-center justify-between gap-2 shrink-0">
-            <div class="font-bold text-sm text-amber-300 flex items-center gap-2">
-              <span>📥 Hướng Dẫn Tải Video / MP3 Tại YTSave</span>
+          <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-amber-950/70 via-rose-950/50 to-zinc-950 shrink-0">
+            <div aria-hidden="true"></div>
+            <div class="font-bold text-sm text-amber-300 text-center">
+              Hướng Dẫn Tải Video / MP3 Tại YTSave
             </div>
-            <button type="button" id="btn-mod39-close-ytsave-guide" class="px-2.5 py-1 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-100 font-bold transition shrink-0">✕</button>
+            <button type="button" id="btn-mod39-close-ytsave-guide" class="justify-self-end px-3 py-1.5 min-h-[46px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-zinc-100 font-bold inline-flex items-center justify-center text-center transition shrink-0 cursor-pointer">✕ Đóng</button>
           </div>
           <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3.5" style="-webkit-overflow-scrolling:touch;">
-            <div class="p-3 rounded-xl border border-emerald-500/45 bg-emerald-950/30 text-emerald-100 leading-relaxed font-semibold">
-              ✅ Link YouTube đã được tự động sao chép sẵn vào bộ nhớ tạm! Bạn chỉ cần <strong>Dán (Ctrl+V / bấm Paste)</strong> vào ô tải của YTSave rồi bấm <strong>Download</strong>.
+            <div class="p-3 rounded-xl border border-emerald-500/45 bg-emerald-950/30 text-emerald-100 leading-relaxed font-semibold text-center">
+              Link YouTube đã được tự động sao chép sẵn vào bộ nhớ tạm! Bạn chỉ cần <strong>Dán (Ctrl+V / bấm Paste)</strong> vào ô tải của YTSave rồi bấm <strong>Download</strong>.
             </div>
 
             <!-- Mô phỏng trực quan ô Paste link & nút Download nhấp nháy của YTSave -->
             <div class="p-3.5 rounded-xl border border-zinc-800 bg-[#1a1a1d] space-y-2.5 shadow-inner">
               <div class="text-center space-y-0.5">
                 <div class="text-sm font-black tracking-tight text-white">YouTube Video Downloader</div>
-                <div class="text-[10.5px] text-zinc-400">👀 Mô phỏng ô dán link &amp; nút Download trên trang YTSave</div>
+                <div class="text-[10.5px] text-zinc-400">Mô phỏng ô dán link &amp; nút Download trên trang YTSave</div>
               </div>
               <div class="p-2.5 rounded-xl bg-[#242428] border border-zinc-700/70 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <div class="flex-1 min-w-0 flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#323237] border border-zinc-600/80 text-zinc-300 font-mono text-[11px]">
-                  <span class="truncate">🔗 youtube.com/watch?v=...</span>
-                  <span class="px-2 py-0.5 rounded bg-zinc-800/90 text-zinc-200 font-sans font-bold text-[10.5px] shrink-0">📋 Paste</span>
+                  <span class="truncate">youtube.com/watch?v=...</span>
+                  <span class="px-2 py-0.5 rounded bg-zinc-800/90 text-zinc-200 font-sans font-bold text-[10.5px] shrink-0">Paste</span>
                 </div>
                 <div class="flex flex-col items-center sm:items-end shrink-0 gap-1">
-                  <span class="mod39-ytsave-dl-blink w-full sm:w-auto text-center px-4 py-2 rounded-lg bg-red-600 text-white font-extrabold text-xs tracking-wide select-none">⬇ Download</span>
+                  <span class="mod39-ytsave-dl-blink w-full sm:w-auto text-center px-4 py-2 rounded-lg bg-red-600 text-white font-extrabold text-xs tracking-wide select-none">Download</span>
                 </div>
               </div>
-              <div class="text-[10.5px] text-amber-200/90 text-center sm:text-right font-semibold pr-1">
+              <div class="text-[10.5px] text-amber-200/90 text-center font-semibold">
                 Enter ở máy tính hoặc bấm vào nút Download ở điện thoại nha
               </div>
             </div>
 
             <div class="flex items-center gap-1.5 p-2 rounded-xl border border-zinc-800 bg-zinc-900/80">
               <input type="text" id="mod39-ytsave-guide-url-input" readonly value="${escHtml(watchUrl)}" class="flex-1 min-w-0 bg-transparent text-[11px] font-mono text-sky-300 focus:outline-none select-all" />
-              <button type="button" id="btn-mod39-ytsave-recopy" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold shrink-0 transition">📋 Sao chép lại</button>
+              <button type="button" id="btn-mod39-ytsave-recopy" class="px-3 py-1.5 min-h-[46px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold shrink-0 inline-flex items-center justify-center text-center transition cursor-pointer">Sao chép lại</button>
             </div>
 
-            <div class="flex flex-wrap items-center justify-end gap-2.5 pt-1">
-              <button type="button" id="btn-mod39-ytsave-guide-done" class="px-3.5 py-2 rounded-xl border border-zinc-700 hover:bg-zinc-800 text-zinc-200 font-bold transition">
+            <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              <button type="button" id="btn-mod39-ytsave-guide-done" class="px-4 py-2 min-h-[46px] rounded-xl border border-zinc-700 hover:bg-zinc-800 text-zinc-200 font-bold inline-flex items-center justify-center text-center transition cursor-pointer">
                 Đã hiểu, đóng lại
               </button>
-              <a href="${escHtml(ytsaveUrl)}" target="_blank" rel="noopener noreferrer" id="btn-mod39-ytsave-reopen" class="mod39-ytsave-open-super-blink px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-white font-black text-xs shadow-lg border-2 border-amber-200/80 transition inline-flex items-center justify-center gap-1.5">
-                <span>🚀 Mở YTSave Ngay ↗</span>
+              <a href="${escHtml(ytsaveUrl)}" target="_blank" rel="noopener noreferrer" id="btn-mod39-ytsave-reopen" class="mod39-ytsave-open-super-blink px-4 py-2.5 min-h-[46px] rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-white font-black text-xs shadow-lg border-2 border-amber-200/80 transition inline-flex items-center justify-center text-center gap-1.5">
+                <span>Mở YTSave Ngay ↗</span>
               </a>
             </div>
           </div>

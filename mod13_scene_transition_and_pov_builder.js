@@ -352,7 +352,11 @@
         while ((m = r.exec(para)) !== null) {
           innerMindOwners.add(m[1].trim().toLowerCase());
         }
-        if (isFirstPerson && /\btôi\b/i.test(para) && /\bhắn tự nhủ\b/i.test(para)) {
+        if (
+          isFirstPerson &&
+          /(?:^|[^\p{L}\p{N}_])tôi(?=$|[^\p{L}\p{N}_])/iu.test(para) &&
+          /(?:^|[^\p{L}\p{N}_])(?:hắn|gã|y|cô ta|anh ta|nàng)\s+(?:tự nhủ|nghĩ thầm)(?=$|[^\p{L}\p{N}_])/iu.test(para)
+        ) {
           findings.push({
             paragraph: idx + 1,
             severity: 'WARN',

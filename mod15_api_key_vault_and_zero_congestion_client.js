@@ -3454,25 +3454,28 @@
         const existingKey = this.getEffectiveActiveKey?.() || this.getApiKey?.() || '';
         modal.innerHTML = `
           <div class="w-full max-w-md rounded-2xl border-2 border-emerald-500/55 bg-zinc-950 text-zinc-100 shadow-2xl p-4 sm:p-5 space-y-4">
-            <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-3">
-              <h3 class="text-sm sm:text-base font-extrabold text-emerald-300">${esc(tr('Xác Thực Mã Gemini API'))}</h3>
-              <button type="button" id="btn-ondemand-gemini-close" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer">✕ ${esc(tr('Đóng'))}</button>
+            <div class="bns-modal-header-bar border-b border-zinc-800 pb-3">
+              <div aria-hidden="true"></div>
+              <h3 class="text-sm sm:text-base font-extrabold text-emerald-300 text-center">${esc(tr('Xác Thực Mã Gemini API'))}</h3>
+              <div class="flex items-center justify-end">
+                <button type="button" id="btn-ondemand-gemini-close" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs text-center inline-flex items-center justify-center cursor-pointer">✕ ${esc(tr('Đóng'))}</button>
+              </div>
             </div>
-            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="w-full min-h-[40px] py-2.5 px-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white font-extrabold text-xs flex items-center justify-center transition">
+            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="w-full min-h-[48px] py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center text-center transition">
               ${esc(tr('Mở Google AI Studio lấy mã'))}
             </a>
             <div class="space-y-1.5">
               <label for="inp-ondemand-gemini-key" class="block text-xs font-bold text-emerald-300">${esc(tr('Mã Gemini API'))}</label>
               <div class="flex items-center gap-1.5">
-                <input id="inp-ondemand-gemini-key" type="password" value="${esc(existingKey)}" autocomplete="off" spellcheck="false" placeholder="AIzaSy... / AQ...." class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-zinc-700 bg-zinc-900 font-monoCode text-xs text-zinc-100 select-text focus:outline-none focus:border-emerald-500" />
-                <button type="button" id="btn-ondemand-gemini-eye" class="px-3 py-2.5 rounded-xl border border-zinc-700 hover:bg-zinc-800 text-zinc-200 font-bold text-xs shrink-0 cursor-pointer">${esc(tr('Hiện'))}</button>
+                <input id="inp-ondemand-gemini-key" type="password" value="${esc(existingKey)}" autocomplete="off" spellcheck="false" placeholder="AIzaSy... / AQ...." class="flex-1 min-w-0 px-3 py-2.5 min-h-[48px] rounded-xl border border-zinc-700 bg-zinc-900 font-monoCode text-xs text-zinc-100 select-text focus:outline-none focus:border-emerald-500" />
+                <button type="button" id="btn-ondemand-gemini-eye" class="px-3.5 py-2.5 min-h-[48px] rounded-xl border border-zinc-700 hover:bg-zinc-800 text-zinc-200 font-bold text-xs shrink-0 text-center inline-flex items-center justify-center cursor-pointer">${esc(tr('Hiện'))}</button>
               </div>
             </div>
             <div id="ondemand-gemini-status" class="p-3 rounded-xl border border-zinc-800 bg-zinc-900/90 text-xs text-zinc-300 min-h-[44px] break-words">
               ${esc(tr('Dán mã AIzaSy... hoặc AQ.... rồi bấm Xác thực.'))}
             </div>
-            <div class="flex items-center justify-end gap-2">
-              <button type="button" id="btn-ondemand-gemini-verify-go" class="w-full min-h-[42px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm cursor-pointer">
+            <div class="flex items-center justify-center gap-2">
+              <button type="button" id="btn-ondemand-gemini-verify-go" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm text-center flex items-center justify-center cursor-pointer">
                 ${esc(tr('Xác thực & Tiếp tục'))}
               </button>
             </div>
@@ -4285,13 +4288,16 @@
       'fixed inset-0 z-[120] bg-black/80 backdrop-blur-sm flex items-start justify-center p-2.5 sm:p-5 overflow-y-auto';
     overlay.innerHTML = `
       <div class="my-auto w-full max-w-2xl max-h-[92dvh] rounded-2xl border-2 border-amber-500/60 bg-zinc-900 shadow-2xl overflow-hidden flex flex-col text-xs">
-        <div class="px-4 sm:px-5 py-3.5 border-b border-zinc-800 bg-amber-950/50 flex items-center justify-between gap-2 shrink-0">
-          <button type="button" id="btn-close-gemini-fallback-notice" class="px-3 py-1 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shrink-0">
-            ✕ Đóng
-          </button>
-          <h3 class="font-extrabold text-sm text-amber-300 flex-1 min-w-0">
-            ⚠️ Mô hình "${(NS.uiUtils?.escapeHtml || ((s) => String(s)))(modelLabel)}" hiện không chạy được qua API Key
+        <div class="bns-modal-header-bar px-4 sm:px-5 py-3.5 border-b border-zinc-800 bg-amber-950/50 shrink-0">
+          <div aria-hidden="true"></div>
+          <h3 class="font-extrabold text-sm text-amber-300 text-center">
+            Mô hình "${(NS.uiUtils?.escapeHtml || ((s) => String(s)))(modelLabel)}" hiện không chạy được qua API Key
           </h3>
+          <div class="flex items-center justify-end">
+            <button type="button" id="btn-close-gemini-fallback-notice" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shrink-0 text-center inline-flex items-center justify-center cursor-pointer">
+              ✕ Đóng
+            </button>
+          </div>
         </div>
         <div class="p-4 sm:p-5 space-y-4 text-zinc-200 leading-relaxed flex-1 min-h-0 overflow-y-auto">
           <div class="p-3.5 rounded-xl border border-amber-500/40 bg-amber-500/10 text-[13px] space-y-2">
@@ -4299,13 +4305,13 @@
               Hiện tại mô hình bạn chọn không dùng được qua khóa API (do hết hạn mức, hạn chế vùng/tài khoản hoặc dự án Cloud chưa mở quyền).
             </p>
             <p class="text-zinc-100 font-semibold">
-              👉 Cách xử lý nhanh trong 3 giây: Hãy bấm để copy
+              Cách xử lý nhanh trong 3 giây: Hãy bấm để copy
               <button type="button" id="btn-inline-copy-fallback-prompt" data-ai-prompt-cta="true" class="underline decoration-2 decoration-emerald-400 text-emerald-300 hover:text-emerald-200 font-extrabold cursor-pointer px-1">
                 câu lệnh dưới đây
               </button>
               để dán trực tiếp vào
               <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-lg bg-indigo-500/30 border border-indigo-400/60 text-indigo-200 hover:bg-indigo-500/50 font-extrabold underline inline-flex items-center gap-1">
-                <span>✨ Gemini của bạn ↗</span>
+                <span>Gemini của bạn ↗</span>
               </a>
               !
             </p>
@@ -4319,23 +4325,23 @@
           }
           <div class="space-y-1.5">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase text-emerald-400">📋 Toàn văn câu lệnh đã tổng hợp sẵn để bạn dán sang Gemini Web:</span>
+              <span class="text-[11px] font-bold uppercase text-emerald-400">Toàn văn câu lệnh đã tổng hợp sẵn để bạn dán sang Gemini Web:</span>
               <span id="fallback-copy-badge" class="text-[11px] font-bold text-zinc-400">Bấm nút "câu lệnh dưới đây" hoặc khung dưới để chép</span>
             </div>
             <textarea id="textarea-gemini-web-fallback-prompt" readonly rows="7" class="w-full p-3 rounded-xl border border-zinc-700 bg-zinc-950 text-zinc-200 font-monoCode text-[11px] select-text focus:outline-none focus:border-emerald-500"></textarea>
           </div>
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" id="btn-modal-copy-fallback-prompt" data-ai-prompt-cta="true" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow transition">
-                📋 Copy Toàn Bộ Câu Lệnh Ngay
+          <div class="flex flex-wrap items-center justify-center sm:justify-between gap-2 pt-1">
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <button type="button" id="btn-modal-copy-fallback-prompt" data-ai-prompt-cta="true" class="min-h-[48px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow transition text-center inline-flex items-center justify-center">
+                Copy Toàn Bộ Câu Lệnh Ngay
               </button>
-              <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold shadow transition">
-                🌐 Mở Gemini Của Bạn (Web) ↗
+              <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" class="min-h-[48px] px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold shadow transition text-center inline-flex items-center justify-center">
+                Mở Gemini Của Bạn (Web) ↗
               </a>
             </div>
             ${
               typeof onFallbackFlashRetry === 'function'
-                ? '<button type="button" id="btn-fallback-retry-flash38" class="px-3.5 py-2 rounded-xl border border-emerald-500/50 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-extrabold transition">⚡ Chạy thử bằng Gemini 3.8 Flash</button>'
+                ? '<button type="button" id="btn-fallback-retry-flash38" class="min-h-[48px] px-4 py-2.5 rounded-xl border border-emerald-500/50 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-extrabold transition text-center inline-flex items-center justify-center">Chạy thử bằng Gemini 3.8 Flash</button>'
                 : ''
             }
           </div>

@@ -382,33 +382,29 @@
       const platformGuides = [
         {
           id: 'DESKTOP_WEB',
-          icon: '💻',
           title: 'Laptop / PC (Chrome, Edge, Cốc Cốc qua HTTP/HTTPS)',
-          ctaLabel: canNativePrompt && !dev.isMobileOs ? '⚡ Bấm cài App ngay' : '⬇️ Bấm tải & mở App',
+          ctaLabel: canNativePrompt && !dev.isMobileOs ? 'Bấm cài App ngay' : 'Bấm tải & mở App',
           steps:
             'Bấm thẳng vào lựa chọn này để cài đặt App tự động (qua trình duyệt HTTP/HTTPS) hoặc tải ngay bộ khởi chạy cửa sổ App độc lập (.bat) không thanh địa chỉ.',
         },
         {
           id: 'DESKTOP_LOCAL_FILE',
-          icon: '🪟',
           title: 'Laptop mở trực tiếp từ thư mục máy (file://)',
-          ctaLabel: '⬇️ Tải file .bat mở App',
+          ctaLabel: 'Tải file .bat mở App',
           steps:
             'Bấm thẳng vào lựa chọn này để tải ngay file "Khoi_Dong_App_Tieu_Thuyet.bat" gắn sẵn đường dẫn máy bạn — mở lên là chạy thành App cửa sổ độc lập.',
         },
         {
           id: 'ANDROID',
-          icon: '🤖',
           title: 'Điện thoại Android (Chrome / Edge / Samsung Browser)',
-          ctaLabel: canNativePrompt && dev.platform === 'ANDROID' ? '⚡ Cài App Android ngay' : '📲 Cài / Tải App Android',
+          ctaLabel: canNativePrompt && dev.platform === 'ANDROID' ? 'Cài App Android ngay' : 'Cài / Tải App Android',
           steps:
             'Bấm thẳng vào lựa chọn này để bật cài App lên Màn hình chính Android, hoặc tự động tải lối tắt mở nhanh & sao chép link sang Chrome/Edge Android.',
         },
         {
           id: 'IOS',
-          icon: '🍎',
           title: 'iPhone / iPad (Dùng trình duyệt Safari)',
-          ctaLabel: dev.platform === 'IOS' ? '⬆️ Mở Chia sẻ / Tải lối tắt' : '🍏 Tải lối tắt iPhone / iPad',
+          ctaLabel: dev.platform === 'IOS' ? 'Mở Chia sẻ / Tải lối tắt' : 'Tải lối tắt iPhone / iPad',
           steps:
             'Bấm thẳng vào lựa chọn này để mở bảng Chia sẻ iOS (chạm "Thêm vào MH chính"), hoặc tự động tải tệp lối tắt cài nhanh & sao chép link sang Safari.',
         },
@@ -418,17 +414,16 @@
         .map((g) => {
           const isCurrent = g.id === dev.platform;
           return `
-            <button type="button" id="btn-mod29-install-platform-${g.id}" data-mod29-install-platform="${g.id}" class="w-full block p-3 rounded-2xl border ${
+            <button type="button" id="btn-mod29-install-platform-${g.id}" data-mod29-install-platform="${g.id}" class="w-full block p-3.5 min-h-[48px] rounded-2xl border ${
               isCurrent
                 ? 'border-teal-400/85 bg-teal-950/45 hover:bg-teal-950/70 ring-1 ring-teal-400/45'
                 : 'border-zinc-700/80 bg-zinc-900/85 hover:border-teal-500/60 hover:bg-zinc-900'
-            } space-y-1.5 text-left cursor-pointer transition active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-teal-400">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="inline-flex items-center gap-2 font-extrabold text-xs ${isCurrent ? 'text-teal-200' : 'text-zinc-100'}">
-                  <span>${g.icon}</span>
-                  <span>${g.title}</span>
+            } space-y-1.5 text-center cursor-pointer transition active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-teal-400">
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                <span class="font-extrabold text-xs ${isCurrent ? 'text-teal-200' : 'text-zinc-100'}">
+                  ${g.title}
                 </span>
-                <span class="inline-flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex flex-wrap items-center justify-center gap-1.5">
                   ${
                     isCurrent
                       ? '<span class="px-2 py-0.5 rounded-full bg-teal-400 text-zinc-950 font-black text-[10px]">Thiết bị hiện tại</span>'
@@ -441,7 +436,7 @@
                   } font-black text-[10px]">${g.ctaLabel}</span>
                 </span>
               </div>
-              <p class="text-[11px] text-zinc-300 leading-relaxed">${g.steps}</p>
+              <p class="text-[11px] text-zinc-300 leading-relaxed text-center">${g.steps}</p>
             </button>`;
         })
         .join('');
@@ -449,34 +444,32 @@
       const guidesHtml = `<div id="mod29-pwa-action-feedback" role="status" aria-live="polite" class="hidden"></div>${guidesCardsHtml}`;
 
       const stateHeadline = status.isInstalledStandalone
-        ? '✅ Đang chạy ở chế độ Ứng Dụng Độc Lập (Laptop / Mobile App)'
+        ? 'Đang chạy ở chế độ Ứng Dụng Độc Lập (Laptop / Mobile App)'
         : status.canPromptInstall
-          ? '📲 Trình duyệt đã sẵn sàng cài App 1 chạm!'
+          ? 'Trình duyệt đã sẵn sàng cài App 1 chạm!'
           : dev.isLocalFile
-            ? '💻 Đang mở trực tiếp từ ổ cứng (file://) — Hỗ trợ mở cửa sổ App tức thì'
-            : '📲 Hướng dẫn cài App về Laptop & Điện thoại';
+            ? 'Đang mở trực tiếp từ ổ cứng (file://) — Hỗ trợ mở cửa sổ App tức thì'
+            : 'Hướng dẫn cài App về Laptop & Điện thoại';
 
       modal.innerHTML = `
         <div class="my-auto w-full max-w-xl max-h-[92dvh] overflow-y-auto rounded-3xl border-2 border-teal-400/70 bg-zinc-950 text-zinc-100 shadow-2xl p-4 sm:p-6 space-y-4">
-          <div class="flex items-start justify-between gap-2.5 border-b border-zinc-800 pb-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <img id="mod29-pwa-modal-app-logo" src="assets/app-icon-192.png" alt="Logo Studio Tiểu Thuyết Của Bi" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border-2 border-teal-400/75 shadow-lg shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
-              <div class="min-w-0">
-                <h3 class="text-sm sm:text-base font-black text-teal-300 leading-snug">
-                  ${stateHeadline}
-                </h3>
-                <p class="text-[11px] text-zinc-400 mt-0.5">
-                  Biểu tượng App đa thiết bị (iOS · Android · Windows · macOS) · Mạng: <strong class="text-zinc-200">${status.isOnline ? '🟢 Trực tuyến' : '🟠 Ngoại tuyến (Dữ liệu IndexedDB vẫn chạy đủ)'}</strong> · <span class="font-monoCode">${status.protocol}</span>
-                </p>
-              </div>
+          <div class="bns-modal-header-bar border-b border-zinc-800 pb-3">
+            <img id="mod29-pwa-modal-app-logo" src="assets/app-icon-192.png" alt="Logo Studio Tiểu Thuyết Của Bi" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border-2 border-teal-400/75 shadow-lg shrink-0" onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)" />
+            <div class="min-w-0 text-center">
+              <h3 class="text-sm sm:text-base font-black text-teal-300 leading-snug text-center">
+                ${stateHeadline}
+              </h3>
+              <p class="text-[11px] text-zinc-400 mt-0.5 text-center">
+                Biểu tượng App đa thiết bị (iOS · Android · Windows · macOS) · Mạng: <strong class="text-zinc-200">${status.isOnline ? 'Trực tuyến' : 'Ngoại tuyến (Dữ liệu IndexedDB vẫn chạy đủ)'}</strong> · <span class="font-monoCode">${status.protocol}</span>
+              </p>
             </div>
-            <button type="button" id="btn-mod29-close-pwa-guide" class="px-3 py-1 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shrink-0 transition">
+            <button type="button" id="btn-mod29-close-pwa-guide" class="justify-self-end px-3 py-2 min-h-[46px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shrink-0 inline-flex items-center justify-center text-center transition cursor-pointer">
               ✕ Đóng
             </button>
           </div>
 
           <div class="p-3 rounded-2xl border border-emerald-500/35 bg-emerald-950/25 space-y-1.5 text-left">
-            <div class="font-extrabold text-xs text-emerald-300">✨ Tối ưu sẵn cho App đã tải về trên cả Laptop &amp; Mobile:</div>
+            <div class="font-extrabold text-xs text-emerald-300 text-center">Tối ưu sẵn cho App đã tải về trên cả Laptop &amp; Mobile:</div>
             <ul class="text-[11px] text-zinc-300 space-y-1 list-disc pl-4 leading-relaxed">
               <li><strong class="text-white">Chạy độc lập &amp; Ngoại tuyến:</strong> Service Worker (sw.js) đệm toàn bộ 44 module + giao diện để mở App viết truyện kể cả khi mất mạng.</li>
               <li><strong class="text-white">Thích ứng màn hình thật:</strong> Tự căn vùng tai thỏ/thanh vuốt (safe-area), ẩn thanh đáy khi mở bàn phím điện thoại và chia lưới đa cột trên Laptop.</li>
@@ -488,13 +481,13 @@
             ${guidesHtml}
           </div>
 
-          <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-zinc-800">
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-2 border-t border-zinc-800">
             ${
               status.canPromptInstall
-                ? '<button type="button" id="btn-mod29-modal-native-install" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-xs shadow transition">📲 Cài Đặt App Ngay (1 Chạm)</button>'
+                ? '<button type="button" id="btn-mod29-modal-native-install" class="px-4 py-2.5 min-h-[48px] rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-xs shadow inline-flex items-center justify-center text-center transition cursor-pointer">Cài Đặt App Ngay (1 Chạm)</button>'
                 : ''
             }
-            <button type="button" id="btn-mod29-modal-ok-done" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 font-bold text-xs transition">
+            <button type="button" id="btn-mod29-modal-ok-done" class="px-4 py-2.5 min-h-[48px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 font-bold text-xs inline-flex items-center justify-center text-center transition cursor-pointer">
               Đã hiểu
             </button>
           </div>
@@ -1752,9 +1745,9 @@
 
     getButtonLabelForStatus(status) {
       if (status?.isInstalledStandalone) {
-        return '🌐 Xem trên bản Web';
+        return 'Xem trên bản Web';
       }
-      return '📥 Tải ứng dụng (Android · iOS · PC)';
+      return 'Tải ứng dụng (Android · iOS · PC)';
     }
 
     bindAndSyncButton(btn, labelEl, status) {
@@ -1766,8 +1759,8 @@
       } else {
         btn.textContent = tr(
           status?.isInstalledStandalone
-            ? '🌐 Xem trên bản Web'
-            : '📥 Tải ứng dụng (Android · iOS · PC)'
+            ? 'Xem trên bản Web'
+            : 'Tải ứng dụng (Android · iOS · PC)'
         );
       }
       if (!btn.dataset.mod29PwaBound) {
@@ -1778,7 +1771,7 @@
             if (NS.appDownloadHub?.openLiveWebVersion) {
               NS.appDownloadHub.openLiveWebVersion();
             } else {
-              window.open('https://quycryparis-cyber.github.io/webtieuthuyetreal1/', '_blank', 'noopener');
+              window.open(NS.runtimeOriginConfig?.getShareableWebUrl?.() || './', '_blank', 'noopener');
             }
           } else if (NS.appDownloadHub?.openHubModal) {
             NS.appDownloadHub.openHubModal('root');
@@ -1815,12 +1808,12 @@
       }
 
       const modeBadge = status.isInstalledStandalone
-        ? '✅ Đang chạy ở chế độ Ứng Dụng Độc Lập (PWA Standalone)'
+        ? 'Đang chạy ở chế độ Ứng Dụng Độc Lập (PWA Standalone)'
         : status.canPromptInstall
-          ? '📲 Sẵn sàng cài đặt thành Ứng Dụng trên Laptop / Điện Thoại'
-          : '📲 Tải App Về Laptop & Điện Thoại (Chế Độ Độc Lập & Ngoại Tuyến)';
+          ? 'Sẵn sàng cài đặt thành Ứng Dụng trên Laptop / Điện Thoại'
+          : 'Tải App Về Laptop & Điện Thoại (Chế Độ Độc Lập & Ngoại Tuyến)';
 
-      const netBadge = status.isOnline ? '🟢 Trực tuyến' : '🟠 Ngoại tuyến (Local IndexedDB vẫn an toàn)';
+      const netBadge = status.isOnline ? 'Trực tuyến' : 'Ngoại tuyến (Local IndexedDB vẫn an toàn)';
 
       pill.innerHTML = `
         <div class="flex items-center gap-3 min-w-0">
@@ -1831,8 +1824,8 @@
           </div>
         </div>
         <div class="flex items-center gap-2 min-w-0 max-w-full">
-          <button type="button" id="mod29-btn-trigger-pwa-install" class="px-3.5 py-2 max-w-full rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs shadow transition text-center break-words">
-            ${status.isInstalledStandalone ? '✅ Đang chạy App Độc Lập' : '📲 Tải App về thiết bị ngay'}
+          <button type="button" id="mod29-btn-trigger-pwa-install" class="px-4 py-2 min-h-[46px] max-w-full rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs shadow inline-flex items-center justify-center transition text-center break-words cursor-pointer">
+            ${status.isInstalledStandalone ? 'Đang chạy App Độc Lập' : 'Tải App về thiết bị ngay'}
           </button>
         </div>
       `;
@@ -5046,7 +5039,7 @@
     updateToggleButtonLabel() {
       const btn = document.getElementById('btn-mod29-mobile-layout-toggle');
       if (!btn) return;
-      btn.textContent = this.mode === 'fluid' ? '📱 Mobile vuốt trượt (Đang bật)' : '🖥️ Bố cục giống PC (Đang bật)';
+      btn.textContent = this.mode === 'fluid' ? 'Mobile vuốt trượt (Đang bật)' : 'Bố cục giống PC (Đang bật)';
     }
 
     init() {

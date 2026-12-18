@@ -1370,8 +1370,8 @@
       const engineLabel =
         options.engineLabel ||
         (backendTier === 'local_7865'
-          ? '🖥️ Máy tính cá nhân (Giọng thật liền mạch)'
-          : '📱 Đọc trực tiếp trên máy (100% miễn phí)');
+          ? 'Máy tính cá nhân (Giọng thật liền mạch)'
+          : 'Đọc trực tiếp trên máy (100% miễn phí)');
 
       const clipPackSig = clips
         .map((c) => `${c.anchorId || 'a'}:${c.wavBlob?.size || 0}`)
@@ -1545,10 +1545,10 @@
           : '';
       const resumeLine =
         effectiveDone > 0 && effectiveDone < effectiveTotal
-          ? `⚡ Đã có sẵn ${effectiveDone} câu — đang xử lý nốt ${effectiveTotal - effectiveDone} câu${rangeTag}`
+          ? `Đã có sẵn ${effectiveDone} câu — đang xử lý nốt ${effectiveTotal - effectiveDone} câu${rangeTag}`
           : rangeAlreadyDone
-            ? `⚡ Đã sẵn sàng 100%${rangeTag} từ bộ nhớ trên máy!`
-            : `📦 Đã đóng gói ${effectiveTotal} câu${rangeTag} — đang nạp ${activeParallelLanes} luồng song song...`;
+            ? `Đã sẵn sàng 100%${rangeTag} từ bộ nhớ trên máy!`
+            : `Đã đóng gói ${effectiveTotal} câu${rangeTag} — đang nạp ${activeParallelLanes} luồng song song...`;
 
       this._emitState({
         phase: rangeAlreadyDone ? 'completed' : 'rendering',
@@ -1632,7 +1632,7 @@
           const runningLabel = runningIdx.length
             ? `đang dựng câu ${runningIdx.join(', ')}`
             : 'đang ghép nối âm thanh';
-          const liveLine = `⚡ Đang xử lý song song (${job.doneCount}/${job.totalCount} câu xong · ${runningLabel} · ${elapsedSec}s)...`;
+          const liveLine = `Đang xử lý song song (${job.doneCount}/${job.totalCount} câu xong · ${runningLabel} · ${elapsedSec}s)...`;
           this._emitState({ pct: livePct, statusLine: liveLine });
         }, 700);
         // Bắt đầu chạy song song Scheduler + tự kích hoạt phát khi đủ đệm!
@@ -1755,8 +1755,8 @@
         const pct = Number(msg?.pct || 0);
         const isOv2 = msg?.voiceId === 'openvoice_v2_onnx';
         const line = isOv2
-          ? `🧬 Đang tải lõi màu giọng thật lần đầu (${pct}%) — chỉ tải 1 lần, lưu vĩnh viễn trên máy...`
-          : `📥 Đang tải gói đọc đa ngôn ngữ lần đầu (${pct}%) — chỉ tải 1 lần, dùng mãi mãi...`;
+          ? `Đang tải lõi màu giọng thật lần đầu (${pct}%) — chỉ tải 1 lần, lưu vĩnh viễn trên máy...`
+          : `Đang tải gói đọc đa ngôn ngữ lần đầu (${pct}%) — chỉ tải 1 lần, dùng mãi mãi...`;
         this._emitState({ statusLine: line });
         job.onProgress({ pct: Math.max(2, Math.min(18, Math.round(pct * 0.18))), label: line });
       };
@@ -2026,10 +2026,10 @@
                 phase: 'paused',
                 isPaused: true,
                 isPlaying: false,
-                statusLine: `⚠️ ${String(rec.message || 'Mất kết nối mạng · Bấm [Thử lại khi có mạng] hoặc [Chuyển sang Offline]')}`,
+                statusLine: `${String(rec.message || 'Mất kết nối mạng · Bấm [Thử lại khi có mạng] hoặc [Chuyển sang Offline]')}`,
               });
               NS.utils?.showToast?.(
-                `⚠️ ${String(rec.message || 'Mất kết nối mạng khi tải âm thanh Turbo · Hãy thử lại khi có mạng hoặc chuyển sang chế độ Offline.')}`,
+                `${String(rec.message || 'Mất kết nối mạng khi tải âm thanh Turbo · Hãy thử lại khi có mạng hoặc chuyển sang chế độ Offline.')}`,
                 'warning',
                 6500
               );
@@ -2608,7 +2608,7 @@
 
       const statusLine =
         done >= total
-          ? `✅ Đã xử lý xong 100% (${total}/${total} câu)!`
+          ? `Đã xử lý xong 100% (${total}/${total} câu)!`
           : `Đã chuẩn bị ${done} / ${total} câu · ${etaText}`;
 
       const ramCapMb = Math.round(
@@ -2652,7 +2652,7 @@
       const line =
         failedCount > 0
           ? `Đã xử lý ${job.doneCount}/${job.totalCount} câu (${failedCount} câu cần thử lại).`
-          : `✅ Đã xử lý xong 100% giọng đọc (${job.totalCount}/${job.totalCount} câu)!`;
+          : `Đã xử lý xong 100% giọng đọc (${job.totalCount}/${job.totalCount} câu)!`;
       this._emitState({
         phase: job.doneCount === 0 ? 'error' : (this._state.isPlaying ? 'playing' : 'completed'),
         pct: job.doneCount === 0 ? 0 : 100,
@@ -2813,7 +2813,7 @@
           if (this._activeSources.size === 0 && !this._state.isBuffering) {
             this._emitState({
               isBuffering: true,
-              statusLine: `⏳ Đang chuẩn bị câu tiếp theo (${i + 1}/${job.totalCount})...`,
+              statusLine: `Đang chuẩn bị câu tiếp theo (${i + 1}/${job.totalCount})...`,
             });
           }
           await new Promise((r) => setTimeout(r, 70));

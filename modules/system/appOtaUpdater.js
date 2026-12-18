@@ -202,36 +202,50 @@
   let _isDownloading = false;
   let _dismissedVer = 0;
 
+  function getRemoteWebCandidateUrls() {
+    const roc = NS.runtimeOriginConfig;
+    const raw = [
+      getRemoteWebBaseUrl(),
+      roc?.PRIMARY_CANONICAL_URL,
+      roc?.CLOUDFLARE_FALLBACK_URL,
+      roc?.LEGACY_GITHUB_PAGES_URL,
+      'https://quycryparis-cyber.github.io/webtieuthuyetreal1/',
+    ].filter(Boolean);
+    return Array.from(new Set(raw.map((u) => (String(u).endsWith('/') ? String(u) : `${u}/`))));
+  }
+
   async function fetchRemoteVersionJson(timeoutMs = 5000) {
     if (typeof fetch !== 'function') return null;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
-    const url = isElectronLocalApp()
-      ? `${getRemoteWebBaseUrl()}version.json?t=${Date.now()}`
-      : `./version.json?t=${Date.now()}`;
-    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
-    try {
-      const res = await fetch(url, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
-      if (timer) clearTimeout(timer);
-      if (!res || !res.ok) return null;
-      const data = await res.json();
-      if (!data || typeof data !== 'object') return null;
-      const versionNum = parseVersionNum(data.versionNum || data.version);
-      if (!versionNum) return null;
-      return {
-        version: data.version || `v${versionNum}`,
-        versionNum,
-        cacheName: data.cacheName || `bi-novel-studio-pwa-v${versionNum}`,
-        builtAt: data.builtAt || '',
-        assets: Array.isArray(data.assets) ? data.assets : [],
-        files: data.files && typeof data.files === 'object' ? data.files : null,
-        fileSizes: data.fileSizes && typeof data.fileSizes === 'object' ? data.fileSizes : {},
-        changelogVi: Array.isArray(data.changelogVi) ? data.changelogVi : [],
-      };
-    } catch (_e) {
-      if (timer) clearTimeout(timer);
-      return null;
+    const candidateUrls = isElectronLocalApp()
+      ? getRemoteWebCandidateUrls().map((base) => `${base}version.json?t=${Date.now()}`)
+      : [`./version.json?t=${Date.now()}`];
+    for (const url of candidateUrls) {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+      try {
+        const res = await fetch(url, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+        if (timer) clearTimeout(timer);
+        if (!res || !res.ok) continue;
+        const data = await res.json();
+        if (!data || typeof data !== 'object') continue;
+        const versionNum = parseVersionNum(data.versionNum || data.version);
+        if (!versionNum) continue;
+        return {
+          version: data.version || `v${versionNum}`,
+          versionNum,
+          cacheName: data.cacheName || `bi-novel-studio-pwa-v${versionNum}`,
+          builtAt: data.builtAt || '',
+          assets: Array.isArray(data.assets) ? data.assets : [],
+          files: data.files && typeof data.files === 'object' ? data.files : null,
+          fileSizes: data.fileSizes && typeof data.fileSizes === 'object' ? data.fileSizes : {},
+          changelogVi: Array.isArray(data.changelogVi) ? data.changelogVi : [],
+        };
+      } catch (_e) {
+        if (timer) clearTimeout(timer);
+      }
     }
+    return null;
   }
 
   async function saveDraftsBeforeReload() {

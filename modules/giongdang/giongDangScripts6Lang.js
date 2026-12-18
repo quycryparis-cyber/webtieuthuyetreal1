@@ -15,18 +15,18 @@
   const NS = (global.NoirStudio = global.NoirStudio || {});
 
   const VOICE_LANGUAGES = Object.freeze([
-    { code: 'vi', bcp47: 'vi-VN', label: 'Tiếng Việt', flag: '🇻🇳', shortLabel: 'VI' },
-    { code: 'en', bcp47: 'en-US', label: 'English', flag: '🇺🇸', shortLabel: 'EN' },
-    { code: 'zh-CN', bcp47: 'zh-CN', label: '中文 (简体)', flag: '🇨🇳', shortLabel: 'ZH-CN' },
-    { code: 'zh-TW', bcp47: 'zh-TW', label: '中文 (繁體)', flag: '🇹🇼', shortLabel: 'ZH-TW' },
-    { code: 'ko', bcp47: 'ko-KR', label: '한국어', flag: '🇰🇷', shortLabel: 'KO' },
-    { code: 'ja', bcp47: 'ja-JP', label: '日本語', flag: '🇯🇵', shortLabel: 'JA' },
+    { code: 'vi', bcp47: 'vi-VN', label: 'Tiếng Việt', flag: '', shortLabel: 'VI' },
+    { code: 'en', bcp47: 'en-US', label: 'English', flag: '', shortLabel: 'EN' },
+    { code: 'zh-CN', bcp47: 'zh-CN', label: '中文 (简体)', flag: '', shortLabel: 'ZH-CN' },
+    { code: 'zh-TW', bcp47: 'zh-TW', label: '中文 (繁體)', flag: '', shortLabel: 'ZH-TW' },
+    { code: 'ko', bcp47: 'ko-KR', label: '한국어', flag: '', shortLabel: 'KO' },
+    { code: 'ja', bcp47: 'ja-JP', label: '日本語', flag: '', shortLabel: 'JA' },
   ]);
 
   const EMOTION_ANCHORS = Object.freeze([
     {
       id: 'neutral_warm',
-      icon: '🎙️',
+      icon: '',
       name: 'Trần thuật ấm áp',
       badge: 'Cốt lõi',
       accent: 'emerald',
@@ -36,7 +36,7 @@
     },
     {
       id: 'question_open',
-      icon: '❓',
+      icon: '',
       name: 'Câu hỏi mở & Nghi vấn',
       badge: 'Lên giọng cuối',
       accent: 'sky',
@@ -46,7 +46,7 @@
     },
     {
       id: 'rhetorical_witty',
-      icon: '😏',
+      icon: '',
       name: 'Hóm hỉnh / Mỉa mai nhẹ',
       badge: 'Nhấn ngầm ý',
       accent: 'amber',
@@ -56,7 +56,7 @@
     },
     {
       id: 'dramatic_urgent',
-      icon: '⚡',
+      icon: '',
       name: 'Kịch tính & Cao trào',
       badge: 'Năng lượng cao',
       accent: 'rose',
@@ -66,7 +66,7 @@
     },
     {
       id: 'whisper_intimate',
-      icon: '🌙',
+      icon: '',
       name: 'Thì thầm & Nội tâm',
       badge: 'Sâu lắng',
       accent: 'indigo',
@@ -76,7 +76,7 @@
     },
     {
       id: 'podcast_excited',
-      icon: '🔥',
+      icon: '',
       name: 'Podcast hào hứng (NotebookLM)',
       badge: 'Sôi nổi',
       accent: 'orange',
@@ -86,7 +86,7 @@
     },
     {
       id: 'list_contrast',
-      icon: '⚖️',
+      icon: '',
       name: 'Liệt kê & Tương phản',
       badge: 'Chống đều điệu',
       accent: 'teal',
@@ -96,7 +96,7 @@
     },
     {
       id: 'report_authority',
-      icon: '📊',
+      icon: '',
       name: 'Báo cáo Đầu tư & Tin tức',
       badge: 'Chuẩn xác',
       accent: 'cyan',
@@ -106,7 +106,7 @@
     },
     {
       id: 'natural_breath',
-      icon: '😊',
+      icon: '',
       name: 'Hơi thở, Ngập ngừng & Cười nhẹ',
       badge: 'Siêu tự nhiên',
       accent: 'violet',

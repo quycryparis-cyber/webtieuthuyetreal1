@@ -119,6 +119,7 @@
       modal.setAttribute('aria-modal', 'true');
       modal.setAttribute('aria-label', tr('Xưởng Vẽ Paint'));
       modal.setAttribute('data-at-id', 'modal-mod56-paint');
+      modal.setAttribute('data-ui-density', 'compact-raw');
       modal.style.zIndex = 'var(--z-studio-modal, 2147483100)';
       modal.className = 'fixed inset-0 w-[100dvw] h-[100dvh] bg-zinc-950 overflow-hidden';
       modal.innerHTML = Paint.ui.buildMainStudioHtml(this.state);
@@ -174,7 +175,7 @@
       this._pasteListener = (ev) => {
         if (!this.isOpen || !this.engine) return;
         NS.paintModules.clipboard.handlePasteEvent(ev, this.engine).then((ok) => {
-          if (ok) this.showToast('📋 Đã dán ảnh thành khung nổi — kéo chỉnh rồi bấm Dán!');
+          if (ok) this.showToast('Đã dán ảnh thành khung nổi — kéo chỉnh rồi bấm Dán!');
         });
       };
       global.addEventListener('paste', this._pasteListener);
@@ -239,7 +240,7 @@
 
       const isMobile = (global.innerWidth || 1024) <= 480;
       const headerHtml = isMobile
-        ? `<div class="px-2.5 py-2 mb-1 border-b border-zinc-800 flex items-center justify-between"><span class="text-xs font-extrabold text-cyan-300">${def.icon} ${esc(tr(def.label))}</span><button type="button" id="m56-dd-sheet-close" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">✕ ${esc(tr('Đóng'))}</button></div>`
+        ? `<div class="px-2.5 py-2 mb-1 border-b border-zinc-800 flex items-center justify-between"><span class="text-xs font-extrabold text-cyan-300">${esc(tr(def.label))}</span><button type="button" id="m56-dd-sheet-close" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer">✕ ${esc(tr('Đóng'))}</button></div>`
         : '';
 
       portal.innerHTML = `
@@ -258,7 +259,7 @@
                 data-bi-tip-title="${esc(tr(item.label))}"
                 data-bi-tip-desc="${esc(tr(item.desc))}"
                 class="w-full px-3 py-2 min-h-[38px] rounded-xl text-left hover:bg-zinc-800 active:bg-zinc-700 text-xs font-bold text-zinc-100 flex items-center gap-2 cursor-pointer transition"
-              ><span class="text-sm shrink-0">${item.icon}</span><span class="truncate">${esc(tr(item.label))}</span>${activeBadge}</button>
+              ><span class="truncate">${esc(tr(item.label))}</span>${activeBadge}</button>
             `;
           }).join('')}
         </div>
@@ -318,14 +319,14 @@
       if (actionId === 'export') return this.openExportAndBridgeModal();
       if (actionId === 'paste') {
         const res = await NS.paintModules.clipboard.pasteFromClipboardButton(this.engine, () => this.triggerLocalImageImport());
-        if (res.ok) this.showToast('📋 Đã dán ảnh thành khung nổi!');
+        if (res.ok) this.showToast('Đã dán ảnh thành khung nổi!');
         else if (res.reason) this.showToast(res.reason, 2800);
         return;
       }
       if (actionId === 'copy') return this.copyToClipboard();
       if (actionId === 'crop') {
         this.state.set({ tool: 'crop' }, 'tool');
-        this.showToast('✂️ Kéo chọn khung muốn cắt trực tiếp trên tranh!', 2000);
+        this.showToast('Kéo chọn khung muốn cắt trực tiếp trên tranh!', 2000);
         return;
       }
       if (actionId === 'resize') return this.openResizeModal();
@@ -334,14 +335,14 @@
         this.engine.invalidateLayerCaches();
         this.engine.fitCanvasToViewport();
         this._refreshLayersPanelOnly();
-        this.showToast('🔄 Đã xoay / lật toàn tranh!', 1400);
+        this.showToast('Đã xoay / lật toàn tranh!', 1400);
         return;
       }
       if (actionId === 'symmetry') return this.openSymmetryModal();
       if (actionId === 'grid') {
         this.state.gridVisible = !this.state.gridVisible;
         this.engine.requestFullRender();
-        this.showToast(this.state.gridVisible ? '# Đã bật lưới kẻ' : '# Đã tắt lưới kẻ', 1200);
+        this.showToast(this.state.gridVisible ? 'Đã bật lưới kẻ' : 'Đã tắt lưới kẻ', 1200);
         return;
       }
       if (actionId === 'filters') return this.openFiltersModal();
@@ -363,7 +364,7 @@
           <input id="m56-rename-inp" type="text" value="${esc(this.state.projectTitle)}" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-sm font-bold text-amber-200 outline-none focus:border-amber-400" />
           <div class="flex justify-end gap-2 pt-1">
             <button type="button" id="m56-rename-cancel" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold cursor-pointer">${esc(tr('Hủy'))}</button>
-            <button type="button" id="m56-rename-ok" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">✅ ${esc(tr('Lưu tên mới'))}</button>
+            <button type="button" id="m56-rename-ok" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">${esc(tr('Lưu tên mới'))}</button>
           </div>
         </div>
       `, 'max-w-sm');
@@ -379,7 +380,7 @@
           const topInp = this.modalEl?.querySelector('#m56-project-title');
           if (topInp) topInp.value = next;
           this.scheduleAutosave();
-          this.showToast(`✏️ ${tr('Đã đổi tên bản vẽ!')}`, 1500);
+          this.showToast(tr('Đã đổi tên bản vẽ!'), 1500);
         }
         dlg.close();
       };
@@ -411,14 +412,14 @@
       if (!this.state || !this.layers) return;
       await NS.paintModules.vault.saveProject(this.state, this.layers);
       try { NS.saveFullAppStateNow?.('mod56_paint_save'); } catch (_e) {}
-      if (showMsg) this.showToast('✅ Đã lưu dự án tranh an toàn trên máy!');
+      if (showMsg) this.showToast('Đã lưu dự án tranh an toàn trên máy!');
     }
 
     async undo() {
       const step = await this.history?.undo(this.layers);
       if (step) {
         this.engine.invalidateLayerCaches();
-        this.showToast(`↩️ Hoàn tác: ${step.label || ''}`, 1200);
+        this.showToast(`Hoàn tác: ${step.label || ''}`, 1200);
       }
     }
 
@@ -426,13 +427,13 @@
       const step = await this.history?.redo(this.layers);
       if (step) {
         this.engine.invalidateLayerCaches();
-        this.showToast(`↪️ Làm lại: ${step.label || ''}`, 1200);
+        this.showToast(`Làm lại: ${step.label || ''}`, 1200);
       }
     }
 
     async copyToClipboard() {
       const res = await NS.paintModules.clipboard.copyCanvasToClipboard(this.engine, (blob) => this.openCopyFallbackModal(blob));
-      if (res.ok) this.showToast('📋 Đã sao chép hình ảnh vào bộ nhớ tạm!');
+      if (res.ok) this.showToast('Đã sao chép hình ảnh vào bộ nhớ tạm!');
     }
 
     async cutSelection() {
@@ -440,7 +441,7 @@
         await this.copyToClipboard();
         await this.engine.extractSelectionToFloating(true);
         this.engine.cancelFloatingSession();
-        this.showToast('✂️ Đã cắt vùng chọn!');
+        this.showToast('Đã cắt vùng chọn!');
       } else {
         await this.copyToClipboard();
       }
@@ -483,7 +484,7 @@
         this.modalEl?.querySelector('#m56-crop-bar')?.classList.toggle('hidden', !cr || cr.w < 10 || cr.h < 10);
       });
       this.state.on('quickshape', (qs) => {
-        this.showToast(`✨ Đã tự nắn hình chuẩn (${qs.kind})!`, 1400);
+        this.showToast(`Đã tự nắn hình chuẩn (${qs.kind})!`, 1400);
       });
       this.state.on('stroke-end', ({ totalStrokes }) => {
         this.scheduleAutosave();
@@ -552,7 +553,7 @@
       });
       q('#m56-mob-eyedrop-btn')?.addEventListener('click', () => {
         this.state.set({ tool: 'eyedropper' }, 'tool');
-        this.showToast('💉 Chạm vào điểm màu bất kỳ trên tranh để hút màu!', 1800);
+        this.showToast('Chạm vào điểm màu bất kỳ trên tranh để hút màu!', 1800);
       });
 
       // Thanh thao tác Khung nổi (Floating Transform)
@@ -609,7 +610,7 @@
         this.engine.invalidateLayerCaches();
         this.engine.fitCanvasToViewport();
         this._refreshLayersPanelOnly();
-        this.showToast(`✂️ Đã cắt khung tranh còn ${this.state.width}×${this.state.height}px!`);
+        this.showToast(`Đã cắt khung tranh còn ${this.state.width}×${this.state.height}px!`);
       });
       q('#m56-crop-cancel')?.addEventListener('click', () => {
         this.engine.cropRect = null;
@@ -646,7 +647,7 @@
         const d = rcv.getContext('2d').getImageData(px, py, 1, 1).data;
         const hex = NS.paintModules.tools.rgbToHex(d[0], d[1], d[2]);
         this.state.setPrimaryColor(hex);
-        this.showToast(`💉 Đã hút màu ${hex} từ ảnh mẫu!`, 1400);
+        this.showToast(`Đã hút màu ${hex} từ ảnh mẫu!`, 1400);
       });
 
       // Mobile Bottom Pill Bar & Bottom-Sheet
@@ -779,7 +780,7 @@
     _bindLayersPanel(container) {
       container.querySelector('#m56-layer-add')?.addEventListener('click', () => {
         const res = this.layers.addLayer();
-        if (!res.ok) { this.showToast(`⚠️ ${res.reason}`, 3200); return; }
+        if (!res.ok) { this.showToast(res.reason, 3200); return; }
         this.engine.invalidateLayerCaches();
         this._refreshLayersPanelOnly();
         this.scheduleAutosave();
@@ -846,21 +847,21 @@
       container.querySelectorAll('[data-m56-layer-dup]').forEach((b) => {
         b.addEventListener('click', () => {
           const r = this.layers.duplicateLayer(b.getAttribute('data-m56-layer-dup'));
-          if (!r.ok) this.showToast(`⚠️ ${r.reason}`, 3000);
+          if (!r.ok) this.showToast(r.reason, 3000);
           else { this.engine.invalidateLayerCaches(); this._refreshLayersPanelOnly(); }
         });
       });
       container.querySelectorAll('[data-m56-layer-merge]').forEach((b) => {
         b.addEventListener('click', async () => {
           const r = await this.layers.mergeDown(b.getAttribute('data-m56-layer-merge'));
-          if (!r.ok) this.showToast(`⚠️ ${r.reason}`, 2400);
+          if (!r.ok) this.showToast(r.reason, 2400);
           else { this.engine.invalidateLayerCaches(); this._refreshLayersPanelOnly(); }
         });
       });
       container.querySelectorAll('[data-m56-layer-del]').forEach((b) => {
         b.addEventListener('click', () => {
           const r = this.layers.deleteLayer(b.getAttribute('data-m56-layer-del'));
-          if (!r.ok) this.showToast(`⚠️ ${r.reason}`, 2400);
+          if (!r.ok) this.showToast(r.reason, 2400);
           else { this.engine.invalidateLayerCaches(); this._refreshLayersPanelOnly(); }
         });
       });
@@ -879,12 +880,12 @@
       bd?.classList.remove('hidden');
 
       if (sheetId === 'brushes') {
-        title.textContent = `🖌️ ${tr('Cọ vẽ & Tẩy')}`;
+        title.textContent = tr('Cọ vẽ & Tẩy');
         body.innerHTML = `
           <div class="flex gap-1.5">
-            <button type="button" data-m56-mob-pick-tool="brush" class="flex-1 py-2 rounded-xl border font-bold ${this.state.tool === 'brush' ? 'border-cyan-400 bg-cyan-500/20' : 'border-zinc-700 bg-zinc-950'}">🖌️ ${esc(tr('Cọ vẽ'))}</button>
-            <button type="button" data-m56-mob-pick-tool="pencil" class="flex-1 py-2 rounded-xl border font-bold ${this.state.tool === 'pencil' ? 'border-cyan-400 bg-cyan-500/20' : 'border-zinc-700 bg-zinc-950'}">✏️ ${esc(tr('Bút chì'))}</button>
-            <button type="button" data-m56-mob-pick-tool="eraser" class="flex-1 py-2 rounded-xl border font-bold ${this.state.tool === 'eraser' ? 'border-rose-400 bg-rose-500/20' : 'border-zinc-700 bg-zinc-950'}">🧽 ${esc(tr('Tẩy'))}</button>
+            <button type="button" data-m56-mob-pick-tool="brush" class="flex-1 py-2 rounded-xl border font-bold ${this.state.tool === 'brush' ? 'border-cyan-400 bg-cyan-500/20' : 'border-zinc-700 bg-zinc-950'}">${esc(tr('Cọ vẽ'))}</button>
+            <button type="button" data-m56-mob-pick-tool="pencil" class="flex-1 py-2 rounded-xl border font-bold ${this.state.tool === 'pencil' ? 'border-cyan-400 bg-cyan-500/20' : 'border-zinc-700 bg-zinc-950'}">${esc(tr('Bút chì'))}</button>
+            <button type="button" data-m56-mob-pick-tool="eraser" class="flex-1 py-2 rounded-xl border font-bold ${this.state.tool === 'eraser' ? 'border-rose-400 bg-rose-500/20' : 'border-zinc-700 bg-zinc-950'}">${esc(tr('Tẩy'))}</button>
           </div>
           ${Paint.ui.renderToolSettingsHtml(this.state)}
         `;
@@ -893,11 +894,11 @@
         }));
         this._bindToolPanel(body);
       } else if (sheetId === 'tools') {
-        title.textContent = `🔷 ${tr('Bộ công cụ Paint')}`;
+        title.textContent = tr('Bộ công cụ Paint');
         body.innerHTML = `
           <div class="grid grid-cols-3 gap-1.5">
             ${Paint.ui.TOOL_ITEMS.map((t) => `
-              <button type="button" data-m56-mob-tool="${t.id}" class="p-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1 cursor-pointer ${this.state.tool === t.id ? 'border-cyan-400 bg-cyan-500/25 text-white' : 'border-zinc-800 bg-zinc-950 text-zinc-200'}"><span>${t.icon}</span><span>${esc(tr(t.label))}</span></button>
+              <button type="button" data-m56-mob-tool="${t.id}" class="p-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1 cursor-pointer ${this.state.tool === t.id ? 'border-cyan-400 bg-cyan-500/25 text-white' : 'border-zinc-800 bg-zinc-950 text-zinc-200'}"><span>${esc(tr(t.label))}</span></button>
             `).join('')}
           </div>
           ${Paint.ui.renderToolSettingsHtml(this.state)}
@@ -908,25 +909,25 @@
         }));
         this._bindToolPanel(body);
       } else if (sheetId === 'colors') {
-        title.textContent = `🎨 ${tr('Bảng màu')}`;
+        title.textContent = tr('Bảng màu');
         body.innerHTML = Paint.ui.renderColorPanelHtml(this.state);
         this._bindColorPanel(body);
       } else if (sheetId === 'layers') {
-        title.textContent = `📚 ${tr('Quản lý nhiều lớp')}`;
+        title.textContent = tr('Quản lý nhiều lớp');
         body.innerHTML = Paint.ui.renderLayersPanelHtml(this.state, this.layers);
         this._bindLayersPanel(body);
       } else {
-        title.textContent = `⚙️ ${tr('Tính năng mở rộng')}`;
+        title.textContent = tr('Tính năng mở rộng');
         body.innerHTML = `
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="m56-mob-new" class="p-2.5 rounded-xl bg-zinc-800 font-bold">📄 ${esc(tr('Tạo tranh mới'))}</button>
-            <button type="button" id="m56-mob-copy" class="p-2.5 rounded-xl bg-zinc-800 font-bold">📑 ${esc(tr('Sao chép tranh'))}</button>
-            <button type="button" id="m56-mob-sym" class="p-2.5 rounded-xl bg-zinc-800 font-bold">🪞 ${esc(tr('Thước đối xứng'))}</button>
-            <button type="button" id="m56-mob-grid" class="p-2.5 rounded-xl bg-zinc-800 font-bold"># ${esc(tr('Bật / Tắt lưới'))}</button>
-            <button type="button" id="m56-mob-flt" class="p-2.5 rounded-xl bg-zinc-800 font-bold">✨ ${esc(tr('Chỉnh màu nhanh'))}</button>
-            <button type="button" id="m56-mob-ref" class="p-2.5 rounded-xl bg-zinc-800 font-bold">🖼️ ${esc(tr('Cửa sổ ảnh mẫu'))}</button>
-            <button type="button" id="m56-mob-tl" class="p-2.5 rounded-xl bg-zinc-800 font-bold">🎬 ${esc(tr('Phát lại quá trình vẽ'))}</button>
-            <button type="button" id="m56-mob-fit" class="p-2.5 rounded-xl bg-zinc-800 font-bold">🔍 ${esc(tr('Vừa màn hình'))}</button>
+            <button type="button" id="m56-mob-new" class="p-2.5 rounded-xl bg-zinc-800 font-bold">${esc(tr('Tạo tranh mới'))}</button>
+            <button type="button" id="m56-mob-copy" class="p-2.5 rounded-xl bg-zinc-800 font-bold">${esc(tr('Sao chép tranh'))}</button>
+            <button type="button" id="m56-mob-sym" class="p-2.5 rounded-xl bg-zinc-800 font-bold">${esc(tr('Thước đối xứng'))}</button>
+            <button type="button" id="m56-mob-grid" class="p-2.5 rounded-xl bg-zinc-800 font-bold">${esc(tr('Bật / Tắt lưới'))}</button>
+            <button type="button" id="m56-mob-flt" class="p-2.5 rounded-xl bg-zinc-800 font-bold">${esc(tr('Chỉnh màu nhanh'))}</button>
+            <button type="button" id="m56-mob-ref" class="p-2.5 rounded-xl bg-zinc-800 font-bold">${esc(tr('Cửa sổ ảnh mẫu'))}</button>
+            <button type="button" id="m56-mob-tl" class="p-2.5 rounded-xl bg-zinc-800 font-bold">${esc(tr('Phát lại quá trình vẽ'))}</button>
+            <button type="button" id="m56-mob-fit" class="p-2.5 rounded-xl bg-zinc-800 font-bold">${esc(tr('Vừa màn hình'))}</button>
           </div>
         `;
         body.querySelector('#m56-mob-new')?.addEventListener('click', () => { this.closeMobileSheet(); this.openNewCanvasModal(); });
@@ -957,9 +958,12 @@
       host.innerHTML = `
         <div id="m56-submodal-bd" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
           <div class="w-full ${maxWidth} max-h-[86dvh] rounded-2xl border border-cyan-500/45 bg-zinc-900 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
-            <div class="px-4 py-3 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between gap-2 shrink-0">
-              <div class="font-bold text-sm text-cyan-300 truncate">${esc(tr(title))}</div>
-              <button type="button" id="m56-sub-close" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0">✕ ${esc(tr('Đóng'))}</button>
+            <div class="bns-modal-header-bar px-4 py-3 bg-zinc-950 border-b border-zinc-800 shrink-0">
+              <div aria-hidden="true"></div>
+              <h3 class="font-bold text-sm text-cyan-300 text-center">${esc(tr(title))}</h3>
+              <div class="flex justify-end">
+                <button type="button" id="m56-sub-close" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0">✕ ${esc(tr('Đóng'))}</button>
+              </div>
             </div>
             <div id="m56-sub-body" class="flex-1 min-h-0 overflow-y-auto p-4 text-xs space-y-3">${innerHtml}</div>
           </div>
@@ -986,15 +990,15 @@
             return `
               <div class="rounded-xl border border-zinc-800 bg-zinc-950 overflow-hidden flex flex-col">
                 <div class="h-32 bg-zinc-900 flex items-center justify-center overflow-hidden cursor-pointer" data-m56-open-proj="${p.id}">
-                  ${url ? `<img src="${url}" class="max-w-full max-h-full object-contain" alt="${esc(p.title)}" />` : '<span class="text-2xl">🎨</span>'}
+                  ${url ? `<img src="${url}" class="max-w-full max-h-full object-contain" alt="${esc(p.title)}" />` : `<span class="text-xs font-bold text-zinc-400">${esc(tr('Chưa có ảnh thu nhỏ'))}</span>`}
                 </div>
                 <div class="p-2.5 space-y-1.5">
                   <div class="font-bold text-xs text-amber-200 truncate">${esc(p.title)}</div>
                   <div class="text-[10px] text-zinc-400">${p.width}×${p.height} · ${(p.layersMeta || []).length} ${esc(tr('lớp'))} · ${esc(dateStr)}</div>
                   <div class="flex flex-wrap gap-1 pt-1">
                     <button type="button" data-m56-open-proj="${p.id}" class="flex-1 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer">${esc(tr('Mở vẽ tiếp'))}</button>
-                    <button type="button" data-m56-dup-proj="${p.id}" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold cursor-pointer" title="${esc(tr('Nhân bản'))}">📑</button>
-                    <button type="button" data-m56-del-proj="${p.id}" class="px-2 py-1 rounded-lg bg-rose-950 hover:bg-rose-700 text-rose-200 text-[11px] font-bold cursor-pointer" title="${esc(tr('Xóa'))}">🗑️</button>
+                    <button type="button" data-m56-dup-proj="${p.id}" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold cursor-pointer" title="${esc(tr('Nhân bản'))}">${esc(tr('Nhân bản'))}</button>
+                    <button type="button" data-m56-del-proj="${p.id}" class="px-2 py-1 rounded-lg bg-rose-950 hover:bg-rose-700 text-rose-200 text-[11px] font-bold cursor-pointer" title="${esc(tr('Xóa'))}">${esc(tr('Xóa'))}</button>
                   </div>
                 </div>
               </div>
@@ -1002,11 +1006,11 @@
           }).join('')
         : `<div class="col-span-full py-10 text-center text-zinc-400">${esc(tr('Chưa có dự án tranh nào được lưu. Hãy vẽ và bấm Lưu để lưu vào kho!'))}</div>`;
 
-      const sub = this._showSubModal('🗂️ Kho Dự Án Tranh Đã Vẽ', `
+      const sub = this._showSubModal('Kho Dự Án Tranh Đã Vẽ', `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <button type="button" id="m56-gal-new" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">➕ ${esc(tr('Tạo tranh mới'))}</button>
+          <button type="button" id="m56-gal-new" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">+ ${esc(tr('Tạo tranh mới'))}</button>
           <label class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold cursor-pointer inline-flex items-center gap-1">
-            📂 ${esc(tr('Mở tệp .bipaint / Ảnh'))}
+            ${esc(tr('Mở tệp .bipaint / Ảnh'))}
             <input id="m56-gal-import" type="file" accept=".bipaint,.json,image/*" class="hidden" />
           </label>
         </div>
@@ -1033,9 +1037,9 @@
             this._refreshSidePanels();
             const ti = this.modalEl?.querySelector('#m56-project-title'); if (ti) ti.value = this.state.projectTitle;
             cleanClose();
-            this.showToast('✅ Đã nhập dự án .bipaint đầy đủ các lớp!');
+            this.showToast('Đã nhập dự án .bipaint đầy đủ các lớp!');
           } catch (err) {
-            this.showToast(`❌ Lỗi mở tệp: ${err?.message || err}`, 3200);
+            this.showToast(`Lỗi mở tệp: ${err?.message || err}`, 3200);
           }
         }
       });
@@ -1049,7 +1053,7 @@
           this._refreshSidePanels();
           const ti = this.modalEl?.querySelector('#m56-project-title'); if (ti) ti.value = this.state.projectTitle;
           cleanClose();
-          this.showToast(`🎨 Đã mở "${this.state.projectTitle}"!`);
+          this.showToast(`Đã mở "${this.state.projectTitle}"!`);
         });
       });
       sub.body.querySelectorAll('[data-m56-dup-proj]').forEach((b) => {
@@ -1073,7 +1077,7 @@
       const tr = NS.paintModules.i18n.tr;
       const esc = NS.paintModules.ui.esc;
       const maxDim = this.state.budget.maxDim;
-      const sub = this._showSubModal('📄 Tạo Khung Vẽ Mới', `
+      const sub = this._showSubModal('Tạo Khung Vẽ Mới', `
         <label class="block space-y-1"><span class="font-bold text-amber-200">${esc(tr('Tên bản vẽ:'))}</span><input id="m56-new-title" type="text" value="${esc(tr('Bản vẽ mới'))}" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 font-bold" /></label>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           ${NS.paintModules.i18n.CANVAS_PRESETS.map((p) => `
@@ -1092,7 +1096,7 @@
           </select>
         </label>
         <div class="text-[11px] text-zinc-400">${esc(tr('Giới hạn độ phân giải an toàn cho máy này:'))} <b>${maxDim}×${maxDim}px</b> (${esc(tr('tránh giật lag bộ nhớ'))}).</div>
-        <button type="button" id="m56-new-confirm" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">✅ ${esc(tr('Tạo tranh mới ngay'))}</button>
+        <button type="button" id="m56-new-confirm" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">${esc(tr('Tạo tranh mới ngay'))}</button>
       `);
       if (!sub) return;
       sub.body.querySelectorAll('[data-m56-preset-w]').forEach((b) => {
@@ -1118,14 +1122,14 @@
         const ti = this.modalEl?.querySelector('#m56-project-title'); if (ti) ti.value = this.state.projectTitle;
         this._refreshSidePanels();
         sub.close();
-        this.showToast(`📄 Đã tạo khung tranh mới ${nw}×${nh}px!`);
+        this.showToast(`Đã tạo khung tranh mới ${nw}×${nh}px!`);
       });
     }
 
     openSymmetryModal() {
       const tr = NS.paintModules.i18n.tr;
       const esc = NS.paintModules.ui.esc;
-      const sub = this._showSubModal('🪞 Thước Đối Xứng & Lưới Căn Bố Cục', `
+      const sub = this._showSubModal('Thước Đối Xứng & Lưới Căn Bố Cục', `
         <div class="grid grid-cols-2 gap-2">
           ${[['none', 'Tắt đối xứng'], ['vertical', 'Đối xứng dọc'], ['horizontal', 'Đối xứng ngang'], ['quad', 'Tứ giác (4 góc)'], ['kaleidoscope', 'Kính vạn hoa']].map(([id, lb]) => `
             <button type="button" data-m56-sym="${id}" class="py-2 rounded-xl border font-bold cursor-pointer ${this.state.symmetryMode === id ? 'border-rose-400 bg-rose-500/25 text-white' : 'border-zinc-700 bg-zinc-950'}">${esc(tr(lb))}</button>
@@ -1154,7 +1158,7 @@
 
     async openFiltersModal() {
       const layer = this.layers.getActiveLayer();
-      if (!layer || layer.locked) { this.showToast('⚠️ Lớp hiện tại đang bị khóa!'); return; }
+      if (!layer || layer.locked) { this.showToast('Lớp hiện tại đang bị khóa!'); return; }
       await this.layers.ensureLayerHydrated(layer);
       const lctx = layer.canvas.getContext('2d');
       const w = this.state.width, h = this.state.height;
@@ -1164,17 +1168,17 @@
 
       const tr = NS.paintModules.i18n.tr;
       const esc = NS.paintModules.ui.esc;
-      const sub = this._showSubModal('✨ Chỉnh Màu & Làm Mờ Nhanh', `
+      const sub = this._showSubModal('Chỉnh Màu & Làm Mờ Nhanh', `
         <label class="block space-y-0.5"><div class="flex justify-between"><span>${esc(tr('Độ sáng'))}</span><b id="m56-f-br-v">0</b></div><input id="m56-f-br" type="range" min="-100" max="100" value="0" class="w-full accent-amber-400" /></label>
         <label class="block space-y-0.5"><div class="flex justify-between"><span>${esc(tr('Độ tương phản'))}</span><b id="m56-f-ct-v">0</b></div><input id="m56-f-ct" type="range" min="-100" max="100" value="0" class="w-full accent-cyan-400" /></label>
         <label class="block space-y-0.5"><div class="flex justify-between"><span>${esc(tr('Độ rực màu'))}</span><b id="m56-f-st-v">0</b></div><input id="m56-f-st" type="range" min="-100" max="100" value="0" class="w-full accent-emerald-400" /></label>
         <label class="block space-y-0.5"><div class="flex justify-between"><span>${esc(tr('Đổi tông màu'))}</span><b id="m56-f-hu-v">0°</b></div><input id="m56-f-hu" type="range" min="-180" max="180" value="0" class="w-full accent-fuchsia-400" /></label>
         <label class="block space-y-0.5"><div class="flex justify-between"><span>${esc(tr('Làm mờ mịn'))}</span><b id="m56-f-bl-v">0px</b></div><input id="m56-f-bl" type="range" min="0" max="12" value="0" class="w-full accent-sky-400" /></label>
         <div class="flex gap-2">
-          <button type="button" id="m56-f-gray" class="flex-1 py-2 rounded-xl border border-zinc-700 bg-zinc-950 font-bold cursor-pointer">⬛ ${esc(tr('Đen trắng'))}</button>
-          <button type="button" id="m56-f-inv" class="flex-1 py-2 rounded-xl border border-zinc-700 bg-zinc-950 font-bold cursor-pointer">🌓 ${esc(tr('Đảo màu'))}</button>
+          <button type="button" id="m56-f-gray" class="flex-1 py-2 rounded-xl border border-zinc-700 bg-zinc-950 font-bold cursor-pointer">${esc(tr('Đen trắng'))}</button>
+          <button type="button" id="m56-f-inv" class="flex-1 py-2 rounded-xl border border-zinc-700 bg-zinc-950 font-bold cursor-pointer">${esc(tr('Đảo màu'))}</button>
         </div>
-        <button type="button" id="m56-f-apply" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">✅ ${esc(tr('Áp dụng lên lớp này'))}</button>
+        <button type="button" id="m56-f-apply" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">${esc(tr('Áp dụng lên lớp này'))}</button>
       `);
       if (!sub) return;
 
@@ -1214,14 +1218,14 @@
         this.state.dirty = true;
         this.scheduleAutosave();
         sub.close();
-        this.showToast('✨ Đã áp dụng bộ lọc màu!');
+        this.showToast('Đã áp dụng bộ lọc màu!');
       });
     }
 
     openTextDialog(cx, cy) {
       const tr = NS.paintModules.i18n.tr;
       const esc = NS.paintModules.ui.esc;
-      const sub = this._showSubModal('🔤 Chèn Văn Bản Lên Tranh', `
+      const sub = this._showSubModal('Chèn Văn Bản Lên Tranh', `
         <textarea id="m56-txt-inp" rows="3" placeholder="${esc(tr('Nhập nội dung chữ muốn chèn...'))}" class="w-full p-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-zinc-100 outline-none focus:border-amber-400"></textarea>
         <div class="grid grid-cols-2 gap-2">
           <select id="m56-txt-font" class="px-2.5 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 font-bold">
@@ -1236,7 +1240,7 @@
             <option value="right">${esc(tr('Căn phải'))}</option>
           </select>
         </div>
-        <button type="button" id="m56-txt-ok" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">✅ ${esc(tr('Chèn chữ vào tranh'))}</button>
+        <button type="button" id="m56-txt-ok" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">${esc(tr('Chèn chữ vào tranh'))}</button>
       `);
       if (!sub) return;
       sub.body.querySelector('#m56-txt-inp')?.focus();
@@ -1276,13 +1280,13 @@
       const tr = NS.paintModules.i18n.tr;
       const esc = NS.paintModules.ui.esc;
       const maxDim = this.state.budget.maxDim;
-      const sub = this._showSubModal('📐 Đổi Kích Thước Khung Tranh', `
+      const sub = this._showSubModal('Đổi Kích Thước Khung Tranh', `
         <div class="grid grid-cols-2 gap-2">
           <label class="block space-y-1"><span>${esc(tr('Chiều rộng (px)'))}</span><input id="m56-rs-w" type="number" min="64" max="${maxDim}" value="${this.state.width}" class="w-full px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 font-mono" /></label>
           <label class="block space-y-1"><span>${esc(tr('Chiều cao (px)'))}</span><input id="m56-rs-h" type="number" min="64" max="${maxDim}" value="${this.state.height}" class="w-full px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 font-mono" /></label>
         </div>
         <label class="inline-flex items-center gap-2 cursor-pointer"><input id="m56-rs-resample" type="checkbox" checked class="accent-cyan-400" /><span>${esc(tr('Co giãn toàn bộ nét vẽ theo khung mới (bỏ tích = chỉ mở rộng giấy)'))}</span></label>
-        <button type="button" id="m56-rs-ok" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">✅ ${esc(tr('Áp dụng kích thước mới'))}</button>
+        <button type="button" id="m56-rs-ok" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">${esc(tr('Áp dụng kích thước mới'))}</button>
       `);
       if (!sub) return;
       sub.body.querySelector('#m56-rs-ok')?.addEventListener('click', async () => {
@@ -1294,7 +1298,7 @@
         this.engine.fitCanvasToViewport();
         this._refreshLayersPanelOnly();
         sub.close();
-        this.showToast(`📐 Đã đổi khung tranh thành ${nw}×${nh}px!`);
+        this.showToast(`Đã đổi khung tranh thành ${nw}×${nh}px!`);
       });
     }
 
@@ -1303,21 +1307,21 @@
       const tr = NS.paintModules.i18n.tr;
       const esc = NS.paintModules.ui.esc;
       if (!frames.length) {
-        this.showToast('🎬 Hãy vẽ thêm vài nét để hệ thống tự ghi lại quá trình vẽ!', 2400);
+        this.showToast('Hãy vẽ thêm vài nét để hệ thống tự ghi lại quá trình vẽ!', 2400);
         return;
       }
-      const sub = this._showSubModal(`🎬 Phát Lại Quá Trình Vẽ (${frames.length} khung)`, `
+      const sub = this._showSubModal(`Phát Lại Quá Trình Vẽ (${frames.length} khung)`, `
         <div class="rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center p-2">
           <canvas id="m56-tl-cv" class="max-w-full max-h-[48dvh] rounded-lg"></canvas>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-1.5">
-            <button type="button" id="m56-tl-play" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">▶️ ${esc(tr('Phát'))}</button>
+            <button type="button" id="m56-tl-play" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">${esc(tr('Phát'))}</button>
             <select id="m56-tl-spd" class="px-2 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 font-bold">
               <option value="2">1×</option><option value="4" selected>2×</option><option value="8">4×</option><option value="16">8×</option>
             </select>
           </div>
-          <button type="button" id="m56-tl-webm" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold cursor-pointer">💾 ${esc(tr('Tải video ngắn'))}</button>
+          <button type="button" id="m56-tl-webm" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold cursor-pointer">${esc(tr('Tải video ngắn'))}</button>
         </div>
       `, 'max-w-2xl');
       if (!sub) return;
@@ -1346,7 +1350,7 @@
       sub.body.querySelector('#m56-tl-webm')?.addEventListener('click', async () => {
         const res = await NS.paintModules.timelapse.exportWebmVideo(frames, 8);
         if (res.ok && res.blob) this._downloadBlob(res.blob, `${this._safeName()}_timelapse.webm`);
-        else this.showToast(`⚠️ ${res.reason}`, 3000);
+        else this.showToast(res.reason, 3000);
       });
       sub.root.querySelector('#m56-sub-close')?.addEventListener('click', () => { playing = false; clearTimeout(timer); });
     }
@@ -1354,9 +1358,9 @@
     openExportAndBridgeModal() {
       const tr = NS.paintModules.i18n.tr;
       const esc = NS.paintModules.ui.esc;
-      const sub = this._showSubModal('📤 Nhập / Xuất Ảnh & Kết Nối Ứng Dụng', `
+      const sub = this._showSubModal('Nhập / Xuất Ảnh & Kết Nối Ứng Dụng', `
         <div class="space-y-2">
-          <div class="font-bold text-cyan-300">⬇️ ${esc(tr('Tải tranh về máy'))}</div>
+          <div class="font-bold text-cyan-300">${esc(tr('Tải tranh về máy'))}</div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <button type="button" data-m56-exp="png" class="py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold cursor-pointer">PNG (Rõ nét)</button>
             <button type="button" data-m56-exp="jpg" class="py-2 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-bold cursor-pointer">JPG (Nhẹ)</button>
@@ -1367,19 +1371,19 @@
         </div>
 
         <div class="pt-2 border-t border-zinc-800 space-y-2">
-          <div class="font-bold text-amber-300">📂 ${esc(tr('Nhập ảnh hoặc dự án từ máy'))}</div>
+          <div class="font-bold text-amber-300">${esc(tr('Nhập ảnh hoặc dự án từ máy'))}</div>
           <label class="w-full py-2.5 rounded-xl border border-zinc-700 bg-zinc-950 hover:border-amber-400 text-center font-bold block cursor-pointer">
-            🖼️ ${esc(tr('Chọn ảnh PNG / JPG / WebP / SVG hoặc tệp .bipaint'))}
+            ${esc(tr('Chọn ảnh PNG / JPG / WebP / SVG hoặc tệp .bipaint'))}
             <input id="m56-imp-file" type="file" accept="image/*,.svg,.bipaint,.json" class="hidden" />
           </label>
         </div>
 
         <div class="pt-2 border-t border-zinc-800 space-y-2">
-          <div class="font-bold text-emerald-300">🔗 ${esc(tr('Gửi trực tiếp sang công cụ khác trong Bi Novel Studio'))}</div>
+          <div class="font-bold text-emerald-300">${esc(tr('Gửi trực tiếp sang công cụ khác trong Bi Novel Studio'))}</div>
           <label class="inline-flex items-center gap-1.5 text-[11px] cursor-pointer"><input id="m56-bridge-rmwhite" type="checkbox" checked class="accent-emerald-400" /><span>${esc(tr('Tách nền trắng để ghép mượt lên trang vở viết tay'))}</span></label>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button type="button" id="m56-bridge-mod54" class="py-2.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold cursor-pointer">✍️ ${esc(tr('Gửi sang ĐăngLườiChépTay'))}</button>
-            <button type="button" id="m56-bridge-cover" class="py-2.5 px-3 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-bold cursor-pointer">📖 ${esc(tr('Chèn làm ảnh bìa / minh họa truyện'))}</button>
+            <button type="button" id="m56-bridge-mod54" class="py-2.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold cursor-pointer">${esc(tr('Gửi sang ĐăngLườiChépTay'))}</button>
+            <button type="button" id="m56-bridge-cover" class="py-2.5 px-3 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-bold cursor-pointer">${esc(tr('Chèn làm ảnh bìa / minh họa truyện'))}</button>
           </div>
         </div>
       `, 'max-w-xl');
@@ -1392,7 +1396,7 @@
           if (fmt === 'bipaint') {
             const { blob, ext } = await NS.paintModules.vault.exportProjectArchiveBlob(this.state, this.layers);
             this._downloadBlob(blob, `${this._safeName()}.${ext}`);
-            this.showToast(`💾 Đã xuất tệp dự án .${ext}!`);
+            this.showToast(`Đã xuất tệp dự án .${ext}!`);
             return;
           }
           const flat = this.layers.renderFlattened(!keepTrans || fmt === 'jpg');
@@ -1401,7 +1405,7 @@
           flat.width = 0; flat.height = 0;
           if (blob) {
             this._downloadBlob(blob, `${this._safeName()}.${fmt}`);
-            this.showToast(`⬇️ Đã tải ảnh .${fmt.toUpperCase()}!`);
+            this.showToast(`Đã tải ảnh .${fmt.toUpperCase()}!`);
           }
         });
       });
@@ -1415,7 +1419,7 @@
           this.engine.fitCanvasToViewport();
           this._refreshSidePanels();
           sub.close();
-          this.showToast('✅ Đã nhập tệp dự án .bipaint!');
+          this.showToast('Đã nhập tệp dự án .bipaint!');
         } else {
           const cv = await NS.paintModules.clipboard.blobToCanvas(f);
           if (cv) { this.engine.startFloatingImage(cv, 'import'); sub.close(); }
@@ -1458,13 +1462,13 @@
           }
         } catch (_e) {}
         sub.close();
-        this.showToast('📖 Đã gửi tranh vào kho ảnh bìa & minh họa truyện!', 2800);
+        this.showToast('Đã gửi tranh vào kho ảnh bìa & minh họa truyện!', 2800);
       });
     }
 
     openCopyFallbackModal(blob) {
       const url = URL.createObjectURL(blob);
-      const sub = this._showSubModal('📑 Sao Chép Hình Ảnh (Nhấn Giữ / Chuột Phải)', `
+      const sub = this._showSubModal('Sao Chép Hình Ảnh (Nhấn Giữ / Chuột Phải)', `
         <div class="text-zinc-300">Trình duyệt đang giới hạn sao chép tự động — bạn hãy nhấn giữ (hoặc chuột phải) vào ảnh bên dưới rồi chọn <b>Sao chép hình ảnh</b>:</div>
         <div class="p-2 rounded-xl bg-zinc-950 border border-zinc-800 flex justify-center"><img src="${url}" class="max-h-[45dvh] rounded-lg" /></div>
       `);

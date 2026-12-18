@@ -35,7 +35,7 @@
   const ARTISTIC_BOOK_FRAMES = Object.freeze([
     {
       id: 'ln_classic',
-      name: '📖 Light Novel Cổ Điển',
+      name: 'Light Novel Cổ Điển',
       desc: 'Khung viền đôi ngọc lục bảo tinh tế, 4 góc hoa văn nhẹ, tiêu đề đầu trang nghiêng & số trang chuẩn sách in.',
       bgHex: '#FCF9F2',
       textHex: '#1C1917',
@@ -48,7 +48,7 @@
     },
     {
       id: 'fantasy_ornate',
-      name: '⚔️ Huyền Huyễn Khung Viền Hoa Văn',
+      name: 'Huyền Huyễn Khung Viền Hoa Văn',
       desc: 'Khung viền hoàng kim – đỏ rượu có họa tiết kim cương 4 góc và banner đầu chương kỳ ảo.',
       bgHex: '#FBF5E6',
       textHex: '#231815',
@@ -61,7 +61,7 @@
     },
     {
       id: 'school_minimal',
-      name: '🎒 Học Đường Tối Giản',
+      name: 'Học Đường Tối Giản',
       desc: 'Khung thanh mảnh xanh lam hiện đại, nền trắng sạch sáng, nhịp chữ thoáng dễ đọc trên máy tính & điện thoại.',
       bgHex: '#FFFFFF',
       textHex: '#0F172A',
@@ -74,7 +74,7 @@
     },
     {
       id: 'vintage_diary',
-      name: '📜 Nhật Ký Giấy Ngả Vàng',
+      name: 'Nhật Ký Giấy Ngả Vàng',
       desc: 'Giấy ngà vàng hoài niệm, khung góc nhật ký mềm mại, đường kẻ mảnh chân trang ấm áp.',
       bgHex: '#F4EBD6',
       textHex: '#2C221E',
@@ -87,7 +87,7 @@
     },
     {
       id: 'dark_print_ready',
-      name: '🌙 Dark / Print-Ready Cao Cấp',
+      name: 'Dark / Print-Ready Cao Cấp',
       desc: 'Tương phản sắc nét chuẩn in ấn laser hoặc chế độ Dark OLED dịu mắt ban đêm với viền ngọc mảnh.',
       bgHex: '#101218',
       textHex: '#EAEAEF',
@@ -113,7 +113,7 @@
   const PDF_MAGIC_FRAME_THEMES = Object.freeze([
     {
       id: 'scientific_report',
-      name: '🔬 Báo Cáo Khoa Học',
+      name: 'Báo Cáo Khoa Học',
       badge: 'Chuẩn học thuật',
       desc: 'Khung lề chuẩn báo cáo nghiên cứu, dải đầu trang xanh navy – ngọc bích, số trang & khung chú thích rõ ràng.',
       bgHex: '#FFFFFF',
@@ -126,7 +126,7 @@
     },
     {
       id: 'academic_journal',
-      name: '🎓 Tạp Chí Học Thuật',
+      name: 'Tạp Chí Học Thuật',
       badge: 'Viền đôi cổ điển',
       desc: 'Khung viền đôi trang nhã, tiêu đề chuẩn tạp chí nghiên cứu quốc tế, phân tách mục rõ ràng.',
       bgHex: '#FDFCF9',
@@ -139,7 +139,7 @@
     },
     {
       id: 'creative_notebook',
-      name: '🎨 Sổ Tay Sáng Tạo',
+      name: 'Sổ Tay Sáng Tạo',
       badge: 'Ấm áp · Hiện đại',
       desc: 'Khung bo góc mềm mại, giấy kem nhẹ dịu mắt, dải nhấn màu hổ phách cho giáo trình & ghi chép sáng tạo.',
       bgHex: '#FFFBF2',
@@ -152,7 +152,7 @@
     },
     {
       id: 'business_dossier',
-      name: '💼 Hồ Sơ Công Việc',
+      name: 'Hồ Sơ Công Việc',
       badge: 'Doanh nghiệp',
       desc: 'Bố cục gọn sắc kiểu hồ sơ năng lực, đề xuất dự án & báo cáo lãnh đạo với dải đầu trang chuyên nghiệp.',
       bgHex: '#FFFFFF',
@@ -169,17 +169,17 @@
   // 3. DANH MỤC 6 NGÔN NGỮ OCR ĐA NGÔN NGỮ CHUẨN (VIE / ENG / CJK)
   // --------------------------------------------------------------------------
   const OCR_LANGUAGE_OPTIONS = Object.freeze([
-    { code: 'vie+eng', label: '🇻🇳🇺🇸 Tiếng Việt + Tiếng Anh (Khuyên dùng)' },
-    { code: 'vie', label: '🇻🇳 Tiếng Việt (vie)' },
-    { code: 'eng', label: '🇺🇸 Tiếng Anh (eng)' },
-    { code: 'chi_sim+eng', label: '🇨🇳 Tiếng Trung Giản Thể + Anh (chi_sim)' },
-    { code: 'chi_tra+eng', label: '🇹🇼 Tiếng Trung Phồn Thể + Anh (chi_tra)' },
-    { code: 'jpn+eng', label: '🇯🇵 Tiếng Nhật + Anh (jpn)' },
-    { code: 'kor+eng', label: '🇰🇷 Tiếng Hàn + Anh (kor)' },
-    { code: 'chi_sim', label: '🇨🇳 Chỉ Tiếng Trung Giản Thể (chi_sim)' },
-    { code: 'chi_tra', label: '🇹🇼 Chỉ Tiếng Trung Phồn Thể (chi_tra)' },
-    { code: 'jpn', label: '🇯🇵 Chỉ Tiếng Nhật (jpn)' },
-    { code: 'kor', label: '🇰🇷 Chỉ Tiếng Hàn (kor)' },
+    { code: 'vie+eng', label: 'Tiếng Việt + Tiếng Anh (Khuyên dùng)' },
+    { code: 'vie', label: 'Tiếng Việt (vie)' },
+    { code: 'eng', label: 'Tiếng Anh (eng)' },
+    { code: 'chi_sim+eng', label: 'Tiếng Trung Giản Thể + Anh (chi_sim)' },
+    { code: 'chi_tra+eng', label: 'Tiếng Trung Phồn Thể + Anh (chi_tra)' },
+    { code: 'jpn+eng', label: 'Tiếng Nhật + Anh (jpn)' },
+    { code: 'kor+eng', label: 'Tiếng Hàn + Anh (kor)' },
+    { code: 'chi_sim', label: 'Chỉ Tiếng Trung Giản Thể (chi_sim)' },
+    { code: 'chi_tra', label: 'Chỉ Tiếng Trung Phồn Thể (chi_tra)' },
+    { code: 'jpn', label: 'Chỉ Tiếng Nhật (jpn)' },
+    { code: 'kor', label: 'Chỉ Tiếng Hàn (kor)' },
   ]);
 
   function getHub() {
@@ -260,7 +260,7 @@
       featureId: `cluster2_${(libIds || []).join('_')}`,
       featureName: featureName || 'Xuất sách PDF đẹp & Chuyển đổi tài liệu',
       libIds: Array.isArray(libIds) && libIds.length ? libIds : ['pdf_lib', 'docx_js', 'upng_js', 'pica_js'],
-      headline: `📄 Tải gói hỗ trợ để ${featureName || 'xuất sách PDF nghệ thuật & chuyển đổi tài liệu đẹp hơn'}?`,
+      headline: `Tải gói hỗ trợ để ${featureName || 'xuất sách PDF nghệ thuật & chuyển đổi tài liệu đẹp hơn'}?`,
       benefit: 'Tải gói hỗ trợ miễn phí về máy để xuất sách PDF có khung trang trí đẹp, tạo tệp Word mở sửa trực tiếp, PDF bôi đen tìm chữ được và nén ảnh gọn nhẹ ngay cả khi không có mạng.',
       onInstalled,
     });
@@ -1505,25 +1505,23 @@
 
     modal.innerHTML = `
       <div class="w-full max-w-4xl h-[92dvh] rounded-2xl border border-amber-400/55 bg-zinc-950 shadow-2xl flex flex-col overflow-hidden">
-        <div class="px-3.5 py-2.5 border-b border-zinc-800 bg-zinc-900 flex items-center justify-between gap-2 shrink-0">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="text-lg">📱</span>
-            <h3 class="text-xs sm:text-sm font-bold text-amber-200 truncate">${title.replace(/</g, '&lt;')}</h3>
-            <span class="hidden sm:inline-block px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 text-[10px] font-bold">${globalScope.ePub ? 'epub.js Active' : 'E-Reader Preview'}</span>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <label class="px-2.5 py-1.5 min-h-[34px] rounded-xl bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold cursor-pointer whitespace-nowrap">
-              📂 Mở tệp .EPUB
+        <div class="px-4 py-3 border-b border-zinc-800 bg-zinc-900 bns-modal-header-bar shrink-0">
+          <div class="flex items-center justify-start">
+            <label class="px-4 py-2 min-h-[48px] rounded-xl bg-sky-700 hover:bg-sky-600 text-white text-xs sm:text-sm font-bold cursor-pointer inline-flex items-center justify-center text-center whitespace-nowrap">
+              Mở tệp .EPUB
               <input id="inp-oss-epub-open-file" type="file" accept=".epub" class="hidden" />
             </label>
-            <button type="button" id="btn-oss-epub-close" data-at-id="oss-epub-close" data-at-expect="closes:#modal-oss-epub-preview" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">✕ Đóng</button>
+          </div>
+          <h3 class="text-xs sm:text-sm font-bold text-amber-200 text-center">${title.replace(/</g, '&lt;')}</h3>
+          <div class="flex items-center justify-end">
+            <button type="button" id="btn-oss-epub-close" data-at-id="oss-epub-close" data-at-expect="closes:#modal-oss-epub-preview" class="px-4 py-2 min-h-[48px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-bold cursor-pointer inline-flex items-center justify-center text-center shrink-0 whitespace-nowrap">✕ Đóng</button>
           </div>
         </div>
         <div id="oss-epub-stage" class="flex-1 min-h-0 overflow-hidden bg-[#FCF9F2] relative"></div>
         <div id="oss-epub-nav-bar" class="hidden px-3 py-2 border-t border-zinc-800 bg-zinc-900 flex items-center justify-between gap-2 shrink-0 text-xs">
-          <button type="button" id="btn-oss-epub-prev" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">◀ Trang trước</button>
-          <span id="oss-epub-status" class="text-zinc-400 text-[11px] truncate">Đang đọc sách điện tử .EPUB</span>
-          <button type="button" id="btn-oss-epub-next" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer">Trang sau ▶</button>
+          <button type="button" id="btn-oss-epub-prev" class="px-4 py-2 min-h-[48px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer inline-flex items-center justify-center">◀ Trang trước</button>
+          <span id="oss-epub-status" class="text-zinc-400 text-[11px] text-center truncate">Đang đọc sách điện tử .EPUB</span>
+          <button type="button" id="btn-oss-epub-next" class="px-4 py-2 min-h-[48px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold cursor-pointer inline-flex items-center justify-center">Trang sau ▶</button>
         </div>
       </div>
     `;
@@ -1549,7 +1547,7 @@
       activeRendition = book.renderTo(stage, { width: '100%', height: '100%', spread: 'none' });
       await activeRendition.display();
       navBar?.classList.remove('hidden');
-      if (statusEl) statusEl.textContent = `📖 ${fileName || title}`;
+      if (statusEl) statusEl.textContent = `${fileName || title}`;
     };
 
     if (epubFileOrBuffer) {
@@ -1561,7 +1559,7 @@
       iframe.srcdoc = htmlContent;
       stage.appendChild(iframe);
     } else {
-      stage.innerHTML = '<div class="p-8 text-center text-zinc-700 text-sm">Chọn tệp .EPUB bằng nút "📂 Mở tệp .EPUB" ở góc trên để đọc trực tiếp.</div>';
+      stage.innerHTML = '<div class="p-8 text-center text-zinc-700 text-sm">Chọn tệp .EPUB bằng nút "Mở tệp .EPUB" ở góc trên để đọc trực tiếp.</div>';
     }
 
     modal.querySelector('#btn-oss-epub-prev')?.addEventListener('click', () => activeRendition?.prev?.());

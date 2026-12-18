@@ -1,0 +1,1600 @@
+{
+  "entries": {
+    "Mở Lại Thư Mục Đã Nhớ": {
+      "en": "Reopen Remembered Folder",
+      "zh-CN": "重新打开已记住的文件夹",
+      "zh-TW": "重新開啟已記住的資料夾",
+      "ko": "기억된 폴더 다시 열기",
+      "ja": "記憶したフォルダを再度開く"
+    },
+    "Chưa chọn thư mục làm việc.": {
+      "en": "No workspace folder selected yet.",
+      "zh-CN": "尚未选择工作文件夹。",
+      "zh-TW": "尚未選擇工作資料夾。",
+      "ko": "아직 작업 폴더가 선택되지 않았습니다.",
+      "ja": "作業フォルダがまだ選択されていません。"
+    },
+    "Chọn 1 trong 4 công cụ bên dưới để dùng ngay không cần đăng nhập": {
+      "en": "Pick 1 of the 4 tools below to use immediately without signing in",
+      "zh-CN": "选择下方 4 款工具之一即可免登录立即使用",
+      "zh-TW": "選擇下方 4 款工具之一即可免登入立即使用",
+      "ko": "로그인 없이 바로 사용할 도구를 아래 4가지 중에서 선택하세요",
+      "ja": "ログイン不要ですぐ使える4つのツールから1つ選択してください"
+    },
+    "Chọn nhanh công cụ bạn muốn dùng ngay bên dưới": {
+      "en": "Quickly pick the tool you want to use right below",
+      "zh-CN": "在下方快速选择您要立即使用的工具",
+      "zh-TW": "在下方快速選擇您要立即使用的工具",
+      "ko": "바로 아래에서 사용할 도구를 빠르게 선택하세요",
+      "ja": "すぐ下から使いたいツールを素早く選択してください"
+    },
+    "Công Cụ Làm Việc & Quản Lý Ứng Dụng": {
+      "en": "Work Tools & App Management",
+      "zh-CN": "办公工具与应用管理",
+      "zh-TW": "辦公工具與應用管理",
+      "ko": "작업 도구 및 앱 관리",
+      "ja": "作業ツール＆アプリ管理"
+    },
+    "4. Công Cụ Làm Việc & Quản Lý Ứng Dụng": {
+      "en": "4. Work Tools & App Management",
+      "zh-CN": "4. 办公工具与应用管理",
+      "zh-TW": "4. 辦公工具與應用管理",
+      "ko": "4. 작업 도구 및 앱 관리",
+      "ja": "4. 作業ツール＆アプリ管理"
+    },
+    "Chế độ 1: Viết Bản Nháp": {
+      "en": "Mode 1: Write Draft",
+      "zh-CN": "模式 1：撰写初稿",
+      "zh-TW": "模式 1：撰寫初稿",
+      "ko": "모드 1: 초고 작성",
+      "ja": "モード1：初稿執筆"
+    },
+    "Đầu ra riêng: Chế độ 1: Viết Bản Nháp": {
+      "en": "Dedicated output: Mode 1: Write Draft",
+      "zh-CN": "独立输出：模式 1：撰写初稿",
+      "zh-TW": "獨立輸出：模式 1：撰寫初稿",
+      "ko": "모드별 출력: 모드 1: 초고 작성",
+      "ja": "個別出力：モード1：初稿執筆"
+    },
+    "Câu Lệnh Mẫu Chế Độ 5 (Bấm Là Vẽ Sơ Đồ Ngay):": {
+      "en": "Sample Mode 5 Prompts (Tap to Draw Plot Diagram Immediately):",
+      "zh-CN": "模式 5 示例指令（点击立即绘制剧情图）：",
+      "zh-TW": "模式 5 範例指令（點擊立即繪製劇情圖）：",
+      "ko": "모드 5 샘플 프롬프트 (탭하면 즉시 플롯 다이어그램 생성):",
+      "ja": "モード5 サンプル指示文（タップですぐプロット図を描画）："
+    },
+    "Toàn bộ dữ liệu tại đây được giữ cố định và tự động gửi kèm khi nhờ AI viết truyện để không bị quên chi tiết.": {
+      "en": "All lore here stays pinned and is automatically sent whenever AI writes your story so zero plot details are forgotten.",
+      "zh-CN": "此处所有设定均固定保存，并在调用 AI 写作时自动附带，防止遗忘任何细节。",
+      "zh-TW": "此處所有設定均固定保存，並在呼叫 AI 寫作時自動附帶，防止遺忘任何細節。",
+      "ko": "이곳의 모든 설정은 고정 보관되며 AI 집필 시 자동으로 함께 전송되어 세부 설정 누락을 방지합니다.",
+      "ja": "ここの全設定は固定保存され、AI執筆時に自動添付されるため細部の設定忘れを防ぎます。"
+    },
+    "Lưu Sổ Cốt Truyện Ngay": {
+      "en": "Save Story Bible Now",
+      "zh-CN": "立即保存设定集",
+      "zh-TW": "立即儲存設定集",
+      "ko": "스토리 바이블 즉시 저장",
+      "ja": "設定集を今すぐ保存"
+    },
+    "Đã Lưu (": {
+      "en": "Saved (",
+      "zh-CN": "已保存 (",
+      "zh-TW": "已儲存 (",
+      "ko": "저장됨 (",
+      "ja": "保存済み ("
+    },
+    "Âm trầm dịu êm giúp cơ thể nhanh chìm vào giấc ngủ sâu và phục hồi năng lượng.": {
+      "en": "Gentle low tones help your body drift into deep restorative sleep.",
+      "zh-CN": "柔和低频音帮助身体迅速进入深度睡眠并恢复精力。",
+      "zh-TW": "柔和低頻音幫助身體迅速進入深度睡眠並恢復精力。",
+      "ko": "부드러운 저음이 깊은 숙면과 에너지 회복을 도와줍니다.",
+      "ja": "穏やかな低音が深い眠りとエネルギー回復を促します。"
+    },
+    "Ngủ sâu / Phục hồi cơ thể": {
+      "en": "Deep Sleep / Body Recovery",
+      "zh-CN": "深度睡眠 / 身体恢复",
+      "zh-TW": "深度睡眠 / 身體恢復",
+      "ko": "깊은 수면 / 신체 회복",
+      "ja": "深い睡眠 / 身体回復"
+    },
+    "Giai điệu trầm lắng giúp tâm trí thả lỏng, dễ dàng chìm vào giấc ngủ êm ái.": {
+      "en": "Calm melodies relax the mind so you fall asleep effortlessly.",
+      "zh-CN": "沉静旋律放松心神，助您轻松入眠。",
+      "zh-TW": "沉靜旋律放鬆心神，助您輕鬆入眠。",
+      "ko": "차분한 선율이 마음을 편안하게 풀어주어 쉽게 잠들도록 돕습니다.",
+      "ja": "落ち着いた旋律が心を解きほぐし、心地よい眠りへ導きます。"
+    },
+    "Ngủ ngon / Dễ vào giấc": {
+      "en": "Peaceful Sleep / Easy Onset",
+      "zh-CN": "安稳好眠 / 轻松入睡",
+      "zh-TW": "安穩好眠 / 輕鬆入睡",
+      "ko": "숙면 / 빠른 입면",
+      "ja": "安眠 / 寝つきサポート"
+    },
+    "Âm thanh nhẹ nhàng giúp thả lỏng đầu óc, giảm căng thẳng mà vẫn giữ sự tỉnh táo.": {
+      "en": "Light ambient tones ease mental stress while keeping you calmly alert.",
+      "zh-CN": "轻柔音色舒缓大脑压力，同时保持清醒。",
+      "zh-TW": "輕柔音色舒緩大腦壓力，同時保持清醒。",
+      "ko": "부드러운 사운드가 긴장을 완화하면서도 맑은 각성 상태를 유지해 줍니다.",
+      "ja": "優しい音色が緊張を和らげつつ、穏やかな集中力を保ちます。"
+    },
+    "Thư giãn / Sáng tác mượt": {
+      "en": "Relaxation / Smooth Writing Flow",
+      "zh-CN": "放松舒缓 / 顺畅创作",
+      "zh-TW": "放鬆舒緩 / 順暢創作",
+      "ko": "이완 / 매끄러운 집필 몰입",
+      "ja": "リラックス / スムーズな執筆"
+    },
+    "Nhịp âm dịu đều giúp tâm trí lắng lại hoàn toàn khi ngồi thiền hoặc nghỉ ngơi.": {
+      "en": "Steady gentle rhythm settles the mind completely during meditation or rest.",
+      "zh-CN": "均匀柔和的节律让心境在冥想或休息时彻底沉静。",
+      "zh-TW": "均勻柔和的節律讓心境在冥想或休息時徹底沉靜。",
+      "ko": "고르고 잔잔한 리듬이 명상이나 휴식 중 마음을 완전히 가라앉혀 줍니다.",
+      "ja": "穏やかで一定のリズムが瞑想や休息時に心を深く静めます。"
+    },
+    "Thiền định / Tĩnh tâm": {
+      "en": "Meditation / Inner Calm",
+      "zh-CN": "冥想 / 静心",
+      "zh-TW": "冥想 / 靜心",
+      "ko": "명상 / 평온",
+      "ja": "瞑想 / 静心"
+    },
+    "Âm vang ấm áp tự nhiên giúp làm dịu tinh thần sau giờ học hoặc làm việc căng thẳng.": {
+      "en": "Warm natural resonance soothes your spirit after intense study or work.",
+      "zh-CN": "温暖自然的共鸣在紧张学习或工作后舒缓精神。",
+      "zh-TW": "溫暖自然的共鳴在緊張學習或工作後舒緩精神。",
+      "ko": "따뜻하고 자연스러운 울림이 학업이나 업무 후 지친 마음을 달래줍니다.",
+      "ja": "温かく自然な響きが勉強や仕事後の疲れた心を癒やします。"
+    },
+    "Thư giãn / Dịu đầu óc": {
+      "en": "Relaxation / Mental Relief",
+      "zh-CN": "放松 / 舒缓大脑",
+      "zh-TW": "放鬆 / 舒緩大腦",
+      "ko": "휴식 / 두뇌 이완",
+      "ja": "リラックス / 脳の休息"
+    },
+    "Âm thanh trong trẻo giúp giải tỏa áp lực và lấy lại sự cân bằng dễ chịu.": {
+      "en": "Crystal-clear sound releases pressure and restores pleasant balance.",
+      "zh-CN": "清澈音色释放压力，恢复舒适平衡。",
+      "zh-TW": "清澈音色釋放壓力，恢復舒適平衡。",
+      "ko": "맑고 투명한 사운드가 스트레스를 해소하고 편안한 균형을 되찾아 줍니다.",
+      "ja": "澄んだ音色がプレッシャーを解きほぐし、心地よいバランスを取り戻します。"
+    },
+    "Thư giãn / Bình an": {
+      "en": "Relaxation / Serenity",
+      "zh-CN": "放松 / 宁静平和",
+      "zh-TW": "放鬆 / 寧靜平和",
+      "ko": "휴식 / 평화",
+      "ja": "リラックス / 安らぎ"
+    },
+    "Nhịp âm rõ ràng giúp tăng độ tỉnh táo, tập trung làm bài hoặc tập luyện thể thao.": {
+      "en": "Crisp rhythmic pulses boost alertness for focused study or workouts.",
+      "zh-CN": "清晰节奏提升清醒度，适合专注学习或运动。",
+      "zh-TW": "清晰節奏提升清醒度，適合專注學習或運動。",
+      "ko": "또렷한 리듬이 각성도를 높여 학습 집중이나 운동에 도움을 줍니다.",
+      "ja": "明瞭なリズムが覚醒度を高め、学習やトレーニングへの集中を促します。"
+    },
+    "Nhịp âm mạnh mẽ giúp tăng độ tập trung cao độ khi cần bứt tốc công việc hoặc tập luyện.": {
+      "en": "Energetic rhythm drives peak focus for high-speed sprints or intense training.",
+      "zh-CN": "强劲节奏激发高度专注，助力工作冲刺或高强度训练。",
+      "zh-TW": "強勁節奏激發高度專注，助力工作衝刺或高強度訓練。",
+      "ko": "강렬한 리듬이 업무 스퍼트나 고강도 훈련 시 최고 집중력을 끌어올립니다.",
+      "ja": "力強いリズムが作業スパートや高強度トレーニング時の集中力を最大化します。"
+    },
+    "Tập trung sâu / Vận động mạnh": {
+      "en": "Deep Focus / Active Workout",
+      "zh-CN": "深度专注 / 活力运动",
+      "zh-TW": "深度專注 / 活力運動",
+      "ko": "고도 집중 / 활력 운동",
+      "ja": "深い集中 / アクティブ運動"
+    },
+    "Làm Nhẹ Bộ Nhớ Ngay": {
+      "en": "Free Up Memory Now",
+      "zh-CN": "立即释放内存",
+      "zh-TW": "立即釋放記憶體",
+      "ko": "지금 메모리 최적화",
+      "ja": "今すぐメモリを軽量化"
+    },
+    "Tự Động Lưu Trạng Thái Toàn Trang (Mỗi 4 giây)": {
+      "en": "Full-App State Auto-Save (Every 4 seconds)",
+      "zh-CN": "全站状态自动保存（每 4 秒）",
+      "zh-TW": "全站狀態自動儲存（每 4 秒）",
+      "ko": "전체 상태 자동 저장 (4초마다)",
+      "ja": "全画面状態の自動保存（4秒ごと）"
+    },
+    "▾ Cổng Xác Thực Mã kết nối Gemini Qua Flash-Lite & Link AI Studio 1-Click": {
+      "en": "▾ Gemini Connection Key Verification Gate via Flash-Lite & 1-Click AI Studio Link",
+      "zh-CN": "▾ 通过 Flash-Lite 验证 Gemini 连接密钥及一键打开 AI Studio",
+      "zh-TW": "▾ 透過 Flash-Lite 驗證 Gemini 連線金鑰及一鍵開啟 AI Studio",
+      "ko": "▾ Flash-Lite 기반 Gemini 연결 키 인증 게이트 및 원클릭 AI Studio 링크",
+      "ja": "▾ Flash-LiteによるGemini接続キー認証ゲート＆1クリックAI Studioリンク"
+    },
+    "▸ Cổng Xác Thực Mã kết nối Gemini Qua Flash-Lite & Link AI Studio 1-Click": {
+      "en": "▸ Gemini Connection Key Verification Gate via Flash-Lite & 1-Click AI Studio Link",
+      "zh-CN": "▸ 通过 Flash-Lite 验证 Gemini 连接密钥及一键打开 AI Studio",
+      "zh-TW": "▸ 透過 Flash-Lite 驗證 Gemini 連線金鑰及一鍵開啟 AI Studio",
+      "ko": "▸ Flash-Lite 기반 Gemini 연결 키 인증 게이트 및 원클릭 AI Studio 링크",
+      "ja": "▸ Flash-LiteによるGemini接続キー認証ゲート＆1クリックAI Studioリンク"
+    },
+    "Bấm nút \"Mở Google AI Studio Để Copy Mã kết nối AI Ngay\" để lấy khóa AIza... hoặc AQ... từ tài khoản Google của bạn.": {
+      "en": "Click \"Open Google AI Studio to Copy AI Connection Key Now\" to grab an AIza... or AQ... key from your Google account.",
+      "zh-CN": "点击“打开 Google AI Studio 立即复制 AI 连接密钥”，从您的 Google 账号获取 AIza... 或 AQ... 密钥。",
+      "zh-TW": "點擊「開啟 Google AI Studio 立即複製 AI 連線金鑰」，從您的 Google 帳號取得 AIza... 或 AQ... 金鑰。",
+      "ko": "\"Google AI Studio를 열어 AI 연결 키 복사\" 버튼을 눌러 Google 계정에서 AIza... 또는 AQ... 키를 가져오세요.",
+      "ja": "「Google AI Studioを開いてAI接続キーをコピー」を押し、Googleアカウントから AIza... または AQ... キーを取得します。"
+    },
+    "Kết nối trực tiếp một thư mục thật trên ổ cứng máy tính (qua File System Access API) để tự động sinh 6 thư mục con lưu bản thảo thô, chương đã duyệt, Sổ Cốt Truyện và snapshot JSON. Tự động ghi nhớ bằng Bộ nhớ ứng dụng + Cookie.": {
+      "en": "Connect a real folder on your computer drive (via File System Access API) to auto-create 6 subfolders storing raw drafts, approved chapters, Story Bible, and JSON snapshots. Remembered automatically via App Storage + Cookie.",
+      "zh-CN": "直接连接电脑硬盘上的真实文件夹（通过 File System Access API），自动生成 6 个子文件夹保存草稿、已审定章节、设定集与 JSON 快照，并通过应用存储 + Cookie 自动记住。",
+      "zh-TW": "直接連接電腦硬碟上的真實資料夾（透過 File System Access API），自動產生 6 個子資料夾儲存草稿、已審定章節、設定集與 JSON 快照，並透過應用儲存 + Cookie 自動記住。",
+      "ko": "컴퓨터 하드 드라이브의 실제 폴더를 직접 연결(File System Access API)하여 초고, 승인 챕터, 스토리 바이블, JSON 스냅샷용 6개 하위 폴더를 자동 생성하고 앱 저장소 + 쿠키로 자동 기억합니다.",
+      "ja": "PCドライブ上の実フォルダを直接接続（File System Access API）し、下書き・承認済み章・設定集・JSONスナップショット用の6つのサブフォルダを自動生成。アプリ保存領域＋Cookieで自動記憶します。"
+    },
+    "Ngay khoảnh khắc bạn gõ tên một nhân vật hoặc thuật ngữ đang có trong Sổ Cốt Truyện Tab 4, một dải nhắc nhẹ sẽ âm thầm hiện lên cho biết tính cách, mục tiêu và bí mật của người đó để bạn không viết sai tính cách.": {
+      "en": "The moment you type a character name or lore term from Tab 4 Story Bible, a subtle reminder bar quietly shows their personality, goals, and secrets so you stay true to character.",
+      "zh-CN": "当您输入标签页 4 设定集中的角色名或术语时，轻量提示条会静默显示其性格、目标与秘密，防止人设崩塌。",
+      "zh-TW": "當您輸入分頁 4 設定集中的角色名或術語時，輕量提示條會靜默顯示其性格、目標與秘密，防止人設走樣。",
+      "ko": "탭 4 스토리 바이블에 등록된 인물이나 용어를 입력하는 순간, 성격·목표·비밀 요약 바가 조용히 표시되어 캐릭터 붕괴를 막아줍니다.",
+      "ja": "タブ4の設定集にあるキャラ名や用語を入力した瞬間、性格・目的・秘密を示す控えめなヒントバーが表示され、キャラぶれを防ぎます。"
+    },
+    "Mỗi thay đổi trên Tab 1 đều lần lượt được ghi vào Bộ nhớ ứng dụng và đồng bộ ra thư mục ổ cứng bạn đã chọn. Bấm vào cụm trạng thái đầu trang sẽ mở bảng Sức Khỏe Hệ Thống Tự Lưu 3 Tầng kích thước lớn kèm khung ảnh vuông chân dung tác giả Mai Hải Đăng đang theo dõi bảo vệ bản thảo, dòng Undo Timeline và khôi phục đoạn lỡ xóa.": {
+      "en": "Every edit on Tab 1 is saved to App Storage and synced to your chosen drive folder. Clicking the top status pill opens the 3-Tier Auto-Save Health panel with author Mai Hải Đăng's portrait, Undo Timeline, and deleted-passage recovery.",
+      "zh-CN": "标签页 1 的每次修改都会写入应用存储并同步至所选硬盘文件夹。点击顶部状态栏可打开三层自动保存健康面板（含作者 Mai Hải Đăng 头像、撤销时间轴及误删段落恢复）。",
+      "zh-TW": "分頁 1 的每次修改都會寫入應用儲存並同步至所選硬碟資料夾。點擊頂部狀態列可開啟三層自動儲存健康面板（含作者 Mai Hải Đăng 頭像、復原時間軸及誤刪段落恢復）。",
+      "ko": "탭 1의 모든 변경 사항은 앱 저장소에 기록되고 선택한 드라이브 폴더로 동기화됩니다. 상단 상태 배지를 누르면 작가 Mai Hải Đăng 프로필, 실행 취소 타임라인, 삭제 구절 복구가 포함된 3단계 자동 저장 상태 패널이 열립니다.",
+      "ja": "タブ1での変更は順次アプリ保存領域へ記録され、選択したドライブフォルダへ同期されます。上部の状態ピルを押すと、作者 Mai Hải Đăng のポートレート、Undoタイムライン、誤削除復元を備えた3層自動保存ヘルスパネルが開きます。"
+    },
+    "Sắp xếp toàn bộ Chương 1, Chương 2... từ đầu tới cuối truyện, cho phép tạo chương mới, sắp thứ tự, sửa tên trực tiếp và đánh dấu trạng thái Nháp / Đã duyệt đồng bộ hai chiều với Sổ Cốt Truyện.": {
+      "en": "Organize Chapter 1, Chapter 2... from start to finish: create chapters, reorder, rename inline, and toggle Draft / Approved status in two-way sync with the Story Bible.",
+      "zh-CN": "从头到尾管理第1章、第2章……支持新建章节、排序、直接改名，并与设定集双向同步草稿/已审定状态。",
+      "zh-TW": "從頭到尾管理第1章、第2章……支援新建章節、排序、直接改名，並與設定集雙向同步草稿/已審定狀態。",
+      "ko": "1장, 2장 등 전체 챕터를 처음부터 끝까지 정렬하고 새 챕터 생성, 순서 변경, 이름 직접 수정 및 초고/승인 상태를 스토리 바이블과 양방향 동기화합니다.",
+      "ja": "第1章、第2章…を最初から最後まで整理し、新規章作成・並び替え・直接リネーム、および下書き／承認済み状態の設定集との双方向同期を行えます。"
+    },
+    "Miễn phí": {
+      "en": "Free",
+      "zh-CN": "免费",
+      "zh-TW": "免費",
+      "ko": "무료",
+      "ja": "無料"
+    },
+    "▸ Tra Cứu Ký Ức Cũ Bằng Tìm nhanh chi tiết cũ (Miễn phí hoàn toàn — Chạy Tức Thì Tại Chỗ)": {
+      "en": "▸ Recall Past Plot Details via Instant Lore Lookup (100% Free — Runs Locally at Once)",
+      "zh-CN": "▸ 使用旧细节快速检索回顾前文记忆（完全免费 — 本地即时运行）",
+      "zh-TW": "▸ 使用舊細節快速檢索回顧前文記憶（完全免費 — 本機即時執行）",
+      "ko": "▸ 이전 세부 설정 빠른 검색으로 과거 기억 조회 (완전 무료 — 로컬 즉시 실행)",
+      "ja": "▸ 過去ディテール高速検索で伏線・記憶を照会（完全無料・ローカル即時実行）"
+    },
+    "▾ Tra Cứu Ký Ức Cũ Bằng Tìm nhanh chi tiết cũ (Miễn phí hoàn toàn — Chạy Tức Thì Tại Chỗ)": {
+      "en": "▾ Recall Past Plot Details via Instant Lore Lookup (100% Free — Runs Locally at Once)",
+      "zh-CN": "▾ 使用旧细节快速检索回顾前文记忆（完全免费 — 本地即时运行）",
+      "zh-TW": "▾ 使用舊細節快速檢索回顧前文記憶（完全免費 — 本機即時執行）",
+      "ko": "▾ 이전 세부 설정 빠른 검색으로 과거 기억 조회 (완전 무료 — 로컬 즉시 실행)",
+      "ja": "▾ 過去ディテール高速検索で伏線・記憶を照会（完全無料・ローカル即時実行）"
+    },
+    "Tìm kiếm chính xác chi tiết cũ trong hàng trăm chương (ví dụ tên chiếc nhẫn, lời thề ở chương 4, vết sẹo bên vai trái) nhờ Tìm nhanh chi tiết cũ chạy ngay trên trình duyệt mà không tốn một đồng API nào.": {
+      "en": "Pinpoint exact past details across hundreds of chapters (e.g., a ring's name, an oath in Chapter 4, a left-shoulder scar) using Instant Lore Lookup right in your browser at zero API cost.",
+      "zh-CN": "在数百章中精准检索过往细节（如戒指名称、第4章誓言、左肩伤疤），完全在浏览器本地即时运行，零 API 费用。",
+      "zh-TW": "在數百章中精準檢索過往細節（如戒指名稱、第4章誓言、左肩傷疤），完全在瀏覽器本機即時執行，零 API 費用。",
+      "ko": "수백 개 챕터 속 과거 디테일(반지 이름, 4장의 맹세, 왼쪽 어깨 흉터 등)을 API 비용 없이 브라우저에서 즉시 정확하게 찾아냅니다.",
+      "ja": "数百章の中から過去の細部（指輪の名前、第4章の誓い、左肩の傷跡など）をAPI費用ゼロでブラウザ上から即座に検索します。"
+    },
+    "Mở Tìm nhanh chi tiết cũ tại Tab 2": {
+      "en": "Open Instant Lore Lookup in Tab 2",
+      "zh-CN": "在标签页 2 打开旧细节快速检索",
+      "zh-TW": "在分頁 2 開啟舊細節快速檢索",
+      "ko": "탭 2에서 이전 디테일 빠른 검색 열기",
+      "ja": "タブ2で過去ディテール高速検索を開く"
+    },
+    "Thay vì một ô chat chung chung dễ viết nhảm, Studio chia rạch ròi 5 chế độ: (1) Viết bản nháp dài 3.000-4.000+ từ, (2) Biên tập & Tinh chỉnh câu chữ, (3) Bàn mưu cốt truyện / Gỡ bí, (4) Sinh đoạn chuyển cảnh sâu, (5) Vẽ Biểu đồ Cốt Truyện theo Sổ Cốt Truyện.": {
+      "en": "Instead of a generic chat box prone to filler, Studio separates 5 dedicated modes: (1) Long 3,000–4,000+ word drafts, (2) Line editing & polish, (3) Plot brainstorming / unblocking, (4) Deep scene transitions, (5) Plot Diagramming from your Story Bible.",
+      "zh-CN": "告别容易胡编的通用聊天框，工作室清晰划分 5 大模式：(1) 撰写 3,000-4,000+ 字长初稿，(2) 润色与精修文笔，(3) 剧情推演与破局，(4) 深度转场生成，(5) 基于设定集绘制剧情图。",
+      "zh-TW": "告別容易胡編的通用聊天框，工作室清晰劃分 5 大模式：(1) 撰寫 3,000-4,000+ 字長初稿，(2) 潤色與精修文筆，(3) 劇情推演與破局，(4) 深度轉場生成，(5) 基於設定集繪製劇情圖。",
+      "ko": "헛소리가 쉬운 일반 채팅창 대신 5가지 전용 모드를 제공합니다: (1) 3,000~4,000+ 단어 장문 초고, (2) 문장 교정 및 다듬기, (3) 플롯 브레인스토밍, (4) 심층 장면 전환 생성, (5) 스토리 바이블 기반 플롯 다이어그램.",
+      "ja": "曖昧な汎用チャットの代わりに5つの専用モードを搭載：(1) 3,000〜4,000語超の長編初稿執筆、(2) 推敲・文章洗練、(3) プロット相談・行き詰まり解消、(4) 深い場面転換生成、(5) 設定集に基づくプロット図描画。"
+    },
+    "Liên kết trực tiếp Mã kết nối AI với đầy đủ mô hình Gemini 4 Hydrogen (tư duy XHIGH), Argon 4, Carbon 4, Pro, Flash và Flash-Lite trên mọi tính năng AI (Tab 3, Chế độ 5, Sổ Cốt Truyện Tab 4, Chốt duyệt & Chatbot), đồng bộ 4 mức tư duy LOW / MEDIUM / HIGH / XHIGH an toàn không lỗi 400.": {
+      "en": "Connect your AI Connection Key directly to Gemini 4 Hydrogen (XHIGH thinking), Argon 4, Carbon 4, Pro, Flash, and Flash-Lite across all AI features (Tab 3, Mode 5, Tab 4 Story Bible, Approval & Chatbot), syncing LOW / MEDIUM / HIGH / XHIGH thinking safely with zero HTTP 400 errors.",
+      "zh-CN": "将 AI 连接密钥直连 Gemini 4 Hydrogen（XHIGH 思考）、Argon 4、Carbon 4、Pro、Flash 与 Flash-Lite，覆盖全部 AI 功能并安全同步 LOW/MEDIUM/HIGH/XHIGH 四档思考深度（零 400 错误）。",
+      "zh-TW": "將 AI 連線金鑰直連 Gemini 4 Hydrogen（XHIGH 思考）、Argon 4、Carbon 4、Pro、Flash 與 Flash-Lite，涵蓋全部 AI 功能並安全同步 LOW/MEDIUM/HIGH/XHIGH 四檔思考深度（零 400 錯誤）。",
+      "ko": "AI 연결 키를 Gemini 4 Hydrogen(XHIGH 사고), Argon 4, Carbon 4, Pro, Flash, Flash-Lite 전 모델과 직결하여 모든 AI 기능에서 LOW/MEDIUM/HIGH/XHIGH 4단계 사고 깊이를 400 오류 없이 안전하게 동기화합니다.",
+      "ja": "AI接続キーを Gemini 4 Hydrogen（XHIGH思考）・Argon 4・Carbon 4・Pro・Flash・Flash-Lite に直結し、全AI機能で LOW/MEDIUM/HIGH/XHIGH の4段階思考レベルを400エラーなしで安全に同期します。"
+    },
+    "Chọn tiếp mức \"Tư duy: Thấp / Trung bình / Cao / XHIGH\" để điều chỉnh chiều sâu suy luận của AI đồng bộ tới Mã kết nối AI.": {
+      "en": "Next, select \"Thinking: Low / Medium / High / XHIGH\" to control reasoning depth synced with your AI Connection Key.",
+      "zh-CN": "接着选择“思考深度：低 / 中 / 高 / XHIGH”以调节与 AI 连接密钥同步的推理深度。",
+      "zh-TW": "接著選擇「思考深度：低 / 中 / 高 / XHIGH」以調節與 AI 連線金鑰同步的推理深度。",
+      "ko": "이어서 \"사고 깊이: 낮음 / 보통 / 높음 / XHIGH\"를 선택하여 AI 연결 키와 동기화되는 추론 깊이를 조절하세요.",
+      "ja": "続いて「思考レベル：低 / 中 / 高 / XHIGH」を選び、AI接続キーと同期する推論の深さを調整します。"
+    },
+    "Khi mở hộp thoại dự phòng Pro/Argon-4, chỉ cần bấm chữ \"câu lệnh dưới đây\" là toàn văn Câu lệnh tổng hợp tự động chép gọn vào clipboard cho bạn dán sang Gemini Web.": {
+      "en": "When the Pro/Argon-4 fallback dialog opens, simply click \"the prompt below\" to copy the entire Master Prompt to your clipboard for pasting into Gemini Web.",
+      "zh-CN": "打开 Pro/Argon-4 备用对话框时，只需点击“下方指令”即可将完整综合指令复制到剪贴板并粘贴至 Gemini 网页版。",
+      "zh-TW": "開啟 Pro/Argon-4 備用對話框時，只需點擊「下方指令」即可將完整綜合指令複製到剪貼簿並貼上至 Gemini 網頁版。",
+      "ko": "Pro/Argon-4 백업 대화상자에서 \"아래 프롬프트\" 글자만 누르면 전체 통합 프롬프트가 클립보드에 자동 복사되어 Gemini 웹에 바로 붙여넣을 수 있습니다.",
+      "ja": "Pro/Argon-4予備ダイアログで「以下の指示文」をクリックするだけで統合プロンプト全文がクリップボードにコピーされ、Gemini Webへすぐ貼り付けられます。"
+    },
+    "Góc trên bên phải Trung tâm điều khiển AI và Cổng Bước 2 luôn hiển thị trực tiếp mức tiêu thụ Ngắn hạn (cửa sổ 5 giờ) và Dài hạn (hạn mức theo Tuần) gắn với Mã kết nối AI đang kết nối, kèm link tra cứu thực tế.": {
+      "en": "The top-right corner of the AI Control Center and Step 2 Gate displays live Short-term (5-hour window) and Long-term (Weekly) usage tied to your active AI Connection Key, with a direct lookup link.",
+      "zh-CN": "AI 控制中心右上角与第 2 步网关实时显示当前 AI 连接密钥的短期（5 小时窗口）和长期（每周）用量及查询链接。",
+      "zh-TW": "AI 控制中心右上角與第 2 步網關即時顯示目前 AI 連線金鑰的短期（5 小時視窗）與長期（每週）用量及查詢連結。",
+      "ko": "AI 제어 센터 우측 상단과 2단계 게이트에서 현재 연결된 AI 연결 키의 단기(5시간 창) 및 장기(주간) 사용량과 실시간 조회 링크를 바로 확인할 수 있습니다.",
+      "ja": "AIコントロールセンター右上とステップ2ゲートに、接続中のAI接続キーの短期（5時間枠）・長期（週間）使用量と確認リンクが常時表示されます。"
+    },
+    "▸ Quy Trình 2 Bước: Copy Thẳng Sổ Cốt Truyện Vào Câu lệnh tổng hợp -> Chạy Chính Thức": {
+      "en": "▸ 2-Step Workflow: Copy Full Story Bible Straight into Master Prompt -> Run Officially",
+      "zh-CN": "▸ 两步流程：将完整设定集直接合入综合指令 -> 正式运行",
+      "zh-TW": "▸ 兩步流程：將完整設定集直接合入綜合指令 -> 正式執行",
+      "ko": "▸ 2단계 워크플로: 스토리 바이블 전문을 통합 프롬프트에 직결 -> 정식 실행",
+      "ja": "▸ 2ステップ手順：設定集全文を統合プロンプトへ直結 -> 本実行"
+    },
+    "▾ Quy Trình 2 Bước: Copy Thẳng Sổ Cốt Truyện Vào Câu lệnh tổng hợp -> Chạy Chính Thức": {
+      "en": "▾ 2-Step Workflow: Copy Full Story Bible Straight into Master Prompt -> Run Officially",
+      "zh-CN": "▾ 两步流程：将完整设定集直接合入综合指令 -> 正式运行",
+      "zh-TW": "▾ 兩步流程：將完整設定集直接合入綜合指令 -> 正式執行",
+      "ko": "▾ 2단계 워크플로: 스토리 바이블 전문을 통합 프롬프트에 직결 -> 정식 실행",
+      "ja": "▾ 2ステップ手順：設定集全文を統合プロンプトへ直結 -> 本実行"
+    },
+    "Bước 1 lắp ghép nguyên văn toàn bộ Sổ Cốt Truyện Tab 4 (loại bỏ đoạn tóm tắt thừa gây tam sao thất bản) + Hồ sơ nhân vật + Ma trận Ai Biết Gì + Phục bút + Câu lệnh thành Câu lệnh tổng hợp để bạn kiểm tra kỹ trước Bước 2.": {
+      "en": "Step 1 assembles the verbatim Tab 4 Story Bible (eliminating lossy re-summaries) + Character Profiles + Who-Knows-What Matrix + Foreshadowing + your instruction into one Master Prompt for inspection before Step 2.",
+      "zh-CN": "第 1 步将标签页 4 设定集原文（去除容易失真的二次摘要）+ 角色档案 + 知情矩阵 + 伏笔 + 您的指令组装成综合指令，供您核对后进入第 2 步。",
+      "zh-TW": "第 1 步將分頁 4 設定集原文（去除容易失真的二次摘要）+ 角色檔案 + 知情矩陣 + 伏筆 + 您的指令組裝成綜合指令，供您核對後進入第 2 步。",
+      "ko": "1단계에서 탭 4 스토리 바이블 원문(왜곡을 부르는 중복 요약 제거) + 인물 프로필 + 인지 매트릭스 + 복선 + 지시문을 하나의 통합 프롬프트로 조립하여 2단계 실행 전 꼼꼼히 검토할 수 있습니다.",
+      "ja": "ステップ1でタブ4設定集の原文（劣化を招く二重要約を排除）＋キャラ設定＋認知マトリクス＋伏線＋指示文を統合プロンプトに組み立て、ステップ2の前に確認できます。"
+    },
+    "▸ Chèn Nối Tiếp, Thay Thế, Sao Chép & Đưa Thẳng Kết Quả Vào Sổ Cốt Truyện": {
+      "en": "▸ Append, Replace, Copy & Push Output Straight into Story Bible",
+      "zh-CN": "▸ 追加、替换、复制并将结果直接送入设定集",
+      "zh-TW": "▸ 追加、取代、複製並將結果直接送入設定集",
+      "ko": "▸ 이어 붙이기, 대체, 복사 및 결과를 스토리 바이블로 즉시 반영",
+      "ja": "▸ 末尾追記・置換・コピー＆結果を設定集へ直接反映"
+    },
+    "Gộp toàn bộ nút hành động quan trọng lên thanh trên cùng Tab 3: đưa văn bản vừa viết vào cuối chương hiện tại (\"Chèn nối tiếp\"), thay toàn bộ chương (\"Thay thế\"), copy ra ngoài hoặc đẩy thẳng vào Sổ Cốt Truyện.": {
+      "en": "Consolidates all key actions onto Tab 3's top bar: append newly generated prose to the current chapter (\"Append\"), replace the chapter (\"Replace\"), copy externally, or push directly into the Story Bible.",
+      "zh-CN": "将所有核心操作集中在标签页 3 顶栏：追加至当前章节末尾（“追加”）、整章替换（“替换”）、复制导出或直接推入设定集。",
+      "zh-TW": "將所有核心操作集中在分頁 3 頂欄：追加至目前章節末尾（「追加」）、整章取代（「取代」）、複製匯出或直接推入設定集。",
+      "ko": "핵심 동작 버튼을 탭 3 상단 바에 통합했습니다: 현재 챕터 끝에 추가(\"이어 붙이기\"), 전체 교체(\"대체\"), 외부 복사 또는 스토리 바이블로 즉시 전송.",
+      "ja": "主要アクションをタブ3上部バーに集約：現在の章末へ追記（「末尾追記」）、章全体の置換（「置換」）、外部コピー、設定集への直接反映。"
+    },
+    "▸ Chế Độ 5: Vẽ Biểu Đồ Cốt Truyện & Niên Biểu Dựa Theo Sổ Cốt Truyện (Siêu Nhẹ, Chính Xác)": {
+      "en": "▸ Mode 5: Draw Plot Diagrams & Timelines from Story Bible (Ultra-Light, Accurate)",
+      "zh-CN": "▸ 模式 5：基于设定集绘制剧情图与时间线（超轻量、高精准）",
+      "zh-TW": "▸ 模式 5：基於設定集繪製劇情圖與時間線（超輕量、高精準）",
+      "ko": "▸ 모드 5: 스토리 바이블 기반 플롯 다이어그램 및 연표 그리기 (초경량·고정밀)",
+      "ja": "▸ モード5：設定集に基づくプロット図＆年表描画（超軽量・高精度）"
+    },
+    "Thay vì đọc quét nặng nề hàng trăm file văn bản rời rạc, Chế độ 5 dựa trực tiếp vào Sổ Cốt Truyện đã tổng hợp kết hợp các mốc thời gian để dựng sơ đồ trực quan quan hệ nhân vật, nhánh nhân quả và cảnh báo mâu thuẫn.": {
+      "en": "Instead of scanning hundreds of loose text files, Mode 5 builds directly upon your synthesized Story Bible and timeline anchors to visualize character relations, causal branches, and continuity warnings.",
+      "zh-CN": "无需沉重扫描数百个零散文本，模式 5 直接基于已汇总的设定集与时间节点，直观绘制人物关系、因果分支与矛盾预警。",
+      "zh-TW": "無需沉重掃描數百個零散文本，模式 5 直接基於已彙整的設定集與時間節點，直觀繪製人物關係、因果分支與矛盾預警。",
+      "ko": "수백 개의 흩어진 텍스트 파일을 무겁게 스캔하는 대신, 종합된 스토리 바이블과 시간축을 기반으로 인물 관계도, 인과 분기 및 모순 경고를 시각화합니다.",
+      "ja": "数百の個別ファイルを重く走査する代わりに、統合済み設定集と時系列アンカーから人物相関図・因果分岐・矛盾警告を視覚化します。"
+    },
+    "Đi tới Trạm Vẽ Biểu Đồ Chế độ 5": {
+      "en": "Go to Mode 5 Diagram Station",
+      "zh-CN": "前往模式 5 绘图站",
+      "zh-TW": "前往模式 5 繪圖站",
+      "ko": "모드 5 다이어그램 스테이션으로 이동",
+      "ja": "モード5 作図ステーションへ移動"
+    },
+    "Công cụ tạo thẻ phân cảnh chuẩn xác (ví dụ chuyển từ góc nhìn nhân vật A ban ngày sang nhân vật B lúc nửa đêm ở địa điểm khác) và tự động kẹp vào Câu lệnh tổng hợp.": {
+      "en": "Creates precise scene-transition cards (e.g., shifting from Character A's daytime POV to Character B at midnight in a new location) and clips them automatically into the Master Prompt.",
+      "zh-CN": "创建精准分镜转场卡（如从白天的角色 A 视角切换至午夜另一地点的角色 B），并自动夹入综合指令。",
+      "zh-TW": "建立精準分鏡轉場卡（如從白天的角色 A 視角切換至午夜另一地點的角色 B），並自動夾入綜合指令。",
+      "ko": "정확한 장면 전환 카드(예: 낮의 인물 A 시점에서 자정 다른 장소의 인물 B 시점으로 전환)를 생성하여 통합 프롬프트에 자동 첨부합니다.",
+      "ja": "精密な場面転換カード（例：昼のキャラA視点から深夜別場所のキャラB視点への切り替え）を作成し、統合プロンプトへ自動挿入します。"
+    },
+    "Sau khi nhận tóm tắt Sổ Cốt Truyện chi tiết từ NotebookLM hoặc nhập nội dung vào ô 2. Nội dung Sổ Cốt Truyện chính thức, Gemini Flash sẽ tự động bóc tách thành Hồ sơ nhân vật, Ma trận bí mật và Sổ cái phục bút.": {
+      "en": "Once you paste a detailed Story Bible summary from NotebookLM or enter lore into Box 2 (Official Story Bible), Gemini Flash automatically extracts Character Profiles, Secret Matrix, and Foreshadowing Ledger.",
+      "zh-CN": "从 NotebookLM 获取详细设定集摘要或填入“2. 正式设定集内容”后，Gemini Flash 会自动拆解为角色档案、秘密矩阵与伏笔台账。",
+      "zh-TW": "從 NotebookLM 取得詳細設定集摘要或填入「2. 正式設定集內容」後，Gemini Flash 會自動拆解為角色檔案、秘密矩陣與伏筆台帳。",
+      "ko": "NotebookLM의 상세 스토리 바이블 요약을 붙여넣거나 2번 공식 스토리 바이블 칸에 입력하면 Gemini Flash가 인물 프로필, 비밀 매트릭스, 복선 원장으로 자동 추출합니다.",
+      "ja": "NotebookLMの詳細な設定集要約を受け取るか「2. 正式設定集」に入力すると、Gemini Flashがキャラ設定・秘密マトリクス・伏線台帳へ自動分解します。"
+    },
+    "▸ Cập Nhật Sổ Cốt Truyện Lũy Tiến Toàn Mạch (Từ Chương 1 Tới Chương Mới Duyệt Cuối)": {
+      "en": "▸ Cumulative Full-Arc Story Bible Update (From Chapter 1 Through Latest Approved Chapter)",
+      "zh-CN": "▸ 全脉络累进更新设定集（从第 1 章至最新审定章）",
+      "zh-TW": "▸ 全脈絡累進更新設定集（從第 1 章至最新審定章）",
+      "ko": "▸ 전편 누적 스토리 바이블 업데이트 (1장부터 최신 승인 챕터까지)",
+      "ja": "▸ 全編累積の設定集アップデート（第1章から最新承認章まで）"
+    },
+    "Khắc phục triệt để lỗi chỉ nhớ mỗi chương vừa duyệt: mỗi lần duyệt bản thảo xong, công cụ trích xuất tổng hợp xuyên suốt từ Chương 1 đến chương mới nhất (kết hợp giữ nguyên thiết lập cũ) để viết nên một bản Sổ Cốt Truyện liên hoàn đầy đủ nhất.": {
+      "en": "Eliminates single-chapter amnesia: every time a chapter is approved, the extractor synthesizes continuously from Chapter 1 to the latest chapter (preserving prior lore) into a complete Story Bible.",
+      "zh-CN": "彻底解决“只记得刚审定那一章”的问题：每次审定后从第 1 章贯通汇总至最新章节并保留既有设定，生成完整连贯的设定集。",
+      "zh-TW": "徹底解決「只記得剛審定那一章」的問題：每次審定後從第 1 章貫通彙整至最新章節並保留既有設定，產生完整連貫的設定集。",
+      "ko": "방금 승인한 챕터만 기억하는 문제를 해결하여, 승인할 때마다 기존 설정을 보존한 채 1장부터 최신 챕터까지 관통하는 완전한 스토리 바이블을 작성합니다.",
+      "ja": "直近承認章しか覚えない問題を解消し、承認のたびに既存設定を保持したまま第1章から最新章まで通貫した完全な設定集を統合生成します。"
+    },
+    "Xem Khung Sổ Cốt Truyện Chính Thức Tab 4": {
+      "en": "View Official Story Bible in Tab 4",
+      "zh-CN": "查看标签页 4 正式设定集框架",
+      "zh-TW": "查看分頁 4 正式設定集框架",
+      "ko": "탭 4 공식 스토리 바이블 프레임 보기",
+      "ja": "タブ4の正式設定集フレームを表示"
+    },
+    "Khi tác phẩm của bạn đã vượt 15-30 chương trở lên hoặc khi bạn muốn tái tổng hợp một bộ Sổ Cốt Truyện siêu chi tiết không sót bất kỳ manh mối nào từ đầu truyện.": {
+      "en": "Ideal when your novel exceeds 15–30+ chapters or whenever you want to rebuild an ultra-detailed Story Bible without missing a single clue since Chapter 1.",
+      "zh-CN": "适用于作品超过 15–30 章，或希望从头重新汇总一份不漏任何线索的超详尽设定集之时。",
+      "zh-TW": "適用於作品超過 15–30 章，或希望從頭重新彙整一份不漏任何線索的超詳盡設定集之時。",
+      "ko": "작품이 15~30장을 넘어섰거나 첫 장부터 단 하나의 단서도 놓치지 않는 초정밀 스토리 바이블을 재구축하고 싶을 때 적합합니다.",
+      "ja": "作品が15〜30章を超えた時や、第1章から一切の伏線を漏らさない超詳細な設定集を再構築したい時に最適です。"
+    },
+    "Bấm \"2. Mở Ngay Sổ Tay NotebookLM \", tải PDF vừa xuất vào đó, rồi bấm \"3. Sao Chép Câu lệnh tổng hợp Sổ Cốt Truyện Chi Tiết\" dán vào NotebookLM — nhận lại toàn văn Sổ Cốt Truyện chuẩn mực và dán ngược vào khung Tab 4.": {
+      "en": "Click \"2. Open NotebookLM Now\", upload the exported PDF, then click \"3. Copy Detailed Story Bible Master Prompt\" and paste into NotebookLM — receive the full canonical Story Bible and paste it back into Tab 4.",
+      "zh-CN": "点击“2. 立即打开 NotebookLM”，上传刚导出的 PDF，再点击“3. 复制详细设定集综合指令”粘贴至 NotebookLM，即可获得标准设定集全文并贴回标签页 4。",
+      "zh-TW": "點擊「2. 立即開啟 NotebookLM」，上傳剛匯出的 PDF，再點擊「3. 複製詳細設定集綜合指令」貼上至 NotebookLM，即可取得標準設定集全文並貼回分頁 4。",
+      "ko": "\"2. NotebookLM 바로 열기\"를 눌러 내보낸 PDF를 업로드한 뒤 \"3. 상세 스토리 바이블 통합 프롬프트 복사\"를 NotebookLM에 붙여넣고 완성된 스토리 바이블을 탭 4에 다시 붙여넣으세요.",
+      "ja": "「2. NotebookLMをすぐ開く」で書き出したPDFをアップロードし、「3. 詳細設定集の統合プロンプトをコピー」をNotebookLMへ貼り付け、得られた設定集全文をタブ4へ貼り戻します。"
+    },
+    "Bấm \"2. Mở Ngay Sổ Tay NotebookLM\", tải PDF vừa xuất vào đó, rồi bấm \"3. Sao Chép Câu lệnh tổng hợp Sổ Cốt Truyện Chi Tiết\" dán vào NotebookLM — nhận lại toàn văn Sổ Cốt Truyện chuẩn mực và dán ngược vào khung Tab 4.": {
+      "en": "Click \"2. Open NotebookLM Now\", upload the exported PDF, then click \"3. Copy Detailed Story Bible Master Prompt\" and paste into NotebookLM — receive the full canonical Story Bible and paste it back into Tab 4.",
+      "zh-CN": "点击“2. 立即打开 NotebookLM”，上传刚导出的 PDF，再点击“3. 复制详细设定集综合指令”粘贴至 NotebookLM，即可获得标准设定集全文并贴回标签页 4。",
+      "zh-TW": "點擊「2. 立即開啟 NotebookLM」，上傳剛匯出的 PDF，再點擊「3. 複製詳細設定集綜合指令」貼上至 NotebookLM，即可取得標準設定集全文並貼回分頁 4。",
+      "ko": "\"2. NotebookLM 바로 열기\"를 눌러 내보낸 PDF를 업로드한 뒤 \"3. 상세 스토리 바이블 통합 프롬프트 복사\"를 NotebookLM에 붙여넣고 완성된 스토리 바이블을 탭 4에 다시 붙여넣으세요.",
+      "ja": "「2. NotebookLMをすぐ開く」で書き出したPDFをアップロードし、「3. 詳細設定集の統合プロンプトをコピー」をNotebookLMへ貼り付け、得られた設定集全文をタブ4へ貼り戻します。"
+    },
+    "▸ Khóa Khung Cấu Trúc Sổ Cốt Truyện (Template Frame Lock)": {
+      "en": "▸ Story Bible Template Frame Lock",
+      "zh-CN": "▸ 锁定设定集结构框架 (Template Frame Lock)",
+      "zh-TW": "▸ 鎖定設定集結構框架 (Template Frame Lock)",
+      "ko": "▸ 스토리 바이블 구조 프레임 잠금 (Template Frame Lock)",
+      "ja": "▸ 設定集テンプレート構造ロック (Template Frame Lock)"
+    },
+    "Cố định dàn mục chuẩn của Sổ Cốt Truyện (Mốc thời gian, Địa điểm, Mạch truyện liên hoàn Ch.1->cuối, Quy tắc thế giới, Tuyến ẩn) để AI mỗi khi cập nhật tự động luôn tuân thủ đúng khung, không tự ý đổi bố cục.": {
+      "en": "Locks the canonical Story Bible outline (Timeline, Locations, Continuous Arc Ch.1->latest, World Rules, Hidden Subplots) so automated AI updates strictly follow your structure.",
+      "zh-CN": "固定设定集标准大纲（时间线、地点、第1章至最新连贯脉络、世界规则、暗线），确保 AI 每次自动更新都严格遵循框架。",
+      "zh-TW": "固定設定集標準大綱（時間線、地點、第1章至最新連貫脈絡、世界規則、暗線），確保 AI 每次自動更新都嚴格遵循框架。",
+      "ko": "스토리 바이블 표준 목차(시간축, 장소, 1장~최신 연속 줄거리, 세계관 규칙, 숨은 복선)를 고정하여 AI 자동 업데이트 시 레이아웃이 임의로 바뀌지 않도록 합니다.",
+      "ja": "設定集の標準構成（時系列・場所・第1章〜最新の連続プロット・世界観ルール・裏設定）を固定し、AI更新時の勝手な構成変更を防ぎます。"
+    },
+    "Đi tới Khung Mẫu Sổ Cốt Truyện Tab 4": {
+      "en": "Go to Tab 4 Story Bible Template",
+      "zh-CN": "前往标签页 4 设定集模板框架",
+      "zh-TW": "前往分頁 4 設定集範本框架",
+      "ko": "탭 4 스토리 바이블 템플릿으로 이동",
+      "ja": "タブ4 設定集テンプレートへ移動"
+    },
+    "▸ Hiệu Ứng Không Gian Nền mượt mà (Mưa Trên Kính), 6 Tranh Thủy Mặc & Thanh Chỉnh Độ Rõ": {
+      "en": "▸ Smooth Ambient Background Effects (Rain on Glass), 6 Ink-Wash Artworks & Clarity Slider",
+      "zh-CN": "▸ 流畅空间背景特效（窗上雨滴）、6 幅水墨画与清晰度滑块",
+      "zh-TW": "▸ 流暢空間背景特效（窗上雨滴）、6 幅水墨畫與清晰度滑桿",
+      "ko": "▸ 부드러운 공간 배경 효과 (유리창 빗방울), 수묵화 6종 및 선명도 슬라이더",
+      "ja": "▸ なめらかな空間背景エフェクト（窓辺の雨）・水墨画6種＆鮮明度スライダー"
+    },
+    "▸ Sân Khấu Nền Đa Tầng Kính Mờ & Lưu Ảnh/Video Bộ nhớ ứng dụng": {
+      "en": "▸ Frosted-Glass Multi-Layer Backdrop Stage & App Storage Image/Video Persistence",
+      "zh-CN": "▸ 多层毛玻璃背景舞台及应用存储图片/视频持久化",
+      "zh-TW": "▸ 多層毛玻璃背景舞台及應用儲存圖片/影片持久化",
+      "ko": "▸ 다층 프로스티드 글래스 배경 스테이지 및 앱 저장소 이미지/비디오 보관",
+      "ja": "▸ 多層すりガラス背景ステージ＆画像／動画のアプリ領域保存"
+    },
+    "Tự động chụp ảnh toàn bộ bản thảo + Sổ Cốt Truyện thành từng cột mốc theo thời gian; cho phép bấm vào bất kỳ mốc cũ nào để xem trước (Preview) trạng thái cũ hoặc phóng to so sánh trước-sau rồi khôi phục 1-Click.": {
+      "en": "Automatically snapshots your entire manuscript + Story Bible into chronological milestones; click any milestone to preview, compare before/after side by side, and restore in 1 click.",
+      "zh-CN": "按时间自动为全部稿件与设定集建立快照节点；点击任意旧节点即可预览、放大对比前后差异并一键恢复。",
+      "zh-TW": "按時間自動為全部稿件與設定集建立快照節點；點擊任意舊節點即可預覽、放大對比前後差異並一鍵恢復。",
+      "ko": "전체 원고와 스토리 바이블을 시간순 스냅샷으로 자동 기록하며, 이전 시점을 눌러 미리보기·전후 비교 및 원클릭 복원을 수행할 수 있습니다.",
+      "ja": "全原稿＋設定集を時系列スナップショットとして自動記録。過去の時点をクリックしてプレビューや前後比較を行い、1クリックで復元できます。"
+    },
+    "▸ Két Sắt Mã kết nối AI Gemini & Kiểm Định Hệ Thống Thuần Khiết 31 Module": {
+      "en": "▸ Gemini AI Connection Key Vault & 31-Module Pure System Integrity Guard",
+      "zh-CN": "▸ Gemini AI 连接密钥保险箱与 31 模块纯净系统校验",
+      "zh-TW": "▸ Gemini AI 連線金鑰保險箱與 31 模組純淨系統校驗",
+      "ko": "▸ Gemini AI 연결 키 금고 및 31개 모듈 무결성 검증",
+      "ja": "▸ Gemini AI接続キー保管庫＆31モジュールシステム整合性検証"
+    },
+    "Đi tới Kiểm Tra Mã kết nối AI & Thư Mục": {
+      "en": "Go to AI Connection Key & Folder Check",
+      "zh-CN": "前往检查 AI 连接密钥与文件夹",
+      "zh-TW": "前往檢查 AI 連線金鑰與資料夾",
+      "ko": "AI 연결 키 및 폴더 점검으로 이동",
+      "ja": "AI接続キー＆フォルダ確認へ移動"
+    },
+    "Đóng gói toàn bộ cây chương, Sổ Cốt Truyện, Nhân vật, Ma trận Ai Biết Gì và lịch sử phiên bản thành một tệp .JSON duy nhất để mang sang máy khác, hoặc cài thẳng trang web thành Ứng dụng độc lập trên Desktop/Mobile.": {
+      "en": "Bundle your entire chapter tree, Story Bible, Characters, Who-Knows-What Matrix, and version history into a single .JSON file for another device, or install the web app directly on Desktop/Mobile.",
+      "zh-CN": "将整个章节树、设定集、角色、知情矩阵与版本历史打包为单个 .JSON 文件迁移至其他设备，或直接安装为电脑/手机独立应用。",
+      "zh-TW": "將整個章節樹、設定集、角色、知情矩陣與版本歷史打包為單一 .JSON 檔案遷移至其他裝置，或直接安裝為電腦/手機獨立應用。",
+      "ko": "전체 챕터 트리, 스토리 바이블, 인물, 인지 매트릭스 및 버전 기록을 단일 .JSON 파일로 묶어 다른 기기로 옮기거나 PC/모바일 독립 앱으로 바로 설치할 수 있습니다.",
+      "ja": "全章ツリー・設定集・キャラ・認知マトリクス・バージョン履歴を単一の .JSON ファイルにまとめて別端末へ移行したり、PC／スマホ用アプリとして直接インストールできます。"
+    },
+    "Bấm nút \"Đồng bộ dữ liệu sang máy khác\" ngay đầu Tab 6 để nén toàn bộ chương, Sổ Cốt Truyện, Nhân vật, Mốc chuyển cảnh thành tệp .ZIP tải về máy hoặc tải thẳng lên Google Drive qua OAuth cá nhân kèm link chia sẻ.": {
+      "en": "Click \"Sync Data to Another Device\" at the top of Tab 6 to compress all chapters, Story Bible, Characters, and Scene Anchors into a downloadable .ZIP or upload straight to your Google Drive via personal OAuth.",
+      "zh-CN": "点击标签页 6 顶部的“同步数据到其他设备”，将全部章节、设定集、角色与转场节点压缩为 .ZIP 下载，或通过个人 OAuth 直传 Google 云端硬盘。",
+      "zh-TW": "點擊分頁 6 頂部的「同步資料到其他裝置」，將全部章節、設定集、角色與轉場節點壓縮為 .ZIP 下載，或透過個人 OAuth 直傳 Google 雲端硬碟。",
+      "ko": "탭 6 상단의 \"다른 기기로 데이터 동기화\" 버튼을 눌러 모든 챕터, 스토리 바이블, 인물, 장면 전환점을 .ZIP으로 다운로드하거나 개인 OAuth로 Google Drive에 바로 업로드하세요.",
+      "ja": "タブ6先頭の「別端末へデータ同期」を押すと、全章・設定集・キャラ・場面転換点を .ZIP 圧縮して保存、または個人OAuthで Google ドライブへ直接アップロードできます。"
+    },
+    "Vào Thẳng Tab 5 / Nhấp Nháy 4s / bộ nhớ máy Cô Lập": {
+      "en": "Jump Straight to Tab 5 / 4s Highlight / Isolated Memory Sandbox",
+      "zh-CN": "直达标签页 5 / 4秒高亮闪烁 / 独立内存沙盒",
+      "zh-TW": "直達分頁 5 / 4秒高亮閃爍 / 獨立記憶體沙盒",
+      "ko": "탭 5 바로 이동 / 4초 하이라이트 / 격리된 메모리 샌드박스",
+      "ja": "タブ5へ直行 / 4秒ハイライト / 独立メモリサンドボックス"
+    },
+    "▸ Guest Mode: Nhảy Thẳng Tab 5 & Nhấp Nháy Nổi Bật 4s Xem YouTube + Phát MP3 (Không cần mã AI · 0 Thư Mục)": {
+      "en": "▸ Guest Mode: Jump Straight to Tab 5 & 4s Spotlight on YouTube + MP3 Player (No AI Key · 0 Folder Needed)",
+      "zh-CN": "▸ 访客模式：直达标签页 5 并 4 秒高亮 YouTube + MP3 播放器（无需 AI 密钥 · 零文件夹）",
+      "zh-TW": "▸ 訪客模式：直達分頁 5 並 4 秒高亮 YouTube + MP3 播放器（無需 AI 金鑰 · 零資料夾）",
+      "ko": "▸ 게스트 모드: 탭 5 직행 및 YouTube + MP3 플레이어 4초 강조 (AI 키·폴더 불필요)",
+      "ja": "▸ ゲストモード：タブ5直行＆YouTube＋MP3プレーヤー4秒ハイライト（AIキー不要・フォルダ不要）"
+    },
+    "Khi bấm nút Guest Mode trên Cổng Kết Nối, trang web không cần Mã kết nối AI hay Thư mục và điều hướng thẳng tới Tab 5 (\"Nhạc, Pomodoro & Chữ\"), đồng thời làm nổi bật và nhấp nháy trong 4 giây đúng 2 khung tính năng Xem YouTube & Phát MP3 (tối ưu responsive không tràn viền Mobile). Đồng thời mở toàn bộ giao diện 6 Tab và cho phép chạy thử 5 chế độ AI mô phỏng.": {
+      "en": "Clicking Guest Mode on the Connection Gate skips AI Key and Folder setup, takes you straight to Tab 5 (\"Music, Pomodoro & Typography\") with a 4-second spotlight on YouTube & MP3 Player, unlocks all 6 Tabs, and lets you test all 5 simulated AI modes.",
+      "zh-CN": "在连接网关点击访客模式无需 AI 密钥或文件夹，直达标签页 5（音乐、番茄钟与排版）并 4 秒高亮 YouTube 与 MP3 框，同时解锁全部 6 个标签页与 5 种模拟 AI 模式。",
+      "zh-TW": "在連線網關點擊訪客模式無需 AI 金鑰或資料夾，直達分頁 5（音樂、番茄鐘與排版）並 4 秒高亮 YouTube 與 MP3 框，同時解鎖全部 6 個分頁與 5 種模擬 AI 模式。",
+      "ko": "연결 게이트에서 게스트 모드를 누르면 AI 키나 폴더 없이 탭 5(음악·포모도로·글꼴)로 바로 이동하여 YouTube와 MP3 기능을 4초간 강조 표시하고, 전체 6개 탭과 5가지 시뮬레이션 AI 모드를 개방합니다.",
+      "ja": "接続ゲートでゲストモードを押すとAIキーやフォルダ不要でタブ5へ直行し、YouTubeとMP3枠を4秒間ハイライト表示。全6タブと5つの模擬AIモードをすぐ試せます。"
+    },
+    "▸ Động Cơ Thời Tiết Thời Gian Thực & Mô Phỏng Bầu Trời mượt mà (6 Khung Giờ × 28 Mã WMO)": {
+      "en": "▸ Real-Time Weather Engine & Smooth Sky Simulation (6 Time Bands × 28 WMO Codes)",
+      "zh-CN": "▸ 实时天气引擎与流畅天空模拟（6 个时段 × 28 种 WMO 天气码）",
+      "zh-TW": "▸ 即時天氣引擎與流暢天空模擬（6 個時段 × 28 種 WMO 天氣碼）",
+      "ko": "▸ 실시간 날씨 엔진 및 부드러운 하늘 시뮬레이션 (6개 시간대 × 28개 WMO 코드)",
+      "ja": "▸ リアルタイム天気エンジン＆なめらかな空模様シミュレーション（6時間帯×28 WMOコード）"
+    },
+    "Hiển thị thời tiết thực tế tại đúng vị trí hiện tại kèm màn hình mô phỏng mượt mà trực quan (mưa phùn, mưa đá, sương muối, tuyết xoáy, sấm sét, mây trôi, 90 sao đêm). Tự động chuyển ánh sáng qua 6 khung giờ (Bình minh, Buổi sáng, Giữa trưa, Chiều tà Golden Hour, Chạng vạng Blue Hour, Ban đêm) dựa theo API Open-Meteo sunrise/sunset và cho phép chọn làm nền toàn website (thời gian thực hoặc tùy chỉnh) với đầy đủ thanh chỉnh độ rõ, độ mờ, độ sáng, xuyên thấu chữ.": {
+      "en": "Displays live local weather with smooth visual sky effects (drizzle, hail, frost, swirling snow, lightning, drifting clouds, 90 night stars), automatically transitions across 6 daylight phases via Open-Meteo sunrise/sunset, and can run as your site-wide backdrop with clarity, blur, brightness, and text-contrast sliders.",
+      "zh-CN": "显示当前位置实时天气及流畅天象模拟（细雨、冰雹、霜雾、飞雪、雷电、流云、90颗夜星），依据 Open-Meteo 日出日落自动切换 6 大时段光影，并可设为全站背景。",
+      "zh-TW": "顯示目前位置即時天氣及流暢天象模擬（細雨、冰雹、霜霧、飛雪、雷電、流雲、90顆夜星），依據 Open-Meteo 日出日落自動切換 6 大時段光影，並可設為全站背景。",
+      "ko": "현재 위치의 실시간 날씨와 부드러운 하늘 효과(이슬비, 우박, 서리, 눈보라, 번개, 구름, 밤하늘 별 90개)를 표시하며, Open-Meteo 일출/일몰 기준으로 6개 시간대 조명을 자동 전환하고 전체 배경으로 설정할 수 있습니다.",
+      "ja": "現在地のリアルタイム天気となめらかな空模様（霧雨・雹・霜・吹雪・雷・流れる雲・90個の星）を表示。Open-Meteoの日の出・日の入りに基づき6時間帯の光へ自動遷移し、サイト全体の背景にも設定可能です。"
+    },
+    "Mở Khung Thời Tiết & Nền mượt mà": {
+      "en": "Open Live Weather & Smooth Backdrop",
+      "zh-CN": "打开实时天气与流畅背景",
+      "zh-TW": "開啟即時天氣與流暢背景",
+      "ko": "실시간 날씨 및 부드러운 배경 열기",
+      "ja": "天気＆なめらか背景パネルを開く"
+    },
+    "Bộ 19 công cụ xử lý PDF & chuyển đổi định dạng chia làm 5 cụm thu gọn (Gộp/Tách/Sắp xếp/Cắt viền, Nén/Đánh số/Đóng dấu/Ký tên/Làm phẳng, Ảnh & PPTX PDF, Word/TXT/MD/Excel/CSV/JSON PDF, Đọc chữ Đọc chữ từ ảnh & Làm sạch PDF) chạy 100% cục bộ trên trình duyệt.": {
+      "en": "Suite of local PDF & document conversion tools organized into collapsible clusters (Merge/Split/Reorder/Crop, Compress/Page Numbers/Watermark/Sign/Flatten, Image & PPTX PDF, Word/TXT/MD/Excel/CSV/JSON PDF, Image-to-Text OCR & Clean PDF) running 100% locally in your browser.",
+      "zh-CN": "五大折叠分组 PDF 与文档转换工具集（合并/拆分/排序/裁剪、压缩/页码/水印/签名/扁平化、图片与 PPTX 转 PDF、Word/TXT/MD/Excel/CSV/JSON 转 PDF、图像识字与清理），100% 在浏览器本地运行。",
+      "zh-TW": "五大摺疊分組 PDF 與文件轉換工具集（合併/拆分/排序/裁剪、壓縮/頁碼/浮水印/簽名/扁平化、圖片與 PPTX 轉 PDF、Word/TXT/MD/Excel/CSV/JSON 轉 PDF、影像識字與清理），100% 在瀏覽器本機執行。",
+      "ko": "5개 접이식 그룹으로 구성된 PDF 및 문서 변환 도구 모음(병합/분할/정렬/자르기, 압축/페이지 번호/워터마크/서명/평탄화, 이미지·PPTX PDF, Word/TXT/MD/Excel/CSV/JSON PDF, 이미지 문자 인식 및 PDF 정리)이 브라우저에서 100% 로컬로 실행됩니다.",
+      "ja": "5つの折りたたみグループに整理されたPDF＆文書変換ツール群（結合/分割/並替/余白カット、圧縮/ページ番号/透かし/署名/フラット化、画像＆PPTX PDF、Word/TXT/MD/Excel/CSV/JSON PDF、画像文字認識＆クリーンアップ）が100%ブラウザ内で動作します。"
+    },
+    "Chống Tràn bộ nhớ máy · Giữ Nguyên Nhạc/YouTube/Pomodoro": {
+      "en": "Memory Overflow Guard · Preserves Music / YouTube / Pomodoro",
+      "zh-CN": "防止内存溢出 · 保持音乐 / YouTube / 番茄钟不断",
+      "zh-TW": "防止記憶體溢位 · 保持音樂 / YouTube / 番茄鐘不斷",
+      "ko": "메모리 초과 방지 · 음악 / YouTube / 포모도로 유지",
+      "ja": "メモリ超過防止 · 音楽／YouTube／ポモドーロを維持"
+    },
+    "▸ Quản Lý Hiệu Năng, Tự Ngủ (Auto-Sleep) & Dọn bộ nhớ máy (Mod 47)": {
+      "en": "▸ Performance Manager, Auto-Sleep & Memory Cleanup (Mod 47)",
+      "zh-CN": "▸ 性能管理、自动休眠与内存清理 (Mod 47)",
+      "zh-TW": "▸ 效能管理、自動休眠與記憶體清理 (Mod 47)",
+      "ko": "▸ 성능 관리, 자동 절전 및 메모리 정리 (Mod 47)",
+      "ja": "▸ パフォーマンス管理・自動スリープ＆メモリ整理 (Mod 47)"
+    },
+    "Tự động tạm ngủ các hiệu ứng đồ họa mượt mà và giải phóng bộ đệm bộ nhớ máy ngay khi đóng công cụ nặng (ĐăngLovePDF, Desmos, Video Tutorial) hoặc chuyển Tab/ẩn trình duyệt, đồng thời bảo vệ tuyệt đối nhạc nền, YouTube PiP/Audio, Pomodoro, Báo thức & Tự lưu 3 tầng.": {
+      "en": "Automatically suspends ambient graphics and frees memory buffers when closing heavy studios (ĐăngLovePDF, Desmos, Video Tutorial) or backgrounding tabs, while strictly protecting ambient audio, YouTube PiP, Pomodoro, Alarms, and 3-tier Auto-Save.",
+      "zh-CN": "关闭重型工具（ĐăngLovePDF、Desmos、视频教程）或切换后台时自动休眠图形特效并释放内存缓冲，同时绝对保护背景音乐、YouTube 画中画、番茄钟、闹钟与三层自动保存。",
+      "zh-TW": "關閉重型工具（ĐăngLovePDF、Desmos、影片教學）或切換背景時自動休眠圖形特效並釋放記憶體緩衝，同時絕對保護背景音樂、YouTube 子母畫面、番茄鐘、鬧鐘與三層自動儲存。",
+      "ko": "무거운 도구(ĐăngLovePDF, Desmos, 비디오 가이드)를 닫거나 탭을 전환할 때 그래픽 효과를 자동 절전하고 메모리 버퍼를 해제하면서 배경 음악, YouTube PiP, 포모도로, 알람 및 3단계 자동 저장은 안전하게 보호합니다.",
+      "ja": "重いツール（ĐăngLovePDF・Desmos・動画ガイド）を閉じるかタブを隠すとグラフィック効果を自動スリープしてメモリを解放しつつ、BGM・YouTube PiP・ポモドーロ・アラーム・3層自動保存を完全保護します。"
+    },
+    "Mở Bảng Quản Lý Hiệu Năng & Dọn bộ nhớ máy (Mod 47)": {
+      "en": "Open Performance & Memory Cleanup Panel (Mod 47)",
+      "zh-CN": "打开性能管理与内存清理面板 (Mod 47)",
+      "zh-TW": "開啟效能管理與記憶體清理面板 (Mod 47)",
+      "ko": "성능 관리 및 메모리 정리 패널 열기 (Mod 47)",
+      "ja": "パフォーマンス管理＆メモリ整理パネルを開く (Mod 47)"
+    },
+    "0 bộ nhớ máy Khi Tắt · Laptop & Điện Thoại · 100% Tiếng Việt": {
+      "en": "0 Memory When Off · Desktop & Mobile · Plain Language",
+      "zh-CN": "关闭时零内存占用 · 电脑与手机通用 · 通俗易懂",
+      "zh-TW": "關閉時零記憶體佔用 · 電腦與手機通用 · 通俗易懂",
+      "ko": "꺼짐 시 메모리 0 · PC 및 모바일 지원 · 쉬운 안내",
+      "ja": "オフ時メモリ消費ゼロ · PC＆スマホ対応 · 分かりやすい表示"
+    },
+    "Mod 48 (Tab 6 — Nút \" Bác sĩ App nội bộ\" dưới Viết Báo Lỗi)": {
+      "en": "Mod 48 (Tab 6 — \"Built-in App Doctor\" button under Bug Report)",
+      "zh-CN": "Mod 48（标签页 6 — 报告错误下方的“内置应用医生”按钮）",
+      "zh-TW": "Mod 48（分頁 6 — 回報錯誤下方的「內建應用醫生」按鈕）",
+      "ko": "Mod 48 (탭 6 — 오류 제보 아래 \"내장 앱 닥터\" 버튼)",
+      "ja": "Mod 48（タブ6 — バグ報告下の「内蔵アプリドクター」ボタン）"
+    },
+    "Mod 48 (Tab 6 — Nút \"Bác sĩ App nội bộ\" dưới Viết Báo Lỗi)": {
+      "en": "Mod 48 (Tab 6 — \"Built-in App Doctor\" button under Bug Report)",
+      "zh-CN": "Mod 48（标签页 6 — 报告错误下方的“内置应用医生”按钮）",
+      "zh-TW": "Mod 48（分頁 6 — 回報錯誤下方的「內建應用醫生」按鈕）",
+      "ko": "Mod 48 (탭 6 — 오류 제보 아래 \"내장 앱 닥터\" 버튼)",
+      "ja": "Mod 48（タブ6 — バグ報告下の「内蔵アプリドクター」ボタン）"
+    },
+    "▸ Bác sĩ App Nội Bộ — \"Bác Sĩ App\" Toàn Năng (Mod 48)": {
+      "en": "▸ Built-In App Doctor — All-In-One Diagnostics (Mod 48)",
+      "zh-CN": "▸ 内置应用医生 — 全能诊断中心 (Mod 48)",
+      "zh-TW": "▸ 內建應用醫生 — 全能診斷中心 (Mod 48)",
+      "ko": "▸ 내장 앱 닥터 — 올인원 진단 도구 (Mod 48)",
+      "ja": "▸ 内蔵アプリドクター — 総合診断ツール (Mod 48)"
+    },
+    "Mở Bác sĩ App Nội Bộ (\"Bác Sĩ App\")": {
+      "en": "Open Built-In App Doctor",
+      "zh-CN": "打开内置应用医生",
+      "zh-TW": "開啟內建應用醫生",
+      "ko": "내장 앱 닥터 열기",
+      "ja": "内蔵アプリドクターを開く"
+    },
+    "Tải Lại Để Kết Nối (< 2 Phút)": {
+      "en": "Reload to Connect (< 2 Min)",
+      "zh-CN": "重新加载以连接（< 2 分钟）",
+      "zh-TW": "重新載入以連線（< 2 分鐘）",
+      "ko": "새로고침하여 연결 (< 2분)",
+      "ja": "再読み込みして接続（2分未満）"
+    },
+    "Tải Lại Để Kết Nối Ngay (< 2 Phút)": {
+      "en": "Reload to Connect Now (< 2 Min)",
+      "zh-CN": "立即重新加载以连接（< 2 分钟）",
+      "zh-TW": "立即重新載入以連線（< 2 分鐘）",
+      "ko": "지금 새로고침하여 연결 (< 2분)",
+      "ja": "今すぐ再読み込みして接続（2分未満）"
+    },
+    "Bạn có thể chọn cùng lúc nhiều file PDF/TXT để gộp hoặc đóng gói ngay trên máy.": {
+      "en": "You can select multiple PDF/TXT files at once to merge or bundle locally.",
+      "zh-CN": "您可以一次选择多个 PDF/TXT 文件在本地合并或打包。",
+      "zh-TW": "您可以一次選擇多個 PDF/TXT 檔案在本機合併或打包。",
+      "ko": "여러 개의 PDF/TXT 파일을 한 번에 선택하여 기기에서 바로 병합하거나 묶을 수 있습니다.",
+      "ja": "複数のPDF/TXTファイルを同時に選択し、端末上でそのまま結合・パッケージ化できます。"
+    },
+    "Khung trang sách, Hình nền động mượt mà & Kho tranh nghệ thuật": {
+      "en": "Book Page Frame, Smooth Live Wallpaper & Fine Art Gallery",
+      "zh-CN": "书页边框、流畅动态壁纸与艺术画廊",
+      "zh-TW": "書頁邊框、流暢動態桌布與藝術畫廊",
+      "ko": "책 페이지 프레임, 부드러운 라이브 배경화면 및 아트 갤러리",
+      "ja": "ブックページ枠・なめらかライブ壁紙＆アートギャラリー"
+    },
+    "Tóm tắt Sổ Cốt Truyện & So sánh chỉnh sửa bằng AI": {
+      "en": "Story Bible Summary & AI Edit Comparison",
+      "zh-CN": "设定集摘要与 AI 修订对比",
+      "zh-TW": "設定集摘要與 AI 修訂對比",
+      "ko": "스토리 바이블 요약 및 AI 교정 비교",
+      "ja": "設定集の要約＆AI推敲比較"
+    },
+    "Bước 2 / 2 — Nhập Câu Lệnh & Chạy Tổng Hợp": {
+      "en": "Step 2 / 2 — Enter Instruction & Run Synthesis",
+      "zh-CN": "第 2 / 2 步 — 输入指令并合成运行",
+      "zh-TW": "第 2 / 2 步 — 輸入指令並合成執行",
+      "ko": "2 / 2단계 — 지시문 입력 및 통합 실행",
+      "ja": "ステップ 2 / 2 — 指示文を入力して統合実行"
+    },
+    "Đang gắn: AI Gemini": {
+      "en": "Attached: Gemini AI",
+      "zh-CN": "当前绑定：Gemini AI",
+      "zh-TW": "目前綁定：Gemini AI",
+      "ko": "연결됨: Gemini AI",
+      "ja": "接続中：Gemini AI"
+    },
+    "Ô lệnh riêng: Chế độ 1 (Viết truyện)": {
+      "en": "Dedicated prompt box: Mode 1 (Story Writing)",
+      "zh-CN": "独立指令框：模式 1（小说撰写）",
+      "zh-TW": "獨立指令框：模式 1（小說撰寫）",
+      "ko": "전용 프롬프트 칸: 모드 1 (소설 집필)",
+      "ja": "個別プロンプト欄：モード1（小説執筆）"
+    },
+    "Ô Gõ Bị Khóa Trong Chế Độ Khách — Hãy chọn Câu Lệnh Mẫu dưới đây (Chạy Sẵn Cả 5 Chế Độ):": {
+      "en": "Free Typing Locked in Guest Mode — Pick a Sample Prompt Below (Ready Across All 5 Modes):",
+      "zh-CN": "访客模式下锁定自由输入 — 请选择下方示例指令（支持全部 5 种模式）：",
+      "zh-TW": "訪客模式下鎖定自由輸入 — 請選擇下方範例指令（支援全部 5 種模式）：",
+      "ko": "게스트 모드에서는 직접 입력이 잠겨 있습니다 — 아래 샘플 프롬프트를 선택하세요 (5가지 모드 모두 지원):",
+      "ja": "ゲストモードでは自由入力がロックされています — 下のサンプル指示文を選択してください（全5モード対応）："
+    },
+    "Tổng Hợp, Copy & Chạy Viết Truyện (Chế Độ 1)": {
+      "en": "Synthesize, Copy & Run Story Writing (Mode 1)",
+      "zh-CN": "合成、复制并运行小说撰写（模式 1）",
+      "zh-TW": "合成、複製並執行小說撰寫（模式 1）",
+      "ko": "통합·복사 및 소설 집필 실행 (모드 1)",
+      "ja": "統合・コピーして小説執筆を実行（モード1）"
+    },
+    "Quản Lý Mã Kết Nối AI Gemini": {
+      "en": "Manage Gemini AI Connection Key",
+      "zh-CN": "管理 Gemini AI 连接密钥",
+      "zh-TW": "管理 Gemini AI 連線金鑰",
+      "ko": "Gemini AI 연결 키 관리",
+      "ja": "Gemini AI接続キー管理"
+    },
+    "Nhập mã kết nối Gemini của bạn (Lưu riêng trên máy):": {
+      "en": "Enter your Gemini connection key (Stored privately on your device):",
+      "zh-CN": "输入您的 Gemini 连接密钥（仅保存在本机）：",
+      "zh-TW": "輸入您的 Gemini 連線金鑰（僅儲存在本機）：",
+      "ko": "Gemini 연결 키를 입력하세요 (기기에만 안전하게 저장됨):",
+      "ja": "Gemini接続キーを入力してください（端末内にのみ保存）："
+    },
+    "Lấy Mã Google AI Studio": {
+      "en": "Get Key from Google AI Studio",
+      "zh-CN": "从 Google AI Studio 获取密钥",
+      "zh-TW": "從 Google AI Studio 取得金鑰",
+      "ko": "Google AI Studio에서 키 발급",
+      "ja": "Google AI Studioでキーを取得"
+    },
+    "Lưu & Kiểm Tra Kết Nối": {
+      "en": "Save & Verify Connection",
+      "zh-CN": "保存并测试连接",
+      "zh-TW": "儲存並測試連線",
+      "ko": "저장 및 연결 확인",
+      "ja": "保存して接続を確認"
+    },
+    "Bảng Tùy Chỉnh Câu Lệnh Hệ Thống Cho 5 Chế Độ AI": {
+      "en": "System Prompt Customization Panel for 5 AI Modes",
+      "zh-CN": "5 大 AI 模式系统指令自定义面板",
+      "zh-TW": "5 大 AI 模式系統指令自訂面板",
+      "ko": "5가지 AI 모드 시스템 프롬프트 맞춤 설정 패널",
+      "ja": "5つのAIモード用システム指示文カスタマイズパネル"
+    },
+    "Tùy chỉnh hướng dẫn riêng cho từng chế độ AI từ Chế độ 1 đến Chế độ 5. Tự động áp dụng mỗi khi bạn nhờ AI viết!": {
+      "en": "Customize dedicated instructions for Mode 1 through Mode 5. Applied automatically every time AI writes!",
+      "zh-CN": "为模式 1 至模式 5 自定义专属系统指导，每次调用 AI 写作时自动生效！",
+      "zh-TW": "為模式 1 至模式 5 自訂專屬系統指導，每次呼叫 AI 寫作時自動生效！",
+      "ko": "모드 1부터 모드 5까지 각 AI 모드별 지침을 맞춤 설정하세요. AI 집필 시마다 자동 적용됩니다!",
+      "ja": "モード1からモード5まで各AIモード専用の指針をカスタマイズできます。AI執筆時に毎回自動適用されます！"
+    },
+    "Lưu Câu Lệnh Chế Độ Này": {
+      "en": "Save Prompt for This Mode",
+      "zh-CN": "保存此模式指令",
+      "zh-TW": "儲存此模式指令",
+      "ko": "이 모드 프롬프트 저장",
+      "ja": "このモードの指示文を保存"
+    },
+    "Gặp nút khó bấm, lỗi hiển thị hoặc muốn chạy kiểm thử tự động toàn bộ Web/App? Viết báo lỗi hoặc mở Autotester nội bộ ngay bên cạnh.": {
+      "en": "Found a tricky button, display glitch, or want to run automated checks across the whole Web/App? Submit a bug report or open the built-in AutoTester next to it.",
+      "zh-CN": "遇到按钮难按、显示异常或想运行全站自动检测？可在旁边提交错误报告或打开内置自动检测器。",
+      "zh-TW": "遇到按鈕難按、顯示異常或想執行全站自動檢測？可在旁邊提交錯誤報告或開啟內建自動檢測器。",
+      "ko": "클릭하기 어려운 버튼이나 화면 오류가 있거나 전체 웹/앱 자동 점검을 실행하고 싶으신가요? 바로 옆에서 오류를 제보하거나 내장 AutoTester를 여세요.",
+      "ja": "押しにくいボタンや表示崩れがある場合、またはWeb/アプリ全体の自動テストを実行したい場合は、横からバグ報告または内蔵AutoTesterを開けます。"
+    },
+    "Tải .TXT": {
+      "en": "Download .TXT",
+      "zh-CN": "下载 .TXT",
+      "zh-TW": "下載 .TXT",
+      "ko": ".TXT 다운로드",
+      "ja": ".TXT を保存"
+    },
+    "Tạo ngay thư mục chứa toàn bộ chương truyện, Sổ Cốt Truyện và gói .ZIP trên Google Drive cá nhân, kèm tùy chọn lấy link chia sẻ nhanh.": {
+      "en": "Instantly create a folder with all chapters, Story Bible, and .ZIP backup on your personal Google Drive, with quick share-link support.",
+      "zh-CN": "在个人 Google 云端硬盘立即创建包含全部章节、设定集与 .ZIP 包的文件夹，并支持快速生成分享链接。",
+      "zh-TW": "在個人 Google 雲端硬碟立即建立包含全部章節、設定集與 .ZIP 包的資料夾，並支援快速產生分享連結。",
+      "ko": "개인 Google Drive에 모든 챕터, 스토리 바이블 및 .ZIP 백업 폴더를 즉시 생성하고 빠른 공유 링크도 가져올 수 있습니다.",
+      "ja": "個人のGoogleドライブに全章・設定集・.ZIPパックを含むフォルダを即座に作成し、共有リンクも素早く取得できます。"
+    },
+    "Mã kết nối Google Drive (Tùy chọn kiểm tra kết nối)": {
+      "en": "Google Drive API Key (Optional connection check)",
+      "zh-CN": "Google 云端硬盘连接密钥（可选连接测试）",
+      "zh-TW": "Google 雲端硬碟連線金鑰（可選連線測試）",
+      "ko": "Google Drive 연결 키 (선택적 연결 확인용)",
+      "ja": "Googleドライブ接続キー（任意の接続確認用）"
+    },
+    "Mã ứng dụng Google Drive (Để tải thư mục lên Drive)": {
+      "en": "Google Drive OAuth Client ID (To upload folders to Drive)",
+      "zh-CN": "Google 云端硬盘应用客户端 ID（用于上传文件夹）",
+      "zh-TW": "Google 雲端硬碟應用用戶端 ID（用於上傳資料夾）",
+      "ko": "Google Drive 앱 클라이언트 ID (폴더 업로드용)",
+      "ja": "Googleドライブ アプリクライアントID（フォルダアップロード用）"
+    },
+    "1. Bấm nút \"Reload Lại Web Để Kết Nối\" bên dưới để quay về màn hình chính.": {
+      "en": "1. Click \"Reload Web to Connect\" below to return to the start screen.",
+      "zh-CN": "1. 点击下方“重新加载网页以连接”按钮返回主起始界面。",
+      "zh-TW": "1. 點擊下方「重新載入網頁以連線」按鈕返回主起始畫面。",
+      "ko": "1. 아래 \"웹 새로고침하여 연결\" 버튼을 눌러 시작 화면으로 돌아가세요.",
+      "ja": "1. 下の「再読み込みして接続」ボタンを押して開始画面に戻ります。"
+    },
+    "Mở toàn bộ 6 khu vực trên Máy tính & Điện thoại + Giao diện Sáng/Tối + Chế độ Tập Trung": {
+      "en": "Open all 6 workspace areas on Desktop & Mobile + Light/Dark Themes + Focus Mode",
+      "zh-CN": "在电脑与手机上开放全部 6 大工作区 + 亮/暗主题 + 专注模式",
+      "zh-TW": "在電腦與手機上開放全部 6 大工作區 + 亮/暗主題 + 專注模式",
+      "ko": "PC 및 모바일 전체 6개 구역 개방 + 라이트/다크 테마 + 집중 모드",
+      "ja": "PC＆スマホで全6エリア開放＋ライト／ダークテーマ＋集中モード"
+    },
+    "Chuyển mượt giữa các màn hình, mở thanh công cụ gọn và tự vừa kích thước mọi thiết bị.": {
+      "en": "Switch smoothly across screens, open compact toolbars, and fit every device size automatically.",
+      "zh-CN": "在各界面间流畅切换，展开精简工具栏并自动适配所有设备尺寸。",
+      "zh-TW": "在各畫面間流暢切換，展開精簡工具列並自動適配所有裝置尺寸。",
+      "ko": "화면 간 부드러운 전환, 깔끔한 도구 모음 및 모든 기기 화면 크기 자동 맞춤.",
+      "ja": "画面間をなめらかに切り替え、すっきりしたツールバーであらゆる端末サイズに自動フィットします。"
+    },
+    "Đọc bản thảo mẫu, Thống kê từ, Quét sáo ngữ AI, Từ điển Ngũ quan, Chuẩn hóa thoại, Sơ đồ nhân vật & So sánh bản sửa": {
+      "en": "Read sample manuscript, Word Stats, AI Cliché Scanner, 5-Sense Thesaurus, Dialogue Normalizer, Character Graph & Revision Diff",
+      "zh-CN": "阅读示例稿件、字数统计、AI 套话扫描、五感词典、对话规范化、人物关系图与修订对比",
+      "zh-TW": "閱讀範例稿件、字數統計、AI 套話掃描、五感詞典、對話規範化、人物關係圖與修訂對比",
+      "ko": "샘플 원고 읽기, 단어 통계, AI 클리셰 스캔, 오감 사전, 대사 표준화, 인물 관계도 및 교정 비교",
+      "ja": "サンプル原稿閲覧・文字数統計・AI常套句スキャン・五感辞典・会話整形・人物相関図＆改稿比較"
+    },
+    "Trải nghiệm đầy đủ công cụ biên tập trên bộ chương mẫu (chỉ chạy thử, không ghi vào máy).": {
+      "en": "Experience the full editing toolkit on sample chapters (sandbox trial only, zero disk writes).",
+      "zh-CN": "在示例章节上体验完整编辑工具（仅沙盒试用，不写入本机磁盘）。",
+      "zh-TW": "在範例章節上體驗完整編輯工具（僅沙盒試用，不寫入本機磁碟）。",
+      "ko": "샘플 챕터에서 모든 편집 도구를 체험해 보세요 (체험 전용이며 기기에 기록되지 않음).",
+      "ja": "サンプル章で全編集ツールを体験できます（お試し専用で端末へは書き込みません）。"
+    },
+    "Chuyển chương mẫu, Lọc trạng thái Nháp/Duyệt & Tìm nhanh chi tiết cũ (Miễn phí)": {
+      "en": "Switch sample chapters, Filter Draft/Approved status & Instant Lore Lookup (Free)",
+      "zh-CN": "切换示例章节、筛选草稿/已审定状态及旧细节快速检索（免费）",
+      "zh-TW": "切換範例章節、篩選草稿/已審定狀態及舊細節快速檢索（免費）",
+      "ko": "샘플 챕터 전환, 초고/승인 필터 및 이전 디테일 빠른 검색 (무료)",
+      "ja": "サンプル章切替・下書き／承認フィルター＆過去ディテール高速検索（無料）"
+    },
+    "Tìm tức thì mọi tình tiết trong bộ tiểu thuyết mẫu \"Bí Mật Tháp Đồng Hồ Đêm Mưa\".": {
+      "en": "Instantly search every plot detail across the sample novel \"Secret of the Rainy-Night Clock Tower\".",
+      "zh-CN": "即时检索示例小说《雨夜钟楼之谜》中的所有情节细节。",
+      "zh-TW": "即時檢索範例小說《雨夜鐘樓之謎》中的所有情節細節。",
+      "ko": "샘플 소설 \"비 내리는 밤 시계탑의 비밀\"의 모든 플롯 디테일을 즉시 검색합니다.",
+      "ja": "サンプル小説『雨夜の時計塔の秘密』のあらゆる伏線・細部を即座に検索できます。"
+    },
+    "Chạy 10 Câu Lệnh Mẫu Cho Đủ 5 Chế Độ (Chế độ 1 → 5) + Hỏi Mẫu Bi Số 8": {
+      "en": "Run 10 Sample Prompts Across All 5 Modes (Mode 1 → 5) + Sample 8-Ball Queries",
+      "zh-CN": "运行覆盖全部 5 大模式（模式 1 → 5）的 10 条示例指令 + 8 号球示例问答",
+      "zh-TW": "執行涵蓋全部 5 大模式（模式 1 → 5）的 10 條範例指令 + 8 號球範例問答",
+      "ko": "5가지 모드(모드 1 → 5) 전용 샘플 프롬프트 10종 실행 + 8번 볼 샘플 질문",
+      "ja": "全5モード（モード1→5）対応の10種類のサンプル指示文実行＋8番ボール質問体験"
+    },
+    "Chọn các câu lệnh mẫu có sẵn để xem trọn quy trình viết nháp, so sánh bản sửa, đánh giá độc giả và vẽ sơ đồ cốt truyện.": {
+      "en": "Pick built-in sample prompts to preview the full drafting, revision diffing, reader critique, and plot diagramming workflow.",
+      "zh-CN": "选择内置示例指令，完整预览初稿撰写、修订对比、读者评估与剧情图绘制流程。",
+      "zh-TW": "選擇內建範例指令，完整預覽初稿撰寫、修訂對比、讀者評估與劇情圖繪製流程。",
+      "ko": "내장된 샘플 프롬프트를 선택하여 초고 작성, 교정 비교, 독자 평가 및 플롯 다이어그램 작성 전 과정을 확인하세요.",
+      "ja": "用意されたサンプル指示文を選び、初稿執筆・改稿比較・読者評価・プロット図描画の一連の流れを確認できます。"
+    },
+    "Xem Sổ Cốt Truyện mẫu, Bảng \"Ai Biết Gì\", Sổ Phục bút & Chép câu lệnh Google NotebookLM": {
+      "en": "Explore Sample Story Bible, \"Who Knows What\" Matrix, Foreshadowing Ledger & Copy NotebookLM Prompt",
+      "zh-CN": "查看示例设定集、“谁知道什么”矩阵、伏笔台账并复制 Google NotebookLM 指令",
+      "zh-TW": "查看範例設定集、「誰知道什麼」矩陣、伏筆台帳並複製 Google NotebookLM 指令",
+      "ko": "샘플 스토리 바이블, \"누가 무엇을 아는가\" 매트릭스, 복선 원장 보기 및 Google NotebookLM 프롬프트 복사",
+      "ja": "サンプル設定集・「誰が何を知っているか」表・伏線台帳の閲覧＆Google NotebookLM用プロンプトのコピー"
+    },
+    "Xem cách hệ thống ghi nhớ nhân vật, tình tiết và sao chép câu lệnh dùng với NotebookLM miễn phí.": {
+      "en": "See how the studio tracks characters and plot threads, and copy prompts for free use with NotebookLM.",
+      "zh-CN": "了解系统如何记住角色与情节，并复制指令免费配合 NotebookLM 使用。",
+      "zh-TW": "了解系統如何記住角色與情節，並複製指令免費配合 NotebookLM 使用。",
+      "ko": "시스템이 인물과 사건을 기억하는 방식을 살펴보고 무료 NotebookLM 연동 프롬프트를 복사해 보세요.",
+      "ja": "人物や伏線の記憶仕組みを確認し、無料で使えるNotebookLM連携プロンプトをコピーできます。"
+    },
+    "Đồng hồ Pomodoro, Nhạc A–B & Âm thanh mưa, YouTube Không Quảng Cáo & Nền Video Chuyển Động": {
+      "en": "Pomodoro Timer, A–B Loop Music & Rain Ambience, Ad-Free YouTube & Motion Video Backdrop",
+      "zh-CN": "番茄钟、A–B 循环音乐与雨声、无广告 YouTube 及动态视频背景",
+      "zh-TW": "番茄鐘、A–B 循環音樂與雨聲、無廣告 YouTube 及動態影片背景",
+      "ko": "포모도로 타이머, A–B 구간 반복 음악 및 빗소리, 광고 없는 YouTube & 모션 비디오 배경",
+      "ja": "ポモドーロタイマー・A–Bループ音楽＆雨音・広告なしYouTube＆動画モーション背景"
+    },
+    "Trải nghiệm trọn vẹn không gian viết yên tĩnh, ánh nến và lịch điểm danh dùng thử.": {
+      "en": "Enjoy the serene writing sanctuary, ambient lighting, and trial attendance calendar.",
+      "zh-CN": "完整体验静谧写作空间、烛光氛围与试用打卡日历。",
+      "zh-TW": "完整體驗靜謐寫作空間、燭光氛圍與試用打卡日曆。",
+      "ko": "고요한 집필 공간, 촛불 분위기 및 체험 출석 캘린더를 온전히 경험해 보세요.",
+      "ja": "静かな執筆空間、キャンドルの灯り、お試し出席カレンダーをそのまま体験できます。"
+    },
+    "Video Hướng Dẫn, Bách Khoa Chức Năng, Xem Trước Xuất Sách PDF & Thông Tin Tác Giả": {
+      "en": "Video Tutorials, Feature Encyclopedia, PDF Book Export Preview & Author Info",
+      "zh-CN": "视频教程、功能百科、PDF 书籍导出预览与作者信息",
+      "zh-TW": "影片教學、功能百科、PDF 書籍匯出預覽與作者資訊",
+      "ko": "비디오 가이드, 기능 백과사전, PDF 책 출판 미리보기 및 작가 정보",
+      "ja": "動画ガイド・機能百科・PDF書籍出力プレビュー＆作者情報"
+    },
+    "Tìm hiểu toàn bộ các tính năng và thử xem trước bố cục sách PDF theo phông chữ bạn chọn.": {
+      "en": "Explore every feature and preview PDF book typesetting with your chosen fonts.",
+      "zh-CN": "了解全部功能，并按所选字体预览 PDF 书籍排版效果。",
+      "zh-TW": "了解全部功能，並按所選字體預覽 PDF 書籍排版效果。",
+      "ko": "모든 기능을 살펴보고 선택한 글꼴로 PDF 책 조판 레이아웃을 미리 확인해 보세요.",
+      "ja": "全機能を確認し、好みのフォントでPDF書籍組版レイアウトをプレビューできます。"
+    },
+    "Tự gõ yêu cầu AI mới, Chạy Gemini thật, Tự cập nhật Sổ Cốt Truyện & Chat tự do Viên Bi Số 8": {
+      "en": "Type custom AI requests, Run live Gemini, Auto-update Story Bible & Free-chat with 8-Ball Assistant",
+      "zh-CN": "自由输入新 AI 需求、运行真实 Gemini、自动更新设定集及 8 号球自由对话",
+      "zh-TW": "自由輸入新 AI 需求、執行真實 Gemini、自動更新設定集及 8 號球自由對話",
+      "ko": "새 AI 요청 직접 입력, 실제 Gemini 실행, 스토리 바이블 자동 업데이트 및 8번 볼 자유 채팅",
+      "ja": "自由なAI指示入力・実Gemini実行・設定集の自動更新＆8番ボール自由チャット"
+    },
+    "Cần dán mã kết nối Gemini miễn phí ở màn hình bắt đầu để dùng AI thật.": {
+      "en": "Paste a free Gemini connection key on the start screen to run live AI.",
+      "zh-CN": "需在起始界面粘贴免费 Gemini 连接密钥方可使用真实 AI。",
+      "zh-TW": "需在起始畫面貼上免費 Gemini 連線金鑰方可使用真實 AI。",
+      "ko": "실제 AI를 사용하려면 시작 화면에서 무료 Gemini 연결 키를 붙여넣어야 합니다.",
+      "ja": "実AIを使用するには開始画面で無料のGemini接続キーを貼り付けてください。"
+    },
+    "Lưu bản thảo lâu dài về máy, Tạo chương mới, Nhập Word/PDF, Xóa chương, Kho Phiên Bản & Sao lưu Google Drive": {
+      "en": "Save manuscripts permanently to disk, Create chapters, Import Word/PDF, Delete chapters, Time-Machine & Google Drive Backup",
+      "zh-CN": "稿件永久保存到本机、新建章节、导入 Word/PDF、删除章节、版本历史库与 Google 云端硬盘备份",
+      "zh-TW": "稿件永久儲存到本機、新建章節、匯入 Word/PDF、刪除章節、版本歷史庫與 Google 雲端硬碟備份",
+      "ko": "원고 영구 저장, 새 챕터 생성, Word/PDF 가져오기, 챕터 삭제, 타임머신 버전 보관소 및 Google Drive 백업",
+      "ja": "原稿の永続保存・新規章作成・Word/PDF取込・章削除・タイムマシン履歴＆Googleドライブバックアップ"
+    },
+    "Cần chọn thư mục lưu bài ở màn hình bắt đầu để mọi dữ liệu được bảo vệ an toàn.": {
+      "en": "Select a workspace folder on the start screen so all your manuscripts stay safely protected.",
+      "zh-CN": "需在起始界面选择保存文件夹，确保所有数据安全受保护。",
+      "zh-TW": "需在起始畫面選擇儲存資料夾，確保所有資料安全受保護。",
+      "ko": "모든 데이터를 안전하게 보호하려면 시작 화면에서 저장 폴더를 선택해야 합니다.",
+      "ja": "全データを安全に保護するため、開始画面で保存先フォルダを選択してください。"
+    },
+    "Duyệt & Chốt Bản Thảo Thông Minh (tự cập nhật Sổ Cốt Truyện & lưu file đã duyệt về máy)": {
+      "en": "Smart Chapter Approval (auto-updates Story Bible & saves approved files to disk)",
+      "zh-CN": "智能审定定稿（自动更新设定集并将已审文件保存至本机）",
+      "zh-TW": "智慧審定定稿（自動更新設定集並將已審檔案儲存至本機）",
+      "ko": "스마트 원고 승인 및 확정 (스토리 바이블 자동 업데이트 및 승인 파일 로컬 저장)",
+      "ja": "スマート原稿承認（設定集を自動更新し承認済みファイルを端末へ保存）"
+    },
+    "Cần nhập mã kết nối Gemini và chọn thư mục lưu ở màn hình bắt đầu.": {
+      "en": "Requires entering a Gemini connection key and selecting a workspace folder on the start screen.",
+      "zh-CN": "需在起始界面输入 Gemini 连接密钥并选择保存文件夹。",
+      "zh-TW": "需在起始畫面輸入 Gemini 連線金鑰並選擇儲存資料夾。",
+      "ko": "시작 화면에서 Gemini 연결 키 입력과 저장 폴더 선택이 필요합니다.",
+      "ja": "開始画面でGemini接続キーの入力と保存フォルダの選択が必要です。"
+    },
+    "Phát lại từ đầu": {
+      "en": "Replay from Start",
+      "zh-CN": "从头重新播放",
+      "zh-TW": "從頭重新播放",
+      "ko": "처음부터 다시 재생",
+      "ja": "最初から再生"
+    },
+    "Bảng Ghi Công Chính Thức — Mai Hải Đăng": {
+      "en": "Official Credits — Mai Hải Đăng",
+      "zh-CN": "官方致谢名单 — Mai Hải Đăng",
+      "zh-TW": "官方致謝名單 — Mai Hải Đăng",
+      "ko": "공식 크레딧 — Mai Hải Đăng",
+      "ja": "公式クレジット — Mai Hải Đăng"
+    },
+    "Khuyên Dùng #1 & Thế Hệ Gemini 4 (Hydrogen 4 · Neon 4 · Argon 4 · Carbon 4)": {
+      "en": "#1 Recommended & Gemini 4 Generation (Hydrogen 4 · Neon 4 · Argon 4 · Carbon 4)",
+      "zh-CN": "#1 首推与 Gemini 4 世代 (Hydrogen 4 · Neon 4 · Argon 4 · Carbon 4)",
+      "zh-TW": "#1 首推與 Gemini 4 世代 (Hydrogen 4 · Neon 4 · Argon 4 · Carbon 4)",
+      "ko": "추천 #1 및 Gemini 4 세대 (Hydrogen 4 · Neon 4 · Argon 4 · Carbon 4)",
+      "ja": "推奨 #1 ＆ Gemini 4 世代 (Hydrogen 4 · Neon 4 · Argon 4 · Carbon 4)"
+    },
+    "⭐ Khuyên Dùng #1 & Thế Hệ Gemini 4 (Hydrogen 4 · Neon 4 · Argon 4 · Carbon 4)": {
+      "en": "#1 Recommended & Gemini 4 Generation (Hydrogen 4 · Neon 4 · Argon 4 · Carbon 4)",
+      "zh-CN": "#1 首推与 Gemini 4 世代 (Hydrogen 4 · Neon 4 · Argon 4 · Carbon 4)",
+      "zh-TW": "#1 首推與 Gemini 4 世代 (Hydrogen 4 · Neon 4 · Argon 4 · Carbon 4)",
+      "ko": "추천 #1 및 Gemini 4 세대 (Hydrogen 4 · Neon 4 · Argon 4 · Carbon 4)",
+      "ja": "推奨 #1 ＆ Gemini 4 世代 (Hydrogen 4 · Neon 4 · Argon 4 · Carbon 4)"
+    },
+    "Dòng Flash Cân Bằng (Mượt & Tiết Kiệm)": {
+      "en": "Balanced Flash Series (Smooth & Quota-Friendly)",
+      "zh-CN": "均衡 Flash 系列（流畅且省配额）",
+      "zh-TW": "均衡 Flash 系列（流暢且省配額）",
+      "ko": "균형 잡힌 Flash 시리즈 (부드럽고 경제적)",
+      "ja": "バランス型 Flash シリーズ（高速＆省クォータ）"
+    },
+    "🌟 Dòng Flash Cân Bằng (Mượt & Tiết Kiệm)": {
+      "en": "Balanced Flash Series (Smooth & Quota-Friendly)",
+      "zh-CN": "均衡 Flash 系列（流畅且省配额）",
+      "zh-TW": "均衡 Flash 系列（流暢且省配額）",
+      "ko": "균형 잡힌 Flash 시리즈 (부드럽고 경제적)",
+      "ja": "バランス型 Flash シリーズ（高速＆省クォータ）"
+    },
+    "Dòng Pro Chuyên Sâu (Văn học & Logic)": {
+      "en": "Deep Pro Series (Literary & Logic)",
+      "zh-CN": "深度 Pro 系列（文学与逻辑）",
+      "zh-TW": "深度 Pro 系列（文學與邏輯）",
+      "ko": "심층 Pro 시리즈 (문학 및 논리)",
+      "ja": "高精度 Pro シリーズ（文学＆論理）"
+    },
+    "👑 Dòng Pro Chuyên Sâu (Văn học & Logic)": {
+      "en": "Deep Pro Series (Literary & Logic)",
+      "zh-CN": "深度 Pro 系列（文学与逻辑）",
+      "zh-TW": "深度 Pro 系列（文學與邏輯）",
+      "ko": "심층 Pro 시리즈 (문학 및 논리)",
+      "ja": "高精度 Pro シリーズ（文学＆論理）"
+    },
+    "Dòng Flash-Lite (Chỉ dùng nháp nhanh / tiết kiệm)": {
+      "en": "Flash-Lite Series (Quick drafts / maximum savings)",
+      "zh-CN": "Flash-Lite 系列（快速草稿 / 极致省额）",
+      "zh-TW": "Flash-Lite 系列（快速草稿 / 極致省額）",
+      "ko": "Flash-Lite 시리즈 (빠른 초안 / 절약용)",
+      "ja": "Flash-Lite シリーズ（高速下書き／節約用）"
+    },
+    "🪶 Dòng Flash-Lite (Chỉ dùng nháp nhanh / tiết kiệm)": {
+      "en": "Flash-Lite Series (Quick drafts / maximum savings)",
+      "zh-CN": "Flash-Lite 系列（快速草稿 / 极致省额）",
+      "zh-TW": "Flash-Lite 系列（快速草稿 / 極致省額）",
+      "ko": "Flash-Lite 시리즈 (빠른 초안 / 절약용)",
+      "ja": "Flash-Lite シリーズ（高速下書き／節約用）"
+    },
+    "Cụm 2 — Soạn Thảo, Bản Thảo & Sổ Cốt Truyện": {
+      "en": "Cluster 2 — Writing, Manuscript & Story Bible",
+      "zh-CN": "第 2 组 — 写作、稿件与设定集",
+      "zh-TW": "第 2 組 — 寫作、稿件與設定集",
+      "ko": "그룹 2 — 집필, 원고 및 스토리 바이블",
+      "ja": "グループ2 — 執筆・原稿＆設定集"
+    },
+    "Sổ tay Nhân vật & Thế giới (Sổ Cốt Truyện)": {
+      "en": "Character & Worldbuilding Lorebook (Story Bible)",
+      "zh-CN": "角色与世界观手册（设定集）",
+      "zh-TW": "角色與世界觀手冊（設定集）",
+      "ko": "인물 및 세계관 수첩 (스토리 바이블)",
+      "ja": "キャラクター＆世界観ノート（設定集）"
+    },
+    "Két bảo vệ mã kết nối AI cá nhân": {
+      "en": "Personal AI Connection Key Vault",
+      "zh-CN": "个人 AI 连接密钥保险箱",
+      "zh-TW": "個人 AI 連線金鑰保險箱",
+      "ko": "개인 AI 연결 키 보안 금고",
+      "ja": "個人AI接続キー保護ボールト"
+    },
+    "Tự động ghép Sổ Cốt Truyện, diễn biến và yêu cầu thành câu lệnh đầy đủ.": {
+      "en": "Automatically merges Story Bible, plot context, and your instruction into a complete prompt.",
+      "zh-CN": "自动将设定集、剧情进展与您的需求拼接为完整指令。",
+      "zh-TW": "自動將設定集、劇情進展與您的需求拼接為完整指令。",
+      "ko": "스토리 바이블, 줄거리 흐름 및 요청 사항을 완전한 프롬프트로 자동 결합합니다.",
+      "ja": "設定集・展開・指示を完全なプロンプトへ自動合成します。"
+    },
+    "Duyệt chương & tự trích xuất Sổ Cốt Truyện": {
+      "en": "Approve Chapters & Auto-Extract Story Bible",
+      "zh-CN": "审定章节并自动提取设定集",
+      "zh-TW": "審定章節並自動提取設定集",
+      "ko": "챕터 승인 및 스토리 바이블 자동 추출",
+      "ja": "章の承認＆設定集の自動抽出"
+    },
+    "Quét giấy tờ tự bắt 4 góc, biến văn bản thành trang viết tay và phòng thu nhân bản giọng đọc đa ngữ khí 6 ngôn ngữ.": {
+      "en": "4-corner document scanner, realistic handwriting page converter, and 6-language expressive voice-cloning studio.",
+      "zh-CN": "四角自动文档扫描、文本转逼真手写页，以及支持 6 种语言的多语态声音克隆工作室。",
+      "zh-TW": "四角自動文件掃描、文字轉逼真手寫頁，以及支援 6 種語言的多語態聲音克隆工作室。",
+      "ko": "4모서리 자동 문서 스캔, 텍스트 손글씨 변환 및 6개 국어 다중 감정 음성 복제 스튜디오.",
+      "ja": "4角自動認識スキャナー、手書きページ変換、6言語対応の表現豊かな音声クローンスタジオ。"
+    },
+    "Thu giọng mẫu đa ngữ khí, đọc tệp/tiểu thuyết/đầu tư/tin tức, đọc to chức năng & cầu nối RTX GPU.": {
+      "en": "Record multi-tone voice samples, narrate files/novels/investment/news, read UI aloud & RTX/Colab GPU bridge.",
+      "zh-CN": "录制多语态声音样本，朗读文件/小说/投资/新闻、功能播报及 GPU 加速桥接。",
+      "zh-TW": "錄製多語態聲音樣本，朗讀檔案/小說/投資/新聞、功能播報及 GPU 加速橋接。",
+      "ko": "다중 어조 음성 샘플 녹음, 파일/소설/투자/뉴스 낭독, 기능 음성 안내 및 GPU 브리지.",
+      "ja": "多彩なトーンの音声サンプル録音、ファイル／小説／投資／ニュース朗読、機能読み上げ＆GPUブリッジ。"
+    },
+    "Dịch Nhanh Miễn Phí (Kiểu Google Dịch)": {
+      "en": "Free Instant Translate (Quick Dictionary Style)",
+      "zh-CN": "免费即时翻译（谷歌翻译风格）",
+      "zh-TW": "免費即時翻譯（Google 翻譯風格）",
+      "ko": "무료 빠른 번역 (구글 번역 스타일)",
+      "ja": "無料スピード翻訳（Google翻訳スタイル）"
+    },
+    "Dịch Sát Ngữ Cảnh Với Gemini (Miễn phí · Copy sẵn câu lệnh & Mở Gemini)": {
+      "en": "Context-Aware Translation with Gemini (Free · Auto-copy prompt & Open Gemini)",
+      "zh-CN": "Gemini 语境精译（免费 · 自动复制指令并打开 Gemini）",
+      "zh-TW": "Gemini 語境精譯（免費 · 自動複製指令並開啟 Gemini）",
+      "ko": "Gemini 문맥 정밀 번역 (무료 · 프롬프트 자동 복사 및 Gemini 열기)",
+      "ja": "Gemini 文脈精密翻訳（無料・プロンプト自動コピー＆Gemini起動）"
+    },
+    "Thiết lập (Bước 1)": {
+      "en": "Setup (Step 1)",
+      "zh-CN": "设置（第 1 步）",
+      "zh-TW": "設定（第 1 步）",
+      "ko": "설정 (1단계)",
+      "ja": "設定（ステップ 1）"
+    },
+    "Thiết lập (Bước 2)": {
+      "en": "Setup (Step 2)",
+      "zh-CN": "设置（第 2 步）",
+      "zh-TW": "設定（第 2 步）",
+      "ko": "설정 (2단계)",
+      "ja": "設定（ステップ 2）"
+    },
+    "Xử lý ngay trên máy": {
+      "en": "Processed locally on device",
+      "zh-CN": "本机直接处理",
+      "zh-TW": "本機直接處理",
+      "ko": "기기 내 로컬 처리",
+      "ja": "端末内で直接処理"
+    },
+    "Tờ Mẫu Nhanh 45 Ô (6 Ngôn Ngữ) & Lưới Kiểm Tra Độ Phủ (0/45)": {
+      "en": "45-Cell Quick Sample Sheet (6 Languages) & Coverage Grid (0/45)",
+      "zh-CN": "45格快速字帖模板（6种语言）与覆盖率网格 (0/45)",
+      "zh-TW": "45格快速字帖範本（6種語言）與覆蓋率網格 (0/45)",
+      "ko": "45칸 빠른 샘플 시트 (6개 국어) 및 커버리지 그리드 (0/45)",
+      "ja": "45マス高速サンプルシート（6言語）＆網羅率グリッド (0/45)"
+    },
+    "Tờ Mẫu 45 Ô (Lấy nét chữ thật)": {
+      "en": "45-Cell Sample Sheet (Capture Real Handwriting)",
+      "zh-CN": "45格字帖模板（提取真实笔迹）",
+      "zh-TW": "45格字帖範本（提取真實筆跡）",
+      "ko": "45칸 샘플 시트 (실제 필체 추출)",
+      "ja": "45マスサンプルシート（実筆跡を抽出）"
+    },
+    "Tiếp sang Bước 2: Nhập văn bản & Tùy chọn →": {
+      "en": "Continue to Step 2: Enter Text & Options →",
+      "zh-CN": "继续第 2 步：输入文本与选项 →",
+      "zh-TW": "繼續第 2 步：輸入文字與選項 →",
+      "ko": "2단계로 계속: 텍스트 입력 및 옵션 →",
+      "ja": "ステップ2へ進む：テキスト入力＆オプション →"
+    },
+    "Tiếp sang Bước 2: Nhập văn bản & Tùy chọn": {
+      "en": "Continue to Step 2: Enter Text & Options",
+      "zh-CN": "继续第 2 步：输入文本与选项",
+      "zh-TW": "繼續第 2 步：輸入文字與選項",
+      "ko": "2단계로 계속: 텍스트 입력 및 옵션",
+      "ja": "ステップ2へ進む：テキスト入力＆オプション"
+    },
+    "Chọn tệp .zip giọng đọc bạn đã tạo từ trước để dùng lại ngay.": {
+      "en": "Select a previously created voice .zip pack to reuse immediately.",
+      "zh-CN": "选择您之前制作的声音 .zip 包即可立即复用。",
+      "zh-TW": "選擇您之前製作的聲音 .zip 包即可立即複用。",
+      "ko": "이전에 만든 음성 .zip 파일을 선택하여 바로 다시 사용하세요.",
+      "ja": "以前作成した音声 .zip パックを選択してすぐ再利用できます。"
+    },
+    "Đọc theo 9 câu mẫu ngắn để máy học giọng nói của bạn và lưu tệp .zip dùng mãi mãi.": {
+      "en": "Read 9 short sample sentences so the engine learns your voice and saves a permanent .zip voice pack.",
+      "zh-CN": "朗读 9 句简短示例，让系统学习您的音色并保存永久可用的 .zip 声音包。",
+      "zh-TW": "朗讀 9 句簡短範例，讓系統學習您的音色並儲存永久可用的 .zip 聲音包。",
+      "ko": "짧은 예시 문장 9개를 읽으면 기기가 목소리를 학습하여 영구 사용 가능한 .zip 음성 팩으로 저장합니다.",
+      "ja": "9つの短い例文を読み上げるだけであなたの声を学習し、永続利用できる .zip 音声パックとして保存します。"
+    },
+    "Trạm Giọng Thật Trên Máy Tính Đang Bật (Siêu tốc)": {
+      "en": "Local PC True-Voice Station Active (Turbo)",
+      "zh-CN": "电脑端真声工作站已开启（极速）",
+      "zh-TW": "電腦端真聲工作站已開啟（極速）",
+      "ko": "PC 실제 음성 스테이션 켜짐 (초고속)",
+      "ja": "PCリアル音声ステーション稼働中（超高速）"
+    },
+    "Chế độ đọc đang dùng:": {
+      "en": "Active reading engine:",
+      "zh-CN": "当前朗读模式：",
+      "zh-TW": "目前朗讀模式：",
+      "ko": "현재 사용 중인 읽기 모드:",
+      "ja": "使用中の読み上げモード："
+    },
+    "Bộ đọc trên máy tính (Sẵn sàng)": {
+      "en": "PC Local Reader (Ready)",
+      "zh-CN": "电脑本地朗读引擎（就绪）",
+      "zh-TW": "電腦本機朗讀引擎（就緒）",
+      "ko": "PC 로컬 리더 (준비 완료)",
+      "ja": "PCローカル読み上げエンジン（準備完了）"
+    },
+    "Dùng làm giọng chính toàn web: ĐANG BẬT": {
+      "en": "Use as primary voice across entire app: ON",
+      "zh-CN": "设为全站默认主声音：已开启",
+      "zh-TW": "設為全站預設主聲音：已開啟",
+      "ko": "앱 전체 기본 음성으로 사용: 켜짐",
+      "ja": "アプリ全体のメイン音声として使用：オン"
+    },
+    "Dùng làm giọng chính toàn web: ĐANG TẮT": {
+      "en": "Use as primary voice across entire app: OFF",
+      "zh-CN": "设为全站默认主声音：已关闭",
+      "zh-TW": "設為全站預設主聲音：已關閉",
+      "ko": "앱 전체 기본 음성으로 사용: 꺼짐",
+      "ja": "アプリ全体のメイン音声として使用：オフ"
+    },
+    "Hãy nhập tệp giọng .zip hoặc thu mẫu để kiểm tra chất lượng giọng của bạn.": {
+      "en": "Import a voice .zip pack or record sample clips to inspect your voice quality.",
+      "zh-CN": "请导入声音 .zip 包或录制样本以检测音质。",
+      "zh-TW": "請匯入聲音 .zip 包或錄製樣本以檢測音質。",
+      "ko": "음성 품질을 점검하려면 .zip 음성 팩을 가져오거나 샘플을 녹음하세요.",
+      "ja": "音質を確認するには音声 .zip パックを読み込むかサンプルを録音してください。"
+    },
+    "Cài đặt 1 lần": {
+      "en": "One-time setup",
+      "zh-CN": "一次性安装",
+      "zh-TW": "一次性安裝",
+      "ko": "1회 설치",
+      "ja": "初回のみ設定"
+    },
+    "Mã kết nối ElevenLabs (chỉ lưu trên máy bạn) ·": {
+      "en": "ElevenLabs API Key (stored only on your device) ·",
+      "zh-CN": "ElevenLabs 连接密钥（仅保存在您的设备上）·",
+      "zh-TW": "ElevenLabs 連線金鑰（僅儲存在您的裝置上）·",
+      "ko": "ElevenLabs API 키 (기기에만 저장됨) ·",
+      "ja": "ElevenLabs APIキー（端末内にのみ保存）·"
+    },
+    "Lấy mã": {
+      "en": "Get key",
+      "zh-CN": "获取密钥",
+      "zh-TW": "取得金鑰",
+      "ko": "키 발급",
+      "ja": "キー取得"
+    },
+    "Bấm \"Xem cách ngắt nghỉ\" hoặc \"Đọc Bằng Giọng Của Bạn\" để hệ thống chia đoạn nghỉ hơi và nhấn giọng tự nhiên từng câu!": {
+      "en": "Click \"Preview phrasing\" or \"Read in Your Voice\" to segment breath pauses and natural sentence emphasis!",
+      "zh-CN": "点击“查看停顿节奏”或“用您的声音朗读”，系统将按句自然划分换气与重音！",
+      "zh-TW": "點擊「查看停頓節奏」或「用您的聲音朗讀」，系統將按句自然劃分換氣與重音！",
+      "ko": "\"끊어 읽기 미리보기\" 또는 \"내 목소리로 읽기\"를 누르면 문장별 숨 고르기와 자연스러운 강세를 자동 분석합니다!",
+      "ja": "「区切り方を確認」または「あなたの声で読む」を押すと、文ごとの息継ぎと自然な抑揚を自動設計します！"
+    },
+    "Dán mã kết nối ElevenLabs...": {
+      "en": "Paste ElevenLabs API key...",
+      "zh-CN": "粘贴 ElevenLabs 密钥...",
+      "zh-TW": "貼上 ElevenLabs 金鑰...",
+      "ko": "ElevenLabs API 키 붙여넣기...",
+      "ja": "ElevenLabs APIキーを貼り付け..."
+    },
+    "Tự điền khi tạo xong hoặc dán mã...": {
+      "en": "Auto-filled after creation or paste Voice ID...",
+      "zh-CN": "创建后自动填入或粘贴编号...",
+      "zh-TW": "建立後自動填入或貼上編號...",
+      "ko": "생성 후 자동 입력되거나 ID 붙여넣기...",
+      "ja": "作成後に自動入力、またはIDを貼り付け..."
+    },
+    "Decimal.js Light (Tính Toán Tài Chính Chính Xác Cao)": {
+      "en": "Decimal.js Light (High-Precision Financial Math)",
+      "zh-CN": "Decimal.js Light（高精度金融计算库）",
+      "zh-TW": "Decimal.js Light（高精度金融計算庫）",
+      "ko": "Decimal.js Light (고정밀 금융 연산 라이브러리)",
+      "ja": "Decimal.js Light（高精度金融演算ライブラリ）"
+    },
+    "Thư viện số thập phân chính xác tùy ý siêu nhẹ (~6 KB) giúp tính dòng tiền đều, IRR, NPV, trái phiếu và lãi kép không bị sai số làm tròn.": {
+      "en": "Ultra-light arbitrary-precision decimal library (~6 KB) for exact annuities, IRR, NPV, bond yields, and compound interest with zero rounding drift.",
+      "zh-CN": "超轻量任意精度十进制库（约 6 KB），计算年金、IRR、NPV、债券与复利零舍入误差。",
+      "zh-TW": "超輕量任意精度十進位庫（約 6 KB），計算年金、IRR、NPV、債券與複利零捨入誤差。",
+      "ko": "연금, IRR, NPV, 채권 및 복리를 반올림 오차 없이 정확히 계산하는 초경량 임의 정밀도 십진 라이브러리 (~6 KB).",
+      "ja": "年金・IRR・NPV・債券・複利を丸め誤差ゼロで計算する超軽量任意精度10進ライブラリ（約6KB）。"
+    },
+    "Perfect Freehand Mini (Bản Nội Bộ Nét Bút Bi Biến Thiên Lực Nhấn)": {
+      "en": "Perfect Freehand Mini (Built-In Variable-Pressure Ballpoint Stroke Engine)",
+      "zh-CN": "Perfect Freehand Mini（内置可变笔压圆珠笔笔画引擎）",
+      "zh-TW": "Perfect Freehand Mini（內建可變筆壓原子筆筆畫引擎）",
+      "ko": "Perfect Freehand Mini (내장 필압 변화 볼펜 획 엔진)",
+      "ja": "Perfect Freehand Mini（内蔵・筆圧可変ボールペン描線エンジン）"
+    },
+    "Biến đường tâm nét chữ thành nét bút bi có độ đậm nhạt mượt theo tốc độ tay và vuốt nhọn tự nhiên ở đầu/đuôi nét vẩy.": {
+      "en": "Converts glyph centerlines into organic ballpoint strokes with velocity-sensitive pressure shading and natural tapered flicks.",
+      "zh-CN": "将字形中心线转化为随手速自然渐变粗细并在起收笔自然出锋的圆珠笔笔迹。",
+      "zh-TW": "將字形中心線轉化為隨手速自然漸變粗細並在起收筆自然出鋒的原子筆筆跡。",
+      "ko": "글자 중심선을 손 속도에 따른 농담 변화와 자연스러운 끝맺음 테이퍼링을 갖춘 볼펜 필획으로 변환합니다.",
+      "ja": "文字の中心線を、運筆速度に応じた濃淡と自然な入り抜きテーパーを持つボールペン筆跡へ変換します。"
+    },
+    "Pomo": {
+      "en": "Pomo",
+      "zh-CN": "番茄钟",
+      "zh-TW": "番茄鐘",
+      "ko": "포모",
+      "ja": "ポモ"
+    },
+    "Chạy": {
+      "en": "Start",
+      "zh-CN": "开始",
+      "zh-TW": "開始",
+      "ko": "시작",
+      "ja": "開始"
+    },
+    "Đổi": {
+      "en": "Switch",
+      "zh-CN": "切换",
+      "zh-TW": "切換",
+      "ko": "전환",
+      "ja": "切替"
+    },
+    "Mở": {
+      "en": "Open",
+      "zh-CN": "打开",
+      "zh-TW": "開啟",
+      "ko": "열기",
+      "ja": "開く"
+    },
+    "Nhạc": {
+      "en": "Music",
+      "zh-CN": "音乐",
+      "zh-TW": "音樂",
+      "ko": "음악",
+      "ja": "音楽"
+    },
+    "Mở Tab 5": {
+      "en": "Open Tab 5",
+      "zh-CN": "打开标签页 5",
+      "zh-TW": "開啟分頁 5",
+      "ko": "탭 5 열기",
+      "ja": "タブ5を開く"
+    },
+    "Tắt âm nền": {
+      "en": "Ambient Off",
+      "zh-CN": "关闭环境音",
+      "zh-TW": "關閉環境音",
+      "ko": "배경음 끄기",
+      "ja": "環境音オフ"
+    },
+    "Mưa Đêm": {
+      "en": "Night Rain",
+      "zh-CN": "夜雨",
+      "zh-TW": "夜雨",
+      "ko": "밤비",
+      "ja": "夜の雨"
+    },
+    "Piano Dịu": {
+      "en": "Soft Piano",
+      "zh-CN": "柔和钢琴",
+      "zh-TW": "柔和鋼琴",
+      "ko": "부드러운 피아노",
+      "ja": "優しいピアノ"
+    },
+    "Mưa + Piano": {
+      "en": "Rain + Piano",
+      "zh-CN": "夜雨 + 钢琴",
+      "zh-TW": "夜雨 + 鋼琴",
+      "ko": "비 + 피아노",
+      "ja": "雨＋ピアノ"
+    },
+    "Lửa Trại": {
+      "en": "Campfire",
+      "zh-CN": "篝火",
+      "zh-TW": "營火",
+      "ko": "모닥불",
+      "ja": "焚き火"
+    },
+    "Sóng Biển": {
+      "en": "Ocean Waves",
+      "zh-CN": "海浪",
+      "zh-TW": "海浪",
+      "ko": "파도 소리",
+      "ja": "波の音"
+    },
+    "Phát": {
+      "en": "Play",
+      "zh-CN": "播放",
+      "zh-TW": "播放",
+      "ko": "재생",
+      "ja": "再生"
+    },
+    "Mưa": {
+      "en": "Rain",
+      "zh-CN": "雨声",
+      "zh-TW": "雨聲",
+      "ko": "비",
+      "ja": "雨"
+    },
+    "Tắt tiếng": {
+      "en": "Mute",
+      "zh-CN": "静音",
+      "zh-TW": "靜音",
+      "ko": "음소거",
+      "ja": "消音"
+    },
+    "Chi Tiết": {
+      "en": "Detailed",
+      "zh-CN": "详细",
+      "zh-TW": "詳細",
+      "ko": "상세",
+      "ja": "詳細"
+    },
+    "1. Bàn Viết": {
+      "en": "1. Writing Desk",
+      "zh-CN": "1. 写作台",
+      "zh-TW": "1. 寫作台",
+      "ko": "1. 집필 데스크",
+      "ja": "1. 執筆デスク"
+    },
+    "2. Chương & Nguồn": {
+      "en": "2. Chapters & Sources",
+      "zh-CN": "2. 章节与素材",
+      "zh-TW": "2. 章節與素材",
+      "ko": "2. 챕터 및 자료",
+      "ja": "2. 章＆資料"
+    },
+    "3. Trợ Lý AI": {
+      "en": "3. AI Assistant",
+      "zh-CN": "3. AI 助手",
+      "zh-TW": "3. AI 助手",
+      "ko": "3. AI 어시스턴트",
+      "ja": "3. AIアシスタント"
+    },
+    "4. Sổ Cốt Truyện": {
+      "en": "4. Story Bible",
+      "zh-CN": "4. 设定集",
+      "zh-TW": "4. 設定集",
+      "ko": "4. 스토리 바이블",
+      "ja": "4. 設定集"
+    },
+    "Bấm \"2. Mở Ngay Sổ Tay NotebookLM ↗\", tải PDF vừa xuất vào đó, rồi bấm \"3. Sao Chép Câu lệnh tổng hợp Sổ Cốt Truyện Chi Tiết\" dán vào NotebookLM — nhận lại toàn văn Sổ Cốt Truyện chuẩn mực và dán ngược vào khung Tab 4.": {
+      "en": "Click \"2. Open NotebookLM Now ↗\", upload the exported PDF, then click \"3. Copy Detailed Story Bible Master Prompt\" and paste into NotebookLM — receive the full canonical Story Bible and paste it back into Tab 4.",
+      "zh-CN": "点击“2. 立即打开 NotebookLM ↗”，上传刚导出的 PDF，再点击“3. 复制详细设定集综合指令”粘贴至 NotebookLM，即可获得标准设定集全文并贴回标签页 4。",
+      "zh-TW": "點擊「2. 立即開啟 NotebookLM ↗」，上傳剛匯出的 PDF，再點擊「3. 複製詳細設定集綜合指令」貼上至 NotebookLM，即可取得標準設定集全文並貼回分頁 4。",
+      "ko": "\"2. NotebookLM 바로 열기 ↗\"를 눌러 내보낸 PDF를 업로드한 뒤 \"3. 상세 스토리 바이블 통합 프롬프트 복사\"를 NotebookLM에 붙여넣고 완성된 스토리 바이블을 탭 4에 다시 붙여넣으세요.",
+      "ja": "「2. NotebookLMをすぐ開く ↗」で書き出したPDFをアップロードし、「3. 詳細設定集の統合プロンプトをコピー」をNotebookLMへ貼り付け、得られた設定集全文をタブ4へ貼り戻します。"
+    },
+    "▸ 💎 Sân Khấu Nền Đa Tầng Kính Mờ & Lưu Ảnh/Video Bộ nhớ ứng dụng": {
+      "en": "▸ Frosted-Glass Multi-Layer Backdrop Stage & App Storage Image/Video Persistence",
+      "zh-CN": "▸ 多层毛玻璃背景舞台及应用存储图片/视频持久化",
+      "zh-TW": "▸ 多層毛玻璃背景舞台及應用儲存圖片/影片持久化",
+      "ko": "▸ 다층 프로스티드 글래스 배경 스테이지 및 앱 저장소 이미지/비디오 보관",
+      "ja": "▸ 多層すりガラス背景ステージ＆画像／動画のアプリ領域保存"
+    },
+    "Bộ 19 công cụ xử lý PDF & chuyển đổi định dạng chia làm 5 cụm thu gọn (Gộp/Tách/Sắp xếp/Cắt viền, Nén/Đánh số/Đóng dấu/Ký tên/Làm phẳng, Ảnh & PPTX ↔ PDF, Word/TXT/MD/Excel/CSV/JSON ↔ PDF, Đọc chữ Đọc chữ từ ảnh & Làm sạch PDF) chạy 100% cục bộ trên trình duyệt.": {
+      "en": "Suite of local PDF & document conversion tools organized into collapsible clusters (Merge/Split/Reorder/Crop, Compress/Page Numbers/Watermark/Sign/Flatten, Image & PPTX ↔ PDF, Word/TXT/MD/Excel/CSV/JSON ↔ PDF, Image-to-Text OCR & Clean PDF) running 100% locally in your browser.",
+      "zh-CN": "五大折叠分组 PDF 与文档转换工具集（合并/拆分/排序/裁剪、压缩/页码/水印/签名/扁平化、图片与 PPTX ↔ PDF、Word/TXT/MD/Excel/CSV/JSON ↔ PDF、图像识字与清理），100% 在浏览器本地运行。",
+      "zh-TW": "五大摺疊分組 PDF 與文件轉換工具集（合併/拆分/排序/裁剪、壓縮/頁碼/浮水印/簽名/扁平化、圖片與 PPTX ↔ PDF、Word/TXT/MD/Excel/CSV/JSON ↔ PDF、影像識字與清理），100% 在瀏覽器本機執行。",
+      "ko": "5개 접이식 그룹으로 구성된 PDF 및 문서 변환 도구 모음(병합/분할/정렬/자르기, 압축/페이지 번호/워터마크/서명/평탄화, 이미지·PPTX ↔ PDF, Word/TXT/MD/Excel/CSV/JSON ↔ PDF, 이미지 문자 인식 및 PDF 정리)이 브라우저에서 100% 로컬로 실행됩니다.",
+      "ja": "5つの折りたたみグループに整理されたPDF＆文書変換ツール群（結合/分割/並替/余白カット、圧縮/ページ番号/透かし/署名/フラット化、画像＆PPTX ↔ PDF、Word/TXT/MD/Excel/CSV/JSON ↔ PDF、画像文字認識＆クリーンアップ）が100%ブラウザ内で動作します。"
+    },
+    "Mod 48 (Tab 6 — Nút \"🩺 Bác sĩ App nội bộ\" dưới Viết Báo Lỗi)": {
+      "en": "Mod 48 (Tab 6 — \"Built-in App Doctor\" button under Bug Report)",
+      "zh-CN": "Mod 48（标签页 6 — 报告错误下方的“内置应用医生”按钮）",
+      "zh-TW": "Mod 48（分頁 6 — 回報錯誤下方的「內建應用醫生」按鈕）",
+      "ko": "Mod 48 (탭 6 — 오류 제보 아래 \"내장 앱 닥터\" 버튼)",
+      "ja": "Mod 48（タブ6 — バグ報告下の「内蔵アプリドクター」ボタン）"
+    },
+    "🔍 Muốn đối chiếu mốc này với một bản cũ hơn?": {
+      "en": "Want to compare this snapshot against an older version?",
+      "zh-CN": "想将此快照与更早的版本进行对比吗？",
+      "zh-TW": "想將此快照與更早的版本進行對比嗎？",
+      "ko": "이 스냅샷을 이전 버전과 비교하시겠습니까?",
+      "ja": "このスナップショットを過去の版と比較しますか？"
+    },
+    "Muốn đối chiếu mốc này với một bản cũ hơn?": {
+      "en": "Want to compare this snapshot against an older version?",
+      "zh-CN": "想将此快照与更早的版本进行对比吗？",
+      "zh-TW": "想將此快照與更早的版本進行對比嗎？",
+      "ko": "이 스냅샷을 이전 버전과 비교하시겠습니까?",
+      "ja": "このスナップショットを過去の版と比較しますか？"
+    },
+    "📌 Ghim Làm Bản Gốc": {
+      "en": "Pin as Base Version",
+      "zh-CN": "固定为基准版本",
+      "zh-TW": "固定為基準版本",
+      "ko": "기준 버전으로 고정",
+      "ja": "基準版としてピン留め"
+    },
+    "Ghim Làm Bản Gốc": {
+      "en": "Pin as Base Version",
+      "zh-CN": "固定为基准版本",
+      "zh-TW": "固定為基準版本",
+      "ko": "기준 버전으로 고정",
+      "ja": "基準版としてピン留め"
+    },
+    "⇄ So Sánh Với Bản Đã Ghim / Liền Trước": {
+      "en": "⇄ Compare with Pinned / Previous Version",
+      "zh-CN": "⇄ 与已固定 / 上一版本对比",
+      "zh-TW": "⇄ 與已固定 / 上一版本對比",
+      "ko": "⇄ 고정된 버전 / 직전 버전과 비교",
+      "ja": "⇄ ピン留め版／直前版と比較"
+    },
+    "So Sánh Với Bản Đã Ghim / Liền Trước": {
+      "en": "Compare with Pinned / Previous Version",
+      "zh-CN": "与已固定 / 上一版本对比",
+      "zh-TW": "與已固定 / 上一版本對比",
+      "ko": "고정된 버전 / 직전 버전과 비교",
+      "ja": "ピン留め版／直前版と比較"
+    },
+    "📄 Xuất Nhật Ký (.MD)": {
+      "en": "Export Changelog (.MD)",
+      "zh-CN": "导出变更日志 (.MD)",
+      "zh-TW": "匯出變更日誌 (.MD)",
+      "ko": "변경 로그 내보내기 (.MD)",
+      "ja": "変更履歴を出力 (.MD)"
+    },
+    "Xuất Nhật Ký (.MD)": {
+      "en": "Export Changelog (.MD)",
+      "zh-CN": "导出变更日志 (.MD)",
+      "zh-TW": "匯出變更日誌 (.MD)",
+      "ko": "변경 로그 내보내기 (.MD)",
+      "ja": "変更履歴を出力 (.MD)"
+    },
+    "Bi 8": {
+      "en": "8-Ball",
+      "zh-CN": "8号球",
+      "zh-TW": "8號球",
+      "ko": "8번 볼",
+      "ja": "8番ボール"
+    },
+    "Tên kiểu giọng (VD: Giọng phản diện lạnh lùng)": {
+      "en": "Voice style name (e.g., Cold Villain Voice)",
+      "zh-CN": "声音风格名称（例：冷酷反派音）",
+      "zh-TW": "聲音風格名稱（例：冷酷反派音）",
+      "ko": "음성 스타일 이름 (예: 차가운 악역 목소리)",
+      "ja": "音声スタイル名（例：冷徹な悪役ボイス）"
+    },
+    "Bước 2B: Chỉnh Bút, Giấy & Hiệu Ứng": {
+      "en": "Step 2B: Customize Pen, Paper & Effects",
+      "zh-CN": "第 2B 步：调整笔迹、纸张与特效",
+      "zh-TW": "第 2B 步：調整筆跡、紙張與特效",
+      "ko": "2B단계: 펜, 종이 및 효과 설정",
+      "ja": "ステップ2B：ペン・用紙＆エフェクト調整"
+    },
+    "Đổi nhẹ kiểu viết": {
+      "en": "Reroll handwriting variation",
+      "zh-CN": "微调书写变体",
+      "zh-TW": "微調書寫變體",
+      "ko": "필체 변형 살짝 바꾸기",
+      "ja": "筆跡バリエーションを微調整"
+    },
+    "1 · Ngòi Bút & Mực": {
+      "en": "1 · Pen Nib & Ink",
+      "zh-CN": "1 · 笔尖与墨色",
+      "zh-TW": "1 · 筆尖與墨色",
+      "ko": "1 · 펜촉 및 잉크",
+      "ja": "1 · ペン先＆インク"
+    },
+    "2 · Giấy & Ô Ly VN": {
+      "en": "2 · Paper & Grid Style",
+      "zh-CN": "2 · 纸张与方格线",
+      "zh-TW": "2 · 紙張與方格線",
+      "ko": "2 · 종이 및 격자 노트",
+      "ja": "2 · 用紙＆方眼罫線"
+    },
+    "3 · Nét Chữ Tự Nhiên": {
+      "en": "3 · Organic Stroke Dynamics",
+      "zh-CN": "3 · 自然连笔与笔态",
+      "zh-TW": "3 · 自然連筆與筆態",
+      "ko": "3 · 자연스러운 필획 역학",
+      "ja": "3 · 自然な筆致ダイナミクス"
+    },
+    "4 · Ánh Đèn & Cong Gáy Vở": {
+      "en": "4 · Desk Lighting & Spine Curl",
+      "zh-CN": "4 · 台灯光照与书脊弯曲",
+      "zh-TW": "4 · 檯燈光照與書脊彎曲",
+      "ko": "4 · 조명 및 노트 제본 굴곡",
+      "ja": "4 · 照明＆ノート背表紙の湾曲"
+    },
+    "5 · Tiêu Đề Đỏ, Đánh Số Trang & Dạ Quang": {
+      "en": "5 · Red Headings, Page Numbers & Highlighter",
+      "zh-CN": "5 · 红笔标题、手写页码与荧光笔",
+      "zh-TW": "5 · 紅筆標題、手寫頁碼與螢光筆",
+      "ko": "5 · 빨간 제목, 페이지 번호 및 형광펜",
+      "ja": "5 · 赤見出し・ページ番号＆蛍光ペン"
+    },
+    "Mở thanh chỉnh nhanh trực tiếp (Loại giấy, Cỡ chữ, Ngòi, Màu)": {
+      "en": "Open quick inline sliders (Paper type, Font size, Nib, Ink)",
+      "zh-CN": "展开快捷调节滑块（纸张类型、字号、笔尖、墨色）",
+      "zh-TW": "展開快捷調節滑桿（紙張類型、字號、筆尖、墨色）",
+      "ko": "빠른 직접 조절 슬라이더 열기 (종이, 글자 크기, 펜촉, 색상)",
+      "ja": "クイック直接調整バーを開く（用紙・文字サイズ・ペン先・色）"
+    },
+    "Độ đậm nét:": {
+      "en": "Stroke weight:",
+      "zh-CN": "笔画粗细：",
+      "zh-TW": "筆畫粗細：",
+      "ko": "획 굵기:",
+      "ja": "線の太さ："
+    },
+    "Cỡ chữ:": {
+      "en": "Font size:",
+      "zh-CN": "字体大小：",
+      "zh-TW": "字體大小：",
+      "ko": "글자 크기:",
+      "ja": "文字サイズ："
+    },
+    "Độ nghiêng:": {
+      "en": "Slant angle:",
+      "zh-CN": "倾斜角度：",
+      "zh-TW": "傾斜角度：",
+      "ko": "기울기:",
+      "ja": "傾き角度："
+    },
+    "Độ tự nhiên:": {
+      "en": "Organic variation:",
+      "zh-CN": "自然度：",
+      "zh-TW": "自然度：",
+      "ko": "자연스러움:",
+      "ja": "自然度："
+    },
+    "Giãn dòng:": {
+      "en": "Line spacing:",
+      "zh-CN": "行距：",
+      "zh-TW": "行距：",
+      "ko": "줄 간격:",
+      "ja": "行間："
+    },
+    "Chữ sát dòng kẻ:": {
+      "en": "Baseline offset:",
+      "zh-CN": "贴线偏移：",
+      "zh-TW": "貼線偏移：",
+      "ko": "줄 맞춤 오프셋:",
+      "ja": "罫線オフセット："
+    },
+    "← Quay lại Bước 1": {
+      "en": "← Back to Step 1",
+      "zh-CN": "← 返回第 1 步",
+      "zh-TW": "← 返回第 1 步",
+      "ko": "← 1단계로 돌아가기",
+      "ja": "← ステップ1へ戻る"
+    },
+    "Tiếp sang Bước 3: Xuất PDF 300 DPI →": {
+      "en": "Continue to Step 3: Export 300 DPI PDF →",
+      "zh-CN": "继续第 3 步：导出 300 DPI PDF →",
+      "zh-TW": "繼續第 3 步：匯出 300 DPI PDF →",
+      "ko": "3단계로 계속: 300 DPI PDF 내보내기 →",
+      "ja": "ステップ3へ進む：300 DPI PDF出力 →"
+    },
+    "Nghỉ": {
+      "en": "Break",
+      "zh-CN": "休息",
+      "zh-TW": "休息",
+      "ko": "휴식",
+      "ja": "休憩"
+    },
+    "Phát nhạc": {
+      "en": "Play Music",
+      "zh-CN": "播放音乐",
+      "zh-TW": "播放音樂",
+      "ko": "음악 재생",
+      "ja": "音楽再生"
+    },
+    "Bật tiếng": {
+      "en": "Unmute",
+      "zh-CN": "取消静音",
+      "zh-TW": "取消靜音",
+      "ko": "음소거 해제",
+      "ja": "消音解除"
+    }
+  }
+}

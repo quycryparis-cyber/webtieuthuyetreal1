@@ -18,12 +18,12 @@
   const STORAGE_KEY = 'bi_gd_lang_by_module_v234';
 
   const LANGUAGES_6 = Object.freeze([
-    Object.freeze({ code: 'vi', flag: '🇻🇳', label: 'Tiếng Việt', shortLabel: 'Việt', nativeLabel: 'Tiếng Việt' }),
-    Object.freeze({ code: 'zh-CN', flag: '🇨🇳', label: 'Trung (Giản thể)', shortLabel: 'Trung CN', nativeLabel: '简体中文' }),
-    Object.freeze({ code: 'zh-TW', flag: '🇹🇼', label: 'Trung (Đài Loan)', shortLabel: 'Đài Loan', nativeLabel: '繁體中文' }),
-    Object.freeze({ code: 'en', flag: '🇺🇸', label: 'Tiếng Anh', shortLabel: 'Anh', nativeLabel: 'English' }),
-    Object.freeze({ code: 'ja', flag: '🇯🇵', label: 'Tiếng Nhật', shortLabel: 'Nhật', nativeLabel: '日本語' }),
-    Object.freeze({ code: 'ko', flag: '🇰🇷', label: 'Tiếng Hàn', shortLabel: 'Hàn', nativeLabel: '한국어' }),
+    Object.freeze({ code: 'vi', flag: '', label: 'Tiếng Việt', shortLabel: 'Việt', nativeLabel: 'Tiếng Việt' }),
+    Object.freeze({ code: 'zh-CN', flag: '', label: 'Trung (Giản thể)', shortLabel: 'Trung CN', nativeLabel: '简体中文' }),
+    Object.freeze({ code: 'zh-TW', flag: '', label: 'Trung (Đài Loan)', shortLabel: 'Đài Loan', nativeLabel: '繁體中文' }),
+    Object.freeze({ code: 'en', flag: '', label: 'Tiếng Anh', shortLabel: 'Anh', nativeLabel: 'English' }),
+    Object.freeze({ code: 'ja', flag: '', label: 'Tiếng Nhật', shortLabel: 'Nhật', nativeLabel: '日本語' }),
+    Object.freeze({ code: 'ko', flag: '', label: 'Tiếng Hàn', shortLabel: 'Hàn', nativeLabel: '한국어' }),
   ]);
 
   const LANG_MAP = Object.freeze(
@@ -222,7 +222,7 @@
       : 'px-2.5 py-1.5 min-h-[36px] rounded-xl text-xs';
 
     const optionsHtml = LANGUAGES_6.map((l) => {
-      const txt = compact ? `${l.flag} ${tr(l.shortLabel)}` : `${l.flag} ${tr(l.label)}`;
+      const txt = compact ? tr(l.shortLabel) : tr(l.label);
       return `<option value="${esc(l.code)}" ${l.code === selLang ? 'selected' : ''}>${esc(txt)}</option>`;
     }).join('');
 
@@ -261,8 +261,8 @@
         banner.classList.remove('hidden');
         banner.classList.add('flex');
         banner.innerHTML = `
-          <span class="min-w-0 flex-1 leading-snug">⚠️ ${esc(check.message)}</span>
-          <button type="button" data-gd-switch-lang="${esc(check.detectedLang)}" class="px-2 py-0.5 rounded-md bg-amber-400 hover:bg-amber-300 text-zinc-950 font-extrabold text-[10.5px] cursor-pointer shrink-0">${detMeta.flag} ${esc(tr(detMeta.shortLabel))}</button>
+          <span class="min-w-0 flex-1 leading-snug">${esc(check.message)}</span>
+          <button type="button" data-gd-switch-lang="${esc(check.detectedLang)}" class="px-2 py-0.5 rounded-md bg-amber-400 hover:bg-amber-300 text-zinc-950 font-extrabold text-[10.5px] cursor-pointer shrink-0">${esc(tr(detMeta.shortLabel))}</button>
         `;
         banner.querySelector('button[data-gd-switch-lang]')?.addEventListener('click', () => {
           selEl.value = check.detectedLang;

@@ -1719,7 +1719,7 @@
         {
           kind: 'script',
           primary: './modules/giongdang/giongDangProsodyLexicon6Lang.js',
-          mirrors: [],
+          mirrors: ['./modules/giongdang/giongDangProsodyLexicon6Lang.js'],
         },
       ],
     },
@@ -1770,9 +1770,9 @@
       ],
     },
     {
-      id: 'perfect_freehand',
+      id: 'perfect_freehand_mini_local',
       clusterId: 'cluster_scan_handwrite',
-      name: 'Perfect Freehand (Nét Bút Bi Biến Thiên Theo Lực Nhấn)',
+      name: 'Perfect Freehand Mini (Bản Nội Bộ Nét Bút Bi Biến Thiên Lực Nhấn)',
       version: '1.2.2',
       addedInVersion: 'v219',
       license: 'MIT',
@@ -1786,7 +1786,10 @@
         {
           kind: 'script',
           primary: './modules/dangluoicheptay/vendor/perfectFreehandMini.js',
-          mirrors: [],
+          mirrors: [
+            './modules/dangluoicheptay/vendor/perfectFreehandMini.js',
+            'https://cdn.jsdelivr.net/npm/perfect-freehand@1.2.2/+esm',
+          ],
         },
       ],
     },

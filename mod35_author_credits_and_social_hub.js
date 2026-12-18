@@ -691,7 +691,7 @@
       if (typeof document === 'undefined') return;
       const gatePill = document.getElementById('gate-author-attribution-pill');
       if (gatePill && !gatePill.textContent.includes(MOD35_CONSTANTS.AUTHOR_NAME)) {
-        gatePill.innerHTML = `<span>✍️ Web do <strong class="text-white">${this.helper.escapeHtmlSafe(
+        gatePill.innerHTML = `<span>Web do <strong class="text-white">${this.helper.escapeHtmlSafe(
           MOD35_CONSTANTS.AUTHOR_NAME
         )}</strong> phát triển</span>`;
       }
@@ -722,7 +722,7 @@
           >
             <div class="flex items-center gap-2 flex-wrap">
               <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500/30 to-violet-500/30 border border-amber-400/70 text-amber-200 font-extrabold text-[10px] shadow">
-                👑 MODULE 35 · TÁC GIẢ SPOTLIGHT
+                MODULE 35 · TÁC GIẢ SPOTLIGHT
               </span>
               <h3 class="text-base sm:text-lg font-black bg-gradient-to-r from-amber-200 via-white to-violet-200 bg-clip-text text-transparent group-hover:brightness-110 transition">
                 Ghi Công Tác Giả (${esc(MOD35_CONSTANTS.AUTHOR_NAME)} — Bi) &amp; Kết Nối
@@ -738,9 +738,9 @@
             <button
               type="button"
               id="btn-mod35-open-cinema-modal"
-              class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-violet-600 hover:from-amber-400 hover:to-violet-500 text-white font-extrabold text-xs shadow-lg transition"
+              class="px-3.5 py-2 min-h-[46px] rounded-xl bg-gradient-to-r from-amber-500 to-violet-600 hover:from-amber-400 hover:to-violet-500 text-white font-extrabold text-xs shadow-lg inline-flex items-center justify-center text-center transition cursor-pointer"
             >
-              🎞️ Phóng To Credits
+              Phóng To Credits
             </button>
           </div>
         </div>
@@ -758,16 +758,16 @@
                   onerror="window.NoirStudio && window.NoirStudio.applyAuthorIconFallback && window.NoirStudio.applyAuthorIconFallback(this)"
                 />
                 <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-zinc-950 font-black text-[11px] tracking-wide shadow">
-                  ✍️ TÁC GIẢ DUY NHẤT: ${esc(MOD35_CONSTANTS.AUTHOR_NAME.toUpperCase())}
+                  TÁC GIẢ DUY NHẤT: ${esc(MOD35_CONSTANTS.AUTHOR_NAME.toUpperCase())}
                 </span>
                 <span class="px-2 py-0.5 rounded-full bg-violet-500/30 border border-violet-300/60 text-violet-100 font-extrabold text-[10px]">
                   Nickname ở nhà: Bi
                 </span>
               </div>
-              <span class="text-[10px] font-bold text-amber-300">⚡ 3 ngày toàn tâm cùng AI</span>
+              <span class="text-[10px] font-bold text-amber-300">3 ngày toàn tâm cùng AI</span>
             </div>
             <p id="mod35-nickname-bi-note" class="text-[11.5px] text-amber-100/95 leading-relaxed">
-              💡 Vì sao là "Web Viết Tiểu Thuyết Của Bi"? Tên gọi "Bi" chính là nickname ở nhà thân mật của tác giả ${esc(MOD35_CONSTANTS.AUTHOR_NAME)} — đặt tên như vậy để góc sáng tác luôn giữ cảm giác gần gũi như ở nhà mình vậy.
+              Vì sao là "Web Viết Tiểu Thuyết Của Bi"? Tên gọi "Bi" chính là nickname ở nhà thân mật của tác giả ${esc(MOD35_CONSTANTS.AUTHOR_NAME)} — đặt tên như vậy để góc sáng tác luôn giữ cảm giác gần gũi như ở nhà mình vậy.
             </p>
           </div>
 
@@ -775,7 +775,7 @@
           <div class="p-3 rounded-xl border border-indigo-500/35 bg-zinc-950/90 flex flex-wrap items-center justify-between gap-2.5">
             <div class="space-y-0.5">
               <div class="text-[11px] font-extrabold text-indigo-300">
-                📬 Kênh Kết Nối Tác Giả: <span class="text-white">${esc(MOD35_CONSTANTS.AUTHOR_NAME)}</span>
+                Kênh Kết Nối Tác Giả: <span class="text-white">${esc(MOD35_CONSTANTS.AUTHOR_NAME)}</span>
               </div>
               <div class="flex flex-wrap items-center gap-2 text-[11px] text-zinc-300">
                 <span class="inline-flex items-center gap-1 font-monoCode text-emerald-300 select-text" id="mod35-author-gmail-text">
@@ -785,28 +785,28 @@
                 <button
                   type="button"
                   id="btn-mod35-copy-gmail"
-                  class="px-2 py-0.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-[10px] transition"
+                  class="px-2.5 py-1 min-h-[36px] rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-[10.5px] transition cursor-pointer"
                   title="Sao chép địa chỉ Gmail tác giả"
                 >
-                  📋 Chép Gmail
+                  Chép Gmail
                 </button>
                 <a
                   id="link-mod35-gmail-direct"
                   href="mailto:${esc(MOD35_CONSTANTS.AUTHOR_GMAIL)}"
-                  class="px-2 py-0.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/40 text-emerald-200 font-bold text-[10px] transition"
+                  class="px-2.5 py-1 min-h-[36px] rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/40 text-emerald-200 font-bold text-[10.5px] inline-flex items-center transition"
                 >
-                  ✉️ Mở Mail
+                  Mở Mail
                 </a>
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center justify-center gap-2">
               <a
                 id="link-mod35-facebook-profile"
                 href="${esc(MOD35_CONSTANTS.AUTHOR_FACEBOOK_URL)}"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] text-white font-extrabold text-xs shadow-lg transition"
+                class="inline-flex items-center justify-center gap-2 px-3.5 py-2 min-h-[46px] rounded-xl bg-[#1877F2] hover:bg-[#166FE5] text-white font-extrabold text-xs shadow-lg transition"
                 title="Mở trang Facebook chính thức của Mai Hải Đăng"
               >
                 ${icons.facebook}
@@ -815,18 +815,18 @@
               <button
                 type="button"
                 id="btn-mod35-cheer-author"
-                class="px-3 py-2 rounded-xl border border-rose-500/45 bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 font-extrabold text-xs transition"
+                class="px-3.5 py-2 min-h-[46px] rounded-xl border border-rose-500/45 bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 font-extrabold text-xs inline-flex items-center justify-center text-center transition cursor-pointer"
                 title="Gửi một lời cảm ơn động viên tới tác giả"
               >
-                ❤️ Ủng hộ tinh thần (<span id="mod35-cheer-count">${this.vault.cheersCount}</span>)
+                Ủng hộ tinh thần (<span id="mod35-cheer-count">${this.vault.cheersCount}</span>)
               </button>
               <button
                 type="button"
                 id="btn-mod35-donate-coffee"
-                class="px-3 py-2 rounded-xl border border-amber-400/60 bg-gradient-to-r from-amber-500/25 to-orange-500/25 hover:from-amber-500/40 hover:to-orange-500/40 text-amber-200 font-extrabold text-xs shadow transition"
+                class="px-3.5 py-2 min-h-[46px] rounded-xl border border-amber-400/60 bg-gradient-to-r from-amber-500/25 to-orange-500/25 hover:from-amber-500/40 hover:to-orange-500/40 text-amber-200 font-extrabold text-xs shadow inline-flex items-center justify-center text-center transition cursor-pointer"
                 title="Quét mã QR ủng hộ ly cà phê cho Mai Hải Đăng"
               >
-                ☕ Ủng hộ cà phê cho Đăng
+                Ủng hộ cà phê cho Đăng
               </button>
             </div>
           </div>
@@ -837,29 +837,29 @@
               <button
                 type="button"
                 id="btn-mod35-play-pause"
-                class="px-2.5 py-1 rounded-lg bg-violet-600/30 hover:bg-violet-600/45 border border-violet-500/50 text-violet-100 font-bold transition"
+                class="px-3 py-1.5 min-h-[46px] rounded-xl bg-violet-600/30 hover:bg-violet-600/45 border border-violet-500/50 text-violet-100 font-bold inline-flex items-center justify-center text-center transition cursor-pointer"
               >
-                ⏸️ Tạm dừng cuộn
+                Tạm dừng cuộn
               </button>
               <button
                 type="button"
                 id="btn-mod35-replay"
-                class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold transition"
+                class="px-3 py-1.5 min-h-[46px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold inline-flex items-center justify-center text-center transition cursor-pointer"
               >
-                🔄 Chạy lại từ đầu
+                Chạy lại từ đầu
               </button>
               <button
                 type="button"
                 id="btn-mod35-jump-bug-report"
-                class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 font-bold transition"
+                class="px-3 py-1.5 min-h-[46px] rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 font-bold inline-flex items-center justify-center text-center transition cursor-pointer"
               >
-                🐞 Report Bug cho mình
+                Report Bug cho mình
               </button>
             </div>
 
             <div class="flex items-center gap-1.5">
               <span class="text-zinc-400">Tốc độ:</span>
-              <select id="mod35-select-scroll-speed" class="noir-dark-select px-2 py-1 rounded-lg border border-zinc-700 bg-zinc-950 text-white font-bold text-[11px]">
+              <select id="mod35-select-scroll-speed" class="noir-dark-select px-2.5 py-1.5 min-h-[46px] rounded-xl border border-zinc-700 bg-zinc-950 text-white font-bold text-xs">
                 <option value="16">Chậm (Dễ đọc)</option>
                 <option value="26" selected>Vừa (Chuẩn)</option>
                 <option value="45">Nhanh</option>
@@ -867,10 +867,10 @@
               <button
                 type="button"
                 id="btn-mod35-download-credits"
-                class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold transition"
+                class="px-3 py-1.5 min-h-[46px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold inline-flex items-center justify-center text-center transition cursor-pointer"
                 title="Tải xuống bản ghi công .TXT"
               >
-                ⬇️ .TXT
+                Tải .TXT
               </button>
             </div>
           </div>
@@ -921,24 +921,19 @@
 
       modal.innerHTML = `
         <div class="my-auto w-full max-w-3xl max-h-[92dvh] flex flex-col rounded-3xl border-2 border-violet-500/50 bg-zinc-950 shadow-2xl overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-zinc-800 bg-zinc-900/90 flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <div class="flex items-center gap-2">
-              <span class="text-base">🎬</span>
-              <div>
-                <h3 class="text-sm sm:text-base font-extrabold text-violet-300">
-                  Bảng Ghi Công Chính Thức — ${esc(MOD35_CONSTANTS.AUTHOR_NAME)}
-                </h3>
-                <p class="text-[11px] text-zinc-400">Chạy tự động từ trên xuống dưới (rê chuột để tạm dừng đọc kỹ)</p>
-              </div>
+          <div class="bns-modal-header-bar px-5 py-3.5 border-b border-zinc-800 bg-zinc-900/90 shrink-0">
+            <button type="button" id="btn-mod35-modal-replay" class="px-3.5 py-2 min-h-[46px] rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs inline-flex items-center justify-center text-center transition cursor-pointer">
+              Phát lại từ đầu
+            </button>
+            <div class="text-center min-w-0">
+              <h3 class="text-sm sm:text-base font-extrabold text-violet-300 text-center">
+                Bảng Ghi Công Chính Thức — ${esc(MOD35_CONSTANTS.AUTHOR_NAME)}
+              </h3>
+              <p class="text-[11px] text-zinc-400 text-center">Chạy tự động từ trên xuống dưới (rê chuột để tạm dừng đọc kỹ)</p>
             </div>
-            <div class="flex items-center gap-2">
-              <button type="button" id="btn-mod35-modal-replay" class="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs transition">
-                🔄 Phát lại từ đầu
-              </button>
-              <button type="button" id="btn-mod35-modal-close" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs transition">
-                ✕ Đóng
-              </button>
-            </div>
+            <button type="button" id="btn-mod35-modal-close" class="justify-self-end px-3.5 py-2 min-h-[46px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs inline-flex items-center justify-center text-center transition cursor-pointer">
+              ✕ Đóng
+            </button>
           </div>
 
           <div id="mod35-modal-credits-viewport" class="flex-1 overflow-y-auto bg-gradient-to-b from-zinc-950 via-zinc-950 to-indigo-950/35 select-text">
@@ -952,19 +947,19 @@
                 ${esc(MOD35_CONSTANTS.AUTHOR_GMAIL)}
               </a>
             </div>
-            <div class="flex items-center gap-2 flex-wrap">
+            <div class="flex items-center justify-center gap-2 flex-wrap">
               <button
                 type="button"
                 id="btn-mod35-cinema-donate-coffee"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/60 text-amber-200 font-extrabold text-xs transition"
+                class="inline-flex items-center justify-center text-center gap-1.5 px-3.5 py-2 min-h-[46px] rounded-xl bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/60 text-amber-200 font-extrabold text-xs transition cursor-pointer"
               >
-                ☕ Ủng hộ cà phê cho Đăng
+                Ủng hộ cà phê cho Đăng
               </button>
               <a
                 href="${esc(MOD35_CONSTANTS.AUTHOR_FACEBOOK_URL)}"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] text-white font-extrabold text-xs transition"
+                class="inline-flex items-center justify-center text-center gap-1.5 px-3.5 py-2 min-h-[46px] rounded-xl bg-[#1877F2] hover:bg-[#166FE5] text-white font-extrabold text-xs transition"
               >
                 ${icons.facebook}
                 <span>Facebook Mai Hải Đăng</span>
@@ -1033,22 +1028,23 @@
           'hidden fixed inset-0 z-[10060] bg-black/85 backdrop-blur-md flex items-start justify-center p-3 sm:p-5 overflow-y-auto';
         modal.innerHTML = `
           <div class="my-auto w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-3xl border-2 border-amber-400/70 bg-zinc-950 shadow-2xl p-5 space-y-4 text-center">
-            <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-3 text-left">
-              <div>
-                <h3 class="text-sm sm:text-base font-extrabold text-amber-300">
-                  ☕ Ủng hộ ly cà phê cho Đăng (Bi)
+            <div class="bns-modal-header-bar border-b border-zinc-800 pb-3">
+              <div aria-hidden="true"></div>
+              <div class="text-center min-w-0">
+                <h3 class="text-sm sm:text-base font-extrabold text-amber-300 text-center">
+                  Ủng hộ ly cà phê cho Đăng (Bi)
                 </h3>
-                <p class="text-[11px] text-zinc-400">
+                <p class="text-[11px] text-zinc-400 text-center">
                   Cảm ơn bạn đã tiếp sức cho Web Viết Tiểu Thuyết Của Bi!
                 </p>
-                <p class="text-[10px] sm:text-[11px] text-amber-200/95 font-semibold mt-0.5">
-                  MỌI NGƯỜI TÙY TÂM NHA 😇
+                <p class="text-[10px] sm:text-[11px] text-amber-200/95 font-semibold mt-0.5 text-center">
+                  MỌI NGƯỜI TÙY TÂM NHA
                 </p>
               </div>
               <button
                 type="button"
                 id="btn-mod35-close-vietqr"
-                class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs transition"
+                class="justify-self-end shrink-0 whitespace-nowrap px-3.5 py-2 min-h-[46px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs inline-flex items-center justify-center text-center transition cursor-pointer"
               >
                 ✕ Đóng
               </button>
@@ -1075,15 +1071,15 @@
                 <button
                   type="button"
                   id="btn-mod35-copy-stk"
-                  class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow transition"
+                  class="px-4 py-2 min-h-[46px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow inline-flex items-center justify-center text-center transition cursor-pointer"
                 >
-                  📋 Sao chép STK 0398922180
+                  Sao chép STK 0398922180
                 </button>
               </div>
             </div>
 
             <p class="text-[11px] text-zinc-400 leading-relaxed">
-              Mọi đóng góp nhỏ đều giúp Đăng có thêm cà phê thức đêm nâng cấp thêm nhiều tính năng xịn cho anh em viết truyện ❤️
+              Mọi đóng góp nhỏ đều giúp Đăng có thêm cà phê thức đêm nâng cấp thêm nhiều tính năng xịn cho anh em viết truyện
             </p>
           </div>
         `;
@@ -1098,7 +1094,7 @@
             if (navigator?.clipboard?.writeText) {
               await navigator.clipboard.writeText('0398922180');
             }
-            NS.uiUtils?.showToast?.('📋 Đã sao chép STK 0398922180 (MAI HAI DANG)!', 'success', 2200);
+            NS.uiUtils?.showToast?.('Đã sao chép STK 0398922180 (MAI HAI DANG)!', 'success', 2200);
           } catch (_) {}
         });
         modal.addEventListener('click', (e) => {
@@ -1165,93 +1161,93 @@
       const MAP = {
         vi: {
           code: 'vi',
-          snackIcon: '🥖',
-          snackBadge: '🥖 Ủng hộ Đăng 1 chiếc bánh mì que 10.000đ',
-          title: '🥖 Ủng hộ Đăng 1 chiếc bánh mì que 10.000đ nhé!',
+          snackIcon: '',
+          snackBadge: 'Ủng hộ Đăng 1 chiếc bánh mì que 10.000đ',
+          title: 'Ủng hộ Đăng 1 chiếc bánh mì que 10.000đ nhé!',
           subtitle: 'Cảm ơn bạn đã dành 5 phút đầu tiên khám phá Web Viết Tiểu Thuyết Của Bi!',
-          body: 'Nếu thấy trang web hữu ích, bạn có thể quét mã QR mời Đăng 1 chiếc bánh mì que 10.000đ để tiếp thêm động lực duy trì web miễn phí 100% nhé ❤️ Mọi người tùy tâm nha 😇',
+          body: 'Nếu thấy trang web hữu ích, bạn có thể quét mã QR mời Đăng 1 chiếc bánh mì que 10.000đ để tiếp thêm động lực duy trì web miễn phí 100% nhé. Mọi người tùy tâm nha.',
           holderLabel: 'CHỦ TÀI KHOẢN: MAI HAI DANG',
           stkLabel: 'STK: 0398922180 (VietQR · napas 247)',
-          copyBtn: '📋 Sao chép STK 0398922180',
-          copiedToast: '📋 Đã sao chép STK 0398922180 (MAI HAI DANG)!',
+          copyBtn: 'Sao chép STK 0398922180',
+          copiedToast: 'Đã sao chép STK 0398922180 (MAI HAI DANG)!',
           closeBtn: '✕ Đóng',
           laterBtn: 'Để sau, đóng cửa sổ này',
-          footerNote: 'Hoàn toàn tự nguyện · Chỉ hiện đúng 1 lần duy nhất cho lần ghé thăm đầu tiên ❤️',
+          footerNote: 'Hoàn toàn tự nguyện · Chỉ hiện đúng 1 lần duy nhất cho lần ghé thăm đầu tiên',
         },
         en: {
           code: 'en',
-          snackIcon: '☕',
-          snackBadge: '☕ Treat Đăng to a $1 street snack (~10,000 VND)',
-          title: '☕ Treat Đăng to a $1 Street Snack or Iced Coffee!',
+          snackIcon: '',
+          snackBadge: 'Treat Đăng to a $1 street snack (~10,000 VND)',
+          title: 'Treat Đăng to a $1 Street Snack or Iced Coffee!',
           subtitle: 'Thank you for spending your first 5 minutes exploring Bi’s Novel Studio!',
-          body: 'If you find this studio helpful, you can scan the QR to treat Đăng to a $1 street snack or iced coffee (~10,000–20,000 VND) to keep the web 100% free and updated ❤️ Completely optional 😇',
+          body: 'If you find this studio helpful, you can scan the QR to treat Đăng to a $1 street snack or iced coffee (~10,000–20,000 VND) to keep the web 100% free and updated. Completely optional.',
           holderLabel: 'ACCOUNT HOLDER: MAI HAI DANG',
           stkLabel: 'ACCOUNT: 0398922180 (VietQR · napas 247)',
-          copyBtn: '📋 Copy Account 0398922180',
-          copiedToast: '📋 Copied Account 0398922180 (MAI HAI DANG)!',
+          copyBtn: 'Copy Account 0398922180',
+          copiedToast: 'Copied Account 0398922180 (MAI HAI DANG)!',
           closeBtn: '✕ Close',
           laterBtn: 'Maybe later, close window',
-          footerNote: '100% optional · Shown only once on your very first visit ❤️',
+          footerNote: '100% optional · Shown only once on your very first visit',
         },
         'zh-CN': {
           code: 'zh-CN',
-          snackIcon: '🥟',
-          snackBadge: '🥟 请 Đăng 吃一份虾饺 / 小笼包 (~10元)',
-          title: '🥟 请 Đăng 吃一份虾饺 / 小笼包（约10元）吧！',
+          snackIcon: '',
+          snackBadge: '请 Đăng 吃一份虾饺 / 小笼包 (~10元)',
+          title: '请 Đăng 吃一份虾饺 / 小笼包（约10元）吧！',
           subtitle: '感谢你第一次体验并使用 Bi 的小说创作工作室满 5 分钟！',
-          body: '如果觉得这个网站好用，欢迎扫码请 Đăng 吃一份平价虾饺或小笼包（约 10–20 元），支持网站持续 100% 免费更新 ❤️ 全凭心意哦 😇',
+          body: '如果觉得这个网站好用，欢迎扫码请 Đăng 吃一份平价虾饺或小笼包（约 10–20 元），支持网站持续 100% 免费更新，全凭心意哦。',
           holderLabel: '收款人：MAI HAI DANG',
           stkLabel: '账号：0398922180 (VietQR · napas 247)',
-          copyBtn: '📋 复制账号 0398922180',
-          copiedToast: '📋 已复制账号 0398922180 (MAI HAI DANG)！',
+          copyBtn: '复制账号 0398922180',
+          copiedToast: '已复制账号 0398922180 (MAI HAI DANG)！',
           closeBtn: '✕ 关闭',
           laterBtn: '下次再说，关闭窗口',
-          footerNote: '完全自愿 · 仅在您首次访问时提示一次 ❤️',
+          footerNote: '完全自愿 · 仅在您首次访问时提示一次',
         },
         'zh-TW': {
           code: 'zh-TW',
-          snackIcon: '🥟',
-          snackBadge: '🥟 請 Đăng 吃一份蝦餃 / 小籠包 (~10–20元)',
-          title: '🥟 請 Đăng 吃一份蝦餃 / 小籠包吧！',
+          snackIcon: '',
+          snackBadge: '請 Đăng 吃一份蝦餃 / 小籠包 (~10–20元)',
+          title: '請 Đăng 吃一份蝦餃 / 小籠包吧！',
           subtitle: '感謝你第一次體驗並使用 Bi 的小說創作工作室滿 5 分鐘！',
-          body: '如果覺得這個網站好用，歡迎掃碼請 Đăng 吃一份平價蝦餃或小籠包，支持網站持續 100% 免費更新 ❤️ 全憑心意喔 😇',
+          body: '如果覺得這個網站好用，歡迎掃碼請 Đăng 吃一份平價蝦餃或小籠包，支持網站持續 100% 免費更新，全憑心意喔。',
           holderLabel: '收款人：MAI HAI DANG',
           stkLabel: '帳號：0398922180 (VietQR · napas 247)',
-          copyBtn: '📋 複製帳號 0398922180',
-          copiedToast: '📋 已複製帳號 0398922180 (MAI HAI DANG)！',
+          copyBtn: '複製帳號 0398922180',
+          copiedToast: '已複製帳號 0398922180 (MAI HAI DANG)！',
           closeBtn: '✕ 關閉',
           laterBtn: '下次再說，關閉視窗',
-          footerNote: '完全自願 · 僅在您首次造訪時提示一次 ❤️',
+          footerNote: '完全自願 · 僅在您首次造訪時提示一次',
         },
         ja: {
           code: 'ja',
-          snackIcon: '🍣',
-          snackBadge: '🍣 Đăngに回転寿司1皿 / おにぎり1個 (~100円)',
-          title: '🍣 Đăngに回転寿司1皿（約100円）を応援！',
+          snackIcon: '',
+          snackBadge: 'Đăngに回転寿司1皿 / おにぎり1個 (~100円)',
+          title: 'Đăngに回転寿司1皿（約100円）を応援！',
           subtitle: '初めて Bi の小説スタジオを5分間お試しいただきありがとうございます！',
-          body: 'もし気に入っていただけたら、回転寿司1皿やおにぎり1個分（約100円〜200円）をQRから応援していただけると、完全無料運営の大きな励みになります ❤️ もちろん任意です 😇',
+          body: 'もし気に入っていただけたら、回転寿司1皿やおにぎり1個分（約100円〜200円）をQRから応援していただけると、完全無料運営の大きな励みになります。もちろん任意です。',
           holderLabel: '口座名義：MAI HAI DANG',
           stkLabel: '口座番号：0398922180 (VietQR · napas 247)',
-          copyBtn: '📋 口座番号 0398922180 をコピー',
-          copiedToast: '📋 口座番号 0398922180 (MAI HAI DANG) をコピーしました！',
+          copyBtn: '口座番号 0398922180 をコピー',
+          copiedToast: '口座番号 0398922180 (MAI HAI DANG) をコピーしました！',
           closeBtn: '✕ 閉じる',
           laterBtn: 'また今度・このウィンドウを閉じる',
-          footerNote: '完全任意・初回訪問時に1度だけ表示されます ❤️',
+          footerNote: '完全任意・初回訪問時に1度だけ表示されます',
         },
         ko: {
           code: 'ko',
-          snackIcon: '🍙',
-          snackBadge: '🍙 Đăng에게 삼각김밥 / 떡볶이 1인분 (~1,000원)',
-          title: '🍙 Đăng에게 삼각김밥 / 떡볶이 한 그릇 응원하기!',
+          snackIcon: '',
+          snackBadge: 'Đăng에게 삼각김밥 / 떡볶이 1인분 (~1,000원)',
+          title: 'Đăng에게 삼각김밥 / 떡볶이 한 그릇 응원하기!',
           subtitle: 'Bi의 소설 스튜디오를 처음으로 5분 동안 체험해 주셔서 감사합니다!',
-          body: '웹사이트가 도움이 되셨다면 삼각김밥이나 떡볶이 1인분(~1,000원~2,000원) 정도로 가볍게 응원해 주세요. 무료 업데이트를 이어가는 큰 힘이 됩니다 ❤️ 완전 자율입니다 😇',
+          body: '웹사이트가 도움이 되셨다면 삼각김밥이나 떡볶이 1인분(~1,000원~2,000원) 정도로 가볍게 응원해 주세요. 무료 업데이트를 이어가는 큰 힘이 됩니다. 완전 자율입니다.',
           holderLabel: '예금주: MAI HAI DANG',
           stkLabel: '계좌번호: 0398922180 (VietQR · napas 247)',
-          copyBtn: '📋 계좌번호 0398922180 복사',
-          copiedToast: '📋 계좌번호 0398922180 (MAI HAI DANG) 복사 완료!',
+          copyBtn: '계좌번호 0398922180 복사',
+          copiedToast: '계좌번호 0398922180 (MAI HAI DANG) 복사 완료!',
           closeBtn: '✕ 닫기',
           laterBtn: '나중에 할게요, 창 닫기',
-          footerNote: '100% 자율 · 첫 방문 시 단 1회만 표시됩니다 ❤️',
+          footerNote: '100% 자율 · 첫 방문 시 단 1회만 표시됩니다',
         },
       };
       return MAP[code] || MAP.vi;
@@ -1299,15 +1295,16 @@
 
       modal.innerHTML = `
         <div class="my-auto w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-3xl border-2 border-amber-400/80 bg-zinc-950 shadow-2xl p-4 sm:p-5 space-y-3.5 text-center">
-          <div class="flex items-start justify-between gap-2 border-b border-zinc-800 pb-3 text-left">
-            <div class="min-w-0 flex-1 space-y-1">
-              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-[11px] font-bold text-amber-200">
+          <div class="bns-modal-header-bar border-b border-zinc-800 pb-3">
+            <div aria-hidden="true"></div>
+            <div class="min-w-0 flex-1 space-y-1 text-center">
+              <span class="inline-flex items-center justify-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-[11px] font-bold text-amber-200">
                 ${copy.snackBadge}
               </span>
-              <h3 class="text-sm sm:text-base font-bold text-white leading-snug">
+              <h3 class="text-sm sm:text-base font-bold text-white leading-snug text-center">
                 ${copy.title}
               </h3>
-              <p class="text-[11px] text-emerald-300 font-medium leading-snug">
+              <p class="text-[11px] text-emerald-300 font-medium leading-snug text-center">
                 ${copy.subtitle}
               </p>
             </div>
@@ -1316,13 +1313,13 @@
               id="btn-v189-support-blink-close"
               data-at-id="btn-v189-support-blink-close"
               aria-label="${copy.closeBtn}"
-              class="noir-v189-blink-close-btn shrink-0 whitespace-nowrap px-3.5 py-2 min-h-[42px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs border-2 border-rose-200/90 shadow-lg cursor-pointer"
+              class="noir-v189-blink-close-btn justify-self-end shrink-0 whitespace-nowrap px-3.5 py-2 min-h-[46px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs border-2 border-rose-200/90 shadow-lg inline-flex items-center justify-center text-center cursor-pointer"
             >
               ${copy.closeBtn}
             </button>
           </div>
 
-          <p class="text-xs text-zinc-200 leading-relaxed text-left bg-zinc-900/80 border border-amber-500/25 rounded-2xl p-3">
+          <p class="text-xs text-zinc-200 leading-relaxed text-center bg-zinc-900/80 border border-amber-500/25 rounded-2xl p-3">
             ${copy.body}
           </p>
 
@@ -1346,7 +1343,7 @@
                 type="button"
                 id="btn-v189-support-copy-stk"
                 data-at-id="btn-v189-support-copy-stk"
-                class="px-3.5 py-2 min-h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow cursor-pointer"
+                class="px-4 py-2 min-h-[46px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow inline-flex items-center justify-center text-center cursor-pointer"
               >
                 ${copy.copyBtn}
               </button>
@@ -1354,7 +1351,7 @@
                 type="button"
                 id="btn-v189-support-later"
                 data-at-id="btn-v189-support-later"
-                class="px-3.5 py-2 min-h-[38px] rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs cursor-pointer"
+                class="px-4 py-2 min-h-[46px] rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs inline-flex items-center justify-center text-center cursor-pointer"
               >
                 ${copy.laterBtn}
               </button>
@@ -1466,7 +1463,7 @@
       const btn = document.getElementById('btn-mod35-play-pause');
       if (!btn) return;
       const tr = NS.i18n?.translateText || ((s) => s);
-      btn.textContent = tr(this.animator.isPlaying ? '⏸️ Tạm dừng cuộn' : '▶️ Tiếp tục chạy chữ');
+      btn.textContent = tr(this.animator.isPlaying ? 'Tạm dừng cuộn' : 'Tiếp tục chạy chữ');
     }
 
     bindCardEvents() {

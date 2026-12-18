@@ -3415,7 +3415,7 @@
               const parentD = document.createElement('div');
               parentD.id = 'at-v188-parent-dialog';
               parentD.setAttribute('role', 'dialog');
-              parentD.style.zIndex = '2147483593';
+              parentD.style.zIndex = '2147483150';
               const childD = document.createElement('div');
               childD.id = 'at-v188-child-dialog';
               childD.setAttribute('role', 'dialog');
@@ -3424,8 +3424,8 @@
               document.body.appendChild(childD);
               try {
                 const zChild = NS.modalStack.bringToFront(childD);
-                if (zChild <= 2147483593) {
-                  issues.push(`Modal Stack không nâng child (${zChild}) lên trên parent (2147483593)`);
+                if (zChild <= 2147483150) {
+                  issues.push(`Modal Stack không nâng child (${zChild}) lên trên parent (2147483150)`);
                 }
               } finally {
                 parentD.remove();
@@ -3537,6 +3537,58 @@
               'Đạt chuẩn v189: OSS 72/72 xanh sạch (yt_dlp_local sẵn sàng), Tour Tham Quan 5 bước lần đầu & Popup Ủng Hộ 3 điều kiện 6 ngôn ngữ',
               'Đã kiểm chứng không còn lỗi thiếu 71/72 (~0.0 MB), tour 5 bước và bản địa hóa món ăn bình dân 6 ngôn ngữ.',
               'modules/ui/noirCardHubShell.js',
+              'functional'
+            );
+          },
+        },
+        {
+          id: 'v246_dualhost_centered_ui_and_56mod_invariants',
+          label: 'Chuẩn v246: Dual-Host Origin, Di cư 2 Pha, Lưới Flexbox Căn Giữa Nút Lớn >= 68px, 0-Emoji & Khóa 0-Phình PDF',
+          run: () => {
+            const NS = globalScope.NoirStudio || {};
+            const issues = [];
+            if (!NS.runtimeOriginConfig || typeof NS.runtimeOriginConfig.getAppBaseUrl !== 'function') {
+              issues.push('Thiếu NS.runtimeOriginConfig.getAppBaseUrl');
+            }
+            if (!NS.crossOriginMigrator || typeof NS.crossOriginMigrator.upsertMergeChapterRecords !== 'function') {
+              issues.push('Thiếu NS.crossOriginMigrator.upsertMergeChapterRecords');
+            }
+            if (!NS.cleanUiGuard || typeof NS.cleanUiGuard.stripDecorativeEmoji !== 'function') {
+              issues.push('Thiếu NS.cleanUiGuard.stripDecorativeEmoji');
+            }
+            if (!NS.ramGovernor || typeof NS.ramGovernor.canFit !== 'function') {
+              issues.push('Thiếu NS.ramGovernor.canFit');
+            }
+            if (!NS.smartPdfCompressor || typeof NS.smartPdfCompressor.preflightValidatePdfBytes !== 'function') {
+              issues.push('Thiếu NS.smartPdfCompressor.preflightValidatePdfBytes');
+            }
+            if (!NS.workspaceSync?.openWorkspaceSyncModal || !NS.gdriveSync?.openSyncModal) {
+              issues.push('Thiếu liên kết NS.workspaceSync.openWorkspaceSyncModal / NS.gdriveSync.openSyncModal');
+            }
+            if (!NS.appDownloadHub?.openHubModal || !globalScope.BiAppDownloadHub?.openHubModal) {
+              issues.push('Thiếu liên kết NS.appDownloadHub.openHubModal / BiAppDownloadHub');
+            }
+            if (typeof document !== 'undefined') {
+              const sampleGrid = document.querySelector('.bns-compact-grid');
+              if (sampleGrid) {
+                const cs = globalScope.getComputedStyle(sampleGrid);
+                if (cs.display !== 'flex' || cs.justifyContent !== 'center') {
+                  issues.push(`bns-compact-grid chưa dùng Flexbox căn giữa (display=${cs.display}, justify=${cs.justifyContent})`);
+                }
+              }
+            }
+            if (issues.length > 0) {
+              return makeIssue('v246_dualhost_centered_ui_and_56mod_invariants', 'chaos_resilience', 'ERR_DOMAIN_LOGIC_GAP', {
+                moduleRef: 'modules/ui/bnsCenteredUiV246.css',
+                techDetail: issues.join(' | '),
+              });
+            }
+            return makePass(
+              'v246_dualhost_centered_ui_and_56mod_invariants',
+              'chaos_resilience',
+              'Đạt chuẩn v246: Dual-Host Origin, Di cư 2 Pha, Flexbox Căn Giữa Nút Lớn, 0-Emoji & Khóa 0-Phình PDF',
+              'Đã xác minh toàn bộ hợp đồng runtime v246 hoạt động đồng bộ.',
+              'modules/ui/bnsCenteredUiV246.css',
               'functional'
             );
           },

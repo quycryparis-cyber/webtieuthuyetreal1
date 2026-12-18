@@ -1176,12 +1176,37 @@
         : DEFAULT_WORKBOOK_FOLDERS;
     }
 
+    _isNativeRealFolderRuntime() {
+      const cap = typeof root !== 'undefined' ? root.Capacitor : null;
+      if (cap?.isNativePlatform?.()) return true;
+      const desk = typeof root !== 'undefined' ? root.NoirDesktopLocalEngine : null;
+      if (desk && (desk.isElectron || typeof desk.getDefaultWorkspaceFolder === 'function')) return true;
+      return false;
+    }
+
+    _isVirtualOpfsOrLegacyAppDangMeta(meta) {
+      if (!meta || typeof meta !== 'object') return false;
+      const fname = String(meta.folderName || '').trim();
+      if (!fname || /^(00_App_Dang|piper)$/i.test(fname)) return true;
+      const mode = String(meta.mode || '').toLowerCase();
+      if (meta.opfsBacked || mode.includes('opfs') || mode === 'mobile_virtual') return true;
+      if (!this._isNativeRealFolderRuntime() && meta.isFallbackWorkspace) return true;
+      return false;
+    }
+
+    _isRealNativeFolderRecord(record) {
+      if (!this._isNativeRealFolderRuntime()) return false;
+      if (!record || !record.confirmedByUser || !record.folderName) return false;
+      if (this._isVirtualOpfsOrLegacyAppDangMeta(record)) return false;
+      return true;
+    }
+
     loadRememberedFolderMetaSync() {
       try {
         const rawLs = localStorage.getItem(REMEMBERED_FOLDER_META_KEY);
         if (rawLs) {
           const parsed = JSON.parse(rawLs);
-          if (parsed && parsed.folderName) {
+          if (parsed && parsed.folderName && !this._isVirtualOpfsOrLegacyAppDangMeta(parsed)) {
             this.rememberedFolderMeta = parsed;
             return parsed;
           }
@@ -1191,13 +1216,14 @@
         const rawCk = readSafeHttpPreferenceCookie(FOLDER_PREF_COOKIE_NAME);
         if (rawCk) {
           const parsed = JSON.parse(rawCk);
-          if (parsed && parsed.folderName) {
+          if (parsed && parsed.folderName && !this._isVirtualOpfsOrLegacyAppDangMeta(parsed)) {
             this.rememberedFolderMeta = parsed;
             return parsed;
           }
         }
       } catch (_e) {}
-      return this.rememberedFolderMeta;
+      this.rememberedFolderMeta = null;
+      return null;
     }
 
     async saveRememberedFolderMeta(meta) {
@@ -1219,11 +1245,17 @@
     }
 
     loadSavedMobileWorkspaceState() {
+      // v246: Tắt hẳn tự động nạp thư mục ảo OPFS / 00_App_Dang trên trình duyệt Web.
+      // Chỉ khôi phục hồ sơ thư mục thật khi chạy trên Native Capacitor / Electron.
+      if (!this._isNativeRealFolderRuntime()) {
+        this.mobileWorkspaceFolder = null;
+        return null;
+      }
       try {
         const raw = localStorage.getItem(this._mobileStorageKey);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && parsed.confirmedByUser && parsed.folderName) {
+          if (this._isRealNativeFolderRecord(parsed)) {
             this.mobileWorkspaceFolder = parsed;
             return parsed;
           }
@@ -1438,14 +1470,17 @@
           `).join('');
           modal.innerHTML = `
             <div class="my-auto w-full max-w-lg rounded-2xl border border-emerald-500/60 bg-zinc-950 p-4 sm:p-5 space-y-4 text-left text-zinc-100">
-              <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-3">
-                <h3 class="text-sm sm:text-base font-bold text-emerald-300">${esc(tr('Chọn Hoặc Tạo Thư Mục Thật Trong Documents'))}</h3>
-                <button type="button" id="btn-close-device-folder-picker" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer">✕ ${esc(tr('Đóng'))}</button>
+              <div class="bns-modal-header-bar border-b border-zinc-800 pb-3">
+                <div aria-hidden="true"></div>
+                <h3 class="text-sm sm:text-base font-bold text-emerald-300 text-center">${esc(tr('Chọn Hoặc Tạo Thư Mục Thật Trong Documents'))}</h3>
+                <div class="flex items-center justify-end">
+                  <button type="button" id="btn-close-device-folder-picker" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs text-center inline-flex items-center justify-center cursor-pointer">✕ ${esc(tr('Đóng'))}</button>
+                </div>
               </div>
               ${listHtml ? `<div class="space-y-2 max-h-48 overflow-y-auto">${listHtml}</div>` : ''}
               <div class="flex flex-col sm:flex-row gap-2">
-                <input id="inp-real-doc-folder-name" type="text" value="BiNovelStudio" placeholder="${esc(tr('Tên thư mục mới trong Documents'))}" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-zinc-600 bg-zinc-900 text-sm text-white font-semibold" />
-                <button type="button" id="btn-confirm-real-doc-folder" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer">${esc(tr('Tạo & Chọn'))}</button>
+                <input id="inp-real-doc-folder-name" type="text" value="BiNovelStudio" placeholder="${esc(tr('Tên thư mục mới trong Documents'))}" class="flex-1 min-w-0 px-3 py-2.5 min-h-[48px] rounded-xl border border-zinc-600 bg-zinc-900 text-sm text-white font-semibold" />
+                <button type="button" id="btn-confirm-real-doc-folder" class="px-4 py-2.5 min-h-[48px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm text-center inline-flex items-center justify-center cursor-pointer">${esc(tr('Tạo & Chọn'))}</button>
               </div>
             </div>
           `;
@@ -1501,31 +1536,38 @@
         modal.className = 'fixed inset-0 z-[2147483120] bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-5 overflow-y-auto';
         const close = (val) => { modal.remove(); resolve(Boolean(val)); };
         modal.innerHTML = `
-          <div class="my-auto w-full max-w-md rounded-2xl border border-amber-500/60 bg-zinc-950 p-4 sm:p-5 space-y-3 text-left text-zinc-100">
-            <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-3">
-              <h3 class="text-sm sm:text-base font-bold text-amber-300">${esc(tr('Chọn Nơi Lưu Dữ Liệu Thật'))}</h3>
-              <button type="button" id="btn-close-device-folder-picker" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer">✕ ${esc(tr('Đóng'))}</button>
+          <div class="my-auto w-full max-w-md rounded-2xl border border-amber-500/60 bg-zinc-950 p-4 sm:p-5 space-y-3.5 text-center text-zinc-100">
+            <div class="bns-modal-header-bar border-b border-zinc-800 pb-3">
+              <div aria-hidden="true"></div>
+              <h3 class="text-sm sm:text-base font-bold text-amber-300 text-center">${esc(tr('Chọn Nơi Lưu Dữ Liệu Thật'))}</h3>
+              <div class="flex items-center justify-end">
+                <button type="button" id="btn-close-device-folder-picker" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs text-center inline-flex items-center justify-center cursor-pointer">✕ ${esc(tr('Đóng'))}</button>
+              </div>
             </div>
-            <div class="space-y-2">
-              <button type="button" id="btn-real-folder-open-gdrive" class="w-full py-2.5 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer">${esc(tr('Kết nối thư mục Google Drive thật'))}</button>
-              <button type="button" id="btn-real-folder-download-app" class="w-full py-2.5 px-3.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs cursor-pointer">${esc(tr('Tải ứng dụng Android / iOS / PC để mở ổ đĩa thật'))}</button>
+            <div class="space-y-2.5">
+              <button type="button" id="btn-real-folder-open-gdrive" class="w-full min-h-[48px] py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm text-center flex items-center justify-center cursor-pointer">${esc(tr('Kết nối thư mục Google Drive thật'))}</button>
+              <button type="button" id="btn-real-folder-download-app" class="w-full min-h-[48px] py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm text-center flex items-center justify-center cursor-pointer">${esc(tr('Tải ứng dụng Android / iOS / PC để mở ổ đĩa thật'))}</button>
             </div>
           </div>
         `;
         modal.querySelector('#btn-close-device-folder-picker')?.addEventListener('click', () => close(false));
         modal.querySelector('#btn-real-folder-open-gdrive')?.addEventListener('click', () => {
           close(false);
-          if (typeof this.NS.gdriveSync?.openSyncModal === 'function') {
+          if (typeof this.NS.workspaceSync?.openWorkspaceSyncModal === 'function') {
+            this.NS.workspaceSync.openWorkspaceSyncModal();
+          } else if (typeof this.NS.gdriveSync?.openSyncModal === 'function') {
             this.NS.gdriveSync.openSyncModal();
           } else {
-            document.getElementById('btn-open-gdrive-sync-modal')?.click();
+            document.getElementById('btn-tab6-top-sync-devices')?.click();
           }
         });
         modal.querySelector('#btn-real-folder-download-app')?.addEventListener('click', () => {
           close(false);
-          if (typeof global.BiAppDownloadHub?.openHubModal === 'function') {
-            global.BiAppDownloadHub.openHubModal('root');
-          }
+          const downloadHub =
+            this.NS.appDownloadHub ||
+            root.BiAppDownloadHub ||
+            (typeof globalThis !== 'undefined' ? globalThis.BiAppDownloadHub : null);
+          downloadHub?.openHubModal?.('root');
         });
         document.body.appendChild(modal);
       });
@@ -1665,11 +1707,17 @@
      * từ IndexedDB (`workspace_handles`), hoặc khôi phục thư mục OPFS / dự phòng đã xác nhận.
      */
     async tryRestoreSavedFolderHandle() {
-      // Nạp thêm dữ liệu dự phòng từ IndexedDB nếu LocalStorage bị thiếu ở lần truy cập mới
-      if (!this.mobileWorkspaceFolder) {
+      const isNativeReal = this._isNativeRealFolderRuntime();
+      if (!isNativeReal) {
+        this.opfsRootHandle = null;
+        this.mobileWorkspaceFolder = null;
+        if (this._isVirtualOpfsOrLegacyAppDangMeta(this.rememberedFolderMeta)) {
+          this.rememberedFolderMeta = null;
+        }
+      } else if (!this.mobileWorkspaceFolder) {
         try {
           const idbMobile = await this.NS.idb?.get?.('state_cache', MOBILE_WORKSPACE_IDB_KEY, null);
-          if (idbMobile && idbMobile.confirmedByUser && idbMobile.folderName) {
+          if (this._isRealNativeFolderRecord(idbMobile)) {
             this.saveMobileWorkspaceState(idbMobile);
           }
         } catch (_e) {}
@@ -1677,7 +1725,7 @@
       if (!this.rememberedFolderMeta) {
         try {
           const idbMeta = await this.NS.idb?.get?.('state_cache', REMEMBERED_FOLDER_IDB_KEY, null);
-          if (idbMeta && idbMeta.folderName) {
+          if (idbMeta && idbMeta.folderName && !this._isVirtualOpfsOrLegacyAppDangMeta(idbMeta)) {
             this.rememberedFolderMeta = idbMeta;
           }
         } catch (_e) {}
@@ -1687,7 +1735,7 @@
         try {
           const storeName = this.NS.constants?.STORES?.WORKSPACE_HANDLES || 'workspace_handles';
           const savedHandle = await this.NS.idb?.get?.(storeName, HANDLE_STORAGE_KEY, null);
-          if (savedHandle) {
+          if (savedHandle && !/^(00_App_Dang|piper)$/i.test(String(savedHandle.name || '').trim())) {
             const perm = await this.permissionGuardian.queryReadWritePermission(savedHandle);
             if (perm === 'granted') {
               this.rootDirHandle = savedHandle;
@@ -1729,24 +1777,29 @@
             return false;
           }
         } catch (_e) {
-          // Tiếp tục kiểm tra kho dự phòng bên dưới
+          // Tiếp tục kiểm tra nhánh Native bên dưới
         }
       }
 
-      // Khôi phục tự động kho làm việc OPFS / dự phòng (Di động hoặc khi mở file://)
-      const savedMobile = this.loadSavedMobileWorkspaceState();
-      if (savedMobile && savedMobile.confirmedByUser && savedMobile.folderName) {
-        await this.initOpfsDirectoryIfAvailable(savedMobile.folderName);
-        this.lastConnectError = '';
-        this.updateHeaderStatusUI(true, savedMobile.folderName);
-        this.tab2Widget.refreshFolderGridUI?.();
-        if (this.NS.bus?.emit) {
-          this.NS.bus.emit(
-            this.NS.constants?.EVENTS?.FS_CONNECTED || 'fs:connected',
-            { folderName: savedMobile.folderName, restored: true }
-          );
+      // v246: Tắt hẳn việc tự động gắn lại thư mục ảo OPFS (00_App_Dang) khi khởi chạy trên trình duyệt Web!
+      // Chỉ khôi phục thư mục thật trên Native Capacitor / Electron.
+      if (isNativeReal) {
+        const savedNative = this.loadSavedMobileWorkspaceState();
+        if (this._isRealNativeFolderRecord(savedNative)) {
+          if (savedNative.treeUri) {
+            this.androidRealTreeUri = savedNative.treeUri;
+          }
+          this.lastConnectError = '';
+          this.updateHeaderStatusUI(true, savedNative.folderName);
+          this.tab2Widget.refreshFolderGridUI?.();
+          if (this.NS.bus?.emit) {
+            this.NS.bus.emit(
+              this.NS.constants?.EVENTS?.FS_CONNECTED || 'fs:connected',
+              { folderName: savedNative.folderName, restored: true, mode: savedNative.mode }
+            );
+          }
+          return true;
         }
-        return true;
       }
 
       this.updateHeaderStatusUI(false, '');
@@ -2629,12 +2682,15 @@
 
       overlay.innerHTML = `
         <div class="my-auto w-full max-w-4xl max-h-[92dvh] rounded-2xl border border-zinc-700 bg-zinc-950 flex flex-col overflow-hidden shadow-2xl">
-          <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-zinc-800 bg-zinc-900 shrink-0">
-            <div>
-              <h3 class="text-sm font-extrabold text-emerald-300">📂 Trình Duyệt 6 Thư Mục Ổ Cứng: ${esc(footprint.rootFolderName)}</h3>
+          <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-zinc-900 shrink-0">
+            <div aria-hidden="true"></div>
+            <div class="text-center">
+              <h3 class="text-sm font-extrabold text-emerald-300 text-center">Trình Duyệt 6 Thư Mục Ổ Cứng: ${esc(footprint.rootFolderName)}</h3>
               <p class="text-[11px] text-zinc-400">Tổng cộng ${footprint.totalFiles} tệp • ${footprint.totalKB} KB trên ổ đĩa thật</p>
             </div>
-            <button type="button" id="btn-close-mod05-inspector" class="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 font-bold">✕ Đóng</button>
+            <div class="flex items-center justify-end">
+              <button type="button" id="btn-close-mod05-inspector" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs text-zinc-100 font-bold text-center inline-flex items-center justify-center cursor-pointer">✕ Đóng</button>
+            </div>
           </div>
           <div class="p-4 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-3 flex-1">
             ${folderCards.join('')}
@@ -2965,7 +3021,11 @@
     return fsEngine;
   };
 
+  if (typeof fsEngine.openDeviceWorkspaceFolderPickerModal === 'function' && typeof fsEngine.promptWebRealStorageFallbackModal !== 'function') {
+    fsEngine.promptWebRealStorageFallbackModal = fsEngine.openDeviceWorkspaceFolderPickerModal.bind(fsEngine);
+  }
   NS.fsEngine = fsEngine;
+  NS.fsManager = fsEngine;
   NS.fileSystemEngine = fsEngine;
   NS.localFs = fsEngine;
   NS.LocalFileSystemWorkspaceEngine = LocalFileSystemWorkspaceEngine;

@@ -1352,9 +1352,12 @@
 
       modal.innerHTML = `
         <div class="bns-compact-modal my-auto w-full max-w-3xl rounded-2xl border border-emerald-500/45 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]">
-          <div class="px-4 py-2.5 border-b border-zinc-800 bg-zinc-900/95 flex items-center justify-between gap-2 shrink-0">
-            <h2 class="text-sm sm:text-base font-bold text-emerald-300 truncate">${escHtml(tr('Gộp & Tách Đa Định Dạng Thông Minh'))}</h2>
-            <button type="button" id="btn-smf-close" data-at-expect="closes:#modal-smart-multiformat-merge-split" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer shrink-0">✕ ${escHtml(tr('Đóng'))}</button>
+          <div class="px-4 py-3 border-b border-zinc-800 bg-zinc-900/95 bns-modal-header-bar shrink-0">
+            <div aria-hidden="true"></div>
+            <h2 class="text-sm sm:text-base font-bold text-emerald-300 text-center">${escHtml(tr('Gộp & Tách Đa Định Dạng Thông Minh'))}</h2>
+            <div class="flex items-center justify-end">
+              <button type="button" id="btn-smf-close" data-at-expect="closes:#modal-smart-multiformat-merge-split" class="px-4 py-2 min-h-[48px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-bold cursor-pointer inline-flex items-center justify-center text-center shrink-0">✕ ${escHtml(tr('Đóng'))}</button>
+            </div>
           </div>
 
           <div class="p-3.5 sm:p-4 overflow-y-auto space-y-3.5">
@@ -1369,11 +1372,11 @@
             </div>
 
             <!-- Vùng kéo thả gọn 0-icon -->
-            <div id="smf-dropzone" class="max-w-[480px] mx-auto rounded-2xl border-[1.5px] border-dashed border-emerald-400/55 hover:border-emerald-300 bg-zinc-900/75 p-4 text-center space-y-2.5 cursor-pointer transition">
+            <div id="smf-dropzone" class="max-w-[480px] mx-auto rounded-2xl border-[1.5px] border-dashed border-emerald-400/55 hover:border-emerald-300 bg-zinc-900/75 p-4 text-center space-y-3 cursor-pointer transition">
               <div class="text-xs sm:text-sm font-bold text-zinc-200">${escHtml(tr(isMerge ? 'Kéo thả nhiều tệp để gộp hoặc bấm chọn từ máy' : 'Kéo thả 1 tệp cần tách hoặc bấm chọn từ máy'))}</div>
               <input type="file" id="inp-smf-files" ${isMerge ? 'multiple' : ''} accept=".pdf,.docx,.xlsx,.xls,.csv,.pptx,.jpg,.jpeg,.png,.webp,.bmp,.txt,.md,.html,.htm,.epub,.cbz,.json" class="hidden" />
               <div class="flex justify-center">
-                <button type="button" id="btn-smf-pick" class="w-full max-w-[260px] min-h-[44px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold cursor-pointer shadow">
+                <button type="button" id="btn-smf-pick" class="w-full max-w-[280px] min-h-[48px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold cursor-pointer shadow inline-flex items-center justify-center text-center">
                   ${escHtml(tr('Chọn tệp từ máy tính'))}
                 </button>
               </div>
@@ -1382,10 +1385,10 @@
 
             <!-- Danh sách tệp đã nạp -->
             ${this.files.length ? `
-              <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-3 space-y-2">
+              <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-3.5 space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-xs font-bold text-emerald-300">${escHtml(tr('Tệp đã chọn'))} (${this.files.length})</span>
-                  <button type="button" id="btn-smf-clear" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-zinc-800 hover:bg-rose-700 text-zinc-300 hover:text-white text-xs font-bold cursor-pointer">${escHtml(tr('Xóa tất cả'))}</button>
+                  <button type="button" id="btn-smf-clear" class="px-4 py-2 min-h-[48px] rounded-xl bg-zinc-800 hover:bg-rose-700 text-zinc-300 hover:text-white text-xs font-bold cursor-pointer inline-flex items-center justify-center text-center">${escHtml(tr('Xóa tất cả'))}</button>
                 </div>
                 <div class="space-y-1.5 max-h-[160px] overflow-y-auto pr-1">
                   ${this.files.map((it) => `
@@ -1395,7 +1398,7 @@
                         <span class="truncate font-semibold text-zinc-100">${escHtml(it.file.name)}</span>
                         <span class="text-[10px] text-zinc-400 shrink-0">${fmtBytes(it.file.size)}</span>
                       </div>
-                      <button type="button" data-smf-remove="${escHtml(it.id)}" class="px-2 py-0.5 rounded bg-zinc-800 hover:bg-rose-600 text-zinc-300 hover:text-white font-bold cursor-pointer shrink-0">✕</button>
+                      <button type="button" data-smf-remove="${escHtml(it.id)}" class="px-3 py-2 min-h-[48px] rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-300 hover:text-white font-bold cursor-pointer inline-flex items-center justify-center shrink-0">✕</button>
                     </div>
                   `).join('')}
                 </div>
@@ -1403,7 +1406,7 @@
                 ${isMerge && mergeStrategy ? `
                   <div class="pt-2 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-2">
                     <span class="text-xs font-bold text-amber-300">${escHtml(tr(mergeStrategy.label))}</span>
-                    <select id="sel-smf-merge-target" class="px-2.5 py-1.5 min-h-[36px] rounded-lg bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
+                    <select id="sel-smf-merge-target" class="px-3 py-2 min-h-[48px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100">
                       <option value="auto" ${this.mergeTarget === 'auto' ? 'selected' : ''}>${escHtml(tr('Tự động (Giữ định dạng gốc tốt nhất)'))}</option>
                       <option value="pdf" ${this.mergeTarget === 'pdf' ? 'selected' : ''}>${escHtml(tr('Hợp nhất tất cả sang 1 tệp PDF'))}</option>
                       ${mergeStrategy.kind === 'xlsx' ? `<option value="xlsx_rows" ${this.mergeTarget === 'xlsx_rows' ? 'selected' : ''}>${escHtml(tr('Nối chung dòng vào 1 trang tính'))}</option>` : ''}
@@ -1414,16 +1417,16 @@
 
                 ${!isMerge && splitModes.length ? `
                   <div class="pt-2 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <select id="sel-smf-split-mode" class="px-2.5 py-2 min-h-[40px] rounded-lg bg-zinc-950 border border-rose-500/45 text-xs font-bold text-zinc-100">
+                    <select id="sel-smf-split-mode" class="px-3 py-2 min-h-[48px] rounded-xl bg-zinc-950 border border-rose-500/45 text-xs font-bold text-zinc-100">
                       ${splitModes.map((m) => `<option value="${escHtml(m.id)}" ${m.id === this.splitMode ? 'selected' : ''}>${escHtml(tr(m.label))}</option>`).join('')}
                     </select>
                     ${needsParamInput ? `
-                      <input id="inp-smf-split-param" type="text" value="${escHtml(this.splitParam)}" placeholder="${escHtml(this.splitMode === 'ranges' ? 'VD: 1-3, 5' : 'Nhập số N')}" class="px-3 py-2 min-h-[40px] rounded-lg bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100" />
+                      <input id="inp-smf-split-param" type="text" value="${escHtml(this.splitParam)}" placeholder="${escHtml(this.splitMode === 'ranges' ? 'VD: 1-3, 5' : 'Nhập số N')}" class="px-3 py-2 min-h-[48px] rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-zinc-100" />
                     ` : '<div></div>'}
                   </div>
                 ` : ''}
 
-                <button type="button" id="btn-smf-run" ${this.isRunning ? 'disabled' : ''} class="w-full min-h-[44px] py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 text-white text-sm font-bold cursor-pointer shadow-lg">
+                <button type="button" id="btn-smf-run" ${this.isRunning ? 'disabled' : ''} class="w-full min-h-[48px] py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 text-white text-sm font-bold cursor-pointer shadow-lg inline-flex items-center justify-center text-center">
                   ${this.isRunning ? escHtml(tr('Đang xử lý...')) : escHtml(tr(isMerge ? 'Gộp Tệp Ngay' : 'Tách Tệp Ngay'))}
                 </button>
               </div>
@@ -1432,19 +1435,19 @@
             ${this.statusMsg ? `<div class="text-xs font-bold text-center text-emerald-300">${escHtml(this.statusMsg)}</div>` : ''}
 
             ${this.outputs.length ? `
-              <div class="rounded-xl border border-emerald-500/40 bg-emerald-950/25 p-3 space-y-2">
-                <div class="flex items-center justify-between gap-2">
+              <div class="rounded-xl border border-emerald-500/40 bg-emerald-950/25 p-3.5 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="text-xs font-bold text-amber-300">${escHtml(tr('Kết quả sẵn sàng tải về'))} (${this.outputs.length})</span>
-                  ${this.outputs.length >= 2 ? `<button type="button" id="btn-smf-dl-zip" class="px-3 py-1.5 min-h-[36px] rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer">${escHtml(tr('Tải tất cả (.ZIP)'))}</button>` : ''}
+                  ${this.outputs.length >= 2 ? `<button type="button" id="btn-smf-dl-zip" class="px-4 py-2 min-h-[48px] rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer inline-flex items-center justify-center text-center">${escHtml(tr('Tải tất cả (.ZIP)'))}</button>` : ''}
                 </div>
-                <div class="space-y-1.5 max-h-[180px] overflow-y-auto">
+                <div class="space-y-2 max-h-[200px] overflow-y-auto">
                   ${this.outputs.map((out, idx) => `
-                    <div class="px-2.5 py-1.5 rounded-lg bg-zinc-950/90 border border-emerald-500/35 flex items-center justify-between gap-2 text-xs">
+                    <div class="px-3 py-2 rounded-xl bg-zinc-950/90 border border-emerald-500/35 flex items-center justify-between gap-2 text-xs">
                       <div class="min-w-0">
                         <div class="font-bold text-emerald-200 truncate">${escHtml(out.name)}</div>
                         <div class="text-[10px] text-zinc-400">${fmtBytes(out.blob?.size || 0)}</div>
                       </div>
-                      <button type="button" data-smf-dl="${idx}" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer shrink-0">${escHtml(tr('Tải về'))}</button>
+                      <button type="button" data-smf-dl="${idx}" class="px-4 py-2 min-h-[48px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer inline-flex items-center justify-center text-center shrink-0">${escHtml(tr('Tải về'))}</button>
                     </div>
                   `).join('')}
                 </div>

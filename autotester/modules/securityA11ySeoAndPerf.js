@@ -905,6 +905,8 @@
         const s = String(url || '').trim();
         if (!s) return `${libId}.${role}: URL rỗng`;
         if (/docs\.opencv\.org/i.test(s)) return `${libId}.${role}: Chứa URL bị chặn CORS docs.opencv.org`;
+        // Gói tự đóng gói nội bộ cùng Origin (`./modules/...`) đạt chuẩn 100% CORS-free & Offline-first
+        if (/^\.\/modules\/[a-zA-Z0-9._/-]+\.m?js$/i.test(s)) return '';
         if (!/^https:\/\//i.test(s)) return `${libId}.${role}: Thiếu giao thức https:// (${s.slice(0, 50)})`;
         if (/\s|undefined|null/i.test(s) || /https:\/\/.*\/\//.test(s)) return `${libId}.${role}: URL sai cú pháp (${s.slice(0, 60)})`;
         if (libId === 'perfect_freehand' && /\/umd\/|index\.umd/i.test(s)) return `${libId}.${role}: Đường dẫn UMD hỏng trên gói ESM-only perfect-freehand`;

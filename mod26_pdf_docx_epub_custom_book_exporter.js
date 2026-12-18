@@ -518,10 +518,10 @@
           <div id="export-pdf-chapter-checklist-shell" class="mt-2.5 p-2.5 rounded-xl border border-emerald-500/35 bg-zinc-950/80 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="text-[11px] font-bold text-emerald-300">
-                📚 Danh sách chương xuất PDF <span id="export-pdf-checklist-summary" class="text-zinc-400 font-normal"></span>
+                Danh sách chương xuất PDF <span id="export-pdf-checklist-summary" class="text-zinc-400 font-normal"></span>
               </div>
-              <button type="button" id="btn-export-approve-all-drafts" class="px-2.5 py-1 min-h-[28px] rounded-lg bg-emerald-600/85 hover:bg-emerald-500 text-white font-bold text-[10.5px] transition cursor-pointer">
-                ✅ Duyệt tất cả chương chưa duyệt
+              <button type="button" id="btn-export-approve-all-drafts" class="px-3 py-1.5 min-h-[46px] rounded-xl bg-emerald-600/85 hover:bg-emerald-500 text-white font-bold text-xs inline-flex items-center justify-center text-center transition cursor-pointer">
+                Duyệt tất cả chương chưa duyệt
               </button>
             </div>
             <div id="export-pdf-chapter-checklist" class="max-h-48 overflow-y-auto space-y-1.5 pr-1"></div>
@@ -576,7 +576,7 @@
             <label class="flex items-start gap-2 cursor-pointer select-none flex-1 min-w-0">
               <input type="checkbox" id="chk-export-use-custom-cover" class="accent-amber-400 w-4 h-4 mt-0.5 rounded shrink-0" />
               <span class="space-y-1">
-                <span class="block text-xs font-bold text-amber-200">🖼️ Áp dụng ảnh bìa mà bạn đã có</span>
+                <span class="block text-xs font-bold text-amber-200">Áp dụng ảnh bìa mà bạn đã có</span>
                 <span class="block text-[11px] text-zinc-200 leading-relaxed">
                   (Nếu ở khung cửa sổ đầu ra Chế độ 6 Tab 3 chưa có thì bạn paste vào,
                   <button type="button" id="btn-export-jump-mode6-cover" class="inline-flex items-center min-h-[24px] px-1 py-0.5 font-bold text-cyan-300 hover:text-white underline decoration-2 underline-offset-2 cursor-pointer bg-transparent border-0">bấm vào đây</button>
@@ -589,7 +589,7 @@
             </div>
           </div>
           <div class="text-[10px] text-amber-200/85">
-            ${(typeof window !== 'undefined' && window.NoirStudio?.i18n?.translateText ? window.NoirStudio.i18n.translateText('✨ Khi tick chọn: Trang 1 là ảnh bìa sắc nét vừa khít 1 trang, Trang 2 tự động sinh trang Thông tin xuất bản riêng biệt (Tên tác phẩm, Tác giả, NXB Web tiểu thuyết của Bi, Số chương).') : '✨ Khi tick chọn: Trang 1 là ảnh bìa sắc nét vừa khít 1 trang, Trang 2 tự động sinh trang Thông tin xuất bản riêng biệt (Tên tác phẩm, Tác giả, NXB Web tiểu thuyết của Bi, Số chương).')}
+            ${(typeof window !== 'undefined' && window.NoirStudio?.i18n?.translateText ? window.NoirStudio.i18n.translateText('Khi tick chọn: Trang 1 là ảnh bìa sắc nét vừa khít 1 trang, Trang 2 tự động sinh trang Thông tin xuất bản riêng biệt (Tên tác phẩm, Tác giả, NXB Web tiểu thuyết của Bi, Số chương).') : 'Khi tick chọn: Trang 1 là ảnh bìa sắc nét vừa khít 1 trang, Trang 2 tự động sinh trang Thông tin xuất bản riêng biệt (Tên tác phẩm, Tác giả, NXB Web tiểu thuyết của Bi, Số chương).')}
           </div>
         </div>
 
@@ -634,58 +634,58 @@
 
         <!-- Khung OSS Cụm 2: Xuất PDF Nghệ Thuật theo 5 Khung + Real .DOCX + Xem thử EPUB -->
         <div id="exporter-artistic-pdf-oss-panel" class="p-3 rounded-xl border border-cyan-500/40 bg-cyan-950/20 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="font-bold text-cyan-200 text-xs">🎨 Xuất Truyện PDF Nghệ Thuật theo Khung</span>
+          <div class="flex flex-wrap items-center justify-center gap-2 text-center">
+            <span class="font-bold text-cyan-200 text-xs text-center">Xuất Truyện PDF Nghệ Thuật theo Khung</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
               <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Bộ khung trang trí PDF Nghệ Thuật:</label>
               <select id="export-artistic-frame-select" class="w-full px-2.5 py-1.5 rounded-xl border border-zinc-700 bg-zinc-900 font-semibold text-[11px] text-cyan-100">
-                <option value="ln_classic">📖 Light Novel Cổ Điển (Viền đôi + Góc hoa văn)</option>
-                <option value="fantasy_ornate">⚔️ Huyền Huyễn Khung Viền Hoa Văn (Hoàng kim 4 góc)</option>
-                <option value="school_minimal">🎒 Học Đường Tối Giản (Thanh mảnh hiện đại)</option>
-                <option value="vintage_diary">📜 Nhật Ký Giấy Ngả Vàng (Ấm áp hoài niệm)</option>
-                <option value="dark_print_ready">🌙 Dark / Print-Ready Cao Cấp</option>
+                <option value="ln_classic">Light Novel Cổ Điển (Viền đôi + Góc hoa văn)</option>
+                <option value="fantasy_ornate">Huyền Huyễn Khung Viền Hoa Văn (Hoàng kim 4 góc)</option>
+                <option value="school_minimal">Học Đường Tối Giản (Thanh mảnh hiện đại)</option>
+                <option value="vintage_diary">Nhật Ký Giấy Ngả Vàng (Ấm áp hoài niệm)</option>
+                <option value="dark_print_ready">Dark / Print-Ready Cao Cấp</option>
               </select>
             </div>
             <div>
               <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Chế độ nền Dark / Print-Ready:</label>
               <select id="export-dark-submode-select" class="w-full px-2.5 py-1.5 rounded-xl border border-zinc-700 bg-zinc-900 font-semibold text-[11px] text-zinc-200">
-                <option value="dark">🌙 Nền Tối Dark OLED (Dịu mắt ban đêm)</option>
-                <option value="print_ready">🖨️ Trắng Print-Ready (Chuẩn in laser sắc nét)</option>
+                <option value="dark">Nền Tối Dark OLED (Dịu mắt ban đêm)</option>
+                <option value="print_ready">Trắng Print-Ready (Chuẩn in laser sắc nét)</option>
               </select>
             </div>
           </div>
           <div id="exporter-oss-progress-box" class="hidden p-2.5 rounded-xl bg-zinc-950/90 border border-cyan-500/40 space-y-1.5">
             <div class="flex items-center justify-between gap-2 text-[11px]">
-              <span id="exporter-oss-progress-msg" class="text-cyan-200 font-bold truncate">⏳ Đang dựng PDF Nghệ Thuật...</span>
-              <button type="button" id="btn-exporter-oss-cancel" class="px-2.5 py-1 min-h-[28px] rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-[10.5px] font-bold cursor-pointer shrink-0">✕ Hủy</button>
+              <span id="exporter-oss-progress-msg" class="text-cyan-200 font-bold truncate">Đang dựng PDF Nghệ Thuật...</span>
+              <button type="button" id="btn-exporter-oss-cancel" class="px-3 py-1.5 min-h-[46px] rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold inline-flex items-center justify-center text-center cursor-pointer shrink-0">✕ Hủy</button>
             </div>
             <div class="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
               <div id="exporter-oss-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all" style="width:8%"></div>
             </div>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" id="btn-export-artistic-pdf-oss" data-at-id="mod26-export-artistic-pdf" class="px-3 py-1.5 min-h-[34px] rounded-xl bg-gradient-to-r from-cyan-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 text-white font-bold text-[11px] shadow cursor-pointer transition">
-              🎨 Xuất PDF Nghệ Thuật (.PDF Tải Ngay)
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <button type="button" id="btn-export-artistic-pdf-oss" data-at-id="mod26-export-artistic-pdf" class="px-4 py-2 min-h-[46px] rounded-xl bg-gradient-to-r from-cyan-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 text-white font-bold text-xs shadow inline-flex items-center justify-center text-center cursor-pointer transition">
+              Xuất PDF Nghệ Thuật (.PDF Tải Ngay)
             </button>
-            <button type="button" id="btn-export-epub-preview-oss" data-at-id="mod26-preview-epub" class="px-2.5 py-1.5 min-h-[34px] rounded-xl border border-indigo-400/50 bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-200 font-bold text-[11px] cursor-pointer transition">
-              👁️ Xem thử .EPUB
+            <button type="button" id="btn-export-epub-preview-oss" data-at-id="mod26-preview-epub" class="px-3.5 py-2 min-h-[46px] rounded-xl border border-indigo-400/50 bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-200 font-bold text-xs inline-flex items-center justify-center text-center cursor-pointer transition">
+              Xem thử .EPUB
             </button>
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800">
-          <span class="text-[10px] text-zinc-400">Định dạng mở rộng cho E-Reader & Web Novel:</span>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button type="button" id="btn-export-epub-now" class="px-2.5 py-1 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-bold text-[11px] transition">
-              📱 Xuất Sách Điện Tử (.EPUB / E-Book)
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-2 border-t border-zinc-800 text-center">
+          <span class="text-[10px] text-zinc-400 w-full text-center">Định dạng mở rộng cho E-Reader &amp; Web Novel:</span>
+          <div class="flex items-center justify-center gap-2 flex-wrap">
+            <button type="button" id="btn-export-epub-now" class="px-3.5 py-2 min-h-[46px] rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-bold text-xs inline-flex items-center justify-center text-center transition cursor-pointer">
+              Xuất Sách Điện Tử (.EPUB / E-Book)
             </button>
-            <button type="button" id="btn-export-markdown-now" class="px-2.5 py-1 rounded-lg border border-teal-500/40 bg-teal-500/10 hover:bg-teal-500/20 text-teal-300 font-bold text-[11px] transition">
-              📝 Xuất Markdown (.MD)
+            <button type="button" id="btn-export-markdown-now" class="px-3.5 py-2 min-h-[46px] rounded-xl border border-teal-500/40 bg-teal-500/10 hover:bg-teal-500/20 text-teal-300 font-bold text-xs inline-flex items-center justify-center text-center transition cursor-pointer">
+              Xuất Markdown (.MD)
             </button>
-            <button type="button" id="btn-mod26-qr-share" data-at-id="mod26-btn-qr-share" class="px-2.5 py-1.5 min-h-[34px] rounded-lg border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 font-bold text-[11px] cursor-pointer transition">
-              📱 Tạo mã QR chia sẻ
+            <button type="button" id="btn-mod26-qr-share" data-at-id="mod26-btn-qr-share" class="px-3.5 py-2 min-h-[46px] rounded-xl border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 font-bold text-xs inline-flex items-center justify-center text-center cursor-pointer transition">
+              Tạo mã QR chia sẻ
             </button>
           </div>
         </div>
@@ -1021,19 +1021,20 @@
         'fixed inset-0 z-[10080] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3';
       modal.innerHTML = `
         <div class="w-full max-w-md max-h-[92dvh] rounded-2xl border-2 border-amber-400/80 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
-          <div class="px-4 py-3 border-b border-amber-500/35 bg-amber-950/60 flex items-center justify-between gap-2 shrink-0">
-            <h3 class="text-sm font-bold text-amber-300">🖼️ Chưa Có Ảnh Bìa Tiểu Thuyết</h3>
-            <button type="button" id="btn-close-v109-missing-cover" class="px-2.5 py-1 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-rose-600 text-xs font-bold shrink-0">✕</button>
+          <div class="bns-modal-header-bar px-4 py-3 border-b border-amber-500/35 bg-amber-950/60 shrink-0">
+            <div aria-hidden="true"></div>
+            <h3 class="text-sm font-bold text-amber-300 text-center">Chưa Có Ảnh Bìa Tiểu Thuyết</h3>
+            <button type="button" id="btn-close-v109-missing-cover" class="justify-self-end px-3 py-1.5 min-h-[46px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-bold inline-flex items-center justify-center text-center shrink-0 cursor-pointer">✕ Đóng</button>
           </div>
-          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-4 text-sm leading-relaxed" style="-webkit-overflow-scrolling:touch;">
+          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-4 text-sm leading-relaxed text-center" style="-webkit-overflow-scrolling:touch;">
             <p class="text-zinc-100 font-semibold">
               Hệ thống chưa thấy bạn có ảnh bìa nè, bạn
               <button type="button" id="btn-v109-missing-cover-jump" class="inline font-black text-cyan-300 hover:text-white underline decoration-2 underline-offset-4 cursor-pointer bg-transparent border-0 p-0">qua đấy</button>
               để bỏ ảnh nhé!
             </p>
-            <div class="flex items-center justify-end gap-2">
-              <button type="button" id="btn-v109-missing-cover-ok" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs">Để sau</button>
-              <button type="button" id="btn-v109-missing-cover-go-cta" class="px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-xs shadow">🖼️ Qua Chế Độ 6 Dán Ảnh Ngay</button>
+            <div class="flex flex-wrap items-center justify-center gap-2.5">
+              <button type="button" id="btn-v109-missing-cover-ok" class="px-4 py-2 min-h-[46px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs inline-flex items-center justify-center text-center cursor-pointer">Để sau</button>
+              <button type="button" id="btn-v109-missing-cover-go-cta" class="px-4 py-2 min-h-[46px] rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-xs shadow inline-flex items-center justify-center text-center cursor-pointer">Qua Chế Độ 6 Dán Ảnh Ngay</button>
             </div>
           </div>
         </div>

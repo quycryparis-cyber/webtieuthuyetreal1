@@ -26,6 +26,13 @@
   root.NoirStudio = root.NoirStudio || {};
   const NS = root.NoirStudio;
 
+  function isCrossOriginMigrationActive() {
+    return Boolean(
+      root.NoirStudio?.migrationState?.active ||
+      (typeof window !== 'undefined' && window.NoirStudio?.migrationState?.active)
+    );
+  }
+
   // ==========================================================================
   // PHẦN 1: NGĂN XẾP HOÀN TÁC ĐỘC LẬP TỪNG CHƯƠNG (CAREFUL UNDO/REDO RING STACK)
   // ==========================================================================
@@ -401,6 +408,9 @@
      *   - Tầng 3: Local FS (`fsEngine`) + Kích hoạt Version Vault Snapshot + WebNovel Daily Goal
      */
     async executePipeline(options = { showToastOnComplete: false, forceVersionCheck: true }) {
+      if (isCrossOriginMigrationActive() || this.engine?.writeBarrier?.isPaused?.()) {
+        return false;
+      }
       if (this.isSavingNow) {
         this.pendingFollowUpSave = true;
         return false;
@@ -645,6 +655,7 @@
       }
       const periodMs = Math.max(1500, Math.min(2000, Number(intervalMs) || 2000));
       this.heartbeatTimer = setInterval(() => {
+        if (isCrossOriginMigrationActive()) return;
         if (this.NS.state?.isDirty || this.hasLiveManuscriptDelta()) {
           this.engine.triggerSave(false);
         } else {
@@ -812,12 +823,15 @@
 
       overlay.innerHTML = `
         <div class="my-auto w-full max-w-xl max-h-[88dvh] rounded-2xl border border-zinc-700 bg-zinc-950 flex flex-col overflow-hidden shadow-2xl">
-          <div class="flex items-center justify-between px-4 py-3 border-b border-zinc-800 bg-zinc-900 shrink-0">
-            <div>
-              <h3 class="text-sm font-extrabold text-zinc-100">⏱️ Dòng Thời Gian Chỉnh Sửa Trong Phiên (${esc(chapTitle)})</h3>
+          <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-zinc-900 shrink-0">
+            <div aria-hidden="true"></div>
+            <div class="text-center">
+              <h3 class="text-sm font-extrabold text-zinc-100 text-center">Dòng Thời Gian Chỉnh Sửa Trong Phiên (${esc(chapTitle)})</h3>
               <p class="text-[11px] text-zinc-400">Hỗ trợ nhảy lùi nhanh về bất kỳ trạng thái nào khi đang soạn thảo.</p>
             </div>
-            <button type="button" id="btn-close-mod09-timeline" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">✕</button>
+            <div class="flex items-center justify-end">
+              <button type="button" id="btn-close-mod09-timeline" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-bold text-zinc-100 text-center inline-flex items-center justify-center cursor-pointer">✕ Đóng</button>
+            </div>
           </div>
           <div class="p-3 overflow-y-auto space-y-2 flex-1">${rowsHtml}</div>
         </div>
@@ -974,6 +988,7 @@
      * mỗi khi tác giả nhấn Lưu thủ công (`Ctrl+S` hoặc nút Lưu Ngay).
      */
     flushAuxiliaryScratchpadAndSettings() {
+      if (isCrossOriginMigrationActive()) return;
       try {
         if (typeof document === 'undefined' || typeof localStorage === 'undefined') return;
         let anyAuxChanged = false;
@@ -1248,15 +1263,18 @@
 
       overlay.innerHTML = `
         <div id="mod09-save-health-panel" class="my-auto w-full max-w-2xl max-h-[92dvh] overflow-y-auto rounded-2xl border-2 border-emerald-500/40 bg-zinc-950 p-4 sm:p-6 space-y-4 shadow-2xl">
-          <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-3">
-            <h3 class="text-sm sm:text-base font-extrabold text-emerald-300 leading-snug">🩺 Sức Khỏe Hệ Thống Tự Lưu 3 Tầng</h3>
-            <button type="button" id="btn-close-mod09-health" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-rose-600 text-xs font-bold text-zinc-100 transition shrink-0">✕ Đóng</button>
+          <div class="bns-modal-header-bar border-b border-zinc-800 pb-3">
+            <div aria-hidden="true"></div>
+            <h3 class="text-sm sm:text-base font-extrabold text-emerald-300 leading-snug text-center">Sức Khỏe Hệ Thống Tự Lưu 3 Tầng</h3>
+            <div class="flex items-center justify-end">
+              <button type="button" id="btn-close-mod09-health" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-bold text-zinc-100 transition shrink-0 text-center inline-flex items-center justify-center cursor-pointer">✕ Đóng</button>
+            </div>
           </div>
 
           <div id="mod09-health-author-spotlight" class="rounded-2xl border-2 border-amber-400/55 bg-gradient-to-r from-indigo-950/75 via-zinc-900/95 to-amber-950/40 p-3 sm:p-4 flex flex-row items-center justify-between gap-3 sm:gap-5 shadow-lg">
             <div class="flex-1 min-w-0 space-y-2">
               <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-bold text-[10px] sm:text-[11px]">
-                <span>👀 Chế Độ Canh Bản Thảo Live</span>
+                <span>Chế Độ Canh Bản Thảo Live</span>
               </div>
               <div class="flex items-center gap-2 sm:gap-3 min-w-0">
                 <p id="mod09-health-author-watching-text" class="text-xs sm:text-base font-black text-amber-200 leading-snug break-words drop-shadow">
@@ -1297,30 +1315,30 @@
             </div>
             <div class="p-3 rounded-xl border border-zinc-800 bg-zinc-900/80 min-w-0">
               <div class="text-zinc-400 text-[11px]">Tầng 1 (LocalStorage) &amp; Tầng 2 (IDB)</div>
-              <div class="font-bold text-zinc-100 mt-0.5 break-words">${rep.tier1LocalStorage && rep.tier2IndexedDB ? '🟢 Hoạt động 100%' : '🟡 Chế độ dự phòng'}</div>
+              <div class="font-bold text-zinc-100 mt-0.5 break-words">${rep.tier1LocalStorage && rep.tier2IndexedDB ? 'Hoạt động 100%' : 'Chế độ dự phòng'}</div>
             </div>
             <div class="p-3 rounded-xl border border-zinc-800 bg-zinc-900/80 min-w-0">
               <div class="text-zinc-400 text-[11px]">Tầng 3 (Thư mục Ổ cứng)</div>
-              <div class="font-bold text-zinc-100 mt-0.5 break-words">${rep.tier3LocalDisk ? '📂 Đang đồng bộ thật' : '⚪ Chưa nối ổ cứng'}</div>
+              <div class="font-bold text-zinc-100 mt-0.5 break-words">${rep.tier3LocalDisk ? 'Đang đồng bộ thật' : 'Chưa nối ổ cứng'}</div>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-zinc-800 items-stretch">
-            <button type="button" id="btn-mod09-open-undo-timeline" class="w-full px-3 py-2 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-500/40 text-indigo-200 text-xs font-bold text-center whitespace-normal cursor-pointer">
-              ⏱️ Dòng Thời Gian Undo (${rep.undoAvailableSteps})
+            <button type="button" id="btn-mod09-open-undo-timeline" class="w-full min-h-[48px] px-3 py-2.5 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-500/40 text-indigo-200 text-xs sm:text-sm font-bold text-center flex items-center justify-center whitespace-normal cursor-pointer">
+              Dòng Thời Gian Undo (${rep.undoAvailableSteps})
             </button>
-            <button type="button" id="btn-mod09-open-recycle-bin" class="w-full px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/40 text-amber-200 text-xs font-bold text-center whitespace-normal cursor-pointer">
-              ♻️ Đoạn Lỡ Xóa (${this.engine.deletedCatcher?.caughtClips?.length || 0})
+            <button type="button" id="btn-mod09-open-recycle-bin" class="w-full min-h-[48px] px-3 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/40 text-amber-200 text-xs sm:text-sm font-bold text-center flex items-center justify-center whitespace-normal cursor-pointer">
+              Đoạn Lỡ Xóa (${this.engine.deletedCatcher?.caughtClips?.length || 0})
             </button>
-            <button type="button" id="btn-mod09-force-save-now" class="w-full px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold text-center whitespace-normal cursor-pointer">
-              💾 Lưu 3 Tầng Ngay
+            <button type="button" id="btn-mod09-force-save-now" class="w-full min-h-[48px] px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold text-center flex items-center justify-center whitespace-normal cursor-pointer">
+              Lưu 3 Tầng Ngay
             </button>
-            <button type="button" id="btn-mod09-open-clock-weather" data-at-id="btn-mod09-open-clock-weather" class="w-full px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 text-xs font-bold leading-snug text-center whitespace-normal cursor-pointer transition">
-              ⚡ 1 số chức năng thời gian thực
+            <button type="button" id="btn-mod09-open-clock-weather" data-at-id="btn-mod09-open-clock-weather" class="w-full min-h-[48px] px-3 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-bold leading-snug text-center flex items-center justify-center whitespace-normal cursor-pointer transition">
+              1 số chức năng thời gian thực
             </button>
           </div>
           <div class="pt-2.5 border-t border-zinc-800/70 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
-            <span>🛡️ Bảo vệ bởi Zero-Reload Save Shield</span>
-            <span id="mod09-health-author-credit" class="font-bold text-indigo-300">✍️ Tác giả web: <strong class="text-white">Mai Hải Đăng</strong></span>
+            <span>Bảo vệ bởi Zero-Reload Save Shield</span>
+            <span id="mod09-health-author-credit" class="font-bold text-indigo-300">Tác giả web: <strong class="text-white">Mai Hải Đăng</strong></span>
           </div>
         </div>
       `;
@@ -1639,6 +1657,10 @@
     scheduleDebouncedSave(customMs = null) {
       if (this.debounceTimer) {
         clearTimeout(this.debounceTimer);
+        this.debounceTimer = null;
+      }
+      if (isCrossOriginMigrationActive() || this.writeBarrier?.isPaused?.()) {
+        return;
       }
 
       const taLen =
@@ -1657,6 +1679,9 @@
       if (this.debounceTimer) {
         clearTimeout(this.debounceTimer);
         this.debounceTimer = null;
+      }
+      if (isCrossOriginMigrationActive() || this.writeBarrier?.isPaused?.()) {
+        return false;
       }
 
       this.perfAuditor.flushAuxiliaryScratchpadAndSettings();
@@ -1934,6 +1959,7 @@
       this._attached = true;
 
       window.addEventListener('beforeunload', () => {
+        if (isCrossOriginMigrationActive()) return;
         try { this.NS.sessionVault?.flushAllBeforeExit?.(false); } catch (_eSv) {}
         if (this.NS.state?.isDirty) {
           this.engine.pipeline?.executePipeline({
@@ -1999,8 +2025,8 @@
                       this.engine.utils.formatRelativeTimeVN(clip.deletedAt)
                     )}</span>
                   </div>
-                  <button type="button" data-restore-clip="${esc(clip.id)}" class="px-2.5 py-1 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/45 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold transition">
-                    ♻️ Dán Lại Vào Con Trỏ
+                  <button type="button" data-restore-clip="${esc(clip.id)}" class="px-3 py-1.5 min-h-[40px] rounded-lg bg-emerald-600/25 hover:bg-emerald-600/45 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold transition text-center inline-flex items-center justify-center">
+                    Dán Lại Vào Con Trỏ
                   </button>
                 </div>
                 <div class="p-2 rounded-lg bg-zinc-950/70 border border-zinc-800/80 text-zinc-300 text-[11px] max-h-24 overflow-y-auto whitespace-pre-line">${esc(
@@ -2020,12 +2046,15 @@
 
       overlay.innerHTML = `
         <div class="my-auto w-full max-w-2xl max-h-[90dvh] rounded-2xl border border-zinc-700 bg-zinc-950 flex flex-col overflow-hidden shadow-2xl">
-          <div class="flex items-center justify-between px-4 py-3 border-b border-zinc-800 bg-zinc-900 shrink-0">
-            <div>
-              <h3 class="text-sm font-extrabold text-amber-300">♻️ Thu Hồi Đoạn Lỡ Xóa & Nhịp Sáng Tạo 24 Giờ</h3>
+          <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-zinc-900 shrink-0">
+            <div aria-hidden="true"></div>
+            <div class="text-center">
+              <h3 class="text-sm font-extrabold text-amber-300 text-center">Thu Hồi Đoạn Lỡ Xóa &amp; Nhịp Sáng Tạo 24 Giờ</h3>
               <p class="text-[11px] text-zinc-400">Tự động bắt giữ mọi đoạn văn dài bị xóa nhầm kể cả khi bạn đã quên Undo.</p>
             </div>
-            <button type="button" id="btn-close-mod09-recycle" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200">✕ Đóng</button>
+            <div class="flex items-center justify-end">
+              <button type="button" id="btn-close-mod09-recycle" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-bold text-zinc-100 text-center inline-flex items-center justify-center cursor-pointer">✕ Đóng</button>
+            </div>
           </div>
           <div class="p-4 overflow-y-auto space-y-4 flex-1">
             <div class="rounded-xl border border-zinc-800 bg-zinc-900/70 p-3 space-y-2">
@@ -2113,6 +2142,7 @@
       this._boundLifecycle = true;
 
       const emergencyFlushSync = () => {
+        if (isCrossOriginMigrationActive()) return;
         if (!this.prefs.aggressiveMobileFlush) return;
         const cm = this.NS.chapterManager;
         if (cm && typeof cm.syncEditorToActiveChapter === 'function') {
@@ -2429,6 +2459,9 @@
       });
     },
     async run(source = 'manual_click') {
+      if (isCrossOriginMigrationActive()) {
+        return { ok: false, deferredByMigration: true, writeExecutions: this.writeExecutions };
+      }
       if (this.isSaving) {
         this.pendingSave = true;
         return { ok: true, coalesced: true, writeExecutions: this.writeExecutions };

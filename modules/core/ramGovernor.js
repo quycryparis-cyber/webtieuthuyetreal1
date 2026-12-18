@@ -178,6 +178,25 @@
       return total;
     }
 
+    getBudgetBytes() {
+      return Math.max(0, Number(this.hardLimitBytes) || 0);
+    }
+
+    getUsedBytes() {
+      return this.getLedgerBytes();
+    }
+
+    getAvailableBytes() {
+      return Math.max(0, this.getBudgetBytes() - this.getUsedBytes());
+    }
+
+    canFit(estimatedBytes = 0) {
+      const raw = Number(estimatedBytes);
+      if (!Number.isFinite(raw)) return false;
+      const needed = Math.max(0, Math.round(raw));
+      return this.getUsedBytes() + needed <= this.getBudgetBytes();
+    }
+
     getEffectiveUsedBytes() {
       return this.getMainHeapBytes() + this.getLedgerBytes() + this.sidecarRssBytes;
     }
@@ -283,6 +302,9 @@
       this._pollTimer = setInterval(() => {
         this.checkPressureNow();
       }, 14000);
+      if (typeof this._pollTimer?.unref === 'function') {
+        this._pollTimer.unref();
+      }
     }
 
     getSnapshot() {
@@ -300,6 +322,9 @@
         sidecarRssMB: Math.round(this.sidecarRssBytes / MB),
         hardLimitMB,
         usableBudgetMB: this.getUsableBudgetMB(),
+        budgetBytes: this.getBudgetBytes(),
+        usedBytes: this.getUsedBytes(),
+        availableBytes: this.getAvailableBytes(),
         pct,
         level: this.lastPressureLevel,
         leaseCount: this.leases.size,

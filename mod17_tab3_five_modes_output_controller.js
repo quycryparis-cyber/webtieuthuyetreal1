@@ -2706,32 +2706,35 @@
         'fixed inset-0 z-[10060] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4';
       modal.innerHTML = `
         <div class="w-full max-w-lg max-h-[92dvh] rounded-2xl border-2 border-amber-400/70 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
-          <div class="px-4 py-3 border-b border-amber-500/35 bg-gradient-to-r from-amber-950/70 via-zinc-900 to-rose-950/60 flex items-center justify-between gap-2 shrink-0">
-            <h3 class="text-sm font-bold text-amber-300 flex items-center gap-1.5">
-              <span>✨ Chuyển Mã ASCII Sang Ảnh Sơ Đồ Đẹp</span>
+          <div class="bns-modal-header-bar px-4 py-3 border-b border-amber-500/35 bg-gradient-to-r from-amber-950/70 via-zinc-900 to-rose-950/60 shrink-0">
+            <div aria-hidden="true"></div>
+            <h3 class="text-sm font-bold text-amber-300 text-center">
+              Chuyển Mã ASCII Sang Ảnh Sơ Đồ Đẹp
             </h3>
-            <button type="button" id="btn-close-v109-ascii-modal" class="px-2.5 py-1 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-rose-600 text-zinc-100 font-bold text-xs shrink-0">✕</button>
+            <div class="flex items-center justify-end">
+              <button type="button" id="btn-close-v109-ascii-modal" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-zinc-100 font-bold text-xs shrink-0 text-center inline-flex items-center justify-center">✕ Đóng</button>
+            </div>
           </div>
           <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3 text-xs leading-relaxed" style="-webkit-overflow-scrolling:touch;">
             <div class="p-3 rounded-xl border border-emerald-500/45 bg-emerald-950/40 text-emerald-100 font-bold text-[12.5px]">
-              ✅ Câu lệnh chuyển mã ASCII của bạn đã hoàn tất (và đã tự động sao chép sẵn vào bộ nhớ tạm), bạn chỉ cần tải file này về và đưa lên Gemini, dán câu lệnh là có sơ đồ đẹp!
+              Câu lệnh chuyển mã ASCII của bạn đã hoàn tất (và đã tự động sao chép sẵn vào bộ nhớ tạm), bạn chỉ cần tải file này về và đưa lên Gemini, dán câu lệnh là có sơ đồ đẹp!
             </div>
             <p class="text-[11px] text-zinc-400">
-              💡 <strong>Vì sao dùng định dạng <code>.TXT (UTF-8)</code>?</strong> File <code>.TXT</code> giữ nguyên 100% từng ký tự kẻ khung (<code>┌─┐ │ └─┘ ──▶ ▼</code>) và khoảng trắng căn lề mà không bị tự động xuống dòng vỡ khung như PDF/Word — giúp Gemini đọc sơ đồ chính xác tuyệt đối.
+              <strong>Vì sao dùng định dạng <code>.TXT (UTF-8)</code>?</strong> File <code>.TXT</code> giữ nguyên 100% từng ký tự kẻ khung (<code>┌─┐ │ └─┘ ──▶ ▼</code>) và khoảng trắng căn lề mà không bị tự động xuống dòng vỡ khung như PDF/Word — giúp Gemini đọc sơ đồ chính xác tuyệt đối.
             </p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-              <button type="button" id="btn-v109-modal-download-ascii" class="px-3.5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold text-xs shadow-lg transition">
-                ⬇️ Tải File Sơ Đồ (.TXT)
+              <button type="button" id="btn-v109-modal-download-ascii" class="min-h-[48px] px-3.5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold text-xs sm:text-sm shadow-lg transition text-center inline-flex items-center justify-center">
+                Tải File Sơ Đồ (.TXT)
               </button>
-              <button type="button" id="btn-v109-modal-open-gemini" data-ai-prompt-cta="true" class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-extrabold text-xs shadow-lg transition">
-                🪟 Chia Đôi Màn Hình Gemini
+              <button type="button" id="btn-v109-modal-open-gemini" data-ai-prompt-cta="true" class="min-h-[48px] px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-extrabold text-xs sm:text-sm shadow-lg transition text-center inline-flex items-center justify-center">
+                Chia Đôi Màn Hình Gemini
               </button>
             </div>
-            <div class="flex items-center justify-between pt-1">
-              <button type="button" id="btn-v109-modal-recopy" class="px-2.5 py-1 rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-bold text-[11px]">
-                📋 Copy Lại Câu Lệnh
+            <div class="flex items-center justify-between pt-1 gap-2">
+              <button type="button" id="btn-v109-modal-recopy" class="min-h-[44px] px-3 py-2 rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-bold text-xs text-center inline-flex items-center justify-center">
+                Copy Lại Câu Lệnh
               </button>
-              <button type="button" id="btn-v109-modal-done" class="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-[11px]">
+              <button type="button" id="btn-v109-modal-done" class="min-h-[44px] px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs text-center inline-flex items-center justify-center">
                 Đóng
               </button>
             </div>
@@ -2830,17 +2833,25 @@
       document.getElementById('modal-v111-rename-ascii-slot')?.remove();
       const modal = document.createElement('div');
       modal.id = 'modal-v111-rename-ascii-slot';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
       modal.className =
         'fixed inset-0 z-[10070] bg-black/70 backdrop-blur-sm flex items-center justify-center p-3';
       modal.innerHTML = `
-        <div class="w-full max-w-sm rounded-2xl border-2 border-cyan-400/70 bg-zinc-950 text-zinc-100 p-4 space-y-3 shadow-2xl">
-          <div class="text-sm font-black text-cyan-300">✏️ Đặt Tên Khung Sơ Đồ ASCII</div>
+        <div class="w-full max-w-sm rounded-2xl border-2 border-cyan-400/70 bg-zinc-950 text-zinc-100 p-4 space-y-3.5 shadow-2xl">
+          <div class="bns-modal-header-bar border-b border-zinc-800 pb-2.5">
+            <div aria-hidden="true"></div>
+            <h3 class="text-sm font-black text-cyan-300 text-center">Đặt Tên Khung Sơ Đồ ASCII</h3>
+            <div class="flex items-center justify-end">
+              <button type="button" id="btn-v111-rename-ascii-close" class="px-3 py-1.5 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-bold text-white">✕ Đóng</button>
+            </div>
+          </div>
           <input type="text" id="input-v111-rename-ascii-slot" value="${this._escapeHtml(
             slot.name
-          )}" class="w-full px-3 py-2 rounded-xl border border-zinc-700 bg-zinc-900 text-sm text-white focus:outline-none focus:border-cyan-400" placeholder="Ví dụ: Khung 2 - Mạng lưới nhân vật Arc 2" />
-          <div class="flex justify-end gap-2">
-            <button type="button" id="btn-v111-rename-ascii-cancel" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">Hủy</button>
-            <button type="button" id="btn-v111-rename-ascii-save" class="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-extrabold">Lưu Tên Khung</button>
+          )}" class="w-full px-3 py-2.5 min-h-[46px] rounded-xl border border-zinc-700 bg-zinc-900 text-sm text-white focus:outline-none focus:border-cyan-400" placeholder="Ví dụ: Khung 2 - Mạng lưới nhân vật Arc 2" />
+          <div class="flex justify-center gap-2">
+            <button type="button" id="btn-v111-rename-ascii-cancel" class="min-h-[48px] px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-center inline-flex items-center justify-center">Hủy</button>
+            <button type="button" id="btn-v111-rename-ascii-save" class="min-h-[48px] px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-extrabold text-center inline-flex items-center justify-center">Lưu Tên Khung</button>
           </div>
         </div>
       `;
@@ -2862,6 +2873,7 @@
       modal.addEventListener('click', (e) => {
         if (e.target === modal) close();
       });
+      modal.querySelector('#btn-v111-rename-ascii-close')?.addEventListener('click', close);
       modal.querySelector('#btn-v111-rename-ascii-cancel')?.addEventListener('click', close);
       modal.querySelector('#btn-v111-rename-ascii-save')?.addEventListener('click', commit);
       inp?.addEventListener('keydown', (e) => {
@@ -3436,18 +3448,26 @@
       if (existing) existing.remove();
       const modal = document.createElement('div');
       modal.id = 'modal-v109-rename-cover';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
       modal.className =
         'fixed inset-0 z-[10065] bg-black/70 backdrop-blur-sm flex items-center justify-center p-3';
       modal.innerHTML = `
-        <div class="w-full max-w-sm rounded-2xl border-2 border-violet-400/70 bg-zinc-950 text-zinc-100 p-4 space-y-3 shadow-2xl">
-          <div class="text-sm font-black text-violet-300">✏️ Đổi Tên Ảnh Bìa (Đồng Bộ Thư Mục)</div>
+        <div class="w-full max-w-sm rounded-2xl border-2 border-violet-400/70 bg-zinc-950 text-zinc-100 p-4 space-y-3.5 shadow-2xl">
+          <div class="bns-modal-header-bar border-b border-zinc-800 pb-2.5">
+            <div aria-hidden="true"></div>
+            <h3 class="text-sm font-black text-violet-300 text-center">Đổi Tên Ảnh Bìa (Đồng Bộ Thư Mục)</h3>
+            <div class="flex items-center justify-end">
+              <button type="button" id="btn-v109-rename-close" class="px-3 py-1.5 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-bold text-white">✕ Đóng</button>
+            </div>
+          </div>
           <input type="text" id="input-v109-rename-cover" value="${this._escapeHtml(
             meta.name
-          )}" class="w-full px-3 py-2 rounded-xl border border-zinc-700 bg-zinc-900 text-sm text-white focus:outline-none focus:border-violet-400" placeholder="Ví dụ: Quyển 1 - Khởi Nguyên" />
-          <p class="text-[11px] text-zinc-400">Tên file trong <code>${this.COVER_FOLDER_NAME}/</code> cũng sẽ tự động đổi tên tương ứng.</p>
-          <div class="flex justify-end gap-2">
-            <button type="button" id="btn-v109-rename-cancel" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">Hủy</button>
-            <button type="button" id="btn-v109-rename-save" class="px-3.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs font-extrabold">Lưu Tên Mới</button>
+          )}" class="w-full px-3 py-2.5 min-h-[46px] rounded-xl border border-zinc-700 bg-zinc-900 text-sm text-white focus:outline-none focus:border-violet-400" placeholder="Ví dụ: Quyển 1 - Khởi Nguyên" />
+          <p class="text-[11px] text-zinc-400 text-center">Tên file trong <code>${this.COVER_FOLDER_NAME}/</code> cũng sẽ tự động đổi tên tương ứng.</p>
+          <div class="flex justify-center gap-2">
+            <button type="button" id="btn-v109-rename-cancel" class="min-h-[48px] px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-center inline-flex items-center justify-center">Hủy</button>
+            <button type="button" id="btn-v109-rename-save" class="min-h-[48px] px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-extrabold text-center inline-flex items-center justify-center">Lưu Tên Mới</button>
           </div>
         </div>
       `;
@@ -3486,6 +3506,7 @@
       modal.addEventListener('click', (e) => {
         if (e.target === modal) close();
       });
+      modal.querySelector('#btn-v109-rename-close')?.addEventListener('click', close);
       modal.querySelector('#btn-v109-rename-cancel')?.addEventListener('click', close);
       modal.querySelector('#btn-v109-rename-save')?.addEventListener('click', commit);
       inp?.addEventListener('keydown', (e) => {
@@ -4449,12 +4470,17 @@
 
       const modal = document.createElement('div');
       modal.id = 'modal-v115-word-img-crop';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
       modal.className = 'fixed inset-0 z-[2147483120] bg-zinc-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5';
       modal.innerHTML = `
         <div class="w-full max-w-2xl rounded-2xl border border-emerald-500/50 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
-          <div class="px-4 py-3 border-b border-zinc-800 flex items-center justify-between gap-2">
-            <h3 class="text-sm font-black text-emerald-300">✂️ Cắt (Crop) Ảnh Trực Quan</h3>
-            <button type="button" id="btn-v115-crop-close" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-rose-600 text-xs font-bold">✕ Đóng</button>
+          <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800">
+            <div aria-hidden="true"></div>
+            <h3 class="text-sm font-black text-emerald-300 text-center">Cắt (Crop) Ảnh Trực Quan</h3>
+            <div class="flex items-center justify-end">
+              <button type="button" id="btn-v115-crop-close" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-bold text-white text-center inline-flex items-center justify-center">✕ Đóng</button>
+            </div>
           </div>
           <div class="p-4 overflow-y-auto space-y-3">
             <div class="flex items-center justify-center bg-zinc-950 rounded-xl border border-zinc-800 p-2 min-h-[220px] max-h-[45vh] overflow-hidden">
@@ -4486,9 +4512,9 @@
               <button type="button" data-crop-preset="2:3" class="px-2 py-1 rounded-lg border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 font-bold">Bìa sách 2:3</button>
             </div>
           </div>
-          <div class="px-4 py-3 border-t border-zinc-800 flex items-center justify-end gap-2">
-            <button type="button" id="btn-v115-crop-cancel" class="px-3.5 py-1.5 rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">Hủy</button>
-            <button type="button" id="btn-v115-crop-apply" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow">✅ Áp dụng cắt ảnh</button>
+          <div class="px-4 py-3 border-t border-zinc-800 flex items-center justify-center gap-2">
+            <button type="button" id="btn-v115-crop-cancel" class="min-h-[48px] px-4 py-2 rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-center inline-flex items-center justify-center">Hủy</button>
+            <button type="button" id="btn-v115-crop-apply" class="min-h-[48px] px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow text-center inline-flex items-center justify-center">Áp dụng cắt ảnh</button>
           </div>
         </div>
       `;

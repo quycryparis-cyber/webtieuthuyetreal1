@@ -431,16 +431,17 @@
       const fsBtn = document.getElementById('btn-open-fullscreen-version-preview');
       const restoreBtn = document.getElementById('btn-restore-selected-version');
 
-      const tr = (s) => (window.NoirNovel?.i18n?.translateText ? window.NoirNovel.i18n.translateText(String(s || '')) : String(s || ''));
-      const fmtNum = (n) => (window.NoirNovel?.i18n?.formatNumber ? window.NoirNovel.i18n.formatNumber(n) : Number(n || 0).toLocaleString('vi-VN'));
+      const i18nApi = window.NoirStudio?.i18n || window.NoirNovel?.i18n;
+      const tr = (s) => (i18nApi?.translateText ? i18nApi.translateText(String(s || '')) : String(s || ''));
+      const fmtNum = (n) => (i18nApi?.formatNumber ? i18nApi.formatNumber(n) : Number(n || 0).toLocaleString('vi-VN'));
 
       if (!versionObj) {
         if (titleEl) {
-          titleEl.dataset.i18nIgnore = '1';
+          delete titleEl.dataset.i18nIgnore;
           titleEl.textContent = tr('👁️ Khung Xem Trước Nhanh Phiên Bản Cũ');
         }
         if (metaEl) {
-          metaEl.dataset.i18nIgnore = '1';
+          delete metaEl.dataset.i18nIgnore;
           metaEl.textContent = tr('Hãy chọn một phiên bản ở cột trái để xem nội dung và trạng thái tại thời điểm đó.');
         }
         if (contentBox) {
@@ -459,12 +460,12 @@
       const esc = (s) => this.vault.utils.escapeHtml(s);
 
       if (titleEl) {
-        titleEl.dataset.i18nIgnore = '1';
-        titleEl.textContent = `${meta.icon} ${versionObj.reason ? tr(versionObj.reason) : (snap.activeChapterTitle || '')}`;
+        delete titleEl.dataset.i18nIgnore;
+        titleEl.textContent = `${versionObj.reason ? tr(versionObj.reason) : (snap.activeChapterTitle || '')}`;
       }
       if (metaEl) {
-        metaEl.dataset.i18nIgnore = '1';
-        metaEl.textContent = `${tr(`Thời điểm: ${this.vault.utils.formatTimestampVN(versionObj.createdAt)}`)} • ${tr(`Tổng ${snap.totalChapters || 0} chương`)} (${tr(`${fmtNum(snap.totalWords || 0)} từ`)})`;
+        delete metaEl.dataset.i18nIgnore;
+        metaEl.textContent = tr(`Thời điểm: ${this.vault.utils.formatTimestampVN(versionObj.createdAt)} • Tổng ${snap.totalChapters || 0} chương (${fmtNum(snap.totalWords || 0)} từ)`);
       }
 
       fsBtn?.classList.remove('hidden');
@@ -997,16 +998,22 @@
         const esc = (s) => this.vault.utils.escapeHtml(s);
         overlay.innerHTML = `
           <div class="my-auto w-full max-w-md rounded-2xl border border-indigo-500/40 bg-zinc-900 p-5 shadow-2xl space-y-3.5">
-            <h3 class="text-sm font-extrabold text-indigo-300 flex items-center gap-2">
-              <span>🔖 Tạo Mốc Phiên Bản Thủ Công (Snapshot)</span>
-            </h3>
-            <p class="text-xs text-zinc-400">
-              Đặt tên gợi nhớ để dễ tìm lại trạng thái hiện tại của toàn bộ truyện & Story Bible sau này:
+            <div class="bns-modal-header-bar border-b border-zinc-800 pb-3">
+              <div aria-hidden="true"></div>
+              <h3 class="text-sm font-extrabold text-indigo-300 text-center">
+                Tạo Mốc Phiên Bản Thủ Công (Snapshot)
+              </h3>
+              <div class="flex items-center justify-end">
+                <button type="button" data-act="close" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-bold text-zinc-100 text-center inline-flex items-center justify-center">✕ Đóng</button>
+              </div>
+            </div>
+            <p class="text-xs text-zinc-400 text-center">
+              Đặt tên gợi nhớ để dễ tìm lại trạng thái hiện tại của toàn bộ truyện &amp; Story Bible sau này:
             </p>
-            <input type="text" id="input-mod10-bookmark-label" value="${esc(defaultHint)}" placeholder="Ví dụ: Bản nháp gốc trước khi viết lại cao trào..." class="w-full rounded-xl bg-zinc-950 border border-zinc-700 px-3 py-2 text-xs text-zinc-100 focus:border-indigo-500 outline-none" />
-            <div class="flex items-center justify-end gap-2 pt-1">
-              <button type="button" data-act="cancel" class="px-3.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">Hủy</button>
-              <button type="button" data-act="ok" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold shadow">Lưu Phiên Bản Ngay</button>
+            <input type="text" id="input-mod10-bookmark-label" value="${esc(defaultHint)}" placeholder="Ví dụ: Bản nháp gốc trước khi viết lại cao trào..." class="w-full min-h-[48px] rounded-xl bg-zinc-950 border border-zinc-700 px-3 py-2.5 text-xs text-zinc-100 focus:border-indigo-500 outline-none" />
+            <div class="flex items-center justify-center gap-2 pt-1">
+              <button type="button" data-act="cancel" class="min-h-[48px] px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-300 text-center inline-flex items-center justify-center">Hủy</button>
+              <button type="button" data-act="ok" class="min-h-[48px] px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold shadow text-center inline-flex items-center justify-center">Lưu Phiên Bản Ngay</button>
             </div>
           </div>
         `;
@@ -1025,6 +1032,7 @@
         overlay.addEventListener('click', (e) => {
           if (e.target === overlay) finish(null);
         });
+        overlay.querySelector('[data-act="close"]')?.addEventListener('click', () => finish(null));
         overlay.querySelector('[data-act="cancel"]')?.addEventListener('click', () => finish(null));
         overlay.querySelector('[data-act="ok"]')?.addEventListener('click', () =>
           finish((inputEl?.value || '').trim() || defaultHint)
@@ -1788,23 +1796,26 @@
 
       overlay.innerHTML = `
         <div class="my-auto w-full max-w-4xl max-h-[92dvh] rounded-2xl border border-indigo-500/40 bg-zinc-950 flex flex-col overflow-hidden shadow-2xl">
-          <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-zinc-800 bg-zinc-900 shrink-0">
-            <div>
-              <h3 class="text-sm font-extrabold text-indigo-300">🔍 Đối Chiếu Hai Phiên Bản Quá Khứ</h3>
+          <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-zinc-900 shrink-0">
+            <div aria-hidden="true"></div>
+            <div class="text-center">
+              <h3 class="text-sm font-extrabold text-indigo-300 text-center">Đối Chiếu Hai Phiên Bản Quá Khứ</h3>
               <p class="text-[11px] text-zinc-400">
                 Cũ hơn: <span class="text-rose-300">${esc(olderVer.reason)}</span> (${esc(this.vault.utils.formatTimestampVN(olderVer.createdAt))})
                 ⇄ Mới hơn: <span class="text-emerald-300">${esc(newerVer.reason)}</span> (${esc(this.vault.utils.formatTimestampVN(newerVer.createdAt))})
               </p>
             </div>
-            <button type="button" id="btn-close-mod10-pair-diff" class="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200">✕ Đóng</button>
+            <div class="flex items-center justify-end">
+              <button type="button" id="btn-close-mod10-pair-diff" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-bold text-zinc-100 text-center inline-flex items-center justify-center">✕ Đóng</button>
+            </div>
           </div>
-          <div class="px-4 py-2 border-b border-zinc-800/80 bg-zinc-900/60 flex flex-wrap items-center gap-4 text-xs">
+          <div class="px-4 py-2 border-b border-zinc-800/80 bg-zinc-900/60 flex flex-wrap items-center justify-center gap-4 text-xs">
             <span class="font-bold text-zinc-200">Biến động toàn truyện: <span class="${summary.netWordChange >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${summary.netWordChange >= 0 ? '+' : ''}${summary.netWordChange} từ</span></span>
             <span class="text-zinc-400">Số chương sửa: <b class="text-amber-300">${summary.modifiedChapters.length}</b></span>
             <span class="text-emerald-300">+${diffRes.addedLines} dòng thêm</span>
             <span class="text-rose-300">-${diffRes.removedLines} dòng bớt</span>
           </div>
-          <div class="p-4 overflow-y-auto flex-1 space-y-1 font-serifNovel leading-relaxed">
+          <div data-preserve-glyphs="true" class="p-4 overflow-y-auto flex-1 space-y-1 font-serifNovel leading-relaxed">
             ${opsHtml || '<div class="text-xs text-zinc-500 italic p-6 text-center">Hai phiên bản có nội dung chương đang mở giống hệt nhau.</div>'}
           </div>
         </div>
@@ -1951,14 +1962,17 @@
 
       overlay.innerHTML = `
         <div class="my-auto w-full max-w-xl max-h-[88dvh] rounded-2xl border border-zinc-700 bg-zinc-950 flex flex-col overflow-hidden shadow-2xl">
-          <div class="flex items-center justify-between px-4 py-3 border-b border-zinc-800 bg-zinc-900 shrink-0">
-            <h3 class="text-sm font-extrabold text-emerald-300">🔎 Tìm Lại Đoạn Văn Đã Xóa Trong Toàn Bộ Phiên Bản</h3>
-            <button type="button" id="btn-close-mod10-deep-search" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200">✕</button>
+          <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-zinc-900 shrink-0">
+            <div aria-hidden="true"></div>
+            <h3 class="text-sm font-extrabold text-emerald-300 text-center">Tìm Lại Đoạn Văn Đã Xóa Trong Toàn Bộ Phiên Bản</h3>
+            <div class="flex items-center justify-end">
+              <button type="button" id="btn-close-mod10-deep-search" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-xs font-bold text-zinc-100 text-center inline-flex items-center justify-center">✕ Đóng</button>
+            </div>
           </div>
           <div class="p-3 border-b border-zinc-800">
-            <input type="text" id="input-mod10-deep-content-q" placeholder="Nhập cụm từ hoặc tên nhân vật từng xuất hiện ở bản cũ…" class="w-full rounded-xl bg-zinc-900 border border-zinc-700 px-3 py-2 text-xs text-zinc-100 focus:border-emerald-500 outline-none" />
+            <input type="text" id="input-mod10-deep-content-q" placeholder="Nhập cụm từ hoặc tên nhân vật từng xuất hiện ở bản cũ…" class="w-full min-h-[46px] rounded-xl bg-zinc-900 border border-zinc-700 px-3 py-2 text-xs text-zinc-100 focus:border-emerald-500 outline-none" />
           </div>
-          <div id="mod10-deep-search-results" class="p-3 overflow-y-auto space-y-2 flex-1 text-xs text-zinc-400">
+          <div id="mod10-deep-search-results" data-preserve-glyphs="true" class="p-3 overflow-y-auto space-y-2 flex-1 text-xs text-zinc-400">
             Gõ ít nhất 2 ký tự để lục lại toàn bộ kho lịch sử ${this.vault.versions.length} phiên bản.
           </div>
         </div>
@@ -1990,7 +2004,7 @@
           <div class="p-2.5 rounded-xl border border-zinc-800 bg-zinc-900/80 space-y-1">
             <div class="flex items-center justify-between gap-2">
               <span class="font-bold text-indigo-300 truncate">${esc(h.reason)} • ${esc(h.chapterTitle)}</span>
-              <button type="button" data-open-hit-ver="${esc(h.versionId)}" class="px-2 py-0.5 rounded bg-emerald-600/25 text-emerald-300 text-[11px] font-bold shrink-0">👁️ Xem bản này</button>
+              <button type="button" data-open-hit-ver="${esc(h.versionId)}" class="px-2.5 py-1 min-h-[36px] rounded-lg bg-emerald-600/25 text-emerald-300 text-[11px] font-bold shrink-0">Xem bản này</button>
             </div>
             <div class="text-zinc-300 text-[11px] italic">${esc(h.snippet)}</div>
           </div>
@@ -2028,21 +2042,24 @@
     compareBar.className =
       'mt-4 pt-3 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px]';
     const hasPinned = Boolean(this.vault.pairDiffController?.pinnedBaselineVersionId);
+    const i18nApi = window.NoirStudio?.i18n || window.NoirNovel?.i18n;
+    const tr = (s) => (i18nApi?.translateText ? i18nApi.translateText(String(s || '')) : String(s || ''));
     compareBar.innerHTML = `
-      <span class="text-zinc-400">🔍 Muốn đối chiếu mốc này với một bản cũ hơn?</span>
+      <span class="text-zinc-400">${tr('Muốn đối chiếu mốc này với một bản cũ hơn?')}</span>
       <div class="flex flex-wrap gap-1.5">
         <button type="button" id="btn-mod10-pin-ver-compare" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 font-semibold transition">
-          📌 Ghim Làm Bản Gốc
+          ${tr('Ghim Làm Bản Gốc')}
         </button>
         <button type="button" id="btn-mod10-run-pair-diff" class="px-2.5 py-1 rounded-lg ${hasPinned ? 'bg-indigo-600/30 border-indigo-500/50 text-indigo-200' : 'bg-zinc-800/70 border-zinc-700 text-zinc-300'} border font-semibold transition">
-          ⇄ So Sánh Với Bản Đã Ghim / Liền Trước
+          ${tr('⇄ So Sánh Với Bản Đã Ghim / Liền Trước')}
         </button>
         <button type="button" id="btn-mod10-export-md-log" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 transition">
-          📄 Xuất Nhật Ký (.MD)
+          ${tr('Xuất Nhật Ký (.MD)')}
         </button>
       </div>
     `;
     box.appendChild(compareBar);
+    try { i18nApi?.translateElement?.(compareBar); } catch (_eTrC) {}
 
     compareBar.querySelector('#btn-mod10-pin-ver-compare')?.addEventListener('click', () => {
       this.vault.pairDiffController.pinVersionAsBaseline(versionObj.id);
@@ -2098,6 +2115,39 @@
       )
       .join('<hr/>');
     return `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${esc(ver.reason)}</title></head><body><h1>Mốc phiên bản: ${esc(ver.reason)}</h1>${bodyHtml}</body></html>`;
+  };
+
+  versionVault.archiveMigrationConflictChapter = async function (conflictEntry) {
+    if (!conflictEntry || typeof conflictEntry !== 'object') return false;
+    const normalized = {
+      id: conflictEntry.id || `ver_mig_${Date.now()}`,
+      type: 'MANUAL_BOOKMARK',
+      chapterId: conflictEntry.chapterId || 'chap_migrated',
+      title: conflictEntry.title || '[Bản lưu trước di cư]',
+      content: String(conflictEntry.content || ''),
+      reason: conflictEntry.reason || conflictEntry.title || '[Bản lưu trước di cư]',
+      createdAt: Number(conflictEntry.createdAt) || Date.now(),
+      fingerprint: `mig_fp_${Date.now()}`,
+      snapshot: conflictEntry.snapshot || {
+        activeChapterId: conflictEntry.chapterId || 'chap_migrated',
+        activeChapterTitle: conflictEntry.title || 'Chương di cư',
+        totalChapters: 1,
+        totalWords: String(conflictEntry.content || '').trim().split(/\s+/).filter(Boolean).length,
+        chapters: [
+          {
+            id: conflictEntry.chapterId || 'chap_migrated',
+            title: conflictEntry.title || 'Chương di cư',
+            displayTitle: conflictEntry.title || 'Chương di cư',
+            content: String(conflictEntry.content || ''),
+            status: 'DRAFT',
+            updatedAt: Number(conflictEntry.createdAt) || Date.now()
+          }
+        ]
+      }
+    };
+    versionVault.versions = [normalized, ...(versionVault.versions || [])];
+    await versionVault.persistVersions();
+    return true;
   };
 
   NS.VersionTimeMachineVaultEngine = VersionTimeMachineVaultEngine;

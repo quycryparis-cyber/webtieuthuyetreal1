@@ -130,7 +130,7 @@
           i++;
         }
         htmlParts.push(`
-          <div class="exec-table-wrap">
+          <div class="exec-table-wrap" data-preserve-glyphs="true">
             <table class="exec-table">
               <thead><tr>${headers.map((h) => `<th>${formatInlineMd(h)}</th>`).join('')}</tr></thead>
               <tbody>
@@ -270,19 +270,17 @@
     modal.className = 'wis20-modal-overlay';
     modal.innerHTML = `
       <div class="wis20-modal-box space-y-3">
-        <div class="flex items-start justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span class="text-xl">⚠️</span>
-            <h3 class="text-sm font-black">Xác nhận đổi vị trí & khu vực?</h3>
-          </div>
-          <button type="button" id="wis20-chg-x" class="w-7 h-7 rounded-lg border border-zinc-400/40 hover:bg-rose-500 hover:text-white font-black text-xs cursor-pointer">✕</button>
+        <div class="bns-modal-header-bar pb-2 border-b border-zinc-300/40 dark:border-zinc-700/50">
+          <div aria-hidden="true"></div>
+          <h3 class="text-sm font-black text-center">Xác nhận đổi vị trí & khu vực</h3>
+          <button type="button" id="wis20-chg-x" class="min-h-[44px] px-3 rounded-lg border border-zinc-400/40 hover:bg-rose-500 hover:text-white font-black text-xs cursor-pointer inline-flex items-center justify-center text-center">✕ Đóng</button>
         </div>
         <p class="text-xs leading-relaxed opacity-85">
           Nếu bạn đổi vị trí ngay lúc này, toàn bộ dữ liệu tin tức khu vực, bản tin 30 phút và biểu đồ đã đồng bộ hiện tại sẽ được <b>xóa sạch để quét lại từ đầu</b> theo khu vực mới. Bạn có chắc chắn muốn đổi vị trí không?
         </p>
         <div class="flex items-center justify-end gap-2 pt-1">
-          <button type="button" id="wis20-chg-no" class="wis20-btn">Không, giữ nguyên</button>
-          <button type="button" id="wis20-chg-yes" class="wis20-btn wis20-btn-change-loc">✅ Có, đổi vị trí ngay</button>
+          <button type="button" id="wis20-chg-no" class="wis20-btn min-h-[48px] inline-flex items-center justify-center text-center">Không, giữ nguyên</button>
+          <button type="button" id="wis20-chg-yes" class="wis20-btn wis20-btn-change-loc min-h-[48px] inline-flex items-center justify-center text-center">Có, đổi vị trí ngay</button>
         </div>
       </div>
     `;
@@ -438,8 +436,8 @@
                 </div>
                 <div class="text-sm font-black">${esc(pLoc.fullAddress)}</div>
                 <div class="flex flex-wrap gap-2 pt-1">
-                  <button type="button" id="wis20-btn-confirm-gps" class="wis20-btn wis20-btn-primary flex-1">✅ Xác nhận vị trí này &amp; Quét tin hôm nay</button>
-                  <button type="button" id="wis20-btn-retry-gps" class="wis20-btn">🔄 Dò lại GPS</button>
+                  <button type="button" id="wis20-btn-confirm-gps" class="wis20-btn wis20-btn-primary min-h-[48px] flex-1 inline-flex items-center justify-center text-center">Xác nhận vị trí này &amp; Quét tin hôm nay</button>
+                  <button type="button" id="wis20-btn-retry-gps" class="wis20-btn min-h-[48px] inline-flex items-center justify-center text-center">Dò lại GPS</button>
                 </div>
               </div>
             ` : `
@@ -510,11 +508,11 @@
               <button type="button" id="wis20-btn-timer-reset" class="px-1 py-0.5 rounded-md border border-emerald-500/40 text-[10px] font-black cursor-pointer" title="Đặt lại 30:00">🔄</button>
             </span>
           ` : ''}
-          <button type="button" id="wis20-btn-export-pdf" class="wis20-btn wis20-btn-pdf text-xs py-1.5 ${state.highlightExportPdfCta ? 'animate-pulse ring-4 ring-amber-400/95 shadow-[0_0_26px_rgba(251,191,36,0.85)]' : ''}">📄 Xuất Báo Cáo PDF${state.highlightExportPdfCta ? ' 👇 Bấm ngay!' : ''}</button>
+          <button type="button" id="wis20-btn-export-pdf" class="wis20-btn wis20-btn-pdf min-h-[48px] text-xs py-2 inline-flex items-center justify-center text-center ${state.highlightExportPdfCta ? 'animate-pulse ring-4 ring-amber-400/95 shadow-[0_0_26px_rgba(251,191,36,0.85)]' : ''}">Xuất Báo Cáo PDF${state.highlightExportPdfCta ? ' — Bấm ngay!' : ''}</button>
           ${NS.giongDangLangPicker?.renderHtml ? NS.giongDangLangPicker.renderHtml({ id: 'wis20-gd-lang-picker', sourceModule: 'mod50_wisdom_brief', compact: true, atId: 'wis20-gd-lang-picker' }) : ''}
-          <button type="button" id="wis20-btn-podcast-giongdang" data-at-id="mod50-podcast-giongdang" class="wis20-btn text-xs py-1.5 px-2.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white border border-violet-300/60 font-bold cursor-pointer">🎧 Nghe Podcast Giọng Đăng</button>
-          <button type="button" id="wis20-btn-rescan" class="wis20-btn text-xs py-1.5">🔄 Quét lại tin mới</button>
-          <button type="button" id="wis20-btn-change-loc" class="wis20-btn wis20-btn-change-loc text-xs py-1.5">📍 Đổi vị trí</button>
+          <button type="button" id="wis20-btn-podcast-giongdang" data-at-id="mod50-podcast-giongdang" class="wis20-btn min-h-[48px] text-xs py-2 px-3 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white border border-violet-300/60 font-bold cursor-pointer inline-flex items-center justify-center text-center">Nghe Podcast Giọng Đăng</button>
+          <button type="button" id="wis20-btn-rescan" class="wis20-btn min-h-[48px] text-xs py-2 inline-flex items-center justify-center text-center">Quét lại tin mới</button>
+          <button type="button" id="wis20-btn-change-loc" class="wis20-btn wis20-btn-change-loc min-h-[48px] text-xs py-2 inline-flex items-center justify-center text-center">Đổi vị trí</button>
         </div>
       </div>
     `;
@@ -646,10 +644,10 @@
 
     const filterBtns = `
       <div class="flex flex-wrap gap-1.5">
-        <button type="button" data-raw-cat="all" class="wis20-subtab text-xs py-1.5 ${filter === 'all' ? 'is-active' : ''}">📋 Tất cả 8 trụ cột (${res.totalItems})</button>
+        <button type="button" data-raw-cat="all" class="wis20-subtab min-h-[48px] text-xs py-2 inline-flex items-center justify-center text-center ${filter === 'all' ? 'is-active' : ''}">Tất cả 8 trụ cột (${res.totalItems})</button>
         ${(W20.CATEGORIES || []).map((c) => {
           const cnt = res.categoriesData?.[c.id]?.length || 0;
-          return `<button type="button" data-raw-cat="${c.id}" class="wis20-subtab text-xs py-1.5 ${filter === c.id ? 'is-active' : ''}">${c.icon} ${esc(c.title.replace(/^\d+\.\s*/, '').split('&')[0].trim())} (${cnt})</button>`;
+          return `<button type="button" data-raw-cat="${c.id}" class="wis20-subtab min-h-[48px] text-xs py-2 inline-flex items-center justify-center text-center ${filter === c.id ? 'is-active' : ''}">${esc(c.title.replace(/^\d+\.\s*/, '').split('&')[0].trim())} (${cnt})</button>`;
         }).join('')}
       </div>
     `;
@@ -667,7 +665,7 @@
             <span class="wis20-badge" style="border-color:${c.color}; color:${c.color}">⏱️ Gợi ý ${c.minutes} phút · ${items.length} mục</span>
           </div>
           ${items.length ? `
-            <div class="wis20-news-grid">
+            <div class="wis20-news-grid" data-preserve-glyphs="true">
               ${items.map((it) => {
                 const rawUrl = String(it?.url || it?.link || it?.official_url || '').trim();
                 const safeUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : (/^www\./i.test(rawUrl) ? `https://${rawUrl}` : '');
@@ -711,7 +709,7 @@
     }).join('');
 
     return `
-      <div class="space-y-3">
+      <div class="space-y-3" id="wis20-raw-corpus" data-preserve-glyphs="true">
         ${metricStrip}
         ${filterBtns}
         ${sectionsHtml}
@@ -729,8 +727,8 @@
             Bạn hoàn toàn có thể đọc trọn vẹn 5 mục khoa học ở tab <b>📰 Thông tin thô</b>.
             Nếu muốn Gemini tóm tắt 60 giây, rút ra <b>Mô hình Tư duy</b> và vẽ <b>Sơ đồ Nhân Quả chuyên sâu</b>, bấm nút bên dưới để quay lại Bước 1–2 nhé!
           </p>
-          <button type="button" id="wis20-btn-goto-gemini-hub" data-ai-prompt-cta="true" class="wis20-btn wis20-btn-gemini px-4 py-2.5">
-            ✨ Mở Bước 1–2 Đồng bộ Gemini ngay
+          <button type="button" id="wis20-btn-goto-gemini-hub" data-ai-prompt-cta="true" class="wis20-btn wis20-btn-gemini min-h-[48px] px-4 py-2.5 inline-flex items-center justify-center text-center">
+            Mở Bước 1–2 Đồng bộ Gemini ngay
           </button>
         </div>
       `;
@@ -762,7 +760,7 @@
         ` : ''}
 
         <!-- BÁO CÁO CHÍNH THEO GIAO DIỆN TÀI CHÍNH / PDF-WORD CHUYÊN NGHIỆP -->
-        <div class="exec-report-paper">
+        <div class="exec-report-paper" data-preserve-glyphs="true">
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-bottom:12px;margin-bottom:14px;border-bottom:2px solid #0f2942;">
             <div>
               <div style="font-size:11px;font-weight:700;letter-spacing:0.06em;color:#0d9488;text-transform:uppercase;">BÁO CÁO TRI THỨC CHÍNH THỐNG · 30 PHÚT THÔNG THÁI MỖI NGÀY</div>
@@ -795,7 +793,7 @@
           }
           if (!allRefs.length) return '';
           return `
-            <div class="wis20-card space-y-2.5">
+            <div class="wis20-card space-y-2.5" data-preserve-glyphs="true">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h4 class="text-xs sm:text-sm font-black text-sky-700 dark:text-sky-300">📚 Toàn bộ Trích dẫn Nguồn Báo chí Chính thống đã dò ra (${allRefs.length} nguồn · Bấm mở trực tiếp)</h4>
                 <span class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">✅ Tự động xuất đủ 100% vào cuối PDF</span>
@@ -820,7 +818,7 @@
         })()}
 
         <div class="flex flex-wrap justify-end gap-2">
-          <button type="button" id="wis20-btn-goto-gemini-hub-alt" data-ai-prompt-cta="true" class="wis20-btn">🔄 Đổi góc nhìn / Dán lại bản Gemini khác</button>
+          <button type="button" id="wis20-btn-goto-gemini-hub-alt" data-ai-prompt-cta="true" class="wis20-btn min-h-[48px] inline-flex items-center justify-center text-center">Đổi góc nhìn / Dán lại bản Gemini khác</button>
         </div>
       </div>
     `;
@@ -834,14 +832,14 @@
 
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap gap-1.5">
-            <button type="button" data-wis20-tab="raw" class="wis20-subtab ${state.activeTab === 'raw' ? 'is-active' : ''}">📰 Thông tin thô (8 trụ cột)</button>
-            <button type="button" data-wis20-tab="briefing" class="wis20-subtab ${state.activeTab === 'briefing' ? 'is-active' : ''}">🧠 Bản tin 30 phút (Gemini)${state.geminiParsed ? ' ✅' : ''}</button>
-            <button type="button" data-wis20-tab="visuals" class="wis20-subtab ${state.activeTab === 'visuals' ? 'is-active' : ''}">📊 Biểu đồ, Sơ đồ &amp; Hình ảnh</button>
-            <button type="button" data-wis20-tab="clean_news" class="wis20-subtab ${state.activeTab === 'clean_news' ? 'is-active' : ''}">🗞️ Đọc tin nhanh</button>
+            <button type="button" data-wis20-tab="raw" class="wis20-subtab min-h-[48px] inline-flex items-center justify-center text-center ${state.activeTab === 'raw' ? 'is-active' : ''}">Thông tin thô (8 trụ cột)</button>
+            <button type="button" data-wis20-tab="briefing" class="wis20-subtab min-h-[48px] inline-flex items-center justify-center text-center ${state.activeTab === 'briefing' ? 'is-active' : ''}">Bản tin 30 phút (Gemini)${state.geminiParsed ? ' (Đã đồng bộ)' : ''}</button>
+            <button type="button" data-wis20-tab="visuals" class="wis20-subtab min-h-[48px] inline-flex items-center justify-center text-center ${state.activeTab === 'visuals' ? 'is-active' : ''}">Biểu đồ, Sơ đồ &amp; Hình ảnh</button>
+            <button type="button" data-wis20-tab="clean_news" class="wis20-subtab min-h-[48px] inline-flex items-center justify-center text-center ${state.activeTab === 'clean_news' ? 'is-active' : ''}">Đọc tin nhanh</button>
           </div>
           ${!state.geminiParsed ? `
-            <button type="button" id="wis20-btn-top-sync-gemini" data-ai-prompt-cta="true" class="wis20-btn wis20-btn-gemini text-[11px] py-1.5">
-              🤖 Đồng bộ Gemini (Khoa học hơn nữa)
+            <button type="button" id="wis20-btn-top-sync-gemini" data-ai-prompt-cta="true" class="wis20-btn wis20-btn-gemini min-h-[48px] text-[11px] py-2 inline-flex items-center justify-center text-center">
+              Đồng bộ Gemini (Khoa học hơn nữa)
             </button>
           ` : ''}
         </div>
@@ -850,7 +848,7 @@
           ${state.activeTab === 'raw' ? renderRawTabHtml() : ''}
           ${state.activeTab === 'briefing' ? renderBriefingTabHtml() : ''}
           ${state.activeTab === 'visuals' ? W20.charts.renderAllChartsHtml(syncData, state.scanResult) : ''}
-          ${state.activeTab === 'clean_news' ? '<div id="wis20-oss-clean-news-mount"></div>' : ''}
+          ${state.activeTab === 'clean_news' ? '<div id="wis20-oss-clean-news-mount" data-preserve-glyphs="true"></div>' : ''}
         </div>
 
         <div class="mt-3 p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200 text-xs font-bold flex items-center gap-2">

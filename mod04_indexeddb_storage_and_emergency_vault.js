@@ -2262,6 +2262,120 @@
     return this;
   };
 
+  async function migrationUpsertChapter(chapterObj) {
+    if (!chapterObj || typeof chapterObj !== 'object') {
+      return { ok: false, reason: 'invalid_chapter' };
+    }
+    const cid = String(chapterObj.id || chapterObj.chapterId || chapterObj.uid || '').trim();
+    if (!cid) {
+      return { ok: false, reason: 'missing_chapter_id' };
+    }
+    const incoming = { ...chapterObj, id: cid };
+    const cm = NS.chapterManager;
+    const chaptersStore = NS.constants?.STORES?.CHAPTERS || 'chapters';
+    const vaultKey = NS.constants?.STORAGE_KEYS?.VERSION_VAULT || 'noir_v36_version_history_vault';
+
+    let existing = null;
+    if (cm && Array.isArray(cm.chapters)) {
+      existing = cm.chapters.find((c) => c && String(c.id) === cid) || null;
+    }
+    if (!existing) {
+      try {
+        existing = await idbEngine.get(chaptersStore, cid, null);
+      } catch (_e) {}
+    }
+
+    let winner = incoming;
+    let archivedLoser = null;
+    let action = 'inserted';
+
+    if (existing && typeof existing === 'object') {
+      const curBody = String(existing.content ?? existing.text ?? existing.body ?? '').trim();
+      const inBody = String(incoming.content ?? incoming.text ?? incoming.body ?? '').trim();
+      const curTs = Number(existing.updatedAt || existing.lastModified || 0);
+      const inTs = Number(incoming.updatedAt || incoming.lastModified || 0);
+
+      if (!curBody && inBody) {
+        winner = incoming;
+        action = 'filled_empty';
+      } else if (curBody && !inBody) {
+        winner = existing;
+        action = 'kept_non_empty';
+      } else if (curBody === inBody) {
+        winner = inTs >= curTs ? incoming : existing;
+        action = 'identical_kept_newer';
+      } else {
+        winner = inTs >= curTs ? incoming : existing;
+        const loser = inTs >= curTs ? existing : incoming;
+        action = 'conflict_merged';
+        archivedLoser = {
+          id: `mig_conflict_${cid}_${Date.now()}`,
+          type: 'MIGRATION_CONFLICT_BACKUP',
+          chapterId: cid,
+          reason: `[Bản lưu trước di cư] ${String(loser.displayTitle || loser.title || cid)}`,
+          title: `[Bản lưu trước di cư] ${String(loser.displayTitle || loser.title || cid)}`,
+          content: String(loser.content ?? loser.text ?? loser.body ?? ''),
+          createdAt: Number(loser.updatedAt || loser.lastModified || Date.now()),
+          snapshot: {
+            activeChapterId: cid,
+            activeChapterTitle: String(loser.displayTitle || loser.title || cid),
+            totalChapters: 1,
+            totalWords:
+              Number(loser.wordCount) ||
+              String(loser.content ?? loser.text ?? '').trim().split(/\s+/).filter(Boolean).length,
+            chapters: [{ ...loser, id: cid }]
+          }
+        };
+
+        try {
+          const curLsVault = idbEngine.getLocalJSON(vaultKey, []);
+          const nextLsVault = Array.isArray(curLsVault)
+            ? [archivedLoser, ...curLsVault].slice(0, 120)
+            : [archivedLoser];
+          idbEngine.setLocalJSON(vaultKey, nextLsVault);
+        } catch (_eLsV) {}
+
+        try {
+          const stateStore = NS.constants?.STORES?.STATE_CACHE || 'state_cache';
+          const curIdbVault = (await idbEngine.get(stateStore, vaultKey, [])) || [];
+          const nextIdbVault = Array.isArray(curIdbVault)
+            ? [archivedLoser, ...curIdbVault].slice(0, 120)
+            : [archivedLoser];
+          await idbEngine.set(stateStore, vaultKey, nextIdbVault);
+        } catch (_eIdbV) {}
+
+        try {
+          await NS.versionVault?.archiveMigrationConflictChapter?.(archivedLoser);
+        } catch (_eVv) {}
+      }
+    }
+
+    if (cm && Array.isArray(cm.chapters)) {
+      const idx = cm.chapters.findIndex((c) => c && String(c.id) === cid);
+      const normalized =
+        typeof cm.normalizeChapterRecord === 'function'
+          ? cm.normalizeChapterRecord(winner, idx >= 0 ? idx : cm.chapters.length)
+          : winner;
+      if (idx >= 0) cm.chapters[idx] = normalized;
+      else cm.chapters.push(normalized);
+      winner = normalized;
+      try {
+        localStorage.setItem(
+          cm.storageKey || 'noir_studio_chapters_v35',
+          JSON.stringify(cm.chapters)
+        );
+      } catch (_eCmLs) {}
+    }
+
+    try {
+      await idbEngine.set(chaptersStore, cid, winner);
+    } catch (_ePut) {}
+
+    return { ok: true, action, winner, archivedLoser };
+  }
+
+  idbEngine.migrationUpsertChapter = migrationUpsertChapter;
+  NS.migrationUpsertChapter = migrationUpsertChapter;
   NS.idb = idbEngine;
   NS.idbEngine = idbEngine;
   NS.emergencyVault = emergencyVault;

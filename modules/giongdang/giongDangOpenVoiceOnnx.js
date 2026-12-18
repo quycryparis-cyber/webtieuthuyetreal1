@@ -248,11 +248,11 @@
         const ort = await loadOrtRuntime();
         const sessionOpts = { executionProviders: ['wasm'], graphOptimizationLevel: 'all' };
         if (typeof onProgress === 'function') {
-          onProgress({ pct: 8, label: '🧬 Đang tải bộ nhận diện màu giọng thật (3.3 MB · chỉ tải 1 lần)...' });
+          onProgress({ pct: 8, label: 'Đang tải bộ nhận diện màu giọng thật (3.3 MB · chỉ tải 1 lần)...' });
         }
         const extractBuf = await fetchCachedModelArrayBuffer('tone_extract.onnx', (p) => {
           if (typeof onProgress === 'function') {
-            onProgress({ pct: Math.max(8, Math.round(p.pct * 0.9)), label: `🧬 Đang tải bộ học dấu vân giọng thật (${p.pct}%)...` });
+            onProgress({ pct: Math.max(8, Math.round(p.pct * 0.9)), label: `Đang tải bộ học dấu vân giọng thật (${p.pct}%)...` });
           }
         });
         _extractSession = await ort.InferenceSession.create(extractBuf, sessionOpts);
@@ -285,17 +285,17 @@
         const ort = await loadOrtRuntime();
         const sessionOpts = { executionProviders: ['wasm'], graphOptimizationLevel: 'all' };
         if (typeof onProgress === 'function') {
-          onProgress({ pct: 15, label: '📥 Đang tải bộ chuyển đổi sang giọng thật của bạn (chỉ tải 1 lần, lưu vĩnh viễn trên máy)...' });
+          onProgress({ pct: 15, label: 'Đang tải bộ chuyển đổi sang giọng thật của bạn (chỉ tải 1 lần, lưu vĩnh viễn trên máy)...' });
         }
         const convertBuf = await fetchCachedModelArrayBuffer('tone_color.onnx', (p) => {
           if (typeof onProgress === 'function') {
-            onProgress({ pct: Math.max(15, Math.min(98, 15 + Math.round(p.pct * 0.82))), label: `📥 Đang tải lõi nhân bản giọng thật (${p.pct}%)...` });
+            onProgress({ pct: Math.max(15, Math.min(98, 15 + Math.round(p.pct * 0.82))), label: `Đang tải lõi nhân bản giọng thật (${p.pct}%)...` });
           }
         });
         _convertSession = await ort.InferenceSession.create(convertBuf, sessionOpts);
         _lastError = '';
         if (typeof onProgress === 'function') {
-          onProgress({ pct: 100, label: '✅ Đã sẵn sàng lõi giọng thật OpenVoice v2 trên điện thoại!' });
+          onProgress({ pct: 100, label: 'Đã sẵn sàng lõi giọng thật OpenVoice v2 trên điện thoại!' });
         }
         return { ort, convertSession: _convertSession };
       } catch (err) {

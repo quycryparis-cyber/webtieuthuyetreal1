@@ -537,13 +537,13 @@
       const tr = (s) => (NS.i18n?.translateText ? NS.i18n.translateText(String(s || '')) : String(s || ''));
       if (toggleBtn) {
         if (state.isRunning) {
-          toggleBtn.textContent = '⏸';
+          toggleBtn.textContent = tr('Dừng');
           toggleBtn.title = tr('Tạm dừng đồng hồ Pomodoro (Đồng bộ với Tab 5)');
           toggleBtn.setAttribute('data-pomo-running', 'true');
           toggleBtn.className =
             'px-2 py-0.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-[11px]';
         } else {
-          toggleBtn.textContent = '▶';
+          toggleBtn.textContent = tr('Chạy');
           toggleBtn.title = tr('Bắt đầu đồng hồ Pomodoro (Đồng bộ với Tab 5)');
           toggleBtn.setAttribute('data-pomo-running', 'false');
           toggleBtn.className =
@@ -560,7 +560,7 @@
       }
 
       if (collapseBtn) {
-        collapseBtn.textContent = isWork ? '🍅' : '☕';
+        collapseBtn.textContent = isWork ? tr('Pomo') : tr('Nghỉ');
         collapseBtn.title = tr(
           state.isFloatingCollapsed
             ? 'Mở rộng nút điều khiển Pomodoro'

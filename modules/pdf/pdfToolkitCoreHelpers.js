@@ -184,8 +184,8 @@
         const ctx = c.getContext('2d');
         ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0);
         const url = c.toDataURL('image/png');
-        c.width = 0;
-        c.height = 0;
+        c.width = 1;
+        c.height = 1;
         const b64 = url.slice(url.indexOf(',') + 1);
         const bin = atob(b64);
         const u8 = new Uint8Array(bin.length);
@@ -231,6 +231,89 @@
 
   function _isPdfRawStreamLike(obj) {
     return Boolean(obj && obj.dict && obj.contents instanceof Uint8Array && typeof obj.dict.get === 'function');
+  }
+
+  // ---------------------------------------------------------------------------
+  // 0B. CỔNG CẮT NHANH 64KB ĐẦU/CUỐI (%PDF- HEADER & /Encrypt PREFLIGHT)
+  // ---------------------------------------------------------------------------
+  const PREFLIGHT_WINDOW_BYTES = 65536; // 64KB
+
+  function _bytesToLatin1Window(u8) {
+    if (!u8 || !u8.byteLength) return '';
+    if (typeof TextDecoder !== 'undefined') {
+      try {
+        return new TextDecoder('latin1').decode(u8);
+      } catch (_eTd) {}
+    }
+    let s = '';
+    const CHUNK = 8192;
+    for (let i = 0; i < u8.length; i += CHUNK) {
+      const sub = u8.subarray(i, Math.min(u8.length, i + CHUNK));
+      let part = '';
+      for (let j = 0; j < sub.length; j += 1) part += String.fromCharCode(sub[j]);
+      s += part;
+    }
+    return s;
+  }
+
+  function preflightValidatePdfBytes(u8, { allowEncrypted = false } = {}) {
+    let bytes;
+    if (u8 instanceof Uint8Array) {
+      bytes = u8;
+    } else if (u8 instanceof ArrayBuffer || ArrayBuffer.isView(u8)) {
+      bytes = ArrayBuffer.isView(u8)
+        ? new Uint8Array(u8.buffer, u8.byteOffset, u8.byteLength)
+        : new Uint8Array(u8);
+    } else if (Array.isArray(u8)) {
+      bytes = new Uint8Array(u8);
+    } else {
+      bytes = new Uint8Array(0);
+    }
+
+    const totalLen = bytes.byteLength;
+    const headLen = Math.min(totalLen, PREFLIGHT_WINDOW_BYTES);
+    const headStr = _bytesToLatin1Window(bytes.subarray(0, headLen));
+    const headerOffset = headStr.indexOf('%PDF-');
+    if (totalLen < 8 || headerOffset === -1) {
+      return {
+        ok: false,
+        code: 'INVALID_PDF_HEADER',
+        isEncrypted: false,
+        scannedHeadBytes: headLen,
+        scannedTailBytes: 0,
+        message: 'Tệp không có chữ ký định dạng %PDF- hợp lệ trong 64KB đầu tiên.',
+      };
+    }
+
+    const tailStart = Math.max(0, totalLen - PREFLIGHT_WINDOW_BYTES);
+    const tailSlice = tailStart === 0 && totalLen <= PREFLIGHT_WINDOW_BYTES
+      ? null
+      : bytes.subarray(tailStart, totalLen);
+    const tailStr = tailSlice ? _bytesToLatin1Window(tailSlice) : '';
+    const encryptRe = /\/Encrypt(?![A-Za-z0-9_])/;
+    const isEncrypted = encryptRe.test(headStr) || (tailStr ? encryptRe.test(tailStr) : false);
+
+    if (isEncrypted && !allowEncrypted) {
+      return {
+        ok: false,
+        code: 'ENCRYPTED_PDF',
+        isEncrypted: true,
+        headerOffset,
+        scannedHeadBytes: headLen,
+        scannedTailBytes: tailSlice ? tailSlice.byteLength : headLen,
+        message: 'Tệp PDF đang được bảo vệ bằng mật khẩu (/Encrypt). Vui lòng mở khóa trước khi xử lý.',
+      };
+    }
+
+    return {
+      ok: true,
+      code: 'OK',
+      isEncrypted,
+      headerOffset,
+      scannedHeadBytes: headLen,
+      scannedTailBytes: tailSlice ? tailSlice.byteLength : headLen,
+      message: 'OK',
+    };
   }
 
   // ---------------------------------------------------------------------------
@@ -1126,6 +1209,7 @@
   }
 
   const api = Object.freeze({
+    preflightValidatePdfBytes,
     encodeRgbaToPngBytes,
     extractEmbeddedImagesFromPdf,
     scrubPdfMetadataAndPrivacy,

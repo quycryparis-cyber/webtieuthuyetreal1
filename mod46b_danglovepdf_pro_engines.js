@@ -911,108 +911,108 @@
   const PRO_TOOL_GROUPS = Object.freeze([
     {
       id: 'organize',
-      icon: '📚',
+      icon: '',
       title: '1. Tổ chức, Tách/Gộp & Sắp xếp trang PDF',
       accent: 'emerald',
       tools: [
-        { id: 'beautify_10_themes', icon: '🎨', featured: true, name: 'Phối Màu Báo Cáo Đẹp 10 Chủ Đề (Word / Excel / PDF)', badge: '✨ Nên thử · 10 Mẫu đẹp', desc: 'Đưa file Word, Excel hoặc PDF bình thường vào → Tự động đóng trang bìa, thanh tiêu đề & bảng kẻ sọc theo 10 bộ màu Báo cáo cực đẹp, xuất ra PDF / Word / Excel!', accept: '.docx,.xlsx,.xls,.pdf,.md,.txt', multiple: false, minFiles: 1, actionLabel: '✨ Áp dụng Mẫu & Xuất Báo Cáo Đẹp' },
-        { id: 'merge', icon: '🧩', name: 'Gộp nhiều PDF thành 1', badge: 'Nhiều PDF → 1 PDF', desc: 'Nối nhiều file PDF thành 1 file, kéo đổi thứ tự & sắp xếp A→Z cực nhanh.', accept: '.pdf', multiple: true, minFiles: 2, actionLabel: 'Gộp PDF ngay' },
-        { id: 'split', icon: '✂️', name: 'Tách PDF đa chế độ', badge: 'Khoảng / Lẻ / N trang / MB', desc: 'Cắt theo khoảng (1-3, 5), tách lẻ từng trang, tách mỗi N trang hoặc theo mức dung lượng MB.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Tách PDF ngay' },
-        { id: 'organize', icon: '🗂️', name: 'Sắp xếp, Xoay, Nhân bản & Xóa trang', badge: 'PDF → PDF', desc: 'Xem từng trang nhỏ, xoay 90°/180°/270°, nhân bản, đổi thứ tự, xóa hoặc chèn trang trắng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Lưu bản PDF mới' },
-        { id: 'extract_pages', icon: '📑', name: 'Trích xuất & Đảo ngược trang', badge: 'Chẵn / Lẻ / Đảo chiều', desc: 'Rút riêng trang chẵn, trang lẻ, nhóm trang tùy chọn hoặc đảo ngược toàn bộ thứ tự trang.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Trích xuất / Đảo trang' },
-        { id: 'crop', icon: '🔲', name: 'Cắt xén lề thừa', badge: 'Toàn bộ / Lẻ / Chẵn', desc: 'Cắt gọn 4 mép viền trắng thừa của toàn bộ tài liệu hoặc chỉ trang lẻ / trang chẵn.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Cắt viền & Lưu' },
-        { id: 'resize_scale', icon: '📐', name: 'Đổi khổ giấy & Co giãn trang', badge: 'A4 / A3 / A5 / Letter', desc: 'Chuẩn hóa toàn bộ trang PDF về khổ A4, A3, A5, Letter, Legal (Dọc/Ngang) giữ tỷ lệ chuẩn.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chuẩn hóa khổ giấy' },
-        { id: 'nup_booklet', icon: '📖', name: 'Ghép nhiều trang vào 1 tờ & Đóng gáy sách', badge: '2/4/6/9 trang · Đóng sách', desc: 'Gom 2, 4, 6, 9 trang vào 1 mặt giấy hoặc đảo trang tự động để in sách đóng gáy giữa.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Dàn trang ngay' },
-        { id: 'split_smart_books', icon: '🪓', name: 'Cắt đôi trang sách A3, In Áp phích & Tách thông minh', badge: 'Cắt đôi · In lớn · Tách tự động', desc: 'Cắt dọc trang scan 2 trang liền nhau, chia khổ lớn A0/A1 ra lưới A4 dán tường, hoặc tách tự động theo trang trắng/từ khóa.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Xử lý cắt tách thông minh' },
-        { id: 'alternate_mix', icon: '🔀', name: 'Trộn xen kẽ 2 file PDF (Scan 1 mặt)', badge: 'File 1 lẻ + File 2 chẵn', desc: 'Ghép xen kẽ trang từ 2 file PDF (có tùy chọn đảo ngược file 2 cho tài liệu scan 1 mặt).', accept: '.pdf', multiple: true, minFiles: 2, actionLabel: 'Trộn xen kẽ ngay' },
-        { id: 'create_blank_pdf', icon: '🗒️', name: 'Tạo sổ PDF Trắng / Kẻ ngang / Ô ly (hoặc Phủ lên PDF cũ)', badge: 'Tạo mới · Phủ ô ly PDF cũ', desc: 'Tạo tập giấy PDF trắng, kẻ ngang, ô ly, chấm bi HOẶC tải PDF cũ lên để phủ trực tiếp dòng kẻ/ô ly chỉnh độ đậm kèm xem trước trực tiếp!', accept: '.pdf', multiple: false, minFiles: 0, noFileRequired: true, actionLabel: 'Tạo / Phủ ô ly PDF ngay' },
+        { id: 'beautify_10_themes', icon: '', featured: true, name: 'Phối Màu Báo Cáo Đẹp 10 Chủ Đề (Word / Excel / PDF)', badge: 'Nên thử · 10 Mẫu đẹp', desc: 'Đưa file Word, Excel hoặc PDF bình thường vào → Tự động đóng trang bìa, thanh tiêu đề & bảng kẻ sọc theo 10 bộ màu Báo cáo cực đẹp, xuất ra PDF / Word / Excel!', accept: '.docx,.xlsx,.xls,.pdf,.md,.txt', multiple: false, minFiles: 1, actionLabel: 'Áp dụng Mẫu & Xuất Báo Cáo Đẹp' },
+        { id: 'merge', icon: '', name: 'Gộp nhiều PDF thành 1', badge: 'Nhiều PDF → 1 PDF', desc: 'Nối nhiều file PDF thành 1 file, kéo đổi thứ tự & sắp xếp A→Z cực nhanh.', accept: '.pdf', multiple: true, minFiles: 2, actionLabel: 'Gộp PDF ngay' },
+        { id: 'split', icon: '', name: 'Tách PDF đa chế độ', badge: 'Khoảng / Lẻ / N trang / MB', desc: 'Cắt theo khoảng (1-3, 5), tách lẻ từng trang, tách mỗi N trang hoặc theo mức dung lượng MB.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Tách PDF ngay' },
+        { id: 'organize', icon: '', name: 'Sắp xếp, Xoay, Nhân bản & Xóa trang', badge: 'PDF → PDF', desc: 'Xem từng trang nhỏ, xoay 90°/180°/270°, nhân bản, đổi thứ tự, xóa hoặc chèn trang trắng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Lưu bản PDF mới' },
+        { id: 'extract_pages', icon: '', name: 'Trích xuất & Đảo ngược trang', badge: 'Chẵn / Lẻ / Đảo chiều', desc: 'Rút riêng trang chẵn, trang lẻ, nhóm trang tùy chọn hoặc đảo ngược toàn bộ thứ tự trang.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Trích xuất / Đảo trang' },
+        { id: 'crop', icon: '', name: 'Cắt xén lề thừa', badge: 'Toàn bộ / Lẻ / Chẵn', desc: 'Cắt gọn 4 mép viền trắng thừa của toàn bộ tài liệu hoặc chỉ trang lẻ / trang chẵn.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Cắt viền & Lưu' },
+        { id: 'resize_scale', icon: '', name: 'Đổi khổ giấy & Co giãn trang', badge: 'A4 / A3 / A5 / Letter', desc: 'Chuẩn hóa toàn bộ trang PDF về khổ A4, A3, A5, Letter, Legal (Dọc/Ngang) giữ tỷ lệ chuẩn.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chuẩn hóa khổ giấy' },
+        { id: 'nup_booklet', icon: '', name: 'Ghép nhiều trang vào 1 tờ & Đóng gáy sách', badge: '2/4/6/9 trang · Đóng sách', desc: 'Gom 2, 4, 6, 9 trang vào 1 mặt giấy hoặc đảo trang tự động để in sách đóng gáy giữa.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Dàn trang ngay' },
+        { id: 'split_smart_books', icon: '', name: 'Cắt đôi trang sách A3, In Áp phích & Tách thông minh', badge: 'Cắt đôi · In lớn · Tách tự động', desc: 'Cắt dọc trang scan 2 trang liền nhau, chia khổ lớn A0/A1 ra lưới A4 dán tường, hoặc tách tự động theo trang trắng/từ khóa.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Xử lý cắt tách thông minh' },
+        { id: 'alternate_mix', icon: '', name: 'Trộn xen kẽ 2 file PDF (Scan 1 mặt)', badge: 'File 1 lẻ + File 2 chẵn', desc: 'Ghép xen kẽ trang từ 2 file PDF (có tùy chọn đảo ngược file 2 cho tài liệu scan 1 mặt).', accept: '.pdf', multiple: true, minFiles: 2, actionLabel: 'Trộn xen kẽ ngay' },
+        { id: 'create_blank_pdf', icon: '', name: 'Tạo sổ PDF Trắng / Kẻ ngang / Ô ly (hoặc Phủ lên PDF cũ)', badge: 'Tạo mới · Phủ ô ly PDF cũ', desc: 'Tạo tập giấy PDF trắng, kẻ ngang, ô ly, chấm bi HOẶC tải PDF cũ lên để phủ trực tiếp dòng kẻ/ô ly chỉnh độ đậm kèm xem trước trực tiếp!', accept: '.pdf', multiple: false, minFiles: 0, noFileRequired: true, actionLabel: 'Tạo / Phủ ô ly PDF ngay' },
       ],
     },
     {
       id: 'convert',
-      icon: '🔄',
+      icon: '',
       title: '2. Chuyển đổi qua lại (Word, Excel, Slide, Ảnh, Sách điện tử ↔ PDF)',
       accent: 'violet',
       tools: [
-        { id: 'docx_convert', icon: '📘', name: 'Word (.DOCX) → PDF / Văn bản', badge: 'Word → PDF/TXT', desc: 'Đổi file Word sang PDF chuẩn tiếng Việt, văn bản thuần hoặc trang web.', accept: '.docx', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi file Word' },
-        { id: 'pdf_to_docx', icon: '📄', name: 'PDF → Word (.DOCX) / Văn bản', badge: 'Giữ bố cục & tiêu đề', desc: 'Xuất nội dung PDF sang Word chỉnh sửa được, văn bản phân cấp tiêu đề hoặc bảng dữ liệu.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi PDF ngay' },
-        { id: 'pdf_to_excel', icon: '📈', name: 'PDF → Excel (.XLSX) / CSV (Quét bảng)', badge: 'Nhận diện hàng & cột', desc: 'Tự nhận diện hàng và cột trong PDF để tái tạo bảng tính Excel (.xlsx) hoặc CSV.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Quét bảng sang Excel' },
-        { id: 'sheet_convert', icon: '📊', name: 'Excel / CSV ↔ Qua lại & PDF', badge: 'Không lỗi dấu tiếng Việt', desc: 'Chuyển đổi nhanh giữa Excel (.xlsx), CSV và bảng PDF in ấn gọn gàng.', accept: '.xlsx,.xls,.csv,.json', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi Bảng tính' },
-        { id: 'pdf_pptx', icon: '📽️', name: 'PDF ↔ PowerPoint (.PPTX)', badge: '2 chiều PDF ↔ Slide', desc: 'Đổi PDF thành bài chiếu PowerPoint 16:9 hoặc rút nội dung từ .PPTX sang PDF / TXT.', accept: '.pdf,.pptx', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi Slide' },
-        { id: 'pdf_to_img', icon: '🖼️', name: 'PDF → Ảnh sắc nét (JPG / PNG / WEBP)', badge: '72 – 300 DPI', desc: 'Xuất từng trang PDF thành ảnh siêu nét tùy chọn định dạng & độ phân giải.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Xuất thành Ảnh' },
-        { id: 'img_to_pdf', icon: '📸', name: 'Ảnh (JPG / PNG / WEBP / BMP) → PDF', badge: 'ẢNH → PDF', desc: 'Gộp nhiều ảnh thành 1 cuốn PDF chuẩn khổ A4/Letter/Khít ảnh với tùy chỉnh lề gọn gàng.', accept: 'image/jpeg,image/png,image/webp,image/bmp,.jpg,.jpeg,.png,.webp,.bmp', multiple: true, minFiles: 1, actionLabel: 'Tạo PDF từ Ảnh' },
-        { id: 'text_to_pdf_docx', icon: '🌐', name: 'Trang Web / Văn bản (.TXT/.MD) → PDF / Word', badge: 'Văn bản → PDF/Word', desc: 'Đóng gói trang HTML, ghi chú hoặc TXT sang PDF/DOCX gọn đẹp chuẩn tiếng Việt.', accept: '.txt,.md,.html,.htm', multiple: false, minFiles: 1, actionLabel: 'Xuất file ngay' },
-        { id: 'epub_to_pdf', icon: '📚', name: 'Sách điện tử EPUB → PDF / Word / TXT', badge: 'EPUB → PDF/Word', desc: 'Chuyển nội dung sách điện tử .EPUB thành PDF tiếng Việt sắc nét dễ in ấn.', accept: '.epub', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi EPUB' },
-        { id: 'pdf_to_epub', icon: '📱', name: 'PDF → Sách điện tử (.EPUB)', badge: 'Đọc mượt trên điện thoại', desc: 'Đóng gói nội dung văn bản PDF thành sách điện tử chuẩn .EPUB đọc mượt trên điện thoại & máy đọc sách.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Xuất sách .EPUB' },
-        { id: 'svg_eml_to_pdf', icon: '✉️', name: 'Ảnh Vector / Email / Truyện tranh (.CBZ) → PDF', badge: 'Định dạng mở rộng', desc: 'Chuyển trực tiếp hình vẽ .SVG, thư điện tử .EML hoặc truyện tranh .CBZ sang PDF.', accept: '.svg,.eml,.cbz', multiple: false, minFiles: 1, actionLabel: 'Chuyển sang PDF' },
+        { id: 'docx_convert', icon: '', name: 'Word (.DOCX) → PDF / Văn bản', badge: 'Word → PDF/TXT', desc: 'Đổi file Word sang PDF chuẩn tiếng Việt, văn bản thuần hoặc trang web.', accept: '.docx', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi file Word' },
+        { id: 'pdf_to_docx', icon: '', name: 'PDF → Word (.DOCX) / Văn bản', badge: 'Giữ bố cục & tiêu đề', desc: 'Xuất nội dung PDF sang Word chỉnh sửa được, văn bản phân cấp tiêu đề hoặc bảng dữ liệu.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi PDF ngay' },
+        { id: 'pdf_to_excel', icon: '', name: 'PDF → Excel (.XLSX) / CSV (Quét bảng)', badge: 'Nhận diện hàng & cột', desc: 'Tự nhận diện hàng và cột trong PDF để tái tạo bảng tính Excel (.xlsx) hoặc CSV.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Quét bảng sang Excel' },
+        { id: 'sheet_convert', icon: '', name: 'Excel / CSV ↔ Qua lại & PDF', badge: 'Không lỗi dấu tiếng Việt', desc: 'Chuyển đổi nhanh giữa Excel (.xlsx), CSV và bảng PDF in ấn gọn gàng.', accept: '.xlsx,.xls,.csv,.json', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi Bảng tính' },
+        { id: 'pdf_pptx', icon: '', name: 'PDF ↔ PowerPoint (.PPTX)', badge: '2 chiều PDF ↔ Slide', desc: 'Đổi PDF thành bài chiếu PowerPoint 16:9 hoặc rút nội dung từ .PPTX sang PDF / TXT.', accept: '.pdf,.pptx', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi Slide' },
+        { id: 'pdf_to_img', icon: '', name: 'PDF → Ảnh sắc nét (JPG / PNG / WEBP)', badge: '72 – 300 DPI', desc: 'Xuất từng trang PDF thành ảnh siêu nét tùy chọn định dạng & độ phân giải.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Xuất thành Ảnh' },
+        { id: 'img_to_pdf', icon: '', name: 'Ảnh (JPG / PNG / WEBP / BMP) → PDF', badge: 'ẢNH → PDF', desc: 'Gộp nhiều ảnh thành 1 cuốn PDF chuẩn khổ A4/Letter/Khít ảnh với tùy chỉnh lề gọn gàng.', accept: 'image/jpeg,image/png,image/webp,image/bmp,.jpg,.jpeg,.png,.webp,.bmp', multiple: true, minFiles: 1, actionLabel: 'Tạo PDF từ Ảnh' },
+        { id: 'text_to_pdf_docx', icon: '', name: 'Trang Web / Văn bản (.TXT/.MD) → PDF / Word', badge: 'Văn bản → PDF/Word', desc: 'Đóng gói trang HTML, ghi chú hoặc TXT sang PDF/DOCX gọn đẹp chuẩn tiếng Việt.', accept: '.txt,.md,.html,.htm', multiple: false, minFiles: 1, actionLabel: 'Xuất file ngay' },
+        { id: 'epub_to_pdf', icon: '', name: 'Sách điện tử EPUB → PDF / Word / TXT', badge: 'EPUB → PDF/Word', desc: 'Chuyển nội dung sách điện tử .EPUB thành PDF tiếng Việt sắc nét dễ in ấn.', accept: '.epub', multiple: false, minFiles: 1, actionLabel: 'Chuyển đổi EPUB' },
+        { id: 'pdf_to_epub', icon: '', name: 'PDF → Sách điện tử (.EPUB)', badge: 'Đọc mượt trên điện thoại', desc: 'Đóng gói nội dung văn bản PDF thành sách điện tử chuẩn .EPUB đọc mượt trên điện thoại & máy đọc sách.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Xuất sách .EPUB' },
+        { id: 'svg_eml_to_pdf', icon: '', name: 'Ảnh Vector / Email / Truyện tranh (.CBZ) → PDF', badge: 'Định dạng mở rộng', desc: 'Chuyển trực tiếp hình vẽ .SVG, thư điện tử .EML hoặc truyện tranh .CBZ sang PDF.', accept: '.svg,.eml,.cbz', multiple: false, minFiles: 1, actionLabel: 'Chuyển sang PDF' },
       ],
     },
     {
       id: 'edit',
-      icon: '✨',
+      icon: '',
       title: '3. Đọc sách, Chỉnh sửa trực tiếp, Ký tên & Đánh số trang',
       accent: 'amber',
       tools: [
-        { id: 'pdf_viewer_pro', icon: '👁️', name: 'Trình Đọc & Xem Trước PDF Chuyên Nghiệp', badge: 'Tìm chữ / Bôi đen / 2 trang', desc: 'Đọc sách 2 trang đối xứng, bôi đen copy chữ, tìm kiếm nhanh, danh sách trang nhỏ & Chế độ tối dịu mắt.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Mở Trình Đọc PDF' },
-        { id: 'annotate_edit', icon: '🖍️', name: 'Chỉnh sửa & Vẽ ghi chú trực tiếp trên PDF', badge: 'Sửa chữ · Ký tên · Vẽ · Ảnh', desc: 'Bấm trực tiếp vào dòng chữ gốc để sửa, chèn chữ/ảnh, tô sáng, vẽ bút mượt, đo kích thước bản vẽ & con dấu!', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Lưu bản PDF đã chỉnh sửa' },
-        { id: 'sign_edit', icon: '✍️', name: 'Ký tên điện tử (Vẽ tay / Gõ chữ / Tải ảnh)', badge: 'Tự tách nền trắng', desc: 'Vẽ chữ ký trực tiếp, gõ chữ ký kiểu viết tay nghệ thuật hoặc tải ảnh tự tách nền trắng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Áp dụng chữ ký' },
-        { id: 'page_numbers', icon: '🔢', name: 'Đánh số trang & Đánh mã hồ sơ tự động', badge: '6 vị trí · Mã hồ sơ', desc: 'Đánh số tự động 6 góc, bỏ qua trang bìa hoặc gắn mã hồ sơ liên tiếp (vd: HS-0001).', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Thêm số trang / Mã hồ sơ' },
-        { id: 'header_footer', icon: '🏷️', name: 'Thêm Tiêu đề đầu trang & Chân trang', badge: 'Đầu & Chân trang', desc: 'Chèn hàng loạt tên tài liệu, ngày tháng, tác giả lên lề trên/dưới toàn bộ tệp PDF.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chèn đầu & chân trang' },
-        { id: 'watermark', icon: '💧', name: 'Đóng dấu bản quyền Chữ hoặc Logo ảnh', badge: 'Chữ & Logo ảnh', desc: 'Đóng dấu bản quyền bằng chữ tiếng Việt hoặc logo ảnh mờ chìm, hỗ trợ lặp lưới toàn trang.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Đóng dấu ngay' },
-        { id: 'extract_images', icon: '📥', name: 'Tách lấy toàn bộ Ảnh bên trong PDF', badge: 'PDF → Gói ảnh .ZIP', desc: 'Bóc tách ảnh độ nét cao nhúng bên trong PDF ra file .ZIP gọn gàng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Tách lấy ảnh' },
-        { id: 'bookmarks_toc', icon: '📑', name: 'Tạo trang Mục lục tự động', badge: 'Chèn Mục lục đầu sách', desc: 'Tạo trang Mục lục trình bày đẹp mắt từ danh sách chương/số trang và ghép lên đầu file PDF.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Tạo & Ghép Mục lục' },
+        { id: 'pdf_viewer_pro', icon: '', name: 'Trình Đọc & Xem Trước PDF Chuyên Nghiệp', badge: 'Tìm chữ / Bôi đen / 2 trang', desc: 'Đọc sách 2 trang đối xứng, bôi đen copy chữ, tìm kiếm nhanh, danh sách trang nhỏ & Chế độ tối dịu mắt.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Mở Trình Đọc PDF' },
+        { id: 'annotate_edit', icon: '', name: 'Chỉnh sửa & Vẽ ghi chú trực tiếp trên PDF', badge: 'Sửa chữ · Ký tên · Vẽ · Ảnh', desc: 'Bấm trực tiếp vào dòng chữ gốc để sửa, chèn chữ/ảnh, tô sáng, vẽ bút mượt, đo kích thước bản vẽ & con dấu!', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Lưu bản PDF đã chỉnh sửa' },
+        { id: 'sign_edit', icon: '', name: 'Ký tên điện tử (Vẽ tay / Gõ chữ / Tải ảnh)', badge: 'Tự tách nền trắng', desc: 'Vẽ chữ ký trực tiếp, gõ chữ ký kiểu viết tay nghệ thuật hoặc tải ảnh tự tách nền trắng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Áp dụng chữ ký' },
+        { id: 'page_numbers', icon: '', name: 'Đánh số trang & Đánh mã hồ sơ tự động', badge: '6 vị trí · Mã hồ sơ', desc: 'Đánh số tự động 6 góc, bỏ qua trang bìa hoặc gắn mã hồ sơ liên tiếp (vd: HS-0001).', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Thêm số trang / Mã hồ sơ' },
+        { id: 'header_footer', icon: '', name: 'Thêm Tiêu đề đầu trang & Chân trang', badge: 'Đầu & Chân trang', desc: 'Chèn hàng loạt tên tài liệu, ngày tháng, tác giả lên lề trên/dưới toàn bộ tệp PDF.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chèn đầu & chân trang' },
+        { id: 'watermark', icon: '', name: 'Đóng dấu bản quyền Chữ hoặc Logo ảnh', badge: 'Chữ & Logo ảnh', desc: 'Đóng dấu bản quyền bằng chữ tiếng Việt hoặc logo ảnh mờ chìm, hỗ trợ lặp lưới toàn trang.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Đóng dấu ngay' },
+        { id: 'extract_images', icon: '', name: 'Tách lấy toàn bộ Ảnh bên trong PDF', badge: 'PDF → Gói ảnh .ZIP', desc: 'Bóc tách ảnh độ nét cao nhúng bên trong PDF ra file .ZIP gọn gàng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Tách lấy ảnh' },
+        { id: 'bookmarks_toc', icon: '', name: 'Tạo trang Mục lục tự động', badge: 'Chèn Mục lục đầu sách', desc: 'Tạo trang Mục lục trình bày đẹp mắt từ danh sách chương/số trang và ghép lên đầu file PDF.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Tạo & Ghép Mục lục' },
       ],
     },
     {
       id: 'forms',
-      icon: '📋',
+      icon: '',
       title: '4. Điền Biểu mẫu & Trộn hàng loạt từ Excel',
       accent: 'sky',
       tools: [
-        { id: 'form_filler_builder', icon: '📝', name: 'Điền Biểu mẫu & Tạo ô nhập liệu PDF', badge: 'Điền ô · Tạo ô chọn', desc: 'Tự đọc & điền các ô nhập liệu có sẵn trong PDF, hoặc tạo thêm ô điền chữ / ô đánh dấu mới.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Áp dụng Biểu mẫu & Lưu' },
-        { id: 'pdf_mail_merge', icon: '📨', name: 'Trộn dữ liệu hàng loạt từ Excel/CSV', badge: '1 PDF + Excel → Hàng trăm PDF', desc: 'Nạp 1 tệp mẫu PDF + 1 tệp Excel/CSV danh sách tên/mã số để xuất hàng loạt chứng nhận/hợp đồng vào 1 file .ZIP!', accept: '.pdf,.xlsx,.csv', multiple: true, minFiles: 2, actionLabel: 'Trộn hàng loạt ra .ZIP' },
+        { id: 'form_filler_builder', icon: '', name: 'Điền Biểu mẫu & Tạo ô nhập liệu PDF', badge: 'Điền ô · Tạo ô chọn', desc: 'Tự đọc & điền các ô nhập liệu có sẵn trong PDF, hoặc tạo thêm ô điền chữ / ô đánh dấu mới.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Áp dụng Biểu mẫu & Lưu' },
+        { id: 'pdf_mail_merge', icon: '', name: 'Trộn dữ liệu hàng loạt từ Excel/CSV', badge: '1 PDF + Excel → Hàng trăm PDF', desc: 'Nạp 1 tệp mẫu PDF + 1 tệp Excel/CSV danh sách tên/mã số để xuất hàng loạt chứng nhận/hợp đồng vào 1 file .ZIP!', accept: '.pdf,.xlsx,.csv', multiple: true, minFiles: 2, actionLabel: 'Trộn hàng loạt ra .ZIP' },
       ],
     },
     {
       id: 'ocr_meta',
-      icon: '👁️',
+      icon: '',
       title: '5. Đọc chữ từ ảnh chụp, Chữ viết tay & Thông tin tệp',
       accent: 'teal',
       tools: [
-        { id: 'ocr_pdf', icon: '👁️', name: 'Đọc chữ từ ảnh chụp & Tạo PDF tìm được chữ', badge: 'Tự làm nét · Xuất Word/PDF', desc: 'Tự bỏ qua trang đã có chữ, tẩy bóng/làm nét ảnh scan, giữ thứ tự cột & xuất PDF tìm kiếm được hoặc Word/TXT.', accept: '.pdf,.jpg,.jpeg,.png,.webp,.bmp,.gif,.heic,.tif,.tiff,image/*', multiple: false, minFiles: 1, actionLabel: 'Đọc chữ từ ảnh ngay' },
-        { id: 'icr_handwriting_pdf', icon: '✍️', name: 'Đọc Chữ Viết Tay & Trang Vở', badge: 'Xóa ô ly · Miễn phí trên máy', desc: 'Tự làm phẳng ảnh, xóa dòng kẻ ô ly/lề đỏ, tách từng dòng và đọc chữ viết tay ngay trên máy (không cần kết nối AI).', accept: '.pdf,.jpg,.jpeg,.png,.webp,.bmp,.gif,.heic,.tif,.tiff,image/*', multiple: false, minFiles: 1, actionLabel: '✍️ Đọc Chữ Viết Tay ngay' },
-        { id: 'deskew_denoise', icon: '🧹', name: 'Làm thẳng & Làm sạch nền trang Scan', badge: 'Nắn thẳng · Tẩy ố vàng', desc: 'Xoay thẳng trang giấy bị nghiêng, tăng độ đậm nét chữ & làm trắng nền scan ố vàng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Làm sạch trang Scan' },
-        { id: 'metadata_editor', icon: '🧾', name: 'Xem, Sửa & Xóa thông tin tác giả ẩn', badge: 'Sửa / Xóa thông tin tệp', desc: 'Đọc/sửa Tiêu đề, Tác giả, Từ khóa hoặc bấm 1 chạm xóa trắng thông tin ẩn trước khi gửi đi.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Lưu / Xóa thông tin tệp' },
+        { id: 'ocr_pdf', icon: '', name: 'Đọc chữ từ ảnh chụp & Tạo PDF tìm được chữ', badge: 'Tự làm nét · Xuất Word/PDF', desc: 'Tự bỏ qua trang đã có chữ, tẩy bóng/làm nét ảnh scan, giữ thứ tự cột & xuất PDF tìm kiếm được hoặc Word/TXT.', accept: '.pdf,.jpg,.jpeg,.png,.webp,.bmp,.gif,.heic,.tif,.tiff,image/*', multiple: false, minFiles: 1, actionLabel: 'Đọc chữ từ ảnh ngay' },
+        { id: 'icr_handwriting_pdf', icon: '', name: 'Đọc Chữ Viết Tay & Trang Vở', badge: 'Xóa ô ly · Miễn phí trên máy', desc: 'Tự làm phẳng ảnh, xóa dòng kẻ ô ly/lề đỏ, tách từng dòng và đọc chữ viết tay ngay trên máy (không cần kết nối AI).', accept: '.pdf,.jpg,.jpeg,.png,.webp,.bmp,.gif,.heic,.tif,.tiff,image/*', multiple: false, minFiles: 1, actionLabel: 'Đọc Chữ Viết Tay ngay' },
+        { id: 'deskew_denoise', icon: '', name: 'Làm thẳng & Làm sạch nền trang Scan', badge: 'Nắn thẳng · Tẩy ố vàng', desc: 'Xoay thẳng trang giấy bị nghiêng, tăng độ đậm nét chữ & làm trắng nền scan ố vàng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Làm sạch trang Scan' },
+        { id: 'metadata_editor', icon: '', name: 'Xem, Sửa & Xóa thông tin tác giả ẩn', badge: 'Sửa / Xóa thông tin tệp', desc: 'Đọc/sửa Tiêu đề, Tác giả, Từ khóa hoặc bấm 1 chạm xóa trắng thông tin ẩn trước khi gửi đi.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Lưu / Xóa thông tin tệp' },
       ],
     },
     {
       id: 'optimize',
-      icon: '⚡',
+      icon: '',
       title: '6. Nén nhẹ, Sửa lỗi, Đọc ban đêm & Chuẩn bị gửi nhà in',
       accent: 'cyan',
       tools: [
-        { id: 'compress', icon: '🗜️', name: 'Nén nhỏ dung lượng PDF (3 mức)', badge: 'Giảm dung lượng gửi Zalo', desc: 'Làm nhẹ file PDF tức thì với 3 mức nén (Nhẹ, Vừa, Tối đa) tiện gửi Zalo/Email.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Nén PDF ngay' },
-        { id: 'repair_pdf', icon: '🔧', name: 'Sửa tệp PDF bị lỗi không mở được', badge: 'Phục hồi tệp hỏng', desc: 'Quét và dựng lại cấu trúc tệp bị hỏng khi tải gián đoạn hoặc mở không ổn định.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Sửa lỗi & Phục hồi PDF' },
-        { id: 'grayscale_pdf', icon: '🖨️', name: 'Chuyển Đen trắng tiết kiệm mực in', badge: 'Tối ưu in ấn', desc: 'Chuyển toàn bộ văn bản & hình ảnh sang xám mịn hoặc đen trắng sắc nét tiết kiệm mực.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chuyển sang Đen trắng' },
-        { id: 'invert_dark_pdf', icon: '🌙', name: 'Đảo màu Đọc ban đêm dịu mắt', badge: 'Nền tối chữ sáng', desc: 'Đổi nền trắng chói thành nền tối dịu mắt để đọc sách/tài liệu PDF vào ban đêm.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Tạo bản PDF nền tối' },
-        { id: 'prepress_bleed_marks', icon: '🎯', name: 'Chuẩn bị lề xén gửi nhà in', badge: 'Lề bù xén 3mm · Dấu cắt', desc: 'Thêm tự động vùng bù xén 3mm, dấu cắt 4 góc và thanh kiểm màu chuẩn nhà in sách.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Tạo bản gửi nhà in' },
-        { id: 'flatten', icon: '🔒', name: 'Khóa cố định chữ ký & ô điền', badge: 'Chống sửa đổi sau khi gửi', desc: 'Gộp cố định ô điền, chữ ký & ghi chú vào trang giấy để người nhận không thể sửa đổi.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Khóa cố định PDF' },
-        { id: 'pdf_a_archive', icon: '🏛️', name: 'Chuẩn hóa lưu trữ lâu dài (PDF/A)', badge: 'Bền vững · Mở nhanh', desc: 'Loại bỏ mã lệnh thừa và chuẩn hóa cấu trúc để lưu trữ hồ sơ nhiều năm không lỗi font.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chuẩn hóa lưu trữ' },
+        { id: 'compress', icon: '', name: 'Nén nhỏ dung lượng PDF (3 mức)', badge: 'Giảm dung lượng gửi Zalo', desc: 'Làm nhẹ file PDF tức thì với 3 mức nén (Nhẹ, Vừa, Tối đa) tiện gửi Zalo/Email.', accept: '.pdf', multiple: true, minFiles: 1, actionLabel: 'Nén PDF ngay' },
+        { id: 'repair_pdf', icon: '', name: 'Sửa tệp PDF bị lỗi không mở được', badge: 'Phục hồi tệp hỏng', desc: 'Quét và dựng lại cấu trúc tệp bị hỏng khi tải gián đoạn hoặc mở không ổn định.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Sửa lỗi & Phục hồi PDF' },
+        { id: 'grayscale_pdf', icon: '', name: 'Chuyển Đen trắng tiết kiệm mực in', badge: 'Tối ưu in ấn', desc: 'Chuyển toàn bộ văn bản & hình ảnh sang xám mịn hoặc đen trắng sắc nét tiết kiệm mực.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chuyển sang Đen trắng' },
+        { id: 'invert_dark_pdf', icon: '', name: 'Đảo màu Đọc ban đêm dịu mắt', badge: 'Nền tối chữ sáng', desc: 'Đổi nền trắng chói thành nền tối dịu mắt để đọc sách/tài liệu PDF vào ban đêm.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Tạo bản PDF nền tối' },
+        { id: 'prepress_bleed_marks', icon: '', name: 'Chuẩn bị lề xén gửi nhà in', badge: 'Lề bù xén 3mm · Dấu cắt', desc: 'Thêm tự động vùng bù xén 3mm, dấu cắt 4 góc và thanh kiểm màu chuẩn nhà in sách.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Tạo bản gửi nhà in' },
+        { id: 'flatten', icon: '', name: 'Khóa cố định chữ ký & ô điền', badge: 'Chống sửa đổi sau khi gửi', desc: 'Gộp cố định ô điền, chữ ký & ghi chú vào trang giấy để người nhận không thể sửa đổi.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Khóa cố định PDF' },
+        { id: 'pdf_a_archive', icon: '', name: 'Chuẩn hóa lưu trữ lâu dài (PDF/A)', badge: 'Bền vững · Mở nhanh', desc: 'Loại bỏ mã lệnh thừa và chuẩn hóa cấu trúc để lưu trữ hồ sơ nhiều năm không lỗi font.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chuẩn hóa lưu trữ' },
       ],
     },
     {
       id: 'security_batch',
-      icon: '🛡️',
+      icon: '',
       title: '7. Khóa mật khẩu, Che đen bảo mật, So sánh & Chạy hàng loạt',
       accent: 'rose',
       tools: [
-        { id: 'protect_unlock_pdf', icon: '🔐', name: 'Đặt mật khẩu / Mở khóa PDF thật', badge: 'Khóa mật khẩu chuẩn trên máy', desc: 'Đặt mật khẩu bắt buộc khi mở tệp, chặn in/sao chép ngay trên trình duyệt hoặc gỡ khóa khi có mật khẩu đúng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Khóa / Mở khóa PDF' },
-        { id: 'true_redaction', icon: '⬛', name: 'Che đen vĩnh viễn SĐT / CCCD / Email', badge: 'Xóa sạch không thể khôi phục', desc: 'Xóa vĩnh viễn văn bản nhạy cảm theo từ khóa, vùng chọn hoặc 1 chạm che sạch SĐT/CCCD/Email!', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Che đen vĩnh viễn' },
-        { id: 'deep_sanitize', icon: '🧼', name: 'Xóa sạch dữ liệu ẩn bảo mật', badge: 'Xóa lịch sử sửa & dữ liệu thừa', desc: 'Xóa sạch lịch sử chỉnh sửa ẩn, mã lệnh thừa và phần hình ảnh bị cắt ngoài khung giấy!', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Làm sạch toàn diện PDF' },
-        { id: 'compare_pdf', icon: '⚖️', name: 'So sánh khác biệt giữa 2 tệp PDF', badge: 'Đối chiếu câu chữ & hình ảnh', desc: 'Đối chiếu 2 phiên bản hợp đồng/bản thảo: tô màu từng dòng thêm/xóa & chồng ảnh soi chỗ lệch.', accept: '.pdf', multiple: true, minFiles: 2, actionLabel: 'So sánh 2 tệp PDF' },
-        { id: 'preflight_inspect', icon: '🔬', name: 'Kiểm tra lỗi trước khi mang đi in', badge: 'Soát lệch khổ giấy & độ nét', desc: 'Quét toàn bộ PDF kiểm tra khổ giấy lệch, độ nét hình ảnh & cảnh báo lỗi trước khi in.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chạy kiểm tra trước khi in' },
-        { id: 'batch_workflow', icon: '🏭', name: 'Chạy hàng loạt nhiều bước tự động', badge: 'Nhiều PDF → 1 file .ZIP', desc: 'Nạp nhiều file PDF cùng lúc, chọn chuỗi bước liên hoàn (Đóng dấu → Số trang → Xóa thông tin → Nén).', accept: '.pdf', multiple: true, minFiles: 1, actionLabel: 'Chạy chuỗi hàng loạt' },
-        { id: 'desktop_local_engine', icon: '🖥️', name: 'Xử lý tệp siêu nặng bằng phần mềm cài trên máy', badge: 'Dành cho App Máy Tính', desc: 'Kết nối trực tiếp công cụ cài sẵn trên máy tính khi cần xử lý tệp hàng trăm trang siêu nặng.', accept: '.pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp', multiple: false, minFiles: 1, actionLabel: 'Chạy chế độ máy tính' },
+        { id: 'protect_unlock_pdf', icon: '', name: 'Đặt mật khẩu / Mở khóa PDF thật', badge: 'Khóa mật khẩu chuẩn trên máy', desc: 'Đặt mật khẩu bắt buộc khi mở tệp, chặn in/sao chép ngay trên trình duyệt hoặc gỡ khóa khi có mật khẩu đúng.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Khóa / Mở khóa PDF' },
+        { id: 'true_redaction', icon: '', name: 'Che đen vĩnh viễn SĐT / CCCD / Email', badge: 'Xóa sạch không thể khôi phục', desc: 'Xóa vĩnh viễn văn bản nhạy cảm theo từ khóa, vùng chọn hoặc 1 chạm che sạch SĐT/CCCD/Email!', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Che đen vĩnh viễn' },
+        { id: 'deep_sanitize', icon: '', name: 'Xóa sạch dữ liệu ẩn bảo mật', badge: 'Xóa lịch sử sửa & dữ liệu thừa', desc: 'Xóa sạch lịch sử chỉnh sửa ẩn, mã lệnh thừa và phần hình ảnh bị cắt ngoài khung giấy!', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Làm sạch toàn diện PDF' },
+        { id: 'compare_pdf', icon: '', name: 'So sánh khác biệt giữa 2 tệp PDF', badge: 'Đối chiếu câu chữ & hình ảnh', desc: 'Đối chiếu 2 phiên bản hợp đồng/bản thảo: tô màu từng dòng thêm/xóa & chồng ảnh soi chỗ lệch.', accept: '.pdf', multiple: true, minFiles: 2, actionLabel: 'So sánh 2 tệp PDF' },
+        { id: 'preflight_inspect', icon: '', name: 'Kiểm tra lỗi trước khi mang đi in', badge: 'Soát lệch khổ giấy & độ nét', desc: 'Quét toàn bộ PDF kiểm tra khổ giấy lệch, độ nét hình ảnh & cảnh báo lỗi trước khi in.', accept: '.pdf', multiple: false, minFiles: 1, actionLabel: 'Chạy kiểm tra trước khi in' },
+        { id: 'batch_workflow', icon: '', name: 'Chạy hàng loạt nhiều bước tự động', badge: 'Nhiều PDF → 1 file .ZIP', desc: 'Nạp nhiều file PDF cùng lúc, chọn chuỗi bước liên hoàn (Đóng dấu → Số trang → Xóa thông tin → Nén).', accept: '.pdf', multiple: true, minFiles: 1, actionLabel: 'Chạy chuỗi hàng loạt' },
+        { id: 'desktop_local_engine', icon: '', name: 'Xử lý tệp siêu nặng bằng phần mềm cài trên máy', badge: 'Dành cho App Máy Tính', desc: 'Kết nối trực tiếp công cụ cài sẵn trên máy tính khi cần xử lý tệp hàng trăm trang siêu nặng.', accept: '.pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp', multiple: false, minFiles: 1, actionLabel: 'Chạy chế độ máy tính' },
       ],
     },
   ]);
@@ -1185,7 +1185,7 @@
   // 3. TÙY CHỌN UI RIÊNG CHO 22 CÔNG CỤ PRO MỚI & CÁC CHẾ ĐỘ NÂNG CAO
   // ==========================================================================
   const REPORT_THEMES_10 = Object.freeze([
-    { id: 'dang_signature', name: '0. ⭐ Định dạng Đăng đặc biệt ưa thích (Báo Cáo Khoa Học · Navy – Teal)', primary: '#0f2438', secondary: '#115e59', accent: '#0d9488', accent2: '#f59e0b', bg: '#ffffff', zebra: '#f1f5f9', text: '#0f172a', isDangSignature: true },
+    { id: 'dang_signature', name: '0. Định dạng Đăng đặc biệt ưa thích (Báo Cáo Khoa Học · Navy – Teal)', primary: '#0f2438', secondary: '#115e59', accent: '#0d9488', accent2: '#f59e0b', bg: '#ffffff', zebra: '#f1f5f9', text: '#0f172a', isDangSignature: true },
     { id: 'navy_teal', name: '1. Tài Chính Doanh Nghiệp (Navy – Teal · Chuẩn Vinamilk)', primary: '#1b365d', secondary: '#0f4c68', accent: '#14b8a6', accent2: '#f59e0b', bg: '#ffffff', zebra: '#f1f5f9', text: '#1e293b' },
     { id: 'emerald_esg', name: '2. ESG & Phát Triển Bền Vững (Emerald – Mint)', primary: '#064e3b', secondary: '#065f46', accent: '#10b981', accent2: '#f59e0b', bg: '#ffffff', zebra: '#ecfdf5', text: '#0f172a' },
     { id: 'oxford_burgundy', name: '3. Học Thuật & Nghiên Cứu Oxford (Burgundy – Cream)', primary: '#581c2c', secondary: '#7f1d1d', accent: '#d97706', accent2: '#0f2942', bg: '#fffdf9', zebra: '#fef2f2', text: '#1f2937' },
@@ -1204,42 +1204,42 @@
       return `
         <div class="space-y-3 text-xs">
           <div class="p-2.5 rounded-xl bg-teal-950/50 border border-teal-500/40 text-teal-100 leading-relaxed">
-            ✨ Hỗ trợ <strong>.DOCX, .XLSX, .PDF, .MD, .TXT</strong> — tự nhận diện chuẩn <strong>Mục lục, Danh mục Bảng &amp; Hình ảnh, Tiêu đề, Ảnh nhúng</strong> để dựng PDF đẹp như Báo cáo Khoa học!
+            Hỗ trợ <strong>.DOCX, .XLSX, .PDF, .MD, .TXT</strong> — tự nhận diện chuẩn <strong>Mục lục, Danh mục Bảng &amp; Hình ảnh, Tiêu đề, Ảnh nhúng</strong> để dựng PDF đẹp như Báo cáo Khoa học!
           </div>
-          <label class="block space-y-1"><span class="font-bold text-amber-300">🎨 Chọn Định dạng / Theme Màu Tùy Chỉnh:</span>
+          <label class="block space-y-1"><span class="font-bold text-amber-300">Chọn Định dạng / Theme Màu Tùy Chỉnh:</span>
             <select id="opt-pro-theme10-id" class="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-zinc-700 font-bold text-zinc-100">
               ${REPORT_THEMES_10.map((th) => `<option value="${th.id}">${th.name}</option>`).join('')}
             </select>
           </label>
           <div class="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
             ${REPORT_THEMES_10.map((th, i) => `
-              <button type="button" data-pro-theme10-chip="${th.id}" title="${th.name}" class="${th.isDangSignature ? 'col-span-2 ring-1 ring-amber-400 ' : ''}rounded-lg p-1.5 border border-zinc-700/80 hover:border-amber-300 text-center text-[10px] font-black text-white cursor-pointer transition truncate" style="background:linear-gradient(135deg,${th.primary},${th.secondary});border-bottom:3px solid ${th.accent};">${th.isDangSignature ? '⭐ Đăng Đặc Biệt' : `#${i}`}</button>
+              <button type="button" data-pro-theme10-chip="${th.id}" title="${th.name}" class="${th.isDangSignature ? 'col-span-2 ring-1 ring-amber-400 ' : ''}rounded-lg p-1.5 border border-zinc-700/80 hover:border-amber-300 text-center text-[10px] font-bold text-white cursor-pointer transition truncate" style="background:linear-gradient(135deg,${th.primary},${th.secondary});border-bottom:3px solid ${th.accent};">${th.isDangSignature ? 'Đăng Đặc Biệt' : `#${i}`}</button>
             `).join('')}
           </div>
 
-          <label class="block space-y-1"><span class="font-bold text-cyan-300">🖼️ Khung Mẫu PDF Magic Có Sẵn:</span>
+          <label class="block space-y-1"><span class="font-bold text-cyan-300">Khung Mẫu PDF Magic Có Sẵn:</span>
             <select id="opt-pro-magic-frame" class="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-cyan-500/45 font-bold text-cyan-100">
-              <option value="">✨ Mặc định theo Theme Màu (Không khung viền bổ sung)</option>
-              <option value="scientific_report">🔬 Báo Cáo Khoa Học (Khung lề &amp; Dải đầu trang học thuật)</option>
-              <option value="academic_journal">🎓 Tạp Chí Học Thuật (Khung viền đôi cổ điển)</option>
-              <option value="creative_notebook">🎨 Sổ Tay Sáng Tạo (Khung điểm nhấn ấm áp)</option>
-              <option value="business_dossier">💼 Hồ Sơ Công Việc (Khung doanh nghiệp sắc nét)</option>
+              <option value="">Mặc định theo Theme Màu (Không khung viền bổ sung)</option>
+              <option value="scientific_report">Báo Cáo Khoa Học (Khung lề &amp; Dải đầu trang học thuật)</option>
+              <option value="academic_journal">Tạp Chí Học Thuật (Khung viền đôi cổ điển)</option>
+              <option value="creative_notebook">Sổ Tay Sáng Tạo (Khung điểm nhấn ấm áp)</option>
+              <option value="business_dossier">Hồ Sơ Công Việc (Khung doanh nghiệp sắc nét)</option>
             </select>
           </label>
 
           <label class="flex items-start gap-2 p-2 rounded-xl border border-teal-500/40 bg-teal-950/30 cursor-pointer select-none">
             <input id="opt-pro-theme10-dang-layout" type="checkbox" checked class="mt-0.5 accent-teal-400 rounded cursor-pointer" />
-            <span class="font-bold text-teal-100 leading-snug">📑 Tự dựng Mục lục Báo cáo + Danh mục Bảng &amp; Hình + Dải màu 3 tầng (Chuẩn PDF Mẫu)</span>
+            <span class="font-bold text-teal-100 leading-snug">Tự dựng Mục lục Báo cáo + Danh mục Bảng &amp; Hình + Dải màu 3 tầng (Chuẩn PDF Mẫu)</span>
           </label>
 
-          <label class="block space-y-1"><span class="font-bold">📤 Định dạng tệp đầu ra:</span>
+          <label class="block space-y-1"><span class="font-bold">Định dạng tệp đầu ra:</span>
             <select id="opt-pro-theme10-fmt" class="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-zinc-700 font-bold text-zinc-100">
-              <option value="pdf">📄 Báo Cáo PDF Sắc Nét (Mục Lục Link + Bảng + Ảnh + Banner)</option>
-              <option value="docx">📘 File Word (.DOCX) Đã Phối Màu &amp; Kèm Ảnh/Bảng</option>
-              <option value="xlsx">📊 File Excel (.XLSX) Cấu Trúc Bảng Gọn Đẹp</option>
+              <option value="pdf">Báo Cáo PDF Sắc Nét (Mục Lục Link + Bảng + Ảnh + Banner)</option>
+              <option value="docx">File Word (.DOCX) Đã Phối Màu &amp; Kèm Ảnh/Bảng</option>
+              <option value="xlsx">File Excel (.XLSX) Cấu Trúc Bảng Gọn Đẹp</option>
             </select>
           </label>
-          <label class="block space-y-1"><span class="font-bold">🔤 Phông chữ trình bày (Tùy chọn tự do):</span>
+          <label class="block space-y-1"><span class="font-bold">Phông chữ trình bày (Tùy chọn tự do):</span>
             <select id="opt-pro-theme10-font" class="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-zinc-700 font-bold text-zinc-100">
               <option value="sans">Hiện đại Khoa học (Be Vietnam Pro / CJK Sans)</option>
               <option value="serif">Học thuật &amp; Báo chí (Georgia / Times New Roman)</option>
@@ -1250,8 +1250,8 @@
           <!-- Chèn thêm Ảnh / Biểu đồ minh họa tùy chọn -->
           <div class="p-2.5 rounded-xl bg-zinc-950/85 border border-zinc-800 space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-extrabold text-sky-300">🖼️ Chèn thêm Ảnh / Biểu đồ (${extraImgs.length})</span>
-              <label for="opt-pro-theme10-images" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-black text-[10.5px] cursor-pointer">+ Chèn ảnh</label>
+              <span class="font-bold text-sky-300">Chèn thêm Ảnh / Biểu đồ (${extraImgs.length})</span>
+              <label for="opt-pro-theme10-images" class="min-h-[36px] px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-[10.5px] cursor-pointer inline-flex items-center justify-center">+ Chèn ảnh</label>
               <input id="opt-pro-theme10-images" type="file" accept="image/png,image/jpeg,image/webp" multiple class="hidden" />
             </div>
             <div id="opt-pro-theme10-images-list" class="space-y-1.5">
@@ -1277,24 +1277,24 @@
 
           <!-- Tùy chọn Trang bìa Ghi công Tác giả (MẶC ĐỊNH TICK SẴN), Trang bìa, Header & Footer -->
           <div class="p-2.5 rounded-xl bg-zinc-950/85 border border-zinc-800 space-y-2.5">
-            <div class="font-extrabold text-teal-300">📑 Tùy chỉnh Trang Bìa, Header &amp; Footer (PDF / DOCX)</div>
+            <div class="font-bold text-teal-300">Tùy chỉnh Trang Bìa, Header &amp; Footer (PDF / DOCX)</div>
 
             <label class="flex items-start gap-2 p-2 rounded-xl border border-amber-400/50 bg-amber-950/25 cursor-pointer select-none">
               <input id="opt-pro-theme10-author-cover" type="checkbox" checked class="mt-0.5 accent-amber-400 rounded cursor-pointer shrink-0" />
-              <span class="font-bold text-amber-200 leading-snug">Ghi công trang web và tác giả với trang bìa (Bạn xóa cũng được nhưng mà đừng quên mình nhé 🥲</span>
+              <span class="font-bold text-amber-200 leading-snug">Ghi công trang web và tác giả với trang bìa (Có thể bỏ chọn tùy ý)</span>
             </label>
 
             <label class="flex items-center gap-2 cursor-pointer select-none">
               <input id="opt-pro-theme10-cover" type="checkbox" class="accent-teal-500 rounded cursor-pointer" />
-              <span class="font-bold text-zinc-200">📘 Tạo thêm Trang bìa mặc định của hệ thống ở đầu file</span>
+              <span class="font-bold text-zinc-200">Tạo thêm Trang bìa mặc định của hệ thống ở đầu file</span>
             </label>
 
             <div class="pt-1.5 border-t border-zinc-800/80 space-y-1.5">
-              <label class="block space-y-1"><span class="font-bold text-zinc-200">🔼 Tiêu đề đầu trang (Header):</span>
+              <label class="block space-y-1"><span class="font-bold text-zinc-200">Tiêu đề đầu trang (Header):</span>
                 <select id="opt-pro-theme10-hdr-mode" class="w-full px-2 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-bold text-zinc-100">
-                  <option value="none" selected>🚫 Không tạo Header mặc định (Giữ trang sạch)</option>
-                  <option value="minimal">📏 Header chữ gọn + đường kẻ mảnh (Mặc định căn giữa tên file)</option>
-                  <option value="band">🎨 Header thanh dải màu Theme</option>
+                  <option value="none" selected>Không tạo Header mặc định (Giữ trang sạch)</option>
+                  <option value="minimal">Header chữ gọn + đường kẻ mảnh (Mặc định căn giữa tên file)</option>
+                  <option value="band">Header thanh dải màu Theme</option>
                 </select>
               </label>
               <div id="opt-pro-theme10-hdr-sub" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -1303,16 +1303,16 @@
                   <option value="center" selected>Căn giữa Header</option>
                   <option value="left">Căn trái</option>
                   <option value="right">Căn phải</option>
-                  <option value="justify">Căn đều 2 bên (Tên file ⟷ Ngày/Trang)</option>
+                  <option value="justify">Căn đều 2 bên (Tên file — Ngày/Trang)</option>
                 </select>
               </div>
             </div>
 
             <div class="pt-1.5 border-t border-zinc-800/80 space-y-1.5">
-              <label class="block space-y-1"><span class="font-bold text-zinc-200">🔽 Chân trang &amp; Số trang (Footer):</span>
+              <label class="block space-y-1"><span class="font-bold text-zinc-200">Chân trang &amp; Số trang (Footer):</span>
                 <select id="opt-pro-theme10-ftr-mode" class="w-full px-2 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-bold text-zinc-100">
-                  <option value="page_num" selected>🔢 Bật Footer (Mặc định số trang căn giữa)</option>
-                  <option value="none">🚫 Không hiển thị Footer</option>
+                  <option value="page_num" selected>Bật Footer (Mặc định số trang căn giữa)</option>
+                  <option value="none">Không hiển thị Footer</option>
                 </select>
               </label>
               <div id="opt-pro-theme10-ftr-sub" class="space-y-1.5">
@@ -1323,13 +1323,13 @@
                     <option value="- {page} -">Mẫu: - 1 -</option>
                     <option value="Trang {page}">Mẫu: Trang 1</option>
                     <option value="{filename} | Trang {page}/{total}">Mẫu: Tên file | Trang 1/10</option>
-                    <option value="custom">✏️ Tự nhập định dạng bên cạnh</option>
+                    <option value="custom">Tự nhập định dạng bên cạnh</option>
                   </select>
                   <select id="opt-pro-theme10-ftr-align" class="px-2 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-bold text-zinc-100 text-[11px]">
                     <option value="center" selected>Căn giữa Footer</option>
                     <option value="left">Căn trái</option>
                     <option value="right">Căn phải</option>
-                    <option value="justify">Căn đều 2 bên (Tên file ⟷ Số trang)</option>
+                    <option value="justify">Căn đều 2 bên (Tên file — Số trang)</option>
                   </select>
                 </div>
                 <input id="opt-pro-theme10-ftr-text" type="text" value="Trang {page} / {total}" placeholder="VD: Tài liệu nội bộ — Trang {page}/{total}" class="w-full px-2 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-100 text-[11px]" title="Biến hỗ trợ: {page}, {total}, {filename}, {date}, {theme}" />
@@ -1409,8 +1409,8 @@
       return `
         <div class="p-2 rounded-xl border ${hasExistingPdf ? 'border-emerald-500/45 bg-emerald-950/30 text-emerald-200' : 'border-sky-500/35 bg-sky-950/25 text-sky-200'} text-[11px] leading-snug">
           ${hasExistingPdf
-            ? `✅ Đang phủ lưới/dòng kẻ vector trực tiếp lên tệp <strong>${escHtml(ctrl.files[0].name)}</strong> (giữ nguyên độ sắc nét bản gốc 100%).`
-            : '💡 Đang ở chế độ tạo sổ mới. Bạn cũng có thể nạp thêm <strong>tệp PDF có sẵn</strong> ở khung trái để phủ ô ly / dòng kẻ ngang trực tiếp lên tệp cũ!'}
+            ? `Đang phủ lưới/dòng kẻ vector trực tiếp lên tệp <strong>${escHtml(ctrl.files[0].name)}</strong> (giữ nguyên độ sắc nét bản gốc 100%).`
+            : 'Đang ở chế độ tạo sổ mới. Bạn cũng có thể nạp thêm <strong>tệp PDF có sẵn</strong> ở khung trái để phủ ô ly / dòng kẻ ngang trực tiếp lên tệp cũ!'}
         </div>
         ${!hasExistingPdf ? `
         <div class="grid grid-cols-2 gap-2">
@@ -1457,13 +1457,13 @@
             <option value="bw">Đen trắng độ tương phản cao (B&amp;W siêu sắc nét)</option>
           </select>
         </label>
-        <label class="flex items-center gap-2 pt-1"><input id="opt-pro-hd-lossless" type="checkbox" class="accent-emerald-400" /><span>💎 Xuất siêu nét không nén PNG (file nặng — chỉ nên bật dưới 15 trang)</span></label>`;
+        <label class="flex items-center gap-2 pt-1"><input id="opt-pro-hd-lossless" type="checkbox" class="accent-emerald-400" /><span>Xuất siêu nét không nén PNG (file nặng — chỉ nên bật dưới 15 trang)</span></label>`;
     }
 
     if (toolId === 'invert_dark_pdf') {
       return `
         <p class="text-zinc-300">Đảo ngược nền trắng thành nền tối than chì dịu mắt, giữ nguyên độ sắc nét cao của từng nét chữ để đọc ban đêm không mỏi mắt mà dung lượng vẫn gọn nhẹ.</p>
-        <label class="flex items-center gap-2 pt-1"><input id="opt-pro-hd-lossless" type="checkbox" class="accent-emerald-400" /><span>💎 Xuất siêu nét không nén PNG (file nặng — chỉ nên bật dưới 15 trang)</span></label>`;
+        <label class="flex items-center gap-2 pt-1"><input id="opt-pro-hd-lossless" type="checkbox" class="accent-emerald-400" /><span>Xuất siêu nét không nén PNG (file nặng — chỉ nên bật dưới 15 trang)</span></label>`;
     }
 
     if (toolId === 'repair_pdf') {
@@ -1480,7 +1480,7 @@
 
     if (toolId === 'annotate_edit') {
       return `
-        <p class="text-emerald-300 font-bold leading-relaxed">✨ Bạn đang ở Trình Chỉnh sửa PDF Trực Quan (True PDF Editor)!</p>
+        <p class="text-emerald-300 font-bold leading-relaxed">Bạn đang ở Trình Chỉnh sửa PDF Trực Quan (True PDF Editor)!</p>
         <p class="text-zinc-300 leading-relaxed">Thao tác trực tiếp trên trang PDF ở khung lớn bên trái: <strong>Bấm thẳng vào chữ gốc để sửa</strong>, chèn chữ mới, tải ảnh, tô sáng, vẽ bút tự do, đo khoảng cách CAD, đóng con dấu động hoặc che đen bảo mật.</p>
         <label class="block space-y-1"><span class="font-bold">Tỷ lệ đo bản vẽ CAD (1 cm = ? mét):</span>
           <input id="opt-pro-cad-scale" type="number" step="0.5" min="0.1" value="5" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700" />
@@ -1506,7 +1506,7 @@
         <label class="block space-y-1"><span class="font-bold">Từ khóa ngắt tệp (khi chọn Tách theo từ khóa):</span>
           <input id="opt-pro-split-kw" type="text" placeholder="VD: HÓA ĐƠN GIÁ TRỊ GIA TĂNG" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700" />
         </label>
-        <button type="button" id="btn-pro-manual-ai-split" data-ai-prompt-cta="true" class="w-full py-1.5 px-3 rounded-xl border border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold cursor-pointer">📋 Chép sang Gemini gợi ý từ khóa ngắt hồ sơ (Miễn phí)</button>`;
+        <button type="button" id="btn-pro-manual-ai-split" data-ai-prompt-cta="true" class="w-full min-h-[48px] py-2 px-3 rounded-xl border border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold cursor-pointer inline-flex items-center justify-center text-center">Chép sang Gemini gợi ý từ khóa ngắt hồ sơ (Miễn phí)</button>`;
     }
 
     if (toolId === 'svg_eml_to_pdf') {
@@ -1527,7 +1527,7 @@
 Email=an@example.com
 XacNhan=true</textarea>
         </label>
-        <button type="button" id="btn-pro-manual-ai-form" data-ai-prompt-cta="true" class="w-full py-1.5 px-3 rounded-xl border border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold cursor-pointer">📋 Chép sang Gemini điền dữ liệu Form (Miễn phí)</button>`;
+        <button type="button" id="btn-pro-manual-ai-form" data-ai-prompt-cta="true" class="w-full min-h-[48px] py-2 px-3 rounded-xl border border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold cursor-pointer inline-flex items-center justify-center text-center">Chép sang Gemini điền dữ liệu Form (Miễn phí)</button>`;
     }
 
     if (toolId === 'pdf_mail_merge') {
@@ -1549,13 +1549,13 @@ XacNhan=true</textarea>
 
     if (toolId === 'deep_sanitize') {
       return `
-        <p class="text-rose-200 font-bold">🧼 Làm sạch tận gốc chuẩn Forensics:</p>
+        <p class="text-rose-200 font-bold">Làm sạch tận gốc chuẩn Forensics:</p>
         <ul class="text-[11px] text-zinc-300 list-disc pl-4 space-y-1">
           <li>Xóa sạch siêu dữ liệu XMP nhị phân, Document Info, ảnh thu nhỏ (/Thumb) &amp; /PieceInfo.</li>
           <li>Loại bỏ lịch sử lưu tăng dần (Incremental Updates) bằng cách dựng cây đối tượng mới mà vẫn giữ nguyên chữ vector.</li>
           <li>Gỡ bỏ JavaScript nhúng, OpenAction, /AA, tệp đính kèm ẩn &amp; làm phẳng biểu mẫu.</li>
         </ul>
-        <label class="flex items-center gap-2 pt-1"><input id="opt-pro-sanitize-raster" type="checkbox" class="accent-rose-400" /><span>🔒 Chế độ an ninh tối đa (hủy luôn lớp chữ &amp; đối tượng ngoài lề thành ảnh)</span></label>`;
+        <label class="flex items-center gap-2 pt-1"><input id="opt-pro-sanitize-raster" type="checkbox" class="accent-rose-400" /><span>Chế độ an ninh tối đa (hủy luôn lớp chữ &amp; đối tượng ngoài lề thành ảnh)</span></label>`;
     }
 
     if (toolId === 'header_footer') {
@@ -1595,25 +1595,25 @@ XacNhan=true</textarea>
         : '';
       return `
         <div class="p-2 rounded-xl border border-teal-500/40 bg-teal-950/30 text-[11px] text-teal-100 leading-snug">
-          ✨ Dùng chung <strong>Bộ nhận diện Cấu trúc &amp; Mục lục Thông minh</strong> với chế độ Phối màu Báo cáo (tự tách Chương/Phần, Bảng &amp; Hình ảnh + gắn link nhảy trang <code>/GoTo</code>).
+          Dùng chung <strong>Bộ nhận diện Cấu trúc &amp; Mục lục Thông minh</strong> với chế độ Phối màu Báo cáo (tự tách Chương/Phần, Bảng &amp; Hình ảnh + gắn link nhảy trang <code>/GoTo</code>).
         </div>
         <label class="block space-y-1"><span class="font-bold">Tiêu đề trang Mục lục:</span>
           <input id="opt-pro-toc-title" type="text" value="MỤC LỤC BÁO CÁO &amp; TÀI LIỆU" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700" />
         </label>
         <label class="block space-y-1"><span class="font-bold">Kiểu trình bày mục lục:</span>
           <select id="opt-pro-toc-style" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700">
-            <option value="dang_report" selected>⭐ Định dạng Đăng (Khung Navy + Mục lục phân cấp + Danh mục Bảng &amp; Hình)</option>
+            <option value="dang_report" selected>Định dạng Đăng (Khung Navy + Mục lục phân cấp + Danh mục Bảng &amp; Hình)</option>
             <option value="dots">(Tiêu đề) ............ (số trang)</option>
             <option value="space">(Tiêu đề)   (số trang) — Tối giản</option>
             <option value="dash">(Tiêu đề) ———— (số trang)</option>
             <option value="prefix">[Số trang] · (Tiêu đề) — Báo chí</option>
           </select>
         </label>
-        <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
-          <span class="font-bold">Danh sách mục (Mỗi dòng: Tên mục | Số trang):</span>
-          <div class="flex items-center gap-1.5 flex-wrap shrink-0">
-            <button type="button" id="btn-pro-toc-autodetect" data-at-id="mod46-toc-code-scan" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-[10.5px] font-bold cursor-pointer">🔍 Quét trên máy (Miễn phí)</button>
-            <button type="button" id="btn-pro-manual-ai-toc" data-ai-prompt-cta="true" data-at-id="mod46-toc-ai-manual" class="px-2.5 py-1 rounded-lg border border-sky-500/50 bg-sky-950/40 hover:bg-sky-900/60 text-sky-200 text-[10.5px] font-bold cursor-pointer">📋 Chép sang Gemini tạo mục lục (Miễn phí)</button>
+        <div class="space-y-2 pt-1">
+          <span class="font-bold block">Danh sách mục (Mỗi dòng: Tên mục | Số trang):</span>
+          <div class="grid grid-cols-1 gap-1.5">
+            <button type="button" id="btn-pro-toc-autodetect" data-at-id="mod46-toc-code-scan" class="w-full min-h-[48px] px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-bold cursor-pointer inline-flex items-center justify-center text-center">Quét trên máy (Miễn phí)</button>
+            <button type="button" id="btn-pro-manual-ai-toc" data-ai-prompt-cta="true" data-at-id="mod46-toc-ai-manual" class="w-full min-h-[48px] px-3 py-2 rounded-xl border border-sky-500/50 bg-sky-950/40 hover:bg-sky-900/60 text-sky-200 text-[11px] font-bold cursor-pointer inline-flex items-center justify-center text-center">Chép sang Gemini tạo mục lục (Miễn phí)</button>
           </div>
         </div>
         <div id="mod46-toc-confidence-badge" class="hidden px-2.5 py-1.5 rounded-lg border border-emerald-500/35 bg-emerald-950/25 text-[10.5px] text-emerald-200"></div>
@@ -1663,20 +1663,20 @@ Chương 3: Tổng kết | 12</textarea>
     if (toolId === 'icr_handwriting_pdf') {
       return `
         <div class="p-2.5 rounded-xl border border-emerald-500/50 bg-emerald-950/30 text-emerald-100 text-[11px] leading-relaxed">
-          ✅ <strong>Xử lý hoàn toàn trên máy (Miễn phí, không cần kết nối AI):</strong> Tự làm phẳng trang giấy → Xóa dòng kẻ ô ly &amp; lề đỏ → Tách từng dòng chữ và đọc tự động!
+          <strong>Xử lý hoàn toàn trên máy (Miễn phí, không cần kết nối AI):</strong> Tự làm phẳng trang giấy → Xóa dòng kẻ ô ly &amp; lề đỏ → Tách từng dòng chữ và đọc tự động!
         </div>
         <label class="block space-y-1"><span class="font-bold">Chế độ đọc chữ viết tay trên máy:</span>
           <select id="opt-pro-icr-engine" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700">
-            <option value="auto">⚡ Tự động tối ưu (Khuyên dùng)</option>
-            <option value="trocr_onnx">🧠 Đọc chữ viết tay tiếng Anh (Ngoại tuyến)</option>
-            <option value="tesseract_line">🔤 Xóa ô ly &amp; Đọc từng dòng Việt/Anh (Nhanh)</option>
+            <option value="auto">Tự động tối ưu (Khuyên dùng)</option>
+            <option value="trocr_onnx">Đọc chữ viết tay tiếng Anh (Ngoại tuyến)</option>
+            <option value="tesseract_line">Xóa ô ly &amp; Đọc từng dòng Việt/Anh (Nhanh)</option>
           </select>
         </label>
         <label class="block space-y-1"><span class="font-bold">Loại tài liệu viết tay:</span>
           <select id="opt-pro-icr-mode" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700">
-            <option value="handwriting_general">✍️ Sổ tay, trang vở ô ly, bài tập, ghi chú (Tiếng Việt &amp; Anh)</option>
-            <option value="table_survey_checkbox">📋 Bảng số liệu viết tay, phiếu khảo sát &amp; danh sách trắc nghiệm</option>
-            <option value="math_notes_latex">📐 Công thức tính toán / bài tập quản trị / toán học</option>
+            <option value="handwriting_general">Sổ tay, trang vở ô ly, bài tập, ghi chú (Tiếng Việt &amp; Anh)</option>
+            <option value="table_survey_checkbox">Bảng số liệu viết tay, phiếu khảo sát &amp; danh sách trắc nghiệm</option>
+            <option value="math_notes_latex">Công thức tính toán / bài tập quản trị / toán học</option>
           </select>
         </label>
         <label class="block space-y-1"><span class="font-bold">Định dạng xuất kết quả:</span>
@@ -1688,13 +1688,13 @@ Chương 3: Tổng kết | 12</textarea>
             <option value="txt">Văn bản thuần (.TXT)</option>
           </select>
         </label>
-        <label class="flex items-center gap-2"><input id="opt-pro-icr-preprocess" type="checkbox" checked class="accent-emerald-400" /><span>🧹 Tự động bẻ phẳng qua ĐăngScammer &amp; xóa sạch đường kẻ ô ly / lề đỏ trước khi đọc</span></label>`;
+        <label class="flex items-center gap-2"><input id="opt-pro-icr-preprocess" type="checkbox" checked class="accent-emerald-400" /><span>Tự động bẻ phẳng qua ĐăngScammer &amp; xóa sạch đường kẻ ô ly / lề đỏ trước khi đọc</span></label>`;
     }
 
     if (toolId === 'metadata_editor') {
       return `
-        <label class="flex items-center gap-2 p-2 rounded-xl border border-rose-500/40 bg-rose-950/30"><input id="opt-pro-meta-scrub" type="checkbox" class="accent-rose-400" /><span class="font-bold text-rose-200">🧹 Xóa trắng 100% siêu dữ liệu ẩn (Scrubber)</span></label>
-        <button type="button" id="btn-pro-manual-ai-meta" data-ai-prompt-cta="true" class="w-full py-1.5 px-3 rounded-xl border border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold cursor-pointer">📋 Chép sang Gemini tạo thông tin tệp (Miễn phí)</button>
+        <label class="flex items-center gap-2 p-2 rounded-xl border border-rose-500/40 bg-rose-950/30"><input id="opt-pro-meta-scrub" type="checkbox" class="accent-rose-400" /><span class="font-bold text-rose-200">Xóa trắng 100% siêu dữ liệu ẩn (Scrubber)</span></label>
+        <button type="button" id="btn-pro-manual-ai-meta" data-ai-prompt-cta="true" class="w-full min-h-[48px] py-2 px-3 rounded-xl border border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold cursor-pointer inline-flex items-center justify-center text-center">Chép sang Gemini tạo thông tin tệp (Miễn phí)</button>
         <label class="block space-y-1"><span class="font-bold">Tiêu đề mới:</span><input id="opt-pro-meta-title" type="text" placeholder="Giữ nguyên hoặc nhập mới" class="w-full px-2 py-1 rounded bg-zinc-950 border border-zinc-700" /></label>
         <label class="block space-y-1"><span class="font-bold">Tác giả:</span><input id="opt-pro-meta-author" type="text" placeholder="Tên tác giả" class="w-full px-2 py-1 rounded bg-zinc-950 border border-zinc-700" /></label>
         <label class="block space-y-1"><span class="font-bold">Từ khóa (Keywords):</span><input id="opt-pro-meta-keywords" type="text" placeholder="tiểu thuyết, tài liệu..." class="w-full px-2 py-1 rounded bg-zinc-950 border border-zinc-700" /></label>`;
@@ -1705,15 +1705,15 @@ Chương 3: Tổng kết | 12</textarea>
       return `
         <label class="block space-y-1"><span class="font-bold">Hành động bảo mật:</span>
           <select id="opt-pro-sec-mode" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700">
-            <option value="unlock">🔓 Gỡ khóa quyền / Mở khóa PDF (khi có mật khẩu)</option>
-            <option value="protect">🔒 Khóa bảo vệ &amp; đóng dấu bản quyền / mã hóa (AES-256 trên Desktop)</option>
+            <option value="unlock">Gỡ khóa quyền / Mở khóa PDF (khi có mật khẩu)</option>
+            <option value="protect">Khóa bảo vệ &amp; đóng dấu bản quyền / mã hóa (AES-256 trên Desktop)</option>
           </select>
         </label>
         <label class="block space-y-1"><span class="font-bold">Mật khẩu tệp (User Password):</span>
           <input id="opt-pro-sec-pass" type="password" placeholder="Nhập mật khẩu..." class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700" />
         </label>
         <label class="flex items-center gap-2"><input id="opt-pro-sec-noprint" type="checkbox" class="accent-rose-400" /><span>Khóa quyền in ấn / sao chép (áp dụng khi đặt mật khẩu)</span></label>
-        <p class="text-[11px] text-zinc-400">${hasDesktop ? '🖥️ Đang dùng bản Ứng dụng Máy tính: hỗ trợ mã hóa mật khẩu PDF tiêu chuẩn cao nhất.' : '💡 Trên trình duyệt: hỗ trợ mở khóa tệp khi có mật khẩu & khóa chống sao chép nội dung. Dùng bản Ứng dụng Máy tính nếu cần mã hóa mật khẩu cấp sâu.'}</p>`;
+        <p class="text-[11px] text-zinc-400">${hasDesktop ? 'Đang dùng bản Ứng dụng Máy tính: hỗ trợ mã hóa mật khẩu PDF tiêu chuẩn cao nhất.' : 'Trên trình duyệt: hỗ trợ mở khóa tệp khi có mật khẩu & khóa chống sao chép nội dung. Dùng bản Ứng dụng Máy tính nếu cần mã hóa mật khẩu cấp sâu.'}</p>`;
     }
 
     if (toolId === 'true_redaction') {
@@ -1721,9 +1721,9 @@ Chương 3: Tổng kết | 12</textarea>
         <label class="block space-y-1"><span class="font-bold">Từ khóa nhạy cảm cần che đen vĩnh viễn (cách nhau bằng dấu phẩy):</span>
           <input id="opt-pro-redact-words" type="text" placeholder="Ví dụ: 0912345678, CCCD, bí mật" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700" />
         </label>
-        <button type="button" id="btn-pro-manual-ai-pii" data-ai-prompt-cta="true" class="w-full py-1.5 px-3 rounded-xl border border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold cursor-pointer">📋 Chép sang Gemini quét thông tin nhạy cảm (Miễn phí)</button>
+        <button type="button" id="btn-pro-manual-ai-pii" data-ai-prompt-cta="true" class="w-full min-h-[48px] py-2 px-3 rounded-xl border border-sky-500/50 bg-sky-950/35 hover:bg-sky-900/50 text-sky-200 text-[11px] font-bold cursor-pointer inline-flex items-center justify-center text-center">Chép sang Gemini quét thông tin nhạy cảm (Miễn phí)</button>
         <div class="p-2 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1">
-          <div class="text-[11px] font-bold text-amber-300">🤖 Tự động tìm &amp; che đen thông tin nhạy cảm:</div>
+          <div class="text-[11px] font-bold text-amber-300">Tự động tìm &amp; che đen thông tin nhạy cảm:</div>
           <label class="flex items-center gap-2 text-[11px]"><input id="opt-pro-redact-phone" type="checkbox" class="accent-rose-500" /><span>Số điện thoại Việt Nam (03/05/07/08/09...)</span></label>
           <label class="flex items-center gap-2 text-[11px]"><input id="opt-pro-redact-cccd" type="checkbox" class="accent-rose-500" /><span>Số CCCD / CMND (9–12 chữ số)</span></label>
           <label class="flex items-center gap-2 text-[11px]"><input id="opt-pro-redact-email" type="checkbox" class="accent-rose-500" /><span>Địa chỉ Email cá nhân</span></label>
@@ -1735,14 +1735,14 @@ Chương 3: Tổng kết | 12</textarea>
           <label class="space-y-1"><span>Rộng (%):</span><input id="opt-pro-redact-w" type="number" min="0" max="100" value="0" class="w-full px-2 py-1 rounded bg-zinc-950 border border-zinc-700" /></label>
           <label class="space-y-1"><span>Cao (%):</span><input id="opt-pro-redact-h" type="number" min="0" max="100" value="0" class="w-full px-2 py-1 rounded bg-zinc-950 border border-zinc-700" /></label>
         </div>
-        <p class="text-[11px] text-rose-300 font-bold">🛡️ Che đen an toàn tuyệt đối: xóa hẳn chữ bên dưới nên không ai có thể bôi đen hay sao chép lại được!</p>`;
+        <p class="text-[11px] text-rose-300 font-bold">Che đen an toàn tuyệt đối: xóa hẳn chữ bên dưới nên không ai có thể bôi đen hay sao chép lại được!</p>`;
     }
 
     if (toolId === 'compare_pdf') {
       return `
         <p class="text-zinc-300">Chọn <strong>2 tệp PDF</strong> (Bản cũ #1 và Bản mới #2) để so sánh <strong>từng dòng chữ</strong> và <strong>đối chiếu hình ảnh trực tiếp</strong>.</p>
         <label class="flex items-center gap-2"><input id="opt-pro-cmp-visual" type="checkbox" checked class="accent-rose-400" /><span>Kèm ảnh đối chiếu để nhìn rõ chỗ thay đổi</span></label>
-        <p class="text-[11px] text-zinc-400">Nút đỏ chạy ngay trên máy (Miễn phí). Muốn AI tóm tắt nhanh những điểm khác biệt quan trọng, hãy bấm 2 nút AI bên dưới.</p>`;
+        <p class="text-[11px] text-zinc-400">Nút đỏ chạy ngay trên máy (Miễn phí). Muốn AI tóm tắt nhanh những điểm khác biệt quan trọng, hãy bấm nút AI bên dưới.</p>`;
     }
 
     if (toolId === 'preflight_inspect') {
@@ -1757,7 +1757,13 @@ Chương 3: Tổng kết | 12</textarea>
         <input id="opt-batch-wm-text" type="text" value="BẢN LƯU NỘI BỘ" class="w-full px-2 py-1 rounded bg-zinc-950 border border-zinc-700 text-[11px]" />
         <label class="flex items-center gap-2"><input id="opt-batch-pn" type="checkbox" checked class="accent-emerald-400" /><span>3. Tự động đánh số trang ở giữa dưới</span></label>
         <label class="flex items-center gap-2"><input id="opt-batch-meta" type="checkbox" checked class="accent-emerald-400" /><span>4. Xóa sạch siêu dữ liệu ẩn (Scrub Metadata)</span></label>
-        <label class="flex items-center gap-2"><input id="opt-batch-flatten" type="checkbox" class="accent-emerald-400" /><span>5. Làm phẳng khóa chỉnh sửa (Flatten)</span></label>`;
+        <label class="flex items-center gap-2"><input id="opt-batch-flatten" type="checkbox" class="accent-emerald-400" /><span>5. Làm phẳng khóa chỉnh sửa (Flatten)</span></label>
+        <label class="flex items-center gap-2"><input id="opt-batch-compress" type="checkbox" checked class="accent-emerald-400" /><span>6. Nén PDF thông minh 3 mức (Không phình dung lượng):</span></label>
+        <select id="opt-batch-compress-lvl" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-[11.5px]">
+          <option value="light">Nén nhẹ (Giữ chất lượng in)</option>
+          <option value="medium" selected>Nén vừa (Khuyên dùng · Chuẩn iLovePDF)</option>
+          <option value="strong">Nén cực đại (Nhẹ nhất gửi Zalo/Email)</option>
+        </select>`;
     }
 
     if (toolId === 'desktop_local_engine') {
@@ -1766,8 +1772,8 @@ Chương 3: Tổng kết | 12</textarea>
         <div class="p-2.5 rounded-xl border ${hasDesktop ? 'border-emerald-500/50 bg-emerald-950/30 text-emerald-200' : 'border-amber-500/50 bg-amber-950/30 text-amber-200'} text-[11px] leading-relaxed">
           ${
             hasDesktop
-              ? '✅ <strong>Đang chạy trên App Desktop (Electron)</strong> — sẵn sàng gọi trực tiếp LibreOffice, qpdf, Ghostscript và MS Office cài trên máy tính!'
-              : '🌐 <strong>Đang chạy trên Trình duyệt Web</strong> — trình duyệt không thể tự gọi phần mềm .exe bên ngoài. Bạn vẫn dùng được 40/41 công cụ hoàn toàn offline ngay trên web, hoặc tải bản App Desktop Windows/Mac để kích hoạt nhân hệ thống!'
+              ? '<strong>Đang chạy trên App Desktop (Electron)</strong> — sẵn sàng gọi trực tiếp LibreOffice, qpdf, Ghostscript và MS Office cài trên máy tính!'
+              : '<strong>Đang chạy trên Trình duyệt Web</strong> — trình duyệt không thể tự gọi phần mềm .exe bên ngoài. Bạn vẫn dùng được 48/49 công cụ hoàn toàn offline ngay trên web, hoặc tải bản App Desktop Windows/Mac để kích hoạt nhân hệ thống!'
           }
         </div>
         <label class="block space-y-1"><span class="font-bold">Tác vụ Nhân Máy Tính:</span>
@@ -1890,6 +1896,8 @@ Chương 3: Tổng kết | 12</textarea>
       batchPn: Boolean(document.getElementById('opt-batch-pn')?.checked),
       batchMeta: Boolean(document.getElementById('opt-batch-meta')?.checked),
       batchFlatten: Boolean(document.getElementById('opt-batch-flatten')?.checked),
+      batchCompress: document.getElementById('opt-batch-compress') ? Boolean(document.getElementById('opt-batch-compress').checked) : true,
+      batchCompressLvl: document.getElementById('opt-batch-compress-lvl')?.value || 'medium',
       localCmd: document.getElementById('opt-pro-local-cmd')?.value || 'office_to_pdf',
     };
   }
@@ -3260,7 +3268,7 @@ Chương 3: Tổng kết | 12</textarea>
       const c2Pdf = global.NoirOssCluster2Pdf || NS.ossCluster2Pdf;
       if (pro.magicFrameId && c2Pdf?.applyMagicFrameToPdfBlob) {
         try {
-          prog(95, '🖼️ Đang áp Khung Theme PDF Magic lên toàn bộ trang...');
+          prog(95, 'Đang áp Khung Theme PDF Magic lên toàn bộ trang...');
           const framed = await c2Pdf.applyMagicFrameToPdfBlob(finalPdfBytes, pro.magicFrameId, {
             title: docTitle,
             signal: ctrl?._jobAbortCtrl?.signal,
@@ -3320,8 +3328,9 @@ Chương 3: Tổng kết | 12</textarea>
       for (let i = 0; i < pages.length; i++) {
         if (ctrl.cancelled) return [];
         prog(15 + ((i + 1) / pages.length) * 75, `Đang chuẩn hóa khổ ${pro.paper.toUpperCase()} trang ${i + 1}/${pages.length}...`);
-        const emb = await out.embedPage(pages[i]);
         const newPg = out.addPage([targetW, targetH]);
+        if (!pages[i].node?.Contents?.()) continue;
+        const emb = await out.embedPage(pages[i]);
         const margin = 16;
         const sc = Math.min((targetW - margin * 2) / emb.width, (targetH - margin * 2) / emb.height);
         const dw = emb.width * sc;
@@ -3340,7 +3349,13 @@ Chương 3: Tổng kết | 12</textarea>
       const srcPages = src.getPages();
       const embedded = [];
       for (let i = 0; i < srcPages.length; i++) {
-        embedded.push(await out.embedPage(srcPages[i]));
+        const sp = srcPages[i];
+        if (!sp.node?.Contents?.()) {
+          const sz = sp.getSize();
+          embedded.push({ isBlank: true, width: sz.width || 595.28, height: sz.height || 841.89 });
+        } else {
+          embedded.push(await out.embedPage(sp));
+        }
       }
 
       const MM_TO_PT = 2.83465;
@@ -3363,7 +3378,7 @@ Chương 3: Tổng kết | 12</textarea>
           const rightIdx = isFront ? s : total - 1 - s;
           const pg = out.addPage([sheetW, sheetH]);
           const drawBookletSide = (emb, isLeftSide) => {
-            if (!emb) return;
+            if (!emb || emb.isBlank) return;
             const sc = Math.min(halfInnerW / emb.width, innerH / emb.height);
             const dw = emb.width * sc;
             const dh = emb.height * sc;
@@ -3401,6 +3416,7 @@ Chương 3: Tổng kết | 12</textarea>
         const pg = out.addPage([sw, sh]);
         for (let k = 0; k < perSheet && start + k < embedded.length; k++) {
           const emb = embedded[start + k];
+          if (!emb || emb.isBlank) continue;
           const col = k % cols;
           const row = Math.floor(k / cols);
           const sc = Math.min(tileW / emb.width, tileH / emb.height);
@@ -3525,26 +3541,34 @@ Chương 3: Tổng kết | 12</textarea>
         const pdfjsLib = await ensurePdfJs();
         const pdf = await pdfjsLib.getDocument({ data: ctrl.files[0].bytes.slice() }).promise;
         const rebuilt = await PDFDocument.create();
-        for (let i = 1; i <= pdf.numPages; i++) {
-          prog(30 + (i / pdf.numPages) * 60, `Đang phục hồi trang ${i}/${pdf.numPages}...`);
-          const page = await pdf.getPage(i);
-          const baseVp = page.getViewport({ scale: 1 });
-          const sc = computeSharpScale(baseVp, pdf.numPages, false);
-          const vp = page.getViewport({ scale: sc });
-          const c = document.createElement('canvas');
-          c.width = Math.round(vp.width);
-          c.height = Math.round(vp.height);
-          const ctx = c.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, c.width, c.height);
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
-          await page.render({ canvasContext: ctx, viewport: vp, intent: 'print' }).promise;
-          const emb = await embedCrispCanvasPage(rebuilt, c, false, 0.86);
-          c.width = 0;
-          c.height = 0;
-          const p = rebuilt.addPage([baseVp.width, baseVp.height]);
-          p.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+        try {
+          for (let i = 1; i <= pdf.numPages; i++) {
+            prog(30 + (i / pdf.numPages) * 60, `Đang phục hồi trang ${i}/${pdf.numPages}...`);
+            const page = await pdf.getPage(i);
+            const c = document.createElement('canvas');
+            try {
+              const baseVp = page.getViewport({ scale: 1 });
+              const sc = computeSharpScale(baseVp, pdf.numPages, false);
+              const vp = page.getViewport({ scale: sc });
+              c.width = Math.round(vp.width);
+              c.height = Math.round(vp.height);
+              const ctx = c.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, c.width, c.height);
+              ctx.imageSmoothingEnabled = true;
+              ctx.imageSmoothingQuality = 'high';
+              await page.render({ canvasContext: ctx, viewport: vp, intent: 'print' }).promise;
+              const emb = await embedCrispCanvasPage(rebuilt, c, false, 0.86);
+              const p = rebuilt.addPage([baseVp.width, baseVp.height]);
+              p.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+            } finally {
+              c.width = 1;
+              c.height = 1;
+              try { page.cleanup?.(); } catch (_eClRp) {}
+            }
+          }
+        } finally {
+          try { await pdf.destroy?.(); } catch (_eDsRp) {}
         }
         outputs.push({ name: `${baseName}_DaPhucHoi.pdf`, blob: new Blob([await rebuilt.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
         return outputs;
@@ -3558,59 +3582,67 @@ Chương 3: Tổng kết | 12</textarea>
       const pdf = await pdfjsLib.getDocument({ data: ctrl.files[0].bytes.slice() }).promise;
       const out = await PDFDocument.create();
       const useLossless = Boolean(pro.hdLossless) && pdf.numPages <= 15;
-      for (let i = 1; i <= pdf.numPages; i++) {
-        if (ctrl.cancelled) return [];
-        prog(12 + (i / pdf.numPages) * 80, `Đang xử lý màu sắc nét trang ${i}/${pdf.numPages}...`);
-        const page = await pdf.getPage(i);
-        const baseVp = page.getViewport({ scale: 1 });
-        const sc = computeSharpScale(baseVp, pdf.numPages, useLossless);
-        const vp = page.getViewport({ scale: sc });
-        const c = document.createElement('canvas');
-        c.width = Math.round(vp.width);
-        c.height = Math.round(vp.height);
-        const ctx = c.getContext('2d', { willReadFrequently: true });
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, c.width, c.height);
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        await page.render({ canvasContext: ctx, viewport: vp, intent: 'print' }).promise;
-        const imgData = ctx.getImageData(0, 0, c.width, c.height);
-        const d = imgData.data;
-        if (tool.id === 'grayscale_pdf') {
-          const isBw = pro.grayMode === 'bw';
-          for (let k = 0; k < d.length; k += 4) {
-            let g = 0.299 * d[k] + 0.587 * d[k + 1] + 0.114 * d[k + 2];
-            if (isBw) {
-              g = g > 198 ? 255 : g < 85 ? 0 : Math.round(((g - 85) / 113) * 255);
-            }
-            d[k] = d[k + 1] = d[k + 2] = g;
-          }
-        } else {
-          // Dark mode siêu nét (nền #111827 dịu mắt, chữ sáng #f8fafc sắc cạnh không nhòe biên!)
-          for (let k = 0; k < d.length; k += 4) {
-            const invR = 255 - d[k];
-            const invG = 255 - d[k + 1];
-            const invB = 255 - d[k + 2];
-            const lum = 0.299 * invR + 0.587 * invG + 0.114 * invB;
-            if (lum < 14) {
-              d[k] = 17; d[k + 1] = 24; d[k + 2] = 39; // #111827 nền tối sạch
-            } else if (lum > 215) {
-              d[k] = Math.min(255, invR + 8);
-              d[k + 1] = Math.min(255, invG + 8);
-              d[k + 2] = Math.min(255, invB + 10);
+      try {
+        for (let i = 1; i <= pdf.numPages; i++) {
+          if (ctrl.cancelled) return [];
+          prog(12 + (i / pdf.numPages) * 80, `Đang xử lý màu sắc nét trang ${i}/${pdf.numPages}...`);
+          const page = await pdf.getPage(i);
+          const c = document.createElement('canvas');
+          try {
+            const baseVp = page.getViewport({ scale: 1 });
+            const sc = computeSharpScale(baseVp, pdf.numPages, useLossless);
+            const vp = page.getViewport({ scale: sc });
+            c.width = Math.round(vp.width);
+            c.height = Math.round(vp.height);
+            const ctx = c.getContext('2d', { willReadFrequently: true });
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            await page.render({ canvasContext: ctx, viewport: vp, intent: 'print' }).promise;
+            const imgData = ctx.getImageData(0, 0, c.width, c.height);
+            const d = imgData.data;
+            if (tool.id === 'grayscale_pdf') {
+              const isBw = pro.grayMode === 'bw';
+              for (let k = 0; k < d.length; k += 4) {
+                let g = 0.299 * d[k] + 0.587 * d[k + 1] + 0.114 * d[k + 2];
+                if (isBw) {
+                  g = g > 198 ? 255 : g < 85 ? 0 : Math.round(((g - 85) / 113) * 255);
+                }
+                d[k] = d[k + 1] = d[k + 2] = g;
+              }
             } else {
-              d[k] = Math.min(255, Math.max(17, Math.round(17 + (invR / 255) * 238)));
-              d[k + 1] = Math.min(255, Math.max(24, Math.round(24 + (invG / 255) * 231)));
-              d[k + 2] = Math.min(255, Math.max(39, Math.round(39 + (invB / 255) * 216)));
+              // Dark mode siêu nét (nền #111827 dịu mắt, chữ sáng #f8fafc sắc cạnh không nhòe biên!)
+              for (let k = 0; k < d.length; k += 4) {
+                const invR = 255 - d[k];
+                const invG = 255 - d[k + 1];
+                const invB = 255 - d[k + 2];
+                const lum = 0.299 * invR + 0.587 * invG + 0.114 * invB;
+                if (lum < 14) {
+                  d[k] = 17; d[k + 1] = 24; d[k + 2] = 39; // #111827 nền tối sạch
+                } else if (lum > 215) {
+                  d[k] = Math.min(255, invR + 8);
+                  d[k + 1] = Math.min(255, invG + 8);
+                  d[k + 2] = Math.min(255, invB + 10);
+                } else {
+                  d[k] = Math.min(255, Math.max(17, Math.round(17 + (invR / 255) * 238)));
+                  d[k + 1] = Math.min(255, Math.max(24, Math.round(24 + (invG / 255) * 231)));
+                  d[k + 2] = Math.min(255, Math.max(39, Math.round(39 + (invB / 255) * 216)));
+                }
+              }
             }
+            ctx.putImageData(imgData, 0, 0);
+            const emb = await embedCrispCanvasPage(out, c, useLossless, 0.86);
+            const pg = out.addPage([baseVp.width, baseVp.height]);
+            pg.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+          } finally {
+            c.width = 1;
+            c.height = 1;
+            try { page.cleanup?.(); } catch (_eClGr) {}
           }
         }
-        ctx.putImageData(imgData, 0, 0);
-        const emb = await embedCrispCanvasPage(out, c, useLossless, 0.86);
-        c.width = 0;
-        c.height = 0;
-        const pg = out.addPage([baseVp.width, baseVp.height]);
-        pg.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+      } finally {
+        try { await pdf.destroy?.(); } catch (_eDsGr) {}
       }
       const suffix = tool.id === 'grayscale_pdf' ? 'DenTrang_HD' : 'DarkMode_HD';
       outputs.push({ name: `${baseName}_${suffix}.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
@@ -3716,25 +3748,33 @@ Chương 3: Tổng kết | 12</textarea>
       const groups = [];
       let cur = [];
       const kw = (pro.smartSplitKw || '').toLowerCase();
-      for (let i = 1; i <= pdf.numPages; i++) {
-        prog(15 + (i / pdf.numPages) * 55, `Đang phân tích nội dung trang ${i}/${pdf.numPages}...`);
-        const pg = await pdf.getPage(i);
-        const tc = await pg.getTextContent();
-        const txt = tc.items.map((x) => x.str).join(' ').trim();
-        if (pro.smartSplitMode === 'split_blank') {
-          if (txt.length < 3) {
-            if (cur.length) { groups.push(cur); cur = []; }
-          } else {
-            cur.push(i - 1);
-          }
-        } else {
-          if (kw && txt.toLowerCase().includes(kw) && cur.length) {
-            groups.push(cur);
-            cur = [i - 1];
-          } else {
-            cur.push(i - 1);
+      try {
+        for (let i = 1; i <= pdf.numPages; i++) {
+          prog(15 + (i / pdf.numPages) * 55, `Đang phân tích nội dung trang ${i}/${pdf.numPages}...`);
+          const pg = await pdf.getPage(i);
+          try {
+            const tc = await pg.getTextContent();
+            const txt = tc.items.map((x) => x.str).join(' ').trim();
+            if (pro.smartSplitMode === 'split_blank') {
+              if (txt.length < 3) {
+                if (cur.length) { groups.push(cur); cur = []; }
+              } else {
+                cur.push(i - 1);
+              }
+            } else {
+              if (kw && txt.toLowerCase().includes(kw) && cur.length) {
+                groups.push(cur);
+                cur = [i - 1];
+              } else {
+                cur.push(i - 1);
+              }
+            }
+          } finally {
+            try { pg.cleanup?.(); } catch (_eClSb) {}
           }
         }
+      } finally {
+        try { await pdf.destroy?.(); } catch (_eDsSb) {}
       }
       if (cur.length) groups.push(cur);
       if (!groups.length) groups.push(src.getPageIndices());
@@ -4009,25 +4049,33 @@ Chương 3: Tổng kết | 12</textarea>
       const pdfjsLib = await ensurePdfJs();
       const pdf = await pdfjsLib.getDocument({ data: ctrl.files[0].bytes.slice() }).promise;
       const cleanDoc = await PDFDocument.create();
-      for (let i = 1; i <= pdf.numPages; i++) {
-        if (ctrl.cancelled) return [];
-        prog(15 + (i / pdf.numPages) * 75, `Đang hủy dữ liệu ngoài lề & dữ liệu ẩn trang ${i}/${pdf.numPages}...`);
-        const page = await pdf.getPage(i);
-        const baseVp = page.getViewport({ scale: 1 });
-        const sc = computeSharpScale(baseVp, pdf.numPages, false);
-        const vp = page.getViewport({ scale: sc });
-        const c = document.createElement('canvas');
-        c.width = Math.round(vp.width);
-        c.height = Math.round(vp.height);
-        const ctx = c.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, c.width, c.height);
-        await page.render({ canvasContext: ctx, viewport: vp, intent: 'print' }).promise;
-        const emb = await embedCrispCanvasPage(cleanDoc, c, false, 0.86);
-        c.width = 0;
-        c.height = 0;
-        const pg = cleanDoc.addPage([baseVp.width, baseVp.height]);
-        pg.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+      try {
+        for (let i = 1; i <= pdf.numPages; i++) {
+          if (ctrl.cancelled) return [];
+          prog(15 + (i / pdf.numPages) * 75, `Đang hủy dữ liệu ngoài lề & dữ liệu ẩn trang ${i}/${pdf.numPages}...`);
+          const page = await pdf.getPage(i);
+          const c = document.createElement('canvas');
+          try {
+            const baseVp = page.getViewport({ scale: 1 });
+            const sc = computeSharpScale(baseVp, pdf.numPages, false);
+            const vp = page.getViewport({ scale: sc });
+            c.width = Math.round(vp.width);
+            c.height = Math.round(vp.height);
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, c.width, c.height);
+            await page.render({ canvasContext: ctx, viewport: vp, intent: 'print' }).promise;
+            const emb = await embedCrispCanvasPage(cleanDoc, c, false, 0.86);
+            const pg = cleanDoc.addPage([baseVp.width, baseVp.height]);
+            pg.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+          } finally {
+            c.width = 1;
+            c.height = 1;
+            try { page.cleanup?.(); } catch (_eClSn) {}
+          }
+        }
+      } finally {
+        try { await pdf.destroy?.(); } catch (_eDsSn) {}
       }
       if (pdfHelpers?.scrubPdfMetadataAndPrivacy) {
         pdfHelpers.scrubPdfMetadataAndPrivacy(cleanDoc, PDFName, { flattenForms: false });
@@ -4454,18 +4502,26 @@ Chương 3: Tổng kết | 12</textarea>
       if (localIcr?.recognizeHandwritingLocally) {
         let inputCanvases = [];
         if (isPdf) {
-          prog(10, '📄 Đang tách các trang PDF để xóa ô ly & đọc chữ viết tay trên máy...');
+          prog(10, 'Đang tách các trang PDF để xóa ô ly & đọc chữ viết tay trên máy...');
           const pdfjsLib = await ensurePdfJs();
           const pdf = await pdfjsLib.getDocument({ data: sendBytes.slice() }).promise;
-          const total = Math.min(pdf.numPages, 15);
-          for (let i = 1; i <= total; i++) {
-            const page = await pdf.getPage(i);
-            const vp = page.getViewport({ scale: 2.0 });
-            const cv = document.createElement('canvas');
-            cv.width = Math.round(vp.width);
-            cv.height = Math.round(vp.height);
-            await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
-            inputCanvases.push(cv);
+          try {
+            const total = Math.min(pdf.numPages, 15);
+            for (let i = 1; i <= total; i++) {
+              const page = await pdf.getPage(i);
+              try {
+                const vp = page.getViewport({ scale: 2.0 });
+                const cv = document.createElement('canvas');
+                cv.width = Math.round(vp.width);
+                cv.height = Math.round(vp.height);
+                await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+                inputCanvases.push(cv);
+              } finally {
+                try { page.cleanup?.(); } catch (_eClIcr) {}
+              }
+            }
+          } finally {
+            try { await pdf.destroy?.(); } catch (_eDsIcr) {}
           }
         } else {
           inputCanvases = [f0.file || new Blob([sendBytes], { type: mimeType })];
@@ -4483,6 +4539,10 @@ Chương 3: Tổng kết | 12</textarea>
               prog(Math.min(88, basePct + Math.round((pct / 100) * (82 / Math.max(1, inputCanvases.length)))), msg);
             },
           });
+          if (inputCanvases[idx] && typeof inputCanvases[idx].getContext === 'function') {
+            inputCanvases[idx].width = 1;
+            inputCanvases[idx].height = 1;
+          }
           icrEngineLabel = res.engineUsed || icrEngineLabel;
           pageTexts.push(inputCanvases.length > 1 ? `--- Trang ${idx + 1} ---\n${res.text}` : res.text);
         }
@@ -4495,7 +4555,7 @@ Chương 3: Tổng kết | 12</textarea>
       if (!cleanOut) {
         cleanOut = '(Không nhận diện được ký tự rõ nét trên trang này — hãy thử chụp gần hơn hoặc bật chế độ TrOCR ONNX.)';
       }
-      prog(90, `📦 Đang đóng gói kết quả (${icrEngineLabel})...`);
+      prog(90, `Đang đóng gói kết quả (${icrEngineLabel})...`);
       if (pro.icrOut === 'xlsx') {
         const XLSX = await ensureXlsx();
         let rows = [];
@@ -4537,45 +4597,53 @@ Chương 3: Tổng kết | 12</textarea>
       const pdf = await pdfjsLib.getDocument({ data: ctrl.files[0].bytes.slice() }).promise;
       const out = await PDFDocument.create();
       const rad = (pro.deskewDeg * Math.PI) / 180;
-      for (let i = 1; i <= pdf.numPages; i++) {
-        if (ctrl.cancelled) return [];
-        prog(12 + (i / pdf.numPages) * 80, `Đang nắn thẳng & lọc nhiễu trang ${i}/${pdf.numPages}...`);
-        const page = await pdf.getPage(i);
-        const baseVp = page.getViewport({ scale: 1 });
-        const sc = computeSharpScale(baseVp, pdf.numPages, false);
-        const vp = page.getViewport({ scale: sc });
-        const c = document.createElement('canvas');
-        c.width = Math.round(vp.width);
-        c.height = Math.round(vp.height);
-        const ctx = c.getContext('2d', { willReadFrequently: Boolean(pro.denoiseWhite) });
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, c.width, c.height);
-        if (Math.abs(rad) > 0.001) {
-          ctx.translate(c.width / 2, c.height / 2);
-          ctx.rotate(rad);
-          ctx.translate(-c.width / 2, -c.height / 2);
-        }
-        await page.render({ canvasContext: ctx, viewport: vp }).promise;
-        if (pro.denoiseWhite) {
-          const imgData = ctx.getImageData(0, 0, c.width, c.height);
-          const d = imgData.data;
-          for (let k = 0; k < d.length; k += 4) {
-            const lum = 0.299 * d[k] + 0.587 * d[k + 1] + 0.114 * d[k + 2];
-            if (lum > 195) {
-              d[k] = d[k + 1] = d[k + 2] = 255; // Làm trắng nền ố vàng
-            } else if (lum < 120) {
-              d[k] = Math.max(0, d[k] - 28);
-              d[k + 1] = Math.max(0, d[k + 1] - 28);
-              d[k + 2] = Math.max(0, d[k + 2] - 28);
+      try {
+        for (let i = 1; i <= pdf.numPages; i++) {
+          if (ctrl.cancelled) return [];
+          prog(12 + (i / pdf.numPages) * 80, `Đang nắn thẳng & lọc nhiễu trang ${i}/${pdf.numPages}...`);
+          const page = await pdf.getPage(i);
+          const c = document.createElement('canvas');
+          try {
+            const baseVp = page.getViewport({ scale: 1 });
+            const sc = computeSharpScale(baseVp, pdf.numPages, false);
+            const vp = page.getViewport({ scale: sc });
+            c.width = Math.round(vp.width);
+            c.height = Math.round(vp.height);
+            const ctx = c.getContext('2d', { willReadFrequently: Boolean(pro.denoiseWhite) });
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, c.width, c.height);
+            if (Math.abs(rad) > 0.001) {
+              ctx.translate(c.width / 2, c.height / 2);
+              ctx.rotate(rad);
+              ctx.translate(-c.width / 2, -c.height / 2);
             }
+            await page.render({ canvasContext: ctx, viewport: vp }).promise;
+            if (pro.denoiseWhite) {
+              const imgData = ctx.getImageData(0, 0, c.width, c.height);
+              const d = imgData.data;
+              for (let k = 0; k < d.length; k += 4) {
+                const lum = 0.299 * d[k] + 0.587 * d[k + 1] + 0.114 * d[k + 2];
+                if (lum > 195) {
+                  d[k] = d[k + 1] = d[k + 2] = 255;
+                } else if (lum < 120) {
+                  d[k] = Math.max(0, d[k] - 28);
+                  d[k + 1] = Math.max(0, d[k + 1] - 28);
+                  d[k + 2] = Math.max(0, d[k + 2] - 28);
+                }
+              }
+              ctx.putImageData(imgData, 0, 0);
+            }
+            const emb = await embedCrispCanvasPage(out, c, false, 0.86);
+            const pg = out.addPage([baseVp.width, baseVp.height]);
+            pg.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+          } finally {
+            c.width = 1;
+            c.height = 1;
+            try { page.cleanup?.(); } catch (_eClDk) {}
           }
-          ctx.putImageData(imgData, 0, 0);
         }
-        const emb = await embedCrispCanvasPage(out, c, false, 0.86);
-        c.width = 0;
-        c.height = 0;
-        const pg = out.addPage([baseVp.width, baseVp.height]);
-        pg.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+      } finally {
+        try { await pdf.destroy?.(); } catch (_eDsDk) {}
       }
       outputs.push({ name: `${baseName}_DaLamSachScan.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
       return outputs;
@@ -4662,24 +4730,32 @@ Chương 3: Tổng kết | 12</textarea>
           throw eUnlockPdfJs;
         }
         const out = await PDFDocument.create();
-        for (let i = 1; i <= pdf.numPages; i++) {
-          prog(38 + (i / pdf.numPages) * 55, `Đang giải mã trang ${i}/${pdf.numPages}...`);
-          const page = await pdf.getPage(i);
-          const baseVp = page.getViewport({ scale: 1 });
-          const sc = computeSharpScale(baseVp, pdf.numPages, false);
-          const vp = page.getViewport({ scale: sc });
-          const c = document.createElement('canvas');
-          c.width = Math.round(vp.width);
-          c.height = Math.round(vp.height);
-          const ctx = c.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, c.width, c.height);
-          await page.render({ canvasContext: ctx, viewport: vp }).promise;
-          const emb = await embedCrispCanvasPage(out, c, false, 0.86);
-          c.width = 0;
-          c.height = 0;
-          const pg = out.addPage([baseVp.width, baseVp.height]);
-          pg.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+        try {
+          for (let i = 1; i <= pdf.numPages; i++) {
+            prog(38 + (i / pdf.numPages) * 55, `Đang giải mã trang ${i}/${pdf.numPages}...`);
+            const page = await pdf.getPage(i);
+            const c = document.createElement('canvas');
+            try {
+              const baseVp = page.getViewport({ scale: 1 });
+              const sc = computeSharpScale(baseVp, pdf.numPages, false);
+              const vp = page.getViewport({ scale: sc });
+              c.width = Math.round(vp.width);
+              c.height = Math.round(vp.height);
+              const ctx = c.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, c.width, c.height);
+              await page.render({ canvasContext: ctx, viewport: vp }).promise;
+              const emb = await embedCrispCanvasPage(out, c, false, 0.86);
+              const pg = out.addPage([baseVp.width, baseVp.height]);
+              pg.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+            } finally {
+              c.width = 1;
+              c.height = 1;
+              try { page.cleanup?.(); } catch (_eClUn) {}
+            }
+          }
+        } finally {
+          try { await pdf.destroy?.(); } catch (_eDsUn) {}
         }
         outputs.push({ name: `${baseName}_DaMoKhoa.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
         return outputs;
@@ -4731,24 +4807,32 @@ Chương 3: Tổng kết | 12</textarea>
         const pdfjsLib = await ensurePdfJs();
         const pdf = await pdfjsLib.getDocument({ data: ctrl.files[0].bytes.slice() }).promise;
         const out = await PDFDocument.create();
-        for (let i = 1; i <= pdf.numPages; i++) {
-          prog(20 + (i / pdf.numPages) * 70, `Đang khóa lớp chống sao chép & sửa trang ${i}/${pdf.numPages}...`);
-          const page = await pdf.getPage(i);
-          const baseVp = page.getViewport({ scale: 1 });
-          const sc = computeSharpScale(baseVp, pdf.numPages, false);
-          const vp = page.getViewport({ scale: sc });
-          const c = document.createElement('canvas');
-          c.width = Math.round(vp.width);
-          c.height = Math.round(vp.height);
-          const ctx = c.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, c.width, c.height);
-          await page.render({ canvasContext: ctx, viewport: vp, intent: 'print' }).promise;
-          const emb = await embedCrispCanvasPage(out, c, false, 0.86);
-          c.width = 0;
-          c.height = 0;
-          const pg = out.addPage([baseVp.width, baseVp.height]);
-          pg.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+        try {
+          for (let i = 1; i <= pdf.numPages; i++) {
+            prog(20 + (i / pdf.numPages) * 70, `Đang khóa lớp chống sao chép & sửa trang ${i}/${pdf.numPages}...`);
+            const page = await pdf.getPage(i);
+            const c = document.createElement('canvas');
+            try {
+              const baseVp = page.getViewport({ scale: 1 });
+              const sc = computeSharpScale(baseVp, pdf.numPages, false);
+              const vp = page.getViewport({ scale: sc });
+              c.width = Math.round(vp.width);
+              c.height = Math.round(vp.height);
+              const ctx = c.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, c.width, c.height);
+              await page.render({ canvasContext: ctx, viewport: vp, intent: 'print' }).promise;
+              const emb = await embedCrispCanvasPage(out, c, false, 0.86);
+              const pg = out.addPage([baseVp.width, baseVp.height]);
+              pg.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+            } finally {
+              c.width = 1;
+              c.height = 1;
+              try { page.cleanup?.(); } catch (_eClPr) {}
+            }
+          }
+        } finally {
+          try { await pdf.destroy?.(); } catch (_eDsPr) {}
         }
         out.setCreator('ĐăngLovePDF Protected Copy');
         outputs.push({ name: `${baseName}_DaKhoaChongCopy.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
@@ -4769,76 +4853,84 @@ Chương 3: Tổng kết | 12</textarea>
         .filter(Boolean);
       const scale = 1.8;
 
-      for (let i = 1; i <= pdf.numPages; i++) {
-        if (ctrl.cancelled) return [];
-        prog(15 + (i / pdf.numPages) * 75, `Đang hủy dữ liệu vùng che đen trang ${i}/${pdf.numPages}...`);
-        const page = await pdf.getPage(i);
-        const baseVp = page.getViewport({ scale: 1 });
-        const vp = page.getViewport({ scale });
-        const c = document.createElement('canvas');
-        c.width = Math.round(vp.width);
-        c.height = Math.round(vp.height);
-        const ctx = c.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, c.width, c.height);
-        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      try {
+        for (let i = 1; i <= pdf.numPages; i++) {
+          if (ctrl.cancelled) return [];
+          prog(15 + (i / pdf.numPages) * 75, `Đang hủy dữ liệu vùng che đen trang ${i}/${pdf.numPages}...`);
+          const page = await pdf.getPage(i);
+          const c = document.createElement('canvas');
+          try {
+            const baseVp = page.getViewport({ scale: 1 });
+            const vp = page.getViewport({ scale });
+            c.width = Math.round(vp.width);
+            c.height = Math.round(vp.height);
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, c.width, c.height);
+            await page.render({ canvasContext: ctx, viewport: vp }).promise;
 
-        // Tự động tìm & bôi đen theo CẢ DÒNG GHÉP (bắt 100% cụm từ / SĐT / CCCD bị PDF.js tách nhiều item)
-        const regexList = [];
-        if (pro.redactPhone) regexList.push(/(?:\+84|0)(?:3|5|7|8|9)[0-9\s.-]{8,11}/g);
-        if (pro.redactCccd) regexList.push(/\b\d{9,12}\b/g);
-        if (pro.redactEmail) regexList.push(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi);
-        if (keywords.length || regexList.length) {
-          const tc = await page.getTextContent();
-          ctx.fillStyle = '#000000';
-          if (pdfHelpers?.reconstructReadingOrderLines && pdfHelpers?.findRedactionBoxesOnLine) {
-            const ordered = pdfHelpers.reconstructReadingOrderLines(tc.items);
-            for (const ln of ordered.lines) {
-              const boxes = pdfHelpers.findRedactionBoxesOnLine(ln.items, keywords, regexList);
-              for (const box of boxes) {
-                if (typeof vp.convertToViewportRectangle === 'function') {
-                  const r = vp.convertToViewportRectangle([box.x, box.y, box.x + box.width, box.y + box.height]);
-                  const rx = Math.min(r[0], r[2]) - 2;
-                  const ry = Math.min(r[1], r[3]) - 2;
-                  const rw = Math.abs(r[2] - r[0]) + 4;
-                  const rh = Math.abs(r[3] - r[1]) + 4;
-                  ctx.fillRect(rx, ry, rw, rh);
-                } else {
-                  const rx = box.x * scale - 2;
-                  const ry = vp.height - (box.y + box.height) * scale - 2;
-                  ctx.fillRect(rx, ry, box.width * scale + 4, box.height * scale + 4);
+            // Tự động tìm & bôi đen theo CẢ DÒNG GHÉP (bắt 100% cụm từ / SĐT / CCCD bị PDF.js tách nhiều item)
+            const regexList = [];
+            if (pro.redactPhone) regexList.push(/(?:\+84|0)(?:3|5|7|8|9)[0-9\s.-]{8,11}/g);
+            if (pro.redactCccd) regexList.push(/\b\d{9,12}\b/g);
+            if (pro.redactEmail) regexList.push(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi);
+            if (keywords.length || regexList.length) {
+              const tc = await page.getTextContent();
+              ctx.fillStyle = '#000000';
+              if (pdfHelpers?.reconstructReadingOrderLines && pdfHelpers?.findRedactionBoxesOnLine) {
+                const ordered = pdfHelpers.reconstructReadingOrderLines(tc.items);
+                for (const ln of ordered.lines) {
+                  const boxes = pdfHelpers.findRedactionBoxesOnLine(ln.items, keywords, regexList);
+                  for (const box of boxes) {
+                    if (typeof vp.convertToViewportRectangle === 'function') {
+                      const r = vp.convertToViewportRectangle([box.x, box.y, box.x + box.width, box.y + box.height]);
+                      const rx = Math.min(r[0], r[2]) - 2;
+                      const ry = Math.min(r[1], r[3]) - 2;
+                      const rw = Math.abs(r[2] - r[0]) + 4;
+                      const rh = Math.abs(r[3] - r[1]) + 4;
+                      ctx.fillRect(rx, ry, rw, rh);
+                    } else {
+                      const rx = box.x * scale - 2;
+                      const ry = vp.height - (box.y + box.height) * scale - 2;
+                      ctx.fillRect(rx, ry, box.width * scale + 4, box.height * scale + 4);
+                    }
+                  }
+                }
+              } else {
+                for (const it of tc.items) {
+                  const rawStr = String(it.str || '');
+                  const s = rawStr.toLowerCase();
+                  if (!s) continue;
+                  const hitKw = keywords.some((kw) => s.includes(kw));
+                  const hitRe = regexList.some((re) => { re.lastIndex = 0; return re.test(rawStr); });
+                  if (hitKw || hitRe) {
+                    const tx = it.transform[4] * scale;
+                    const ty = vp.height - it.transform[5] * scale;
+                    const h = Math.max(14, Math.abs(it.height || 12) * scale * 1.25);
+                    const w = Math.max(24, (it.width || s.length * 7) * scale + 6);
+                    ctx.fillRect(tx - 3, ty - h + 3, w, h + 4);
+                  }
                 }
               }
             }
-          } else {
-            for (const it of tc.items) {
-              const rawStr = String(it.str || '');
-              const s = rawStr.toLowerCase();
-              if (!s) continue;
-              const hitKw = keywords.some((kw) => s.includes(kw));
-              const hitRe = regexList.some((re) => { re.lastIndex = 0; return re.test(rawStr); });
-              if (hitKw || hitRe) {
-                const tx = it.transform[4] * scale;
-                const ty = vp.height - it.transform[5] * scale;
-                const h = Math.max(14, Math.abs(it.height || 12) * scale * 1.25);
-                const w = Math.max(24, (it.width || s.length * 7) * scale + 6);
-                ctx.fillRect(tx - 3, ty - h + 3, w, h + 4);
-              }
+
+            // Xóa sạch vùng hình chữ nhật người dùng chỉ định theo %
+            if (pro.redactW > 0 && pro.redactH > 0) {
+              ctx.fillStyle = '#000000';
+              ctx.fillRect((pro.redactX / 100) * c.width, (pro.redactY / 100) * c.height, (pro.redactW / 100) * c.width, (pro.redactH / 100) * c.height);
             }
+
+            const emb = await embedCrispCanvasPage(out, c, false, 0.88);
+            const pg = out.addPage([baseVp.width, baseVp.height]);
+            pg.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+          } finally {
+            c.width = 1;
+            c.height = 1;
+            try { page.cleanup?.(); } catch (_eClRd) {}
           }
         }
-
-        // Xóa sạch vùng hình chữ nhật người dùng chỉ định theo %
-        if (pro.redactW > 0 && pro.redactH > 0) {
-          ctx.fillStyle = '#000000';
-          ctx.fillRect((pro.redactX / 100) * c.width, (pro.redactY / 100) * c.height, (pro.redactW / 100) * c.width, (pro.redactH / 100) * c.height);
-        }
-
-        const emb = await embedCrispCanvasPage(out, c, false, 0.88);
-        c.width = 0;
-        c.height = 0;
-        const pg = out.addPage([baseVp.width, baseVp.height]);
-        pg.drawImage(emb, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+      } finally {
+        try { await pdf.destroy?.(); } catch (_eDsRd) {}
       }
       outputs.push({ name: `${baseName}_TrueRedacted.pdf`, blob: new Blob([await out.save({ useObjectStreams: true })], { type: 'application/pdf' }) });
       return outputs;
@@ -4919,19 +5011,21 @@ Chương 3: Tổng kết | 12</textarea>
           }
           oCtx.putImageData(oImg, 0, 0);
           const overlayUrl = outC.toDataURL('image/jpeg', 0.85);
-          c1.width = c2.width = outC.width = 0;
-          c1.height = c2.height = outC.height = 0;
+          c1.width = c2.width = outC.width = 1;
+          c1.height = c2.height = outC.height = 1;
+          try { p1.cleanup?.(); p2.cleanup?.(); } catch (_eClCmp) {}
           visualOverlayHtml += `<div style="margin:14px 0;padding:12px;border:1px solid #334155;border-radius:12px;">
             <div style="font-weight: 700;margin-bottom:8px;">Trang ${i} — Phát hiện <span style="color:#fb7185;">${diffPx.toLocaleString('vi-VN')} điểm ảnh khác biệt</span> (tô màu đỏ hồng)</div>
             <img src="${overlayUrl}" style="max-width:100%;border:1px solid #475569;border-radius:8px;" />
           </div>`;
         }
       }
+      try { await pdf1.destroy?.(); await pdf2.destroy?.(); } catch (_eDsCmp) {}
 
       let aiDiffHtml = '';
       if (pro.cmpAiSummary && (global.NoirGeminiBridge || NS.geminiBridge)?.hasApiKey?.()) {
         try {
-          prog(92, '🤖 Gemini AI đang phân tích các khác biệt quan trọng...');
+          prog(92, 'Gemini AI đang phân tích các khác biệt quan trọng...');
           const gBridge = global.NoirGeminiBridge || NS.geminiBridge;
           const changedLines = diffRes.diffs
             .filter((d) => d.type === 'add' || d.type === 'del')
@@ -4944,7 +5038,7 @@ Chương 3: Tổng kết | 12</textarea>
               { temperature: 0.15, maxOutputTokens: 2048 }
             );
             if (aiSummary) {
-              aiDiffHtml = `<div style="margin:14px 0;padding:14px 16px;border:1.5px solid #10b981;border-radius:14px;background:#052e2b;"><h2 style="margin:0 0 8px;color:#6ee7b7;">🤖 Tóm tắt Khác biệt Quan trọng (Gemini AI)</h2><div style="white-space:pre-wrap;font-size:14px;">${escHtml(aiSummary)}</div></div>`;
+              aiDiffHtml = `<div style="margin:14px 0;padding:14px 16px;border:1.5px solid #10b981;border-radius:14px;background:#052e2b;"><h2 style="margin:0 0 8px;color:#6ee7b7;">Tóm tắt Khác biệt Quan trọng (Gemini AI)</h2><div style="white-space:pre-wrap;font-size:14px;">${escHtml(aiSummary)}</div></div>`;
             }
           }
         } catch (_eCmpAi) {}
@@ -4955,9 +5049,9 @@ Chương 3: Tổng kết | 12</textarea>
 .add{background:#064e3b;color:#a7f3d0;padding:3px 8px;border-radius:6px;margin:3px 0}
 .del{background:#7f1d1d;color:#fecaca;padding:3px 8px;border-radius:6px;margin:3px 0;text-decoration:line-through}
 .same{color:#94a3b8;padding:2px 8px}</style></head><body>
-<h1>⚖️ Báo Cáo So Sánh 2 Tệp PDF (ĐăngLovePDF)</h1>
+<h1>Báo Cáo So Sánh 2 Tệp PDF (ĐăngLovePDF)</h1>
 <p><strong>Bản #1:</strong> ${escHtml(ctrl.files[0].name)} (${pdf1.numPages} trang) &nbsp;|&nbsp; <strong>Bản #2:</strong> ${escHtml(ctrl.files[1].name)} (${pdf2.numPages} trang)</p>
-<p>📊 Tổng kết chữ: <strong style="color:#34d399;">+${diffRes.added} đoạn thêm</strong> · <strong style="color:#fb7185;">-${diffRes.removed} đoạn xóa</strong> · ${diffRes.unchanged} đoạn giống nhau</p>
+<p>Tổng kết chữ: <strong style="color:#34d399;">+${diffRes.added} đoạn thêm</strong> · <strong style="color:#fb7185;">-${diffRes.removed} đoạn xóa</strong> · ${diffRes.unchanged} đoạn giống nhau</p>
 ${aiDiffHtml}
 <h2>1. So sánh văn bản từng dòng (Semantic Text Diff)</h2>
 <div>${diffRes.diffs.slice(0, 600).map((d) => `<div class="${d.type}">${d.type === 'add' ? '+ ' : d.type === 'del' ? '- ' : '  '}${escHtml(d.text)}</div>`).join('')}</div>
@@ -4979,27 +5073,36 @@ ${visualOverlayHtml ? `<h2>2. Chồng lớp hình ảnh soi từng pixel (Visual
       const orientations = new Set();
       const rows = [];
       let lowTextPages = 0;
-      for (let i = 0; i < pages.length; i++) {
-        prog(35 + ((i + 1) / pages.length) * 55, `Đang kiểm định trang ${i + 1}/${pages.length}...`);
-        const { width, height } = pages[i].getSize();
-        const mmW = Math.round(width * 0.352778);
-        const mmH = Math.round(height * 0.352778);
-        const key = `${mmW}×${mmH}mm`;
-        const orient = width > height ? 'Ngang' : 'Dọc';
-        sizes.add(key);
-        orientations.add(orient);
-        const jp = await pdf.getPage(i + 1);
-        const tc = await jp.getTextContent();
-        const charCount = tc.items.reduce((s, it) => s + String(it.str || '').trim().length, 0);
-        if (charCount < 15) lowTextPages += 1;
-        rows.push({
-          page: i + 1,
-          dim: `${mmW} × ${mmH} mm`,
-          orient,
-          chars: charCount,
-          status: charCount < 15 ? '⚠️ Ảnh scan / ít chữ (nên chạy OCR)' : '✅ Lớp chữ sắc nét',
-          warn: charCount < 15,
-        });
+      try {
+        for (let i = 0; i < pages.length; i++) {
+          prog(35 + ((i + 1) / pages.length) * 55, `Đang kiểm định trang ${i + 1}/${pages.length}...`);
+          const { width, height } = pages[i].getSize();
+          const mmW = Math.round(width * 0.352778);
+          const mmH = Math.round(height * 0.352778);
+          const key = `${mmW}×${mmH}mm`;
+          const orient = width > height ? 'Ngang' : 'Dọc';
+          sizes.add(key);
+          orientations.add(orient);
+          const jp = await pdf.getPage(i + 1);
+          let charCount = 0;
+          try {
+            const tc = await jp.getTextContent();
+            charCount = tc.items.reduce((s, it) => s + String(it.str || '').trim().length, 0);
+          } finally {
+            try { jp.cleanup?.(); } catch (_eClPf) {}
+          }
+          if (charCount < 15) lowTextPages += 1;
+          rows.push({
+            page: i + 1,
+            dim: `${mmW} × ${mmH} mm`,
+            orient,
+            chars: charCount,
+            status: charCount < 15 ? 'Ảnh scan / ít chữ (nên chạy OCR)' : 'Lớp chữ sắc nét',
+            warn: charCount < 15,
+          });
+        }
+      } finally {
+        try { await pdf.destroy?.(); } catch (_eDsPf) {}
       }
       const isUniform = sizes.size === 1;
       const isSameOrient = orientations.size === 1;
@@ -5009,27 +5112,27 @@ ${visualOverlayHtml ? `<h2>2. Chồng lớp hình ảnh soi từng pixel (Visual
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800">
               <div class="text-[11px] text-zinc-400">Điểm sẵn sàng in</div>
-              <div class="text-xl font-black ${score >= 85 ? 'text-emerald-400' : score >= 65 ? 'text-amber-300' : 'text-rose-400'}">${score}/100</div>
+              <div class="text-xl font-bold ${score >= 85 ? 'text-emerald-400' : score >= 65 ? 'text-amber-300' : 'text-rose-400'}">${score}/100</div>
             </div>
             <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800">
               <div class="text-[11px] text-zinc-400">Tổng số trang</div>
-              <div class="text-xl font-black text-sky-300">${pages.length} trang</div>
+              <div class="text-xl font-bold text-sky-300">${pages.length} trang</div>
             </div>
             <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800">
               <div class="text-[11px] text-zinc-400">Đồng nhất khổ giấy</div>
-              <div class="text-xs font-extrabold mt-1 ${isUniform ? 'text-emerald-400' : 'text-amber-300'}">${isUniform ? `✅ 100% (${[...sizes][0]})` : `⚠️ ${sizes.size} khổ khác nhau`}</div>
+              <div class="text-xs font-bold mt-1 ${isUniform ? 'text-emerald-400' : 'text-amber-300'}">${isUniform ? `100% (${[...sizes][0]})` : `${sizes.size} khổ khác nhau`}</div>
             </div>
             <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800">
               <div class="text-[11px] text-zinc-400">Trang ít chữ / ảnh scan</div>
-              <div class="text-xs font-extrabold mt-1 ${lowTextPages === 0 ? 'text-emerald-400' : 'text-amber-300'}">${lowTextPages}/${pages.length} trang</div>
+              <div class="text-xs font-bold mt-1 ${lowTextPages === 0 ? 'text-emerald-400' : 'text-amber-300'}">${lowTextPages}/${pages.length} trang</div>
             </div>
           </div>
 
           <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-xs space-y-1 text-zinc-300">
-            <div><strong>📄 Tệp kiểm định:</strong> ${escHtml(ctrl.files[0].name)}</div>
-            <div><strong>🏷️ Siêu dữ liệu (Tiêu đề / Tác giả):</strong> ${escHtml(doc.getTitle() || '(Trống)')} / ${escHtml(doc.getAuthor() || '(Trống)')}</div>
-            <div><strong>📐 Hướng giấy:</strong> ${isSameOrient ? `✅ Thống nhất (${[...orientations][0]})` : `⚠️ Lẫn cả trang Dọc & Ngang`}</div>
-            ${!isUniform ? `<div class="text-amber-300 font-bold">💡 Gợi ý: Phát hiện nhiều khổ (${[...sizes].join(', ')}), nên dùng "Đổi khổ giấy" trước khi mang đi in.</div>` : ''}
+            <div><strong>Tệp kiểm định:</strong> ${escHtml(ctrl.files[0].name)}</div>
+            <div><strong>Siêu dữ liệu (Tiêu đề / Tác giả):</strong> ${escHtml(doc.getTitle() || '(Trống)')} / ${escHtml(doc.getAuthor() || '(Trống)')}</div>
+            <div><strong>Hướng giấy:</strong> ${isSameOrient ? `Thống nhất (${[...orientations][0]})` : `Lẫn cả trang Dọc & Ngang`}</div>
+            ${!isUniform ? `<div class="text-amber-300 font-bold">Gợi ý: Phát hiện nhiều khổ (${[...sizes].join(', ')}), nên dùng "Đổi khổ giấy" trước khi mang đi in.</div>` : ''}
           </div>
 
           <div class="max-h-72 overflow-auto rounded-xl border border-zinc-800">
@@ -5045,7 +5148,7 @@ ${visualOverlayHtml ? `<h2>2. Chồng lớp hình ảnh soi từng pixel (Visual
         </div>`;
       outputs.push({
         __inlineReportOnly: true,
-        reportTitle: `🔬 Kết quả Kiểm tra Kỹ thuật Trước Khi In — ${ctrl.files[0].name}`,
+        reportTitle: `Kết quả Kiểm tra Kỹ thuật Trước Khi In — ${ctrl.files[0].name}`,
         reportHtml,
         name: `Preflight_${baseName}.html`,
         blob: new Blob([reportHtml], { type: 'text/html;charset=utf-8' }),
@@ -5055,85 +5158,117 @@ ${visualOverlayHtml ? `<h2>2. Chồng lớp hình ảnh soi từng pixel (Visual
 
     // 22. XỬ LÝ HÀNG LOẠT THEO CHUỖI (BATCH WORKFLOW PIPELINE)
     if (tool.id === 'batch_workflow') {
-      const { PDFDocument, degrees } = await ensurePdfLib();
+      const pdfLib = await ensurePdfLib();
+      const { PDFDocument, PDFName, degrees } = pdfLib;
       const pdfjsLib = pro.batchGray ? await ensurePdfJs() : null;
       const wmRendered = pro.batchWm ? renderVietnameseTextToPngBytes(pro.batchWmText, { fontSize: 34, color: '#e11d48', bold: true, padX: 12, padY: 8 }) : null;
+      const smartComp = NS.smartPdfCompressor || global.BiSmartPdfCompressor;
+      const preflightFn = NS.pdfToolkitHelpers?.preflightValidatePdfBytes || smartComp?.preflightValidatePdfBytes;
+      const hasVisualOrMetaStep = Boolean(pro.batchGray || wmRendered || pro.batchPn || pro.batchFlatten || pro.batchMeta);
 
       for (let fi = 0; fi < ctrl.files.length; fi++) {
         if (ctrl.cancelled) return [];
         const fRec = ctrl.files[fi];
         const fBase = String(fRec.name || 'file').replace(/\.[^.]+$/, '');
+        const origBytes = fRec.bytes instanceof Uint8Array ? fRec.bytes : new Uint8Array(fRec.bytes || []);
+        if (typeof preflightFn === 'function') {
+          const pf = preflightFn(origBytes, { allowEncrypted: false });
+          if (!pf.ok) {
+            const err = new Error(`[${fRec.name}] ${pf.message}`);
+            err.code = pf.code;
+            throw err;
+          }
+        }
         prog(10 + ((fi + 0.5) / ctrl.files.length) * 82, `Đang chạy chuỗi trên tệp ${fi + 1}/${ctrl.files.length}: ${fRec.name}...`);
 
-        let doc;
-        if (pro.batchGray && pdfjsLib) {
-          const pdf = await pdfjsLib.getDocument({ data: fRec.bytes.slice() }).promise;
-          doc = await PDFDocument.create();
-          for (let p = 1; p <= pdf.numPages; p++) {
-            const page = await pdf.getPage(p);
-            const bvp = page.getViewport({ scale: 1 });
-            const sc = computeSharpScale(bvp, pdf.numPages, true);
-            const vp = page.getViewport({ scale: sc });
-            const c = document.createElement('canvas');
-            c.width = Math.round(vp.width);
-            c.height = Math.round(vp.height);
-            const ctx = c.getContext('2d');
-            await page.render({ canvasContext: ctx, viewport: vp, intent: 'print' }).promise;
-            const im = ctx.getImageData(0, 0, c.width, c.height);
-            for (let k = 0; k < im.data.length; k += 4) {
-              const g = 0.299 * im.data[k] + 0.587 * im.data[k + 1] + 0.114 * im.data[k + 2];
-              im.data[k] = im.data[k + 1] = im.data[k + 2] = g;
+        let outBatchBytes = origBytes;
+        if (hasVisualOrMetaStep) {
+          let doc;
+          if (pro.batchGray && pdfjsLib) {
+            const pdf = await pdfjsLib.getDocument({ data: origBytes.slice() }).promise;
+            doc = await PDFDocument.create();
+            try {
+              for (let p = 1; p <= pdf.numPages; p++) {
+                const page = await pdf.getPage(p);
+                const c = document.createElement('canvas');
+                try {
+                  const bvp = page.getViewport({ scale: 1 });
+                  const sc = computeSharpScale(bvp, pdf.numPages, true);
+                  const vp = page.getViewport({ scale: sc });
+                  c.width = Math.round(vp.width);
+                  c.height = Math.round(vp.height);
+                  const ctx = c.getContext('2d');
+                  await page.render({ canvasContext: ctx, viewport: vp, intent: 'print' }).promise;
+                  const im = ctx.getImageData(0, 0, c.width, c.height);
+                  for (let k = 0; k < im.data.length; k += 4) {
+                    const g = 0.299 * im.data[k] + 0.587 * im.data[k + 1] + 0.114 * im.data[k + 2];
+                    im.data[k] = im.data[k + 1] = im.data[k + 2] = g;
+                  }
+                  ctx.putImageData(im, 0, 0);
+                  const emb = await embedCrispCanvasPage(doc, c, false, 0.88);
+                  const np = doc.addPage([bvp.width, bvp.height]);
+                  np.drawImage(emb, { x: 0, y: 0, width: bvp.width, height: bvp.height });
+                } finally {
+                  c.width = 1;
+                  c.height = 1;
+                  try { page.cleanup?.(); } catch (_eClBg) {}
+                }
+              }
+            } finally {
+              try { await pdf.destroy?.(); } catch (_eDsBg) {}
             }
-            ctx.putImageData(im, 0, 0);
-            const emb = await embedCrispCanvasPage(doc, c, pdf.numPages <= 25, 0.95);
-            const np = doc.addPage([bvp.width, bvp.height]);
-            np.drawImage(emb, { x: 0, y: 0, width: bvp.width, height: bvp.height });
+          } else {
+            doc = await PDFDocument.load(origBytes, { ignoreEncryption: false, updateMetadata: false });
           }
-        } else {
-          doc = await PDFDocument.load(fRec.bytes, { ignoreEncryption: true });
+
+          const pages = doc.getPages();
+          if (wmRendered) {
+            const wmImg = await doc.embedPng(wmRendered.bytes);
+            pages.forEach((pg) => {
+              const { width, height } = pg.getSize();
+              pg.drawImage(wmImg, { x: (width - wmRendered.widthPt) / 2, y: (height - wmRendered.heightPt) / 2, width: wmRendered.widthPt, height: wmRendered.heightPt, rotate: degrees(35), opacity: 0.24 });
+            });
+          }
+          if (pro.batchPn) {
+            for (let pi = 0; pi < pages.length; pi++) {
+              const pg = pages[pi];
+              const { width } = pg.getSize();
+              const pn = renderVietnameseTextToPngBytes(`${pi + 1}/${pages.length}`, { fontSize: 12, color: '#1f2937', bold: true, padX: 5, padY: 3 });
+              const emb = await doc.embedPng(pn.bytes);
+              pg.drawImage(emb, { x: (width - pn.widthPt) / 2, y: 16, width: pn.widthPt, height: pn.heightPt });
+            }
+          }
+          if (pro.batchFlatten) {
+            try { doc.getForm().flatten(); } catch (_e) {}
+          }
+          if (pro.batchMeta) {
+            if (NS.pdfToolkitHelpers?.scrubPdfMetadataAndPrivacy && PDFName) {
+              NS.pdfToolkitHelpers.scrubPdfMetadataAndPrivacy(doc, PDFName, { flattenForms: Boolean(pro.batchFlatten) });
+            } else {
+              doc.setTitle('');
+              doc.setAuthor('');
+              doc.setSubject('');
+              doc.setKeywords([]);
+              doc.setCreator('');
+              doc.setProducer('');
+            }
+          }
+          outBatchBytes = await doc.save({ useObjectStreams: true, addDefaultPage: false });
         }
 
-        const pages = doc.getPages();
-        if (wmRendered) {
-          const wmImg = await doc.embedPng(wmRendered.bytes);
-          pages.forEach((pg) => {
-            const { width, height } = pg.getSize();
-            pg.drawImage(wmImg, { x: (width - wmRendered.widthPt) / 2, y: (height - wmRendered.heightPt) / 2, width: wmRendered.widthPt, height: wmRendered.heightPt, rotate: degrees(35), opacity: 0.24 });
+        if (pro.batchCompress !== false && smartComp?.compressPdf) {
+          const cRes = await smartComp.compressPdf(outBatchBytes, {
+            level: pro.batchCompressLvl || 'medium',
+            preserveVectorText: true,
+            allowRasterFallback: false,
+            pdfLib,
           });
-        }
-        if (pro.batchPn) {
-          for (let pi = 0; pi < pages.length; pi++) {
-            const pg = pages[pi];
-            const { width } = pg.getSize();
-            const pn = renderVietnameseTextToPngBytes(`${pi + 1}/${pages.length}`, { fontSize: 12, color: '#1f2937', bold: true, padX: 5, padY: 3 });
-            const emb = await doc.embedPng(pn.bytes);
-            pg.drawImage(emb, { x: (width - pn.widthPt) / 2, y: 16, width: pn.widthPt, height: pn.heightPt });
+          if (cRes?.bytes instanceof Uint8Array && cRes.bytes.byteLength > 0 && cRes.bytes.byteLength < outBatchBytes.byteLength) {
+            outBatchBytes = cRes.bytes;
           }
         }
-        if (pro.batchFlatten) {
-          try { doc.getForm().flatten(); } catch (_e) {}
-        }
-        if (pro.batchMeta) {
-          doc.setTitle('');
-          doc.setAuthor('');
-          doc.setSubject('');
-          doc.setCreator('ĐăngLovePDF Batch');
-          doc.setProducer('ĐăngLovePDF Batch');
-        }
-        let outBatchBytes = await doc.save({ useObjectStreams: true, addDefaultPage: false });
-        if (NS.smartPdfCompressor?.compressPdf) {
-          try {
-            const pdfLib = await ensurePdfLib();
-            const cRes = await NS.smartPdfCompressor.compressPdf(outBatchBytes, {
-              level: 'medium',
-              preserveVectorText: true,
-              allowRasterFallback: false,
-              pdfLib,
-            });
-            if (cRes?.bytes && cRes.bytes.byteLength < outBatchBytes.byteLength) {
-              outBatchBytes = cRes.bytes;
-            }
-          } catch (_eBc) {}
+        if (!hasVisualOrMetaStep && outBatchBytes.byteLength >= origBytes.byteLength) {
+          outBatchBytes = origBytes;
         }
         outputs.push({ name: `${fBase}_Batch.pdf`, blob: new Blob([outBatchBytes], { type: 'application/pdf' }) });
       }

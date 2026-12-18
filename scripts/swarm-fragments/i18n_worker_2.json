@@ -1,0 +1,41 @@
+{
+  "cluster": "cluster_2",
+  "owner": "worker-2-media",
+  "entries": {
+    "Chuyển dữ liệu từ địa chỉ github.io cũ": {
+      "en": "Transfer data from the old github.io address",
+      "zh-CN": "从旧 github.io 地址迁移数据",
+      "zh-TW": "從舊 github.io 位址遷移資料",
+      "ko": "이전 github.io 주소에서 데이터 가져오기",
+      "ja": "旧 github.io アドレスからデータを移行"
+    },
+    "CHẾ ĐỘ KHÁCH (DÙNG THỬ)": {
+      "en": "GUEST MODE (TRIAL)",
+      "zh-CN": "访客模式（试用）",
+      "zh-TW": "訪客模式（試用）",
+      "ko": "게스트 모드 (체험)",
+      "ja": "ゲストモード（お試し）"
+    },
+    "Bước 1: Đặt Tên Thư Mục Kết Quả Làm Việc": {
+      "en": "Step 1: Name Your Workspace Folder",
+      "zh-CN": "第 1 步：命名工作区文件夹",
+      "zh-TW": "第 1 步：命名工作區資料夾",
+      "ko": "1단계: 작업 폴더 이름 지정",
+      "ja": "ステップ1：作業フォルダ名を設定"
+    },
+    "Bước 2A: Tải Về Máy & Chuyển Dự Án Sang Thiết Bị Khác": {
+      "en": "Step 2A: Download & Transfer Project to Another Device",
+      "zh-CN": "第 2A 步：下载到本地并跨设备迁移项目",
+      "zh-TW": "第 2A 步：下載到本機並跨裝置遷移專案",
+      "ko": "2A단계: 기기에 다운로드 및 다른 기기로 프로젝트 이전",
+      "ja": "ステップ2A：端末に保存して別端末へ移行"
+    },
+    "Bước 2B: Tải Thẳng Lên Google Drive & Lấy Link Chia Sẻ": {
+      "en": "Step 2B: Upload Directly to Google Drive & Get Share Link",
+      "zh-CN": "第 2B 步：直接上传到 Google Drive 并获取分享链接",
+      "zh-TW": "第 2B 步：直接上傳到 Google Drive 並取得分享連結",
+      "ko": "2B단계: Google Drive에 직접 업로드 및 공유 링크 받기",
+      "ja": "ステップ2B：Google Driveへ直接アップロードして共有リンクを取得"
+    }
+  }
+}

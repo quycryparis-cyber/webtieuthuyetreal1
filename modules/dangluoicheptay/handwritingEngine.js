@@ -276,7 +276,7 @@
         return null;
       });
       if (signal?.aborted) throw new Error('USER_CANCELLED');
-      const record = { id, family, label: `✨ Font riêng: ${cleanBase}`, fileName: file.name, buffer, fontMetrics, createdAt: Date.now() };
+      const record = { id, family, label: `Font riêng: ${cleanBase}`, fileName: file.name, buffer, fontMetrics, createdAt: Date.now() };
       const db = await openFontDb();
       if (db) {
         await new Promise((resolve) => {
@@ -336,8 +336,8 @@
     { id: 'grid_4', label: 'Vở ô ly 4 ô (Campus / Hồng Hà)' },
     { id: 'grid_5', label: 'Vở ô ly 5 ô (Toán / Kỹ thuật)' },
     { id: 'grid_caro', label: 'Vở kẻ ô vuông Caro (Sổ ghi chép)' },
-    { id: 'camscanner_magic_grid', label: '📄 Giả PDF Scan CamScanner / ĐăngScammer (Sắc nét chân thực)' },
-    { id: 'vintage_aged_dirty', label: '📜 Giấy Ngà Cũ / Ố Bẩn Nhẹ Tự Nhiên (Vở dùng thật)' },
+    { id: 'camscanner_magic_grid', label: 'Giả PDF Scan CamScanner / ĐăngScammer (Sắc nét chân thực)' },
+    { id: 'vintage_aged_dirty', label: 'Giấy Ngà Cũ / Ố Bẩn Nhẹ Tự Nhiên (Vở dùng thật)' },
     { id: 'exam_paper', label: 'Giấy thi / Giấy kiểm tra có khung phách' },
     { id: 'dot_grid', label: 'Sổ chấm Dot-Grid (Bullet Journal)' },
     { id: 'plain_a4', label: 'Giấy A4 trắng trơn' },
@@ -354,9 +354,9 @@
   ]);
 
   const PEN_PRESSURE_MODES = Object.freeze([
-    { id: 'light', label: '🪶 Nhẹ tay (Nét mảnh thanh)', mult: 0.78, alphaBoost: -0.08 },
-    { id: 'normal', label: '🖊️ Vừa tay (Tự nhiên)', mult: 1.0, alphaBoost: 0 },
-    { id: 'heavy', label: '🖋️ Ghì mạnh ngòi (Nét đậm sâu)', mult: 1.38, alphaBoost: 0.08 },
+    { id: 'light', label: 'Nhẹ tay (Nét mảnh thanh)', mult: 0.78, alphaBoost: -0.08 },
+    { id: 'normal', label: 'Vừa tay (Tự nhiên)', mult: 1.0, alphaBoost: 0 },
+    { id: 'heavy', label: 'Ghì mạnh ngòi (Nét đậm sâu)', mult: 1.38, alphaBoost: 0.08 },
   ]);
 
   const INK_PRESETS = [
@@ -369,18 +369,18 @@
   ];
 
   const SCAN_MODES = [
-    { id: 'camera_raw', label: '📸 Ảnh chụp điện thoại tự nhiên (Ánh đèn + vân giấy)' },
-    { id: 'camscanner_magic_pro', label: '✨ Giả lập CamScanner Magic Pro (Mặc định · Sắc nét nhất)' },
-    { id: 'camscanner_magic', label: '🎨 Giả lập CamScanner Magic Color (Giữ màu mực đậm)' },
-    { id: 'camscanner_bw', label: '🖤 Giả lập bản Photo / Scan Đen Trắng (B&W)' },
-    { id: 'clean_digital', label: '📄 Sạch gọn kỹ thuật số (Không bóng / không nhiễu)' },
+    { id: 'camera_raw', label: 'Ảnh chụp điện thoại tự nhiên (Ánh đèn + vân giấy)' },
+    { id: 'camscanner_magic_pro', label: 'Giả lập CamScanner Magic Pro (Mặc định · Sắc nét nhất)' },
+    { id: 'camscanner_magic', label: 'Giả lập CamScanner Magic Color (Giữ màu mực đậm)' },
+    { id: 'camscanner_bw', label: 'Giả lập bản Photo / Scan Đen Trắng (B&W)' },
+    { id: 'clean_digital', label: 'Sạch gọn kỹ thuật số (Không bóng / không nhiễu)' },
   ];
 
   const PEN_STYLES = Object.freeze([
-    { id: 'ballpoint', label: '🖊️ Bút bi chuẩn (Nét tròn đều, thanh gọn)', thinning: 0.25, smoothing: 0.55, streamline: 0.5, alphaBase: 0.91 },
-    { id: 'fountain', label: '🖋️ Bút máy thanh đậm (nhấn đậm – nhạt tự nhiên)', thinning: 0.72, smoothing: 0.65, streamline: 0.55, alphaBase: 0.94 },
-    { id: 'gel', label: '✒️ Bút gel đậm mượt (Mực dày, vuốt cuối mềm)', thinning: 0.42, smoothing: 0.6, streamline: 0.45, alphaBase: 0.96 },
-    { id: 'pencil', label: '✏️ Bút chì 2B (Nét hạt mờ mềm tự nhiên)', thinning: 0.35, smoothing: 0.4, streamline: 0.35, alphaBase: 0.78 },
+    { id: 'ballpoint', label: 'Bút bi chuẩn (Nét tròn đều, thanh gọn)', thinning: 0.25, smoothing: 0.55, streamline: 0.5, alphaBase: 0.91 },
+    { id: 'fountain', label: 'Bút máy thanh đậm (nhấn đậm – nhạt tự nhiên)', thinning: 0.72, smoothing: 0.65, streamline: 0.55, alphaBase: 0.94 },
+    { id: 'gel', label: 'Bút gel đậm mượt (Mực dày, vuốt cuối mềm)', thinning: 0.42, smoothing: 0.6, streamline: 0.45, alphaBase: 0.96 },
+    { id: 'pencil', label: 'Bút chì 2B (Nét hạt mờ mềm tự nhiên)', thinning: 0.35, smoothing: 0.4, streamline: 0.35, alphaBase: 0.78 },
   ]);
 
   const DEFAULT_CONFIG = Object.freeze({
@@ -1233,7 +1233,7 @@
       let srcCv = resolvedCv;
       let scamEngineLabel = 'Raw Canvas';
       if (forge?.preprocessViaDangScammer && opts.skipDangScammer !== true) {
-        onProgress(36, '📷 Đang chuyển trung gian qua ĐăngScammer (bẻ phẳng & làm nét mực)...');
+        onProgress(36, 'Đang chuyển trung gian qua ĐăngScammer (bẻ phẳng & làm nét mực)...');
         await yieldUiFrame();
         const pre = forge.preprocessViaDangScammer(resolvedCv, {
           filterId: mode === 'signature_stamp' ? 'magic_color' : 'magic_pro',
@@ -1249,7 +1249,7 @@
       if (signal?.aborted) throw new Error(timedOut ? 'TIMEOUT_EXCEEDED' : 'USER_CANCELLED');
       const W = srcCv.width;
       const H = srcCv.height;
-      onProgress(48, `🧹 Đang xóa lưới ô ly, lề đỏ & tách nét mực thật (${W}×${H}px)...`);
+      onProgress(48, `Đang xóa lưới ô ly, lề đỏ & tách nét mực thật (${W}×${H}px)...`);
       await yieldUiFrame();
 
       const sctx = srcCv.getContext('2d', { willReadFrequently: true });
@@ -1476,7 +1476,7 @@
       let synthesizedTtf = null;
 
       if (mode === 'compact_45_vi' && forge?.sliceCompact45SheetToGlyphMap) {
-        onProgress(76, '🔤 Đang cắt 45 ô Tờ Mẫu Tiếng Việt (tự ghép 134 dấu NFD, 0 ô vuông lỗi)...');
+        onProgress(76, 'Đang cắt 45 ô Tờ Mẫu Tiếng Việt (tự ghép 134 dấu NFD, 0 ô vuông lỗi)...');
         await yieldUiFrame();
         const sliced45 = await forge.sliceCompact45SheetToGlyphMap(resolvedCv);
         glyphPool = sliced45.glyphPool || {};
@@ -1485,11 +1485,11 @@
           if (arr?.[0]) glyphSprites[ch] = arr[0];
         }
         if (extractedGlyphCount > 0 && forge.compileGlyphPoolToTtfBuffer) {
-          onProgress(90, `🖋️ Đang đóng gói ${extractedGlyphCount} nét thật thành Font .TTF (0 ô vuông lỗi)...`);
+          onProgress(90, `Đang đóng gói ${extractedGlyphCount} nét thật thành Font .TTF (0 ô vuông lỗi)...`);
           synthesizedTtf = await forge.compileGlyphPoolToTtfBuffer(glyphPool, 'ChuVietTay45').catch(() => null);
         }
       } else if (mode === 'guided_sheet_to_ttf' && forge?.sliceGuidedSheetToGlyphMap) {
-        onProgress(76, '🔤 Đang cắt 72 ô Bảng Mẫu Chữ Việt & biên dịch Font .TTF thật...');
+        onProgress(76, 'Đang cắt 72 ô Bảng Mẫu Chữ Việt & biên dịch Font .TTF thật...');
         await yieldUiFrame();
         const sliced = forge.sliceGuidedSheetToGlyphMap(resolvedCv);
         glyphPool = sliced.glyphPool || {};
@@ -1498,7 +1498,7 @@
           if (arr?.[0]) glyphSprites[ch] = arr[0];
         }
         if (extractedGlyphCount > 0 && forge.compileGlyphPoolToTtfBuffer) {
-          onProgress(90, `🖋️ Đang đóng gói ${extractedGlyphCount} ký tự thật thành Font .TTF...`);
+          onProgress(90, `Đang đóng gói ${extractedGlyphCount} ký tự thật thành Font .TTF...`);
           synthesizedTtf = await forge.compileGlyphPoolToTtfBuffer(glyphPool, 'ChuVietTayCuaToi').catch(() => null);
         }
       } else if (mode === 'glyph_grid' && inkCount > 0) {
@@ -1545,7 +1545,7 @@
             if (arr?.[0]) glyphSprites[ch] = arr[0];
           }
           if (opts.synthesizeTtf !== false && forge.compileGlyphPoolToTtfBuffer && extractedGlyphCount >= 6) {
-            onProgress(93, `🖋️ Đang tổng hợp ${extractedGlyphCount} nét chữ thật thành Font .TTF...`);
+            onProgress(93, `Đang tổng hợp ${extractedGlyphCount} nét chữ thật thành Font .TTF...`);
             synthesizedTtf = await forge.compileGlyphPoolToTtfBuffer(glyphPool, 'ChuVietTayTuAnhMau').catch(() => null);
           }
         }
@@ -2563,7 +2563,7 @@
           if (!skel?.strokes?.length && paraLib?.morphParametricSkeleton) {
             const globalCharIdx = lineIndex * 72 + Math.round((x - lineStartX) / Math.max(8, wordSize * 0.45)) + ci;
             const pSkel = paraLib.morphParametricSkeleton(ch, effectiveDna, pSeed, {
-              wordText: word,
+              wordText: wordNfc,
               prevVarIdx,
               charIndex: ci,
               wordLength: wordChars.length,
@@ -2583,7 +2583,7 @@
           // Ưu tiên 2B (v244): Hán tự / Kanji qua 8 nét Vĩnh Tự Bát Pháp × 3 = 24 biến thể (`hanzi-writer-data` + Offline Thinning)
           if (!skel?.strokes?.length && cjkLib?.isCjkIdeograph?.(ch)) {
             const cSkel = cjkLib.buildCjkHandwrittenSkeleton(ch, effectiveDna, pSeed, {
-              wordText: word,
+              wordText: wordNfc,
               charIndex: ci,
               prevVarIdx,
               fontSize: wordSize,
@@ -3690,7 +3690,7 @@
     const jpegQuality = Number(opts.quality || 0.86);
 
     const runExport = async (bgCtx) => {
-      onProgress(10, '✍️ Đang dàn trang vật lý 5 lượt...');
+      onProgress(10, 'Đang dàn trang vật lý 5 lượt...');
       const cjkLibPre = NS.handwritingCjkStrokeEngine || global.NoirHandwritingCjkStrokeEngine;
       if (cjkLibPre?.prewarmCjkCharsForText) {
         try { await cjkLibPre.prewarmCjkCharsForText(rawText); } catch (_eCjkPre) {}
@@ -3727,7 +3727,7 @@
         });
 
       for (let i = 0; i < pages.length; i++) {
-        const msg = `🖨️ Đang đóng gói trang ${i + 1}/${pages.length} (${opts.dpi === 300 ? '300 DPI' : '150 DPI'})...`;
+        const msg = `Đang đóng gói trang ${i + 1}/${pages.length} (${opts.dpi === 300 ? '300 DPI' : '150 DPI'})...`;
         onProgress(20 + Math.round(((i + 1) / Math.max(1, pages.length)) * 75), msg);
         bgCtx?.update?.(i + 1, pages.length, msg, { pageIndex: i + 1, totalPages: pages.length, dpi: opts.dpi || 150 });
         let srcCv = pages[i];
@@ -3763,7 +3763,7 @@
         if (bgCtx?.yieldTick) await bgCtx.yieldTick();
         else await new Promise((r) => setTimeout(r, 0));
       }
-      onProgress(100, '✅ Xuất PDF viết tay hoàn tất!');
+      onProgress(100, 'Xuất PDF viết tay hoàn tất!');
       const bytes = await pdfDoc.save();
       return new Blob([bytes], { type: 'application/pdf' });
     };

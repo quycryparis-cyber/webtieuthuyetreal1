@@ -26,7 +26,7 @@
   const PROVIDERS = Object.freeze({
     elevenlabs: {
       id: 'elevenlabs',
-      label: '🏆 ElevenLabs (Giọng trầm ấm, lấy hơi & nối chữ tự nhiên nhất)',
+      label: 'ElevenLabs (Giọng trầm ấm, lấy hơi & nối chữ tự nhiên nhất)',
       shortLabel: 'ElevenLabs',
       baseUrl: 'https://api.elevenlabs.io',
       docsUrl: 'https://elevenlabs.io/app/settings/api-keys',
@@ -39,7 +39,7 @@
     },
     fish_audio: {
       id: 'fish_audio',
-      label: '🐟 Fish Audio (OpenAudio S1 · Mạnh Tiếng Việt, rẻ hơn ~5x)',
+      label: 'Fish Audio (OpenAudio S1 · Mạnh Tiếng Việt, rẻ hơn ~5x)',
       shortLabel: 'Fish Audio',
       baseUrl: 'https://api.fish.audio',
       docsUrl: 'https://fish.audio/go-api/',
@@ -52,7 +52,7 @@
     },
     cartesia: {
       id: 'cartesia',
-      label: '⚡ Cartesia Sonic (Độ trễ <90ms · Clone chỉ từ 10 giây)',
+      label: 'Cartesia Sonic (Độ trễ <90ms · Clone chỉ từ 10 giây)',
       shortLabel: 'Cartesia Sonic',
       baseUrl: 'https://api.cartesia.ai',
       docsUrl: 'https://play.cartesia.ai/keys',
@@ -64,7 +64,7 @@
     },
     gemini_voices: {
       id: 'gemini_voices',
-      label: '✨ Gemini Voices API (Voice Design từ 12 chỉ số âm học / Voice Replication)',
+      label: 'Gemini Voices API (Voice Design từ 12 chỉ số âm học / Voice Replication)',
       shortLabel: 'Gemini Voices',
       baseUrl: 'https://generativelanguage.googleapis.com',
       docsUrl: 'https://aistudio.google.com/apikey',

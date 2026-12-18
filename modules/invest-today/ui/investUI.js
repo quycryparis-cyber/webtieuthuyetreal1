@@ -661,13 +661,13 @@
           </div>
 
           <!-- 2 thẻ SJC & Nhẫn 9999 -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            ${renderDomesticCard('🏅 Vàng miếng SJC (1 lượng)', g.sjc, 'sjc')}
-            ${renderDomesticCard('💍 Vàng nhẫn trơn 9999 (1 lượng)', g.ring9999, 'ring')}
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3" data-ui-density="compact-raw">
+            ${renderDomesticCard('Vàng miếng SJC (1 lượng)', g.sjc, 'sjc')}
+            ${renderDomesticCard('Vàng nhẫn trơn 9999 (1 lượng)', g.ring9999, 'ring')}
           </div>
 
           <!-- Hàng phụ giá thế giới & tỷ giá -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-center">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-center" data-ui-density="compact-raw">
             <div class="inv-card-soft">
               <div class="text-[11px] text-zinc-500">Giá vàng thế giới (XAU/USD)</div>
               <div class="inv-num text-sm font-black">${Number.isFinite(g.worldPriceUsd) ? fmtV(g.worldPriceUsd, 2) + ' USD/oz' : 'Chưa lấy được'}</div>
@@ -824,7 +824,7 @@
                   <div class="text-sm font-extrabold">📈 Sức khỏe chung thị trường (VN-Index &amp; Đòn bẩy toàn sàn)</div>
                   ${signalBadgeHtml(vn.marginBreaker ? 'danger' : vn.valuationSignal)}
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" data-ui-density="compact-raw">
                   <div class="inv-card-soft">
                     <div class="text-[11px] text-zinc-500">Mức đắt – rẻ chung (P/E vs TB 10 năm)</div>
                     <div class="inv-num text-base font-black">${vn.pe.toFixed(1)}x <span class="text-xs font-normal text-zinc-500">(TB 14,0x)</span></div>
@@ -867,7 +867,7 @@
                 <!-- Bảng chỉ số tài chính sống từ Simplize (CORS=*) -->
                 ${
                   st.live && (Number.isFinite(st.pe) || Number.isFinite(st.roe) || Number.isFinite(st.marketCap))
-                    ? `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                    ? `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs" data-ui-density="compact-raw">
                         <div class="inv-card-soft"><div class="text-[11px] text-zinc-500">Vốn hóa (${esc(st.exchange || 'HOSE')})</div><div class="inv-num font-black">${Number.isFinite(st.marketCap) ? `${(st.marketCap / 1e12).toFixed(2)} nghìn tỷ` : '—'}</div></div>
                         <div class="inv-card-soft"><div class="text-[11px] text-zinc-500">Định giá P/E · P/B</div><div class="inv-num font-black text-sky-600 dark:text-sky-400">${Number.isFinite(st.pe) ? `${st.pe.toFixed(2)}x` : '—'} · ${Number.isFinite(st.pb) ? `${st.pb.toFixed(2)}x` : '—'}</div></div>
                         <div class="inv-card-soft"><div class="text-[11px] text-zinc-500">ROE · ROA · Cổ tức</div><div class="inv-num font-black text-emerald-600 dark:text-emerald-400">${Number.isFinite(st.roe) ? `${st.roe.toFixed(1)}%` : '—'} · ${Number.isFinite(st.roa) ? `${st.roa.toFixed(1)}%` : '—'} · ${Number.isFinite(st.dividendYield) ? `${st.dividendYield.toFixed(1)}%` : '—'}</div></div>
@@ -1152,8 +1152,8 @@
               <p class="pt-1 leading-relaxed">${esc(stress.plainVerdict)}</p>
             </div>
 
-            <div class="overflow-x-auto">
-              <table class="w-full text-xs text-left border-collapse inv-num">
+            <div class="overflow-x-auto" data-ui-density="compact-raw">
+              <table class="w-full text-xs text-left border-collapse inv-num" data-ui-density="compact-raw">
                 <thead>
                   <tr class="border-b border-zinc-200 dark:border-zinc-800 text-[11px] text-zinc-500">
                     <th class="py-1.5 pr-2">Mốc lãi suất</th>
@@ -1327,7 +1327,7 @@
           i += 1;
         }
         out.push(
-          `<div class="inv-exec-table-wrap"><table class="inv-exec-table"><thead><tr>${headers
+          `<div class="inv-exec-table-wrap" data-ui-density="compact-raw"><table class="inv-exec-table" data-ui-density="compact-raw"><thead><tr>${headers
             .map((h) => `<th>${formatInline(h)}</th>`)
             .join('')}</tr></thead><tbody>${rows
             .map((r) => `<tr>${headers.map((_, ci) => `<td>${formatInline(r[ci] || '')}</td>`).join('')}</tr>`)
@@ -2137,33 +2137,33 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-600 dark:text-emerald-400"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg>
               <span>Đầu tư hôm nay</span>
               <span class="inv-pill inv-sig-positive text-[10.5px]">🌍 ${esc(reg.areaLabel)} (${esc(reg.currency)})</span>
-              <button type="button" id="inv-btn-change-region" class="inv-change-loc-btn">📍 Đổi vị trí</button>
+              <button type="button" id="inv-btn-change-region" class="inv-change-loc-btn min-h-[48px] inline-flex items-center justify-center text-center">Đổi vị trí</button>
             </h3>
             <p class="text-[11.5px] text-zinc-500 dark:text-zinc-400">Tra cứu nhanh khi cần — Không chạy ngầm tốn máy · Bám sát ${esc(reg.countryName)} (${esc(reg.centralBank)}, ${esc(reg.stockIndex)})</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="inv-btn-open-pdf-export-modal" class="inv-gemini-copy-demo-btn px-4 py-2.5 rounded-xl font-black text-sm text-white cursor-pointer shadow-xl border-2 border-amber-300 ${uiState.highlightExportPdfCta ? 'animate-pulse ring-4 ring-amber-400/95 shadow-[0_0_28px_rgba(251,191,36,0.85)]' : ''}" style="background:linear-gradient(135deg,#059669 0%,#0d9488 50%,#0284c7 100%);">
-              📄 Xuất Báo Cáo PDF (4 Chế Độ)${uiState.highlightExportPdfCta ? ' 👇 Bấm ngay!' : ''}
+            <button type="button" id="inv-btn-open-pdf-export-modal" class="inv-gemini-copy-demo-btn px-4 py-2.5 min-h-[48px] rounded-xl font-black text-sm text-white cursor-pointer shadow-xl border-2 border-amber-300 inline-flex items-center justify-center text-center ${uiState.highlightExportPdfCta ? 'animate-pulse ring-4 ring-amber-400/95 shadow-[0_0_28px_rgba(251,191,36,0.85)]' : ''}" style="background:linear-gradient(135deg,#059669 0%,#0d9488 50%,#0284c7 100%);">
+              Xuất Báo Cáo PDF (4 Chế Độ)${uiState.highlightExportPdfCta ? ' — Bấm ngay!' : ''}
             </button>
             ${global.NoirStudio?.giongDangLangPicker?.renderHtml ? global.NoirStudio.giongDangLangPicker.renderHtml({ id: 'inv-gd-lang-picker', sourceModule: 'mod49_invest_report', compact: true, atId: 'inv-gd-lang-picker' }) : ''}
-            <button type="button" id="inv-btn-podcast-giongdang" data-at-id="mod49-podcast-giongdang" class="px-3.5 py-2 min-h-[36px] rounded-xl font-bold text-xs text-white cursor-pointer shadow-lg border border-violet-300/70 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500">
-              🎧 Nghe Podcast Giọng Đăng
+            <button type="button" id="inv-btn-podcast-giongdang" data-at-id="mod49-podcast-giongdang" class="px-3.5 py-2 min-h-[48px] rounded-xl font-bold text-xs text-white cursor-pointer shadow-lg border border-violet-300/70 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 inline-flex items-center justify-center text-center">
+              Nghe Podcast Giọng Đăng
             </button>
-            <button type="button" id="inv-btn-back-to-2steps" class="inv-secondary-btn text-xs py-1.5 px-3">🔁 Màn hình 2 Bước</button>
-            <button type="button" id="inv-btn-header-gemini" data-ai-prompt-cta="true" class="inv-gemini-btn text-xs py-2 px-3">
-              🪟 Mở cùng Gemini
+            <button type="button" id="inv-btn-back-to-2steps" class="inv-secondary-btn min-h-[48px] text-xs py-2 px-3 inline-flex items-center justify-center text-center">Màn hình 2 Bước</button>
+            <button type="button" id="inv-btn-header-gemini" data-ai-prompt-cta="true" class="inv-gemini-btn min-h-[48px] text-xs py-2 px-3 inline-flex items-center justify-center text-center">
+              Mở cùng Gemini
             </button>
           </div>
         </div>
 
         <!-- 5 Thẻ điều hướng lớn (Tab Biểu đồ phân tích chuyên nghiệp nằm ngay bên phải Nhà đất quanh đây) -->
         <div class="inv-tab-bar" role="tablist">
-          <button type="button" data-inv-tab="overview" class="inv-tab-btn ${tab === 'overview' ? 'is-active' : ''}">🧭 Tổng quan &amp; Đánh giá</button>
-          <button type="button" data-inv-tab="gold" class="inv-tab-btn ${tab === 'gold' ? 'is-active' : ''}">🥇 Giá vàng</button>
-          <button type="button" data-inv-tab="stock" class="inv-tab-btn ${tab === 'stock' ? 'is-active' : ''}">📊 Chứng khoán</button>
-          <button type="button" data-inv-tab="realestate" class="inv-tab-btn ${tab === 'realestate' ? 'is-active' : ''}">🏘️ Nhà đất quanh đây</button>
-          <button type="button" data-inv-tab="charts" class="inv-tab-btn ${tab === 'charts' ? 'is-active' : ''}">📈 Biểu đồ phân tích chuyên nghiệp</button>
-          <button type="button" data-inv-tab="news" class="inv-tab-btn ${tab === 'news' ? 'is-active' : ''}">📰 Tin tức sạch</button>
+          <button type="button" data-inv-tab="overview" class="inv-tab-btn min-h-[48px] inline-flex items-center justify-center text-center ${tab === 'overview' ? 'is-active' : ''}">Tổng quan &amp; Đánh giá</button>
+          <button type="button" data-inv-tab="gold" class="inv-tab-btn min-h-[48px] inline-flex items-center justify-center text-center ${tab === 'gold' ? 'is-active' : ''}">Giá vàng</button>
+          <button type="button" data-inv-tab="stock" class="inv-tab-btn min-h-[48px] inline-flex items-center justify-center text-center ${tab === 'stock' ? 'is-active' : ''}">Chứng khoán</button>
+          <button type="button" data-inv-tab="realestate" class="inv-tab-btn min-h-[48px] inline-flex items-center justify-center text-center ${tab === 'realestate' ? 'is-active' : ''}">Nhà đất quanh đây</button>
+          <button type="button" data-inv-tab="charts" class="inv-tab-btn min-h-[48px] inline-flex items-center justify-center text-center ${tab === 'charts' ? 'is-active' : ''}">Biểu đồ phân tích chuyên nghiệp</button>
+          <button type="button" data-inv-tab="news" class="inv-tab-btn min-h-[48px] inline-flex items-center justify-center text-center ${tab === 'news' ? 'is-active' : ''}">Tin tức sạch</button>
         </div>
 
         <!-- Nội dung thẻ hiện tại -->

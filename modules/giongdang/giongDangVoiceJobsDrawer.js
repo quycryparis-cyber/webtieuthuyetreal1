@@ -42,7 +42,7 @@
 
   function fmtLangFlag(lang) {
     const m = NS.giongDangLangPicker?.LANG_MAP?.[lang];
-    return m ? `${m.flag} ${tr(m.shortLabel)}` : String(lang || 'vi').toUpperCase();
+    return m ? tr(m.shortLabel) : String(lang || 'vi').toUpperCase();
   }
 
   function fmtStatusBadge(status) {
@@ -98,7 +98,6 @@
     const headVoice = activeJobs[0];
     const headBg = !headVoice ? bgTasks[0] : null;
     const title = headVoice ? (headVoice.title || tr('Tác vụ giọng đọc')) : (headBg?.title || tr('Đang xử lý tác vụ nền'));
-    const icon = headVoice ? '🎙️' : '⚙️';
     const pct = headVoice
       ? (headVoice.totalChunks > 0 ? Math.min(100, Math.round((headVoice.doneChunks / headVoice.totalChunks) * 100)) : 0)
       : Math.max(0, Math.min(100, Math.round(Number(headBg?.progressPct || 0))));
@@ -109,8 +108,8 @@
     _pillEl.classList.remove('hidden');
     _pillEl.innerHTML = `
       <span class="w-2.5 h-2.5 rounded-full shrink-0 ${dotCls}"></span>
-      <span class="max-w-[140px] sm:max-w-[200px] truncate">${icon} ${esc(title)}</span>
-      <span class="px-1.5 py-0.5 rounded-md bg-cyan-950 border border-cyan-400/50 text-cyan-200 text-[10.5px] font-extrabold whitespace-nowrap">${pct}%${totalActiveCount > 1 ? ` (+${totalActiveCount - 1})` : ''}</span>
+      <span class="max-w-[140px] sm:max-w-[200px] truncate">${esc(title)}</span>
+      <span class="px-1.5 py-0.5 rounded-md bg-cyan-950 border border-cyan-400/50 text-cyan-200 text-[10.5px] font-bold whitespace-nowrap">${pct}%${totalActiveCount > 1 ? ` (+${totalActiveCount - 1})` : ''}</span>
       ${ramStr ? `<span class="hidden sm:inline text-[10.5px] text-zinc-400 font-mono">${esc(ramStr)}</span>` : ''}
     `;
   }
@@ -135,7 +134,7 @@
       <div class="p-3 rounded-xl border border-cyan-500/40 bg-cyan-950/25 space-y-1.5" data-bg-task-row="${esc(t.id)}">
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0 flex-1">
-            <div class="text-xs sm:text-sm font-extrabold text-cyan-100 truncate">⚙️ ${esc(t.title)}</div>
+            <div class="text-xs sm:text-sm font-bold text-cyan-100 truncate">${esc(t.title)}</div>
             <div class="text-[11px] text-zinc-300 mt-0.5">${esc(t.statusText)} · ${t.doneSteps}/${t.totalSteps} (${t.progressPct}%)</div>
           </div>
           <span class="px-2 py-0.5 rounded-md border border-cyan-400/60 bg-cyan-500/20 text-cyan-200 text-[10.5px] font-bold whitespace-nowrap">${esc(tr('Đang chạy nền'))}</span>
@@ -169,27 +168,27 @@
                   <div class="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
                     <div class="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all" style="width:${pct}%"></div>
                   </div>
-                  ${j.errorMessage ? `<div class="text-[11px] text-amber-300 font-semibold">⚠️ ${esc(j.errorMessage)}</div>` : ''}
+                  ${j.errorMessage ? `<div class="text-[11px] text-amber-300 font-semibold">${esc(j.errorMessage)}</div>` : ''}
                   <div class="flex flex-wrap items-center gap-1.5">
                     ${j.status === 'running'
-                      ? `<button type="button" data-gd-act="pause" data-gd-id="${esc(j.jobId)}" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-amber-600/30 hover:bg-amber-600/45 border border-amber-400/50 text-amber-100 text-[11px] font-bold cursor-pointer">⏸ ${esc(tr('Tạm dừng'))}</button>`
-                      : `<button type="button" data-gd-act="resume" data-gd-id="${esc(j.jobId)}" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-emerald-600/30 hover:bg-emerald-600/45 border border-emerald-400/50 text-emerald-100 text-[11px] font-bold cursor-pointer">▶️ ${esc(tr('Tiếp tục'))}</button>`
+                      ? `<button type="button" data-gd-act="pause" data-gd-id="${esc(j.jobId)}" class="px-3 py-1.5 min-h-[36px] rounded-lg bg-amber-600/30 hover:bg-amber-600/45 border border-amber-400/50 text-amber-100 text-[11px] font-bold cursor-pointer">${esc(tr('Tạm dừng'))}</button>`
+                      : `<button type="button" data-gd-act="resume" data-gd-id="${esc(j.jobId)}" class="px-3 py-1.5 min-h-[36px] rounded-lg bg-emerald-600/30 hover:bg-emerald-600/45 border border-emerald-400/50 text-emerald-100 text-[11px] font-bold cursor-pointer">${esc(tr('Tiếp tục'))}</button>`
                     }
                     ${j.status !== 'running'
-                      ? `<button type="button" data-gd-act="prioritize" data-gd-id="${esc(j.jobId)}" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-violet-600/30 hover:bg-violet-600/45 border border-violet-400/50 text-violet-100 text-[11px] font-bold cursor-pointer">⬆️ ${esc(tr('Ưu tiên chạy ngay'))}</button>`
+                      ? `<button type="button" data-gd-act="prioritize" data-gd-id="${esc(j.jobId)}" class="px-3 py-1.5 min-h-[36px] rounded-lg bg-violet-600/30 hover:bg-violet-600/45 border border-violet-400/50 text-violet-100 text-[11px] font-bold cursor-pointer">${esc(tr('Ưu tiên chạy ngay'))}</button>`
                       : ''
                     }
                     ${j.serverJobId
-                      ? `<button type="button" data-gd-act="sync_chunks" data-gd-id="${esc(j.jobId)}" data-gd-sid="${esc(j.serverJobId)}" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-sky-600/30 hover:bg-sky-600/45 border border-sky-400/50 text-sky-100 text-[11px] font-bold cursor-pointer">🔄 ${esc(tr('Kéo về máy'))}</button>`
+                      ? `<button type="button" data-gd-act="sync_chunks" data-gd-id="${esc(j.jobId)}" data-gd-sid="${esc(j.serverJobId)}" class="px-3 py-1.5 min-h-[36px] rounded-lg bg-sky-600/30 hover:bg-sky-600/45 border border-sky-400/50 text-sky-100 text-[11px] font-bold cursor-pointer">${esc(tr('Kéo về máy'))}</button>`
                       : ''
                     }
-                    <button type="button" data-gd-act="cancel" data-gd-id="${esc(j.jobId)}" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 text-[11px] font-bold cursor-pointer">⏹ ${esc(tr('Hủy'))}</button>
-                    <button type="button" data-gd-act="delete" data-gd-id="${esc(j.jobId)}" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/45 text-rose-200 text-[11px] font-bold cursor-pointer ml-auto">🗑️ ${esc(tr('Xóa'))}</button>
+                    <button type="button" data-gd-act="cancel" data-gd-id="${esc(j.jobId)}" class="px-3 py-1.5 min-h-[36px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 text-[11px] font-bold cursor-pointer">${esc(tr('Hủy'))}</button>
+                    <button type="button" data-gd-act="delete" data-gd-id="${esc(j.jobId)}" class="px-3 py-1.5 min-h-[36px] rounded-lg bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/45 text-rose-200 text-[11px] font-bold cursor-pointer ml-auto">${esc(tr('Xóa'))}</button>
                   </div>
                 </div>
               `;
             }).join('')
-          : `<div class="p-6 text-center rounded-xl border border-zinc-800 bg-zinc-900/50 text-xs text-zinc-400">✨ ${esc(tr('Hiện không có tác vụ tạo giọng nào đang chờ. Khi bạn bấm đọc chương truyện, tác vụ sẽ hiện tại đây!'))}</div>`)
+          : `<div class="p-6 text-center rounded-xl border border-zinc-800 bg-zinc-900/50 text-xs text-zinc-400">${esc(tr('Hiện không có tác vụ tạo giọng nào đang chờ. Khi bạn bấm đọc chương truyện, tác vụ sẽ hiện tại đây!'))}</div>`)
       : (savedJobs.length
           ? savedJobs.map((j) => {
               const mb = ((Number(j.approxBytes || j.sizeBytes || 0)) / (1024 * 1024)).toFixed(1);
@@ -197,40 +196,38 @@
                 <div class="p-3 rounded-xl border border-zinc-800 bg-zinc-900/85 space-y-2" data-gd-vault-row="${esc(j.jobHash)}">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="min-w-0 flex-1">
-                      <div class="text-xs sm:text-sm font-extrabold text-zinc-100 truncate">${esc(j.title || j.jobHash)}</div>
-                      <div class="text-[11px] text-zinc-400 mt-0.5">${esc(fmtLangFlag(j.lang))} · ${Number(j.doneChunks || j.totalChunks || 0)} ${esc(tr('câu'))}${Number(mb) > 0 ? ` · ~${mb} MB` : ''}${j.hasAiScript ? ` · 🎬 ${esc(tr('Kịch bản AI'))}` : ''}</div>
+                      <div class="text-xs sm:text-sm font-bold text-zinc-100 truncate">${esc(j.title || j.jobHash)}</div>
+                      <div class="text-[11px] text-zinc-400 mt-0.5">${esc(fmtLangFlag(j.lang))} · ${Number(j.doneChunks || j.totalChunks || 0)} ${esc(tr('câu'))}${Number(mb) > 0 ? ` · ~${mb} MB` : ''}${j.hasAiScript ? ` · ${esc(tr('Kịch bản AI'))}` : ''}</div>
                     </div>
                     ${fmtStatusBadge(j.status || 'completed')}
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5">
-                    <button type="button" data-gd-vault-act="play" data-gd-hash="${esc(j.jobHash)}" class="px-3 py-1 min-h-[32px] rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer">▶️ ${esc(tr('Phát lại ngay'))}</button>
-                    <button type="button" data-gd-vault-act="wav" data-gd-hash="${esc(j.jobHash)}" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-[11px] font-bold cursor-pointer">💾 ${esc(tr('Tải .WAV'))}</button>
-                    <button type="button" data-gd-vault-act="mp3" data-gd-hash="${esc(j.jobHash)}" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-teal-700/40 hover:bg-teal-700/60 border border-teal-400/50 text-teal-100 text-[11px] font-bold cursor-pointer">🎵 ${esc(tr('Tải .MP3'))}</button>
-                    <button type="button" data-gd-vault-act="delete" data-gd-hash="${esc(j.jobHash)}" class="px-2.5 py-1 min-h-[32px] rounded-lg bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/45 text-rose-200 text-[11px] font-bold cursor-pointer ml-auto">🗑️ ${esc(tr('Xóa'))}</button>
+                    <button type="button" data-gd-vault-act="play" data-gd-hash="${esc(j.jobHash)}" class="px-3.5 py-1.5 min-h-[36px] rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer">${esc(tr('Phát lại ngay'))}</button>
+                    <button type="button" data-gd-vault-act="wav" data-gd-hash="${esc(j.jobHash)}" class="px-3 py-1.5 min-h-[36px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-[11px] font-bold cursor-pointer">${esc(tr('Tải .WAV'))}</button>
+                    <button type="button" data-gd-vault-act="mp3" data-gd-hash="${esc(j.jobHash)}" class="px-3 py-1.5 min-h-[36px] rounded-lg bg-teal-700/40 hover:bg-teal-700/60 border border-teal-400/50 text-teal-100 text-[11px] font-bold cursor-pointer">${esc(tr('Tải .MP3'))}</button>
+                    <button type="button" data-gd-vault-act="delete" data-gd-hash="${esc(j.jobHash)}" class="px-3 py-1.5 min-h-[36px] rounded-lg bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/45 text-rose-200 text-[11px] font-bold cursor-pointer ml-auto">${esc(tr('Xóa'))}</button>
                   </div>
                 </div>
               `;
             }).join('')
-          : `<div class="p-6 text-center rounded-xl border border-zinc-800 bg-zinc-900/50 text-xs text-zinc-400">💾 ${esc(tr('Kho âm thanh trên máy đang trống. Các chương đã đọc bằng Giọng Đăng sẽ tự lưu tại đây để phát lại 0 giây chờ!'))}</div>`);
+          : `<div class="p-6 text-center rounded-xl border border-zinc-800 bg-zinc-900/50 text-xs text-zinc-400">${esc(tr('Kho âm thanh trên máy đang trống. Các chương đã đọc bằng Giọng Đăng sẽ tự lưu tại đây để phát lại 0 giây chờ!'))}</div>`);
 
     _drawerEl.innerHTML = `
       <div class="my-auto w-full max-w-2xl max-h-[92dvh] rounded-2xl border-2 border-cyan-400/60 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
-        <!-- Header -->
-        <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-cyan-950/90 via-zinc-900 to-violet-950/80 flex items-center justify-between gap-2 shrink-0">
-          <div class="min-w-0 flex-1">
-            <div class="text-sm sm:text-base font-extrabold text-cyan-200 leading-tight">📋 ${esc(tr('Quản Lý Đa Tác Vụ & Kho Audio Giọng Đăng'))}</div>
-            <div class="text-[11px] text-zinc-300 mt-0.5">🖥️ ${esc(tr('RAM Trạm Đọc (Python)'))}: <strong>${Math.round(mem.sidecarPrivateMb)} / ${mem.sidecarCapMb} MB</strong> · 🌐 ${esc(tr('RAM Tab trình duyệt'))}: <strong>${mem.tabHeapMb > 0 ? `${mem.tabHeapMb} MB` : '—'}</strong></div>
-          </div>
-          <button type="button" id="btn-gd-drawer-close" data-at-id="btn-gd-drawer-close" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0">✕ ${esc(tr('Đóng'))}</button>
+        <!-- Header căn giữa chuẩn v246 (.bns-modal-header-bar) -->
+        <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-cyan-950/90 via-zinc-900 to-violet-950/80 shrink-0">
+          <span class="text-[11px] font-bold text-zinc-300 truncate">RAM: ${Math.round(mem.sidecarPrivateMb)}/${mem.sidecarCapMb} MB${mem.tabHeapMb > 0 ? ` · Tab ${mem.tabHeapMb} MB` : ''}</span>
+          <h3 class="text-sm sm:text-base font-bold text-cyan-200 leading-tight text-center">${esc(tr('Quản Lý Đa Tác Vụ & Kho Audio Giọng Đăng'))}</h3>
+          <button type="button" id="btn-gd-drawer-close" data-at-id="btn-gd-drawer-close" class="px-3 py-1.5 min-h-[38px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 justify-self-end">✕ ${esc(tr('Đóng'))}</button>
         </div>
 
         <!-- Tabs + Sync Server -->
-        <div class="px-4 py-2.5 border-b border-zinc-800 bg-zinc-900/80 flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <div class="flex items-center gap-1.5">
-            <button type="button" id="btn-gd-tab-active" data-at-id="btn-gd-tab-active" class="px-3 py-1.5 min-h-[34px] rounded-xl border text-xs font-extrabold cursor-pointer ${_activeTab === 'active' ? 'border-cyan-400 bg-cyan-600/35 text-white' : 'border-zinc-700 bg-zinc-950 text-zinc-400'}">⚡ ${esc(tr('Đang chạy & Hàng đợi'))} (${activeJobs.length})</button>
-            <button type="button" id="btn-gd-tab-vault" data-at-id="btn-gd-tab-vault" class="px-3 py-1.5 min-h-[34px] rounded-xl border text-xs font-extrabold cursor-pointer ${_activeTab === 'vault' ? 'border-emerald-400 bg-emerald-600/35 text-white' : 'border-zinc-700 bg-zinc-950 text-zinc-400'}">💾 ${esc(tr('Đã lưu trên máy (Audio Vault)'))} (${savedJobs.length})</button>
+        <div class="px-4 py-2.5 border-b border-zinc-800 bg-zinc-900/80 flex flex-wrap items-center justify-center gap-2 shrink-0">
+          <div class="flex flex-wrap items-center justify-center gap-1.5">
+            <button type="button" id="btn-gd-tab-active" data-at-id="btn-gd-tab-active" class="px-3.5 py-2 min-h-[44px] inline-flex items-center justify-center text-center rounded-xl border text-xs font-bold cursor-pointer ${_activeTab === 'active' ? 'border-cyan-400 bg-cyan-600/35 text-white' : 'border-zinc-700 bg-zinc-950 text-zinc-400'}">${esc(tr('Đang chạy & Hàng đợi'))} (${activeJobs.length})</button>
+            <button type="button" id="btn-gd-tab-vault" data-at-id="btn-gd-tab-vault" class="px-3.5 py-2 min-h-[44px] inline-flex items-center justify-center text-center rounded-xl border text-xs font-bold cursor-pointer ${_activeTab === 'vault' ? 'border-emerald-400 bg-emerald-600/35 text-white' : 'border-zinc-700 bg-zinc-950 text-zinc-400'}">${esc(tr('Đã lưu trên máy (Audio Vault)'))} (${savedJobs.length})</button>
           </div>
-          <button type="button" id="btn-gd-drawer-sync-srv" data-at-id="btn-gd-drawer-sync-srv" class="px-2.5 py-1.5 min-h-[34px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-cyan-500/45 text-cyan-200 text-[11px] font-bold cursor-pointer">🔄 ${esc(tr('Đồng bộ Trạm PC'))}</button>
+          <button type="button" id="btn-gd-drawer-sync-srv" data-at-id="btn-gd-drawer-sync-srv" class="px-3 py-2 min-h-[44px] inline-flex items-center justify-center text-center rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-cyan-500/45 text-cyan-200 text-[11px] font-bold cursor-pointer">${esc(tr('Đồng bộ Trạm PC'))}</button>
         </div>
 
         <!-- Body -->
@@ -247,7 +244,7 @@
     _drawerEl.querySelector('#btn-gd-tab-vault')?.addEventListener('click', () => { _activeTab = 'vault'; _renderDrawerBody(); });
     _drawerEl.querySelector('#btn-gd-drawer-sync-srv')?.addEventListener('click', async () => {
       const synced = await orch?.syncServerJobs?.();
-      NS.utils?.showToast?.(`🔄 ${tr('Đã đồng bộ')} ${(synced || []).length} ${tr('tác vụ từ Trạm Đọc PC!')}`, 'info', 2600);
+      NS.utils?.showToast?.(`${tr('Đã đồng bộ')} ${(synced || []).length} ${tr('tác vụ từ Trạm Đọc PC!')}`, 'info', 2600);
       _renderDrawerBody();
     });
 
@@ -263,7 +260,7 @@
         else if (act === 'delete') await orch?.deleteManagedJob?.(id);
         else if (act === 'sync_chunks' && sid) {
           const r = await orch?.pullServerJobChunks?.(sid, id, 0);
-          NS.utils?.showToast?.(`🔄 ${tr('Đã kéo bù')} ${r?.pulled || 0} ${tr('câu từ Trạm Đọc PC về máy!')}`, 'success', 3000);
+          NS.utils?.showToast?.(`${tr('Đã kéo bù')} ${r?.pulled || 0} ${tr('câu từ Trạm Đọc PC về máy!')}`, 'success', 3000);
         }
         _renderDrawerBody();
       });
@@ -280,16 +277,16 @@
           return;
         }
         if (act === 'wav' || act === 'mp3') {
-          NS.utils?.showToast?.(`⏳ ${tr('Đang xuất tệp âm thanh từ Kho lưu trữ...')}`, 'info', 2400);
+          NS.utils?.showToast?.(`${tr('Đang xuất tệp âm thanh từ Kho lưu trữ...')}`, 'info', 2400);
           const exp = await orch?.exportJobByHash?.(hash, act);
           if (exp?.blob) {
             _downloadBlob(exp.blob, `GiongDang_${hash.slice(0, 8)}.${exp.ext || act}`);
-            NS.utils?.showToast?.(`✅ ${tr('Đã tải xong tệp âm thanh!')}`, 'success', 2600);
+            NS.utils?.showToast?.(`${tr('Đã tải xong tệp âm thanh!')}`, 'success', 2600);
           }
           return;
         }
         if (act === 'play') {
-          NS.utils?.showToast?.(`▶️ ${tr('Đang nạp âm thanh từ Kho lưu trữ...')}`, 'info', 2200);
+          NS.utils?.showToast?.(`${tr('Đang nạp âm thanh từ Kho lưu trữ...')}`, 'info', 2200);
           const exp = await orch?.exportJobByHash?.(hash, 'wav');
           if (exp?.blob && typeof global.Audio === 'function') {
             if (_previewAudioEl) { try { _previewAudioEl.pause(); } catch (_e) {} }

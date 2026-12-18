@@ -103,12 +103,12 @@
     return `
       <div class="bi-voice-prefs-bar flex flex-wrap items-center gap-2.5 px-2.5 py-2 rounded-xl border border-violet-500/35 bg-zinc-900/90 text-xs" data-bi-voice-prefs-widget="${prefix}">
         <label class="flex items-center gap-1.5 min-w-[165px] flex-1">
-          <span class="whitespace-nowrap font-bold text-cyan-300" title="${tr('Điều chỉnh tốc độ đọc liền mạch (0.60x – 1.80x)')}">⚡ ${tr('Tốc độ đọc')}:</span>
+          <span class="whitespace-nowrap font-bold text-cyan-300" title="${tr('Điều chỉnh tốc độ đọc liền mạch (0.60x – 1.80x)')}">${tr('Tốc độ đọc')}:</span>
           <input type="range" min="0.60" max="1.80" step="0.05" value="${state.speed.toFixed(2)}" data-bi-vp-speed-range class="flex-1 min-w-[70px] accent-cyan-400 cursor-pointer" />
           <span data-bi-vp-speed-val class="font-mono font-bold text-cyan-200 w-11 text-right shrink-0">${state.speed.toFixed(2)}x</span>
         </label>
         <label class="flex items-center gap-1.5 min-w-[165px] flex-1">
-          <span class="whitespace-nowrap font-bold text-amber-300" title="${tr('Điều chỉnh độ nhấn nhá, dải cảm xúc và hơi thở tự nhiên (0% – 100%)')}">🎭 ${tr('Độ nhấn nhá')}:</span>
+          <span class="whitespace-nowrap font-bold text-amber-300" title="${tr('Điều chỉnh độ nhấn nhá, dải cảm xúc và hơi thở tự nhiên (0% – 100%)')}">${tr('Độ nhấn nhá')}:</span>
           <input type="range" min="0" max="100" step="5" value="${state.emphasis}" data-bi-vp-emp-range class="flex-1 min-w-[70px] accent-amber-400 cursor-pointer" />
           <span data-bi-vp-emp-val class="font-mono font-bold text-amber-200 w-10 text-right shrink-0">${state.emphasis}%</span>
         </label>

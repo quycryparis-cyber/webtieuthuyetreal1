@@ -119,14 +119,14 @@
         if (cacheInfo.state === 'complete') {
           ctaBlockHtml = `
             <div class="p-3 rounded-xl border border-emerald-400/55 bg-emerald-950/35 text-xs text-emerald-100 space-y-1">
-              <div class="font-extrabold text-emerald-300">✅ ${esc(tr('Đã có sẵn Kịch bản Đạo diễn AI hoàn chỉnh trong máy!'))}</div>
+              <div class="font-bold text-emerald-300">${esc(tr('Đã có sẵn Kịch bản Đạo diễn AI hoàn chỉnh trong máy!'))}</div>
               <div class="text-[11px] text-emerald-100/85">${esc(tr('Tất cả'))} ${cacheInfo.totalParts}/${cacheInfo.totalParts} ${esc(tr('phần đã được kiểm duyệt toàn vẹn. Bấm nút bên dưới để đọc ngay không cần chờ!'))}</div>
             </div>
             <div class="flex flex-col gap-2">
-              <button type="button" id="btn-gd-ps-use-cached-ai" data-ai-prompt-cta="true" data-at-id="btn-gd-ps-use-cached-ai" class="w-full px-4 py-3 min-h-[44px] rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-zinc-950 font-extrabold text-xs sm:text-sm cursor-pointer shadow-lg">🎙️ ${esc(tr('Dùng ngay Kịch bản AI đã lưu (0 giây chờ)'))}</button>
+              <button type="button" id="btn-gd-ps-use-cached-ai" data-ai-prompt-cta="true" data-at-id="btn-gd-ps-use-cached-ai" class="w-full px-4 py-3 min-h-[48px] inline-flex items-center justify-center text-center rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-zinc-950 font-bold text-xs sm:text-sm cursor-pointer shadow-lg">${esc(tr('Dùng ngay Kịch bản AI đã lưu (0 giây chờ)'))}</button>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button type="button" id="btn-gd-ps-open-ai" data-at-id="btn-gd-ps-open-ai" class="px-3.5 py-2.5 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-cyan-500/45 text-cyan-200 font-bold text-xs cursor-pointer">✏️ ${esc(tr('Xem / Chỉnh lại kịch bản AI'))}</button>
-                <button type="button" id="btn-gd-ps-skip-ai" data-at-id="btn-gd-ps-skip-ai" class="px-3.5 py-2.5 min-h-[40px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 font-bold text-xs cursor-pointer">⚡ ${esc(tr('Đọc bản gốc (Bỏ qua AI)'))}</button>
+                <button type="button" id="btn-gd-ps-open-ai" data-at-id="btn-gd-ps-open-ai" class="px-3.5 py-2.5 min-h-[48px] inline-flex items-center justify-center text-center rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-cyan-500/45 text-cyan-200 font-bold text-xs cursor-pointer">${esc(tr('Xem / Chỉnh lại kịch bản AI'))}</button>
+                <button type="button" id="btn-gd-ps-skip-ai" data-at-id="btn-gd-ps-skip-ai" class="px-3.5 py-2.5 min-h-[48px] inline-flex items-center justify-center text-center rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 font-bold text-xs cursor-pointer">${esc(tr('Đọc bản gốc (Bỏ qua AI)'))}</button>
               </div>
             </div>
           `;
@@ -134,19 +134,19 @@
           const missingCount = Math.max(0, cacheInfo.totalParts - cacheInfo.doneCount);
           ctaBlockHtml = `
             <div class="p-3 rounded-xl border border-amber-400/55 bg-amber-950/30 text-xs text-amber-100 space-y-1">
-              <div class="font-extrabold text-amber-300">⏳ ${esc(tr('Đang có bản nháp kịch bản AI làm dở'))}: ${cacheInfo.doneCount}/${cacheInfo.totalParts} ${esc(tr('phần'))}</div>
+              <div class="font-bold text-amber-300">${esc(tr('Đang có bản nháp kịch bản AI làm dở'))}: ${cacheInfo.doneCount}/${cacheInfo.totalParts} ${esc(tr('phần'))}</div>
               <div class="text-[11px] text-amber-100/85">${esc(tr('Bạn có thể tiếp tục làm nốt từ Phần'))} ${Math.min(cacheInfo.totalParts, cacheInfo.doneCount + 1)}/${cacheInfo.totalParts} ${esc(tr('hoặc đọc ngay (các phần chưa dán máy sẽ tự động xử lý tiếp).'))}</div>
             </div>
             <div class="flex flex-col gap-2">
-              <button type="button" id="btn-gd-ps-open-ai" data-at-id="btn-gd-ps-open-ai" class="w-full px-4 py-3 min-h-[44px] rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white font-extrabold text-xs sm:text-sm cursor-pointer shadow-lg">▶️ ${esc(tr('Tiếp tục biên tập AI'))} (${esc(tr('Phần'))} ${Math.min(cacheInfo.totalParts, cacheInfo.doneCount + 1)}/${cacheInfo.totalParts})</button>
-              <button type="button" id="btn-gd-ps-use-partial-ai" data-at-id="btn-gd-ps-use-partial-ai" class="w-full px-4 py-2.5 min-h-[42px] rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-xs cursor-pointer shadow">🎙️ ${esc(tr('Đọc ngay với'))} ${cacheInfo.doneCount}/${cacheInfo.totalParts} ${esc(tr('phần đã biên tập'))} (${esc(tr('máy tự xử lý'))} ${missingCount} ${esc(tr('phần còn lại'))})</button>
-              <button type="button" id="btn-gd-ps-skip-ai" data-at-id="btn-gd-ps-skip-ai" class="w-full px-4 py-2.5 min-h-[40px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 font-bold text-xs cursor-pointer">⚡ ${esc(tr('Bỏ qua AI — Tạo giọng ngay (Dùng từ điển 6 ngôn ngữ)'))}</button>
+              <button type="button" id="btn-gd-ps-open-ai" data-at-id="btn-gd-ps-open-ai" class="w-full px-4 py-3 min-h-[48px] inline-flex items-center justify-center text-center rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white font-bold text-xs sm:text-sm cursor-pointer shadow-lg">${esc(tr('Tiếp tục biên tập AI'))} (${esc(tr('Phần'))} ${Math.min(cacheInfo.totalParts, cacheInfo.doneCount + 1)}/${cacheInfo.totalParts})</button>
+              <button type="button" id="btn-gd-ps-use-partial-ai" data-at-id="btn-gd-ps-use-partial-ai" class="w-full px-4 py-3 min-h-[48px] inline-flex items-center justify-center text-center rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs cursor-pointer shadow">${esc(tr('Đọc ngay với'))} ${cacheInfo.doneCount}/${cacheInfo.totalParts} ${esc(tr('phần đã biên tập'))} (${esc(tr('máy tự xử lý'))} ${missingCount} ${esc(tr('phần còn lại'))})</button>
+              <button type="button" id="btn-gd-ps-skip-ai" data-at-id="btn-gd-ps-skip-ai" class="w-full px-4 py-3 min-h-[48px] inline-flex items-center justify-center text-center rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 font-bold text-xs cursor-pointer">${esc(tr('Bỏ qua AI — Tạo giọng ngay (Dùng từ điển 6 ngôn ngữ)'))}</button>
             </div>
           `;
         } else {
           ctaBlockHtml = `
             <div class="p-3 rounded-xl border border-violet-400/45 bg-gradient-to-br from-violet-950/45 via-zinc-900/90 to-cyan-950/35 text-xs text-zinc-200 space-y-1.5">
-              <div class="font-extrabold text-cyan-200">✨ ${esc(tr('Tại sao nên nhờ AI gắn kịch bản đạo diễn trước khi đọc?'))}</div>
+              <div class="font-bold text-cyan-200">${esc(tr('Tại sao nên nhờ AI gắn kịch bản đạo diễn trước khi đọc?'))}</div>
               <ul class="text-[11.5px] text-zinc-300 space-y-1 list-disc pl-4 leading-snug">
                 <li><strong>${esc(tr('Đọc có hồn & luyến láy nội câu'))}:</strong> ${esc(tr('Tự chia 9 ngữ khí, đổi giọng nữ (|nu) và luyến láy lên/hạ/chậm/nhanh/ngân ngay giữa các vế câu dài.'))}</li>
                 <li><strong>${esc(tr('Nhấn từ & lấy hơi tự nhiên'))}:</strong> ${esc(tr('Đặt đúng từ nhấn ^...^, ngắt nhịp vi mô [nghi_nhe] và hơi thở sinh học nhẹ không bao giờ bị hen suyễn.'))}</li>
@@ -154,21 +154,19 @@
               </ul>
             </div>
             <div class="flex flex-col gap-2">
-              <button type="button" id="btn-gd-ps-open-ai" data-at-id="btn-gd-ps-open-ai" class="w-full px-4 py-3 min-h-[44px] rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white font-extrabold text-xs sm:text-sm cursor-pointer shadow-lg">✨ ${esc(tr('Dùng AI biên tập kịch bản cảm xúc (Nên dùng · Miễn phí)'))}</button>
-              <button type="button" id="btn-gd-ps-skip-ai" data-at-id="btn-gd-ps-skip-ai" class="w-full px-4 py-2.5 min-h-[40px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-bold text-xs cursor-pointer">⚡ ${esc(tr('Bỏ qua AI — Tạo giọng ngay (Dùng từ điển phiên âm 6 ngôn ngữ)'))}</button>
+              <button type="button" id="btn-gd-ps-open-ai" data-at-id="btn-gd-ps-open-ai" class="w-full px-4 py-3 min-h-[48px] inline-flex items-center justify-center text-center rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white font-bold text-xs sm:text-sm cursor-pointer shadow-lg">${esc(tr('Dùng AI biên tập kịch bản cảm xúc (Nên dùng · Miễn phí)'))}</button>
+              <button type="button" id="btn-gd-ps-skip-ai" data-at-id="btn-gd-ps-skip-ai" class="w-full px-4 py-3 min-h-[48px] inline-flex items-center justify-center text-center rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-bold text-xs cursor-pointer">${esc(tr('Bỏ qua AI — Tạo giọng ngay (Dùng từ điển phiên âm 6 ngôn ngữ)'))}</button>
             </div>
           `;
         }
 
         modal.innerHTML = `
           <div class="my-auto w-full max-w-xl max-h-[92dvh] rounded-2xl border-2 border-violet-400/60 bg-zinc-950 text-zinc-100 shadow-2xl flex flex-col overflow-hidden">
-            <!-- Header -->
-            <div class="px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-violet-950/90 via-zinc-900 to-cyan-950/80 flex items-center justify-between gap-2 shrink-0">
-              <div class="min-w-0 flex-1">
-                <div class="text-sm sm:text-base font-extrabold text-violet-200 leading-tight">🎙️ ${esc(tr('Chuẩn Bị Đọc Bằng Giọng Đăng'))}</div>
-                <div class="text-[11px] text-zinc-300 mt-0.5 truncate">${esc(opts.title || tr('Văn bản cần đọc'))} · ${curUnits.toLocaleString()} ${esc(tr('đơn vị'))}</div>
-              </div>
-              <button type="button" id="btn-gd-ps-close" data-at-id="btn-gd-ps-close" class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0">✕ ${esc(tr('Đóng'))}</button>
+            <!-- Header căn giữa chuẩn v246 (.bns-modal-header-bar) -->
+            <div class="bns-modal-header-bar px-4 py-3 border-b border-zinc-800 bg-gradient-to-r from-violet-950/90 via-zinc-900 to-cyan-950/80 shrink-0">
+              <span class="text-[11px] font-bold text-zinc-300 truncate">${curUnits.toLocaleString()} ${esc(tr('đơn vị'))}</span>
+              <h3 class="text-sm sm:text-base font-bold text-violet-200 leading-tight text-center">${esc(tr('Chuẩn Bị Đọc Bằng Giọng Đăng'))}</h3>
+              <button type="button" id="btn-gd-ps-close" data-at-id="btn-gd-ps-close" class="px-3 py-1.5 min-h-[38px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer shrink-0 justify-self-end">✕ ${esc(tr('Đóng'))}</button>
             </div>
 
             <!-- Body -->

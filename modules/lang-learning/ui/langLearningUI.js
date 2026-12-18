@@ -249,15 +249,15 @@
         <div class="ll51-audio-pill-bar">
           <div class="flex flex-wrap items-center gap-2">
             <div class="ll51-voice-segmented" role="group" aria-label="Nguồn giọng đọc">
-              <button type="button" data-ll51-vmode="ai" class="ll51-voice-seg-btn ${voiceMode !== 'giongdang' ? 'is-active' : ''}">🤖 AI Hệ thống</button>
-              <button type="button" data-ll51-vmode="giongdang" class="ll51-voice-seg-btn ${voiceMode === 'giongdang' ? 'is-active' : ''}">🎙️ Giọng Đăng</button>
+              <button type="button" data-ll51-vmode="ai" class="ll51-voice-seg-btn min-h-[48px] inline-flex items-center justify-center text-center ${voiceMode !== 'giongdang' ? 'is-active' : ''}">AI Hệ thống</button>
+              <button type="button" data-ll51-vmode="giongdang" class="ll51-voice-seg-btn min-h-[48px] inline-flex items-center justify-center text-center ${voiceMode === 'giongdang' ? 'is-active' : ''}">Giọng Đăng</button>
             </div>
             ${NS.giongDangLangPicker?.renderHtml ? NS.giongDangLangPicker.renderHtml({ id: 'll51-gd-lang-picker', sourceModule: 'mod51_lang_learning', compact: true, atId: 'll51-gd-lang-picker' }) : ''}
             <select id="ll51-voice-engine-sel" class="ll51-select text-xs py-1 ${voiceMode === 'giongdang' ? 'hidden' : ''}">
-              <option value="auto" ${engineMode === 'auto' ? 'selected' : ''}>🤖 Tự động AI 6 Ngôn Ngữ</option>
-              <option value="cloud_ai" ${engineMode === 'cloud_ai' ? 'selected' : ''}>🌐 Giọng Mây 6 Ngôn Ngữ</option>
-              ${hasGeminiKey ? `<option value="gemini_ai" ${engineMode === 'gemini_ai' ? 'selected' : ''}>✨ Giọng Gemini AI</option>` : ''}
-              <option value="os_voice" ${engineMode === 'os_voice' ? 'selected' : ''}>💻 Giọng Trên Máy (Ngoại tuyến)</option>
+              <option value="auto" ${engineMode === 'auto' ? 'selected' : ''}>Tự động AI 6 Ngôn Ngữ</option>
+              <option value="cloud_ai" ${engineMode === 'cloud_ai' ? 'selected' : ''}>Giọng Mây 6 Ngôn Ngữ</option>
+              ${hasGeminiKey ? `<option value="gemini_ai" ${engineMode === 'gemini_ai' ? 'selected' : ''}>Giọng Gemini AI</option>` : ''}
+              <option value="os_voice" ${engineMode === 'os_voice' ? 'selected' : ''}>Giọng Trên Máy (Ngoại tuyến)</option>
             </select>
           </div>
 
@@ -396,22 +396,22 @@
           <div class="flex flex-wrap items-center gap-2 flex-1 min-w-0 w-full md:w-auto md:min-w-[240px]">
             <input type="text" id="ll51-search" class="ll51-input flex-1 min-w-0 w-full sm:w-auto sm:min-w-[180px]" placeholder="🔍 Tìm từ vựng bằng bất kỳ ngôn ngữ nào..." value="${esc(state.searchQuery)}" />
             <select id="ll51-topic-sel" class="ll51-select">
-              ${topics.map((t) => `<option value="${esc(t)}" ${t === state.topicFilter ? 'selected' : ''}>${t === 'all' ? '📂 Tất cả chủ đề' : esc(t)}</option>`).join('')}
+              ${topics.map((t) => `<option value="${esc(t)}" ${t === state.topicFilter ? 'selected' : ''}>${t === 'all' ? 'Tất cả chủ đề' : esc(t)}</option>`).join('')}
             </select>
-            <button type="button" id="ll51-btn-filter-new" class="ll51-btn text-xs ${state.showOnlyNewSynced ? 'll51-btn-primary' : ''}">✨ Từ mới cập nhật (${state.vocabList.filter((v) => v.isNewRelease).length})</button>
-            <button type="button" id="ll51-btn-filter-star" class="ll51-btn text-xs ${state.showOnlyStarred ? 'll51-btn-amber' : ''}">⭐ Chỉ hiện từ yêu thích (${state.starredIds.size})</button>
+            <button type="button" id="ll51-btn-filter-new" class="ll51-btn min-h-[48px] text-xs inline-flex items-center justify-center text-center ${state.showOnlyNewSynced ? 'll51-btn-primary' : ''}">Từ mới cập nhật (${state.vocabList.filter((v) => v.isNewRelease).length})</button>
+            <button type="button" id="ll51-btn-filter-star" class="ll51-btn min-h-[48px] text-xs inline-flex items-center justify-center text-center ${state.showOnlyStarred ? 'll51-btn-amber' : ''}">Chỉ hiện từ yêu thích (${state.starredIds.size})</button>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
-            <span id="ll51-selected-count-badge" class="text-xs font-black text-emerald-300 px-2">✅ Đã chọn: ${state.selectedIds.size}/${state.vocabList.length}</span>
-            <button type="button" id="ll51-btn-sel-all" class="ll51-btn text-xs py-1.5">☑️ Chọn hết</button>
-            <button type="button" id="ll51-btn-sel-none" class="ll51-btn text-xs py-1.5">⬜ Bỏ chọn</button>
-            <button type="button" id="ll51-btn-sel-stars" class="ll51-btn text-xs py-1.5">⭐ Chọn theo Sao</button>
+            <span id="ll51-selected-count-badge" class="text-xs font-black text-emerald-300 px-2">Đã chọn: ${state.selectedIds.size}/${state.vocabList.length}</span>
+            <button type="button" id="ll51-btn-sel-all" class="ll51-btn min-h-[48px] text-xs py-1.5 inline-flex items-center justify-center text-center">Chọn hết</button>
+            <button type="button" id="ll51-btn-sel-none" class="ll51-btn min-h-[48px] text-xs py-1.5 inline-flex items-center justify-center text-center">Bỏ chọn</button>
+            <button type="button" id="ll51-btn-sel-stars" class="ll51-btn min-h-[48px] text-xs py-1.5 inline-flex items-center justify-center text-center">Chọn theo Sao</button>
           </div>
         </div>
 
         <!-- Bảng Từ Vựng Đa Ngôn Ngữ -->
-        <div class="ll51-table-wrap max-h-[52vh]">
-          <table class="ll51-table">
+        <div class="ll51-table-wrap max-h-[52vh]" data-preserve-glyphs="true">
+          <table class="ll51-table" data-preserve-glyphs="true">
             <thead>
               <tr>
                 <th class="w-10">Chọn</th>
@@ -464,13 +464,13 @@
       <div class="space-y-3">
         <div class="ll51-card flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm sm:text-base font-black text-violet-300">📐 Bảng Ngữ Pháp &amp; Mẫu Câu Cốt Lõi Đối Chiếu (${state.visibleLangs.length} Ngôn Ngữ)</h3>
+            <h3 class="text-sm sm:text-base font-black text-violet-300">Bảng Ngữ Pháp &amp; Mẫu Câu Cốt Lõi Đối Chiếu (${state.visibleLangs.length} Ngôn Ngữ)</h3>
             <p class="text-xs text-slate-300">So sánh trực tiếp công thức, trật tự câu &amp; ví dụ kèm phiên âm giữa ngôn ngữ mẹ đẻ và các ngoại ngữ bạn đang học.</p>
           </div>
-          <button type="button" id="ll51-btn-export-grammar-pdf" class="ll51-btn ll51-btn-rose text-xs">📄 Xuất PDF Bảng Từ Vựng &amp; Ngữ Pháp</button>
+          <button type="button" id="ll51-btn-export-grammar-pdf" class="ll51-btn ll51-btn-rose min-h-[48px] text-xs inline-flex items-center justify-center text-center">Xuất PDF Bảng Từ Vựng &amp; Ngữ Pháp</button>
         </div>
 
-        <div class="space-y-3">
+        <div class="space-y-3" data-preserve-glyphs="true">
           ${LL.GRAMMAR_MATRIX.map((g) => `
             <div class="ll51-card space-y-2">
               <div class="text-sm font-black text-sky-300 border-b border-slate-700/80 pb-1.5">${esc(g.topic)}</div>
@@ -596,7 +596,7 @@
             </div>
           </div>
 
-          <div class="ll51-flashcard-stage">
+          <div class="ll51-flashcard-stage" data-preserve-glyphs="true">
             ${cardBodyHtml}
             <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-700/80">
               <div class="flex flex-wrap gap-2">
@@ -1558,10 +1558,10 @@
         <div class="space-y-4">
           ${renderVoiceStudioBarHtml()}
           <div class="flex flex-wrap gap-2">
-            <button type="button" data-ll51-tab="vocab" class="ll51-tab ${state.activeTab === 'vocab' ? 'is-active' : ''}">📖 Bảng Từ Vựng (${state.vocabList.length})</button>
-            <button type="button" data-ll51-tab="grammar" class="ll51-tab ${state.activeTab === 'grammar' ? 'is-active' : ''}">📐 Bảng Ngữ Pháp (10 Cấu trúc)</button>
-            <button type="button" data-ll51-tab="flashcards" class="ll51-tab ${state.activeTab === 'flashcards' ? 'is-active' : ''}">🃏 Flashcard 6 Chế Độ (${state.decks.length} bộ)</button>
-            <button type="button" data-ll51-tab="export" class="ll51-tab ${state.activeTab === 'export' ? 'is-active' : ''}">📥 Xuất PDF &amp; Tải Flashcard</button>
+            <button type="button" data-ll51-tab="vocab" class="ll51-tab min-h-[48px] inline-flex items-center justify-center text-center ${state.activeTab === 'vocab' ? 'is-active' : ''}">Bảng Từ Vựng (${state.vocabList.length})</button>
+            <button type="button" data-ll51-tab="grammar" class="ll51-tab min-h-[48px] inline-flex items-center justify-center text-center ${state.activeTab === 'grammar' ? 'is-active' : ''}">Bảng Ngữ Pháp (10 Cấu trúc)</button>
+            <button type="button" data-ll51-tab="flashcards" class="ll51-tab min-h-[48px] inline-flex items-center justify-center text-center ${state.activeTab === 'flashcards' ? 'is-active' : ''}">Flashcard 6 Chế Độ (${state.decks.length} bộ)</button>
+            <button type="button" data-ll51-tab="export" class="ll51-tab min-h-[48px] inline-flex items-center justify-center text-center ${state.activeTab === 'export' ? 'is-active' : ''}">Xuất PDF &amp; Tải Flashcard</button>
           </div>
           <div>
             ${state.activeTab === 'vocab' ? renderVocabTabHtml() : ''}
@@ -1575,12 +1575,13 @@
 
     state.modalEl.innerHTML = `
       <div class="ll51-shell">
-        <div class="ll51-header">
-          <div class="min-w-0">
-            <h2 class="text-sm sm:text-base font-black text-white">🎓 Học Ngoại Ngữ Qua Trang Web · 6 Languages &amp; Flashcards Studio</h2>
-            <div class="text-xs text-sky-200/85">Từ vựng thật từ giao diện web · Phiên âm &amp; Giọng đọc 6 thứ tiếng · Ngữ pháp đối chiếu · Xuất PDF &amp; Flashcard</div>
+        <div class="ll51-header bns-modal-header-bar">
+          <div aria-hidden="true"></div>
+          <div class="min-w-0 text-center">
+            <h2 class="text-sm sm:text-base font-black text-white text-center">Học Ngoại Ngữ Qua Trang Web · 6 Languages &amp; Flashcards Studio</h2>
+            <div class="text-xs text-sky-200/85 text-center">Từ vựng thật từ giao diện web · Phiên âm &amp; Giọng đọc 6 thứ tiếng · Ngữ pháp đối chiếu · Xuất PDF &amp; Flashcard</div>
           </div>
-          <button type="button" id="ll51-btn-close" data-at-id="ll51-modal-close" data-at-expect="closes:#modal-mod51-lang-studio" aria-label="Đóng studio học ngoại ngữ" class="ll51-btn ll51-btn-rose text-xs shrink-0 whitespace-nowrap">✕ Đóng</button>
+          <button type="button" id="ll51-btn-close" data-at-id="ll51-modal-close" data-at-expect="closes:#modal-mod51-lang-studio" aria-label="Đóng studio học ngoại ngữ" class="ll51-btn ll51-btn-rose min-h-[48px] text-xs shrink-0 whitespace-nowrap inline-flex items-center justify-center text-center">✕ Đóng</button>
         </div>
         <div class="ll51-body">${bodyHtml}</div>
       </div>

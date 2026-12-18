@@ -1,0 +1,243 @@
+{
+  "reportVersion": "v246-wave2-adversarial-audit-2.0-round2",
+  "generatedAt": "2026-12-18T11:31:30Z",
+  "agent": "verifier (logic-interaction-verifier — Wave 2 Round 2)",
+  "targetVersion": "v246",
+  "anchorTag": "pre-v246-anchor",
+  "anchorCommit": "aa469a5",
+  "verdict": "APPROVE",
+  "verdictSummary": "5/5 Layers 100% PASS on clean Round 2 dist-app/ build. All Round 1 REJECT items resolved at root: Live Browser AutoTester (`window.__AUTOTESTER__.runFullAudit()`) achieved `hardBugs.length === 0`, `38/38` suites PASS, `82/82` Bucket-2 unit tests PASS, `0` surfaceDelta syncRequests, `v246_dualhost_centered_ui_and_56mod_invariants` PASS, score=93/100; 9/9 Node CLI guard suites PASS (`EXIT=0`, 15,358 5-lang parity keys with 0 missing); `scripts/tests/vendor/cantoo-pdf-lib.min.js` bundled in repo with 0 `C:/Users/...` paths; all 4 Layer 3 stress-test families PASS; 212/212 case-sensitive `version.json` SHA-256 paths PASS; Dual-Host `/` & `/webtieuthuyetreal1/` + live `github.io` 200 OK with 0x404 and 0xConsoleError.",
+  "zeroWriteCompliance": {
+    "appSourceFilesModifiedByVerifier": 0,
+    "gitWriteCommandsExecuted": 0,
+    "onlyReportWritten": "scripts/tests/reports/logic_verifier_report.json"
+  },
+  "layers": {
+    "layer1_scope_diff_and_dualhost_hygiene": {
+      "status": "PASS",
+      "commands": [
+        {
+          "cmd": "git status --short",
+          "exitCode": 0,
+          "statusEntries": 101
+        },
+        {
+          "cmd": "git diff pre-v246-anchor --stat",
+          "exitCode": 0,
+          "summary": "105 files changed, 29813 insertions(+), 5920 deletions(-)"
+        }
+      ],
+      "cnameCountRepo": 0,
+      "cnameCountDistApp": 0,
+      "tempOrBakFilesCount": 0,
+      "conflictMarkersCount": 0,
+      "repoVendorPdfLibExists": true,
+      "hardcodedLocalUserPathCount": 0
+    },
+    "layer2_automated_suites_and_live_autotester": {
+      "status": "PASS",
+      "nodeSuitesAllPassed": true,
+      "nodeSuites": [
+        {
+          "cmd": "node scripts/audit-i18n-5lang-parity.mjs",
+          "exitCode": 0,
+          "result": "PASS (en, zh-CN, zh-TW, ko, ja: exact=15358 missing=0, promptExact=191 missing=0, patterns=336, promptPatterns=58)"
+        },
+        {
+          "cmd": "node scripts/tests/all_56_modules_logic_invariants_guard.mjs",
+          "exitCode": 0,
+          "result": "ALL_INVARIANTS_GREEN (68/68 batch checks: 59 top-level mod VM syntax + 4 Wave0 core + cluster_1..cluster_5 PASS)"
+        },
+        {
+          "cmd": "node scripts/tests/mod46_pdf_compress_and_voice_bundle_guard.mjs",
+          "exitCode": 0,
+          "result": "ALL_V239_PDF_COMPRESS_AND_VOICE_BUNDLE_GUARDS_100_PASS"
+        },
+        {
+          "cmd": "node scripts/tests/mod46_all_tools_functional_audit_guard.mjs",
+          "exitCode": 0,
+          "result": "ALL_MOD46_FUNCTIONAL_AUDIT_GUARDS_PASSED_100 (8/8 PASS)"
+        },
+        {
+          "cmd": "node scripts/tests/mod54_guard.mjs",
+          "exitCode": 0,
+          "result": "MOD54_GUARD_100_PASS (500-word benchmark=1.332 ms/word <= 1.5ms, strokes=1434, points=58607, nanPoints=0, gates G6/G7/G8 PASS)"
+        },
+        {
+          "cmd": "node scripts/tests/mod54_v244_multiscript_3var_guard.mjs",
+          "exitCode": 0,
+          "result": "ALL 6/6 MOD54 V244 MULTI-SCRIPT 3-VARIANT & CJK 8x3 GUARD CHECKS PASSED"
+        },
+        {
+          "cmd": "node scripts/tests/mod55_spec_frontend_guard.mjs",
+          "exitCode": 0,
+          "result": "ALL_WAVE2_V234_QA_GATES_G1_G4_100_PASS (+ Gate V238 PASS)"
+        },
+        {
+          "cmd": "node scripts/tests/v242_wave2_clean_ui_and_gate_guard.mjs",
+          "exitCode": 0,
+          "result": "ALL 7/7 V242 WAVE 2 CLEAN-UI & LOGIN-GATE GUARD CHECKS PASSED"
+        },
+        {
+          "cmd": "node scripts/tests/v243_compact_ui_and_multiformat_guard.mjs",
+          "exitCode": 0,
+          "result": "ALL 6/6 V243 COMPACT-UI & MULTI-FORMAT MERGE/SPLIT GUARD CHECKS PASSED"
+        }
+      ],
+      "liveAutoTester": {
+        "cdpPort": 9352,
+        "url": "http://127.0.0.1:8765/",
+        "score": 93,
+        "hardBugsCount": 0,
+        "hardBugs": [],
+        "passedSuitesCount": 38,
+        "totalRawIssues": 0,
+        "unitTestsPassed": 82,
+        "unitTestsTotal": 82,
+        "unitTestsFailed": 0,
+        "surfaceDeltaSyncRequestsCount": 0,
+        "v246SpecId": "v246_dualhost_centered_ui_and_56mod_invariants",
+        "v246SpecStatus": "PASS",
+        "flakyWarningsCount": 1
+      }
+    },
+    "layer3_deep_failure_modes_stress_test": {
+      "status": "PASS",
+      "case1_migration_3_edges": {
+        "case3a_sha256_bundle_tamper": {
+          "status": "PASS",
+          "sha256HexLength": 64,
+          "oneCharPayloadTamperBlocked": true,
+          "oneCharDigestTamperBlocked": true
+        },
+        "case3b_autosave_yield_during_active_migration": {
+          "status": "PASS",
+          "storageWritesWhileMigrationActive": 0,
+          "protectedChapterPreserved100Pct": true
+        },
+        "case3c_chapter_conflict_upsert_and_timemachine": {
+          "status": "PASS",
+          "testedBothTimestampDirections": true,
+          "winnerKeptNewerTimestamp": true,
+          "olderConflictArchivedInTimeMachine": true,
+          "vaultKeyVerified": "noir_v36_version_history_vault"
+        }
+      },
+      "case2_pdf_compression_and_64kb_preflight_and_manifest": {
+        "zeroBloat3LevelsBrowserRealEngines": {
+          "status": "PASS",
+          "tinyVectorOrigBytes": 1067,
+          "heavyEmbeddedJpegOrigBytes": 656253,
+          "light": {
+            "tinyOut": 1067,
+            "heavyOut": 242353,
+            "heavySavedPct": 63.1,
+            "zeroBloat": true
+          },
+          "medium": {
+            "tinyOut": 1067,
+            "heavyOut": 144370,
+            "heavySavedPct": 78.0,
+            "zeroBloat": true
+          },
+          "strong": {
+            "tinyOut": 1067,
+            "heavyOut": 63552,
+            "heavySavedPct": 90.3,
+            "zeroBloat": true
+          }
+        },
+        "preflight64KbGate": {
+          "status": "PASS",
+          "garbageNoHeaderCode": "INVALID_PDF_HEADER",
+          "tail64KbEncryptCaughtCode": "ENCRYPTED_PDF",
+          "encryptedNoteFalsePositiveIgnored": true
+        },
+        "toolRegistryManifestParity": {
+          "status": "PASS",
+          "dangLovePdfTools": "67/67",
+          "dangScammerTools": "36/36"
+        }
+      },
+      "case3_ram_governor_one_twelfth_ceiling": {
+        "status": "PASS",
+        "deviceRamGB": 8,
+        "budgetBytes": 715128832,
+        "budgetMB": 682,
+        "exactCeilingCanFit": true,
+        "plusOneByteOverflowRejected": true,
+        "postReleaseUsedBytes": 0,
+        "postReleaseRestored100Pct": true
+      },
+      "case4_forward_version_rollback_dry_run": {
+        "status": "PASS",
+        "cmd": "node scripts/rollback-to-anchor.mjs --dry-run",
+        "exitCode": 0,
+        "anchorCommit": "aa469a5",
+        "transition": "v246 -> v247",
+        "forwardCacheName": "bi-novel-studio-pwa-v247"
+      }
+    },
+    "layer4_security_and_repo_hygiene": {
+      "status": "PASS",
+      "leakedSecretsCount": 0,
+      "hardcodedLocalPathHitsCount": 0,
+      "gitignoreIgnoresBugReports": true,
+      "bugReportsTrackedCount": 0,
+      "distAppVersionJsonPaths": {
+        "version": "v246",
+        "checked": 212,
+        "caseSensitiveMissingOrMismatch": 0,
+        "sha256HashMismatches": 0
+      },
+      "rootVersionJsonPaths": {
+        "version": "v246",
+        "checked": 212,
+        "caseSensitiveMissingOrMismatch": 0,
+        "sha256HashMismatches": 0
+      },
+      "swJsPrecacheFilesCaseSensitive": {
+        "cacheName": "bi-novel-studio-pwa-v246",
+        "realFilesChecked": 207,
+        "missingOrCaseMismatch": 0
+      }
+    },
+    "layer5_dualhost_runtime_verification": {
+      "status": "PASS",
+      "endpoints": {
+        "http://127.0.0.1:8765/": {
+          "httpStatus": 200,
+          "assetsChecked": 167,
+          "assets404Count": 0,
+          "consoleErrorCount": 0,
+          "unhandledRejectionOrExceptionCount": 0
+        },
+        "http://127.0.0.1:8765/webtieuthuyetreal1/": {
+          "httpStatus": 200,
+          "assetsChecked": 167,
+          "assets404Count": 0,
+          "consoleErrorCount": 0,
+          "unhandledRejectionOrExceptionCount": 0
+        },
+        "http://127.0.0.1:8765/danglovepdf.html": {
+          "httpStatus": 200,
+          "assets404Count": 0,
+          "consoleErrorCount": 0,
+          "unhandledRejectionOrExceptionCount": 0
+        },
+        "http://127.0.0.1:8765/webtieuthuyetreal1/danglovepdf.html": {
+          "httpStatus": 200,
+          "assets404Count": 0,
+          "consoleErrorCount": 0,
+          "unhandledRejectionOrExceptionCount": 0
+        },
+        "https://quycryparis-cyber.github.io/webtieuthuyetreal1/": {
+          "httpStatus": 200,
+          "redirectLocation": null,
+          "coopHeader": null,
+          "acaoHeader": "*"
+        }
+      }
+    }
+  }
+}

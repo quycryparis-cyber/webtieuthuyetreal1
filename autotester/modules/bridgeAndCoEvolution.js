@@ -600,6 +600,16 @@
     },
 
     async runFullAudit(opts = {}) {
+      // v246: Khi chưa chọn thư mục thật (không còn tự gắn 00_App_Dang ảo), tạm ẩn cổng Gate hoặc kích hoạt Guest Mode để Omni-Scan không bị che nút
+      const gateEl = typeof document !== 'undefined' ? document.getElementById('app-entry-connection-gate') : null;
+      const gateWasVisible = Boolean(gateEl && !gateEl.classList.contains('hidden'));
+      if (gateWasVisible) {
+        try {
+          globalScope.NoirStudio?.guestDemo?.enterGuestMode?.();
+        } catch (_eG) {}
+        gateEl.classList.add('hidden');
+      }
+
       const ctrl = globalScope.NoirAutoTester;
       if (ctrl && typeof ctrl.runAllSelected === 'function' && !opts.quickOnly) {
         if (!ctrl.isOpen()) {

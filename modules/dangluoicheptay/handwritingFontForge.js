@@ -1032,7 +1032,7 @@
   const LANGUAGE_SHEET_PRESETS = Object.freeze({
     vi: {
       code: 'vi',
-      flag: '🇻🇳',
+      flag: '',
       label: 'Tiếng Việt (45 ô NFD → 134 chữ)',
       cols: 9,
       rows: 5,
@@ -1044,7 +1044,7 @@
     },
     en: {
       code: 'en',
-      flag: '🇬🇧',
+      flag: '',
       label: 'English (66 Latin Slots A–Z / a–z / 0–9)',
       cols: 11,
       rows: 6,
@@ -1063,7 +1063,7 @@
     },
     ko: {
       code: 'ko',
-      flag: '🇰🇷',
+      flag: '',
       label: '한국어 (40 Jamo Hangul & Số)',
       cols: 8,
       rows: 5,
@@ -1081,7 +1081,7 @@
     },
     ja: {
       code: 'ja',
-      flag: '🇯🇵',
+      flag: '',
       label: '日本語 (54 Hiragana · Dấu · Số)',
       cols: 9,
       rows: 6,
@@ -1100,7 +1100,7 @@
     },
     'zh-CN': {
       code: 'zh-CN',
-      flag: '🇨🇳',
+      flag: '',
       label: '简体中文 (48 Nét & Chữ Giản Thể)',
       cols: 8,
       rows: 6,
@@ -1119,7 +1119,7 @@
     },
     'zh-TW': {
       code: 'zh-TW',
-      flag: '🇹🇼',
+      flag: '',
       label: '繁體中文 (48 Nét & Chữ Phồn Thể)',
       cols: 8,
       rows: 6,

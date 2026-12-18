@@ -1128,10 +1128,13 @@
       } catch (_eMm) {}
 
       document.documentElement.setAttribute('data-at-sim-viewport', next);
-      const smartTip = document.getElementById('noir-smart-delayed-tooltip');
-      if (smartTip) {
-        smartTip.style.display = 'none';
-        smartTip.style.left = '-9999px';
+      for (const tipId of ['noir-smart-delayed-tooltip', 'bi-global-tooltip', 'bi-mobile-tip-bar']) {
+        const tipEl = document.getElementById(tipId);
+        if (tipEl) {
+          tipEl.style.display = 'none';
+          tipEl.style.left = '-9999px';
+          tipEl.style.top = '-9999px';
+        }
       }
       const shell = document.getElementById('at-shell-root');
       if (next === 'mobile' && (this._realWinW || 1280) > 640 && shell && shell.parentElement === document.body) {

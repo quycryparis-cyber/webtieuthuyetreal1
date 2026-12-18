@@ -1780,15 +1780,24 @@
           ? 'bg-rose-600 hover:bg-rose-500 text-white'
           : 'bg-emerald-600 hover:bg-emerald-500 text-white';
 
+        const cleanTitle = (NS.cleanUiGuard?.stripDecorativeEmoji
+          ? NS.cleanUiGuard.stripDecorativeEmoji(String(title || ''))
+          : String(title || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]/gu, '')
+        ).trim() || String(title || '');
+
         overlay.innerHTML = `
-          <div class="w-full max-w-md rounded-2xl border border-zinc-700/80 bg-zinc-900 p-5 shadow-2xl space-y-4">
-            <div class="flex items-start justify-between gap-3">
-              <h3 class="text-base font-extrabold text-zinc-100 leading-snug">${this.utils.escapeHtml(title)}</h3>
+          <div class="my-auto w-full max-w-md rounded-2xl border border-zinc-700/80 bg-zinc-900 p-5 shadow-2xl space-y-4 text-center">
+            <div class="bns-modal-header-bar border-b border-zinc-800 pb-3">
+              <div aria-hidden="true"></div>
+              <h3 class="text-base font-extrabold text-zinc-100 leading-snug text-center">${this.utils.escapeHtml(cleanTitle)}</h3>
+              <div class="flex items-center justify-end">
+                <button type="button" data-confirm-act="close" class="px-3 py-1.5 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-rose-600 text-zinc-100 text-xs font-bold text-center inline-flex items-center justify-center cursor-pointer">✕ Đóng</button>
+              </div>
             </div>
-            <p class="text-sm text-zinc-300 leading-relaxed whitespace-pre-line">${this.utils.escapeHtml(message)}</p>
-            <div class="flex items-center justify-end gap-2.5 pt-2">
-              <button type="button" data-confirm-act="cancel" class="px-4 py-2 rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition">${this.utils.escapeHtml(cancelLabel)}</button>
-              <button type="button" data-confirm-act="ok" class="px-4 py-2 rounded-xl text-xs font-extrabold shadow transition ${accentBtn}">${this.utils.escapeHtml(confirmLabel)}</button>
+            <p class="text-sm text-zinc-300 leading-relaxed whitespace-pre-line text-center">${this.utils.escapeHtml(message)}</p>
+            <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+              <button type="button" data-confirm-act="cancel" class="min-h-[48px] px-4 py-2.5 rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs sm:text-sm font-semibold transition text-center inline-flex items-center justify-center cursor-pointer">${this.utils.escapeHtml(cancelLabel)}</button>
+              <button type="button" data-confirm-act="ok" class="min-h-[48px] px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold shadow transition text-center inline-flex items-center justify-center cursor-pointer ${accentBtn}">${this.utils.escapeHtml(confirmLabel)}</button>
             </div>
           </div>
         `;
@@ -1807,6 +1816,7 @@
         overlay.addEventListener('click', (e) => {
           if (e.target === overlay) cleanup(false);
         });
+        overlay.querySelector('[data-confirm-act="close"]')?.addEventListener('click', () => cleanup(false));
         overlay.querySelector('[data-confirm-act="cancel"]').addEventListener('click', () => cleanup(false));
         overlay.querySelector('[data-confirm-act="ok"]').addEventListener('click', () => cleanup(true));
         document.addEventListener('keydown', onKey);

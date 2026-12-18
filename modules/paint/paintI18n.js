@@ -46,14 +46,14 @@
   ]);
 
   const BRUSH_PRESETS = Object.freeze([
-    { id: 'ballpoint', icon: '🖊️', label: 'Bút bi mượt', defaultSize: 6, defaultOpacity: 1.0 },
-    { id: 'calligraphy', icon: '✒️', label: 'Bút máy thanh đậm', defaultSize: 10, defaultOpacity: 1.0 },
-    { id: 'pencil', icon: '✏️', label: 'Bút chì sắc nét', defaultSize: 3, defaultOpacity: 1.0 },
-    { id: 'graphite', icon: '🖍️', label: 'Bút chì than', defaultSize: 16, defaultOpacity: 0.72 },
-    { id: 'watercolor', icon: '💧', label: 'Màu nước loang', defaultSize: 28, defaultOpacity: 0.42 },
-    { id: 'highlighter', icon: '🟨', label: 'Bút dạ quang', defaultSize: 24, defaultOpacity: 0.55 },
-    { id: 'airbrush', icon: '💨', label: 'Bình xịt mịn', defaultSize: 36, defaultOpacity: 0.65 },
-    { id: 'smudge', icon: '👆', label: 'Cọ làm nhòe', defaultSize: 26, defaultOpacity: 0.65 },
+    { id: 'ballpoint', icon: '', label: 'Bút bi mượt', defaultSize: 6, defaultOpacity: 1.0 },
+    { id: 'calligraphy', icon: '', label: 'Bút máy thanh đậm', defaultSize: 10, defaultOpacity: 1.0 },
+    { id: 'pencil', icon: '', label: 'Bút chì sắc nét', defaultSize: 3, defaultOpacity: 1.0 },
+    { id: 'graphite', icon: '', label: 'Bút chì than', defaultSize: 16, defaultOpacity: 0.72 },
+    { id: 'watercolor', icon: '', label: 'Màu nước loang', defaultSize: 28, defaultOpacity: 0.42 },
+    { id: 'highlighter', icon: '', label: 'Bút dạ quang', defaultSize: 24, defaultOpacity: 0.55 },
+    { id: 'airbrush', icon: '', label: 'Bình xịt mịn', defaultSize: 36, defaultOpacity: 0.65 },
+    { id: 'smudge', icon: '', label: 'Cọ làm nhòe', defaultSize: 26, defaultOpacity: 0.65 },
   ]);
 
   const SHAPE_LIST = Object.freeze([
@@ -67,9 +67,9 @@
     { id: 'diamond', icon: '◇', label: 'Hình thoi' },
     { id: 'pentagon', icon: '⬠', label: 'Ngũ giác' },
     { id: 'hexagon', icon: '⬡', label: 'Lục giác' },
-    { id: 'arrow', icon: '➡', label: 'Mũi tên' },
+    { id: 'arrow', icon: '→', label: 'Mũi tên' },
     { id: 'star', icon: '☆', label: 'Ngôi sao' },
-    { id: 'speech_bubble', icon: '💬', label: 'Bong bóng thoại' },
+    { id: 'speech_bubble', icon: '◰', label: 'Bong bóng thoại' },
   ]);
 
   const CANVAS_PRESETS = Object.freeze([
